@@ -8,10 +8,10 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import type { Db, Deps } from '@cella/org-db'
+import { atomic, single, type Called, type Db, type Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
-import { replay, type Created, type Entry, type Moved } from '../shared/models/index.ts'
-import { change, complete, create, move } from '../server/handlers/task.ts'
+import { actions, replay, type Created, type Entry, type Moved } from '../shared/models/index.ts'
+import { complete, create, move, set } from '../server/handlers/task.ts'
 import { postgres } from '../server/drivers/pg/tasks.ts'
 import type { OpenTasks } from '../server/ports/index.ts'
 
@@ -111,6 +111,9 @@ const counted = (after?: (tx: Db) => Promise<unknown>) => {
   return { open, seen }
 }
 
+// A command called with one item, answering its write's outcome.
+const once = <I, T>(command: (items: I[], deps: Deps, open: OpenTasks) => Promise<Called<T>>, input: I, deps: Deps, open: OpenTasks) => single(command, open)(input, deps)
+
 const settledOf = <T>(out: { state: string; reason?: string; value?: T }): T => {
   assert.equal(out.state, 'settled', reason(out))
   return out.value as T
@@ -150,11 +153,11 @@ test('the handlers sign in as a member holding edit-task in the root, which enab
 
 test('each handler writes the task evolve leaves, which its entries replay to, row for row', async () => {
   const { open } = counted()
-  const made = settledOf<Created>(await create({ title: 'Proof the catalogue', due: '2026-11-02' }, as(editor), open))
+  const made = settledOf<Created>(await once(create, { title: 'Proof the catalogue', due: '2026-11-02' }, as(editor), open))
   assert.equal(made.created, '2026-10-24')
-  settledOf(await move({ task: made.task, status: 'active' }, as(editor), open))
-  settledOf(await change({ task: made.task, priority: 'high' }, as(editor), open))
-  const done = settledOf<Moved>(await complete({ task: made.task }, as(editor), open))
+  settledOf(await once(move, { task: made.task, status: 'active' }, as(editor), open))
+  settledOf(await once(set, { task: made.task, priority: 'high' }, as(editor), open))
+  const done = settledOf<Moved>(await once(complete, { task: made.task }, as(editor), open))
   assert.deepEqual(done, { task: made.task, circle: made.circle, status: 'done', completed: '2026-10-24' })
   const evolved = replay(await logged()).get(made.task)
   assert.ok(evolved?.title.commitment, 'the entry commits to the title')
@@ -162,9 +165,9 @@ test('each handler writes the task evolve leaves, which its entries replay to, r
 })
 
 test('a change of one register leaves another a write between its load and its append set', async () => {
-  const made = settledOf<Created>(await create({ title: 'Book the press' }, as(editor), postgres))
+  const made = settledOf<Created>(await once(create, { title: 'Book the press' }, as(editor), postgres))
   const { open } = counted((tx) => tx.query(`UPDATE task.task SET priority = 'urgent' WHERE id = $1`, [made.task]))
-  settledOf(await change({ task: made.task, due: '2026-11-09' }, as(editor), open))
+  settledOf(await once(set, { task: made.task, due: '2026-11-09' }, as(editor), open))
   assert.deepEqual(await db.query('SELECT priority, to_char(due, \'YYYY-MM-DD\') AS due FROM task.task WHERE id = $1', [made.task]).then((r) => r.rows[0]), {
     priority: 'urgent',
     due: '2026-11-09',
@@ -173,17 +176,60 @@ test('a change of one register leaves another a write between its load and its a
 
 test('a move to done and a write over a task not there are refused before the append', async () => {
   const { open, seen } = counted()
-  const made = settledOf<Created>(await create({ title: 'Order paper' }, as(editor), open))
+  const made = settledOf<Created>(await once(create, { title: 'Order paper' }, as(editor), open))
   seen.appends = 0
-  assert.equal(reason(await move({ task: made.task, status: 'done' as 'next' }, as(editor), open)), `${made.task} is made done by its completion, never a move`)
-  assert.equal(reason(await complete({ task: 't-9999' }, as(editor), open)), 'no task t-9999')
-  assert.equal(reason(await change({ task: 't-9999', priority: 'low' }, as(editor), open)), 'no task t-9999')
+  assert.equal(reason(await once(move, { task: made.task, status: 'done' as 'next' }, as(editor), open)), `${made.task} is made done by its completion, never a move`)
+  assert.equal(reason(await once(complete, { task: 't-9999' }, as(editor), open)), 'no task t-9999')
+  assert.equal(reason(await once(set, { task: 't-9999', priority: 'low' }, as(editor), open)), 'no task t-9999')
   assert.equal(seen.appends, 0, 'no refused write reached the append')
 })
 
 test('an append over a task another write moved since its load is refused', async () => {
-  const made = settledOf<Created>(await create({ title: 'Collect the proofs' }, as(editor), postgres))
+  const made = settledOf<Created>(await once(create, { title: 'Collect the proofs' }, as(editor), postgres))
   const { open } = counted((tx) => tx.query(`UPDATE task.task SET status = 'review' WHERE id = $1`, [made.task]))
-  assert.equal(reason(await move({ task: made.task, status: 'active' }, as(editor), open)), `${made.task} moved on since it was read`)
+  assert.equal(reason(await once(move, { task: made.task, status: 'active' }, as(editor), open)), `${made.task} moved on since it was read`)
   assert.equal((await row(made.task)).status, 'next', 'the refusal rolled the other write back with it')
+})
+
+// A call of several items is one entry, signed once (architecture.md,
+// "Plural calls"): each of task's register writes stands alone, so each
+// item that stands applies and each refused one is named by its place.
+const entries = async () => Number((await db.query<{ n: string }>('SELECT count(*) AS n FROM cella.log')).rows[0].n)
+
+test('a call of several moves is one entry, applying each item that stands and naming each refused one by its place', async () => {
+  const made = await create([{ title: 'Fold the leaflets' }, { title: 'Stamp the leaflets' }], as(editor), postgres)
+  assert.equal(made.applied.length, 2, JSON.stringify(made.refused))
+  const [a, b] = made.applied.map((m) => m.task)
+  const before = await entries()
+  const out = await move([{ task: a, status: 'active' }, { task: 't-9999', status: 'active' }, { task: b, status: 'review' }], as(editor), postgres)
+  assert.deepEqual(out.applied.map((m) => [m.task, m.status]), [[a, 'active'], [b, 'review']])
+  assert.deepEqual(out.refused, [{ item: 1, reason: 'no task t-9999', fix: null }])
+  assert.equal(await entries(), before + 1, 'the call is one entry')
+  const { rows } = await db.query<{ form: { $call: unknown[] } }>('SELECT form FROM cella.log WHERE n = $1', [out.entry])
+  assert.equal(rows[0].form.$call.length, 3, 'the entry holds every item in its place')
+  const evolved = replay(await logged())
+  assert.deepEqual([evolved.get(a)?.status, evolved.get(b)?.status], ['active', 'review'], 'both replay from the call\'s entry')
+  assert.deepEqual([(await row(a)).status, (await row(b)).status], ['active', 'review'])
+})
+
+test('a call where nothing applied is no entry', async () => {
+  const before = await entries()
+  const out = await complete([{ task: 't-9998' }, { task: 't-9999' }], as(editor), postgres)
+  assert.deepEqual(out, {
+    applied: [],
+    refused: [
+      { item: 0, reason: 'no task t-9998', fix: null },
+      { item: 1, reason: 'no task t-9999', fix: null },
+    ],
+    entry: null,
+  })
+  assert.equal(await entries(), before)
+})
+
+test('each command declares whether a call is atomic, and none leaves it to its caller', () => {
+  for (const op of ['task:task:create', 'task:task:move', 'task:task:complete', 'task:task:set', 'task:comment:post', 'task:comment:resolve', 'task:comment:react'] as const) {
+    assert.equal(atomic(actions[op]), false, `${op} stands item by item`)
+  }
+  assert.equal(atomic(actions['task:body:save']), true)
+  assert.throws(() => atomic(actions['task:task:move'], true), /declares atomic false, not its caller's choice/)
 })

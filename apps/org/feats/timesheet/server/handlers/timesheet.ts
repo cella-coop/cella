@@ -1,20 +1,26 @@
-import type { Outcome } from '@cella/org-actions'
-import { personal, refusal, write, type Deps, type Write } from '@cella/org-db'
+import { atomic, call, personal, refusal, type Called, type Deps, type Write } from '@cella/org-db'
 import { day, decide } from '@cella/org-models'
-import type { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/actions.ts'
 import { event, evolve, key, type Evolved, type Month } from '../../shared/models/evolve.ts'
 import { rules } from '../../shared/models/rules.ts'
 import type { Approved, Correct, Corrected, Log, Logged, Period, Submitted } from '../../shared/models/timesheet.ts'
 import type { By, Open, Timesheets } from '../ports/index.ts'
 
 type Action = keyof typeof actions
-type Out<O extends Action, T> = Promise<Outcome<(typeof actions)[O], T>>
+type Asked = { atomic?: boolean }
 
 // Each handler reaches the database only through the Timesheets port,
 // which `open` opens on the write's transaction; the api hands it the pg
-// driver. Each log, correction, submission and approval is a load, a
-// decide, an evolve and an append (architecture.md, "Handlers"); the
-// guards still judge the write as the notary settles it, the authority.
+// driver. Each command takes a list of items and runs them as one call,
+// each log's, correction's, submission's and approval's write a load, a
+// decide, an evolve and an append (architecture.md, "Handlers", "Plural
+// calls"); the guards still judge each item as the notary settles it,
+// the authority.
+
+// A call of `op`, one write for each item, the atomic its label declares
+// or its caller asks where the label leaves it to them.
+const calling = <I, T>(op: Action, items: readonly I[], deps: Deps, o: Asked, spec: (input: I) => Write<T>): Promise<Called<T>> =>
+  call(deps, op, atomic(actions[op], o.atomic), items.map(spec))
 
 // The command read as the domain event its entry will be, by the actor
 // on the verdict date.
@@ -28,7 +34,7 @@ const happened = (op: Action, payload: Record<string, unknown>, by: By) =>
 const decided = (op: Action, what: string, state: Record<string, unknown>) => {
   const refused = decide(rules, op, state)
   if (refused) {
-    throw refusal(`${what}: ${refused.refuse.reason}. ${refused.refuse.fix}`)
+    throw refusal(`${what}: ${refused.refuse.reason}`, refused.refuse.fix)
   }
 }
 
@@ -86,8 +92,8 @@ export const logging = (input: Log, open: Open): Write<Logged> => ({
   payload: (v) => ({ ...v, note: input.note ?? '', minutes: personal('timesheet.entry.minutes', v.member, v.minutes) }),
 })
 
-export async function log(input: Log, deps: Deps, open: Open): Out<'timesheet:entry:log', Logged> {
-  return write(deps, logging(input, open))
+export async function log(items: readonly Log[], deps: Deps, open: Open, o: Asked = {}): Promise<Called<Logged>> {
+  return calling('timesheet:entry:log', items, deps, o, (i) => logging(i, open))
 }
 
 // Corrects an entry by lowering its time to the minutes given, to none
@@ -120,8 +126,8 @@ export const correcting = (input: Correct, open: Open): Write<Corrected> => ({
   payload: (v) => ({ ...v, minutes: personal('timesheet.entry.minutes', v.member, v.minutes) }),
 })
 
-export async function correct(input: Correct, deps: Deps, open: Open): Out<'timesheet:entry:correct', Corrected> {
-  return write(deps, correcting(input, open))
+export async function correct(items: readonly Correct[], deps: Deps, open: Open, o: Asked = {}): Promise<Called<Corrected>> {
+  return calling('timesheet:entry:correct', items, deps, o, (i) => correcting(i, open))
 }
 
 // Loads a member's month in a circle, refuses it as `ready` does, evolves
@@ -160,8 +166,8 @@ export const submitting = (input: Period, open: Open): Write<Submitted> => ({
   payload: (v) => ({ ...v }),
 })
 
-export async function submit(input: Period, deps: Deps, open: Open): Out<'timesheet:period:submit', Submitted> {
-  return write(deps, submitting(input, open))
+export async function submit(items: readonly Period[], deps: Deps, open: Open, o: Asked = {}): Promise<Called<Submitted>> {
+  return calling('timesheet:period:submit', items, deps, o, (i) => submitting(i, open))
 }
 
 // Approves a member's submitted month in a circle on the verdict date,
@@ -172,30 +178,32 @@ export async function submit(input: Period, deps: Deps, open: Open): Out<'timesh
 // `timesheet.stays_approved`. The payload names the circle, whose scope
 // the approve-time mandate must cover. `timesheet.approves` checks again
 // it was submitted, its month is over and the approver is not its member.
-export async function approve(input: Period, deps: Deps, open: Open): Out<'timesheet:period:approve', Approved> {
-  return write(deps, {
-    op: 'timesheet:period:approve' satisfies Action,
-    request: input,
-    state: async (tx) => {
-      const ready = (m: Month | undefined) => {
-        if (!m) {
-          throw refusal(`the member has no timesheet for ${input.month} in ${input.circle}`)
-        }
-        approved(m)
-        if (!m.submitted) {
-          throw refusal(`the member's ${m.month} in ${m.circle} is not submitted`)
-        }
+const approving = (input: Period, open: Open): Write<Approved> => ({
+  op: 'timesheet:period:approve' satisfies Action,
+  request: input,
+  state: async (tx) => {
+    const ready = (m: Month | undefined) => {
+      if (!m) {
+        throw refusal(`the member has no timesheet for ${input.month} in ${input.circle}`)
       }
-      const m = await moving(open(tx), 'timesheet:period:approve', input, ready, (m, _, by) => ({
-        member: m.member,
-        approved: m.approved === null ? null : day(m.approved),
-        approver: m.approver,
-        end: day(end(m.month)),
-        actor: by.actor,
-        today: day(by.today),
-      }))
-      return { ...input, approved: m.approved! }
-    },
-    payload: (v) => ({ ...v }),
-  })
+      approved(m)
+      if (!m.submitted) {
+        throw refusal(`the member's ${m.month} in ${m.circle} is not submitted`)
+      }
+    }
+    const m = await moving(open(tx), 'timesheet:period:approve', input, ready, (m, _, by) => ({
+      member: m.member,
+      approved: m.approved === null ? null : day(m.approved),
+      approver: m.approver,
+      end: day(end(m.month)),
+      actor: by.actor,
+      today: day(by.today),
+    }))
+    return { ...input, approved: m.approved! }
+  },
+  payload: (v) => ({ ...v }),
+})
+
+export async function approve(items: readonly Period[], deps: Deps, open: Open, o: Asked = {}): Promise<Called<Approved>> {
+  return calling('timesheet:period:approve', items, deps, o, (i) => approving(i, open))
 }

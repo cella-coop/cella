@@ -1,8 +1,8 @@
 // The feat's public writes, POST /api/project/<op> once the server exists,
 // its reads, the form readers a graft reads the same forms with, and its
 // slice, which the shell mounts, with projects imported from a spreadsheet.
-import { action, type Slice } from '@cella/org-db'
-import { add, archive, budget, complete, create, icon } from './writes.ts'
+import { plural, type Slice } from '@cella/org-db'
+import { addMilestone, archive, budget, completeMilestone, create, icon } from './writes.ts'
 import { item, listing, offered, projects } from '../drivers/pg/project.ts'
 import { readers } from '../drivers/pg/comment.ts'
 import * as forms from './forms.ts'
@@ -11,9 +11,9 @@ import { contract } from './contract.ts'
 import { bodyActions, bodyMount, withBody } from './body.ts'
 import { commentActions, inbox, withThreads } from './comments.ts'
 
-export { add, archive, budget, complete, create, icon, postComment, reactToComment, resolveComment, saveBody } from './writes.ts'
+export { addMilestone, archive, budget, completeMilestone, create, icon, postComment, reactComment, resolveComment, saveBody } from './writes.ts'
 export { slug } from '../handlers/project.ts'
-export { item as project, offered, projects } from '../drivers/pg/project.ts'
+export { named as project, offered, projects } from '../drivers/pg/project.ts'
 export { against } from '../drivers/pg/replay.ts'
 export * as forms from './forms.ts'
 
@@ -35,12 +35,12 @@ export const slice: Slice = {
       actions: {
         ...commentActions,
         ...bodyActions,
-        create: action('project:project:create', (form) => forms.create(form), create),
-        milestone: action('project:milestone:add', (form, id) => forms.add(form, id ?? ''), add),
-        complete: action('project:milestone:complete', (form, id) => forms.complete(form, id ?? ''), complete),
-        budget: action('project:project:budget', (form, id) => forms.budget(form, id ?? ''), budget),
-        archive: action('project:project:archive', (_, id) => ({ project: id ?? '' }), archive),
-        icon: action('project:project:icon', (form, id) => forms.icon(form, id ?? ''), icon),
+        create: plural('project:project:create', (form) => forms.create(form), create),
+        milestone: plural('project:milestone:add', (form, id) => forms.add(form, id ?? ''), addMilestone),
+        complete: plural('project:milestone:complete', (form, id) => forms.complete(form, id ?? ''), completeMilestone),
+        budget: plural('project:project:budget', (form, id) => forms.budget(form, id ?? ''), budget),
+        archive: plural('project:project:archive', (_, id) => ({ project: id ?? '' }), archive),
+        icon: plural('project:project:icon', (form, id) => forms.icon(form, id ?? ''), icon),
       },
     },
   },

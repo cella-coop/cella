@@ -1,7 +1,10 @@
-import { csv, type Importer } from '@cella/org-db'
-import { create } from '@cella/org-task/api'
+import { csv, single, type Importer } from '@cella/org-db'
+import * as taskApi from '@cella/org-task/api'
 import { priorities, statuses, type Priority, type Status } from '@cella/org-task/models'
 import { within } from './writes.ts'
+
+// Task's creation, called with one item, answering its write's outcome.
+const create = single(taskApi.create)
 
 // A day as YYYY-MM-DD, from that or DD/MM/YYYY.
 const day = (typed: string) => {

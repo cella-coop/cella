@@ -14,7 +14,7 @@ import * as accountApi from '@cella/org-account/api'
 import { draw } from '@cella/org-graft-account-membership-transaction/api'
 import { generate } from '@cella/org-graft-payslip-timesheet/api'
 import { approve as approveRun, pay as payRun } from '@cella/org-graft-payslip-transaction/api'
-import { approve as approveTime, correct, log as logTime, submit as submitTime } from '@cella/org-timesheet/api'
+import * as timesheetApi from '@cella/org-timesheet/api'
 import { adjust, pay as paySupplier, post } from '@cella/org-transaction/api'
 import { type Deps, single } from '@cella/org-db'
 import { folded, tables, unfold } from './fold.ts'
@@ -24,6 +24,12 @@ import { reader, sign } from './lanterne.ts'
 const open = single(accountApi.openPeriod)
 const close = single(accountApi.closePeriod)
 const { nextPeriod } = accountApi
+
+// Timesheet's commands, each called with one item, answering its write's outcome.
+const approveTime = single(timesheetApi.approvePeriod)
+const correct = single(timesheetApi.correctEntry)
+const logTime = single(timesheetApi.logEntry)
+const submitTime = single(timesheetApi.submitPeriod)
 
 const su = new pg.Client()
 let app: pg.Client

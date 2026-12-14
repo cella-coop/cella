@@ -17,9 +17,11 @@ export async function tasks(db: Db): Promise<Task[]> {
   return rows
 }
 
-export async function task(db: Db, id: string): Promise<Task | null> {
-  const { rows } = await db.query<Task>(`SELECT ${columns} FROM task.task WHERE id = $1`, [id])
-  return rows[0] ?? null
+// The tasks of the ids it reads, in the order tasks list, one the reader
+// cannot read or that is not there left out.
+export async function task(db: Db, ids: readonly string[]): Promise<Task[]> {
+  const { rows } = await db.query<Task>(`SELECT ${columns} FROM task.task WHERE id = ANY($1) ORDER BY ${order}`, [ids])
+  return rows
 }
 
 // A task as its page reads it, with its body and its threads, and

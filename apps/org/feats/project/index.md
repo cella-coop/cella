@@ -28,17 +28,38 @@ archived project is hidden from lists, kept for the books and frozen.
 
 ## Actions
 
-| Action | Label | Power | Why |
-|---|---|---|---|
-| `project:project:create` | confluent | `manage-project` | a fact; a taken id is refused, never overwritten |
-| `project:milestone:add` | confluent | `manage-project` | appended, numbered under the project's lock |
-| `project:milestone:complete` | confluent | `manage-project` | idempotent: the first completion's day stands |
-| `project:project:budget` | ordered | `set-budget`, capped by its limit on `amount` | sets the pot the shares spend; ordered against them |
-| `project:project:archive` | confluent | `manage-project` | archiving twice changes nothing |
-| `project:body:save` | confluent | `discuss` | each save carries the whole merged snapshot |
-| `project:comment:post` | confluent | `discuss` | a fact: comments are appended, each numbered by receipt |
-| `project:comment:resolve` | confluent | `discuss` | resolving or reopening a root is a register |
-| `project:comment:react` | confluent | `discuss` | a toggle per comment, person and emoji |
+| Action | Label | Power | Atomic | Why |
+|---|---|---|---|---|
+| `project:project:create` | confluent | `manage-project` | each item alone | a fact; a taken id is refused, never overwritten |
+| `project:milestone:add` | confluent | `manage-project` | each item alone | appended, numbered under the project's lock |
+| `project:milestone:complete` | confluent | `manage-project` | each item alone | idempotent: the first completion's day stands |
+| `project:project:budget` | ordered | `set-budget`, capped by its limit on `amount` | all or nothing | sets the pot the shares spend; ordered against them |
+| `project:project:archive` | confluent | `manage-project` | each item alone | archiving twice changes nothing |
+| `project:project:icon` | confluent | `manage-project` | each item alone | a cosmetic setting, apart from what it manages; the last writer wins |
+| `project:body:save` | confluent | `discuss` | all or nothing | each save carries the whole merged snapshot |
+| `project:comment:post` | confluent | `discuss` | each item alone | a fact: comments are appended, each numbered by receipt |
+| `project:comment:resolve` | confluent | `discuss` | each item alone | resolving or reopening a root is a register |
+| `project:comment:react` | confluent | `discuss` | each item alone | a toggle per comment, person and emoji |
+
+Every command takes a list of items and answers one shape, `Called`
+([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+what applied, the items' values in the call's order; what was refused,
+each item by its place with its reason and fix; and the one entry that
+logged the call. Its label in `shared/models/actions.ts` declares
+`atomic`, as the table says: every confluent write of a project, its
+milestones and its comments stands alone, so a call of several applies
+each item that stands and names each refused one; a call of budgets
+moves money between pots and is set whole or not, and a body's save is
+all or nothing. The api names each command's function by its verb, and
+by its entity after it where that is not the project: `create`,
+`budget`, `archive`, `icon`, `addMilestone`, `completeMilestone`,
+`saveBody`, `postComment`, `resolveComment` and `reactComment`. Project
+is listed in `tools/calls.mjs`, so `cella check feats` refuses one of
+them that takes one item or answers a write's outcome. A call of
+several is one entry, signed once; a call of one is the entry it always
+was. Its query by id, `project(db, ids)`, takes the ids it reads and
+returns their projects, one the reader cannot read or that is not there
+left out; `projects(db)` returns every one.
 
 Setting a budget is ordered because a share spends it: a budget lowered
 while a share is granted could leave the shares above it, which the
@@ -73,7 +94,14 @@ project to load: its claim reads whether the id is taken, names the
 circle the command names or the assembly's and the coop's base
 currency, and the append inserts the project evolve makes from none,
 started on the verdict date. A body's save and a comment stay writes of
-their own.
+their own. Each command maps each item to its write and runs them as
+one call (core db's `call`), the atomic its label declares: each item
+in its own savepoint, so one item's load sees what the items before it
+wrote. The collection's actions call each command with one item
+through core db's `plural`, so a form's post is the write it always
+was, and a client's call of several is one call; the importer calls
+`create` with one line's item, so each line stands or is refused
+alone.
 
 The handlers reach the database only through two ports
 (`server/ports/`, [ports and
@@ -205,8 +233,12 @@ changed column. `_tests/project.test.ts` (`cella test slice
 project`) holds that each handler writes the project evolve leaves,
 which its entries replay to, row for row; that a write over a project
 or a milestone not there, or over an archived project, is refused
-before the append; and that an append over a project another write
-archived since its load is refused, rolling that write back with it.
+before the append; that an append over a project another write
+archived since its load is refused, rolling that write back with it;
+that a call of several milestones is one entry, applying each item that
+stands and naming each refused one by its place; that a call of budgets
+one item of which is refused applies none and is no entry; and that
+each command declares whether a call is atomic.
 
 ## Shell
 
@@ -282,7 +314,7 @@ its folders are its layers. Its package sits at its own folder, its
 |---|---|---|
 | `shared/models/` | models | the project, its milestones, its body, its comments, its actions, its domain events and their evolve, and its rules; `./models` |
 | `server/ports/` | interfaces | `Projects` and `Threads`, what its handlers need of storage |
-| `server/handlers/` | handlers | `create`, `add`, `complete`, `budget`, `archive`, `icon`, the body's save, and a comment's post, resolve and react, each handed its port |
+| `server/handlers/` | handlers | `create`, `addMilestone`, `completeMilestone`, `budget`, `archive`, `icon`, the body's `saveBody`, and a comment's `postComment`, `resolveComment` and `reactComment`, each taking a list and handed its port |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Projects` and `Threads` ports over `project.*`, its reads of `project.*`, its body's, its comments' and its Inbox's mentions, its rules compiled to its guards' SQL, and its folded projects and milestones compared for replay equality |
 | `server/api/` | api | its slice, its writes bound to the pg driver, its forms, its importer, its body's and its threads' mounts, and its analytical contract; `./api` |
 | `client/components/` | components | `Archive`, `Budget`, `Comments`, `Create` and `Milestones` |

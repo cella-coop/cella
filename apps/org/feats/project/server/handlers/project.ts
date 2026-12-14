@@ -1,21 +1,26 @@
-import type { Outcome } from '@cella/org-actions'
-import { refusal, write, type Deps } from '@cella/org-db'
+import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
 import { decide } from '@cella/org-models'
-import type { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/actions.ts'
 import { event, evolve, type Evolved } from '../../shared/models/evolve.ts'
 import type { Add, Added, Archive, Archived, Budget, Budgeted, Complete, Completed, Create, Created, Icon, Iconed } from '../../shared/models/project.ts'
 import { rules } from '../../shared/models/rules.ts'
 import type { By, OpenProjects, Projects } from '../ports/index.ts'
 
 type Action = keyof typeof actions
-type Out<O extends Action, T> = Promise<Outcome<(typeof actions)[O], T>>
+type Asked = { atomic?: boolean }
 
 // Each handler reaches the database only through the Projects port, which
 // `open` opens on the write's transaction; the api hands it the pg driver.
-// Each creation, milestone, completion, budget, archive and icon is a
-// load, a decide, an evolve and an append (architecture.md, "Handlers");
-// the guards still judge the write as the notary settles it, the
-// authority.
+// Each command takes a list of items and runs them as one call, each
+// creation's, milestone's, completion's, budget's, archive's and icon's
+// write a load, a decide, an evolve and an append (architecture.md,
+// "Handlers", "Plural calls"); the guards still judge each item as the
+// notary settles it, the authority.
+
+// A call of `op`, one write for each item, the atomic its label declares
+// or its caller asks where the label leaves it to them.
+const calling = <I, T>(op: Action, items: readonly I[], deps: Deps, o: Asked, spec: (input: I) => Write<T>): Promise<Called<T>> =>
+  call(deps, op, atomic(actions[op], o.atomic), items.map(spec))
 
 // The command read as the domain event its entry will be, by the actor
 // on the verdict date, a budget in the currency its payload names.
@@ -36,9 +41,9 @@ export const slug = (title: string) =>
 // Starts a project on the verdict date, in the circle it names or the
 // assembly's: its id claimed, evolved from none, then inserted. Its id is
 // its slug; a taken one is refused rather than overwritten.
-export async function create(input: Create, deps: Deps, open: OpenProjects): Out<'project:project:create', Created> {
+const creating = (input: Create, open: OpenProjects): Write<Created> => {
   const id = input.id ?? slug(input.title)
-  return write(deps, {
+  return {
     op: 'project:project:create' satisfies Action,
     request: input,
     state: async (tx) => {
@@ -46,7 +51,7 @@ export async function create(input: Create, deps: Deps, open: OpenProjects): Out
       const port = open(tx)
       const { taken, circle, base, by } = await port.claim(id, input.circle || null)
       if (taken) {
-        throw new Error(`a project ${id} exists already`)
+        throw refusal(`a project ${id} exists already`)
       }
       const named = { project: id, circle, started: by.today, title: input.title, summary: input.summary ?? '', due: input.due || null }
       const next = evolve(null, happened(op, named, by, base), base)
@@ -55,7 +60,11 @@ export async function create(input: Create, deps: Deps, open: OpenProjects): Out
     },
     // What it was started with, so its entry folds to it.
     payload: (v) => ({ ...v, title: input.title, summary: input.summary ?? '', due: input.due || null }),
-  })
+  }
+}
+
+export async function create(items: readonly Create[], deps: Deps, open: OpenProjects, o: Asked = {}): Promise<Called<Created>> {
+  return calling('project:project:create', items, deps, o, (i) => creating(i, open))
 }
 
 // How a write over a project loads it: the words a project not there is
@@ -97,93 +106,103 @@ const frozen = ': its milestones change no more'
 
 // Appends a milestone, numbered after the last the load read under the
 // project's lock, so two added at once take two numbers.
-export async function add(input: Add, deps: Deps, open: OpenProjects): Out<'project:milestone:add', Added> {
-  return write(deps, {
-    op: 'project:milestone:add' satisfies Action,
-    request: input,
-    state: async (tx) => {
-      const next = await evolving(open(tx), 'project:milestone:add', { project: input.project, title: input.title, due: input.due || null }, {
-        missing: `no project ${input.project}`,
-        live: frozen,
-        made: (s) => ({ n: Math.max(0, ...s.milestones.map((m) => m.n)) + 1 }),
-      })
-      return { project: next.id, circle: next.circle, n: Math.max(...next.milestones.map((m) => m.n)) }
-    },
-    // Its title and due day, so its entry folds to it.
-    payload: (v) => ({ ...v, title: input.title, due: input.due || null }),
-  })
+const adding = (input: Add, open: OpenProjects): Write<Added> => ({
+  op: 'project:milestone:add' satisfies Action,
+  request: input,
+  state: async (tx) => {
+    const next = await evolving(open(tx), 'project:milestone:add', { project: input.project, title: input.title, due: input.due || null }, {
+      missing: `no project ${input.project}`,
+      live: frozen,
+      made: (s) => ({ n: Math.max(0, ...s.milestones.map((m) => m.n)) + 1 }),
+    })
+    return { project: next.id, circle: next.circle, n: Math.max(...next.milestones.map((m) => m.n)) }
+  },
+  // Its title and due day, so its entry folds to it.
+  payload: (v) => ({ ...v, title: input.title, due: input.due || null }),
+})
+
+export async function addMilestone(items: readonly Add[], deps: Deps, open: OpenProjects, o: Asked = {}): Promise<Called<Added>> {
+  return calling('project:milestone:add', items, deps, o, (i) => adding(i, open))
 }
 
 // Completes a milestone on the verdict date; completing it again keeps the
 // first day.
-export async function complete(input: Complete, deps: Deps, open: OpenProjects): Out<'project:milestone:complete', Completed> {
-  return write(deps, {
-    op: 'project:milestone:complete' satisfies Action,
-    request: input,
-    state: async (tx) => {
-      const next = await evolving(open(tx), 'project:milestone:complete', { project: input.project, n: input.n }, {
-        missing: `${input.project} has no milestone ${input.n}`,
-        has: (s) => s.milestones.some((m) => m.n === input.n),
-        live: frozen,
-        made: (_, by) => ({ completed: by.today }),
-      })
-      const completed = next.milestones.find((m) => m.n === input.n)!.completed!
-      return { project: next.id, circle: next.circle, n: input.n, completed }
-    },
-    payload: (v) => ({ ...v }),
-  })
+const completing = (input: Complete, open: OpenProjects): Write<Completed> => ({
+  op: 'project:milestone:complete' satisfies Action,
+  request: input,
+  state: async (tx) => {
+    const next = await evolving(open(tx), 'project:milestone:complete', { project: input.project, n: input.n }, {
+      missing: `${input.project} has no milestone ${input.n}`,
+      has: (s) => s.milestones.some((m) => m.n === input.n),
+      live: frozen,
+      made: (_, by) => ({ completed: by.today }),
+    })
+    const completed = next.milestones.find((m) => m.n === input.n)!.completed!
+    return { project: next.id, circle: next.circle, n: input.n, completed }
+  },
+  payload: (v) => ({ ...v }),
+})
+
+export async function completeMilestone(items: readonly Complete[], deps: Deps, open: OpenProjects, o: Asked = {}): Promise<Called<Completed>> {
+  return calling('project:milestone:complete', items, deps, o, (i) => completing(i, open))
 }
 
 // Sets the pot, in the project's currency. Ordered: `project.budgets`
 // checks the write set it, and the membership-project graft's guard that
 // it still covers the shares. A budget of no project is refused in the
 // words of `project.budgets`.
-export async function budget(input: Budget, deps: Deps, open: OpenProjects): Out<'project:project:budget', Budgeted> {
-  return write(deps, {
-    op: 'project:project:budget' satisfies Action,
-    request: input,
-    state: async (tx) => {
-      const next = await evolving(open(tx), 'project:project:budget', { project: input.project, amount: input.amount }, {
-        missing: `no project ${input.project}`,
-        live: '',
-        made: (s) => ({ currency: s.currency }),
-      })
-      return { ...input, circle: next.circle, currency: next.currency }
-    },
-    payload: (v) => ({ ...v }),
-  })
+const budgeting = (input: Budget, open: OpenProjects): Write<Budgeted> => ({
+  op: 'project:project:budget' satisfies Action,
+  request: input,
+  state: async (tx) => {
+    const next = await evolving(open(tx), 'project:project:budget', { project: input.project, amount: input.amount }, {
+      missing: `no project ${input.project}`,
+      live: '',
+      made: (s) => ({ currency: s.currency }),
+    })
+    return { ...input, circle: next.circle, currency: next.currency }
+  },
+  payload: (v) => ({ ...v }),
+})
+
+export async function budget(items: readonly Budget[], deps: Deps, open: OpenProjects, o: Asked = {}): Promise<Called<Budgeted>> {
+  return calling('project:project:budget', items, deps, o, (i) => budgeting(i, open))
 }
 
 // Archives a project on the verdict date: hidden from the lists, kept for
 // the books, frozen. Archiving it again keeps the first day.
-export async function archive(input: Archive, deps: Deps, open: OpenProjects): Out<'project:project:archive', Archived> {
-  return write(deps, {
-    op: 'project:project:archive' satisfies Action,
-    request: input,
-    state: async (tx) => {
-      const next = await evolving(open(tx), 'project:project:archive', { project: input.project }, {
-        missing: `no project ${input.project}`,
-        made: (_, by) => ({ archived: by.today }),
-      })
-      return { project: next.id, circle: next.circle, archived: next.archived }
-    },
-    payload: (v) => ({ ...v }),
-  })
+const archiving = (input: Archive, open: OpenProjects): Write<Archived> => ({
+  op: 'project:project:archive' satisfies Action,
+  request: input,
+  state: async (tx) => {
+    const next = await evolving(open(tx), 'project:project:archive', { project: input.project }, {
+      missing: `no project ${input.project}`,
+      made: (_, by) => ({ archived: by.today }),
+    })
+    return { project: next.id, circle: next.circle, archived: next.archived }
+  },
+  payload: (v) => ({ ...v }),
+})
+
+export async function archive(items: readonly Archive[], deps: Deps, open: OpenProjects, o: Asked = {}): Promise<Called<Archived>> {
+  return calling('project:project:archive', items, deps, o, (i) => archiving(i, open))
 }
 
 // Sets or clears a project's own icon, a cosmetic setting apart from the
 // rest: the last write wins.
-export async function icon(input: Icon, deps: Deps, open: OpenProjects): Out<'project:project:icon', Iconed> {
-  return write(deps, {
-    op: 'project:project:icon' satisfies Action,
-    request: input,
-    state: async (tx) => {
-      const next = await evolving(open(tx), 'project:project:icon', { project: input.project, icon: input.icon }, {
-        missing: `no project ${input.project}`,
-        live: '',
-      })
-      return { project: next.id, circle: next.circle, icon: input.icon }
-    },
-    payload: (v) => ({ ...v }),
-  })
+const picking = (input: Icon, open: OpenProjects): Write<Iconed> => ({
+  op: 'project:project:icon' satisfies Action,
+  request: input,
+  state: async (tx) => {
+    const next = await evolving(open(tx), 'project:project:icon', { project: input.project, icon: input.icon }, {
+      missing: `no project ${input.project}`,
+      live: '',
+    })
+    return { project: next.id, circle: next.circle, icon: input.icon }
+  },
+  payload: (v) => ({ ...v }),
+})
+
+export async function icon(items: readonly Icon[], deps: Deps, open: OpenProjects, o: Asked = {}): Promise<Called<Iconed>> {
+  return calling('project:project:icon', items, deps, o, (i) => picking(i, open))
 }

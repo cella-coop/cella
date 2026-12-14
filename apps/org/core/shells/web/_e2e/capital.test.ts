@@ -40,7 +40,7 @@ import * as accountApi from '@cella/org-account/api'
 import { plan, spread, withheld } from '@cella/org-graft-account-membership-payslip-transaction/api'
 import { generate } from '@cella/org-graft-payslip-timesheet/api'
 import { approve as approveRun, pay as payRun } from '@cella/org-graft-payslip-transaction/api'
-import { approve as approveTime, log, submit as submitTime } from '@cella/org-timesheet/api'
+import * as timesheetApi from '@cella/org-timesheet/api'
 import { adopt, edit, merged, version } from '@cella/org-document/api'
 import { createDoc, edits, hash, order } from '@cella/org-body/models'
 import { done, type Deps, single } from '@cella/org-db'
@@ -51,6 +51,11 @@ import { reacting } from '../src/lib/server/slices.ts'
 // Account's commands, each called with one item, answering its write's outcome.
 const freeze = single(accountApi.freeze)
 const freezeOwn = single(accountApi.freezeOwn)
+
+// Timesheet's commands, each called with one item, answering its write's outcome.
+const approveTime = single(timesheetApi.approvePeriod)
+const log = single(timesheetApi.logEntry)
+const submitTime = single(timesheetApi.submitPeriod)
 
 const su = new pg.Client()
 let app: pg.Client

@@ -1,6 +1,6 @@
-import { action, type Db, type Form } from '@cella/org-db'
+import { plural, type Db, type Form } from '@cella/org-db'
 import type { CommentPost, CommentReact, CommentResolve, Threaded } from '../../shared/models/comment.ts'
-import { postComment, reactToComment, resolveComment } from './writes.ts'
+import { postComment, reactComment, resolveComment } from './writes.ts'
 import { mentions, threaded } from '../drivers/pg/comment.ts'
 
 // A project's threads, written by `cella scaffold comments project`: the writes
@@ -41,9 +41,9 @@ export function reacting(form: Form): CommentReact {
 }
 
 export const commentActions = {
-  post: action('project:comment:post', (form, id) => posting(form, id ?? ''), postComment),
-  resolve: action('project:comment:resolve', (form) => resolving(form), resolveComment),
-  react: action('project:comment:react', (form) => reacting(form), reactToComment),
+  post: plural('project:comment:post', (form, id) => posting(form, id ?? ''), postComment),
+  resolve: plural('project:comment:resolve', (form) => resolving(form), resolveComment),
+  react: plural('project:comment:react', (form) => reacting(form), reactComment),
 }
 
 export const inbox = { rows: mentions }

@@ -2,16 +2,16 @@
 // the write spec and form readers a graft composes, its reads, and its
 // slice, which the shell mounts, its bodies handed to core body's session
 // and the mentions waiting on a person to their Inbox.
-import { action, type Slice } from '@cella/org-db'
+import { action, plural, type Slice } from '@cella/org-db'
 import { define, fields, fill, filled } from '@cella/org-field/api'
-import { change, complete, create, move, post, react, resolve, save } from './writes.ts'
+import { complete, create, move, postComment, reactComment, resolveComment, saveBody, set } from './writes.ts'
 import { circleOf, listing, page, saved, tasks } from '../drivers/pg/task.ts'
 import { mentions, readers } from '../drivers/pg/comment.ts'
 import * as forms from './forms.ts'
 import { socket } from '../../shared/models/fields.ts'
 import { contract } from './contract.ts'
 
-export { change, complete, create, creating, move, post, react, resolve, save } from './writes.ts'
+export { complete, create, creating, move, postComment, reactComment, resolveComment, saveBody, set } from './writes.ts'
 export { task, tasks } from '../drivers/pg/task.ts'
 export { comments, mentions } from '../drivers/pg/comment.ts'
 export { against } from '../drivers/pg/replay.ts'
@@ -36,10 +36,10 @@ export const slice: Slice = {
       readers,
       index: async (db) => (await tasks(db)).map((t) => ({ id: t.id, title: t.title, sub: `${t.id}, ${t.status}` })),
       actions: {
-        create: action('task:task:create', (form) => forms.create(form), create),
-        move: action('task:task:move', (form, id) => forms.move(form, id ?? ''), move),
-        complete: action('task:task:complete', (_, id) => ({ task: id ?? '' }), complete),
-        set: action('task:task:set', (form, id) => forms.change(form, id ?? ''), change),
+        create: plural('task:task:create', (form) => forms.create(form), create),
+        move: plural('task:task:move', (form, id) => forms.move(form, id ?? ''), move),
+        complete: plural('task:task:complete', (_, id) => ({ task: id ?? '' }), complete),
+        set: plural('task:task:set', (form, id) => forms.change(form, id ?? ''), set),
         // A custom field's value on the task, core field's own command
         // through the task's field socket.
         fill: action('field:value:fill', (form, id) => filled(form, `${socket.kind}/${id ?? ''}`), fill),
@@ -49,10 +49,10 @@ export const slice: Slice = {
           async (form, id, deps) => ({ circle: (await circleOf(deps.db, id ?? '')) ?? '', kind: socket.kind, name: form.get('name').trim(), type: form.get('type') }),
           define,
         ),
-        save: action('task:body:save', (form, id) => forms.save(form, id ?? ''), save),
-        post: action('task:comment:post', (form, id) => forms.post(form, id ?? ''), post),
-        resolve: action('task:comment:resolve', (form) => forms.resolve(form), resolve),
-        react: action('task:comment:react', (form) => forms.react(form), react),
+        save: plural('task:body:save', (form, id) => forms.save(form, id ?? ''), saveBody),
+        post: plural('task:comment:post', (form, id) => forms.post(form, id ?? ''), postComment),
+        resolve: plural('task:comment:resolve', (form) => forms.resolve(form), resolveComment),
+        react: plural('task:comment:react', (form) => forms.react(form), reactComment),
       },
       body: { circle: circleOf, saved, save: 'save' },
     },

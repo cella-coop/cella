@@ -1,5 +1,5 @@
 import type { Db, Read } from '@cella/org-db'
-import type { Detail, Entry, MonthRow, Months, Sheet } from '../../../shared/models/timesheet.ts'
+import type { Detail, Entry, MonthRow, Months, Period, Sheet } from '../../../shared/models/timesheet.ts'
 
 const hours = '(e.minutes / 60.0)::float8'
 
@@ -50,24 +50,31 @@ export async function sheets(db: Db, member: string): Promise<Sheet[]> {
   return rows
 }
 
-// A member's month in a circle.
-export async function sheet(db: Db, member: string, month: string, circle: string): Promise<Sheet | null> {
+// The sheets of the months it reads, each a member's month in a circle,
+// the latest first, each circle's and member's in turn, one the reader
+// cannot read or that is not there left out.
+export async function sheet(db: Db, periods: readonly Period[]): Promise<Sheet[]> {
   const { rows } = await db.query<Sheet>(
-    `SELECT ${sheetColumns} FROM timesheet.sheet WHERE member = $1 AND month = $2 AND circle = $3`,
-    [member, month, circle],
+    `SELECT ${sheetColumns} FROM timesheet.sheet
+     JOIN unnest($1::text[], $2::text[], $3::text[]) AS k(member, month, circle) USING (member, month, circle)
+     ORDER BY month DESC, circle, member`,
+    [periods.map((p) => p.member), periods.map((p) => p.month), periods.map((p) => p.circle)],
   )
-  return rows[0] ?? null
+  return [...new Map(rows.map((s) => [`${s.member} ${s.month} ${s.circle}`, s])).values()]
 }
 
-export async function entry(db: Db, id: string): Promise<Detail | null> {
-  if (!/^\d{1,18}$/.test(id)) {
-    return null
-  }
-  const { rows } = await db.query<Entry>(`SELECT ${columns} ${from} WHERE e.id = $1`, [id])
-  const e = rows[0]
-  if (!e) {
-    return null
-  }
-  const s = await sheet(db, e.member, e.month, e.circle)
-  return s ? { ...e, sheet: s } : null
+// The entries of the ids it reads, each with its month's sheet, the
+// latest day first, one the reader cannot read or that is not there left
+// out.
+export async function entry(db: Db, ids: readonly string[]): Promise<Detail[]> {
+  const wanted = ids.filter((id) => /^\d{1,18}$/.test(id))
+  const { rows } = await db.query<Entry>(`SELECT ${columns} ${from} WHERE e.id = ANY($1::bigint[]) ORDER BY e.day DESC, e.member, e.id`, [wanted])
+  const sheets = await sheet(db, rows)
+  return rows.flatMap((e) => {
+    const s = sheets.find((s) => s.member === e.member && s.month === e.month && s.circle === e.circle)
+    return s ? [{ ...e, sheet: s }] : []
+  })
 }
+
+// An entry as its page reads it, with its month's sheet.
+export const item = async (db: Db, id: string): Promise<Detail | null> => (await entry(db, [id]))[0] ?? null

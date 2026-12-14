@@ -29,6 +29,18 @@ export async function projects(db: Db): Promise<Project[]> {
   return rows.map(project)
 }
 
+// The projects of the ids it reads, archived or not, in the order
+// projects list, one the reader cannot read or that is not there left
+// out.
+export async function named(db: Db, ids: readonly string[]): Promise<Project[]> {
+  const { rows } = await db.query<Row>(
+    `SELECT ${columns} FROM project.project p JOIN project.progress g ON g.id = p.id
+     WHERE p.id = ANY($1) ORDER BY p.started DESC, p.id`,
+    [ids],
+  )
+  return rows.map(project)
+}
+
 // A project with its summary and milestones, archived or not.
 export async function item(db: Db, id: string): Promise<Detail | null> {
   const { rows } = await db.query<Row & { summary: string; archived: string | null }>(

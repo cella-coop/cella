@@ -39,16 +39,34 @@ the backlog, and subtasks wait for a need.
 
 ## Actions
 
-| Action | Label | Power | Why |
-|---|---|---|---|
-| `task:task:create` | confluent | `edit-task` | a fact; numbered by the server until rung 2 gives devices ids of their own |
-| `task:task:move` | confluent | `edit-task` | the status is a register: the last writer wins |
-| `task:task:complete` | confluent | `edit-task` | sets the status done with its day; the last writer wins |
-| `task:task:set` | confluent | `edit-task` | the priority and the due day are registers: the last writer wins; the entry carries what it changed, and a due day of null clears it |
-| `task:body:save` | confluent | `discuss` | an editor's save of the merged body, signed by its device: each save carries the whole snapshot, so the later receipt holds every edit before it |
-| `task:comment:post` | confluent | `discuss` | a fact: comments are appended, each numbered by receipt |
-| `task:comment:resolve` | confluent | `discuss` | resolving a root or reopening it is a register: the last writer wins |
-| `task:comment:react` | confluent | `discuss` | a toggle: one reaction per comment, person and emoji, the last writer wins |
+| Action | Label | Power | Atomic | Why |
+|---|---|---|---|---|
+| `task:task:create` | confluent | `edit-task` | each item alone | a fact; numbered by the server until rung 2 gives devices ids of their own |
+| `task:task:move` | confluent | `edit-task` | each item alone | the status is a register: the last writer wins |
+| `task:task:complete` | confluent | `edit-task` | each item alone | sets the status done with its day; the last writer wins |
+| `task:task:set` | confluent | `edit-task` | each item alone | the priority and the due day are registers: the last writer wins; the entry carries what it changed, and a due day of null clears it |
+| `task:body:save` | confluent | `discuss` | all or nothing | an editor's save of the merged body, signed by its device: each save carries the whole snapshot, so the later receipt holds every edit before it |
+| `task:comment:post` | confluent | `discuss` | each item alone | a fact: comments are appended, each numbered by receipt |
+| `task:comment:resolve` | confluent | `discuss` | each item alone | resolving a root or reopening it is a register: the last writer wins |
+| `task:comment:react` | confluent | `discuss` | each item alone | a toggle: one reaction per comment, person and emoji, the last writer wins |
+
+Every command takes a list of items and answers one shape, `Called`
+([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+what applied, the items' values in the call's order; what was refused,
+each item by its place with its reason and fix; and the one entry that
+logged the call. Its label in `shared/models/actions.ts` declares
+`atomic`, as the table says: every write of a task's registers and of
+its comments is confluent, so a call of several applies each item that
+stands and names each refused one; a body's save is all or nothing.
+The api names each command's function by its verb, and by its entity
+after it where that is not the task: `create`, `move`, `complete`,
+`set`, `saveBody`, `postComment`, `resolveComment` and
+`reactComment`. Task is listed in `tools/calls.mjs`, so `cella check
+feats` refuses one of them that takes one item or answers a write's
+outcome. A call of several is one entry, signed once; a call of one is
+the entry it always was. Its query by id, `task(db, ids)`, takes the
+ids it reads and returns their tasks, one the reader cannot read or
+that is not there left out; `tasks(db)` returns every one.
 
 Each field is its own register: a move and a change of priority both
 stand, and two moves of one task resolve to the later receipt. A write
@@ -103,6 +121,13 @@ it was read`. A creation has no task to load: the load reserves its
 number and names the assembly's circle, and the append inserts the task
 evolve makes from none, created on the verdict date, its title the
 command's own. A body's save and a comment stay writes of their own.
+Each command maps each item to its write and runs them as one call
+(core db's `call`), the atomic its label declares: item by item, each
+in its own savepoint, so one item's load sees what the items before it
+wrote. The spec `creating`, one item's write, is what `project-task`
+wraps with its filing. The collection's actions call each command with
+one item through core db's `plural`, so a form's post is the write it
+always was, and a client's call of several is one call.
 
 The handlers reach the database only through two ports (`server/ports/`,
 [ports and
@@ -281,7 +306,7 @@ its folders are its layers. Its package sits at its own folder, its
 |---|---|---|
 | `shared/models/` | models | the task, its comments, its actions, its lifecycle, its evolve and its rules; `./models` |
 | `server/ports/` | interfaces | `Tasks` and `Threads`, what its handlers need of storage |
-| `server/handlers/` | handlers | `create`, `move`, `complete`, `change`, the spec `creating`, the body's save, and a comment's `post`, `resolve` and `react`, each handed its port |
+| `server/handlers/` | handlers | `create`, `move`, `complete`, `set`, the body's `saveBody`, and a comment's `post`, `resolve` and `react`, each taking a list and handed its port, and the spec `creating` |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Tasks` and `Threads` ports over `task.*`, its reads of `task.*`, its comments' and its Inbox's mentions, its rules compiled to its guards' SQL, and its folded tasks compared for replay equality |
 | `server/api/` | api | its slice, its writes bound to the pg driver, its forms and its analytical contract; `./api` |
 | `client/components/` | components | `Comments`, `Complete` and `Create` |
@@ -326,7 +351,10 @@ Yusuf's Inbox until he answers.
   between its load and its append set; a move to done and a write over
   a task not there are refused before the append; and an append over a
   task another write moved since its load is refused, rolling that
-  write back with it.
+  write back with it; a call of several moves is one entry, applying
+  each item that stands and naming each refused one by its place, a
+  call where nothing applied is no entry, and each command declares
+  whether a call is atomic.
 - `_tests/evolve.test.ts` (`cella test slice task`): a log
   folded by task's folds and replayed by its evolve gives the same
   tasks, row for row, each title's commitment as the fold applies it;

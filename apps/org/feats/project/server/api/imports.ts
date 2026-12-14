@@ -1,6 +1,10 @@
-import { csv, type Importer } from '@cella/org-db'
-import { create } from './writes.ts'
+import { csv, single, type Importer } from '@cella/org-db'
+import { create as creating } from './writes.ts'
 import { slug } from '../handlers/project.ts'
+
+// Project's creation, called with one line's item, answering its write's
+// outcome.
+const create = single(creating)
 
 // A day as YYYY-MM-DD, from that or DD/MM/YYYY.
 const day = (typed: string) => {

@@ -43,13 +43,13 @@ import * as expenseApi from '@cella/org-expense/api'
 import { attach as receipt, capture } from '@cella/org-graft-expense-file/api'
 import { approve as approveExpense, reimburse } from '@cella/org-graft-expense-transaction/api'
 import { rebill } from '@cella/org-graft-expense-project/api'
-import { add as milestone, archive, budget, complete as reach, create as createProject, icon as projectIcon, postComment as discussProject, reactToComment as reactOnProject, resolveComment as settleProject, saveBody as saveBrief } from '@cella/org-project/api'
+import * as projectApi from '@cella/org-project/api'
 import { crew, share } from '@cella/org-graft-membership-project/api'
-import { change as setTask, complete, create as createTask, move, post as postComment, react, resolve, save as saveBody } from '@cella/org-task/api'
+import * as taskApi from '@cella/org-task/api'
 import { define as defineField, fill } from '@cella/org-field/api'
 import { file as fileTask } from '@cella/org-graft-project-task/api'
 import { assign } from '@cella/org-graft-membership-task/api'
-import { approve as approveTime, correct, log as logTime, saveBody as timeBody, submit as submitTime } from '@cella/org-timesheet/api'
+import * as timesheetApi from '@cella/org-timesheet/api'
 import { book } from '@cella/org-graft-project-timesheet/api'
 import { hire } from '@cella/org-employment/api'
 import * as fileApi from '@cella/org-file/api'
@@ -80,6 +80,23 @@ import { reader, scope, sign } from './lanterne.ts'
 import { reacting } from '../src/lib/server/slices.ts'
 import { imported } from '../src/lib/server/feats/import.ts'
 
+// Timesheet's commands, each called with one item, answering its write's outcome.
+const approveTime = single(timesheetApi.approvePeriod)
+const correct = single(timesheetApi.correctEntry)
+const logTime = single(timesheetApi.logEntry)
+const timeBody = single(timesheetApi.saveBody)
+const submitTime = single(timesheetApi.submitPeriod)
+
+// Task's commands, each called with one item, answering its write's outcome.
+const createTask = single(taskApi.create)
+const move = single(taskApi.move)
+const setTask = single(taskApi.set)
+const complete = single(taskApi.complete)
+const saveBody = single(taskApi.saveBody)
+const postComment = single(taskApi.postComment)
+const resolve = single(taskApi.resolveComment)
+const react = single(taskApi.reactComment)
+
 // Expense's commands, each called with one item, answering its write's outcome.
 const captureAlone = single(expenseApi.capture)
 const refuse = single(expenseApi.refuse)
@@ -107,6 +124,18 @@ const payslipBody = single(payslipApi.saveBody)
 // outcome.
 const invoiceBody = single(invoiceApi.saveBody)
 const send = single(invoiceApi.send)
+
+// Project's commands, each called with one item, answering its write's outcome.
+const createProject = single(projectApi.create)
+const milestone = single(projectApi.addMilestone)
+const reach = single(projectApi.completeMilestone)
+const budget = single(projectApi.budget)
+const archive = single(projectApi.archive)
+const projectIcon = single(projectApi.icon)
+const saveBrief = single(projectApi.saveBody)
+const discussProject = single(projectApi.postComment)
+const settleProject = single(projectApi.resolveComment)
+const reactOnProject = single(projectApi.reactComment)
 
 const db = process.env.PGDATABASE ?? 'cella'
 const su = new pg.Client({ database: db })

@@ -7,14 +7,19 @@ import type { BodySave } from '../../shared/models/body.ts'
 
 // The feat's writes, each handler bound to the Timesheets port's pg
 // driver, so the shell, a graft and a test call them by name and never
-// see the port (architecture.md, "Ports and drivers").
+// see the port (architecture.md, "Ports and drivers"). Each command takes
+// a list of items and answers what applied and what was refused
+// (architecture.md, "Plural calls"), atomic as its label declares; each
+// spec is one item's write, which a graft wraps in a write of its own.
+
+type Asked = { atomic?: boolean }
 
 export const logging = (input: Log) => timesheets.logging(input, postgres)
 export const correcting = (input: Correct) => timesheets.correcting(input, postgres)
 export const submitting = (input: Period) => timesheets.submitting(input, postgres)
 
-export const log = (input: Log, deps: Deps) => timesheets.log(input, deps, postgres)
-export const correct = (input: Correct, deps: Deps) => timesheets.correct(input, deps, postgres)
-export const submit = (input: Period, deps: Deps) => timesheets.submit(input, deps, postgres)
-export const approve = (input: Period, deps: Deps) => timesheets.approve(input, deps, postgres)
-export const saveBody = (input: BodySave, deps: Deps) => saving(input, deps, postgres)
+export const logEntry = (items: Log[], deps: Deps, o: Asked = {}) => timesheets.log(items, deps, postgres, o)
+export const correctEntry = (items: Correct[], deps: Deps, o: Asked = {}) => timesheets.correct(items, deps, postgres, o)
+export const submitPeriod = (items: Period[], deps: Deps, o: Asked = {}) => timesheets.submit(items, deps, postgres, o)
+export const approvePeriod = (items: Period[], deps: Deps, o: Asked = {}) => timesheets.approve(items, deps, postgres, o)
+export const saveBody = (items: BodySave[], deps: Deps, o: Asked = {}) => saving(items, deps, postgres, o)

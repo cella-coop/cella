@@ -45,7 +45,7 @@ import { approve as approveExpense, reimburse } from '@cella/org-graft-expense-t
 import { rebill } from '@cella/org-graft-expense-project/api'
 import { add as milestone, archive, budget, complete as reach, create as createProject, icon as projectIcon, postComment as discussProject, reactToComment as reactOnProject, resolveComment as settleProject, saveBody as saveBrief } from '@cella/org-project/api'
 import { crew, share } from '@cella/org-graft-membership-project/api'
-import { change as setTask, complete, create as createTask, move, post as postComment, react, resolve, save as saveBody } from '@cella/org-task/api'
+import * as taskApi from '@cella/org-task/api'
 import { define as defineField, fill } from '@cella/org-field/api'
 import { file as fileTask } from '@cella/org-graft-project-task/api'
 import { assign } from '@cella/org-graft-membership-task/api'
@@ -79,6 +79,16 @@ import { reading } from './port.ts'
 import { reader, scope, sign } from './lanterne.ts'
 import { reacting } from '../src/lib/server/slices.ts'
 import { imported } from '../src/lib/server/feats/import.ts'
+
+// Task's commands, each called with one item, answering its write's outcome.
+const createTask = single(taskApi.create)
+const move = single(taskApi.move)
+const setTask = single(taskApi.set)
+const complete = single(taskApi.complete)
+const saveBody = single(taskApi.saveBody)
+const postComment = single(taskApi.postComment)
+const resolve = single(taskApi.resolveComment)
+const react = single(taskApi.reactComment)
 
 // Expense's commands, each called with one item, answering its write's outcome.
 const captureAlone = single(expenseApi.capture)

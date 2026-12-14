@@ -21,11 +21,14 @@ import pg from 'pg'
 import type { BrowserContext, Page } from 'playwright-core'
 import { vote } from '@cella/org-motion/api'
 import { carried, close } from '@cella/org-graft-membership-motion/api'
-import { react } from '@cella/org-task/api'
-import type { Deps, Done } from '@cella/org-db'
+import { reactComment } from '@cella/org-task/api'
+import { single, type Deps, type Done } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
 import { eachBrowser, serve, signIn } from './browser.ts'
 import { choose, chosen, review } from './controls.ts'
+
+// Task's reaction, toggled as a call of one, answering its write's outcome.
+const react = single(reactComment)
 
 const su = new pg.Client()
 let app: pg.Client | undefined

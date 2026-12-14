@@ -1,19 +1,25 @@
-import type { Outcome } from '@cella/org-actions'
-import { personal, refusal, write, type Deps, type Write } from '@cella/org-db'
-import type { actions } from '../../shared/models/actions.ts'
+import { atomic, call, personal, refusal, type Called, type Deps, type Write } from '@cella/org-db'
+import { actions } from '../../shared/models/actions.ts'
 import { event, evolve } from '../../shared/models/evolve.ts'
 import type { Change, Changed, Complete, Create, Created, Move, Moved, Save, Saved } from '../../shared/models/task.ts'
 import type { By, OpenTasks, Tasks } from '../ports/index.ts'
 
 type Action = keyof typeof actions
-type Out<O extends Action, T> = Promise<Outcome<(typeof actions)[O], T>>
+type Asked = { atomic?: boolean }
 
 // Each handler reaches the database only through the Tasks port, which
 // `open` opens on the write's transaction; the api hands it the pg driver.
-// Each creation, move, completion and change is a load, an evolve and an
-// append (architecture.md, "Handlers"); task's rules judge only its
-// comments, so nothing is decided between the two, and the guards still
-// judge the write as the notary settles it, the authority.
+// Each command takes a list of items and runs them as one call, each
+// creation's, move's, completion's and change's write a load, an evolve
+// and an append (architecture.md, "Handlers", "Plural calls"); task's
+// rules judge only its comments, so nothing is decided between the two,
+// and the guards still judge each item as the notary settles it, the
+// authority.
+
+// A call of `op`, one write for each item, the atomic its label declares
+// or its caller asks where the label leaves it to them.
+const calling = <I, T>(op: Action, items: readonly I[], deps: Deps, o: Asked, spec: (input: I) => Write<T>): Promise<Called<T>> =>
+  call(deps, op, atomic(actions[op], o.atomic), items.map(spec))
 
 // The command read as the domain event its entry will be, by the actor
 // on the verdict date.
@@ -52,8 +58,9 @@ export const creating = (input: Create, open: OpenTasks): Write<Created> => ({
   }),
 })
 
-export async function create(input: Create, deps: Deps, open: OpenTasks): Out<'task:task:create', Created> {
-  return write(deps, creating(input, open))
+// Creates tasks, each item alone.
+export async function create(items: readonly Create[], deps: Deps, open: OpenTasks, o: Asked = {}): Promise<Called<Created>> {
+  return calling('task:task:create', items, deps, o, (i) => creating(i, open))
 }
 
 // Loads the task the command names, evolves it by the command's event,
@@ -76,56 +83,62 @@ const evolving = async (port: Tasks, op: Action, payload: { task: string } & Rec
 // reopens it, and a move to done is refused before evolve, a
 // completion's to make. The payload names the task's circle, which the
 // guards read.
-export async function move(input: Move, deps: Deps, open: OpenTasks): Out<'task:task:move', Moved> {
-  return write(deps, {
-    op: 'task:task:move' satisfies Action,
-    request: input,
-    state: async (tx) => {
-      if ((input.status as string) === 'done') {
-        throw refusal(`${input.task} is made done by its completion, never a move`)
-      }
-      const { next, circle } = await evolving(open(tx), 'task:task:move', { task: input.task, status: input.status })
-      return { task: next.id, circle, status: input.status, completed: null }
-    },
-    payload: (v) => ({ ...v }),
-  })
+const moving = (input: Move, open: OpenTasks): Write<Moved> => ({
+  op: 'task:task:move' satisfies Action,
+  request: input,
+  state: async (tx) => {
+    if ((input.status as string) === 'done') {
+      throw refusal(`${input.task} is made done by its completion, never a move`)
+    }
+    const { next, circle } = await evolving(open(tx), 'task:task:move', { task: input.task, status: input.status })
+    return { task: next.id, circle, status: input.status, completed: null }
+  },
+  payload: (v) => ({ ...v }),
+})
+
+export async function move(items: readonly Move[], deps: Deps, open: OpenTasks, o: Asked = {}): Promise<Called<Moved>> {
+  return calling('task:task:move', items, deps, o, (i) => moving(i, open))
 }
 
 // Sets the priority or the due day, whichever the input names; a due day
 // of null clears it. The entry carries what it changed, which its fold
 // sets, and names the task's circle, which the guards read.
-export async function change(input: Change, deps: Deps, open: OpenTasks): Out<'task:task:set', Changed> {
-  return write(deps, {
-    op: 'task:task:set' satisfies Action,
-    request: input,
-    state: async (tx) => {
-      const named: { task: string; priority?: Change['priority']; due?: Change['due'] } = { task: input.task }
-      if (input.priority !== undefined) {
-        named.priority = input.priority
-      }
-      if (input.due !== undefined) {
-        named.due = input.due
-      }
-      const { circle } = await evolving(open(tx), 'task:task:set', named)
-      return { ...named, circle }
-    },
-    payload: (v) => ({ ...v }),
-  })
+const setting = (input: Change, open: OpenTasks): Write<Changed> => ({
+  op: 'task:task:set' satisfies Action,
+  request: input,
+  state: async (tx) => {
+    const named: { task: string; priority?: Change['priority']; due?: Change['due'] } = { task: input.task }
+    if (input.priority !== undefined) {
+      named.priority = input.priority
+    }
+    if (input.due !== undefined) {
+      named.due = input.due
+    }
+    const { circle } = await evolving(open(tx), 'task:task:set', named)
+    return { ...named, circle }
+  },
+  payload: (v) => ({ ...v }),
+})
+
+export async function set(items: readonly Change[], deps: Deps, open: OpenTasks, o: Asked = {}): Promise<Called<Changed>> {
+  return calling('task:task:set', items, deps, o, (i) => setting(i, open))
 }
 
 // Sets the status done on the verdict date; completing a done task keeps
 // its first day. The payload names the task's circle, which the guards
 // read.
-export async function complete(input: Complete, deps: Deps, open: OpenTasks): Out<'task:task:complete', Moved> {
-  return write(deps, {
-    op: 'task:task:complete' satisfies Action,
-    request: input,
-    state: async (tx) => {
-      const { next, circle } = await evolving(open(tx), 'task:task:complete', { task: input.task })
-      return { task: next.id, circle, status: 'done' as const, completed: next.completed }
-    },
-    payload: (v) => ({ ...v }),
-  })
+const completing = (input: Complete, open: OpenTasks): Write<Moved> => ({
+  op: 'task:task:complete' satisfies Action,
+  request: input,
+  state: async (tx) => {
+    const { next, circle } = await evolving(open(tx), 'task:task:complete', { task: input.task })
+    return { task: next.id, circle, status: 'done' as const, completed: next.completed }
+  },
+  payload: (v) => ({ ...v }),
+})
+
+export async function complete(items: readonly Complete[], deps: Deps, open: OpenTasks, o: Asked = {}): Promise<Called<Moved>> {
+  return calling('task:task:complete', items, deps, o, (i) => completing(i, open))
 }
 
 // Saves a task's body: the merged snapshot an editor's browser signs,
@@ -137,10 +150,10 @@ export async function complete(input: Complete, deps: Deps, open: OpenTasks): Ou
 // under the row's lock; the feat's guard refuses the save where they
 // differ, so a stale snapshot never erases another editor's save. A
 // snapshot with no canonical form is refused by the column.
-export async function save(input: Save, deps: Deps, open: OpenTasks): Out<'task:body:save', Saved> {
+const saving = (input: Save, open: OpenTasks): Write<Saved> => {
   let snapshot: unknown = null
   let replaced = ''
-  return write(deps, {
+  return {
     op: 'task:body:save' satisfies Action,
     request: input,
     state: async (tx) => {
@@ -158,5 +171,10 @@ export async function save(input: Save, deps: Deps, open: OpenTasks): Out<'task:
     // the base it was merged from and the hash of the body it replaced, and
     // who contributed to it since the last.
     payload: (v) => ({ ...v, snapshot, base: input.base, replaced, contributors: [...new Set(input.contributors)].sort() }),
-  })
+  }
+}
+
+// Saves tasks' bodies, a call of saves, whole or not.
+export async function saveBody(items: readonly Save[], deps: Deps, open: OpenTasks, o: Asked = {}): Promise<Called<Saved>> {
+  return calling('task:body:save', items, deps, o, (i) => saving(i, open))
 }

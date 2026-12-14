@@ -8,16 +8,21 @@ import type { Post, React, Resolve } from '../../shared/models/comment.ts'
 
 // The feat's writes, each handler bound to the pg driver of its port,
 // Tasks or Threads, so the shell, a graft and a test call them by name
-// and never see the port (architecture.md, "Ports and drivers").
+// and never see the port (architecture.md, "Ports and drivers"). Each
+// command takes a list of items and answers what applied and what was
+// refused (architecture.md, "Plural calls"), atomic as its label
+// declares; the spec is one item's write, which a graft wraps.
 
 export const creating = (input: Create) => tasks.creating(input, postgres)
 
-export const create = (input: Create, deps: Deps) => tasks.create(input, deps, postgres)
-export const move = (input: Move, deps: Deps) => tasks.move(input, deps, postgres)
-export const change = (input: Change, deps: Deps) => tasks.change(input, deps, postgres)
-export const complete = (input: Complete, deps: Deps) => tasks.complete(input, deps, postgres)
-export const save = (input: Save, deps: Deps) => tasks.save(input, deps, postgres)
+type Asked = { atomic?: boolean }
 
-export const post = (input: Post, deps: Deps) => comments.post(input, deps, threads)
-export const resolve = (input: Resolve, deps: Deps) => comments.resolve(input, deps, threads)
-export const react = (input: React, deps: Deps) => comments.react(input, deps, threads)
+export const create = (items: Create[], deps: Deps, o: Asked = {}) => tasks.create(items, deps, postgres, o)
+export const move = (items: Move[], deps: Deps, o: Asked = {}) => tasks.move(items, deps, postgres, o)
+export const set = (items: Change[], deps: Deps, o: Asked = {}) => tasks.set(items, deps, postgres, o)
+export const complete = (items: Complete[], deps: Deps, o: Asked = {}) => tasks.complete(items, deps, postgres, o)
+export const saveBody = (items: Save[], deps: Deps, o: Asked = {}) => tasks.saveBody(items, deps, postgres, o)
+
+export const postComment = (items: Post[], deps: Deps, o: Asked = {}) => comments.post(items, deps, threads, o)
+export const resolveComment = (items: Resolve[], deps: Deps, o: Asked = {}) => comments.resolve(items, deps, threads, o)
+export const reactComment = (items: React[], deps: Deps, o: Asked = {}) => comments.react(items, deps, threads, o)

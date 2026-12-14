@@ -14,10 +14,13 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import type { Browser, BrowserContext, Page } from 'playwright-core'
-import { create } from '@cella/org-task/api'
-import type { Deps } from '@cella/org-db'
+import * as taskApi from '@cella/org-task/api'
+import { single, type Deps } from '@cella/org-db'
 import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 import { reader, sign } from './lanterne.ts'
+
+// Task's creation, called with one item, answering its write's outcome.
+const create = single(taskApi.create)
 
 const thomas = 'thomas@lanterne.example'
 

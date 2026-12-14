@@ -16,9 +16,13 @@ import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import pg from 'pg'
 import type { BrowserContext, Page } from 'playwright-core'
-import { post } from '@cella/org-task/api'
+import { postComment } from '@cella/org-task/api'
+import { single } from '@cella/org-db'
 import { eachBrowser, serve, signIn } from './browser.ts'
 import { reader, sign } from './lanterne.ts'
+
+// Task's comment, posted as a call of one, answering its write's outcome.
+const post = single(postComment)
 
 const shots = process.env.SHOTS ?? '.data/shots/thread'
 const lea = 'lea@lanterne.example'

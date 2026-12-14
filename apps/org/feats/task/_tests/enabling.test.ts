@@ -10,9 +10,12 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { write, type Deps } from '@cella/org-db'
+import { single, write, type Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
-import { move } from '../server/api/index.ts'
+import { move as moving } from '../server/api/index.ts'
+
+// Task's move, called with one item, answering its write's outcome.
+const move = single(moving)
 
 const db = new pg.Client()
 const scope = 'test.example'

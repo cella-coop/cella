@@ -18,12 +18,16 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import { vote } from '@cella/org-motion/api'
-import { create, move } from '@cella/org-task/api'
+import * as taskApi from '@cella/org-task/api'
 import { assign } from '@cella/org-graft-membership-task/api'
 import { carried, close, propose } from '@cella/org-graft-membership-motion/api'
-import type { Deps, Done } from '@cella/org-db'
+import { single, type Deps, type Done } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
 import { Shell } from './serve.ts'
+
+// Task's commands, each called with one item, answering its write's outcome.
+const create = single(taskApi.create)
+const move = single(taskApi.move)
 
 const su = new pg.Client()
 const shell = new Shell(su)

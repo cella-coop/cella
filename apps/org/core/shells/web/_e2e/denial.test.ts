@@ -24,10 +24,14 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import pg from 'pg'
 import { schedule } from '@cella/org-meeting/api'
-import { post } from '@cella/org-task/api'
+import { postComment } from '@cella/org-task/api'
+import { single } from '@cella/org-db'
 import { table } from '@cella/org-graft-meeting-motion/api'
 import { reader as lanterne, sign } from './lanterne.ts'
 import * as walk from './walk.ts'
+
+// Task's comment, posted as a call of one, answering its write's outcome.
+const post = single(postComment)
 
 const root = join(import.meta.dirname, '../../../..')
 

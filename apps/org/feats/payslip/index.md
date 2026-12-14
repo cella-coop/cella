@@ -1,6 +1,6 @@
 +++
 title = "Payslip"
-updated = 2026-12-14
+updated = 2026-12-15
 +++
 
 Pay: each worker's salary, member or not, and a pay run each month, one
@@ -226,7 +226,11 @@ guards alone, a payslip's body, which a body's save folds apart, and
 its minutes, whose commitment payslip-timesheet's fold applies and no
 graft evolves yet, it leaves out; so too the terms and the salaries, which no action of
 the feat writes, the founding alone carrying them. It replays a log
-from the runs and payslips its founding carried, and every e2e scenario
+from the runs and payslips its founding carried, each event upcast
+from the version its entry was written at, as the notary stamped it
+(`$v`), to the latest before evolve sees it ([domain events over
+time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+and every e2e scenario
 folded holds it equal to `payslip.run` and `payslip.payslip`, row for
 row, and to the figures' commitments the fold applied ([replay
 equality](../../../../_corpus/doc/architecture.md#replay-equality)).

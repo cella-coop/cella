@@ -49,3 +49,10 @@ $$;
 SELECT cella.lets_fold('transaction:transaction:post', 1, 'transaction.fold_post(jsonb)', 'transaction');
 SELECT cella.lets_fold('transaction:transaction:pay', 1, 'transaction.fold_post(jsonb)', 'transaction');
 SELECT cella.lets_fold('transaction:transaction:adjust', 1, 'transaction.fold_post(jsonb)', 'transaction');
+
+-- The version of each domain event transaction's commands make, which
+-- the notary stamps on each of their entries (architecture.md, "Domain
+-- events over time").
+SELECT cella.lets_version('transaction:transaction:post', 'posted', 1);
+SELECT cella.lets_version('transaction:transaction:pay', 'posted', 1);
+SELECT cella.lets_version('transaction:transaction:adjust', 'posted', 1);

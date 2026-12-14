@@ -1,6 +1,6 @@
 +++
 title = "Motion"
-updated = 2026-12-14
+updated = 2026-12-15
 +++
 
 How a circle acts as a whole: motions, proposed, voted on and closed, each carrying the actions it decides beyond its text, or none. A passed motion is a decision in plain speech; the code keeps no row and no name called decision. An outcome is computed from the signed votes, never claimed; each member's latest vote counts once. Each action a passed motion carries is an effect in the close's transaction, citing it, its actor whoever closed it, judged by its own guards, and what follows it, such as the capital a departure moves, is the reaction of the graft that knows it ([trust](../../../../_corpus/doc/trust.md#three-kinds-of-action)). A motion may adopt a policy, a sentence its circle binds itself by, which the register in org's core keeps ([policies](../../../../_corpus/doc/architecture.md#policies)). A motion of a circle holding `install-feats` may install feats, or a whole category, in the coop, an `install-feat` action carried out by core's `circle:circle:install`, and retire one, a `retire-feat` action carried out by core's `circle:circle:retire`; a coop installs or retires a feat no other way ([installing](../../core/feats/circle/index.md#installing)).
@@ -362,7 +362,11 @@ leaves out; so too the roll and those counted, which core's seats and
 each kind of person's counts fix (`motion.fix`, `motion.count`), and the
 procedures and their parties, the policy register's values an adoption
 copies (`motion.procedure_from`), which no evolve holds. It replays a
-log from the rows its founding carried, and a motion another slice's
+log from the rows its founding carried, each event upcast from the
+version its entry was written at, as the notary stamped it (`$v`), to
+the latest before evolve sees it ([domain events over
+time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+and a motion another slice's
 entry proposes by the same fold, as membership-motion's application
 does, from the proposal that entry carries; every e2e scenario folded
 holds it equal to `motion.motion`, `motion.action`, `motion.vote` and

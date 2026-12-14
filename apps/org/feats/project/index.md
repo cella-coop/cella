@@ -1,6 +1,6 @@
 +++
 title = "Project"
-updated = 2026-12-14
+updated = 2026-12-15
 +++
 
 The coop's initiatives: a piece of work a client commissioned, or one of
@@ -219,7 +219,11 @@ completed on an archived project. It refuses too an event on a project
 or a milestone that is not there, which the folds would pass over. Its body,
 which a body's save folds apart, and its comments, mentions and
 reactions, rows of their own, it leaves out. It replays a log from the
-projects and milestones its founding carried, and every e2e scenario
+projects and milestones its founding carried, each event upcast from
+the version its entry was written at, as the notary stamped it (`$v`),
+to the latest before evolve sees it ([domain events over
+time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+and every e2e scenario
 folded holds it equal to `project.project` and `project.milestone`, row
 for row, the budget in its currency's minor units
 ([replay equality](../../../../_corpus/doc/architecture.md#replay-equality)).

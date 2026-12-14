@@ -1,6 +1,6 @@
 +++
 title = "Expense"
-updated = 2026-12-14
+updated = 2026-12-15
 +++
 
 What the coop's workers spend for it from their own pocket, to be paid back:
@@ -184,8 +184,11 @@ Its state is evolved from its domain events too, in TypeScript
 ([replay equality](../../../../_corpus/doc/architecture.md#replay-equality)):
 `shared/models/expense.ts` reads each of these entries as an event
 (`event`), `evolve` applies one to the expense before it, and `replay`
-evolves a log from the rows its founding carried, its body left out,
-each expense in the currency its claim names, the coop's base, which
+evolves a log from the rows its founding carried, each event upcast
+from the version its entry was written at, as the notary stamped it
+(`$v`), to the latest before evolve sees it ([domain events over
+time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+its body left out, each expense in the currency its claim names, the coop's base, which
 its caller hands it, where it names none, or its carried row names: a
 founding of an earlier shape, an amount not in minor units or a row with
 no currency, is refused, as `cella.fold_carried` refuses it, since until

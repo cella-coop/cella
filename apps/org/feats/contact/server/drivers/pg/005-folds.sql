@@ -72,3 +72,11 @@ SELECT cella.lets_fold('contact:contact:add', 1, 'contact.fold_add(jsonb)', 'con
 SELECT cella.lets_fold('contact:contact:update', 1, 'contact.fold_update(jsonb)', 'contact');
 SELECT cella.lets_fold('contact:contact:archive', 1, 'contact.fold_update(jsonb)', 'contact');
 SELECT cella.lets_fold('contact:contact:erase', 1, 'contact.fold_erase(jsonb)', 'contact');
+
+-- The version of each domain event contact's commands make, which the
+-- notary stamps on each of their entries (architecture.md, "Domain
+-- events over time").
+SELECT cella.lets_version('contact:contact:add', 'added', 1);
+SELECT cella.lets_version('contact:contact:update', 'set', 1);
+SELECT cella.lets_version('contact:contact:archive', 'set', 1);
+SELECT cella.lets_version('contact:contact:erase', 'archived', 1);

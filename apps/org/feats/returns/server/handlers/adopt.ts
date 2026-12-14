@@ -2,7 +2,7 @@ import type { Outcome } from '@cella/org-actions'
 import { refusal, write, type Deps } from '@cella/org-db'
 import { day, decide } from '@cella/org-models'
 import type { actions } from '../../shared/models/actions.ts'
-import { empty, event, evolve } from '../../shared/models/evolve.ts'
+import { empty, event, evolve, versions } from '../../shared/models/evolve.ts'
 import { rules, type Adopting } from '../../shared/models/rules.ts'
 import type { Adopt, Adopted } from '../../shared/models/terms.ts'
 import type { Open } from '../ports/index.ts'
@@ -36,7 +36,7 @@ export async function adopt(input: Adopt, deps: Deps, open: Open): Promise<Outco
         throw refusal(`${input.policy} are copied into terms already`)
       }
       const made = rule ? input.policy.replaceAll('/', '-') : ''
-      const e = event({ n: 0, op, actor: by.actor, date: by.today, payload: { policy: input.policy, terms: made, adopted: rule?.adopted ?? '' } }, '')
+      const e = event({ n: 0, op, actor: by.actor, date: by.today, payload: { policy: input.policy, terms: made, adopted: rule?.adopted ?? '' }, v: versions }, '')
       const t = evolve(empty(), e!).terms.get(made)
       const state: Adopting = { id: t?.id ?? null, adopted: t ? day(t.adopted) : null, terms: made || null, today: day(by.today) }
       const refused = decide(rules, op, state)

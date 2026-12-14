@@ -1,6 +1,6 @@
 +++
 title = "Bill"
-updated = 2026-12-14
+updated = 2026-12-15
 +++
 
 What the coop is billed: a supplier's bill recorded as it came, with its
@@ -40,6 +40,9 @@ approve and pay each move it, on its day, and give the rule that the
 write leaves it in the status it moves to, among its rules. Its evolve
 (`shared/models/evolve.ts`) moves a bill by the lifecycle's step, and keeps
 who approved it; it replays a log from the bills its founding carried,
+each event upcast from the version its entry was written at, as the
+notary stamped it (`$v`), to the latest before evolve sees it ([domain
+events over time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
 and every e2e scenario folded holds it equal to `bill.bill`, row for row
 ([replay equality](../../../../_corpus/doc/architecture.md#replay-equality)). Its conformance test holds `bill.bill`'s CHECK and its
 trigger's moves to the lifecycle's SQL as written, and `bill.bill` as

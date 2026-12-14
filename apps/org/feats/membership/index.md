@@ -1,6 +1,6 @@
 +++
 title = "Membership"
-updated = 2026-12-14
+updated = 2026-12-15
 +++
 
 A person's membership, from invited to exited, with the shares they hold.
@@ -99,7 +99,11 @@ are listed in `motion.cites`, with their powers, by the `membership-motion` graf
   Its evolve (`shared/models/evolve.ts`) moves a membership by the
   lifecycle's step, keeping what else an event changes, and leaves
   alone one its fold takes no row of. It replays a log from the
-  memberships its founding carried, and every e2e scenario folded holds
+  memberships its founding carried, each event upcast from the version
+  its entry was written at, as the notary stamped it (`$v`), to the
+  latest before evolve sees it ([domain events over
+  time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+  and every e2e scenario folded holds
   it equal to `membership.member`, row for row, but the shares an
   extender credited, which are its graft's
   ([replay equality](../../../../_corpus/doc/architecture.md#replay-equality)). Its conformance test holds the

@@ -13,7 +13,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { evolve, key, replay, type Settled } from '../shared/models/index.ts'
+import { evolve, key, replay, versions, type Settled } from '../shared/models/index.ts'
 
 const db = new pg.Client()
 const sacha = 'sacha@evolved.example'
@@ -22,7 +22,7 @@ const ids = ['990001', '990002', '990003']
 const minutes = (c: string) => ({ $commit: c.repeat(32) })
 let circle = ''
 
-const at = (n: number, op: string, actor: string, date: string, payload: Record<string, unknown>): Settled => ({ n, op, actor, date, payload })
+const at = (n: number, op: string, actor: string, date: string, payload: Record<string, unknown>): Settled => ({ n, op, actor, date, payload, v: versions })
 const log = (n: number, entry: string, member: string, day: string, c: string, billable = true, note = 'Wireframes') =>
   at(n, 'timesheet:entry:log', member, day, { entry, circle, member, day, minutes: minutes(c), billable, note })
 const correct = (n: number, entry: string, member: string | null, date: string, c: string) =>

@@ -1,6 +1,6 @@
 +++
 title = "Timesheet"
-updated = 2026-12-14
+updated = 2026-12-15
 +++
 
 Time worked, by worker and day, member or not, and each worker's
@@ -257,7 +257,11 @@ as its folds do. An erasure of a member's `payroll` data takes their
 entries' minutes and the commitments to them. An entry's body, which a
 body's save folds apart, it leaves out. It replays a log from the
 entries and months its founding carried, a carried entry's minutes
-none, and every e2e scenario folded holds it equal to `timesheet.entry`
+none, each event upcast from the version its entry was written at, as
+the notary stamped it (`$v`), to the latest before evolve sees it
+([domain events over
+time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+and every e2e scenario folded holds it equal to `timesheet.entry`
 and `timesheet.period`, row for row ([replay
 equality](../../../../_corpus/doc/architecture.md#replay-equality)).
 Its handlers run it to make each log, correction, submission and

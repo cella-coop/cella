@@ -34,3 +34,9 @@ END;
 
 SELECT cella.lets_fold('payslip:run:approve', 1, 'payslip_transaction.fold_approve(jsonb)', 'payslip-transaction');
 SELECT cella.lets_fold('payslip:run:pay', 1, 'payslip_transaction.fold_pay(jsonb)', 'payslip-transaction');
+
+-- The version of each domain event of the feats it joins that its
+-- folds make of an entry, which the notary stamps on each entry of the op
+-- (architecture.md, "Domain events over time").
+SELECT cella.lets_version('payslip:run:approve', 'posted', 1);
+SELECT cella.lets_version('payslip:run:pay', 'posted', 1);

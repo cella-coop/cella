@@ -14,14 +14,14 @@ import assert from 'node:assert/strict'
 import pg from 'pg'
 import { base } from '@cella/org-db'
 import { against } from '../server/drivers/pg/replay.ts'
-import { evolve, replay as replayed, type Entry } from '../shared/models/index.ts'
+import { evolve, replay as replayed, versions, type Entry } from '../shared/models/index.ts'
 
 const db = new pg.Client()
 const replay = (entries: Entry[]) => replayed(entries, base)
 const sacha = 'sacha@evolved.example'
 let circle = ''
 
-const entry = (n: number, op: string, payload: Record<string, unknown>): Entry => ({ n, op, actor: sacha, date: '2041-02-03', payload })
+const entry = (n: number, op: string, payload: Record<string, unknown>): Entry => ({ n, op, actor: sacha, date: '2041-02-03', payload, v: versions })
 const create = (n: number, project: string, title: string) =>
   entry(n, 'project:project:create', { project, circle, started: '2041-02-03', title, summary: `${title}, built.`, due: '2041-06-30' })
 const add = (n: number, project: string, m: number, title: string, due: string | null = null) =>

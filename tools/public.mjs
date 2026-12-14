@@ -84,13 +84,13 @@ export async function guarded(repo) {
 }
 
 // The TypeScript compiler, from the tools' own dependencies.
-function compiler() {
+export function compiler() {
   return createRequire(import.meta.url)('typescript')
 }
 
 // A type written out whole, as the compiler sees it: a named interface's
 // members spelled out, so a change to one changes what it reads.
-function spell(ts, checker, type, at, seen = []) {
+export function spell(ts, checker, type, at, seen = []) {
   const flags = type.getFlags()
   // A type met again on its own path, as a recursive `Json` is, is
   // spelled as a return to the ancestor it is, by how many steps up.
@@ -135,7 +135,7 @@ function spell(ts, checker, type, at, seen = []) {
 // without it, so a request's fingerprint is its own and no other
 // file's.
 const named = (name) => name.replace(/^(__@[A-Za-z]+)@\d+$/, '$1')
-function members(ts, checker, type, at, seen = []) {
+export function members(ts, checker, type, at, seen = []) {
   const props = checker.getPropertiesOfType(type).map((p) => [
     named(p.getName()) + (p.getFlags() & ts.SymbolFlags.Optional ? '?' : ''),
     spell(ts, checker, checker.getTypeOfSymbolAtLocation(p, at), at, seen),
@@ -144,7 +144,7 @@ function members(ts, checker, type, at, seen = []) {
   return [...props, ...index].sort((a, b) => (a[0] < b[0] ? -1 : 1))
 }
 
-const hash = (text) => createHash('sha256').update(text).digest('hex').slice(0, 16)
+export const hash = (text) => createHash('sha256').update(text).digest('hex').slice(0, 16)
 
 // What the slices' TypeScript says: each slice's `public` ops, the ops
 // other slices run or react to, and each `action`'s request by op, read

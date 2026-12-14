@@ -14,7 +14,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import { against } from '../server/drivers/pg/replay.ts'
-import { evolve, replay, type Entry } from '../shared/models/index.ts'
+import { evolve, replay, versions, type Entry } from '../shared/models/index.ts'
 
 const db = new pg.Client()
 const camille = 'camille@evolved.example'
@@ -23,7 +23,7 @@ const commit = (c: string) => ({ $commit: c.repeat(64) })
 // BLAKE3's reference vector for `abc`.
 const abc = '6437b3ac38465133ffb63b75273a8db548c558465d79db03fd359c6cd5bd9d85'
 
-const entry = (n: number, op: string, payload: Record<string, unknown>, actor = camille): Entry => ({ n, op, actor, date: `2041-03-${String(n).padStart(2, '0')}`, payload })
+const entry = (n: number, op: string, payload: Record<string, unknown>, actor = camille): Entry => ({ n, op, actor, date: `2041-03-${String(n).padStart(2, '0')}`, payload, v: versions })
 
 // The store an attaching graft's entry carries, as its fold hands it to
 // `file.fold_storing`: the whole payload, a claim's only where it names a

@@ -64,3 +64,12 @@ SELECT cella.lets_fold('expense:expense:submit', 1, 'expense.fold_submit(jsonb)'
 SELECT cella.lets_fold('expense:expense:approve', 1, 'expense.fold_approve(jsonb)', 'expense');
 SELECT cella.lets_fold('expense:expense:refuse', 1, 'expense.fold_refuse(jsonb)', 'expense');
 SELECT cella.lets_fold('expense:expense:reimburse', 1, 'expense.fold_reimburse(jsonb)', 'expense');
+
+-- The version of each domain event expense's commands make, which the
+-- notary stamps on each of their entries (architecture.md, "Domain
+-- events over time").
+SELECT cella.lets_version('expense:expense:capture', 'captured', 1);
+SELECT cella.lets_version('expense:expense:submit', 'submitted', 1);
+SELECT cella.lets_version('expense:expense:approve', 'approved', 1);
+SELECT cella.lets_version('expense:expense:refuse', 'refused', 1);
+SELECT cella.lets_version('expense:expense:reimburse', 'reimbursed', 1);

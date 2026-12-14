@@ -12,7 +12,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import { against } from '../server/drivers/pg/replay.ts'
-import { evolve, replay, type Entry } from '../shared/models/index.ts'
+import { evolve, replay, versions, type Entry } from '../shared/models/index.ts'
 
 const db = new pg.Client()
 const camille = 'camille@evolved.example'
@@ -20,7 +20,7 @@ const sacha = 'sacha@evolved.example'
 const noor = 'noor@evolved.example'
 const hex = (c: string) => ({ $commit: c.repeat(64) })
 
-const entry = (n: number, op: string, payload: Record<string, unknown>, date = '2041-02-03'): Entry => ({ n, op, actor: camille, date, payload })
+const entry = (n: number, op: string, payload: Record<string, unknown>, date = '2041-02-03'): Entry => ({ n, op, actor: camille, date, payload, v: versions })
 const hire = (n: number, worker: string, terms: Record<string, unknown>, date?: string) =>
   entry(n, 'employment:worker:hire', { worker, job: 'developer', contract: 'permanent', start: '2041-03-01', until: null, minutes: 2100, hired: date ?? '2041-02-03', key: 'ab'.repeat(32), name: hex('1'), ...terms }, date)
 const erase = (n: number, worker: string) => entry(n, 'person:person:erase', { person: worker, $erasure: { subject: worker, erased: ['payroll'], restricted: [] } })

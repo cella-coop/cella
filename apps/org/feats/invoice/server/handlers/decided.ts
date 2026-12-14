@@ -1,7 +1,7 @@
 import { refusal } from '@cella/org-db'
 import { day, decide } from '@cella/org-models'
 import type { actions } from '../../shared/models/actions.ts'
-import { event, evolve, type Evolved } from '../../shared/models/evolve.ts'
+import { event, evolve, versions, type Evolved } from '../../shared/models/evolve.ts'
 import { rules, type Invoiced } from '../../shared/models/rules.ts'
 import type { By, Version } from '../ports/index.ts'
 
@@ -35,7 +35,7 @@ const judged = (s: Evolved, by: By, next: number | null): Invoiced => ({
 // decided by invoice's rules over what evolve leaves, so a write they
 // refuse is refused before anything is written, in the rule's words.
 export const decided = (op: Action, s: Evolved | null, payload: Record<string, unknown>, by: By, next: number | null = null): Evolved => {
-  const e = event({ n: 0, op, actor: by.actor, date: by.today, payload }, '')
+  const e = event({ n: 0, op, actor: by.actor, date: by.today, payload, v: versions }, '')
   if (!e) {
     throw new Error(`invoice: ${op} is no event of an invoice`)
   }

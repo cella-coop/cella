@@ -1,3 +1,6 @@
+import type { Upcasters, Versions } from '@cella/org-models'
+import { upcast } from '@cella/org-models'
+
 // The returns feat's state evolved from its domain events
 // (architecture.md, "Domain events over time"): the terms each adoption
 // copied, by the id, rule and day its entry names; each year's
@@ -18,13 +21,16 @@
 
 import type { Detail } from './distribution.ts'
 
-// An entry of the log, as evolve reads it.
+// An entry of the log, as evolve reads it: `v` the version of each
+// domain event its op makes, as the notary stamped it when it was
+// appended (`$v`).
 export interface Entry {
   n: number
   op: string
   actor: string
   date: string
   payload: Record<string, unknown>
+  v: Readonly<Record<string, number>>
 }
 
 // A part's quantity or amount as the log committed to it, by the entry
@@ -106,6 +112,26 @@ export type Event =
   | { type: 'approved'; n: number; distribution: string; date: string; parts: Kept[] }
   | { type: 'distributed'; n: number; distribution: string; date: string }
   | { type: 'erased'; n: number; worker: string }
+
+// Each domain event's version, frozen once written (architecture.md,
+// "Domain events over time").
+export const versions = { adopted: 1, drafted: 1, approved: 1, distributed: 1, erased: 1 } as const satisfies Versions<Event>
+
+// Each domain event's steps from one version to the next, one pure
+// function each; none while every event is at v1.
+export const upcasters: Upcasters<Event> = Object.freeze({})
+
+// The version entry `entry`'s event of `type` was written at, as the
+// notary stamped it; refused where the entry holds none, as a log made
+// before the notary stamped versions does: until launch a log is
+// rebuilt, never upgraded.
+const written = (entry: Entry, type: Event['type']): number => {
+  const v = entry.v[type]
+  if (v === undefined) {
+    throw new Error(`returns: entry ${entry.n}, ${entry.op}, holds no version of ${type}: the notary stamps each entry with the version of each event its op makes (cella.lets_version); rebuild the database with cella db reset`)
+  }
+  return v
+}
 
 // The kinds of share, in the order a draft's percents name them.
 const kinds = ['work', 'legal', 'development', 'interest'] as const
@@ -381,14 +407,16 @@ export function erased(entry: Entry): string[] {
 }
 
 // The state a log's settled entries make, in order, from the rows its
-// founding carried; an entry's erasures follow its event, as its folds
-// are followed by them.
+// founding carried; each event upcast from the version its entry was
+// written at to the latest and evolved on the state before it. An
+// entry's erasures follow its event, as its folds are followed by them.
 export function replay(entries: Iterable<Entry>, base: string): Evolved {
   let state = empty()
   for (const entry of entries) {
     state = carried(entry) ?? state
-    const e = event(entry, base)
-    if (e) {
+    const was = event(entry, base)
+    if (was) {
+      const e = upcast<Event>(versions, upcasters, was, written(entry, was.type))
       state = evolve(state, e)
     }
     for (const worker of erased(entry)) {
@@ -421,7 +449,7 @@ export function intended<T extends Detail>(action: string, s: T, by: { actor: st
   shown.distributions.set(s.id, { id: s.id, year: s.year, currency: s.currency, surplus: s.surplus, approved: s.approved, distributed: s.distributed })
   let next: Yearly | undefined
   try {
-    const e = event({ n: 0, op: `returns:distribution:${action}`, actor: by.actor, date: by.day, payload: { distribution: s.id } }, s.currency)!
+    const e = event({ n: 0, op: `returns:distribution:${action}`, actor: by.actor, date: by.day, payload: { distribution: s.id }, v: versions }, s.currency)!
     next = evolve(shown, e).distributions.get(s.id)
   } catch {
     return null

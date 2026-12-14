@@ -12,7 +12,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import { base } from '@cella/org-db'
-import { evolve, replay as replayed, type Entry } from '../shared/models/index.ts'
+import { evolve, replay as replayed, versions, type Entry } from '../shared/models/index.ts'
 import { against } from '../server/drivers/pg/replay.ts'
 
 const db = new pg.Client()
@@ -29,7 +29,7 @@ let circle = ''
 const commit = (s: string) => ({ $commit: s.padStart(4, '0').repeat(16) })
 const committed = (n: number, m: number) => Object.fromEntries(figures.map((f, i) => [f, commit(`${n}${m}${i}`)]))
 
-const entry = (n: number, op: string, payload: Record<string, unknown>, actor = julien, date = '2041-02-25'): Entry => ({ n, op, actor, date, payload })
+const entry = (n: number, op: string, payload: Record<string, unknown>, actor = julien, date = '2041-02-25'): Entry => ({ n, op, actor, date, payload, v: versions })
 // A run's generate; with no currency, its figures name none.
 const generate = (n: number, month: string, date: string, currency: string | null = 'EUR') =>
   entry(n, 'payslip:run:generate', {
@@ -63,7 +63,7 @@ const log = (): Entry[] => [
   act(3, 'approve', '2041-02', camille, '2041-02-26'),
   act(4, 'pay', '2041-02', julien, '2041-02-28'),
   generate(5, '2041-03', '2041-03-25', null),
-  { n: 6, op: 'payslip:body:save', actor: julien, date: '2041-03-26', payload: { payslip: `2041-03~${lea}`, snapshot: '', contributors: [julien] } },
+  { n: 6, op: 'payslip:body:save', actor: julien, date: '2041-03-26', payload: { payslip: `2041-03~${lea}`, snapshot: '', contributors: [julien] }, v: versions },
   entry(7, 'person:person:erase', { person: sofia, $erasure: { subject: sofia, erased: ['payroll'] } }, sofia, '2041-03-27'),
 ]
 

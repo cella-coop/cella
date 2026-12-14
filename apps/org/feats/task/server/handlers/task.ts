@@ -1,6 +1,6 @@
 import { atomic, call, personal, refusal, type Called, type Deps, type Write } from '@cella/org-db'
 import { actions } from '../../shared/models/actions.ts'
-import { event, evolve } from '../../shared/models/evolve.ts'
+import { event, evolve, versions } from '../../shared/models/evolve.ts'
 import type { Change, Changed, Complete, Create, Created, Move, Moved, Save, Saved } from '../../shared/models/task.ts'
 import type { By, OpenTasks, Tasks } from '../ports/index.ts'
 
@@ -24,7 +24,7 @@ const calling = <I, T>(op: Action, items: readonly I[], deps: Deps, o: Asked, sp
 // The command read as the domain event its entry will be, by the actor
 // on the verdict date.
 const happened = (op: Action, payload: Record<string, unknown>, by: By) =>
-  event({ n: 0, op, actor: by.actor, date: by.today, payload })!
+  event({ n: 0, op, actor: by.actor, date: by.today, payload, v: versions })!
 
 // The title stands as a commitment the notary makes as it settles;
 // evolve reads only that it is there.

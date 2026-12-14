@@ -40,6 +40,11 @@ thread_local! {
 /// one as its reason and fix.
 pub(crate) const CALL: &str = "$call";
 
+/// The key of an entry's logged payload holding the version of each domain
+/// event its op makes, `{event: version}`, as `cella.event_version` holds
+/// them when it is appended.
+pub(crate) const VERSIONS: &str = "$v";
+
 /// An item of the call begun that its guards accepted: its payload and
 /// its logged form.
 #[derive(Clone)]
@@ -1259,6 +1264,36 @@ struct Sealed<'a> {
     registered: &'a [Registered],
 }
 
+/// Stamps an entry's logged payload with the version of each domain event
+/// its op makes, as `cella.event_version` registers them: `$v`, `{event:
+/// version}`, under the payload's digest, so a version once written never
+/// changes and `verify_log` holds it. Only the notary writes one: the
+/// vault refuses a payload's own `$v` as a key it reserves, and the stamp
+/// replaces any it finds; an op with no version registered, as core's, is
+/// stamped with none.
+fn stamp(c: &SpiClient<'_>, op: &str, form: &mut Value) {
+    let Some(form) = form.as_object_mut() else {
+        return;
+    };
+    form.remove(VERSIONS);
+    let rows = spi(c.select(
+        "SELECT event, version FROM cella.event_version WHERE op = $1 ORDER BY event",
+        None,
+        &[op.into()],
+    ));
+    let versions: serde_json::Map<String, Value> = rows
+        .map(|row| {
+            (
+                spi(row.get::<String>(1)).unwrap_or_default(),
+                json!(spi(row.get::<i32>(2)).unwrap_or_default()),
+            )
+        })
+        .collect();
+    if !versions.is_empty() {
+        form.insert(VERSIONS.into(), Value::Object(versions));
+    }
+}
+
 /// Signs the receipt, keeping the request's salt, and appends the entry
 /// naming it: the write's verdict, settled.
 fn seal(c: &mut SpiClient<'_>, w: Sealed<'_>) -> i64 {
@@ -1272,9 +1307,10 @@ fn seal(c: &mut SpiClient<'_>, w: Sealed<'_>) -> i64 {
         time,
         s,
         request,
-        form,
+        mut form,
         registered,
     } = w;
+    stamp(c, op, &mut form);
     let digest =
         log::payload_digest(&form).unwrap_or_else(|e| fail(format!("cella: payload: {e}")));
     let receipt = Receipt {
@@ -1560,7 +1596,8 @@ pub fn follow(op: &str, payload: &JsonB, cause: i64) -> i64 {
         });
         // Its personal values are committed to under its decision's receipt.
         let (number, _) = taken();
-        let form = vault::logged(c, &payload.0, number, &date);
+        let mut form = vault::logged(c, &payload.0, number, &date);
+        stamp(c, op, &mut form);
         let digest =
             log::payload_digest(&form).unwrap_or_else(|e| fail(format!("cella: payload: {e}")));
         let registered = judge(c, role, op, &form, &after);

@@ -105,3 +105,11 @@ SELECT cella.lets_fold('task:body:save', 1, 'task.fold_body_save(jsonb)', 'task'
 SELECT cella.lets_fold('task:comment:post', 1, 'task.fold_comment_post(jsonb)', 'task');
 SELECT cella.lets_fold('task:comment:resolve', 1, 'task.fold_comment_resolve(jsonb)', 'task');
 SELECT cella.lets_fold('task:comment:react', 1, 'task.fold_comment_react(jsonb)', 'task');
+
+-- The version of each domain event task's commands make, which the
+-- notary stamps on each of their entries (architecture.md, "Domain
+-- events over time").
+SELECT cella.lets_version('task:task:create', 'created', 1);
+SELECT cella.lets_version('task:task:move', 'moved', 1);
+SELECT cella.lets_version('task:task:complete', 'completed', 1);
+SELECT cella.lets_version('task:task:set', 'changed', 1);

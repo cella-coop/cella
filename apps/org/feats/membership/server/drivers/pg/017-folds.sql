@@ -126,3 +126,14 @@ SELECT cella.lets_fold('membership:member:reinstate', 1, 'membership.fold_ending
 SELECT cella.lets_fold('membership:member:exclude', 1, 'membership.fold_ending(jsonb)', 'membership');
 SELECT cella.lets_fold('membership:member:withdraw', 1, 'membership.fold_ending(jsonb)', 'membership');
 SELECT cella.lets_fold('membership:member:erase', 1, 'membership.fold_erase(jsonb)', 'membership');
+
+-- The version of each domain event membership's commands make, which the
+-- notary stamps on each of their entries (architecture.md, "Domain
+-- events over time").
+SELECT cella.lets_version('membership:member:invite', 'invited', 1);
+SELECT cella.lets_version('membership:member:apply', 'applied', 1);
+SELECT cella.lets_version('membership:member:admit', 'admitted', 1);
+SELECT cella.lets_version('membership:member:suspend', 'suspended', 1);
+SELECT cella.lets_version('membership:member:reinstate', 'reinstated', 1);
+SELECT cella.lets_version('membership:member:exclude', 'excluded', 1);
+SELECT cella.lets_version('membership:member:withdraw', 'withdrew', 1);

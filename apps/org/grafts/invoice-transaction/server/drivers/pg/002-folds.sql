@@ -46,3 +46,10 @@ END;
 SELECT cella.lets_fold('invoice:invoice:issue', 1, 'invoice_transaction.fold_issue(jsonb)', 'invoice-transaction');
 SELECT cella.lets_fold('invoice:invoice:payment', 1, 'invoice_transaction.fold_payment(jsonb)', 'invoice-transaction');
 SELECT cella.lets_fold('invoice:invoice:void', 1, 'invoice_transaction.fold_void(jsonb)', 'invoice-transaction');
+
+-- The version of each domain event of the feats it joins that its
+-- folds make of an entry, which the notary stamps on each entry of the op
+-- (architecture.md, "Domain events over time").
+SELECT cella.lets_version('invoice:invoice:issue', 'posted', 1);
+SELECT cella.lets_version('invoice:invoice:payment', 'posted', 1);
+SELECT cella.lets_version('invoice:invoice:void', 'posted', 1);

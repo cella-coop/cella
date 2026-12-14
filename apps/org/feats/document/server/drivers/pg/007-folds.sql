@@ -165,3 +165,13 @@ SELECT cella.lets_fold('document:document:version', 1, 'document.fold_version(js
 SELECT cella.lets_fold('document:document:comment', 1, 'document.fold_comment(jsonb)', 'document');
 SELECT cella.lets_fold('document:document:adopt', 1, 'document.fold_adopt(jsonb)', 'document');
 SELECT cella.lets_fold('document:document:generate', 1, 'document.fold_generate(jsonb)', 'document');
+
+-- The version of each domain event document's commands make, which the
+-- notary stamps on each of their entries (architecture.md, "Domain
+-- events over time").
+SELECT cella.lets_version('document:document:create', 'started', 1);
+SELECT cella.lets_version('document:document:edit', 'edited', 1);
+SELECT cella.lets_version('document:document:version', 'saved', 1);
+SELECT cella.lets_version('document:document:comment', 'commented', 1);
+SELECT cella.lets_version('document:document:adopt', 'adopted', 1);
+SELECT cella.lets_version('document:document:generate', 'generated', 1);

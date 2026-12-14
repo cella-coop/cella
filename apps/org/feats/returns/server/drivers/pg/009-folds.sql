@@ -73,3 +73,11 @@ SELECT cella.lets_fold('returns:terms:adopt', 1, 'returns.fold_adopt(jsonb)', 'r
 SELECT cella.lets_fold('returns:distribution:draft', 1, 'returns.fold_draft(jsonb)', 'returns');
 SELECT cella.lets_fold('returns:distribution:approve', 1, 'returns.fold_approve(jsonb)', 'returns');
 SELECT cella.lets_fold('returns:distribution:distribute', 1, 'returns.fold_distribute(jsonb)', 'returns');
+
+-- The version of each domain event returns' commands make, which the
+-- notary stamps on each of their entries (architecture.md, "Domain
+-- events over time").
+SELECT cella.lets_version('returns:terms:adopt', 'adopted', 1);
+SELECT cella.lets_version('returns:distribution:draft', 'drafted', 1);
+SELECT cella.lets_version('returns:distribution:approve', 'approved', 1);
+SELECT cella.lets_version('returns:distribution:distribute', 'distributed', 1);

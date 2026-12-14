@@ -38,3 +38,16 @@ feats](../../../../../_corpus/doc/architecture.md#jurisdictions-in-the-feats)):
 the country's key whole, in the feat's shape `T`, and each state,
 province or locality below it `Partly<T>`, what it changes of the level
 above, which the registry merges, the most specific winning.
+
+`Versions<Event>` is the shape of a slice's `versions`, one number for
+each `type` its `Event` takes, so the compiler refuses an event left
+out; `Upcasters<Event>` that of its `upcasters`, for each `type` the
+steps from v1 up, each a pure function from one version's event to the
+next's. `upcast(versions, upcasters, event, from)` runs an event
+written at version `from` through each step to the latest, refusing a
+version past the latest and a chain with a step missing ([domain events
+over time](../../../../../_corpus/doc/architecture.md#domain-events-over-time)).
+
+`ts/_tests/upcast.test.ts`: an event run step by step to the latest,
+one at the latest unchanged, and a step missing and a version past the
+latest refused.

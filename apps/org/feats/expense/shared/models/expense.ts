@@ -1,4 +1,5 @@
-import type { Move, Moves } from '@cella/org-models'
+import type { Move, Moves, Upcasters, Versions } from '@cella/org-models'
+import { upcast } from '@cella/org-models'
 import { status } from './status.ts'
 
 // In the board's order: the way forward, then the way out.
@@ -87,13 +88,16 @@ export interface Commitment {
 }
 
 // An entry of the log as a fold reads it: its number, action, actor and
-// date, and its payload as the log keeps it.
+// date, and its payload as the log keeps it; `v` the version of each
+// domain event its op makes, as the notary stamped it when it was
+// appended (`$v`).
 export interface Entry {
   n: number
   op: string
   actor: string
   date: string
   payload: Record<string, unknown>
+  v: Readonly<Record<string, number>>
 }
 
 // A personal value of the expense as the log committed to it, by the
@@ -114,6 +118,26 @@ export type Event =
   | { type: 'approved' | 'refused'; expense: string; day: string; decider: string }
   | { type: 'reimbursed'; expense: string; day: string }
   | { type: 'erased'; expense: string }
+
+// Each domain event's version, frozen once written (architecture.md,
+// "Domain events over time").
+export const versions = { captured: 1, submitted: 1, approved: 1, refused: 1, reimbursed: 1, erased: 1 } as const satisfies Versions<Event>
+
+// Each domain event's steps from one version to the next, one pure
+// function each; none while every event is at v1.
+export const upcasters: Upcasters<Event> = Object.freeze({})
+
+// The version entry `entry`'s event of `type` was written at, as the
+// notary stamped it; refused where the entry holds none, as a log made
+// before the notary stamped versions does: until launch a log is
+// rebuilt, never upgraded.
+const written = (entry: Entry, type: Event['type']): number => {
+  const v = entry.v[type]
+  if (v === undefined) {
+    throw new Error(`expense: entry ${entry.n}, ${entry.op}, holds no version of ${type}: the notary stamps each entry with the version of each event its op makes (cella.lets_version); rebuild the database with cella db reset`)
+  }
+  return v
+}
 
 // An expense as evolve makes it from the log: as `expense.expense` holds
 // it, but its body, each personal value as its commitment and each
@@ -314,18 +338,20 @@ export function erased(entry: Entry): string[] {
 }
 
 // The expenses a log's settled entries make, in order: from the rows its
-// founding carried, each event evolved on the expense it names. An entry's
-// erasures follow its event, as its folds are followed by them. `base` is
-// the coop's base currency, `cella.base()`, which an expense is in where
-// its entry names none.
+// founding carried, each event upcast from the version its entry was
+// written at to the latest and evolved on the expense it names. An
+// entry's erasures follow its event, as its folds are followed by them.
+// `base` is the coop's base currency, `cella.base()`, which an expense is
+// in where its entry names none.
 export function replay(entries: Iterable<Entry>, base: string): Map<string, Evolved> {
   const state = new Map<string, Evolved>()
   for (const entry of entries) {
     for (const row of carried(entry)) {
       state.set(row.id, row)
     }
-    const e = event(entry, base)
-    if (e) {
+    const was = event(entry, base)
+    if (was) {
+      const e = upcast<Event>(versions, upcasters, was, written(entry, was.type))
       state.set(e.expense, evolve(state.get(e.expense) ?? null, e))
     }
     for (const member of erased(entry)) {
@@ -352,7 +378,7 @@ export function replay(entries: Iterable<Entry>, base: string): Map<string, Evol
 // currency, which no lifecycle event changes. The server's guard still
 // decides whether the write may be made.
 export function intended(action: string, s: Expense, by: { actor: string; day: string }): Expense | null {
-  const e = event({ n: 0, op: `expense:expense:${action}`, actor: by.actor, date: by.day, payload: { expense: s.id } }, s.currency)
+  const e = event({ n: 0, op: `expense:expense:${action}`, actor: by.actor, date: by.day, payload: { expense: s.id }, v: versions }, s.currency)
   const move: Move | undefined = (status.moves as Moves)[`expense:expense:${action}`]
   if (!e || e.type === 'captured' || (move && !move.from.includes(s.status))) {
     return null

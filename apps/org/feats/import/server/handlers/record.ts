@@ -1,7 +1,7 @@
 import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
 import { day, decide } from '@cella/org-models'
 import { actions } from '../../shared/models/actions.ts'
-import { event, evolve, type Evolved } from '../../shared/models/evolve.ts'
+import { event, evolve, versions, type Evolved } from '../../shared/models/evolve.ts'
 import { rules, type Judged } from '../../shared/models/rules.ts'
 import type { Recorded, Recording } from '../../shared/models/run.ts'
 import type { Open } from '../ports/index.ts'
@@ -50,7 +50,7 @@ const recording = (input: Recording, actor: string, open: Open): Write<Recorded>
       const port = open(tx)
       const { run, circle, today } = await port.claim()
       const recorded: Recorded = { run, kind: input.kind, dry: input.dry, settled, refused, circle }
-      const e = event({ n: 0, op, actor, date: today, payload: { ...recorded, name: input.name, lines: input.lines } })!
+      const e = event({ n: 0, op, actor, date: today, payload: { ...recorded, name: input.name, lines: input.lines }, v: versions })!
       const next = evolve(null, e)
       const no = decide(rules, op, judged(next, actor, today))
       if (no) {

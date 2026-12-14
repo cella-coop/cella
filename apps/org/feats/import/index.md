@@ -1,6 +1,6 @@
 +++
 title = "Import"
-updated = 2026-12-14
+updated = 2026-12-15
 +++
 
 What a coop brings in from the tools it leaves, the five to eight a small
@@ -170,9 +170,12 @@ leaves out; and its body, which `import:body:save` folds apart, is the
 body's own and left out. Only import's own record writes `import.run`;
 the records an import's lines make are the slices' that own them, each
 evolved by its own feat. It replays a log from the runs its founding
-carried, their lines carried as their text, and every e2e scenario
-folded holds it equal to `import.run`, row for row, its lines at every
-depth ([replay
+carried, their lines carried as their text, each event upcast from the
+version its entry was written at, as the notary stamped it (`$v`), to
+the latest before evolve sees it ([domain events over
+time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+and every e2e scenario folded holds it equal to `import.run`, row for
+row, its lines at every depth ([replay
 equality](../../../../_corpus/doc/architecture.md#replay-equality)).
 `_tests/evolve.test.ts` (`cella test slice import`) folds a
 fixture log by this fold and replays it by evolve, and finds the same

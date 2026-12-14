@@ -16,7 +16,7 @@ import assert from 'node:assert/strict'
 import pg from 'pg'
 import { base } from '@cella/org-db'
 import { against } from '../server/drivers/pg/replay.ts'
-import { allocate, evolve, replay, type Entry } from '../shared/models/index.ts'
+import { allocate, evolve, replay, versions, type Entry } from '../shared/models/index.ts'
 
 const db = new pg.Client()
 const sacha = 'sacha@evolved.example'
@@ -28,7 +28,7 @@ const rule =
   'and {returns_equal: 0 % | more is stricter} in equal parts; {returns_capital: 50 % | more is stricter} of an associate\'s part buys shares, ' +
   'and capital earns at most {returns_interest: 3.5 % | less is stricter}'
 
-const entry = (n: number, op: string, payload: Record<string, unknown>, date = day): Entry => ({ n, op, actor: sacha, date, payload })
+const entry = (n: number, op: string, payload: Record<string, unknown>, date = day): Entry => ({ n, op, actor: sacha, date, payload, v: versions })
 const adopt = (n: number, policy: string) => entry(n, 'returns:terms:adopt', { policy, motion: 'm-2041-001', terms: policy.replaceAll('/', '-'), adopted: day })
 const draft = (n: number, year: number, surplus: number, percents: number[], currency?: string) =>
   entry(n, 'returns:distribution:draft', {

@@ -27,3 +27,8 @@ BEGIN ATOMIC
 END;
 
 SELECT cella.lets_fold('file:file:upload', 1, 'file.fold_upload(jsonb)', 'file');
+
+-- The version of each domain event file's commands make, which the
+-- notary stamps on each of their entries (architecture.md, "Domain
+-- events over time").
+SELECT cella.lets_version('file:file:upload', 'stored', 1);

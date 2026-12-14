@@ -1,6 +1,6 @@
 import { refusal } from '@cella/org-db'
 import { decide } from '@cella/org-models'
-import { event, evolve, type Evolved } from '../../shared/models/evolve.ts'
+import { event, evolve, versions, type Evolved } from '../../shared/models/evolve.ts'
 import { rules } from '../../shared/models/rules.ts'
 import type { By, Loaded } from '../ports/index.ts'
 
@@ -39,4 +39,4 @@ export const judged = <S extends object>(op: string, state: S): void => {
 // The state after the command, read as the event its entry will be, by
 // the actor on the verdict date.
 export const evolved = (s: Evolved, op: string, actor: string, by: By, payload: Record<string, unknown>): Evolved =>
-  evolve(s, event({ n: 0, op, actor, date: by.today, payload })!)
+  evolve(s, event({ n: 0, op, actor, date: by.today, payload, v: versions })!)

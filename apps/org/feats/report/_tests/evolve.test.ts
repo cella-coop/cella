@@ -13,13 +13,13 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import { against } from '../server/drivers/pg/replay.ts'
-import { replay, type Entry } from '../shared/models/index.ts'
+import { replay, versions, type Entry } from '../shared/models/index.ts'
 
 const db = new pg.Client()
 const sacha = 'sacha@evolved.example'
 const ana = 'ana@evolved.example'
 
-const entry = (n: number, op: string, payload: Record<string, unknown>, actor = sacha, date = '2041-02-03'): Entry => ({ n, op, actor, date, payload })
+const entry = (n: number, op: string, payload: Record<string, unknown>, actor = sacha, date = '2041-02-03'): Entry => ({ n, op, actor, date, payload, v: versions })
 // A definition whose keys are written in an order jsonb does not keep.
 const definition = (view: string) => ({ from: { [view]: {} }, fields: ['month'], measures: { minutes: 'sum' }, chart: { by: 'month', value: 'minutes' } })
 const save = (n: number, report: string, title: string, actor = sacha, date = '2041-02-03', caption?: string) =>

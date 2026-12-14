@@ -2,7 +2,7 @@ import { atomic, call, refusal, type Called, type Deps, type Write } from '@cell
 import { day, decide, type Moves } from '@cella/org-models'
 import { actions } from '../../shared/models/actions.ts'
 import type { Act, Acted, Incoming, Recorded } from '../../shared/models/bill.ts'
-import { event, evolve, type Evolved } from '../../shared/models/evolve.ts'
+import { event, evolve, versions, type Evolved } from '../../shared/models/evolve.ts'
 import { rules, type Judged } from '../../shared/models/rules.ts'
 import { status } from '../../shared/models/status.ts'
 import type { By, Open, Priced } from '../ports/index.ts'
@@ -20,7 +20,7 @@ type Moving = Exclude<Action, 'bill:bill:record' | 'bill:body:save'>
 // The command read as the domain event its entry will be, by the actor
 // on the verdict date. Its currency is the bill's own, never the base.
 const happened = (op: Action, payload: Record<string, unknown>, by: By) =>
-  event({ n: 0, op, actor: by.actor, date: by.today, payload }, '')
+  event({ n: 0, op, actor: by.actor, date: by.today, payload, v: versions }, '')
 
 // What bill's rules judge of a bill as evolve leaves it: a move's payload
 // names its whole amount, as each handler's does, and a record merges

@@ -16,7 +16,7 @@ import assert from 'node:assert/strict'
 import pg from 'pg'
 import { base } from '@cella/org-db'
 import { against } from '../server/drivers/pg/replay.ts'
-import { evolve, replay as replayed, type Entry, type Evolved } from '../shared/models/index.ts'
+import { evolve, replay as replayed, versions, type Entry, type Evolved } from '../shared/models/index.ts'
 
 const db = new pg.Client()
 const replay = (entries: Entry[]) => replayed(entries, base)
@@ -29,7 +29,7 @@ const lines = [
 ]
 const hex = (c: string) => ({ $commit: c.repeat(64) })
 
-const entry = (n: number, op: string, payload: Record<string, unknown>, date = '2041-02-03'): Entry => ({ n, op, actor: julien, date, payload })
+const entry = (n: number, op: string, payload: Record<string, unknown>, date = '2041-02-03'): Entry => ({ n, op, actor: julien, date, payload, v: versions })
 const issue = (n: number, invoice: string, address: unknown = hex('a'), total = 2460_00) =>
   entry(n, 'invoice:invoice:issue', {
     invoice, issued: '2041-02-03', net: 2050_00, vat: 410_00, total, series: 'T-2041', due: '2041-03-05',

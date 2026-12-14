@@ -21,3 +21,8 @@ END
 $$;
 
 SELECT cella.lets_fold('meeting:meeting:minute', 1, 'document_meeting.fold_minute(jsonb)', 'document-meeting');
+
+-- The version of each domain event of the feats it joins that its
+-- folds make of an entry, which the notary stamps on each entry of the op
+-- (architecture.md, "Domain events over time").
+SELECT cella.lets_version('meeting:meeting:minute', 'started', 1);

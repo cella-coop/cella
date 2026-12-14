@@ -16,7 +16,7 @@ import assert from 'node:assert/strict'
 import pg from 'pg'
 import { createDoc, edits } from '@cella/org-body/models'
 import { against } from '../server/drivers/pg/replay.ts'
-import { evolve, replay, empty, type Entry } from '../shared/models/index.ts'
+import { evolve, replay, empty, versions, type Entry } from '../shared/models/index.ts'
 
 const db = new pg.Client()
 const camille = 'camille@evolved.example'
@@ -43,7 +43,7 @@ const one = async <R>(sql: string, values: unknown[] = []) => (await db.query(sq
 const digest = async (b: Uint8Array) => (await one<{ d: string }>(`SELECT encode(cella.digest($1::bytea), 'hex') AS d`, [Buffer.from(b)])).d
 const hashed = async (b: Uint8Array) => (await one<{ h: string }>(`SELECT encode(cella.document_hash($1::bytea), 'hex') AS h`, [Buffer.from(b)])).h
 
-const entry = (n: number, op: string, payload: Record<string, unknown>, actor = camille): Entry => ({ n, op, actor, date: `2041-03-${String(n).padStart(2, '0')}`, payload })
+const entry = (n: number, op: string, payload: Record<string, unknown>, actor = camille): Entry => ({ n, op, actor, date: `2041-03-${String(n).padStart(2, '0')}`, payload, v: versions })
 const embeds = (document: string, to: string[]) => [{ from: `documents/${document}`, role: 'embeds', to }]
 
 // The creation a meeting's minute entry carries, as document-meeting's

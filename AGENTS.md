@@ -427,9 +427,15 @@ its public models and its api.**
   whole subtree depends on it; keep core small.
 - *accepted*: after launch, data changes the same way: add, backfill,
   drop.
-- *proposed* (`feat-check`; `cella test`): every domain event carries a
-  version, and every version ever written is frozen; conformance
-  replays a fixture log through every upcaster chain
+- *enforced* (`feat-check`, `tools/events.mjs`): **every domain event
+  carries a version, and every version ever written is frozen.** A
+  slice declares each of its `Event`'s versions beside it, `versions`,
+  each version's shape fingerprinted in `apps/org/events.json`; an
+  event with no version, a version whose shape changed and one not yet
+  recorded are refused, and `cella public` records a new one ([domain
+  events over time](_corpus/doc/architecture.md#domain-events-over-time)).
+- *proposed* (`cella test`): conformance replays a fixture log through
+  every upcaster chain
   ([V. Evolution](_corpus/doc/architecture.md#v-evolution)).
 
 #### Retirement

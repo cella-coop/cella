@@ -12,7 +12,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { evolve, replay, type Entry, type Evolved } from '../shared/models/index.ts'
+import { evolve, replay, versions, type Entry, type Evolved } from '../shared/models/index.ts'
 
 const db = new pg.Client()
 const [ana, bo, cy, dan] = ['ana@evolved.example', 'bo@evolved.example', 'cy@evolved.example', 'dan@evolved.example']
@@ -25,6 +25,7 @@ const entry = (n: number, verb: string, member: string, date: string, payload: R
   actor: ana,
   date,
   payload: { member, ...payload },
+  v: versions,
 })
 
 // The fixture log: two invited and admitted, one applying and one invited
@@ -116,7 +117,7 @@ test('replay starts from the memberships the founding carried', () => {
   }
   const founding: Entry = {
     n: 1, op: 'membership-motion:scope:found', actor: ana, date: '2041-02-01',
-    payload: { carried: { tables: [{ table: 'membership.member', rows: [row] }] } },
+    payload: { carried: { tables: [{ table: 'membership.member', rows: [row] }] } }, v: versions,
   }
   const state = replay([founding, entry(2, 'suspend', ana, '2041-02-07')])
   const { circle: _, ...held } = row

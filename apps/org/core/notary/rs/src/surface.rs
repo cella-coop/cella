@@ -33,6 +33,7 @@
 //! | `cella.about(op, form)`, `log_about` | function, index | the ids of the records an entry is about, as text, and the log's index of them |
 //! | `cella.signer` | table | every key the notary has signed with, by id, and the first entry each signed |
 //! | `cella.guard`, `cella.guard_text`, `cella.keyring`, `cella.power`, `cella.follows`, `cella.lets_follow(cause, op, owner, required)` | tables, function | the registries: guards per op, the keyring, the power each op needs, which op may follow which as its effect and whether its cause requires it |
+//! | `cella.event_version`, `cella.lets_version(op, event, version)` | table, function | the version of each domain event an op makes, which the notary stamps on each entry of the op as `$v` |
 //! | `cella.state`, `cella.notarise(tab)`, `cella.notarised()` | table, function, trigger | the registered state tables, each refusing a row no begun transaction writes |
 //! | `cella.retention`, `cella.personal` | tables | the retention classes and their clocks; the columns holding personal data, each feat's own |
 //! | `cella.redact(subject, class)` | function, the owner's | redacts a subject's columns of a class in the read models |
@@ -838,6 +839,36 @@ REVOKE EXECUTE ON FUNCTION cella.lets_follow(text, text, text, boolean) FROM PUB
 SELECT pg_catalog.pg_extension_config_dump('cella.follows', '');
 ",
     name = "follows",
+    requires = ["notary_tables"],
+);
+
+// The version of each domain event an op makes, registered by the slice
+// that folds the op into its state, from its migration: the notary stamps
+// each entry of the op with them, as `$v` in its logged payload, so the
+// log keeps the version every event was written at. Its owner is the op's
+// feat. Registering again sets the version, for the entries after it.
+extension_sql!(
+    r"
+CREATE TABLE cella.event_version (
+    op text NOT NULL,
+    event text NOT NULL,
+    version integer NOT NULL CHECK (version > 0),
+    owner text NOT NULL,
+    PRIMARY KEY (op, event)
+);
+CREATE FUNCTION cella.lets_version(op text, event text, version integer) RETURNS void
+LANGUAGE sql SET search_path = pg_catalog, pg_temp
+BEGIN ATOMIC
+  INSERT INTO cella.event_version (op, event, version, owner)
+  VALUES (lets_version.op, lets_version.event, lets_version.version, split_part(lets_version.op, ':', 1))
+  ON CONFLICT ON CONSTRAINT event_version_pkey DO UPDATE SET version = excluded.version, owner = excluded.owner;
+END;
+REVOKE ALL ON cella.event_version FROM PUBLIC;
+GRANT SELECT ON cella.event_version TO PUBLIC;
+REVOKE EXECUTE ON FUNCTION cella.lets_version(text, text, integer) FROM PUBLIC;
+SELECT pg_catalog.pg_extension_config_dump('cella.event_version', '');
+",
+    name = "event_version",
     requires = ["notary_tables"],
 );
 

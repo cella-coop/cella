@@ -18,3 +18,8 @@ END
 $$;
 
 SELECT cella.lets_fold('returns:distribution:distribute', 1, 'returns_transaction.fold_distribute(jsonb)', 'returns-transaction');
+
+-- The version of each domain event of the feats it joins that its
+-- folds make of an entry, which the notary stamps on each entry of the op
+-- (architecture.md, "Domain events over time").
+SELECT cella.lets_version('returns:distribution:distribute', 'posted', 1);

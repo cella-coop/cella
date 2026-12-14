@@ -33,3 +33,9 @@ END;
 
 SELECT cella.lets_fold('expense:expense:approve', 1, 'expense_transaction.fold_approve(jsonb)', 'expense-transaction');
 SELECT cella.lets_fold('expense:expense:reimburse', 1, 'expense_transaction.fold_reimburse(jsonb)', 'expense-transaction');
+
+-- The version of each domain event of the feats it joins that its
+-- folds make of an entry, which the notary stamps on each entry of the op
+-- (architecture.md, "Domain events over time").
+SELECT cella.lets_version('expense:expense:approve', 'posted', 1);
+SELECT cella.lets_version('expense:expense:reimburse', 'posted', 1);

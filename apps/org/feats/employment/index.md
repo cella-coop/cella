@@ -1,6 +1,6 @@
 +++
 title = "Employment"
-updated = 2026-12-14
+updated = 2026-12-15
 +++
 
 A person's employment, member or not: the job, the contract, the days it
@@ -181,7 +181,11 @@ says why one it leaves would be refused, which the hire judges before
 it writes. An erasure of a worker's `payroll` data takes their
 name's commitment, as the fold takes it. Its circle, the assembly's,
 which no entry names, it leaves out. It replays a log from the workers
-its founding carried, and every e2e scenario folded holds it equal to
+its founding carried, each event upcast from the version its entry was
+written at, as the notary stamped it (`$v`), to the latest before
+evolve sees it ([domain events over
+time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+and every e2e scenario folded holds it equal to
 `employment.worker`, row for row, each commitment as the fold applied
 it ([replay equality](../../../../_corpus/doc/architecture.md#replay-equality)).
 `_tests/evolve.test.ts` (`cella test slice employment`) folds a

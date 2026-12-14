@@ -497,9 +497,15 @@ its public models and its api.**
   refused; a new op or member is an expansion, which `cella public`
   records. A contract that must change contracts by hand, in a commit
   of its own.
-- *proposed* (`feat-check`): every domain event carries a version, and
-  every version ever written is frozen. A public one adds only that
-  other slices may depend on its latest shape.
+- *enforced* (`feat-check`; `events.test.mjs`): every domain event
+  carries a version, and every version ever written is frozen. A slice
+  declares each of its `Event`'s versions in its models, `versions`,
+  and each version's shape is fingerprinted member by member into the
+  committed `apps/org/events.json`; an event with no version, a version
+  whose shape changed and one not yet recorded are refused, and `cella
+  public` records a new one ([domain events over
+  time](#domain-events-over-time)). A public one adds only that other
+  slices may depend on its latest shape.
 - *enforced* (`cella migrate`; `installs.test.mjs`): a feat with
   entries in the log cannot be left out of the build, only retired.
   `cella migrate` refuses a database whose log, `cella.log`, holds an
@@ -823,10 +829,48 @@ one, by `fields` as a form posts it, is the write it always was
 Every domain event carries a version, and every version ever written is
 frozen, since the replay needs it.
 
-- **A new shape** is a new version, never an edit.
+- **A version** is declared beside the slice's `Event`, in the same
+  module of its `shared/models`: `versions`, one number for each `type`
+  its events take, `as const satisfies Versions<Event>` from
+  `@cella/org-models`, so the compiler refuses an event left out. Every
+  domain event is at v1 today.
+- **A new shape** is a new version, never an edit. `feat-check` reads
+  each slice's `Event` and `versions` by the compiler, each event's
+  shape written out as `cella check public` writes a request's, and
+  holds it to `apps/org/events.json`, which records every version's
+  fingerprint, member by member, keyed by `<slice>:<type>` and then by
+  version. A version whose shape is not the one recorded, an event with
+  no version, an event or a version recorded and no longer declared,
+  and one not yet recorded are each refused; `cella public` records a
+  new event or version, and refuses what changed or went as the check
+  does.
 - **Upcasters**, one pure function per step, v1 to v2, sit in the
-  slice's `shared/models`. Evolve only ever sees the latest shape, and
-  the replay runs old entries through the chain.
+  slice's `shared/models` beside its versions, as `upcasters`, typed
+  `Upcasters<Event>`. `upcast` runs an event written at one version
+  through each step to the latest, refusing a chain with a step
+  missing, so evolve only ever sees the latest shape, and the replay
+  runs old entries through the chain.
+- **The log keeps each entry's versions.** A slice registers the version
+  of each domain event an op makes in `cella.event_version`, by
+  `cella.lets_version(op, event, version)` from its pg driver's SQL: a
+  feat for its own ops, a graft for an op of a feat it joins whose fold
+  makes another's event, as a posting makes the journal's. When an entry
+  is appended, the notary stamps its logged payload with `$v`, the
+  version of each event its op makes, `{event: version}`; the payload's
+  digest is under the entry's hash, so a version once written never
+  changes and `verify_log` holds it. `cella.items` leaves `$v` out of
+  what the folds and a replay read as the payload. A slice's `Entry`
+  reads it as `v`, and its `replay` runs every event through `upcast`
+  from the version its entry was written at before evolve, refusing an
+  entry that holds none, so production replays an old entry as
+  conformance would; an `erased` event, which the replay makes from an
+  erasure's `$erasure` marker and no command writes, is made at its
+  latest. `feat-check` refuses a slice declaring versions whose
+  `replay` calls no `upcast`; a registration of an op not the slice's
+  own or a joined feat's, of an event no slice it may name versions, at
+  a version `apps/org/events.json` does not record as that event's
+  latest, or twice; and a versioned event, but `erased`, no op
+  registers.
 - **Public** adds only that other slices may depend on the latest shape,
   which is fingerprinted. An internal domain event may gain versions
   freely, and never changes an old one.

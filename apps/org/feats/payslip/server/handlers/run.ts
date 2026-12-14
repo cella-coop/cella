@@ -1,7 +1,7 @@
 import { atomic, call, personal, refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
 import { day, decide } from '@cella/org-models'
 import { actions } from '../../shared/models/actions.ts'
-import { event, evolve, figures, type Evolved } from '../../shared/models/evolve.ts'
+import { event, evolve, figures, versions, type Evolved } from '../../shared/models/evolve.ts'
 import type { Ran, Run } from '../../shared/models/payslip.ts'
 import { rules, type Running } from '../../shared/models/rules.ts'
 import type { By, Due, Open, Payslips } from '../ports/index.ts'
@@ -37,7 +37,7 @@ const judged = (s: Evolved, by: By): Running => ({
 // decided by payslip's rules over what evolve leaves, so a write they
 // refuse is refused before anything is written, in the rule's words.
 const decided = (op: Action, s: Evolved | null, payload: Record<string, unknown>, actor: string, by: By): Evolved => {
-  const e = event({ n: 0, op, actor, date: by.today, payload }, '')
+  const e = event({ n: 0, op, actor, date: by.today, payload, v: versions }, '')
   if (!e) {
     throw new Error(`payslip: ${op} is no event of a run`)
   }

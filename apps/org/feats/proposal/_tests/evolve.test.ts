@@ -12,7 +12,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { evolve, replay, type Entry, type Evolved } from '../shared/models/index.ts'
+import { evolve, replay, versions, type Entry, type Evolved } from '../shared/models/index.ts'
 
 const db = new pg.Client()
 const sacha = 'sacha@evolved.example'
@@ -26,6 +26,7 @@ const entry = (n: number, verb: string, proposal: string, date: string, payload:
   actor: sacha,
   date,
   payload: { proposal, circle, ...payload },
+  v: versions,
 })
 const draft = (n: number, proposal: string, date: string, c: string) => entry(n, 'draft', proposal, date, { joint: null, created: date, title: title(c) })
 
@@ -40,7 +41,7 @@ const log = (): Entry[] => [
   draft(4, 'p-9904', '2041-03-02', 'a4'),
   entry(5, 'publish', 'p-9901', '2041-03-04', { opened: '2041-03-04' }),
   entry(6, 'publish', 'p-9902', '2041-03-04', { opened: '2041-03-04' }),
-  { n: 7, op: 'proposal:author:add', actor: sacha, date: '2041-03-05', payload: { proposal: 'p-9901', circle, person: sacha } },
+  { n: 7, op: 'proposal:author:add', actor: sacha, date: '2041-03-05', payload: { proposal: 'p-9901', circle, person: sacha }, v: versions },
   entry(8, 'withdraw', 'p-9902', '2041-03-06', { ended: '2041-03-06' }),
   entry(9, 'withdraw', 'p-9903', '2041-03-06', { ended: '2041-03-06' }),
   entry(10, 'adopt', 'p-9901', '2041-03-10', { revision: 1, motion: 'm-2041-010', adopted: '2041-03-10' }),
@@ -110,8 +111,8 @@ test('replay starts from the proposals the founding carried, and an erasure of a
     circle, id: 'p-9907', title: title('c7'), joint: null, state: 'open', created: '2041-02-01', opened: '2041-02-02', ended: null,
     motion: null, adopted: null, body: null,
   }
-  const founding: Entry = { n: 1, op: 'membership-motion:scope:found', actor: sacha, date: '2041-03-01', payload: { carried: { tables: [{ table: 'proposal.proposal', rows: [row] }] } } }
-  const erasure: Entry = { n: 3, op: 'person:person:forget', actor: sacha, date: '2041-03-03', payload: { $erasure: { subject: 'p-9907', erased: ['profile'] } } }
+  const founding: Entry = { n: 1, op: 'membership-motion:scope:found', actor: sacha, date: '2041-03-01', payload: { carried: { tables: [{ table: 'proposal.proposal', rows: [row] }] } }, v: versions }
+  const erasure: Entry = { n: 3, op: 'person:person:forget', actor: sacha, date: '2041-03-03', payload: { $erasure: { subject: 'p-9907', erased: ['profile'] } }, v: versions }
   const state = replay([founding, entry(2, 'withdraw', 'p-9907', '2041-03-02'), erasure])
   const { body: _, ...held } = row
   assert.deepEqual(state.get('p-9907'), { ...held, title: { commitment: null, n: 1 }, state: 'withdrawn', ended: '2041-03-02' })

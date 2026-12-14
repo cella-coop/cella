@@ -1,3 +1,5 @@
+import type { Upcasters, Versions } from '@cella/org-models'
+import { upcast } from '@cella/org-models'
 import type { Kind, Period } from './account.ts'
 
 // The account feat's state evolved from its domain events
@@ -16,13 +18,16 @@ import type { Kind, Period } from './account.ts'
 // replayed by this evolve equal, row for row, as every e2e scenario
 // folded holds its log (`_e2e/fold.ts`).
 
-// An entry of the log, as evolve reads it.
+// An entry of the log, as evolve reads it: `v` the version of each
+// domain event its op makes, as the notary stamped it when it was
+// appended (`$v`).
 export interface Entry {
   n: number
   op: string
   actor: string
   date: string
   payload: Record<string, unknown>
+  v: Readonly<Record<string, number>>
 }
 
 // A capital account's label as the log committed to it, by the entry
@@ -85,6 +90,26 @@ export type Event =
   | { type: 'adopted'; n: number; policy: string; terms: string | null; adopted: string }
   | { type: 'frozen'; n: number; accounts: string[] }
   | { type: 'erased'; n: number; holder: string }
+
+// Each domain event's version, frozen once written (architecture.md,
+// "Domain events over time").
+export const versions = { opened: 1, held: 1, begun: 1, closed: 1, adopted: 1, frozen: 1, erased: 1 } as const satisfies Versions<Event>
+
+// Each domain event's steps from one version to the next, one pure
+// function each; none while every event is at v1.
+export const upcasters: Upcasters<Event> = Object.freeze({})
+
+// The version entry `entry`'s event of `type` was written at, as the
+// notary stamped it; refused where the entry holds none, as a log made
+// before the notary stamped versions does: until launch a log is
+// rebuilt, never upgraded.
+const written = (entry: Entry, type: Event['type']): number => {
+  const v = entry.v[type]
+  if (v === undefined) {
+    throw new Error(`account: entry ${entry.n}, ${entry.op}, holds no version of ${type}: the notary stamps each entry with the version of each event its op makes (cella.lets_version); rebuild the database with cella db reset`)
+  }
+  return v
+}
 
 const text = (v: unknown) => (v === null || v === undefined ? null : String(v))
 
@@ -301,18 +326,21 @@ export function erased(entry: Entry): string[] {
 
 // The state a log's settled entries make, in order: from the rows its
 // founding carried, the accounts a graft's write opens through this
-// feat's folds, as `grafted` reads them from its entry, then the entry's
-// own event. An entry's erasures follow its events, as its folds are
-// followed by them.
+// feat's folds, as `grafted` reads them from its entry, each upcast from
+// the version its entry was written at, then the entry's own event,
+// upcast the same way. An entry's erasures follow its events, as its
+// folds are followed by them.
 export function replay(entries: Iterable<Entry>, grafted?: (entry: Entry) => Event[]): Evolved {
   let state = empty()
   for (const entry of entries) {
     state = carried(entry) ?? state
-    for (const e of grafted?.(entry) ?? []) {
+    for (const was of grafted?.(entry) ?? []) {
+      const e = upcast<Event>(versions, upcasters, was, written(entry, was.type))
       state = evolve(state, e)
     }
-    const e = event(entry)
-    if (e) {
+    const was = event(entry)
+    if (was) {
+      const e = upcast<Event>(versions, upcasters, was, written(entry, was.type))
       state = evolve(state, e)
     }
     for (const holder of erased(entry)) {
@@ -340,7 +368,7 @@ export function intended(action: string, p: Period, by: { actor: string; day: st
   if (!predicted.has(action) || p.closed !== null) {
     return null
   }
-  const e = event({ n: 0, op: `account:period:${action}`, actor: by.actor, date: by.day, payload: { month: p.month } })
+  const e = event({ n: 0, op: `account:period:${action}`, actor: by.actor, date: by.day, payload: { month: p.month }, v: versions })
   if (!e) {
     return null
   }

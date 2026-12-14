@@ -39,3 +39,10 @@ END;
 SELECT cella.lets_fold('payslip:run:generate', 1, 'payslip.fold_generate(jsonb)', 'payslip');
 SELECT cella.lets_fold('payslip:run:approve', 1, 'payslip.fold_approve(jsonb)', 'payslip');
 SELECT cella.lets_fold('payslip:run:pay', 1, 'payslip.fold_pay(jsonb)', 'payslip');
+
+-- The version of each domain event payslip's commands make, which the
+-- notary stamps on each of their entries (architecture.md, "Domain
+-- events over time").
+SELECT cella.lets_version('payslip:run:generate', 'generated', 1);
+SELECT cella.lets_version('payslip:run:approve', 'approved', 1);
+SELECT cella.lets_version('payslip:run:pay', 'paid', 1);

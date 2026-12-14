@@ -1,6 +1,6 @@
 +++
 title = "Report"
-updated = 2026-12-14
+updated = 2026-12-15
 +++
 
 The coop's reports: what the books and the work add up to, read through
@@ -207,7 +207,11 @@ and the fold leaves to its default, it leaves out; and its body, which
 reports the feat draws itself are its migration's, and the thresholds a
 parameter its seed sets; no entry writes either, so evolve holds neither.
 Only report's own save writes `report.report`. It replays a log from the
-reports its founding carried, their definitions carried as their text,
+reports its founding carried, each event upcast from the version its
+entry was written at, as the notary stamped it (`$v`), to the latest
+before evolve sees it ([domain events over
+time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+their definitions carried as their text,
 and every e2e scenario folded holds it equal to `report.report`, row for
 row, a definition compared as JSON whose keys' order is jsonb's, which
 the fold keeps it in ([replay

@@ -1150,7 +1150,7 @@ $f$;"#,
     /// Each earlier version the notary ships, which `cella test notary`
     /// stages beside the current one, and the function its guards read the
     /// action through: `cella.op()` before 0.6.0.
-    const EARLIER: [(&str, &str); 14] = [
+    const EARLIER: [(&str, &str); 15] = [
         ("0.1.0-alpha", "op"),
         ("0.2.0", "op"),
         ("0.3.0", "op"),
@@ -1165,6 +1165,7 @@ $f$;"#,
         ("0.12.0", "action"),
         ("0.13.0", "action"),
         ("0.14.0", "action"),
+        ("0.15.0", "action"),
     ];
 
     fn version() -> Option<String> {
@@ -1184,7 +1185,7 @@ $f$;"#,
         let current = version();
         for (earlier, reads) in EARLIER {
             // The minor units of an amount, `cella.cents` before 0.14.0.
-            let minor = if earlier == "0.14.0" {
+            let minor = if matches!(earlier, "0.14.0" | "0.15.0") {
                 "minor"
             } else {
                 "cents"
@@ -1260,6 +1261,15 @@ ALTER EXTENSION cella UPDATE;"
                 Some(true),
                 "{earlier} upgrades to a call of several items logged as one entry"
             );
+            let versions = Spi::get_one::<bool>(
+                "SELECT to_regclass('cella.event_version') IS NOT NULL
+                    AND to_regprocedure('cella.lets_version(text, text, integer)') IS NOT NULL",
+            );
+            assert_eq!(
+                versions.expect("the versions"),
+                Some(true),
+                "{earlier} upgrades to a log that keeps each entry's versions"
+            );
             scope();
             Spi::run(
                 "GRANT USAGE ON SCHEMA old TO cella_guards;
@@ -1300,6 +1310,91 @@ ALTER EXTENSION cella UPDATE;"
             assert!(breaks(tamper), "the log verified after: {tamper}");
         }
         assert!(verifies(), "each tamper rolled back");
+    }
+
+    /// The versions entry `n` keeps, `$v` of its logged payload.
+    fn versions(n: i64) -> Option<Value> {
+        Spi::get_one_with_args::<JsonB>(
+            "SELECT form -> '$v' FROM cella.log WHERE n = $1",
+            &[n.into()],
+        )
+        .expect("the entry")
+        .map(|v| v.0)
+    }
+
+    /// An entry of an op no slice registered a version of keeps none.
+    #[pg_test]
+    fn an_entry_of_an_op_none_registered_keeps_no_versions() {
+        beside();
+        scope();
+        settle(100);
+        assert_eq!(
+            versions(1),
+            None,
+            "an op no slice registered is stamped with none"
+        );
+        assert!(verifies());
+    }
+
+    /// An entry of an op whose domain events a slice registered keeps their
+    /// versions as `$v`, under its payload's digest; a payload of its own
+    /// `$v` is refused, as a key the vault reserves.
+    #[pg_test]
+    fn an_entry_keeps_the_versions_of_the_events_its_op_makes() {
+        beside();
+        scope();
+        Spi::run(
+            "SELECT cella.lets_version('test:thing:make', 'made', 1);
+             SELECT cella.lets_version('test:thing:make', 'made', 2);
+             SELECT cella.lets_version('test:thing:make', 'counted', 1);
+             SELECT cella.lets_version('test:thing:drop', 'dropped', 1);",
+        )
+        .expect("the versions");
+        let mine = json!({ "cents": 200, "$v": { "made": 9 } });
+        let error =
+            attempt(&mine, JULIEN, &signed(&device(1), JULIEN, &mine, NONCE)).expect("a refusal");
+        assert!(
+            error.contains("$v"),
+            "a payload's own versions refused: {error}"
+        );
+        let request = json!({ "cents": 200 });
+        assert_eq!(
+            attempt(
+                &request,
+                JULIEN,
+                &signed(
+                    &device(1),
+                    JULIEN,
+                    &request,
+                    "fedcba9876543210fedcba9876543210"
+                )
+            ),
+            None
+        );
+        assert_eq!(
+            versions(1),
+            Some(json!({ "counted": 1, "made": 2 })),
+            "the op's registered versions, the last registration of each"
+        );
+        assert!(verifies(), "the stamp is under the payload's digest");
+        let owner = Spi::get_one::<String>(
+            "SELECT string_agg(DISTINCT owner, ',') FROM cella.event_version WHERE op = 'test:thing:make'",
+        );
+        assert_eq!(owner.expect("the owner").as_deref(), Some("test"));
+        let breaks = Spi::get_one_with_args::<bool>(
+            "SELECT t.breaks($1)",
+            &["UPDATE cella.log SET form = jsonb_set(form, '{$v,made}', '1') WHERE n = 1".into()],
+        )
+        .expect("a tamper");
+        assert_eq!(breaks, Some(true), "a version rewritten breaks the chain");
+        let refused = Spi::get_one::<bool>(
+            "SELECT has_function_privilege('public', 'cella.lets_version(text, text, integer)', 'EXECUTE')",
+        );
+        assert_eq!(
+            refused.expect("a privilege"),
+            Some(false),
+            "only a migration registers a version"
+        );
     }
 
     #[pg_test]

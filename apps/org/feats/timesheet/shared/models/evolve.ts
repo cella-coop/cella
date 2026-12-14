@@ -1,3 +1,6 @@
+import type { Upcasters, Versions } from '@cella/org-models'
+import { upcast } from '@cella/org-models'
+
 // Timesheet's state evolved from its domain events (architecture.md,
 // "Replay equality"): an entry logged, opening its member's month in its
 // circle, its minutes as the fold writes them and each commitment to them
@@ -12,13 +15,16 @@
 
 import type { Detail, State } from './timesheet.ts'
 
-// An entry of the log, as evolve reads it.
+// An entry of the log, as evolve reads it: `v` the version of each
+// domain event its op makes, as the notary stamped it when it was
+// appended (`$v`).
 export interface Settled {
   n: number
   op: string
   actor: string
   date: string
   payload: Record<string, unknown>
+  v: Readonly<Record<string, number>>
 }
 
 // A personal value as the log keeps it: its commitment, in hex.
@@ -84,6 +90,26 @@ export type Event =
   | { type: 'submitted'; n: number; member: string; month: string; circle: string; day: string }
   | { type: 'approved'; n: number; member: string; month: string; circle: string; day: string; approver: string }
   | { type: 'erased'; n: number; member: string }
+
+// Each domain event's version, frozen once written (architecture.md,
+// "Domain events over time").
+export const versions = { logged: 1, corrected: 1, submitted: 1, approved: 1, erased: 1 } as const satisfies Versions<Event>
+
+// Each domain event's steps from one version to the next, one pure
+// function each; none while every event is at v1.
+export const upcasters: Upcasters<Event> = Object.freeze({})
+
+// The version entry `entry`'s event of `type` was written at, as the
+// notary stamped it; refused where the entry holds none, as a log made
+// before the notary stamped versions does: until launch a log is
+// rebuilt, never upgraded.
+const written = (entry: Settled, type: Event['type']): number => {
+  const v = entry.v[type]
+  if (v === undefined) {
+    throw new Error(`timesheet: entry ${entry.n}, ${entry.op}, holds no version of ${type}: the notary stamps each entry with the version of each event its op makes (cella.lets_version); rebuild the database with cella db reset`)
+  }
+  return v
+}
 
 const committed = (value: unknown, n: number, id: string): Committed => {
   const hex = (value as Partial<Commitment> | null)?.$commit
@@ -264,8 +290,9 @@ export function erased(entry: Settled): string[] {
 }
 
 // The entries and months a log's settled entries make, in order: from the
-// rows its founding carried, each event evolved on the state before it.
-// An entry's erasures follow its event, as its folds are followed by
+// rows its founding carried, each event upcast from the version its
+// entry was written at to the latest and evolved on the state before
+// it. An entry's erasures follow its event, as its folds are followed by
 // them.
 export function replay(entries: Iterable<Settled>): Evolved {
   let state: Evolved = { entries: new Map(), months: new Map() }
@@ -274,8 +301,9 @@ export function replay(entries: Iterable<Settled>): Evolved {
     if (found.entries.size > 0 || found.months.size > 0) {
       state = { entries: new Map([...state.entries, ...found.entries]), months: new Map([...state.months, ...found.months]) }
     }
-    const e = event(entry)
-    if (e) {
+    const was = event(entry)
+    if (was) {
+      const e = upcast<Event>(versions, upcasters, was, written(entry, was.type))
       state = evolve(state, e)
     }
     for (const member of erased(entry)) {
@@ -301,7 +329,7 @@ export function replay(entries: Iterable<Settled>): Evolved {
 // write may be made.
 export function intended(action: string, s: Detail, by: { actor: string; day: string }): Detail | null {
   const sheet = s.sheet
-  const e = event({ n: 0, op: `timesheet:period:${action}`, actor: by.actor, date: by.day, payload: { member: sheet.member, month: sheet.month, circle: sheet.circle } })
+  const e = event({ n: 0, op: `timesheet:period:${action}`, actor: by.actor, date: by.day, payload: { member: sheet.member, month: sheet.month, circle: sheet.circle }, v: versions })
   if (!e || (e.type !== 'submitted' && e.type !== 'approved')) {
     return null
   }

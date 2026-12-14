@@ -53,6 +53,13 @@ Only a slice's own commands write its data, each through the notary.**
   core's blobs, `blob.*`, and core's fields, `field.*`; a graft's, its
   own, those of the feats it joins, those of its lower-order grafts,
   `circle.*`, `person.*`, `blob.*` and `field.*`.
+- *enforced* (`feat-check`, `tools/names.mjs`): **Only plugins and
+  grafts name two feats.** A feat's TypeScript, outside its `_tests/`,
+  names no other feat of its app by a string: neither its op,
+  `<feat>:<noun>:<verb>` with or without `cella:`, nor its schema in a
+  query it writes. What names both moves into the plugin or graft
+  joining them. A name built at run time no tool sees
+  ([I. Sealing](_corpus/doc/architecture.md#i-sealing)).
 - *enforced* (`feat-check`, `sql-check`, the shell's registry): **A
   core feat uses no other core feat.** A core feat, in `core/feats/`,
   uses only its core's libs, the notary among them, and its ancestors'

@@ -87,6 +87,32 @@ test('a feat imports only core, never another feat', () => {
   assert.match(errors, /apps\/org\/feats\/party\/core\/ts: depends on apps\/org\/feats\/membership\/core\/ts, of the feat membership; a feat imports only core: a graft joins feats/)
 })
 
+test('a feat\'s code names no other feat, by its op or its schema in a query; a graft names both of its feats', () => {
+  const party = 'apps/org/feats/party/core/ts'
+  const errors = tree({
+    files: {
+      [`${party}/server/handlers/join.ts`]: "export const join = (call) => call('membership:member:admit', {})\n",
+      [`${party}/server/drivers/pg/members.ts`]: "export const members = (tx, id) =>\n  tx.query(`SELECT m.id FROM membership.member m WHERE m.party = ${id}`)\n",
+      [`${party}/server/drivers/pg/vote.ts`]: "export const vote = (tx) => tx.query('SELECT cella:x', [])\nexport const carried = (tx) => tx.query('select motion.carried($1)', [1])\n",
+      [`${party}/client/hooks/Join.svelte`]: "<p>Join</p>\n<script lang=\"ts\">\n  const op = 'cella:employment:contract:sign'\n</script>\n",
+    },
+  })
+  assert.match(errors, /party\/core\/ts\/server\/handlers\/join\.ts:1: names membership, another feat, by its op 'membership:member:admit'; only plugins and grafts name two feats: move what names both into the plugin or graft joining them, membership-party/)
+  assert.match(errors, /party\/core\/ts\/server\/drivers\/pg\/members\.ts:2: names membership, another feat, by its schema, membership\.\*, in a query/)
+  assert.match(errors, /party\/core\/ts\/server\/drivers\/pg\/vote\.ts:2: names motion, another feat, by its schema, motion\.\*, in a query; .*motion-party/)
+  assert.match(errors, /party\/core\/ts\/client\/hooks\/Join\.svelte:3: names employment, another feat, by its op 'cella:employment:contract:sign'/)
+  const ok = tree({
+    grafts: { 'membership-party': { at: org, by: 'party', deps: ['membership', 'party'] } },
+    files: {
+      [`${party}/server/handlers/join.ts`]: "export const join = (call) => call('party:party:join', {})\nexport const say = 'see membership.member, as prose'\n",
+      [`${party}/server/drivers/pg/parties.ts`]: "export const parties = (tx) => tx.query('SELECT p.id FROM party.party p JOIN circle.circle c ON c.id = p.circle')\n",
+      [`${party}/_tests/join.test.ts`]: "export const t = 'membership:member:admit'\n",
+      'apps/org/grafts/membership-party/ts/server/handlers/admit.ts': "export const admit = (call, tx) => [call('membership:member:admit', {}), tx.query('SELECT 1 FROM party.party JOIN membership.member USING (id)')]\n",
+    },
+  })
+  assert.doesNotMatch(ok, /another feat/)
+})
+
 test('a feat sits flat in its app\'s feats/, never in another feat\'s', () => {
   const errors = tree({ deps: { tenure: ['party'] }, extra: [['apps/org/feats/party/feats/tenure', 'tenure']] })
   assert.match(errors, /apps\/org\/feats\/party\/feats\/tenure: a feat sits flat in its app's feats\/, never in another feat's, apps\/org\/feats\/party: a feat imports only core/)

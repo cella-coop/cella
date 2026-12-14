@@ -53,6 +53,8 @@
 // exports are its public surface, each export's target in the layer it
 // names, that nothing re-exports another package of the tree, that only a
 // node's root, a shell, imports a slice's app,
+// through names.mjs that a feat's TypeScript names no other feat by its op
+// or its schema,
 // through ui-check.mjs the client layers' rules, through tabs.mjs that a
 // record's page shows at most four tabs, its owner's, that a feat's or graft's
 // actions are named for it and declared only in its models/actions.ts,
@@ -92,6 +94,7 @@ import { builderOnly } from './rules.mjs'
 import { coreTypes, plugged as fielded, socketed } from './fields.mjs'
 import { plugged, socketed as attachable } from './attachments.mjs'
 import { linksOnly, opsOf } from './linking.mjs'
+import { naming } from './names.mjs'
 import { slices as slicesIn } from './slices.mjs'
 
 const args = process.argv.slice(2)
@@ -591,6 +594,23 @@ for (const dir of byName.values()) {
       } else if (layers.includes(own) && layers.indexOf(to) > layers.indexOf(own)) {
         fail(`${file}: imports ${spec}, in ${to}, a layer outside its own ${own}; imports point inward, ${layers.join(' → ')}`)
       }
+    }
+  }
+}
+
+// Only plugins and grafts name two feats: a feat's TypeScript, outside
+// its _tests/, names no other feat of its app, by its op or by its schema
+// in a query it writes (tools/names.mjs).
+for (const dir of byName.values()) {
+  const p = place(dir)
+  if (p?.kind !== 'core' || !feat(p)) {
+    continue
+  }
+  const own = basename(p.node)
+  const others = new Set(descendants(appOf(p.node)).map((d) => basename(d)).filter((n) => n !== own))
+  for (const file of sources(dir).filter((f) => !relative(dir, f).split('/').includes('_tests'))) {
+    for (const { line, feat: other, how } of await naming(file, readFileSync(join(repo, file), 'utf8'), own, others)) {
+      fail(`${file}:${line}: names ${other}, another feat, by ${how}; only plugins and grafts name two feats: move what names both into the plugin or graft joining them, ${[own, other].sort().join('-')} (architecture.md, "I. Sealing")`)
     }
   }
 }

@@ -2399,11 +2399,11 @@ invoice's, payslip's, account's, file's, import's, transaction's,
 motion's, contact's, employment's, report's, document's and
 membership's evolves make their live writes too, their handlers loading,
 evolving and appending as expense's do; proposal's and returns' evolve
-are
-held so in every scenario too, a lifecycle's step moving each record
-whose lifecycle declares moves, their handlers still writing by SQL. L4
-is done once `cella fold` calls a slice's evolve, a later change; until
-then the folds stay the replay's engine. L5 and L6 are not begun for it:
+are held so in every scenario too, a lifecycle's step moving each
+record whose lifecycle declares moves, their handlers still writing by
+SQL. L4 is done once `cella fold` calls a slice's evolve, a later
+change; until then the folds stay the replay's engine. L5 and L6 are
+not begun for it:
 its calls still take and return one item, and its shell's routes are
 still written by hand. L1 to L3 are done for bill too: its package is
 laid out ([laid out](#laid-out)), its SQL behind its ports ([ports and

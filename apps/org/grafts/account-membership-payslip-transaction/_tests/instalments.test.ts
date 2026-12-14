@@ -4,8 +4,9 @@
 // instalments than the statutes allow, counting those withheld already;
 // when a run is paid, each instalment due is withheld in its payment's own
 // entry, never more than is owed nor in more months than the plan's count,
-// and the payment's guards take the lines it adds; and a spread and a
-// payment's instalments fold as their entries keep them
+// and the payment's guards take the lines it adds, beside any another
+// graft adds; and a spread and a payment's instalments fold as their
+// entries keep them
 // (`server/drivers/pg/004-folds.sql`). Run by `cella test slice
 // account-membership-payslip-transaction`.
 
@@ -34,9 +35,10 @@ async function run(month: string, generated: string, paid: string) {
 
 // Stands in for payslip-transaction's pay write, in an open transaction:
 // the payment's entry carries the run's own lines, those the grafts above
-// registered, `payslip_transaction.added`, and any `extra`; it is linked
-// in `posting`, and each graft above keeps what it added.
-async function paying(month: string, date: string, extra: [string, string, number][] = []) {
+// registered, `payslip_transaction.added`, but those of the owners it
+// leaves out, and any `extra`; it is linked in `posting`, and each graft
+// above keeps what it added.
+async function paying(month: string, date: string, extra: [string, string, number][] = [], leave: string[] = []) {
   const { rows } = await db.query<{ id: string }>(`INSERT INTO transaction.entry (date, label) VALUES ($1, $2) RETURNING id`, [date, `Payroll paid, ${month}`])
   const entry = rows[0].id
   await db.query(
@@ -44,10 +46,10 @@ async function paying(month: string, date: string, extra: [string, string, numbe
      SELECT $1, row_number() OVER (ORDER BY x.k, x.o), x.account, x.side, cella.amount(x.cents), x.person
      FROM (
        SELECT 1 AS k, l.o, l.account, l.side, l.cents, NULL::text AS person FROM payslip_transaction.lines($2, 'payment') WITH ORDINALITY l (account, side, cents, o)
-       UNION ALL SELECT 2, a.o, a.account, a.side, a.cents, a.person FROM payslip_transaction.added($2) WITH ORDINALITY a (account, side, cents, person, o)
+       UNION ALL SELECT 2, a.o, a.account, a.side, a.cents, a.person FROM payslip_transaction.added($2) WITH ORDINALITY a (account, side, cents, person, owner, o) WHERE a.owner <> ALL ($4::text[])
        UNION ALL SELECT 3, e.o, e.account, e.side, e.cents, NULL FROM ROWS FROM (jsonb_to_recordset($3::jsonb) AS (account text, side text, cents bigint)) WITH ORDINALITY e (account, side, cents, o)
      ) x`,
-    [entry, month, JSON.stringify(extra.map(([account, side, cents]) => ({ account, side, cents })))],
+    [entry, month, JSON.stringify(extra.map(([account, side, cents]) => ({ account, side, cents }))), leave],
   )
   await db.query(`INSERT INTO payslip_transaction.posting (entry, month, event) VALUES ($1, $2, 'payment')`, [entry, month])
   await db.query('SELECT payslip_transaction.keep($1, $2)', [month, entry])
@@ -268,9 +270,57 @@ test('payslip-transaction\'s register calls the functions it holds, never an ove
        END $$`,
     )
     await db.query(`SELECT payslip_transaction.register_payment_lines('extender.lines(varchar)', 'extender.keeps(varchar, varchar)', 'test')`)
-    assert.deepEqual((await db.query(`SELECT * FROM payslip_transaction.added('2027-03')`)).rows, [{ account: '4562', side: 'credit', cents: '1', person: null }])
+    assert.deepEqual((await db.query(`SELECT * FROM payslip_transaction.added('2027-03')`)).rows, [{ account: '4562', side: 'credit', cents: '1', person: null, owner: 'test' }])
     assert.deepEqual((await db.query(`SELECT * FROM payslip_transaction.keep('2027-03', 'je-none')`)).rows, [])
     assert.deepEqual((await db.query(`SELECT * FROM extender.kept`)).rows, [{ month: '2027-03', entry: 'je-none' }])
+  } finally {
+    await db.query('ROLLBACK')
+  }
+})
+
+test('with a second graft adding its own lines to the payment, a run that pays both passes, and one missing or doubling an instalment is refused', async () => {
+  await db.query('BEGIN')
+  try {
+    // Spread again after February: two instalments of 100 € left of her plan.
+    await db.query(`INSERT INTO account.period (month) VALUES ('2027-04')`)
+    await db.query(`UPDATE account_membership_payslip_transaction.plan SET instalments = 2, each = cella.amount(10000), prior = 4 WHERE member = $1`, [ines])
+    await run('2027-04', '2027-04-29', '2027-04-30')
+    await db.query(`SET LOCAL cella.clock = '2027-04-30'`)
+    assert.deepEqual(await due('2027-04'), [{ member: ines, cents: '10000' }])
+    // Stands in for another graft above payslip-transaction, registering
+    // balanced lines of its own on the payment.
+    await db.query(`CREATE SCHEMA second`)
+    await db.query(
+      `CREATE FUNCTION second.lines(month text) RETURNS TABLE (account text, side text, cents bigint, person text)
+       LANGUAGE sql STABLE AS $$ VALUES ('645', 'debit', 500::bigint, NULL::text), ('1013', 'credit', 500::bigint, NULL::text) $$`,
+    )
+    await db.query(`CREATE FUNCTION second.keeps(month text, entry text) RETURNS TABLE (field text, subject text, cents bigint) LANGUAGE plpgsql AS $$ BEGIN END $$`)
+    await db.query(`SELECT payslip_transaction.register_payment_lines('second.lines(text)', 'second.keeps(text, text)', 'second')`)
+    assert.deepEqual(
+      (await db.query(`SELECT account, side, cents, owner FROM payslip_transaction.added('2027-04')`)).rows.map((r) => `${r.owner} ${r.side} ${r.account} ${r.cents}`),
+      [
+        'account-membership-payslip-transaction debit 512 10000',
+        'account-membership-payslip-transaction credit 4562 10000',
+        'account-membership-payslip-transaction debit 1012 10000',
+        'account-membership-payslip-transaction credit 101301 10000',
+        'second debit 645 500',
+        'second credit 1013 500',
+      ],
+    )
+    const mine = [['512', 'debit', 10000], ['4562', 'credit', 10000], ['1012', 'debit', 10000], ['101301', 'credit', 10000]] as [string, string, number][]
+
+    await db.query('SAVEPOINT paid')
+    await paying('2027-04', '2027-04-30')
+    assert.equal(await guard('account_membership_payslip_transaction.deducted', { month: '2027-04' }), null)
+    assert.equal(await guard('payslip_transaction.paid', { month: '2027-04' }), null)
+    await db.query('ROLLBACK TO SAVEPOINT paid')
+
+    await paying('2027-04', '2027-04-30', [], ['account-membership-payslip-transaction'])
+    assert.match((await guard('account_membership_payslip_transaction.deducted', { month: '2027-04' })) ?? '', /does not post what 2027-04's pay withheld/, 'an instalment missing')
+    await db.query('ROLLBACK TO SAVEPOINT paid')
+
+    await paying('2027-04', '2027-04-30', mine)
+    assert.match((await guard('account_membership_payslip_transaction.deducted', { month: '2027-04' })) ?? '', /does not post what 2027-04's pay withheld/, 'an instalment posted twice')
   } finally {
     await db.query('ROLLBACK')
   }

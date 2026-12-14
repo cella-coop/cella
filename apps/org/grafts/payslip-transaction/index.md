@@ -33,7 +33,8 @@ event is `carried`.
 the event; `lines(month, event)`; `payment_lines`, the register of what
 the grafts above add to a run's payment, filled by
 `register_payment_lines(lines, keeps, owner)`, this graft's published
-register, and read by `added(month)` and `keep(month, entry)`.
+register, and read by `added(month)`, which names the owner of each line
+it answers, and `keep(month, entry)`.
 
 Every record names its owning circle, `circle`, a foreign key into
 core's circles ([owning
@@ -50,7 +51,9 @@ assembly's, unless the write that makes it names another.
   (`account-membership-payslip-transaction`), is lines of that entry: they
   balance among themselves and credit neither the bank nor an account the
   event's own lines post to, and the graft that adds them checks they are
-  exactly its own.
+  exactly its own: the entry's lines beyond the event's and beyond those
+  `added(month)` names another owner of, so one graft's guard refuses
+  nothing another registered graft adds.
 
 Each guard's conditions are payslip-transaction's rules, declared once
 as data in `shared/models/rules.ts` ([guards from
@@ -81,8 +84,9 @@ the entry through the transaction feat's `record`, then the posting, then
 `cella.submit` once. `pay`'s entry carries, beside the event's own lines,
 those `added(month)` answers: the lines of each function a graft above
 registered, a function of the run's month answering lines, in the order
-of their owners and names, each naming whose own figure it is where it
-is a person's, so the entry keeps its amount as its commitment. Once the
+of their owners and names, each answered naming the graft that added it,
+and each line naming whose own figure it is where it is a person's, so
+the entry keeps its amount as its commitment. Once the
 entry is posted, `pay` calls `keep(month, entry)`, which runs each
 registrant's `keeps`, a function of the month and the entry, by which
 the graft records in its own schema what it keeps of its lines and

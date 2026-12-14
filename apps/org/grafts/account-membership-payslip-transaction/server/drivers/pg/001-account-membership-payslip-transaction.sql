@@ -109,7 +109,10 @@ SELECT payslip_transaction.register_payment_lines(
 );
 
 -- payslip:run:pay — the payment withheld exactly each instalment due, and
--- its entry posts exactly those beyond the run's own lines.
+-- its entry posts exactly those beyond the run's own lines and beyond
+-- those `payslip_transaction.added` names another graft the owner of, so
+-- a second graft adding its own lines to the payment passes it, and a
+-- missing or doubled instalment is refused.
 CREATE FUNCTION account_membership_payslip_transaction.deducted(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -139,12 +142,16 @@ BEGIN ATOMIC
         (SELECT l.account, l.side, cella.minor(l.amount) FROM transaction.line l WHERE l.entry = p.entry)
         EXCEPT ALL
         (SELECT o.account, o.side, o.cents FROM payslip_transaction.lines(x.month, 'payment') o)
+        EXCEPT ALL
+        (SELECT a.account, a.side, a.cents FROM payslip_transaction.added(x.month) a WHERE a.owner <> 'account-membership-payslip-transaction')
       )
     ) OR EXISTS (
       (
         (SELECT l.account, l.side, cella.minor(l.amount) FROM transaction.line l WHERE l.entry = p.entry)
         EXCEPT ALL
         (SELECT o.account, o.side, o.cents FROM payslip_transaction.lines(x.month, 'payment') o)
+        EXCEPT ALL
+        (SELECT a.account, a.side, a.cents FROM payslip_transaction.added(x.month) a WHERE a.owner <> 'account-membership-payslip-transaction')
       )
       EXCEPT ALL
       (SELECT y.account, y.side, y.cents

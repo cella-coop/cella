@@ -97,11 +97,13 @@ const count = (page: Page) => page.locator('header.top .count').textContent()
 
 // Opens New on a collection's page and checks what it holds: a create
 // form ending in Cancel and its confirming button, inside the dialog, and
-// none on the page.
+// none on the page. The dialog is shown a frame before its forms may be
+// drawn, so it waits for one, bounded as the dialog is, before it counts.
 async function opened(page: Page, path: string, how: string) {
   const open = dialog(page)
   await open.waitFor({ timeout: 5000 })
   const forms = open.locator('form')
+  await forms.first().waitFor({ timeout: 5000 }).catch(() => {})
   assert.ok((await forms.count()) > 0, `${how} opens New's dialog holding a form on ${path}`)
   for (const form of await forms.all()) {
     const buttons = await form.locator(':scope > .submit button').allTextContents()

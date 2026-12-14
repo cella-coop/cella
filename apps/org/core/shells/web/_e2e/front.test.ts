@@ -530,12 +530,22 @@ it('a copy kept busy still ends at its lifetime, once its first member has signe
 })
 
 it("the front, killed and restarted, ends every copy the killed one left, its copies' servers killed with it or not", async () => {
-  await visit('f', '10.0.0.8')
+  // A connection as the copy's own role still open at the restart, as a
+  // killed server's may be for a moment: the next front ends it with the
+  // copy.
+  const f = (await visit('f', '10.0.0.8')).db
+  const held = new pg.Client({ host: host.dir, port: 5432, user: f, password: await password(f), database: f })
+  let cut: Error | undefined
+  held.on('error', (e) => (cut = e))
+  await held.connect()
   await killFront()
   assert.equal((await copies()).length, 1, 'the killed front ended its copy itself')
+  assert.equal((await held.query('SELECT 1 AS up')).rows[0]?.up, 1, "the copy's connection closed with the front")
   await startFront()
-  assert.deepEqual(await copies(), [], 'the next front left a copy the killed one made')
+  assert.deepEqual(await copies(), [], 'the next front left a copy the killed one made, a connection still open to it')
   assert.deepEqual(await roles(), [], "the next front left a copy's role")
+  await until('the connection to the ended copy closes', 10_000, async () => cut !== undefined || (await held.query('SELECT 1').then(() => false, () => true)))
+  await held.end().catch(() => {})
   // The front alone killed, as `systemctl kill --kill-whom=main` kills a
   // unit's main process: it ends nothing, and its copies' servers outlive
   // it until its unit, its main process gone, kills what is left of it

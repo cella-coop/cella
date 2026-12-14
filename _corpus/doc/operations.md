@@ -1,6 +1,6 @@
 +++
 title = "Operations"
-updated = 2026-12-13
+updated = 2026-12-14
 +++
 
 # Operations
@@ -616,6 +616,11 @@ and prepares a fresh one at once, under a new cookie; a copy less than
 20 s old is kept. The front starts by ending every copy an earlier run
 left, and a stopped front ends its copies before it goes, so an
 upgrade, which builds the template again, leaves no copy older than it.
+A copy ends whatever still connects to it: as the front drops a copy it
+takes the privileges of the copy's role, never to set it, once that
+role may no longer act as `cella_app`, so its drop ends a backend that
+role holds open, as a killed run's server may for a moment after it,
+and the front never holds `cella_app`'s.
 
 Every page of a demo build wears its banner, never dismissed, one fixed
 strip along the viewport's foot, which pads the page it sits on by its

@@ -252,7 +252,11 @@ async function make() {
 
 // A copy's database and role dropped, where the name is a copy's, the
 // database is marked one and the front owns it; Postgres refuses the
-// front any other.
+// front any other. It ends whatever still connects to the copy, as a
+// killed run's server may for a moment after it: `WITH (FORCE)` ends a
+// backend only of a role whose privileges the front holds, so the front
+// first takes the copy role's, never to set it, once that role may no
+// longer act as `cella_app`, so the front never holds `cella_app`'s.
 async function drop(db, name) {
   if (!COPY.test(name)) {
     throw new Error(`refused to drop ${name}: no copy's name`)
@@ -263,13 +267,18 @@ async function drop(db, name) {
       [name],
     )
   ).rows[0]
+  const role = (await db.query('SELECT 1 FROM pg_roles WHERE rolname = $1', [name])).rowCount > 0
   if (row) {
     if (!row.comment.startsWith(MARK) || !row.ours) {
       throw new Error(`refused to drop ${name}: not a copy this front made`)
     }
+    if (role) {
+      await db.query(`REVOKE cella_app FROM ${id(name)}`)
+      await db.query(`GRANT ${id(name)} TO CURRENT_USER WITH INHERIT TRUE, SET FALSE`)
+    }
     await db.query(`DROP DATABASE ${id(name)} WITH (FORCE)`)
   }
-  if ((await db.query('SELECT 1 FROM pg_roles WHERE rolname = $1', [name])).rowCount) {
+  if (role) {
     await db.query(`DROP ROLE ${id(name)}`)
   }
 }

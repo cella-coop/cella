@@ -1,54 +1,61 @@
 import { whole, type Db } from '@cella/org-db'
-import type { Granted, Held, Pot } from '../../../shared/models/share.ts'
+import type { Crewed, Granted, Held, Pot } from '../../../shared/models/share.ts'
 
 // What each project has shared out, by project, nothing where it has
 // shared none.
 export const shared = 'SELECT project AS id, shared FROM membership_project.pot'
 
-export async function pot(db: Db, project: string): Promise<Pot> {
-  const { rows } = await db.query<{ budget: string | null; shared: string; remaining: string | null; archived: boolean }>(
-    `SELECT t.budget, t.shared, t.remaining, p.archived IS NOT NULL AS archived
-     FROM membership_project.pot t JOIN project.project p ON p.id = t.project WHERE t.project = $1`,
-    [project],
+// The pot of each project of the ids it reads, in their order: its
+// budget, its shares and its crew, with the active members a share or a
+// seat may go to, read once for the call.
+export async function pot(db: Db, projects: readonly string[]): Promise<Pot[]> {
+  const { rows } = await db.query<{ project: string; budget: string | null; shared: string; remaining: string | null; archived: boolean }>(
+    `SELECT t.project, t.budget, t.shared, t.remaining, p.archived IS NOT NULL AS archived
+     FROM membership_project.pot t JOIN project.project p ON p.id = t.project WHERE t.project = ANY($1::text[])`,
+    [projects],
   )
-  const { rows: shares } = await db.query<Omit<Granted, 'amount'> & { amount: string }>(
-    `SELECT s.id::text AS id, s.member, mp.name, cella.minor(s.amount) AS amount, to_char(s.granted, 'YYYY-MM-DD') AS granted
+  const { rows: shares } = await db.query<Omit<Granted, 'amount'> & { amount: string; project: string }>(
+    `SELECT s.project, s.id::text AS id, s.member, mp.name, cella.minor(s.amount) AS amount, to_char(s.granted, 'YYYY-MM-DD') AS granted
      FROM membership_project.share s JOIN (membership.member m JOIN person.person mp ON mp.address = m.address) ON m.address = s.member
-     WHERE s.project = $1 ORDER BY s.granted, s.id`,
-    [project],
+     WHERE s.project = ANY($1::text[]) ORDER BY s.granted, s.id`,
+    [projects],
   )
   const { rows: members } = await db.query<{ address: string; name: string }>(
     `SELECT m.address, p.name FROM membership.member m JOIN person.person p ON p.address = m.address WHERE membership.active(m.address, cella.verdict_date()) ORDER BY p.name`,
   )
-  const { rows: leads } = await db.query<{ address: string; name: string }>(
-    `SELECT l.member AS address, p.name FROM membership_project.lead l JOIN person.person p ON p.address = l.member WHERE l.project = $1`,
-    [project],
+  const { rows: leads } = await db.query<Crewed & { project: string }>(
+    `SELECT l.project, l.member AS address, p.name FROM membership_project.lead l JOIN person.person p ON p.address = l.member WHERE l.project = ANY($1::text[])`,
+    [projects],
   )
-  const { rows: crew } = await db.query<{ address: string; name: string }>(
-    `SELECT m.member AS address, p.name FROM membership_project.member m JOIN person.person p ON p.address = m.member WHERE m.project = $1 ORDER BY p.name`,
-    [project],
+  const { rows: crew } = await db.query<Crewed & { project: string }>(
+    `SELECT m.project, m.member AS address, p.name FROM membership_project.member m JOIN person.person p ON p.address = m.member WHERE m.project = ANY($1::text[]) ORDER BY p.name`,
+    [projects],
   )
-  const r = rows[0]
   const n = (x: string | null | undefined) => whole(x, true)
-  return {
-    budget: n(r?.budget),
-    shared: whole(r?.shared ?? 0),
-    remaining: n(r?.remaining),
-    shares: shares.map((s) => ({ ...s, amount: whole(s.amount) })),
-    members,
-    archived: r?.archived ?? false,
-    lead: leads[0] ?? null,
-    crew,
-  }
+  const of = <T extends { project: string }>(all: T[], p: string) => all.filter((r) => r.project === p).map(({ project: _, ...r }) => r)
+  return projects.map((p) => {
+    const r = rows.find((t) => t.project === p)
+    return {
+      budget: n(r?.budget),
+      shared: whole(r?.shared ?? 0),
+      remaining: n(r?.remaining),
+      shares: of(shares, p).map((s) => ({ ...s, amount: whole(s.amount) })),
+      members,
+      archived: r?.archived ?? false,
+      lead: of(leads, p)[0] ?? null,
+      crew: of(crew, p),
+    }
+  })
 }
 
-// A member's shares, the latest first.
-export async function held(db: Db, member: string): Promise<Held[]> {
-  const { rows } = await db.query<Omit<Held, 'amount'> & { amount: string }>(
-    `SELECT s.id::text AS id, s.project, p.title, cella.minor(s.amount) AS amount, to_char(s.granted, 'YYYY-MM-DD') AS granted
+// The shares of each member of the addresses it reads, in their order,
+// across projects, the latest first.
+export async function held(db: Db, members: readonly string[]): Promise<Held[][]> {
+  const { rows } = await db.query<Omit<Held, 'amount'> & { amount: string; member: string }>(
+    `SELECT s.member, s.id::text AS id, s.project, p.title, cella.minor(s.amount) AS amount, to_char(s.granted, 'YYYY-MM-DD') AS granted
      FROM membership_project.share s JOIN project.project p ON p.id = s.project
-     WHERE s.member = $1 ORDER BY s.granted DESC, s.id DESC`,
-    [member],
+     WHERE s.member = ANY($1::text[]) ORDER BY s.granted DESC, s.id DESC`,
+    [members],
   )
-  return rows.map((r) => ({ ...r, amount: whole(r.amount) }))
+  return members.map((m) => rows.filter((r) => r.member === m).map(({ member: _, ...r }) => ({ ...r, amount: whole(r.amount) })))
 }

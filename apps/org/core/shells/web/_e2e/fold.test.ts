@@ -32,8 +32,8 @@ import { apply, close, propose } from '@cella/org-graft-membership-motion/api'
 import * as contactApi from '@cella/org-contact/api'
 import * as motionApi from '@cella/org-motion/api'
 import { link as bill_to } from '@cella/org-graft-contact-invoice/api'
-import { link as clientOf } from '@cella/org-graft-contact-project/api'
-import { link as charge } from '@cella/org-graft-invoice-project/api'
+import * as contactProjectApi from '@cella/org-graft-contact-project/api'
+import * as invoiceProjectApi from '@cella/org-graft-invoice-project/api'
 import { annul, issue, payment } from '@cella/org-graft-invoice-transaction/api'
 import * as invoiceApi from '@cella/org-invoice/api'
 import * as transactionApi from '@cella/org-transaction/api'
@@ -42,13 +42,13 @@ import { approve as approveBill, pay as payBill } from '@cella/org-graft-bill-tr
 import * as expenseApi from '@cella/org-expense/api'
 import { attach as receipt, capture } from '@cella/org-graft-expense-file/api'
 import { approve as approveExpense, reimburse } from '@cella/org-graft-expense-transaction/api'
-import { rebill } from '@cella/org-graft-expense-project/api'
+import * as expenseProjectApi from '@cella/org-graft-expense-project/api'
 import * as projectApi from '@cella/org-project/api'
-import { crew, share } from '@cella/org-graft-membership-project/api'
+import * as membershipProjectApi from '@cella/org-graft-membership-project/api'
 import * as taskApi from '@cella/org-task/api'
 import * as fieldApi from '@cella/org-field/api'
-import { file as fileTask } from '@cella/org-graft-project-task/api'
-import { assign } from '@cella/org-graft-membership-task/api'
+import * as projectTaskApi from '@cella/org-graft-project-task/api'
+import * as membershipTaskApi from '@cella/org-graft-membership-task/api'
 import * as timesheetApi from '@cella/org-timesheet/api'
 import { book } from '@cella/org-graft-project-timesheet/api'
 import * as employmentApi from '@cella/org-employment/api'
@@ -199,6 +199,16 @@ const post = single(transactionApi.post)
 const adjust = single(transactionApi.adjust)
 const paySupplier = single(transactionApi.pay)
 const entryBody = single(transactionApi.saveBody)
+
+// The work grafts' commands, each called with one item, answering its
+// write's outcome.
+const clientOf = single(contactProjectApi.linkProject)
+const charge = single(invoiceProjectApi.linkInvoice)
+const rebill = single(expenseProjectApi.rebillExpense)
+const crew = single(membershipProjectApi.crewProject)
+const share = single(membershipProjectApi.shareProject)
+const fileTask = single(projectTaskApi.fileTask)
+const assign = single(membershipTaskApi.assignTask)
 
 const db = process.env.PGDATABASE ?? 'cella'
 const su = new pg.Client({ database: db })

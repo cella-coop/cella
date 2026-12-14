@@ -31,13 +31,28 @@ assembly's, unless the write that makes it names another.
 
 ## Actions
 
-| Action | Label | Power | Why |
-|---|---|---|---|
-| `project-task:task:file` | confluent | `edit-task` | the filing is a register: the last writer wins; a task is in one project |
-| `task:task:create`, on a project's page | confluent | `edit-task` | the task feat's creation and the filing, in one transaction under its verdict |
+| Action | Label | Power | Atomic | Why |
+|---|---|---|---|---|
+| `project-task:task:file` | confluent | `edit-task` | each item alone | the filing is a register: the last writer wins; a task is in one project |
+| `task:task:create`, on a project's page | confluent | `edit-task` | task's | the task feat's creation and the filing, in one transaction under its verdict |
 
 `002-powers.sql` registers the power in `cella.power`, and the
 membership feat checks it.
+
+Its own command takes a list of items and answers one shape, `Called`
+([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+what applied, the items' values in the call's order; what was refused,
+each item by its place with its reason and fix; and the one entry that
+logged the call. Its label in `shared/models/actions.ts` declares
+`atomic`, as the table says: a filing of several tasks files each one
+it can, and a task named twice in a call ends filed as its later item
+says. A call of several is one entry, signed once; a call of one is
+the entry it always was. Its api names the write `fileTask`, its verb
+and the entity it writes. A task made on a project's page, `within`,
+is task's creation, one task at a time while task's own calls take one.
+Its reads of where each task is filed and of each project's tasks take
+the ids they read and answer one value for each, in their order, the
+places one may file under read once for the call.
 
 ## Folds
 
@@ -82,7 +97,7 @@ layer, and no `src/`.
 |---|---|---|
 | `shared/models/` | models | a task's place and a project's tasks, and its action; `./models` |
 | `server/ports/` | interfaces | `Filings`, what its handlers need of storage |
-| `server/handlers/` | handlers | `file` and `within`, each handed its port |
+| `server/handlers/` | handlers | `file`, taking a list, and `within`, each handed its port, and `filing`, one item's write |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Filings` port over `project_task.filing`, and its reads of where each task is filed and each project's tasks |
 | `server/api/` | api | its slice on tasks and projects, its writes bound to the pg driver, its import of tasks and its analytical contract; `./api` |
 | `client/components/` | components | `Tasks`, a project's Tasks tab |

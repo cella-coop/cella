@@ -5,23 +5,28 @@ import type { Commissioned, For } from '../../../shared/models/commission.ts'
 // which a contact's Projects tab lists its projects.
 export const contactOf = 'SELECT m.project AS id, c.name AS contact, m.contact AS contact_id FROM contact_project.commission m JOIN contact.named c ON c.id = m.contact'
 
-export async function commissioner(db: Db, project: string): Promise<For> {
-  const linked = await db.query<{ id: string; name: string }>(
-    'SELECT c.id, c.name FROM contact_project.commission m JOIN contact.named c ON c.id = m.contact WHERE m.project = $1',
-    [project],
+// Whom each project of the ids it reads is for, in their order, none
+// where it is linked to no contact, each with the clients it may be
+// linked to, read once for the call.
+export async function commissioner(db: Db, projects: readonly string[]): Promise<For[]> {
+  const linked = await db.query<{ project: string; id: string; name: string }>(
+    'SELECT m.project, c.id, c.name FROM contact_project.commission m JOIN contact.named c ON c.id = m.contact WHERE m.project = ANY($1::text[])',
+    [projects],
   )
   const all = await db.query<{ id: string; name: string }>(`SELECT id, name FROM contact.named WHERE client IS NOT NULL AND NOT archived ORDER BY name`)
-  return { contact: linked.rows[0] ?? null, contacts: all.rows }
+  const by = new Map(linked.rows.map(({ project, ...c }) => [project, c]))
+  return projects.map((p) => ({ contact: by.get(p) ?? null, contacts: all.rows }))
 }
 
-// The projects a contact commissioned, the latest started first.
-export async function commissioned(db: Db, contact: string): Promise<Commissioned[]> {
-  const { rows } = await db.query<Omit<Commissioned, 'budget'> & { budget: string | null }>(
-    `SELECT p.id, p.title, to_char(p.started, 'YYYY-MM-DD') AS started, to_char(p.due, 'YYYY-MM-DD') AS due,
+// The projects each contact of the ids it reads commissioned, in their
+// order, the latest started first.
+export async function commissioned(db: Db, contacts: readonly string[]): Promise<Commissioned[][]> {
+  const { rows } = await db.query<Omit<Commissioned, 'budget'> & { budget: string | null; contact: string }>(
+    `SELECT m.contact, p.id, p.title, to_char(p.started, 'YYYY-MM-DD') AS started, to_char(p.due, 'YYYY-MM-DD') AS due,
             cella.minor(p.budget) AS budget
      FROM contact_project.commission m JOIN project.project p ON p.id = m.project
-     WHERE m.contact = $1 ORDER BY p.started DESC, p.id`,
-    [contact],
+     WHERE m.contact = ANY($1::text[]) ORDER BY p.started DESC, p.id`,
+    [contacts],
   )
-  return rows.map((r) => ({ ...r, budget: whole(r.budget, true) }))
+  return contacts.map((c) => rows.filter((r) => r.contact === c).map(({ contact: _, ...r }) => ({ ...r, budget: whole(r.budget, true) })))
 }

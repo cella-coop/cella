@@ -8,9 +8,12 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import type { Deps } from '@cella/org-db'
+import { single, type Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
-import { rebill } from '../server/api/index.ts'
+import * as api from '../server/api/index.ts'
+
+// The graft's rebill, called with one item, answering its write's outcome.
+const rebill = single(api.rebillExpense)
 
 const db = new pg.Client()
 const scope = 'test.example'

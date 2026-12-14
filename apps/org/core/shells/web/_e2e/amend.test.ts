@@ -52,7 +52,7 @@ import pg from 'pg'
 import * as motionApi from '@cella/org-motion/api'
 import * as circleApi from '@cella/org-circle/api'
 import * as projectApi from '@cella/org-project/api'
-import { link } from '@cella/org-graft-contact-project/api'
+import * as contactProjectApi from '@cella/org-graft-contact-project/api'
 import { carried, close, propose } from '@cella/org-graft-membership-motion/api'
 import { single, type Deps, type Done } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
@@ -62,6 +62,9 @@ import { reacting } from '../src/lib/server/slices.ts'
 
 // Project's creation, called with one item, answering its write's outcome.
 const start = single(projectApi.create)
+// Contact-project's link, called with one item, answering its write's
+// outcome.
+const link = single(contactProjectApi.linkProject)
 
 // Circle's layout commands, each called with one item, answering its
 // write's outcome.

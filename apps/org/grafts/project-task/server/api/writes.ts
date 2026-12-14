@@ -5,7 +5,10 @@ import type { File } from '../../shared/models/actions.ts'
 
 // The graft's writes, each handler bound to the Filings port's pg driver,
 // so the shell, a graft, an import and a test call them by name and never
-// see the port (architecture.md, "Ports and drivers").
+// see the port (architecture.md, "Ports and drivers"). Its filing takes a
+// list of items and answers what applied and what was refused
+// (architecture.md, "Plural calls"), each item alone, as its label
+// declares; a task made in a project is task's creation, one at a time.
 
-export const file = (input: File, deps: Deps) => handlers.file(input, deps, postgres)
+export const fileTask = (items: File[], deps: Deps, o: { atomic?: boolean } = {}) => handlers.file(items, deps, postgres, o)
 export const within = (input: handlers.Within, deps: Deps) => handlers.within(input, deps, postgres)

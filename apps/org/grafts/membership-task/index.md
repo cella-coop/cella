@@ -23,13 +23,25 @@ assembly's, unless the write that makes it names another.
 
 ## Actions
 
-| Action | Label | Power | Why |
-|---|---|---|---|
-| `membership-task:task:assign` | confluent | `edit-task` | the assignee is a register: the last writer wins; none unassigns |
+| Action | Label | Power | Atomic | Why |
+|---|---|---|---|---|
+| `membership-task:task:assign` | confluent | `edit-task` | each item alone | the assignee is a register: the last writer wins; none unassigns |
 
 `002-powers.sql` registers the power in `cella.power`, which core
 circle-person's guard checks over the task's circle, the one the write
 names.
+
+Every command takes a list of items and answers one shape, `Called`
+([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+what applied, the items' values in the call's order; what was refused,
+each item by its place with its reason and fix; and the one entry that
+logged the call. Its label in `shared/models/actions.ts` declares
+`atomic`, as the table says: an assign of several tasks assigns each
+one it can. A call of several is one entry, signed once; a call of one
+is the entry it always was. Its api names the write `assignTask`, its
+verb and the entity it writes. Its read of each task's assignee takes
+the ids it reads and answers one value for each, in their order, the
+active members a task may go to read once for the call.
 
 Its guard's condition is membership-task's rule, declared once as data
 in `shared/models/rules.ts` ([guards from
@@ -73,7 +85,7 @@ layer, and no `src/`.
 |---|---|---|
 | `shared/models/` | models | a task's assignee, its action and its rules; `./models` |
 | `server/ports/` | interfaces | `Assignments`, what its handler needs of storage |
-| `server/handlers/` | handlers | `assign`, handed its port |
+| `server/handlers/` | handlers | `assign`, taking a list, handed its port, and `assigning`, one item's write |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Assignments` port over `membership_task.assignment`, its reads of each task's assignee, and its rules compiled to its guards' SQL |
 | `server/api/` | api | its slice on tasks, its write bound to the pg driver, and its analytical contract; `./api` |
 | `client/api/views/` | app | what it adds to tasks; `./app` |

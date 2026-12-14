@@ -1,12 +1,12 @@
 // The graft's write, reads and slice, which the shell mounts: an
 // expense's project, filing it under one from its page, and what each
 // project's members spent for it, to bill on.
-import { action, type Slice } from '@cella/org-db'
-import { rebill } from './writes.ts'
+import { plural, type Slice } from '@cella/org-db'
+import { rebillExpense } from './writes.ts'
 import { filed, projects, spent } from '../drivers/pg/rebill.ts'
 import { contract } from './contract.ts'
 
-export { rebill } from './writes.ts'
+export { rebillExpense } from './writes.ts'
 export { filed, projects, spent } from '../drivers/pg/rebill.ts'
 export { against } from '../drivers/pg/replay.ts'
 
@@ -16,11 +16,11 @@ export const slice: Slice = {
   extends: {
     expenses: {
       list: projects,
-      item: filed,
+      item: async (db, id) => (await filed(db, [id]))[0],
       actions: {
-        rebill: action('expense-project:expense:rebill', (form, id) => ({ expense: id ?? '', project: form.get('project') }), rebill),
+        rebill: plural('expense-project:expense:rebill', (form, id) => ({ expense: id ?? '', project: form.get('project') }), rebillExpense),
       },
     },
-    projects: { item: spent },
+    projects: { item: async (db, id) => (await spent(db, [id]))[0] },
   },
 }

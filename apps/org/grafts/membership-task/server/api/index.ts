@@ -1,6 +1,6 @@
 // The graft's writes, POST /api/membership-task/<op> once the server exists,
 // its reads, and its slice, which the shell mounts.
-import { action, type Deps, type Slice } from '@cella/org-db'
+import { plural, type Deps, type Slice } from '@cella/org-db'
 import * as assigns from '../handlers/assign.ts'
 import { postgres } from '../drivers/pg/assignments.ts'
 import { assigned, assignees } from '../drivers/pg/assignment.ts'
@@ -11,8 +11,10 @@ export { assigned, assignees } from '../drivers/pg/assignment.ts'
 
 // The graft's write, its handler bound to the Assignments port's pg
 // driver, so the shell, a graft and a test call it by name and never see
-// the port (architecture.md, "Ports and drivers").
-export const assign = (input: Assign, deps: Deps) => assigns.assign(input, deps, postgres)
+// the port (architecture.md, "Ports and drivers"). It takes a list of
+// items and answers what applied and what was refused (architecture.md,
+// "Plural calls"), each item alone, as its label declares.
+export const assignTask = (items: Assign[], deps: Deps, o: { atomic?: boolean } = {}) => assigns.assign(items, deps, postgres, o)
 
 // Who does a task, and giving it to someone.
 export const slice: Slice = {
@@ -21,9 +23,9 @@ export const slice: Slice = {
   extends: {
     tasks: {
       list: assignees,
-      item: assigned,
+      item: async (db, id) => (await assigned(db, [id]))[0],
       actions: {
-        assign: action('membership-task:task:assign', (form, id) => ({ task: id ?? '', member: form.get('member') || null }), assign),
+        assign: plural('membership-task:task:assign', (form, id) => ({ task: id ?? '', member: form.get('member') || null }), assignTask),
       },
     },
   },

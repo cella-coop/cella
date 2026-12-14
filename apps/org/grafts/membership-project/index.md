@@ -43,9 +43,26 @@ assembly's, unless the write that makes it names another.
 
 ## Actions
 
-| Action | Label | Power | Why |
-|---|---|---|---|
-| `membership-project:project:share` | bounded on `budget` | `set-budget`, capped by its limit on `amount` | spends a right set in advance; waits only when what is left runs out |
+| Action | Label | Power | Atomic | Why |
+|---|---|---|---|---|
+| `membership-project:project:share` | bounded on `budget` | `set-budget`, capped by its limit on `amount` | all or nothing | spends a right set in advance; waits only when what is left runs out |
+| `membership-project:project:crew` | confluent | `manage-project` | each item alone | the last crew written stands, independent of who edits the project |
+
+Every command takes a list of items and answers one shape, `Called`
+([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+what applied, the items' values in the call's order; what was refused,
+each item by its place with its reason and fix; and the one entry that
+logged the call. Its label in `shared/models/actions.ts` declares
+`atomic`, as the table says: a call's shares are one split of the
+budget, granted all or none, each item seeing what the items before it
+spent, so a call that spends past what is left grants nothing; a crew
+of several projects sets each one it can. A call of several is one
+entry, signed once; a call of one is the entry it always was. Its api
+names the writes `shareProject` and `crewProject`, each its verb and
+the entity it writes. Its reads of each project's pot and each member's
+shares take the ids they read and answer one value for each, in their
+order, the active members a share or a seat may go to read once for the
+call.
 
 Two shares granted at once each pass a check of what is left, and
 together may exceed it: the label is bounded, the budget the right they
@@ -114,7 +131,7 @@ layer, and no `src/`.
 |---|---|---|
 | `shared/models/` | models | a project's pot, its shares and a member's, its actions and its rules; `./models` |
 | `server/ports/` | interfaces | `Crews`, what its handlers need of storage |
-| `server/handlers/` | handlers | `crew` and `share`, each handed its port |
+| `server/handlers/` | handlers | `crew` and `share`, each taking a list and handed its port, and `crewing` and `sharing`, one item's write each |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Crews` port over `membership_project.lead`, `.member` and `.share`, its reads of each project's pot and each member's shares, and its rules compiled to its guards' SQL |
 | `server/api/` | api | its slice on projects and people, its writes bound to the pg driver, and its analytical contract; `./api` |
 | `client/components/` | components | `Crew`, `Shares` and `Held` |

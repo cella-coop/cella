@@ -4,14 +4,16 @@
 // which their entries replay to, row for row; a send of a voided invoice
 // appends nothing, a write of no invoice and a second void are refused
 // before the append, and an append over an invoice another write sent
-// since its load is refused. Run by `cella test slice invoice`.
+// since its load is refused. An issue of several is one entry, each
+// invoice numbered in its place; a void of several stands or falls whole.
+// Run by `cella test slice invoice`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { base, type Db, type Deps } from '@cella/org-db'
+import { atomic, base, single, type Called, type Db, type Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
-import { replay, type Issue, type Issued, type Paid, type Sent, type Voided } from '../shared/models/index.ts'
+import { actions, replay, type Issue, type Issued, type Paid, type Sent, type Voided } from '../shared/models/index.ts'
 import { issue } from '../server/handlers/issue.ts'
 import { send } from '../server/handlers/send.ts'
 import { payment } from '../server/handlers/payment.ts'
@@ -52,6 +54,9 @@ const counted = (after?: (tx: Db) => Promise<unknown>) => {
   return { open, seen }
 }
 
+// A command called with one item, answering its write's outcome.
+const once = <I, T>(command: (items: I[], deps: Deps, open: Open) => Promise<Called<T>>, input: I, deps: Deps, open: Open) => single(command, open)(input, deps)
+
 const settledOf = <T>(out: { state: string; reason?: string; value?: T }): T => {
   assert.equal(out.state, 'settled', reason(out))
   return out.value as T
@@ -82,21 +87,21 @@ after(async () => {
 
 test('each handler writes the invoice evolve leaves, which its entries replay to, row for row', async () => {
   const { open, seen } = counted()
-  const first = settledOf<Issued>(await issue(issuing, as(clerk), open))
+  const first = settledOf<Issued>(await once(issue, issuing, as(clerk), open))
   // 2.5 × 12 €, and 20 % VAT on it.
   assert.deepEqual(first, { invoice: 'H-2026-0001', issued: '2026-10-24', currency: 'EUR', net: 3000, vat: 600, total: 3600, circle: 'ag' })
-  const sent = settledOf<Sent>(await send({ invoice: first.invoice }, as(clerk), open))
+  const sent = settledOf<Sent>(await once(send, { invoice: first.invoice }, as(clerk), open))
   assert.deepEqual(sent, { invoice: first.invoice, sent: '2026-10-24', circle: 'ag' })
   seen.appends = 0
-  assert.equal(settledOf<Sent>(await send({ invoice: first.invoice }, as(clerk), open)).sent, '2026-10-24', 'sending twice keeps the first day')
-  const paid = settledOf<Paid>(await payment({ invoice: first.invoice, at: '2026-10-24', amount: 3600, reference: 'VIR-H1' }, as(clerk), open))
+  assert.equal(settledOf<Sent>(await once(send, { invoice: first.invoice }, as(clerk), open)).sent, '2026-10-24', 'sending twice keeps the first day')
+  const paid = settledOf<Paid>(await once(payment, { invoice: first.invoice, at: '2026-10-24', amount: 3600, reference: 'VIR-H1' }, as(clerk), open))
   assert.equal(paid.merged, false)
-  const second = settledOf<Issued>(await issue(issuing, as(clerk), open))
+  const second = settledOf<Issued>(await once(issue, issuing, as(clerk), open))
   assert.equal(second.invoice, 'H-2026-0002')
-  const voided = settledOf<Voided>(await annul({ invoice: second.invoice, reason: 'Wrong rate' }, as(clerk), open))
+  const voided = settledOf<Voided>(await once(annul, { invoice: second.invoice, reason: 'Wrong rate' }, as(clerk), open))
   assert.deepEqual(voided, { invoice: second.invoice, voided: '2026-10-24', circle: 'ag' })
   seen.appends = 0
-  assert.equal(settledOf<Sent>(await send({ invoice: second.invoice }, as(clerk), open)).sent, null, 'a voided invoice is not sent')
+  assert.equal(settledOf<Sent>(await once(send, { invoice: second.invoice }, as(clerk), open)).sent, null, 'a voided invoice is not sent')
   assert.equal(seen.appends, 0, 'a send that changes nothing appends nothing')
 
   const state = replay(await logged(db), base)
@@ -122,21 +127,74 @@ test('each handler writes the invoice evolve leaves, which its entries replay to
 
 test('a write of no invoice, and a second void, are refused before the append', async () => {
   const { open, seen } = counted()
-  const made = settledOf<Issued>(await issue(issuing, as(clerk), open))
-  settledOf(await annul({ invoice: made.invoice, reason: 'Wrong client' }, as(clerk), open))
+  const made = settledOf<Issued>(await once(issue, issuing, as(clerk), open))
+  settledOf(await once(annul, { invoice: made.invoice, reason: 'Wrong client' }, as(clerk), open))
   seen.appends = 0
-  assert.equal(reason(await annul({ invoice: made.invoice, reason: 'Again' }, as(clerk), open)), `${made.invoice} was voided on 2026-10-24`)
-  assert.equal(reason(await send({ invoice: 'H-2026-9999' }, as(clerk), open)), 'no invoice H-2026-9999')
-  assert.equal(reason(await annul({ invoice: 'H-2026-9999', reason: 'None' }, as(clerk), open)), 'no invoice H-2026-9999')
-  assert.equal(reason(await payment({ invoice: 'H-2026-9999', at: '2026-10-24', amount: 100, reference: 'VIR-NONE' }, as(clerk), open)), 'no invoice H-2026-9999')
+  assert.equal(reason(await once(annul, { invoice: made.invoice, reason: 'Again' }, as(clerk), open)), `${made.invoice} was voided on 2026-10-24`)
+  assert.equal(reason(await once(send, { invoice: 'H-2026-9999' }, as(clerk), open)), 'no invoice H-2026-9999')
+  assert.equal(reason(await once(annul, { invoice: 'H-2026-9999', reason: 'None' }, as(clerk), open)), 'no invoice H-2026-9999')
+  assert.equal(reason(await once(payment, { invoice: 'H-2026-9999', at: '2026-10-24', amount: 100, reference: 'VIR-NONE' }, as(clerk), open)), 'no invoice H-2026-9999')
   assert.equal(seen.appends, 0, 'no refused write reached the append')
 })
 
 test('an append over an invoice another write sent since its load is refused', async () => {
-  const made = settledOf<Issued>(await issue(issuing, as(clerk), postgres))
+  const made = settledOf<Issued>(await once(issue, issuing, as(clerk), postgres))
   const { open } = counted((tx) => tx.query(`UPDATE invoice.invoice SET sent = cella.verdict_date() WHERE id = $1`, [made.invoice]))
-  assert.equal(reason(await send({ invoice: made.invoice }, as(clerk), open)), `${made.invoice} moved on since it was read`)
-  assert.equal(reason(await annul({ invoice: made.invoice, reason: 'Late' }, as(clerk), open)), `${made.invoice} moved on since it was read`)
+  assert.equal(reason(await once(send, { invoice: made.invoice }, as(clerk), open)), `${made.invoice} moved on since it was read`)
+  assert.equal(reason(await once(annul, { invoice: made.invoice, reason: 'Late' }, as(clerk), open)), `${made.invoice} moved on since it was read`)
   const { rows } = await db.query<{ sent: string | null; voided: string | null }>('SELECT sent, voided FROM invoice.invoice WHERE id = $1', [made.invoice])
   assert.deepEqual(rows[0], { sent: null, voided: null }, 'the refusal rolled the other write back with it')
+})
+
+// A call of several items is one entry, signed once (architecture.md,
+// "Plural calls"): an issue of several stands item by item, a void of
+// several whole, and its refusals are named by place with their reasons
+// and fixes.
+const entries = async () => Number((await db.query<{ n: string }>('SELECT count(*) AS n FROM cella.log')).rows[0].n)
+const nextOf = async () => (await db.query<{ next: number }>(`SELECT next FROM invoice.series WHERE name = 'H-2026'`)).rows[0].next
+
+test('an issue of several is one entry, each invoice numbered in its place, a refused one spending no number', async () => {
+  const before = await entries()
+  const next = await nextOf()
+  const out = await issue([issuing, { ...issuing, series: 'H-NONE' }, issuing], as(clerk), postgres)
+  const number = (n: number) => `H-2026-${String(n).padStart(4, '0')}`
+  assert.deepEqual(out.applied.map((a) => a.invoice), [number(next), number(next + 1)], 'the refused item spent no number, so the series keeps no gap')
+  assert.deepEqual(out.refused, [{ item: 1, reason: 'no series H-NONE', fix: null }])
+  assert.equal(await entries(), before + 1, 'the call is one entry')
+  assert.equal(await nextOf(), next + 2)
+  const { rows } = await db.query<{ form: { $call: unknown[] } }>('SELECT form FROM cella.log WHERE n = $1', [out.entry])
+  assert.equal(rows[0].form.$call.length, 3, 'the entry holds every item in its place')
+  const evolved = replay(await logged(db), base)
+  for (const made of out.applied) {
+    assert.equal(evolved.get(made.invoice)?.number, Number(made.invoice.slice(-4)), `${made.invoice} replays from the call's entry`)
+  }
+})
+
+test('a void of several with any item refused applies none, refuses every item by its place, and is no entry', async () => {
+  const { applied: [made] } = await issue([issuing], as(clerk), postgres)
+  const before = await entries()
+  const whole = await annul([{ invoice: made.invoice, reason: 'Wrong client' }, { invoice: 'H-2026-9999', reason: 'None' }], as(clerk), postgres)
+  assert.deepEqual(whole, {
+    applied: [],
+    refused: [
+      { item: 0, reason: 'the call is atomic and item 1 was refused', fix: 'Fix item 1, or call without it.' },
+      { item: 1, reason: 'no invoice H-2026-9999', fix: null },
+    ],
+    entry: null,
+  }, 'the item rolled back with the call is refused by the call\'s reason, the one that rolled it back by its own')
+  assert.equal(await entries(), before, 'nothing applied, so nothing is logged')
+  const voided = async () => (await db.query<{ voided: string | null }>('SELECT voided FROM invoice.invoice WHERE id = $1', [made.invoice])).rows[0].voided
+  assert.equal(await voided(), null, 'the item that could stand was rolled back with the call')
+  assert.equal((await annul([{ invoice: made.invoice, reason: 'Wrong client' }], as(clerk), postgres)).applied.length, 1)
+  assert.notEqual(await voided(), null)
+})
+
+test('a command declares whether a call is atomic, and a caller asking otherwise is refused before it signs', async () => {
+  assert.equal(atomic(actions['invoice:invoice:issue']), false)
+  assert.equal(atomic(actions['invoice:invoice:send']), false)
+  assert.equal(atomic(actions['invoice:invoice:payment']), false)
+  assert.equal(atomic(actions['invoice:invoice:void']), true)
+  assert.equal(atomic(actions['invoice:body:save']), true)
+  await assert.rejects(annul([{ invoice: 'H-2026-9999', reason: 'None' }], as(clerk), postgres, { atomic: false }), /declares atomic true, not its caller's choice/)
+  await assert.rejects(issue([issuing], as(clerk), postgres, { atomic: true }), /declares atomic false, not its caller's choice/)
 })

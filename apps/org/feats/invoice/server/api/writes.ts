@@ -10,14 +10,20 @@ import type { BodySave } from '../../shared/models/body.ts'
 
 // The feat's writes, each handler bound to the Invoices port's pg driver,
 // so the shell, a graft and a test call them by name and never see the
-// port (architecture.md, "Ports and drivers").
+// port (architecture.md, "Ports and drivers"). Each command takes a list
+// of items and answers what applied and what was refused (architecture.md,
+// "Plural calls"), atomic as its label declares, and refused before it is
+// signed where its caller asks otherwise; each spec is one item's write,
+// which a graft wraps.
 
 export const issuing = (input: Issue) => issuer.issuing(input, postgres)
 export const paying = (input: Payment) => payer.paying(input, postgres)
 export const voiding = (input: Void) => voider.voiding(input, postgres)
 
-export const issue = (input: Issue, deps: Deps) => issuer.issue(input, deps, postgres)
-export const send = (input: Send, deps: Deps) => sender.send(input, deps, postgres)
-export const payment = (input: Payment, deps: Deps) => payer.payment(input, deps, postgres)
-export const annul = (input: Void, deps: Deps) => voider.annul(input, deps, postgres)
-export const saveBody = (input: BodySave, deps: Deps) => saving(input, deps, postgres)
+type Asked = { atomic?: boolean }
+
+export const issue = (items: Issue[], deps: Deps, o: Asked = {}) => issuer.issue(items, deps, postgres, o)
+export const send = (items: Send[], deps: Deps, o: Asked = {}) => sender.send(items, deps, postgres, o)
+export const payment = (items: Payment[], deps: Deps, o: Asked = {}) => payer.payment(items, deps, postgres, o)
+export const annul = (items: Void[], deps: Deps, o: Asked = {}) => voider.annul(items, deps, postgres, o)
+export const saveBody = (items: BodySave[], deps: Deps, o: Asked = {}) => saving(items, deps, postgres, o)

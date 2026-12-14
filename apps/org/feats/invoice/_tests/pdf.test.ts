@@ -11,10 +11,14 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { hundredths, type Deps } from '@cella/org-db'
+import { hundredths, single, type Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
-import { issue, pdf, printed, slice } from '../server/api/index.ts'
+import * as api from '../server/api/index.ts'
+import { pdf, printed, slice } from '../server/api/index.ts'
 import type { Issue } from '../shared/models/index.ts'
+
+// Invoice's issue, called with one item, answering its write's outcome.
+const issue = single(api.issue)
 
 const db = new pg.Client()
 const scope = 'test.example'
@@ -94,7 +98,7 @@ test('the PDF prints the seller, the buyer as issued, each line, the VAT by rate
       { description: 'Printed catalogue', quantity: '1', unit_price: 333_33, vat_rate: 1000 },
     ]),
   )
-  const p = await printed(db, id)
+  const p = (await printed(db, [id]))[0]
   assert.ok(p)
   assert.deepEqual(
     p.taxed.map((t) => [t.rate, t.base, t.tax]),
@@ -150,7 +154,7 @@ test('the PDF prints the seller, the buyer as issued, each line, the VAT by rate
 })
 
 test('the PDF is well formed, and the same invoice makes the same bytes', async () => {
-  const p = await printed(db, 'F-2026-0001')
+  const p = (await printed(db, ['F-2026-0001']))[0]
   assert.ok(p)
   const bytes = pdf(p)
   assert.deepEqual(pdf(p), bytes)
@@ -179,7 +183,7 @@ test('a long invoice breaks onto pages, each with the seller\'s mentions and its
     vat_rate: 2000,
   }))
   const id = await issued(draft(lines))
-  const p = await printed(db, id)
+  const p = (await printed(db, [id]))[0]
   assert.ok(p)
   const raw = text(pdf(p))
   const pages = Number(/\/Count (\d+)/.exec(raw)?.[1])
@@ -192,7 +196,7 @@ test('a long invoice breaks onto pages, each with the seller\'s mentions and its
 })
 
 test('a voided invoice\'s PDF is marked VOID, with the day it was voided', async () => {
-  const p = await printed(db, 'F-2026-0001')
+  const p = (await printed(db, ['F-2026-0001']))[0]
   assert.ok(p)
   assert.ok(!text(pdf(p)).includes('VOID'))
   const voided = text(pdf({ ...p, invoice: { ...p.invoice, voided: '2026-10-25' } }))
@@ -210,12 +214,12 @@ test('the seller is kept as issued: particulars replaced later never alter an is
   const moved = '3 avenue Gambetta, 75020 Paris, France'
   await particularise({ ...particulars, seat: moved })
   try {
-    const before = await printed(db, 'F-2026-0001')
+    const before = (await printed(db, ['F-2026-0001']))[0]
     assert.ok(before)
     assert.equal(before.seller.seat, particulars.seat)
     assert.ok(text(pdf(before)).includes(`Registered office: ${particulars.seat}`))
     const id = await issued(draft([{ description: 'Upkeep', quantity: '1', unit_price: 300_00, vat_rate: 2000 }]))
-    const after = await printed(db, id)
+    const after = (await printed(db, [id]))[0]
     assert.equal(after?.seller.seat, moved, 'an invoice issued once the particulars are replaced names the new seat')
     await assert.rejects(
       db.query(`UPDATE invoice.invoice SET seller = invoice.seller() WHERE id = 'F-2026-0001'`),
@@ -233,7 +237,7 @@ test('a VAT rate with a decimal issues, sent in hundredths: 5.5% and 2.1%', asyn
       { description: 'Press', quantity: '1', unit_price: 120_00, vat_rate: 210 },
     ]),
   )
-  const p = await printed(db, id)
+  const p = (await printed(db, [id]))[0]
   assert.ok(p)
   assert.deepEqual(
     p.taxed.map((t) => [t.rate, t.base, t.tax]),
@@ -320,7 +324,7 @@ test('the seller\'s VAT number is required where a line carries VAT, and not on 
   await without('vat', async () => {
     assert.match(await refused(one), /the seller's VAT number \(particulars_vat\), as a line carries VAT/)
     const id = await issued(draft([{ description: 'Training, exempt', quantity: '1', unit_price: 900_00, vat_rate: 0 }]))
-    const p = await printed(db, id)
+    const p = (await printed(db, [id]))[0]
     assert.ok(p)
     assert.equal(p.seller.vat, null)
     assert.equal(p.invoice.vat, null)

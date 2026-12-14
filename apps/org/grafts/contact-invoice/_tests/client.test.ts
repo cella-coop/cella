@@ -9,11 +9,14 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import type { Deps } from '@cella/org-db'
+import { single, type Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
 import { add, update } from '@cella/org-contact/api'
-import { issue } from '@cella/org-invoice/api'
+import * as invoiceApi from '@cella/org-invoice/api'
 import { billed, link } from '../server/api/index.ts'
+
+// Invoice's issue, called with one item, answering its write's outcome.
+const issue = single(invoiceApi.issue)
 
 const db = new pg.Client()
 const scope = 'test.example'

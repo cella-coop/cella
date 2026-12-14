@@ -7,14 +7,19 @@ import type { BodySave } from '../../shared/models/body.ts'
 
 // The feat's writes, each handler bound to the Payslips port's pg driver,
 // so the shell, a graft and a test call them by name and never see the
-// port (architecture.md, "Ports and drivers").
+// port (architecture.md, "Ports and drivers"). Each command takes a list
+// of items and answers what applied and what was refused (architecture.md,
+// "Plural calls"), named by its verb and its entity, the run; each spec is
+// one run's write, which a graft wraps.
 
 export const generating = (input: Run) => runs.generating(input, postgres)
 export const approving = (input: Run, actor: string) => runs.approving(input, actor, postgres)
 export const paying = (input: Run) => runs.paying(input, postgres)
 export const timing = (tx: Db, month: string, minutes: { member: string; minutes: number }[]) => runs.timing(tx, month, minutes, postgres)
 
-export const generate = (input: Run, deps: Deps) => runs.generate(input, deps, postgres)
-export const approve = (input: Run, deps: Deps) => runs.approve(input, deps, postgres)
-export const pay = (input: Run, deps: Deps) => runs.pay(input, deps, postgres)
-export const saveBody = (input: BodySave, deps: Deps) => saving(input, deps, postgres)
+type Asked = { atomic?: boolean }
+
+export const generateRun = (items: Run[], deps: Deps, o: Asked = {}) => runs.generate(items, deps, postgres, o)
+export const approveRun = (items: Run[], deps: Deps, o: Asked = {}) => runs.approve(items, deps, postgres, o)
+export const payRun = (items: Run[], deps: Deps, o: Asked = {}) => runs.pay(items, deps, postgres, o)
+export const saveBody = (items: BodySave[], deps: Deps, o: Asked = {}) => saving(items, deps, postgres, o)

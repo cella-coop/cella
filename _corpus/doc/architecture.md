@@ -387,7 +387,7 @@ its public models and its api.**
   and their state classes as types; a state class's methods are arrow
   fields.
 - *enforced* (`feat-check`, `tools/calls.mjs`) for the slices it
-  lists, expense alone, a list that only grows; *proposed* for every
+  lists, expense, bill, invoice and payslip, a list that only grows; *proposed* for every
   other: **calls take and return arrays**, each command declaring
   `atomic` on its label, and every command has one result shape, what
   applied and what was refused with its reason and fix
@@ -790,8 +790,8 @@ labels declare names `atomic`, and its api's function of that verb
 takes a list first and answers `Called`, as the compiler sees it.
 
 The web shell's transports answer a plural call for every command
-whose collection's action is `plural` (`@cella/org-db`), expense's
-alone today: its REST, `POST /api/<feat>/<verb>` with `items`, and its
+whose collection's action is `plural` (`@cella/org-db`), expense's,
+bill's, invoice's and payslip's today: its REST, `POST /api/<feat>/<verb>` with `items`, and its
 remote function, `send` with `items` ([remote
 functions](#remote-functions)). Each item's fields are read into its
 input by the action's reader, as a form's are, the command is called
@@ -2445,7 +2445,7 @@ stay as they are. Grouped, with where each stands:
 | 9, 20 | Core's embed socket; the reference index | both on main ([embeds](#embeds), [references](#references)); sheet and deck, with their plugs, not yet |
 | 10–15, 19, 27–28 | Plugins and their generated barrels, the registry's effects, custom fields, public contracts, attachments, posting | on main: the registry wiring a plugin's effects and plugs, and the checks that keep `plugins/` memoryless ([how a plugin acts](#how-a-plugin-acts)), and public contracts' fingerprints (`cella check public`); attachments, core's blob and its socket ([attachments](#attachments)), and custom fields, core's field store and engine and task's socket ([custom fields](#custom-fields)); not yet: any plugin, the generated barrels and posting ([plugins](#plugins)) |
 | 16–18, 30 | The rule builder, the SQL compiler, conformance, lifecycles | on main: the builder and its SQL compiler, the conformance suite and `cella test conformance`, and every slice's guards from rules ([guards from rules](#guards-from-rules)); not yet: lifecycles |
-| 21–22 | Plural calls; domain event versions | on main: the notary logs a call of several items as one entry, signed once, expense's calls take and return arrays, and the web shell's transports answer them ([plural calls](#plural-calls)); not yet: every other slice's, and domain event versions ([domain events over time](#domain-events-over-time)) |
+| 21–22 | Plural calls; domain event versions | on main: the notary logs a call of several items as one entry, signed once, expense's, bill's, invoice's and payslip's calls take and return arrays, and the web shell's transports answer them ([plural calls](#plural-calls)); not yet: every other slice's, and domain event versions ([domain events over time](#domain-events-over-time)) |
 | 23–26, 29 | The pipeline, upgrade policy, support mandates, one `cella`, a scaffold | on main: one `cella`, developer commands in a developer build alone ([the cli shell](#the-cli-shell)); not yet: the rest ([operations](#operations)) |
 | 31–34 | Agents, human-only commands, the mcp shell, the agent feat | not yet ([agents](#agents)) |
 | 35 | Meeting becomes event, in office, its grafts renamed | not yet: `meeting` and its grafts keep today's names |

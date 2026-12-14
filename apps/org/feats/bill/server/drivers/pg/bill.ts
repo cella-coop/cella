@@ -33,27 +33,26 @@ export async function bills(db: Db): Promise<Listed[]> {
   return rows.map(figures)
 }
 
-// A bill with its lines and its VAT by rate.
-export async function bill(db: Db, id: string): Promise<Detail | null> {
-  const found = await db.query<Listed>(`SELECT ${columns} FROM bill.bill b WHERE b.id = $1`, [id])
-  if (!found.rows[0]) {
-    return null
-  }
-  const lines = await db.query<Lined>(
-    `SELECT n::text AS id, n, description, quantity::text AS quantity, cella.minor(unit_price) AS unit_price,
+// The bills by id, each with its lines and its VAT by rate, in the order
+// asked; one the reader cannot read or that is not there is left out.
+export async function bill(db: Db, ids: readonly string[]): Promise<Detail[]> {
+  const found = await db.query<Listed>(`SELECT ${columns} FROM bill.bill b WHERE b.id = ANY($1::text[])`, [ids])
+  const lines = await db.query<Lined & { bill: string }>(
+    `SELECT bill, n::text AS id, n, description, quantity::text AS quantity, cella.minor(unit_price) AS unit_price,
             cella.minor(amount) AS amount, vat_rate::text AS vat_rate
-     FROM bill.line WHERE bill = $1 ORDER BY n`,
-    [id],
+     FROM bill.line WHERE bill = ANY($1::text[]) ORDER BY bill, n`,
+    [ids],
   )
-  const taxed = await db.query<Taxed>(
-    'SELECT rate::text AS rate, base, tax FROM bill.taxed t WHERE t.bill = $1 ORDER BY t.rate',
-    [id],
+  const taxed = await db.query<Taxed & { bill: string }>(
+    'SELECT t.bill, rate::text AS rate, base, tax FROM bill.taxed t WHERE t.bill = ANY($1::text[]) ORDER BY t.bill, t.rate',
+    [ids],
   )
-  return {
-    ...figures(found.rows[0]),
-    lines: lines.rows.map((l) => ({ ...l, unit_price: whole(l.unit_price), amount: whole(l.amount) })),
-    taxed: taxed.rows.map((t) => ({ ...t, base: whole(t.base), tax: whole(t.tax) })),
-  }
+  const by = new Map(found.rows.map((r): [string, Detail] => [r.id, {
+    ...figures(r),
+    lines: lines.rows.filter((l) => l.bill === r.id).map(({ bill: _, ...l }) => ({ ...l, unit_price: whole(l.unit_price), amount: whole(l.amount) })),
+    taxed: taxed.rows.filter((t) => t.bill === r.id).map(({ bill: _, ...t }) => ({ ...t, base: whole(t.base), tax: whole(t.tax) })),
+  }]))
+  return ids.flatMap((id) => by.get(id) ?? [])
 }
 
 export async function offered(db: Db): Promise<Recording> {

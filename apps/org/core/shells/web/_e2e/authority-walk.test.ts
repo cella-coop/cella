@@ -34,12 +34,15 @@ import type { BrowserContext, Page } from 'playwright-core'
 import { circles, vote } from '@cella/org-motion/api'
 import type { circles as circleMotions } from '@cella/org-motion/models'
 import { carried, close, propose } from '@cella/org-graft-membership-motion/api'
-import { record } from '@cella/org-bill/api'
+import * as billApi from '@cella/org-bill/api'
 import { approve } from '@cella/org-graft-bill-transaction/api'
-import type { Deps } from '@cella/org-db'
+import { type Deps, single } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
 import { inBrowsers, serve, signIn } from './browser.ts'
 import { choose } from './controls.ts'
+
+// Bill's record, called with one item, answering its write's outcome.
+const record = single(billApi.record)
 
 const su = new pg.Client()
 let app: pg.Client | undefined

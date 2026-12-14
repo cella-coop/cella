@@ -1,21 +1,20 @@
-import type { Outcome } from '@cella/org-actions'
-import { personal, refusal, write, type Db, type Deps, type Write } from '@cella/org-db'
+import { atomic, call, personal, refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
 import { day, decide } from '@cella/org-models'
-import type { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/actions.ts'
 import { event, evolve, figures, type Evolved } from '../../shared/models/evolve.ts'
 import type { Ran, Run } from '../../shared/models/payslip.ts'
 import { rules, type Running } from '../../shared/models/rules.ts'
 import type { By, Due, Open, Payslips } from '../ports/index.ts'
 
 type Action = keyof typeof actions
-type Out<O extends Action, T> = Promise<Outcome<(typeof actions)[O], T>>
 
 // Each handler reaches the database only through the Payslips port,
 // which `open` opens on the write's transaction; the api hands it the pg
-// driver. Each generation, approval and payment is a load, a decide, an
-// evolve and an append (architecture.md, "Handlers"), as expense's are;
-// the guards and the triggers still judge the write as the notary
-// settles it, the authority.
+// driver. Each command takes a list of runs and runs them as one call,
+// each item's write a load, a decide, an evolve and an append
+// (architecture.md, "Handlers", "Plural calls"), as expense's are; the
+// guards and the triggers still judge each item as the notary settles it,
+// the authority.
 
 // A personal value the notary commits to as it settles; evolve reads only
 // that it is there.
@@ -45,7 +44,7 @@ const decided = (op: Action, s: Evolved | null, payload: Record<string, unknown>
   const after = evolve(s, e)
   const refused = decide(rules, op, judged(after, by))
   if (refused) {
-    throw refusal(`${refused.refuse.reason}. ${refused.refuse.fix}`)
+    throw refusal(refused.refuse.reason, refused.refuse.fix)
   }
   return after
 }
@@ -120,8 +119,10 @@ export const generating = (input: Run, open: Open): Write<Ran> => {
   }
 }
 
-export async function generate(input: Run, deps: Deps, open: Open): Out<'payslip:run:generate', Ran> {
-  return write(deps, generating(input, open))
+// A call of generations, one run each, all or nothing.
+export async function generate(items: readonly Run[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Ran>> {
+  const op = 'payslip:run:generate'
+  return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => generating(i, open)))
 }
 
 // Sets the minutes each payslip of a month's run was worked, inside the
@@ -157,8 +158,10 @@ export const approving = (input: Run, actor: string, open: Open): Write<Ran> => 
   payload: (v) => ({ ...v }),
 })
 
-export async function approve(input: Run, deps: Deps, open: Open): Out<'payslip:run:approve', Ran> {
-  return write(deps, approving(input, deps.actor, open))
+// A call of approvals, one run each, all or nothing.
+export async function approve(items: readonly Run[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Ran>> {
+  const op = 'payslip:run:approve'
+  return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => approving(i, deps.actor, open)))
 }
 
 // Pays an approved run on the verdict date: loaded, evolved by the
@@ -187,6 +190,8 @@ export const paying = (input: Run, open: Open): Write<Ran> => ({
   payload: (v) => ({ ...v }),
 })
 
-export async function pay(input: Run, deps: Deps, open: Open): Out<'payslip:run:pay', Ran> {
-  return write(deps, paying(input, open))
+// A call of payments, one run each, all or nothing.
+export async function pay(items: readonly Run[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Ran>> {
+  const op = 'payslip:run:pay'
+  return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => paying(i, open)))
 }

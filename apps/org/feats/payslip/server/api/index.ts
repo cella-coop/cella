@@ -7,7 +7,7 @@ import type { Run } from '../../shared/models/payslip.ts'
 import { contract } from './contract.ts'
 import { bodyActions, bodyMount, withBody } from './body.ts'
 
-export { approve, approving, generate, generating, pay, paying, saveBody, timing } from './writes.ts'
+export { approveRun, approving, generateRun, generating, payRun, paying, saveBody, timing } from './writes.ts'
 export { next, payslip, payslips } from '../drivers/pg/payslip.ts'
 export { against } from '../drivers/pg/replay.ts'
 
@@ -33,7 +33,7 @@ export const slice: Slice = {
     payslips: {
       list: listing,
       about: next,
-      item: withBody(payslip),
+      item: withBody(async (db, id) => (await payslip(db, [id]))[0] ?? null),
       index: async (db) => (await payslips(db)).map((p) => ({ id: p.id, title: `Payslip ${p.month}`, sub: `${p.member}, ${p.state}` })),
       body: bodyMount,
       actions: {

@@ -7,9 +7,10 @@ import type { By, Version } from '../ports/index.ts'
 
 // Each handler reaches the database only through the Invoices port, which
 // `open` opens on the write's transaction; the api hands it the pg driver.
-// Each issue, send and void is a load, a decide, an evolve and an append
-// (architecture.md, "Handlers"), as expense's are; the guards still judge
-// the write as the notary settles it, the authority.
+// Each item of an issue, send and void is a load, a decide, an evolve and
+// an append (architecture.md, "Handlers", "Plural calls"), as expense's
+// are; the guards still judge each item as the notary settles it, the
+// authority.
 
 export type Action = keyof typeof actions
 
@@ -41,7 +42,7 @@ export const decided = (op: Action, s: Evolved | null, payload: Record<string, u
   const after = evolve(s, e)
   const refused = decide(rules, op, judged(after, by, next))
   if (refused) {
-    throw refusal(`${refused.refuse.reason}. ${refused.refuse.fix}`)
+    throw refusal(refused.refuse.reason, refused.refuse.fix)
   }
   return after
 }

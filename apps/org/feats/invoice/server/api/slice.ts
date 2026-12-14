@@ -1,4 +1,4 @@
-import { action, type Slice } from '@cella/org-db'
+import { plural, type Slice } from '@cella/org-db'
 import { annul, issue, payment, send } from './writes.ts'
 import { invoice, invoices, listing, offered, printed } from '../drivers/pg/invoice.ts'
 import * as forms from './forms.ts'
@@ -21,19 +21,19 @@ export const slice: Slice = {
     invoices: {
       list: listing,
       about: offered,
-      item: withBody(invoice),
+      item: withBody(async (db, id) => (await invoice(db, [id]))[0] ?? null),
       content: async (db, id) => {
-        const found = await printed(db, id)
-        return found && { name: `${id}.pdf`, type: 'application/pdf', bytes: pdf(found), open: true }
+        const [found] = await printed(db, [id])
+        return found ? { name: `${id}.pdf`, type: 'application/pdf', bytes: pdf(found), open: true } : null
       },
       index: async (db) => (await invoices(db)).map((i) => ({ id: i.id, title: i.id, sub: `${i.bill_to}, ${i.label}` })),
       body: bodyMount,
       actions: {
         ...bodyActions,
-        issue: action('invoice:invoice:issue', (form) => forms.issue(form), issue),
-        send: action('invoice:invoice:send', (_, id) => forms.sending(id ?? ''), send),
-        payment: action('invoice:invoice:payment', (form, id) => forms.payment(form, id ?? ''), payment),
-        void: action('invoice:invoice:void', (form, id) => forms.voiding(form, id ?? ''), annul),
+        issue: plural('invoice:invoice:issue', (form) => forms.issue(form), issue),
+        send: plural('invoice:invoice:send', (_, id) => forms.sending(id ?? ''), send),
+        payment: plural('invoice:invoice:payment', (form, id) => forms.payment(form, id ?? ''), payment),
+        void: plural('invoice:invoice:void', (form, id) => forms.voiding(form, id ?? ''), annul),
       },
     },
   },

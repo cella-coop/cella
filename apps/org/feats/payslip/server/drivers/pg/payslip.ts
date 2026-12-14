@@ -34,11 +34,12 @@ export async function payslips(db: Db): Promise<Payslip[]> {
   return rows.map(figures)
 }
 
-// A payslip by its id, `<month>~<member>`.
-export async function payslip(db: Db, id: string): Promise<Payslip | null> {
-  const [month, member] = id.split('~')
-  const { rows } = await db.query<Payslip>(`SELECT ${columns} ${from} WHERE p.month = $1 AND p.member = $2`, [month, member ?? ''])
-  return rows[0] ? figures(rows[0]) : null
+// The payslips by id, each `<month>~<member>`, in the order asked; one
+// the reader cannot read or that is not there is left out.
+export async function payslip(db: Db, ids: readonly string[]): Promise<Payslip[]> {
+  const { rows } = await db.query<Payslip>(`SELECT ${columns} ${from} WHERE (p.month, p.member) IN (SELECT split_part(i, '~', 1), split_part(i, '~', 2) FROM unnest($1::text[]) i)`, [ids])
+  const by = new Map(rows.map((r) => [r.id, figures(r)]))
+  return ids.flatMap((id) => by.get(id) ?? [])
 }
 
 // The month a new run is for unless finance says otherwise: the first

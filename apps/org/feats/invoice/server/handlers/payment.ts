@@ -1,6 +1,5 @@
-import type { Outcome } from '@cella/org-actions'
-import { write, type Deps, type Write } from '@cella/org-db'
-import type { actions } from '../../shared/models/actions.ts'
+import { atomic, call, type Called, type Deps, type Write } from '@cella/org-db'
+import { actions } from '../../shared/models/actions.ts'
 import type { Paid, Payment } from '../../shared/models/invoice.ts'
 import type { Open } from '../ports/index.ts'
 import { there } from './decided.ts'
@@ -39,7 +38,8 @@ export const paying = (input: Payment, open: Open): Write<Paid> => {
 }
 
 // Confluent: payments add up in any order. At rung 1 a payment is refused
-// only when what it posts is, as into a closed period.
-export async function payment(input: Payment, deps: Deps, open: Open): Promise<Outcome<(typeof actions)[typeof op], Paid>> {
-  return write(deps, paying(input, open))
+// only when what it posts is, as into a closed period. Each item of a call
+// stands alone, a bank reference repeated in it merging into the first.
+export async function payment(items: readonly Payment[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Paid>> {
+  return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => paying(i, open)))
 }

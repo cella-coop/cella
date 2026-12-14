@@ -1,6 +1,5 @@
-import type { Outcome } from '@cella/org-actions'
-import { personal, refusal, write, type Deps, type Write } from '@cella/org-db'
-import type { actions } from '../../shared/models/actions.ts'
+import { atomic, call, personal, refusal, type Called, type Deps, type Write } from '@cella/org-db'
+import { actions } from '../../shared/models/actions.ts'
 import type { Void, Voided } from '../../shared/models/invoice.ts'
 import type { Open } from '../ports/index.ts'
 import { decided, moved, pending, there, version } from './decided.ts'
@@ -36,7 +35,8 @@ export const voiding = (input: Void, open: Open): Write<Voided> => ({
   payload: (v) => ({ ...v, reason: personal('invoice.invoice.reason', v.invoice, input.reason) }),
 })
 
-// `void` is a keyword, so the handler is `annul`; the write is still void.
-export async function annul(input: Void, deps: Deps, open: Open): Promise<Outcome<(typeof actions)[typeof op], Voided>> {
-  return write(deps, voiding(input, open))
+// `void` is a keyword, so the handler is `annul`; the write is still void,
+// and a call of several is voided whole or not.
+export async function annul(items: readonly Void[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Voided>> {
+  return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => voiding(i, open)))
 }

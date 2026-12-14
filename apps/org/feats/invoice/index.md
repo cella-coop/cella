@@ -37,12 +37,12 @@ keeps its number, and the void posts a credit note.
 
 ## Actions
 
-| Action | Label | Why |
-|---|---|---|
-| `POST /api/invoice/issue` | bounded | numbered in a series; the server's own until rung 2 gives devices theirs |
-| `POST /api/invoice/send` | confluent | to a client, or to a peer coop |
-| `POST /api/invoice/payment` | confluent | payments add up |
-| `POST /api/invoice/void` | ordered | ordered against the payments |
+| Action | Label | Atomic | Why |
+|---|---|---|---|
+| `POST /api/invoice/issue` | bounded | each item alone | numbered in a series; the server's own until rung 2 gives devices theirs |
+| `POST /api/invoice/send` | confluent | each item alone | to a client, or to a peer coop |
+| `POST /api/invoice/payment` | confluent | each item alone | payments add up |
+| `POST /api/invoice/void` | ordered | all or nothing | ordered against the payments |
 
 - **issue** spends a number from a series granted in advance. Until rung 2
   the server holds the only series, so numbers are gapless and
@@ -57,6 +57,19 @@ keeps its number, and the void posts a credit note.
   applied elsewhere.
 - **void** is ordered against the payments: it settles only if no payment
   was received before it, and posts the credit note.
+
+Every command takes a list of items and answers one shape, `Called`
+([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+what applied, the items' values in the call's order; what was refused,
+each item by its place with its reason and fix; and the one entry that
+logged the call. Its label in `shared/models/actions.ts` declares
+`atomic`, as the table says: an issue of several invoices issues each
+one its rules let stand, numbered in the call's order, and one refused
+spends no number, so the next item takes it and the series keeps no
+gap; a send or a payment of several applies each one it can; a void of
+several applies all or none; and a body's save is all or nothing, one
+body at a time. A call of several is one entry, signed once; a call of
+one is the entry it always was.
 
 ## Public
 
@@ -249,8 +262,15 @@ none.
 
 ## Handlers
 
-Each handler is also a write spec (`issuing`, `paying`, `voiding`) that a
-graft composes with its own state into one write.
+`issue`, `send`, `payment` and `annul`, each taking a list, and the
+specs `issuing`, `sending`, `paying` and `voiding`, one item's write
+each, which a graft composes with its own state into one write. A
+command maps each item to its spec and runs them as one call (core db's
+`call`), the atomic its label declares: item by item, each in its own
+savepoint, so one item's load sees what the items before it wrote, an
+issue the number the item before it spent, a second payment of one
+bank reference in a call merges into the first, and a second void of
+one invoice is refused as a second void always is.
 
 - `issue` (bounded): issues the invoice and its lines on the series'
   next number, amounts and VAT computed in SQL from the lines by the
@@ -268,10 +288,10 @@ graft composes with its own state into one write.
   commitment.
 
 Issue and payment can still be refused at rung 1, by a gap or by a closed
-period, so their handlers return `Refused` beside `Settled` although their
-labels never wait.
+period, so a call of them names its refused items beside those that
+applied although their labels never wait.
 
-Each writes by load, decide, evolve and append
+Each item writes by load, decide, evolve and append
 ([handlers](../../../../_corpus/doc/architecture.md#handlers)), as
 expense's do, inside the notary's transaction `write` opens:
 
@@ -288,7 +308,8 @@ expense's do, inside the notary's transaction `write` opens:
   on the verdict date and by the actor, evolves the invoice by it, and
   judges what evolve leaves by invoice's rules (`decide`), so a write its
   rules refuse is refused before anything is written, in the rule's
-  words. A void of an invoice voided already is refused before evolve's
+  words, its reason and its fix kept apart for the call's result. A
+  void of an invoice voided already is refused before evolve's
   step, in its trigger's words: `<id> was voided on <day>`.
 - **Evolve** gives the next invoice, an issue's from none, by invoice's
   own evolve (`shared/models/evolve.ts`). A payment, a row of its own,
@@ -316,7 +337,19 @@ an invoice and the verdict date, `append` writes the next state,
 reference, and `lock` and `save` its body. Its pg driver,
 `server/drivers/pg/invoices.ts`, holds their SQL; the api binds each
 handler to it, so `issuing`, `paying` and `voiding`, as the graft calls
-them, take no port.
+them, take no port. The api exports `annul` as `void`, the verb its op
+names. The collection's actions are `plural` (`@cella/org-db`): a
+form's post calls its command with one item and answers its write's
+outcome, and a post of `items`, over REST or by `send`, calls it once
+with them all, answering 200 where any applied and 422 where none did,
+each refused item by its place with its reason and fix ([plural
+calls](../../../../_corpus/doc/architecture.md#plural-calls)).
+
+Its queries by id, `invoice(db, ids)` and `printed(db, ids)`, take the
+ids they read and return, in the order asked, each invoice with its
+lines and payments, and what each one's PDF prints; one the reader
+cannot read or that is not there is left out. `invoices(db)` returns
+every one.
 
 `_tests/handlers.test.ts` (`cella test slice invoice`): each
 handler, signed by a member holding its power in the root, writes the
@@ -324,7 +357,12 @@ invoice evolve leaves, which its entries replay to, row for row; a send
 of one sent keeps its first day, and of one voided appends nothing; a
 write of no invoice and a second void are refused before the append;
 and an append over an invoice another write sent since its load is
-refused, rolling that write back with it.
+refused, rolling that write back with it. An issue of several is one
+entry, each invoice numbered in its place, a refused one spending no
+number; a void of several that one item's refusal rolls back applies
+none and is no entry, that item refused by its place with its reason
+and every other with the call's; and a caller asking item by item of a
+command that declares atomic is refused before it signs.
 
 ## Code
 

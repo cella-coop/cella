@@ -7,13 +7,19 @@ import type { BodySave } from '../../shared/models/body.ts'
 
 // The feat's writes, each handler bound to the Bills port's pg driver, so
 // the shell, a graft and a test call them by name and never see the port
-// (architecture.md, "Ports and drivers").
+// (architecture.md, "Ports and drivers"). Each command takes a list of
+// items and answers what applied and what was refused (architecture.md,
+// "Plural calls"), atomic as its label declares, and refused before it is
+// signed where its caller asks otherwise; each spec is one item's write,
+// which a graft wraps.
 
 export const recording = (input: Incoming) => handlers.recording(input, postgres)
 export const approving = (input: Act) => handlers.approving(input, postgres)
 export const paying = (input: Act) => handlers.paying(input, postgres)
 
-export const record = (input: Incoming, deps: Deps) => handlers.record(input, deps, postgres)
-export const approve = (input: Act, deps: Deps) => handlers.approve(input, deps, postgres)
-export const pay = (input: Act, deps: Deps) => handlers.pay(input, deps, postgres)
-export const saveBody = (input: BodySave, deps: Deps) => saving(input, deps, postgres)
+type Asked = { atomic?: boolean }
+
+export const record = (items: Incoming[], deps: Deps, o: Asked = {}) => handlers.record(items, deps, postgres, o)
+export const approve = (items: Act[], deps: Deps, o: Asked = {}) => handlers.approve(items, deps, postgres, o)
+export const pay = (items: Act[], deps: Deps, o: Asked = {}) => handlers.pay(items, deps, postgres, o)
+export const saveBody = (items: BodySave[], deps: Deps, o: Asked = {}) => saving(items, deps, postgres, o)

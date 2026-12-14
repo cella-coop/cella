@@ -29,14 +29,14 @@ import assert from 'node:assert/strict'
 import pg from 'pg'
 import { profile } from '@cella/org-person/api'
 import { scoped } from '@cella/org-analytics/api'
-import { custom, save } from '@cella/org-report/api'
+import { custom, save as saves } from '@cella/org-report/api'
 import { propose } from '@cella/org-graft-membership-motion/api'
 import { asked, onDocument, slice as adoptions } from '@cella/org-graft-document-motion/api'
 import { claim, claims } from '@cella/org-graft-expense-membership/api'
 import { reading as opened, type Reading } from './port.ts'
 import { Shell } from './serve.ts'
 import { reader, sign } from './lanterne.ts'
-import { ask, Unfit } from '@cella/org-db'
+import { ask, single, Unfit } from '@cella/org-db'
 import { queried, slices } from '../src/lib/server/slices.ts'
 
 const su = new pg.Client()
@@ -129,7 +129,7 @@ test('reading follows the mandates: Inès reads Web\'s expenses and not Marketin
 
 test('a saved report reads for whoever runs it: Inès reads Web\'s and the assembly\'s expenses through it, and Paul, whose seat went, none', async () => {
   const definition = { from: { e: 'expense.expenses' }, fields: ['e.id', 'e.circle'], order: ['e.id'] }
-  const saved = await save(analytics.analytics, { id: 'expenses-by-id', title: 'Expenses by id', caption: '', definition }, { db: reader(app, chloe), actor: chloe, sign: sign(chloe) })
+  const saved = await single(saves, analytics.analytics)({ id: 'expenses-by-id', title: 'Expenses by id', caption: '', definition }, { db: reader(app, chloe), actor: chloe, sign: sign(chloe) })
   assert.equal(saved.state, 'settled', saved.state === 'refused' ? saved.reason : '')
 
   const hers = await page('/reports/expenses-by-id', chloe)

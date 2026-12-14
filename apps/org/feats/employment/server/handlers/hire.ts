@@ -1,8 +1,7 @@
-import type { Outcome } from '@cella/org-actions'
-import { personal, refusal, write, type Deps, type Write } from '@cella/org-db'
+import { atomic, call, personal, refusal, type Called, type Deps, type Write } from '@cella/org-db'
 import { day, decide } from '@cella/org-models'
 import { enrolling, entering } from '@cella/org-person/api'
-import type { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/actions.ts'
 import { breaks, event, step, type Evolved } from '../../shared/models/evolve.ts'
 import { rules, type Carrying, type Hiring } from '../../shared/models/rules.ts'
 import { contracts, type Hire, type Hired } from '../../shared/models/worker.ts'
@@ -131,6 +130,7 @@ export function hiring(input: Hire, open: Open): Write<Hired> {
   }
 }
 
-export async function hire(input: Hire, deps: Deps, open: Open): Promise<Outcome<(typeof actions)['employment:worker:hire'], Hired>> {
-  return write(deps, hiring(input, open))
+// Hires workers, a call of hires, each item alone as its label declares.
+export async function hire(items: readonly Hire[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Hired>> {
+  return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => hiring(i, open)))
 }

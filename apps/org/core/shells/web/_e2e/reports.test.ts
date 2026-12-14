@@ -14,9 +14,9 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import { approve } from '@cella/org-graft-expense-transaction/api'
-import { custom, draw, margins, save, spans, statement } from '@cella/org-report/api'
-import type { Custom, Rubric, Saved, Statement } from '@cella/org-report/models'
-import type { Deps } from '@cella/org-db'
+import { custom, draw, margins, save as saves, spans, statement } from '@cella/org-report/api'
+import type { Custom, Rubric, Save, Saved, Statement } from '@cella/org-report/models'
+import { single, type Deps } from '@cella/org-db'
 import { scoped } from '@cella/org-analytics/api'
 import { reader, sign } from './lanterne.ts'
 import { reading, type Reading } from './port.ts'
@@ -54,6 +54,9 @@ const figure = (rs: Rubric[], id: string, i = 0) => rs.find((r) => r.id === id)?
 // The port as Camille, a member who reads every circle by open books,
 // reads it, as the server hands it to her pages.
 const port = () => scoped(shell.analytics, reader(app, camille))
+// A report's save, called with one item through the port, answering its
+// write's outcome.
+const save = (on: ReturnType<typeof port>, input: Save, deps: Deps) => single(saves, on)(input, deps)
 
 // A page as text, its tags gone.
 const read = async (path: string, actor: string) => {
@@ -232,10 +235,9 @@ test('a member saves a report of their own, which runs through the port; one rea
   assert.deepEqual(stored.definition.columns, ['p.circle', 'budget', 'spent'])
   assert.deepEqual(names((await custom(port(), stored.definition)).custom), ['p.circle', 'budget', 'spent'])
   for (const columns of [['budget', 'spent'], ['p.circle', 'budget', 'budget'], ['p.circle', 'budget', 'p.title']]) {
-    await assert.rejects(
-      save(port(), { id: 'misordered', title: 'Misordered', caption: '', definition: { ...definition, columns } }, as(camille)),
-      new RegExp(`columns ${columns.join(', ')}: a report orders exactly the fields it shows and its measures, each once`),
-    )
+    const misordered = await save(port(), { id: 'misordered', title: 'Misordered', caption: '', definition: { ...definition, columns } }, as(camille))
+    assert.equal(misordered.state, 'refused')
+    assert.match(misordered.state === 'refused' ? misordered.reason : '', new RegExp(`columns ${columns.join(', ')}: a report orders exactly the fields it shows and its measures, each once`))
   }
   // An order of its own, measures first, is kept as named.
   const named = { ...definition, columns: ['spent', 'p.circle', 'budget'] }
@@ -244,10 +246,9 @@ test('a member saves a report of their own, which runs through the port; one rea
   assert.deepEqual(names((await draw(port(), app, 'spent-first'))!.drawn as Custom), ['spent', 'p.circle', 'budget'])
   const [time] = await all<{ spent: string }>(`SELECT sum(spent) AS spent FROM project_timesheet.burn`)
   assert.equal(run.bars.reduce((s, b) => s + b.value, 0), Number(time.spent))
-  await assert.rejects(
-    save(port(), { id: 'lines', title: 'Lines', caption: '', definition: { from: { l: 'transaction.line' }, fields: ['l.amount'] } }, as(camille)),
-    /the analytics port refuses this report: transaction\.line is no view the slices publish/,
-  )
+  const lines = await save(port(), { id: 'lines', title: 'Lines', caption: '', definition: { from: { l: 'transaction.line' }, fields: ['l.amount'] } }, as(camille))
+  assert.equal(lines.state, 'refused')
+  assert.match(lines.state === 'refused' ? lines.reason : '', /the analytics port refuses this report: transaction\.line is no view the slices publish/)
   assert.equal((await all(`SELECT id FROM report.report WHERE id = 'lines'`)).length, 0)
 })
 

@@ -135,9 +135,22 @@ report is saved, and saved again under its id by its owner.
 
 ## Actions
 
-| Action | Label | Why |
-|---|---|---|
-| `POST /api/report/save` | confluent, `save-report` | a member's own report, by their right; the last save wins |
+| Action | Label | Atomic | Why |
+|---|---|---|---|
+| `POST /api/report/save` | confluent, `save-report` | each item alone | a member's own report, by their right; the last save wins; each report saved stands alone |
+| `report:body:save-body`, its notes | confluent, `discuss` | all or nothing | each save carries the whole merged snapshot, so the later receipt holds every edit before it |
+
+Every command takes a list of items and answers one shape, `Called`
+([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+what applied, the items' values in the call's order; what was refused,
+each item by its place with its reason and fix; and the one entry that
+logged the call. Its label in `shared/models/actions.ts` declares
+`atomic`, as the table says: a save of several reports applies each one
+the port, its handler and its guard let stand, and a body's save is all
+or nothing, one body at a time. A call of several is one entry, signed
+once; a call of one is the entry it always was. The body's save is
+called `saveBody`: its verb, `save-body`, repeats its entity, which the
+api names once.
 
 ## Powers
 
@@ -206,11 +219,15 @@ row the replay misses, one it holds alone and a changed column.
 
 ## Handlers
 
-`save` (`report:report:save`) checks the definition against the port's
-catalog first, so a report the port would refuse is refused with its
-reasons and never saved, then saves the actor's report.
+`save` (`report:report:save`) takes a list of reports and checks each
+definition against the port's catalog first, before the call is signed,
+so a report the port would refuse is refused by its place with every
+reason and never saved, then saves the actor's reports as one call
+(core db's `call`), each item alone, in its own savepoint, so one
+item's load sees what the items before it wrote. `saveBody` takes a
+list of body saves, all or nothing.
 
-The save (`server/handlers/save.ts`) loads, decides, evolves and
+Each save (`server/handlers/save.ts`) loads, decides, evolves and
 appends, as expense's claim does
 ([handlers](../../../../_corpus/doc/architecture.md#handlers)). The load
 reads the report the command names, whether the feat draws one under
@@ -245,7 +262,9 @@ with its version, its circle, who writes and the verdict date, to append
 the report evolve left, and to lock and save its body. Its pg driver, `server/drivers/pg/reports.ts`, holds
 their SQL; the api binds each handler to it
 (`server/api/writes.ts`), `save` handed the analytics port as
-before, so the shell and every write a test calls take no port.
+before, so the shell and every write a test calls take no port. Its
+query by id, `report(db, ids)`, takes the ids it reads and returns
+their reports, one that is not there left out.
 
 ## Schema
 
@@ -277,7 +296,10 @@ refused. The save's handler writes the report evolve makes, which its
 entries replay to, column for column; another's report, a built-in one
 and one breaking what `report.report` holds are refused before anything
 is written; and an append over a report another write saved since the
-load is refused, as is one over an id another write took. The e2e scenario `reports` checks the rest on Lanterne through a
+load is refused, as is one over an id another write took; a call of
+several is one entry, signed once, applying each save the handler lets
+stand, its refusals by place with their reasons, and a call where
+nothing applied is no entry. The e2e scenario `reports` checks the rest on Lanterne through a
 running shell: every span's statements equal `statement` to the cent; the
 margins on 25 October and a write moving one; the federation figures of
 2025 against the return; a custom report saved, run and refused; and
@@ -303,6 +325,12 @@ margin, the time cost and how many are watched; the federation figures
 as a panel each, the split, what it posted, the capital credited and the
 work share by basis; a custom report as its chart and its rows; then its
 Notes, its body. The New form saves a custom report from its title and its definition.
+Its actions are `plural` (`@cella/org-db`): a form's post calls its
+command with one item and answers its write's outcome, and a post of
+`items`, over REST or by `send`, calls it once with them all, answering
+200 where any applied and 422 where none did, each refused item by its
+place with its reason ([plural
+calls](../../../../_corpus/doc/architecture.md#plural-calls)).
 
 Its pages and blocks draw only the UI core's own components: no raw
 element, no `class=`, no `phosphor-svelte` and no `Intl` of its own.
@@ -323,7 +351,7 @@ its folders are its layers. Its package sits at its own folder, its
 |---|---|---|
 | `shared/models/` | models | the report and how it is drawn, its statements, margins and federation figures, its actions, its domain events and their evolve, its body's save, its rules and its tones; `./models` |
 | `server/ports/` | interfaces | `Reports`, what its handlers need of storage |
-| `server/handlers/` | handlers | `save` and `saving`, and the body's save, each handed its port |
+| `server/handlers/` | handlers | `save`, a call of saves, and `saving`, one save's write, and `saveBody`, a call of the body's saves, each handed its port |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Reports` port over `report.report`, its reads of the saved reports, its body's reads, its rules compiled to its guards' SQL, and its folded state compared for replay equality |
 | `server/drivers/analytics/` | drivers | what it draws through the analytics port: its statements, margins, federation figures and custom reports |
 | `server/api/` | api | its slice, its writes bound to the pg driver, its body's mount and its analytical contract; `./api` |

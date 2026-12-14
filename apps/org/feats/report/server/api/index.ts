@@ -2,7 +2,7 @@
 // mounts, made with the analytics port the server hands it at assembly.
 import type { Analytics } from '@cella/org-analytics'
 import { scoped } from '@cella/org-analytics/api'
-import { action, type Slice } from '@cella/org-db'
+import { plural, type Slice } from '@cella/org-db'
 import type { Saved } from '../../shared/models/report.ts'
 import { save } from './writes.ts'
 import { draw, listing, reports } from '../drivers/pg/report.ts'
@@ -64,13 +64,13 @@ export function slice(port: Analytics): Slice {
         body: bodyMount,
         actions: {
           ...bodyActions,
-          save: action(
+          save: plural(
             'report:report:save',
             (form) => {
               const title = String(form.get('title') ?? '').trim()
               return { id: slug(title), title, caption: String(form.get('caption') ?? '').trim(), definition: definition(String(form.get('definition') ?? '')) }
             },
-            (input, deps) => save(port, input, deps),
+            (items, deps, o) => save(items, deps, port, o),
           ),
         },
       },

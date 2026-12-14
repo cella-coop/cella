@@ -6,18 +6,22 @@
 // rules before the append, one breaking what the table holds in words
 // that say how to fix it, and one reading no view by the guard; an append
 // over a report another write saved since its load is refused; the
-// thresholds are published. What a
+// thresholds are published; a call of several saves is one entry, signed
+// once, each item alone, one the port refuses refused by its place, and a
+// body's save all or nothing. What a
 // report reads through the port is the e2e scenario `reports`'s. Run by
 // `cella test slice report`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { write, type Db, type Deps } from '@cella/org-db'
+import { atomic, write, type Db, type Deps } from '@cella/org-db'
+import type { Analytics } from '@cella/org-analytics'
 import { fixture, signer } from '@cella/org-sign'
-import { report, reports, saving, slug } from '../server/api/index.ts'
+import { report as reading, reports, saving, slug } from '../server/api/index.ts'
 import { replay, type Entry, type Save } from '../shared/models/index.ts'
-import { saving as handled } from '../server/handlers/save.ts'
+import { save, saving as handled } from '../server/handlers/save.ts'
+import { actions } from '../shared/models/actions.ts'
 import { postgres } from '../server/drivers/pg/reports.ts'
 import type { Open } from '../server/ports/index.ts'
 
@@ -26,6 +30,9 @@ const scope = 'test.example'
 const camille = 'camille@test.example'
 const sofia = 'sofia@test.example'
 const as = (actor: string): Deps => ({ db, actor, sign: signer(scope, actor, fixture(actor, 'laptop')) })
+
+// A report by its id, or null where there is none.
+const report = async (db: Db, id: string) => (await reading(db, [id]))[0] ?? null
 
 const budgets: Save = {
   id: 'budgets-by-circle',
@@ -180,6 +187,47 @@ test('an append over a report another write saved since its load is refused', as
     'raced was saved by another write since it was read: read it again and save it',
   )
   assert.equal(await report(db, 'raced'), null)
+})
+
+// The port, its catalog the one view the saves here read.
+const port: Analytics = {
+  catalog: async () => ({
+    'project.projects': {
+      audience: { kind: 'scoped', circle: 'circle', whose: null },
+      columns: { circle: { type: 'text', personal: false }, budget: { type: 'integer', personal: false } },
+    },
+  }),
+  run: async () => {
+    throw new Error('a save runs no report')
+  },
+}
+
+const entries = async () => Number((await db.query<{ n: string }>('SELECT count(*) AS n FROM cella.log')).rows[0].n)
+
+test('a save of several is one entry, applying each report the port and its handler let stand and naming each refused by place', async () => {
+  const before = await entries()
+  const lines: Save = { id: 'lines', title: 'Lines', caption: '', definition: { from: { l: 'transaction.line' }, fields: ['l.amount'] } }
+  const out = await save(
+    [{ ...budgets, id: 'budgets-again', title: 'Budgets again' }, lines, { ...budgets, id: 'income' }, { ...budgets, id: 'budgets-thrice', title: 'Budgets thrice' }],
+    as(camille),
+    port,
+    postgres,
+  )
+  assert.deepEqual(out.applied.map((s) => s.report), ['budgets-again', 'budgets-thrice'], JSON.stringify(out.refused))
+  assert.deepEqual(out.refused.map((r) => r.item), [1, 2])
+  assert.match(out.refused[0].reason, /^the analytics port refuses this report: transaction\.line is no view the slices publish/)
+  assert.equal(out.refused[1].reason, 'a report the feat draws itself is saved by no one. Save a report of your own.')
+  assert.equal(await entries(), before + 1, 'one entry for the call')
+  const { rows } = await db.query<{ form: { $call: unknown[] } }>('SELECT form FROM cella.log WHERE n = $1', [out.entry])
+  assert.equal(rows[0].form.$call.length, 4, 'the entry holds every item in its place')
+  assert.equal(await report(db, 'lines'), null)
+  assert.deepEqual((await report(db, 'budgets-thrice'))?.definition, { ...budgets.definition, columns: ['p.circle', 'budget'] }, 'saved naming its columns\' order')
+})
+
+test('a save declares each item alone and a body\'s save all or nothing, and neither takes its caller\'s word', async () => {
+  assert.equal(atomic(actions['report:report:save']), false)
+  assert.equal(atomic(actions['report:body:save-body']), true)
+  await assert.rejects(save([budgets], as(camille), port, postgres, { atomic: true }), /declares atomic false, not its caller's choice/)
 })
 
 test('the thresholds are published to the analytics role, and nothing else of the feat', async () => {

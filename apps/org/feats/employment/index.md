@@ -49,9 +49,18 @@ hire, which the register keeps after the person's own may be erased.
 
 ## Actions
 
-| Action | Label | Power | Why |
-|---|---|---|---|
-| `POST /api/employment/hire` | confluent | `hire-worker` | a fact; two hires of one worker cannot both stand, whichever comes first, and hires of two commute |
+| Action | Label | Atomic | Power | Why |
+|---|---|---|---|---|
+| `POST /api/employment/hire` | confluent | each item alone | `hire-worker` | a fact; two hires of one worker cannot both stand, whichever comes first, and hires of two commute; each worker's hire stands alone |
+
+Its command takes a list of items and answers one shape, `Called`
+([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+what applied, the items' values in the call's order; what was refused,
+each item by its place with its reason and fix; and the one entry that
+logged the call. Its label in `shared/models/actions.ts` declares
+`atomic` false: a hire of several workers applies each one its handler
+and guards let stand. A call of several is one entry, signed once; a
+call of one is the entry it always was.
 
 A hire carries the worker's first device and enrols it in its own
 transaction, so a worker signs their own writes from their first day,
@@ -183,7 +192,7 @@ column.
 
 ## Handlers
 
-- `hire` (confluent), and `hiring`, the same as a write: brings the person
+- `hire` (confluent), and `hiring`, one item's write: brings the person
   in (`entering`, the person's), records the contract on the verdict date
   with the register's copy of the name, and enrols the first device
   (`enrolling`, the person's);
@@ -193,8 +202,13 @@ column.
   know, a key that is not 32 bytes in hex, or one enrolled already, is
   refused before it reaches the notary.
 
-The hire (`server/handlers/hire.ts`) loads, decides, evolves and
-appends, as expense's claim does
+`hire`, which the api calls `hireWorker`, its verb and its entity, takes
+a list: it maps each item to `hiring`, the write a hire of
+one makes, and runs them as one call (core db's `call`), each item
+alone, in its own savepoint, so one item's load sees what the items
+before it wrote, and a second hire of one worker in a call is refused
+as a hire of a worker there is. Each item (`server/handlers/hire.ts`)
+loads, decides, evolves and appends, as expense's claim does
 ([handlers](../../../../_corpus/doc/architecture.md#handlers)). The load
 reads the worker the command names and the write's verdict date, and a
 hire of an address that is a worker's already is refused there. A hire
@@ -223,7 +237,9 @@ as evolve holds them, with who writes and the verdict date, and to
 append the worker evolve made. Its pg driver,
 `server/drivers/pg/staff.ts`, holds their SQL; the api binds the
 handler to it (`server/api/writes.ts`), so the shell and every
-write a test calls take no port. Bringing the person in and enrolling
+write a test calls take no port. Its query by address, `worker(db,
+addresses)`, takes the addresses it reads and returns their workers,
+one the reader cannot read or that is no worker left out. Bringing the person in and enrolling
 their device are core person's writes, `entering` and `enrolling`,
 called on the same transaction.
 
@@ -239,7 +255,10 @@ worker evolve makes, which its entry replays to, column for column; a
 hire of a worker there and one breaking what `employment.worker` holds
 are refused before anything is written; and an append over a worker
 another write hired since the load is refused, the person and the
-device it brought in rolled back with it.
+device it brought in rolled back with it; a call of several is one
+entry, signed once, applying each hire the handler lets stand, its
+refusals by place with their reasons, and a call where nothing applied
+is no entry.
 
 ## Shell
 
@@ -247,7 +266,12 @@ The people are core's person's, so the employment adds to the `people`
 collection rather than owning one. Each row gains the Worker chip,
 employed or left, to filter and group by, with the job, the contract and
 the day employed beside it; the New form gains a hire with the worker's
-first device, under "Hire". A person's page gains their contract and
+first device, under "Hire", its action `plural` (`@cella/org-db`): the
+form's post calls `hireWorker` with one item and answers its write's outcome,
+and a post of `items`, over REST or by `send`, calls it once with them
+all, answering 200 where any applied and 422 where none did, each
+refused item by its place with its reason ([plural
+calls](../../../../_corpus/doc/architecture.md#plural-calls)). A person's page gains their contract and
 the days it runs among its properties, and all of it, the time it asks
 too, said in a sentence in a Work panel of its overview, whose footer
 opens their Work tab,
@@ -279,7 +303,7 @@ its folders are its layers. Its package sits at its own folder, its
 |---|---|---|
 | `shared/models/` | models | the worker, their contracts and their terms, the hire, its action and its rules, its domain events and their evolve, and its `panels` socket; `./models` |
 | `server/ports/` | interfaces | `Staff`, what its handler needs of storage |
-| `server/handlers/` | handlers | `hire` and `hiring`, handed its port |
+| `server/handlers/` | handlers | `hire`, a call of hires, and `hiring`, one hire's write, handed its port |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Staff` port over `employment.*`, its reads of each person's employment and the day, its rules compiled to its guards' SQL, and its folded workers compared for replay equality |
 | `server/api/` | api | its slice on core's people, its writes bound to the pg driver and its analytical contract; `./api` |
 | `client/components/` | components | `Hire`, `Contract` and `Panels`: the hire form, with the worker's first device, the Work panel saying a person's contract, and the Work tab's plugs |

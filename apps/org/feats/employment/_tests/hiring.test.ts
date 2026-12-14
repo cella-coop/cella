@@ -4,15 +4,17 @@
 // breaking what `employment.worker` holds are refused before anything is
 // written; and an append over a worker another write hired since the
 // load is refused, the person and the device the hire brought in rolled
-// back with it. Run by `cella test slice employment`.
+// back with it; and a call of several is one entry, signed once, each
+// hire alone, as its label declares. Run by `cella test slice employment`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import type { Db, Deps } from '@cella/org-db'
+import { atomic, single, type Called, type Db, type Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
 import { replay, type Entry, type Hire, type Hired } from '../shared/models/index.ts'
-import { hire } from '../server/handlers/hire.ts'
+import { actions } from '../shared/models/actions.ts'
+import * as handlers from '../server/handlers/hire.ts'
 import { postgres } from '../server/drivers/pg/staff.ts'
 import type { Open } from '../server/ports/index.ts'
 
@@ -20,6 +22,11 @@ const db = new pg.Client()
 const scope = 'hiring.example'
 const camille = 'camille@hiring.example'
 const as: Deps = { db, actor: camille, sign: signer(scope, camille, fixture(camille, 'laptop')) }
+
+// A hire called with one item, answering that write's outcome, as the
+// form's post does.
+const once = <I, T>(command: (items: I[], deps: Deps, open: Open) => Promise<Called<T>>) => (input: I, deps: Deps, open: Open) => single(command, open)(input, deps)
+const hire = once(handlers.hire)
 
 const reason = (out: { state: string; reason?: string }) => (out.state === 'refused' ? (out.reason ?? '') : out.state)
 const settledOf = <T>(out: { state: string; reason?: string; value?: T }): T => {
@@ -158,4 +165,34 @@ test('an append over a worker another write hired since the load is refused, and
   assert.equal(await exists('SELECT FROM employment.worker WHERE address = $1', lea), false, 'the refusal rolled the other write back with it')
   assert.equal(await exists('SELECT FROM person.person WHERE address = $1', lea), false, 'the person the hire brought in rolled back')
   assert.equal(await exists('SELECT FROM person.device WHERE address = $1', lea), false, 'no device was enrolled')
+})
+
+// A call of several items is one entry, signed once (architecture.md,
+// "Plural calls"): each hire its handler lets stand applied, and its
+// refusals named by place.
+const entries = async () => Number((await db.query<{ n: string }>('SELECT count(*) AS n FROM cella.log')).rows[0].n)
+
+test('a hire of several is one entry, applying each hire its handler lets stand and naming each refused by place', async () => {
+  const before = await entries()
+  const noor = 'noor@hiring.example'
+  const yann = 'yann@hiring.example'
+  const out = await handlers.hire(
+    [hireOf(noor, '34'.repeat(32), { name: 'Noor Haddad' }), hireOf(noor, '56'.repeat(32), { name: 'Noor Haddad' }), hireOf(yann, '78'.repeat(32), { name: 'Yann Le Gall' })],
+    as,
+    postgres,
+  )
+  assert.deepEqual(out.applied.map((h) => h.worker), [noor, yann], JSON.stringify(out.refused))
+  assert.deepEqual(out.refused, [{ item: 1, reason: 'the address is a worker\'s already: hire someone who is not yet a worker', fix: null }], 'the second hire of one worker sees the first')
+  assert.equal(await entries(), before + 1, 'one entry for the call')
+  const { rows } = await db.query<{ form: { $call: unknown[] } }>('SELECT form FROM cella.log WHERE n = $1', [out.entry])
+  assert.equal(rows[0].form.$call.length, 3, 'the entry holds every item in its place')
+  for (const address of [noor, yann]) {
+    assert.deepEqual(await replayed(address), await row(address), address)
+  }
+  assert.equal(await exists('SELECT FROM person.device WHERE key = decode($1, \'hex\')', '56'.repeat(32)), false, 'the refused hire\'s device rolled back with its item')
+})
+
+test('a hire declares each item alone, and refuses a caller asking it whole', async () => {
+  assert.equal(atomic(actions['employment:worker:hire']), false)
+  await assert.rejects(handlers.hire([hireOf('zoe@hiring.example', '9a'.repeat(32))], as, postgres, { atomic: true }), /declares atomic false, not its caller's choice/)
 })

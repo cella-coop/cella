@@ -1,8 +1,7 @@
-import { check, type Analytics } from '@cella/org-analytics'
-import type { Outcome } from '@cella/org-actions'
-import { refusal, write, type Deps, type Write } from '@cella/org-db'
+import { check, type Analytics, type Catalog } from '@cella/org-analytics'
+import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
 import { day, decide } from '@cella/org-models'
-import type { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/actions.ts'
 import { breaks, event, step, type Evolved } from '../../shared/models/evolve.ts'
 import { ordered, type Save, type Stored } from '../../shared/models/report.ts'
 import { rules, type Saving } from '../../shared/models/rules.ts'
@@ -77,14 +76,13 @@ export const saving = (input: Save, actor: string, open: Open): Write<Stored> =>
   payload: (v) => ({ report: v.report, title: input.title, caption: input.caption, definition: input.definition, ...(v.circle ? { circle: v.circle } : {}) }),
 })
 
-// Saves a custom report once the port's catalog allows its definition: one
-// the port would refuse is refused with every reason, and never saved. It
-// is saved naming its columns' order, as given or as written, so no fold
-// of it reorders them; an order that is not exactly the columns it shows
-// is refused.
-export async function save(port: Analytics, input: Save, deps: Deps, open: Open): Promise<Outcome<(typeof actions)[typeof op], Stored>> {
+// What the port's catalog refuses of a custom report, every reason, and
+// the report as it is saved, naming its columns' order, as given or as
+// written, so no fold of it reorders them; an order that is not exactly
+// the columns it shows is refused.
+const checked = (input: Save, catalog: Catalog): { reasons: string[]; saved: Save } => {
   const { chart, columns: named, ...report } = input.definition
-  const reasons = check(report, await port.catalog(), true)
+  const reasons = check(report, catalog, true)
   const shown = ordered(report)
   if (named && (named.length !== shown.length || new Set(named).size !== named.length || named.some((c) => !shown.includes(c)))) {
     reasons.push(`columns ${named.join(', ')}: a report orders exactly the fields it shows and its measures, each once`)
@@ -94,8 +92,21 @@ export async function save(port: Analytics, input: Save, deps: Deps, open: Open)
       reasons.push(`chart ${what} ${field}: a chart reads a field or a measure the report shows`)
     }
   }
-  if (reasons.length) {
-    throw new Error(`the analytics port refuses this report: ${reasons.join('; ')}`)
-  }
-  return write(deps, saving({ ...input, definition: { ...input.definition, columns: named ?? shown } }, deps.actor, open))
+  return { reasons, saved: { ...input, definition: { ...input.definition, columns: named ?? shown } } }
+}
+
+// Saves custom reports, a call of saves, each item alone as its label
+// declares, once the port's catalog allows each definition: one the port
+// would refuse is refused by its place with every reason, and never
+// saved. The catalog is read once, before the call is signed.
+export async function save(items: readonly Save[], deps: Deps, port: Analytics, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Stored>> {
+  const catalog = await port.catalog()
+  const specs = items.map((input): Write<Stored> => {
+    const { reasons, saved } = checked(input, catalog)
+    const spec = saving(saved, deps.actor, open)
+    return reasons.length
+      ? { ...spec, state: async () => { throw refusal(`the analytics port refuses this report: ${reasons.join('; ')}`) } }
+      : spec
+  })
+  return call(deps, op, atomic(actions[op], o.atomic), specs)
 }

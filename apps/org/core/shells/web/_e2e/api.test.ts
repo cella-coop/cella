@@ -13,14 +13,15 @@
 // refuses two in one atomic call, one long approved, every item refused by
 // its place, the one rolled back with the call by the call's reason; a call asking `atomic` of a
 // command that does not leave it to its caller, and items posted to a
-// command that takes one at a time, are refused 400. What is no command, no JSON,
+// command that takes one at a time, meeting's schedule, which no plural
+// call serves, are refused 400. What is no command, no JSON,
 // no session, or a permission several forms serve with none named, is
 // refused before anything runs. Every collection and item is read over
 // HTTP as JSON at `GET /api/<collection>` and `/api/<collection>/<id>`:
 // Chloé and Yusuf, of two circles, each read their own payslips alone,
 // and the other's is a 404; the query string takes the page's address's
 // layout and filter. Run by `cella test e2e api`.
-// covers: expense payslip project task
+// covers: expense meeting payslip project task
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -229,9 +230,9 @@ test('atomic asked of a command that does not leave it to its caller, and items 
   const asked = await shell.api('expense', 'submit', { form: 'expenses.submit', items: [{ id: 'ex-0002' }], atomic: true }, thomas)
   assert.deepEqual([asked.status, asked.asked], [400, []], JSON.stringify(asked))
   assert.match(asked.done.reason ?? '', /declares atomic false, not its caller's choice/)
-  const one = await shell.api('task', 'create', { form: 'tasks.create', items: [{ fields: { title: 'Two at once' } }] }, thomas)
+  const one = await shell.api('meeting', 'schedule', { form: 'meetings.schedule', items: [{ fields: { title: 'Two at once' } }] }, thomas)
   assert.equal(one.status, 400)
-  assert.match(one.done.reason ?? '', /task:task:create takes one item at a time/)
+  assert.match(one.done.reason ?? '', /meeting:meeting:schedule takes one item at a time/)
   const none = await shell.api('expense', 'submit', { form: 'expenses.submit', items: [] }, thomas)
   assert.equal(none.status, 400)
   assert.match(none.done.reason ?? '', /items is a list of at least one item/)

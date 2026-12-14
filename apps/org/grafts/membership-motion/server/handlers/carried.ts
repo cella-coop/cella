@@ -1,10 +1,16 @@
 import { atomic, call, done, single, write, type Deps, type Done, type Write } from '@cella/org-db'
 import type { Pending, Permission, Refused, Settled } from '@cella/org-actions'
-import { admitting, exclude, reinstate, suspend } from '@cella/org-membership/api'
+import { admitting, excludeMember, reinstateMember, suspendMember } from '@cella/org-membership/api'
 import { addSeat, amending, arranging, create, enabling, hiding, install, makeRole, remaking, removeSeat, retire, seatRole, seating, showing, unseatRole } from '@cella/org-circle/api'
 import { actions } from '@cella/org-circle/models'
 import { circles } from '@cella/org-motion/api'
 import type { Open } from '../ports/index.ts'
+
+// Membership's commands, each called with one item, answering its write's
+// outcome: an effect writes one item at a time.
+const suspend = single(suspendMember)
+const reinstate = single(reinstateMember)
+const exclude = single(excludeMember)
 
 type Args = Record<string, string | number | null | undefined>
 

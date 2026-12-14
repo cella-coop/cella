@@ -1,14 +1,19 @@
-import type { Outcome } from '@cella/org-actions'
-import { personal, refusal, write, type Deps, type Write } from '@cella/org-db'
+import { atomic, call, personal, refusal, type Called, type Deps, type Write } from '@cella/org-db'
 import { enrolling, entering } from '@cella/org-person/api'
-import type { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/actions.ts'
 import { evolve } from '../../shared/models/evolve.ts'
 import type { Accept, Accepted, Applied, Apply, End, Ended, Invite, Invited, Link, Withdraw } from '../../shared/models/member.ts'
 import type { Open } from '../ports/index.ts'
 import { happened, moving, stale } from './member.ts'
 
 type Action = keyof typeof actions
-type Out<O extends Action, T> = Promise<Outcome<(typeof actions)[O], T>>
+type Asked = { atomic?: boolean }
+
+// A call of `op`, each item the write `each` makes of it, atomic as its
+// label declares or its caller asks where the label leaves it to them
+// (architecture.md, "Plural calls").
+const calling = <I, T>(op: Action, items: readonly I[], deps: Deps, o: Asked, each: (input: I) => Write<T>): Promise<Called<T>> =>
+  call(deps, op, atomic(actions[op], o.atomic), items.map(each))
 
 // Each handler reaches the database only through the Members port, which
 // `open` opens on the write's transaction; the api hands it the pg driver.
@@ -54,8 +59,9 @@ export function inviting(input: Invite, open: Open): Write<Invited> {
   }
 }
 
-export async function invite(input: Invite, deps: Deps, open: Open): Out<'membership:member:invite', Invited> {
-  return write(deps, inviting(input, open))
+// Invitations, a call of them, each standing alone.
+export async function invite(items: readonly Invite[], deps: Deps, open: Open, o: Asked = {}): Promise<Called<Invited>> {
+  return calling('membership:member:invite', items, deps, o, (i) => inviting(i, open))
 }
 
 // The application, an employee asking to join by their own right: evolve
@@ -85,6 +91,13 @@ export function applying(input: Apply, open: Open): Write<Applied> {
     },
     payload: (v) => ({ ...v }),
   }
+}
+
+// Applications, a call of them, each standing alone; where
+// membership-motion is installed, its guard refuses one that puts no
+// motion, so there an application is that graft's `apply`.
+export async function apply(items: readonly Apply[], deps: Deps, open: Open, o: Asked = {}): Promise<Called<Applied>> {
+  return calling('membership:member:apply', items, deps, o, (i) => applying(i, open))
 }
 
 // A link's digest as a write carries it: 32 bytes in hex.
@@ -117,8 +130,9 @@ export function linking(input: Link, open: Open): Write<Link> {
   }
 }
 
-export async function link(input: Link, deps: Deps, open: Open): Out<'membership:member:link', Link> {
-  return write(deps, linking(input, open))
+// New links, a call of them, each standing alone.
+export async function link(items: readonly Link[], deps: Deps, open: Open, o: Asked = {}): Promise<Called<Link>> {
+  return calling('membership:member:link', items, deps, o, (i) => linking(i, open))
 }
 
 // An invitation taken up by its link, signed by the first device it
@@ -159,8 +173,9 @@ export function accepting(input: Accept, open: Open): Write<Accepted> {
   }
 }
 
-export async function accept(input: Accept, deps: Deps, open: Open): Out<'membership:member:accept', Accepted> {
-  return write(deps, accepting(input, open))
+// Acceptances, a call of them, standing or falling whole.
+export async function accept(items: readonly Accept[], deps: Deps, open: Open, o: Asked = {}): Promise<Called<Accepted>> {
+  return calling('membership:member:accept', items, deps, o, (i) => accepting(i, open))
 }
 
 // A suspension or an exclusion, each citing the motion that asks it, or a
@@ -200,8 +215,11 @@ function ending<O extends 'membership:member:suspend' | 'membership:member:exclu
   }
 }
 
-export async function suspend(input: End, deps: Deps, open: Open): Out<'membership:member:suspend', Ended> {
-  return write(deps, ending('membership:member:suspend', input, open))
+// Suspensions, a call of them, each standing alone. Each write of an
+// ending names its op and request as written, which `cella check public`
+// reads its request by.
+export async function suspend(items: readonly End[], deps: Deps, open: Open, o: Asked = {}): Promise<Called<Ended>> {
+  return calling('membership:member:suspend', items, deps, o, (i) => ({ ...ending('membership:member:suspend', i, open), op: 'membership:member:suspend', request: i }))
 }
 
 // A suspension lifted, citing the motion that asks it: evolve makes the
@@ -210,8 +228,8 @@ export async function suspend(input: End, deps: Deps, open: Open): Out<'membersh
 // refused before evolve, in the lifecycle trigger's words, even that
 // day. The membership-motion graft's guard checks the cited motion asks
 // it.
-export async function reinstate(input: End, deps: Deps, open: Open): Out<'membership:member:reinstate', Ended> {
-  return write(deps, {
+function reinstating(input: End, open: Open): Write<Ended> {
+  return {
     op: 'membership:member:reinstate',
     request: input,
     state: async (tx) => {
@@ -219,13 +237,20 @@ export async function reinstate(input: End, deps: Deps, open: Open): Out<'member
       return { member: input.member, on: next.reinstated ?? '' }
     },
     payload: (v) => ({ member: v.member, motion: input.motion }),
-  })
+  }
 }
 
-export async function exclude(input: End, deps: Deps, open: Open): Out<'membership:member:exclude', Ended> {
-  return write(deps, ending('membership:member:exclude', input, open))
+// Reinstatements, a call of them, each standing alone.
+export async function reinstate(items: readonly End[], deps: Deps, open: Open, o: Asked = {}): Promise<Called<Ended>> {
+  return calling('membership:member:reinstate', items, deps, o, (i) => reinstating(i, open))
 }
 
-export async function withdraw(input: Withdraw, deps: Deps, open: Open): Out<'membership:member:withdraw', Ended> {
-  return write(deps, ending('membership:member:withdraw', { member: input.member }, open))
+// Exclusions, a call of them, each standing alone.
+export async function exclude(items: readonly End[], deps: Deps, open: Open, o: Asked = {}): Promise<Called<Ended>> {
+  return calling('membership:member:exclude', items, deps, o, (i) => ({ ...ending('membership:member:exclude', i, open), op: 'membership:member:exclude', request: i }))
+}
+
+// Withdrawals, a call of them, standing or falling whole.
+export async function withdraw(items: readonly Withdraw[], deps: Deps, open: Open, o: Asked = {}): Promise<Called<Ended>> {
+  return calling('membership:member:withdraw', items, deps, o, (i) => ({ ...ending('membership:member:withdraw', { member: i.member }, open), op: 'membership:member:withdraw', request: { member: i.member } }))
 }

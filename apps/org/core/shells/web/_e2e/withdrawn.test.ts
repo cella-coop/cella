@@ -19,11 +19,14 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import type { Browser, BrowserContext, Page } from 'playwright-core'
-import { withdraw } from '@cella/org-membership/api'
-import type { Deps } from '@cella/org-db'
+import { withdrawMember } from '@cella/org-membership/api'
+import { single, type Deps } from '@cella/org-db'
 import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 import { choose } from './controls.ts'
 import { reader, sign } from './lanterne.ts'
+
+// Membership's commands, each called with one item, answering its write's outcome.
+const withdraw = single(withdrawMember)
 
 // Two active members per engine, as the browsers run side by side: the
 // first withdraws and erases, the second's withdrawal is made apart.

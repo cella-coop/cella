@@ -1,6 +1,5 @@
-import type { Outcome } from '@cella/org-actions'
-import { refusal, write, type Db, type Deps, type Write } from '@cella/org-db'
-import type { actions } from '../../shared/models/actions.ts'
+import { atomic, call, refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
+import { actions } from '../../shared/models/actions.ts'
 import type { Admit, Admitted } from '../../shared/models/member.ts'
 import type { Open } from '../ports/index.ts'
 import { moving } from './member.ts'
@@ -26,12 +25,14 @@ export async function admitting(tx: Db, input: Admit, open: Open): Promise<Admit
 // this op decide: `membership.admitted` that the write did so, the
 // membership-motion graft's that the cited motion admits, and
 // membership-motion's that it closed and passed on its roll.
-export async function admit(input: Admit, deps: Deps, open: Open): Promise<Outcome<(typeof actions)[typeof op], Admitted>> {
-  const w: Write<Admitted> = {
-    op,
-    request: input,
-    state: (tx) => admitting(tx, input, open),
-    payload: () => ({ ...input }),
-  }
-  return write(deps, w)
+const admission = (input: Admit, open: Open): Write<Admitted> => ({
+  op,
+  request: input,
+  state: (tx) => admitting(tx, input, open),
+  payload: () => ({ ...input }),
+})
+
+// Admissions, a call of them, each standing alone.
+export async function admit(items: readonly Admit[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Admitted>> {
+  return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => admission(i, open)))
 }

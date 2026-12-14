@@ -34,7 +34,7 @@ import assert from 'node:assert/strict'
 import pg from 'pg'
 import { close, propose, put } from '@cella/org-graft-membership-motion/api'
 import { vote } from '@cella/org-motion/api'
-import { accept, exclude, invite, withdraw } from '@cella/org-membership/api'
+import { acceptMember, excludeMember, inviteMember, withdrawMember } from '@cella/org-membership/api'
 import { called, pay, repay, withdraw as withdrawCapital, withdrawOwn } from '@cella/org-graft-account-membership-transaction/api'
 import * as accountApi from '@cella/org-account/api'
 import { plan, spread, withheld } from '@cella/org-graft-account-membership-payslip-transaction/api'
@@ -48,6 +48,12 @@ import { done, type Deps, single } from '@cella/org-db'
 import { fixture, random, sha256, signer } from '@cella/org-sign'
 import { reader, scope, sign } from './lanterne.ts'
 import { reacting } from '../src/lib/server/slices.ts'
+
+// Membership's commands, each called with one item, answering its write's outcome.
+const accept = single(acceptMember)
+const exclude = single(excludeMember)
+const invite = single(inviteMember)
+const withdraw = single(withdrawMember)
 
 // Account's and document's commands, each called with one item, answering its write's outcome.
 const freeze = single(accountApi.freeze)

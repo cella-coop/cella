@@ -27,7 +27,7 @@ import assert from 'node:assert/strict'
 import pg from 'pg'
 import * as personApi from '@cella/org-person/api'
 import * as circleApi from '@cella/org-circle/api'
-import { accept, erase, invite, link, withdraw } from '@cella/org-membership/api'
+import { acceptMember, eraseMember, inviteMember, linkMember, withdrawMember } from '@cella/org-membership/api'
 import { apply, close, propose } from '@cella/org-graft-membership-motion/api'
 import { post as message, vote } from '@cella/org-motion/api'
 import * as contactApi from '@cella/org-contact/api'
@@ -132,6 +132,13 @@ const hide = single(circleApi.hideItem)
 const circleIcon = single(circleApi.icon)
 const show = single(circleApi.show)
 const saveView = single(circleApi.saveView)
+
+// Membership's commands, each called with one item, answering its write's outcome.
+const accept = single(acceptMember)
+const erase = single(eraseMember)
+const invite = single(inviteMember)
+const link = single(linkMember)
+const withdraw = single(withdrawMember)
 
 // Document's commands, each called with one item, answering its write's outcome.
 const adoptVersion = single(documentApi.adopt)

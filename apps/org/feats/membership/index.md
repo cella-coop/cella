@@ -12,18 +12,35 @@ what belonging adds.
 
 ## Actions
 
-| Action | Label | Why |
-|---|---|---|
-| `POST /api/membership/invite` | confluent | a fact; two invitations do no harm |
-| `POST /api/membership/link` | confluent | a fact; two links do no harm, and the first taken up ends them all |
-| `POST /api/membership/accept` | ordered | enrols the invitee's first device, ordered against revoke as any enrolment |
-| `membership:member:apply` | confluent | an employee asks to join by their own right; a fact, once to a person, made by membership-motion's `apply` with the motion that puts it to the assembly |
-| `POST /api/membership/admit` | ordered | changes who votes |
-| `POST /api/membership/suspend` | ordered | changes who votes |
-| `POST /api/membership/reinstate` | ordered | changes who votes |
-| `POST /api/membership/withdraw` | ordered | a member leaves by their own right; their capital's freeze and withdrawal follow it |
-| `POST /api/membership/exclude` | ordered | the assembly's motion ends a membership; the capital's freeze and withdrawal follow it |
-| `POST /api/membership/erase` | ordered | a person who has left erases their own personal data by their right; erasure wins over every update |
+| Action | Label | Atomic | Why |
+|---|---|---|---|
+| `POST /api/membership/invite` | confluent | each item alone | a fact; two invitations do no harm |
+| `POST /api/membership/link` | confluent | each item alone | a fact; two links do no harm, and the first taken up ends them all |
+| `POST /api/membership/accept` | ordered | all or nothing | enrols the invitee's first device, ordered against revoke as any enrolment |
+| `membership:member:apply` | confluent | each item alone | an employee asks to join by their own right; a fact, once to a person, made by membership-motion's `apply` with the motion that puts it to the assembly |
+| `POST /api/membership/admit` | ordered | each item alone | changes who votes |
+| `POST /api/membership/suspend` | ordered | each item alone | changes who votes |
+| `POST /api/membership/reinstate` | ordered | each item alone | changes who votes |
+| `POST /api/membership/withdraw` | ordered | all or nothing | a member leaves by their own right; their capital's freeze and withdrawal follow it |
+| `POST /api/membership/exclude` | ordered | each item alone | the assembly's motion ends a membership; the capital's freeze and withdrawal follow it |
+| `POST /api/membership/erase` | ordered | all or nothing | a person who has left erases their own personal data by their right; erasure wins over every update |
+
+Every command takes a list of items and answers one shape, `Called`
+([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+what applied, the items' values in the call's order; what was refused,
+each item by its place with its reason and fix; and the one entry
+that logged the call. Its label in `shared/models/actions.ts` declares
+`atomic`, as the table says: an invitation, a link, an application, an
+admission, a suspension, a reinstatement or an exclusion of several
+applies each one that stands, each a person's own, as a list of
+invitations or the admissions a motion carries are; and an acceptance,
+a withdrawal or an erasure, each its signer's own about themselves,
+applies all or none. A call of several is one entry, signed once; a
+call of one is the entry it always was. Its api names each command by
+its verb and its entity, `member`, as `tools/calls.mjs` reads them:
+`inviteMember`, `linkMember`, `acceptMember`, `applyMember`,
+`admitMember`, `suspendMember`, `reinstateMember`, `withdrawMember`,
+`excludeMember` and `eraseMember`.
 
 A person's own name and contact details are the person's writes
 (`profile`, `forget`).
@@ -247,9 +264,10 @@ the notary settles it, the authority.
   the verdict date, holding nothing, or marks the invitation they hold
   already with the day they applied; submits `{ member, applied }`. One
   applies once: someone who is a member, or was, or has applied
-  already, is refused before the notary. The
-  feat has no `apply` of its own, since an application that puts no
-  motion is refused.
+  already, is refused before the notary. `applyMember` calls
+  `applying` for each item; where membership-motion is installed its
+  guard refuses an application that puts no motion, so there the
+  application is that graft's `apply`.
 - `link` (confluent): a new link for someone invited, as a lost one is
   replaced or an imported member first given one; submits `{ member,
   link }`. Someone never invited is refused before the notary. A link
@@ -269,6 +287,17 @@ the notary settles it, the authority.
 - `crediting`, inside another write's transaction: loads the member, adds shares to what they hold and appends it, refusing a member not active on the verdict date (`membership.active`). It is no action of its own and no event of membership's evolve: the write that runs it and its guards decide how many, as `account-membership-returns-transaction`'s `employ` adds the shares an associate's part of the work share buys, and that graft's fold credits them (`membership.fold_credit`).
 - `erase` (ordered): a person who has left erases their own personal data by their right, signing it themselves: submits `{ member, erasure }`, citing no motion, the erasure of every class of their personal data, which the notary carries out as it settles: their name and contact details deleted from the vault and redacted, payroll, receipts and the books restricted until their clocks run out. Someone erasing another, or a member who has not left, is refused by the guards. It changes no membership, so it loads none.
 
+A command maps each item to the write its handler makes of one and runs
+them as one call (core db's `call`), the atomic its label declares:
+item by item, each in its own savepoint, so one item's load sees what
+the items before it wrote, and a second suspension of one member in a
+call is refused as the lifecycle refuses it. A check before the notary
+that throws rather than refuses, an address a membership holds already
+or a link that is not 32 bytes in hex, throws the call with it. A
+graft that carries one out, as `membership-motion` carries a
+suspension, a reinstatement and an exclusion, calls it with one item
+(core db's `single`), since an effect writes one item at a time.
+
 They reach the database only through the `Members` port
 (`server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
@@ -280,7 +309,7 @@ secret is `linked` to and whether an invitation was `accepted`, and
 `accept` it. Its pg driver, `server/drivers/pg/members.ts`, holds
 their SQL; the api binds each handler to it (`server/api/writes.ts`),
 so `inviting`, `applying`, `admitting` and `crediting`, as the grafts
-call them, take no port. Bringing a person in and enrolling a device
+call them, and its commands take no port. Bringing a person in and enrolling a device
 stay the person's writes, `entering` and `enrolling`, run on the same
 transaction.
 
@@ -383,7 +412,9 @@ under Authority, their seats and every power they hold and by what
 invitation carries the digest of its link, never the secret; taking it up
 with another secret, for someone else, or signed by a key it does not
 enrol is refused, and the right one enrols the device by no device, once;
-a new link is for someone invited who has not taken it up; an admission
+a new link is for someone invited who has not taken it up, and a call
+linking two, one who took theirs up, links the other as one entry,
+refusing that one by its place; an admission
 of someone holding no device is refused and leaves nothing, and one of
 someone who took it up enrols nothing more.
 Its inviter acts by a mandate of a seat that counts, and the invitee
@@ -404,7 +435,9 @@ non-member reading another's tab finds no right on it.
 once, and a suspension written to leave `reinstated` set is refused by
 `membership.ends`, the handler's clearing it.
 `handlers.test.ts`: an admission, a credit and a suspension write what
-membership's evolve leaves; a move its lifecycle does not make from the
+membership's evolve leaves, and a call suspending two, one suspended
+already, suspends the other as one entry, refusing that one by its
+place in the lifecycle's words; a move its lifecycle does not make from the
 status loaded, and a member not there, are refused before the append,
 in the trigger's and the guards' words; and an append over a membership
 another write moved since its load is refused, rolling that write back
@@ -444,7 +477,7 @@ its folders are its layers. Its package sits at its own folder, its
 | `server/ports/` | interfaces | `Members`, what its handlers need of storage |
 | `server/handlers/` | handlers | `invite`, `link`, `accept`, `admit`, `suspend`, `reinstate`, `exclude`, `withdraw` and `erase`, the writes the grafts run, `inviting`, `applying`, `admitting` and `crediting`, each handed the port |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Members` port over `membership.*`, its reads of members, seats and the inbox, its replay, and its rules compiled to its guards' SQL |
-| `server/api/` | api | its slice, its seats' slice, its importer, its writes bound to the pg driver and its analytical contract; `./api` |
+| `server/api/` | api | its slice, its seats' slice, its importer, its commands, each taking a list, and the writes the grafts run, bound to the pg driver, and its analytical contract; `./api` |
 | `client/hooks/` | hooks | `LinkState`, an invitation's link while it is made, reached through `useLink` |
 | `client/components/` | components | `Invite`, `Device`, `Joining`, `Standing`, `Rights`, `Withdraw`, `Erase`, and the seats' `Circles`, `Decides`, `Members`, `Powers` and `Seats` |
 | `client/api/views/` | app | its extension of the people collection and its seats', which the shell mounts; `./app` |
@@ -464,7 +497,8 @@ among its properties, the membership's days and, once taken up,
 the first device the invitation enrolled and the day; while they are
 invited and have not, the Devices step offers a new link, shown the same
 way. Taking an invitation up is the shell's `/join/<secret>` page,
-through `accept`, which the feat's slice serves it as `joins`, so the
+through `acceptMember` called with one item, which the feat's slice
+serves it as `joins`, so the
 shell names no feat; proposing their admission,
 suspension, reinstatement or exclusion is `membership-motion`'s. A member's own
 page offers them Withdraw, which asks them to confirm and signs
@@ -528,11 +562,18 @@ Its tones are its own maps in `shared/models/member.ts`: a status badge's
 (`stepTone`, drawn by Joining, Circles and Devices alike), never a
 literal in a block's markup.
 
+The actions it adds are `plural` (`@cella/org-db`): a form's post
+calls its command with one item and answers its write's outcome, and a
+post of `items`, over REST or by `send`, calls it once with them all,
+answering 200 where any applied and 422 where none did, each refused
+item by its place with its reason and fix ([plural
+calls](../../../../_corpus/doc/architecture.md#plural-calls)).
+
 ## Import
 
 Members from another tool's list, a CSV with the columns `address` (or
 `email`) and `name`: the importer `members`, each line an invitation
-with no link, whom the importer gives a link from their page
+with no link, `inviteMember` called with its one item, whom the importer gives a link from their page
 ([import](../import/index.md)). A row without an address or a name is
 refused.
 

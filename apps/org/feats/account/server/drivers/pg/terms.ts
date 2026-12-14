@@ -13,8 +13,10 @@ export const terms: Read = {
   order: '"from" DESC, adopted DESC, id',
 }
 
-export async function term(db: Db, id: string): Promise<Terms | null> {
-  const { rows } = await db.query<Terms>(`SELECT ${columns} FROM account.terms t WHERE t.id = $1`, [id])
+// The terms of the ids it reads, in their order.
+export async function term(db: Db, ids: readonly string[]): Promise<Terms[]> {
+  const { rows } = await db.query<Terms>(`SELECT ${columns} FROM account.terms t WHERE t.id = ANY($1::text[])`, [ids])
   // The share's value in minor units, read whole, never through a float.
-  return rows[0] ? { ...rows[0], share: whole(rows[0].share) } : null
+  const by = new Map(rows.map((r) => [r.id, { ...r, share: whole(r.share) }]))
+  return ids.flatMap((id) => by.get(id) ?? [])
 }

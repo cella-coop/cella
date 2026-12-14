@@ -3,16 +3,18 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { fn, unatomic, unplural } from '../calls.mjs'
+import { fn, grafted, unatomic, unplural } from '../calls.mjs'
 
 const file = 'apps/org/feats/invoice/shared/models/actions.ts'
 
 test('a command is called by its verb, and by its verb and entity where the entity is another', () => {
   assert.equal(fn('expense:expense:capture'), 'capture')
   assert.equal(fn('expense:body:save'), 'saveBody')
+  assert.equal(fn('account:body:save-period'), 'saveBodyPeriod', 'a hyphenated verb\'s later words follow the entity')
+  assert.equal(fn('circle:circle:hide-item'), 'hideItem')
 })
 
 test('a label declaring atomic true, false or caller passes, and one naming none or another value is refused', () => {
@@ -55,5 +57,23 @@ export const send = async (items: { id: string }[], deps: Deps): Promise<Settled
     assert.match(lacking, /^invoice\/api: invoice:invoice:void has no function void in its api/)
   } finally {
     rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('a command its own handlers never name, that a graft\'s handlers write, is the graft\'s; one no graft writes stays the slice\'s', () => {
+  const app = mkdtempSync(join(tmpdir(), 'calls-'))
+  const put = (path, text) => {
+    mkdirSync(join(app, path, '..'), { recursive: true })
+    writeFileSync(join(app, path), text)
+  }
+  try {
+    put('feats/account/server/handlers/close.ts', "const op = 'account:period:close'\n")
+    put('feats/account/_tests/draw.test.ts', "'account:account:draw'\n")
+    put('grafts/account-transaction/server/handlers/draw.ts', "const op = 'account:account:draw'\n")
+    put('grafts/account-transaction/server/api/index.ts', "action('account:account:pay')\n")
+    const ops = ['account:period:close', 'account:account:draw', 'account:account:pay', 'account:account:lost']
+    assert.deepEqual(grafted(join(app, 'feats/account/server/handlers'), join(app, 'grafts'), ops), ['account:account:draw'])
+  } finally {
+    rmSync(app, { recursive: true, force: true })
   }
 })

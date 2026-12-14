@@ -1,6 +1,5 @@
-import type { Outcome } from '@cella/org-actions'
-import { refusal, write, type Db, type Deps, type Write } from '@cella/org-db'
-import type { actions } from '../../shared/models/actions.ts'
+import { atomic, call, refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
+import { actions } from '../../shared/models/actions.ts'
 import type { Freeze, Frozen } from '../../shared/models/account.ts'
 import type { Freezing } from '../../shared/models/rules.ts'
 import type { Held, Open } from '../ports/index.ts'
@@ -43,32 +42,41 @@ export async function freezing(tx: Db, holder: string, open: Open): Promise<stri
 // A holder who holds no account is refused before; one whose accounts
 // are all frozen already, by `account.freezes`, as naming other accounts
 // than those they hold.
-function frozen<O extends Op>(op: O, input: Freeze, deps: Deps, open: Open): Promise<Outcome<(typeof actions)[O], Frozen>> {
-  const w: Write<Frozen> = {
-    op,
-    request: input,
-    state: async (tx: Db) => {
-      const { codes, held } = await freezes(tx, op, input.holder, open)
-      const [circle] = [...new Set(held.map((a) => a.circle))].sort()
-      if (!circle) {
-        throw refusal('the holder holds no account to freeze')
-      }
-      return { holder: input.holder, accounts: codes, circle }
-    },
-    payload: (v) => ({ ...v, ...(input.motion ? { motion: input.motion } : {}) }),
-  }
-  return write(deps, w)
-}
+const frozen = (op: Op, input: Freeze, open: Open): Pick<Write<Frozen>, 'state' | 'payload'> => ({
+  state: async (tx: Db) => {
+    const { codes, held } = await freezes(tx, op, input.holder, open)
+    const [circle] = [...new Set(held.map((a) => a.circle))].sort()
+    if (!circle) {
+      throw refusal('the holder holds no account to freeze')
+    }
+    return { holder: input.holder, accounts: codes, circle }
+  },
+  payload: (v) => ({ ...v, ...(input.motion ? { motion: input.motion } : {}) }),
+})
 
 // The freeze citing the motion that excluded the holder, which a passed
 // motion carries after the exclusion; that the motion passed is
 // the motion feat's guard, `motion.carried`.
-export function freeze(input: Freeze, deps: Deps, open: Open): Promise<Outcome<(typeof actions)['account:account:freeze'], Frozen>> {
-  return frozen('account:account:freeze', input, deps, open)
+const excluded = (input: Freeze, open: Open): Write<Frozen> => ({
+  op: 'account:account:freeze',
+  request: input,
+  ...frozen('account:account:freeze', input, open),
+})
+
+export function freeze(items: readonly Freeze[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Frozen>> {
+  const op = 'account:account:freeze'
+  return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => excluded(i, open)))
 }
 
 // The same freeze as the holder's own, once they withdrew by their right,
 // citing no motion; that they are the actor is `account.owns`.
-export function freezeOwn(input: { holder: string }, deps: Deps, open: Open): Promise<Outcome<(typeof actions)['account:own:freeze'], Frozen>> {
-  return frozen('account:own:freeze', { holder: input.holder }, deps, open)
+const withdrawn = (input: { holder: string }, open: Open): Write<Frozen> => ({
+  op: 'account:own:freeze',
+  request: { holder: input.holder },
+  ...frozen('account:own:freeze', { holder: input.holder }, open),
+})
+
+export function freezeOwn(items: readonly { holder: string }[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Frozen>> {
+  const op = 'account:own:freeze'
+  return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => withdrawn(i, open)))
 }

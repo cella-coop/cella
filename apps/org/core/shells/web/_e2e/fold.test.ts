@@ -62,7 +62,7 @@ import { table } from '@cella/org-graft-meeting-motion/api'
 import { minute } from '@cella/org-graft-document-meeting/api'
 import { mark, record as attended } from '@cella/org-graft-meeting-membership/api'
 import { save, saveBody as reportBody } from '@cella/org-report/api'
-import { close as closePeriod, nextPeriod, open, saveBodyAccount, saveBodyPeriod, saveBodyTerms as accountTermsBody } from '@cella/org-account/api'
+import * as accountApi from '@cella/org-account/api'
 import { draw, pay as payIn, repay } from '@cella/org-graft-account-membership-transaction/api'
 import { spread } from '@cella/org-graft-account-membership-payslip-transaction/api'
 import { generate } from '@cella/org-graft-payslip-timesheet/api'
@@ -85,6 +85,13 @@ const captureAlone = single(expenseApi.capture)
 const refuse = single(expenseApi.refuse)
 const expenseBody = single(expenseApi.saveBody)
 const claim = single(expenseApi.submit)
+// Account's commands, each called with one item, answering its write's outcome.
+const open = single(accountApi.openPeriod)
+const closePeriod = single(accountApi.closePeriod)
+const saveBodyAccount = single(accountApi.saveBodyAccount)
+const saveBodyPeriod = single(accountApi.saveBodyPeriod)
+const accountTermsBody = single(accountApi.saveBodyTerms)
+const { nextPeriod } = accountApi
 
 // Bill's and payslip's commands, each called with one item, answering its
 // write's outcome.

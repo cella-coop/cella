@@ -1,4 +1,4 @@
-import { action, type Body, type Db, type Form } from '@cella/org-db'
+import { plural, type Body, type Db, type Form } from '@cella/org-db'
 import { b64 } from '@cella/org-body/models'
 import type { BodySavePeriod } from '../../shared/models/body-period.ts'
 import { saveBodyPeriod } from './writes.ts'
@@ -17,7 +17,7 @@ export function savingPeriod(form: Form, id: string): BodySavePeriod {
 }
 
 export const bodyActionsPeriod = {
-  save: action('account:body:save-period', (form, id) => savingPeriod(form, id ?? ''), saveBodyPeriod),
+  save: plural('account:body:save-period', (form, id) => savingPeriod(form, id ?? ''), saveBodyPeriod),
 }
 
 export const bodyMountPeriod: Body = { circle: bodyCirclePeriod, saved: savedBodyPeriod, save: 'save' }

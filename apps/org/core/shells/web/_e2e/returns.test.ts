@@ -23,7 +23,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import { adopt, approve, draft, statement, statements } from '@cella/org-returns/api'
-import { close as closePeriod, open } from '@cella/org-account/api'
+import * as accountApi from '@cella/org-account/api'
 import { distribute } from '@cella/org-graft-returns-transaction/api'
 import { reacting } from '../src/lib/server/slices.ts'
 import { federation } from '@cella/org-report/api'
@@ -32,8 +32,12 @@ import { reading as analytics } from './port.ts'
 import { employ, employed, figures, owed } from '@cella/org-graft-account-membership-returns-transaction/api'
 import { vote } from '@cella/org-motion/api'
 import { close, propose } from '@cella/org-graft-membership-motion/api'
-import { done as made, type Deps } from '@cella/org-db'
+import { done as made, type Deps, single } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
+
+// Account's commands, each called with one item, answering its write's outcome.
+const open = single(accountApi.openPeriod)
+const closePeriod = single(accountApi.closePeriod)
 
 const su = new pg.Client()
 let app: pg.Client

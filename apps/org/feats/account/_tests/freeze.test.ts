@@ -8,16 +8,17 @@
 // already, by the guard; an append over an account another write froze,
 // handed to another holder or moved to another circle since its load is
 // refused, and nothing is frozen, as the freeze's write and as the
-// `freezing` a graft composes. Run by `cella test
-// slice account`.
+// `freezing` a graft composes. A call freezing two holders, one who holds
+// no account, is refused whole, each by its place, and freezes neither.
+// Run by `cella test slice account`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import type { Deps } from '@cella/org-db'
+import { single, type Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
-import { freeze } from '../server/api/index.ts'
-import { freeze as freezing, freezing as composed } from '../server/handlers/freeze.ts'
+import * as api from '../server/api/index.ts'
+import { freeze as freezes, freezing as composed } from '../server/handlers/freeze.ts'
 import { postgres } from '../server/drivers/pg/books.ts'
 import type { Open } from '../server/ports/index.ts'
 
@@ -26,6 +27,10 @@ const scope = 'test.example'
 const actor = 'yusuf@test.example'
 const ana = 'ana@test.example'
 const as: Deps = { db, actor, sign: signer(scope, actor, fixture(actor, 'laptop')) }
+// The freeze called with one item, answering its write's outcome, as the
+// api binds it and over the port a test hands it.
+const freeze = single(api.freeze)
+const freezing = (input: { holder: string }, deps: Deps, open: Open) => single(freezes, open)(input, deps)
 const reason = (out: { state: string; reason?: string }) => (out.state === 'refused' ? (out.reason ?? '') : `not refused: ${out.state}`)
 const frozen = async () =>
   (await db.query<{ code: string }>('SELECT code FROM account.account WHERE holder = $1 AND frozen ORDER BY code', [ana])).rows.map((r) => r.code)
@@ -143,4 +148,17 @@ test('the freezing a graft composes refuses an append over an account handed to 
   await db.query('ROLLBACK')
   const { rows } = await db.query<{ code: string }>(`SELECT code FROM account.account WHERE holder = $1 AND NOT frozen ORDER BY code`, [eva])
   assert.deepEqual(rows.map((r) => r.code), ['901305', '901306'], 'nothing was frozen, nor handed on')
+})
+
+test('a call freezing two holders, one who holds no account, is refused whole, each by its place, and freezes neither', async () => {
+  const lou = 'lou@test.example'
+  await db.query(`INSERT INTO account.account (circle, code, label, kind, parent, holder) VALUES ('web', '901307', 'Capital — Lou', 'equity', '9013', $1)`, [lou])
+  const out = await api.freeze([{ holder: lou }, { holder: 'noa@test.example' }], as)
+  assert.deepEqual(out.applied, [])
+  assert.equal(out.entry, null)
+  assert.deepEqual(out.refused.map((r) => r.item), [0, 1])
+  assert.equal(out.refused[1].reason, 'the holder holds no account to freeze')
+  assert.match(out.refused[0].reason, /^the call is atomic and item 1 was refused$/)
+  const { rows } = await db.query<{ frozen: boolean }>(`SELECT frozen FROM account.account WHERE code = '901307'`)
+  assert.equal(rows[0].frozen, false, 'the call froze neither')
 })

@@ -11,11 +11,12 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import type { Db, Deps } from '@cella/org-db'
+import { atomic, single, type Called, type Db, type Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
 import { replay, type Settled } from '../shared/models/evolve.ts'
 import type { Approved, Logged, Submitted } from '../shared/models/timesheet.ts'
-import { approve, correct, log as logged, submit } from '../server/handlers/timesheet.ts'
+import { actions } from '../shared/models/actions.ts'
+import * as handlers from '../server/handlers/timesheet.ts'
 import { postgres } from '../server/drivers/pg/timesheets.ts'
 import { months } from '../server/drivers/pg/timesheet.ts'
 import type { Open } from '../server/ports/index.ts'
@@ -230,6 +231,16 @@ const counted = (after?: (tx: Db) => Promise<unknown>) => {
   return { open, seen }
 }
 
+// A command called with one item, answering its write's outcome.
+const once =
+  <I, T>(command: (items: I[], deps: Deps, open: Open) => Promise<Called<T>>) =>
+  (input: I, deps: Deps, open: Open) =>
+    single(command, open)(input, deps)
+const logged = once(handlers.log)
+const correct = once(handlers.correct)
+const submit = once(handlers.submit)
+const approve = once(handlers.approve)
+
 const settledOf = <T>(out: { state: string; reason?: string; value?: T }): T => {
   assert.equal(out.state, 'settled', reason(out))
   return out.value as T
@@ -334,4 +345,72 @@ test('an append over a month another write approved since its load is refused', 
   assert.equal(reason(await correct({ entry: entry.id, minutes: 30 }, as(worker), open)), `entry ${entry.id} moved on since it was read`)
   const { rows: left } = await db.query(`SELECT e.minutes, p.approved FROM timesheet.entry e, timesheet.period p WHERE e.id = $1 AND p.member = e.member AND p.month = '2026-11'`, [entry.id])
   assert.deepEqual(left, [{ minutes: 60, approved: null }], 'the refusal rolled the other write back with it')
+})
+
+// A call of several items is one entry, signed once (architecture.md,
+// "Plural calls"): each log, correction and submission stands alone, so
+// each item that stands applies and each refused one is named by its
+// place; a call of approvals is approved whole unless its caller asks
+// each month alone.
+const entries = async () => Number((await db.query<{ n: string }>('SELECT count(*) AS n FROM cella.log')).rows[0].n)
+
+test('a call of a week\'s entries is one entry, applying each day that stands and naming each refused one by its place', async () => {
+  const before = await entries()
+  const days = ['2026-11-02', '2026-11-04', '2026-11-03']
+  const out = await handlers.log(days.map((day) => ({ member: worker, day, minutes: 30, billable: false })), as(worker), postgres)
+  assert.deepEqual(out.applied.map((l) => l.day), ['2026-11-02', '2026-11-03'])
+  assert.deepEqual(out.refused, [{ item: 1, reason: 'the entry on 2026-11-04: an entry is on a day that has come', fix: 'Log it today or earlier.' }])
+  assert.equal(await entries(), before + 1, 'the call is one entry')
+  const { rows } = await db.query<{ form: { $call: unknown[] } }>('SELECT form FROM cella.log WHERE n = $1', [out.entry])
+  assert.equal(rows[0].form.$call.length, 3, 'the entry holds every item in its place')
+  const logged = await db.query(`SELECT to_char(day, 'YYYY-MM-DD') AS day, minutes FROM timesheet.entry WHERE id = ANY($1::bigint[]) ORDER BY id`, [out.applied.map((l) => l.entry)])
+  assert.deepEqual(logged.rows, [{ day: '2026-11-02', minutes: 30 }, { day: '2026-11-03', minutes: 30 }])
+  const evolved = replay(await settled())
+  assert.deepEqual(out.applied.map((l) => evolved.entries.get(l.entry)?.day), ['2026-11-02', '2026-11-03'], 'both replay from the call\'s entry')
+})
+
+test('a call where nothing applied is no entry', async () => {
+  const before = await entries()
+  const out = await handlers.correct([{ entry: '999998', minutes: 0 }, { entry: '999999', minutes: 0 }], as(worker), postgres)
+  assert.deepEqual(out, {
+    applied: [],
+    refused: [
+      { item: 0, reason: 'no entry 999998', fix: null },
+      { item: 1, reason: 'no entry 999999', fix: null },
+    ],
+    entry: null,
+  })
+  assert.equal(await entries(), before)
+})
+
+test('a call of approvals is approved whole, unless its caller asks each month alone', async () => {
+  await db.query(`SET cella.clock = '2026-12-01'`)
+  const months = [{ member: worker, month: '2026-11', circle: root }, { member: worker, month: '2026-09', circle: root }]
+  const approvedOn = async () => (await db.query(`SELECT to_char(approved, 'YYYY-MM-DD') AS approved FROM timesheet.period WHERE member = $1 AND month = '2026-11'`, [worker])).rows[0].approved
+  const before = await entries()
+  const whole = await handlers.approve(months, as(approver), postgres)
+  assert.deepEqual(whole, {
+    applied: [],
+    refused: [
+      { item: 0, reason: 'the call is atomic and item 1 was refused', fix: 'Fix item 1, or call without it.' },
+      { item: 1, reason: `the member has no timesheet for 2026-09 in ${root}`, fix: null },
+    ],
+    entry: null,
+  })
+  assert.equal(await entries(), before, 'an atomic call one item refused is no entry')
+  assert.equal(await approvedOn(), null, 'the month it approved rolled back with the call')
+  const alone = await handlers.approve(months, as(approver), postgres, { atomic: false })
+  assert.deepEqual(alone.applied.map((a) => [a.month, a.approved]), [['2026-11', '2026-12-01']])
+  assert.deepEqual(alone.refused, [{ item: 1, reason: `the member has no timesheet for 2026-09 in ${root}`, fix: null }])
+  assert.equal(await approvedOn(), '2026-12-01')
+})
+
+test('each command declares whether a call is atomic, and only an approval leaves it to its caller', () => {
+  for (const op of ['timesheet:entry:log', 'timesheet:entry:correct', 'timesheet:period:submit'] as const) {
+    assert.equal(atomic(actions[op]), false, `${op} stands item by item`)
+  }
+  assert.equal(atomic(actions['timesheet:body:save']), true)
+  assert.equal(atomic(actions['timesheet:period:approve']), true, 'an approval is whole unless its caller asks')
+  assert.equal(atomic(actions['timesheet:period:approve'], false), false)
+  assert.throws(() => atomic(actions['timesheet:entry:log'], true), /declares atomic false, not its caller's choice/)
 })

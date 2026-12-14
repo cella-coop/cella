@@ -49,7 +49,7 @@ import * as taskApi from '@cella/org-task/api'
 import { define as defineField, fill } from '@cella/org-field/api'
 import { file as fileTask } from '@cella/org-graft-project-task/api'
 import { assign } from '@cella/org-graft-membership-task/api'
-import { approve as approveTime, correct, log as logTime, saveBody as timeBody, submit as submitTime } from '@cella/org-timesheet/api'
+import * as timesheetApi from '@cella/org-timesheet/api'
 import { book } from '@cella/org-graft-project-timesheet/api'
 import { hire } from '@cella/org-employment/api'
 import * as fileApi from '@cella/org-file/api'
@@ -79,6 +79,13 @@ import { reading } from './port.ts'
 import { reader, scope, sign } from './lanterne.ts'
 import { reacting } from '../src/lib/server/slices.ts'
 import { imported } from '../src/lib/server/feats/import.ts'
+
+// Timesheet's commands, each called with one item, answering its write's outcome.
+const approveTime = single(timesheetApi.approvePeriod)
+const correct = single(timesheetApi.correctEntry)
+const logTime = single(timesheetApi.logEntry)
+const timeBody = single(timesheetApi.saveBody)
+const submitTime = single(timesheetApi.submitPeriod)
 
 // Task's commands, each called with one item, answering its write's outcome.
 const createTask = single(taskApi.create)

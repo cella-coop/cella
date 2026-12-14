@@ -24,11 +24,16 @@ import { circles, propose as proposeAlone, vote } from '@cella/org-motion/api'
 import type { circles as circleMotions } from '@cella/org-motion/models'
 import { close, propose, put } from '@cella/org-graft-membership-motion/api'
 import { accept, invite, link as link_ } from '@cella/org-membership/api'
-import { approve, log, submit } from '@cella/org-timesheet/api'
-import { done, type Deps } from '@cella/org-db'
+import * as timesheetApi from '@cella/org-timesheet/api'
+import { single, done, type Deps } from '@cella/org-db'
 import { fixture, random, sha256, signer } from '@cella/org-sign'
 import { reader, scope, sign } from './lanterne.ts'
 import { reacting } from '../src/lib/server/slices.ts'
+
+// Timesheet's commands, each called with one item, answering its write's outcome.
+const approve = single(timesheetApi.approvePeriod)
+const log = single(timesheetApi.logEntry)
+const submit = single(timesheetApi.submitPeriod)
 
 const su = new pg.Client()
 let app: pg.Client

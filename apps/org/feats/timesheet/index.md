@@ -37,12 +37,34 @@ redacts them to NULL, the one change an approved month's entries take
 
 ## Actions
 
-| Action | Label | Power | Why |
-|---|---|---|---|
-| `timesheet:entry:log` | confluent | `log-time` | entries add up in any order |
-| `timesheet:entry:correct` | confluent | `log-time` | lowers the member's own entry, to none where none was worked: two corrections leave the lower in any order |
-| `timesheet:period:submit` | confluent | `log-time` | a flag the member sets on their own month; submitting again keeps the first day |
-| `timesheet:period:approve` | ordered | `approve-time` | closes the month to new entries: it fixes which entries were approved |
+| Action | Label | Power | Atomic | Why |
+|---|---|---|---|---|
+| `timesheet:entry:log` | confluent | `log-time` | each item alone | entries add up in any order |
+| `timesheet:entry:correct` | confluent | `log-time` | each item alone | lowers the member's own entry, to none where none was worked: two corrections leave the lower in any order |
+| `timesheet:period:submit` | confluent | `log-time` | each item alone | a flag the member sets on their own month; submitting again keeps the first day |
+| `timesheet:period:approve` | ordered | `approve-time` | the caller's, all or nothing unless they ask | closes the month to new entries: it fixes which entries were approved |
+| `timesheet:body:save` | confluent | `discuss` | all or nothing | an editor's save of the merged body: each save carries the whole snapshot, so the later receipt holds every edit before it |
+
+Every command takes a list of items and answers one shape, `Called`
+([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+what applied, the items' values in the call's order; what was refused,
+each item by its place with its reason and fix; and the one entry that
+logged the call. Its label in `shared/models/actions.ts` declares
+`atomic`, as the table says: an entry, a correction and a submission
+each stand alone, so a call of a week's entries applies each day that
+stands and names each refused one; a call of approvals is approved
+whole unless its caller asks each month alone; a body's save is all or
+nothing. The api names each command's function by its verb, and by its
+entity after it where that is not the timesheet: `logEntry`,
+`correctEntry`, `submitPeriod`, `approvePeriod` and `saveBody`. Timesheet is listed in
+`tools/calls.mjs`, so `cella check feats` refuses one of them that takes
+one item or answers a write's outcome. A call of several is one entry,
+signed once; a call of one is the entry it always was. Its query by id,
+`entry(db, ids)`, takes the ids it reads and returns their entries, each
+with its month's sheet, the latest day first, one the reader cannot
+read or that is not there left out; `sheet(db, periods)` takes the
+months it reads, each a member's month in a circle, and returns their
+sheets; `sheets(db, member)` returns every month of a member.
 
 A log or a correction and an approval of its month do not commute:
 logged or corrected first, the entry is in what was approved as it then
@@ -94,7 +116,17 @@ first day of a month evolve submitted, and approves a month evolve
 approved, by its actor. An entry's minutes are personal, so evolve
 holds only that the log commits to them, and the append takes them
 beside it, as expense's takes a claim's label. A body's save stays a
-write of its own.
+write of its own. Each command maps each item to its write and runs
+them as one call (core db's `call`), the atomic its label declares:
+item by item, each in its own savepoint, so one item's load sees what
+the items before it wrote. The specs `logging`, `correcting` and
+`submitting`, one item's write, are what a graft wraps in a write of
+its own, as `project-timesheet` files an entry under a project. The
+collection's actions and core's people's call each command with one
+item through core db's `plural`, so a form's post is the write it
+always was, and a client's call of several is one call; the grafts
+that log the feat's own time, `employment-project-timesheet`'s week and
+its imports, call `logEntry` with one item through core db's `single`.
 
 The handlers reach the database only through one port, `Timesheets`
 (`server/ports/`, [ports and
@@ -251,7 +283,11 @@ entries replay to, row for row, a correction lowering alone; that a
 write over an entry or a month not there, over an approved month, or
 that the rules refuse is refused before the append; and that an append
 over a month another write approved since its load is refused, rolling
-that write back with it.
+that write back with it; that a call of a week's entries is one entry,
+applying each day that stands and naming each refused one by its place;
+that a call where nothing applied is no entry; that a call of approvals
+is approved whole unless its caller asks each month alone; and that each
+command declares whether a call is atomic.
 
 `_tests/intended.test.ts` (`cella test slice timesheet`):
 submitting and approving move the month an entry's page shows, and the
@@ -322,7 +358,7 @@ its folders are its layers. Its package sits at its own folder, its
 |---|---|---|
 | `shared/models/` | models | the entry, the period and the sheet, its actions, its body's save, its evolve and its rules; `./models` |
 | `server/ports/` | interfaces | `Timesheets`, what its handlers need of storage |
-| `server/handlers/` | handlers | `log`, `correct`, `submit` and `approve`, the specs `logging`, `correcting` and `submitting`, and the body's save, each handed its port |
+| `server/handlers/` | handlers | `log`, `correct`, `submit` and `approve`, and the body's `saveBody`, each taking a list and handed its port, and the specs `logging`, `correcting` and `submitting` |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Timesheets` port over `timesheet.*`, its reads of entries and sheets, its body's reads, its rules compiled to its guards' SQL, and its folded entries and months compared for replay equality |
 | `server/api/` | api | its slice, its extension of core's people with a person's months, its writes bound to the pg driver, its forms, its body's mount and its analytical contract; `./api` |
 | `client/components/` | components | `Log`, `Period`, `Sheet` and `HoursFor` |

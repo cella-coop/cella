@@ -22,10 +22,13 @@ import { post, procedures, vote } from '@cella/org-motion/api'
 import { terms, type Post } from '@cella/org-motion/models'
 import { weeks } from '@cella/org-graft-employment-project-timesheet/api'
 import { close, propose } from '@cella/org-graft-membership-motion/api'
-import { submit } from '@cella/org-timesheet/api'
-import type { Deps } from '@cella/org-db'
+import * as timesheetApi from '@cella/org-timesheet/api'
+import { single, type Deps } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
 import { Shell } from './serve.ts'
+
+// Timesheet's command, called with one item, answering its write's outcome.
+const submit = single(timesheetApi.submitPeriod)
 
 const su = new pg.Client()
 const shell = new Shell(su)

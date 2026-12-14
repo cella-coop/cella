@@ -13,11 +13,14 @@ import { vote } from '@cella/org-motion/api'
 import { carried, close, put } from '@cella/org-graft-membership-motion/api'
 import { erase as eraseContact, update } from '@cella/org-contact/api'
 import * as expenseApi from '@cella/org-expense/api'
-import { log as logTime } from '@cella/org-timesheet/api'
+import * as timesheetApi from '@cella/org-timesheet/api'
 import { forget, profile } from '@cella/org-person/api'
 import { erase } from '@cella/org-membership/api'
 import { type Deps, single } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
+
+// Timesheet's command, called with one item, answering its write's outcome.
+const logTime = single(timesheetApi.logEntry)
 
 // Expense's commands, each called with one item, answering its write's outcome.
 const capture = single(expenseApi.capture)

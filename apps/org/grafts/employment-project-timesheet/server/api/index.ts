@@ -1,11 +1,15 @@
 // The graft's reads, its week entered as the timesheet feat's writes, and
 // its slice, which the shell mounts.
-import { done as made, type Action, type Done, type Slice } from '@cella/org-db'
-import { forms, log } from '@cella/org-timesheet/api'
+import { done as made, single, type Action, type Done, type Slice } from '@cella/org-db'
+import { forms, logEntry } from '@cella/org-timesheet/api'
 import { book } from '@cella/org-graft-project-timesheet/api'
 import { weeks } from '../drivers/pg/week.ts'
 import { cell, circle, type Cell } from '../../shared/models/week.ts'
 import { harvest, toggl } from './imports.ts'
+
+// Timesheet's log, called with one cell's item, answering its write's
+// outcome.
+const log = single(logEntry)
 
 export { week, weeks, monday } from '../drivers/pg/week.ts'
 

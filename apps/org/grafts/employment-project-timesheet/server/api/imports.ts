@@ -1,7 +1,11 @@
-import { csv, type Db, type Imported, type Importer } from '@cella/org-db'
-import { log } from '@cella/org-timesheet/api'
+import { csv, single, type Db, type Imported, type Importer } from '@cella/org-db'
+import { logEntry } from '@cella/org-timesheet/api'
 import { book } from '@cella/org-graft-project-timesheet/api'
 import { hours } from '../../shared/models/week.ts'
+
+// Timesheet's log, called with one line's item, answering its write's
+// outcome.
+const log = single(logEntry)
 
 // One worked stretch of a time tracker's export, read: whose, by the
 // address or the name the export gives; the day, the minutes, the

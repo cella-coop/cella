@@ -11,12 +11,13 @@ export interface Row {
 }
 
 // A line a graft above registered beside a payment's, naming whose
-// figure it is where it is a person's.
+// figure it is where it is a person's, and the graft that added it.
 export interface Added {
   account: string
   side: Line['side']
   cents: string
   person: string | null
+  owner: string
 }
 
 // A personal figure a graft above kept of a payment's lines, by its

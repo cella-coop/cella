@@ -13,7 +13,7 @@ export const postgres: Open = (tx: Db): Books => ({
   },
 
   async added(month) {
-    const { rows } = await tx.query<Added>('SELECT account, side, cents, person FROM payslip_transaction.added($1)', [month])
+    const { rows } = await tx.query<Added>('SELECT account, side, cents, person, owner FROM payslip_transaction.added($1)', [month])
     return rows
   },
 

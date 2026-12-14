@@ -85,7 +85,10 @@ payload, as `spreads` says it, `owes nothing on a subscription`.
 - `account_membership_payslip_transaction.deducted`, on `payslip:run:pay`: the
   payment withheld exactly each instalment due, each recorded as paid in
   through pay, and its entry posts exactly those lines beyond the run's
-  own.
+  own and beyond those payslip-transaction's `added(month)` names another
+  owner of: a second graft that adds its own lines to the payment passes
+  this guard, and an entry missing an instalment's lines, or posting one
+  twice, is refused.
 
 The spread guard's conditions are this graft's rules, declared once as
 data in `shared/models/rules.ts` ([guards from
@@ -123,7 +126,9 @@ associate whose net pay is below their instalment has it withheld in
 exactly the plan's count of months, the last all their net pay allows,
 and nothing the month after, what is left still owed on their capital
 account; lines that credit the bank are
-refused by the payment's guard.
+refused by the payment's guard; and with a second graft registered that
+adds its own lines to the payment, a run that pays both passes this
+graft's guard, and one missing an instalment is still refused.
 
 ## Reads
 

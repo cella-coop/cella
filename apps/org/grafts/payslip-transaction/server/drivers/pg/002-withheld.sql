@@ -67,18 +67,20 @@ REVOKE EXECUTE ON FUNCTION payslip_transaction.register_payment_lines(regprocedu
 
 -- The lines a run's payment carries beside its own: each registered
 -- function's, in the order of their owners and names, so the order is the
--- same in every scope. Each is called by the schema and name its function
--- has, the month cast to the type it was registered with, so a function
--- overloaded under its name runs the overload registered; `keep` calls
--- the functions that keep the same way.
+-- same in every scope, each naming its owner, the graft that registered
+-- it, so a graft's guard tells its own lines from another's. Each is
+-- called by the schema and name its function has, the month cast to the
+-- type it was registered with, so a function overloaded under its name
+-- runs the overload registered; `keep` calls the functions that keep the
+-- same way.
 CREATE FUNCTION payslip_transaction.added(month text)
-RETURNS TABLE (account text, side text, cents bigint, person text)
+RETURNS TABLE (account text, side text, cents bigint, person text, owner text)
 LANGUAGE plpgsql STABLE AS $$
 DECLARE
   call text;
 BEGIN
   FOR call IN
-    SELECT format('SELECT x.account, x.side, x.cents, x.person FROM %I.%I($1::%s) x', f.nspname, f.proname, f.proargtypes[0]::regtype)
+    SELECT format('SELECT x.account, x.side, x.cents, x.person, %L::text FROM %I.%I($1::%s) x', p.owner, f.nspname, f.proname, f.proargtypes[0]::regtype)
     FROM payslip_transaction.payment_lines p
     CROSS JOIN LATERAL (SELECT f.proname, f.proargtypes, n.nspname FROM pg_catalog.pg_proc f JOIN pg_catalog.pg_namespace n ON n.oid = f.pronamespace WHERE f.oid = p.lines OFFSET 0) f
     ORDER BY p.owner, p.lines::text

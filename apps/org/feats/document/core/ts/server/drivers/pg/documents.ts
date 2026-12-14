@@ -1,31 +1,79 @@
 import type { Db } from '@cella/org-db'
-import type { Fragment } from '@cella/org-body/models'
-import type { Appended, Documents, Kept, Open } from '../../ports/index.ts'
+import type { AdoptionRow, DocRow, Evolved, GeneratedRow, VersionRow } from '../../../shared/models/evolve.ts'
+import { empty } from '../../../shared/models/evolve.ts'
+import type { By, Documents, Loaded, Open } from '../../ports/index.ts'
+
+// Who writes, as the notary reads it: the verdict date and the write's
+// receipt.
+const by = `to_char(cella.verdict_date(), 'YYYY-MM-DD') AS today, cella.receipt()::float8 AS receipt`
+
+// Each row's columns as evolve holds them: a version's snapshot in hex
+// and without its canonical form, hash or plain text.
+const document = 'd.id, d.title, d.circle, d.embeds'
+const version = `v.id, v.document, v.n, to_char(v.saved, 'YYYY-MM-DD') AS saved, encode(v.snapshot, 'hex') AS snapshot, v.frontier, v.vv, v.circle`
+const adoption = `a.n::float8 AS n, a.receipt::float8 AS receipt, a.document, a.version, a.base, to_char(a.adopted, 'YYYY-MM-DD') AS adopted, a.circle`
+
+// Each identity a number is reserved from.
+const identity = { update: ['document.update', 'n'], comment: ['document.comment', 'id'], adoption: ['document.adoption', 'n'] } as const
+
+// The state evolve starts from, holding the rows read.
+const holding = (d: DocRow | null, v: VersionRow | null, a: AdoptionRow | null, g: GeneratedRow | null): Evolved => {
+  const s = empty()
+  if (d) {
+    s.documents.set(d.id, d)
+  }
+  if (v) {
+    s.versions.set(v.id, v)
+  }
+  if (a) {
+    s.adoptions.set(a.n, a)
+  }
+  if (g) {
+    s.generated.set(g.document, g)
+  }
+  return s
+}
+
+// The rows of `next` that `from` lacks.
+const added = <K, R>(next: Map<K, R>, from: Map<K, R>): R[] => [...next].filter(([k]) => !from.has(k)).map(([, r]) => r)
 
 // The Documents port over `document.*`, on a write's transaction, or on
 // the database for what a write reads before it.
 export const postgres: Open = (tx: Db): Documents => ({
-  async taken(id) {
-    const taken = await tx.query('SELECT FROM document.document WHERE id = $1', [id])
-    return Boolean(taken.rowCount)
+  async claim(id, circle) {
+    const { rows } = await tx.query<{ d: DocRow | null; circle: string } & By>(
+      `SELECT (SELECT row_to_json(r) FROM (SELECT ${document} FROM document.document d WHERE d.id = $1) r) AS d,
+         coalesce($2, circle.assembly()) AS circle, ${by}`,
+      [id, circle],
+    )
+    const { d, circle: named, today, receipt } = rows[0]
+    return { state: holding(d, null, null, null), circle: named, by: { today, receipt } }
   },
 
-  async start(id, title, circle) {
-    const started = await tx.query<{ circle: string }>(
-      'INSERT INTO document.document (id, title, circle) VALUES ($1, $2, coalesce($3, circle.assembly())) RETURNING circle',
-      [id, title, circle],
+  async load(at) {
+    const { rows } = await tx.query<{ d: DocRow | null; v: VersionRow | null; a: AdoptionRow | null; g: GeneratedRow | null; hash: string | null } & By>(
+      `WITH v AS (SELECT ${version}, encode(v.hash, 'hex') AS hash FROM document.version v WHERE v.id = $2),
+         d AS (SELECT ${document} FROM document.document d WHERE d.id = coalesce($1, (SELECT v.document FROM v))),
+         a AS (SELECT ${adoption} FROM document.adoption a WHERE a.document = (SELECT d.id FROM d) ORDER BY a.receipt DESC, a.n DESC LIMIT 1),
+         g AS (SELECT g.document, g.circle, g.template FROM document.generated g WHERE g.document = (SELECT d.id FROM d))
+       SELECT (SELECT row_to_json(d) FROM d) AS d,
+         (SELECT row_to_json(r) FROM (SELECT v.id, v.document, v.n, v.saved, v.snapshot, v.frontier, v.vv, v.circle FROM v) r) AS v,
+         (SELECT v.hash FROM v) AS hash, (SELECT row_to_json(a) FROM a) AS a, (SELECT row_to_json(g) FROM g) AS g, ${by}`,
+      [at.document ?? null, at.version ?? null],
     )
-    return started.rows[0].circle
+    const { d, v, a, g, hash, today, receipt } = rows[0]
+    return { state: holding(d, v, a, g), adopted: a?.version ?? null, hash, by: { today, receipt } }
   },
 
-  async append(document, author, bytes) {
-    const { rows } = await tx.query<Appended>(
-      `INSERT INTO document.update (receipt, document, author, at, bytes)
-       VALUES (cella.receipt(), $1, $2, cella.verdict_date(), $3)
-       RETURNING receipt, encode(cella.digest(bytes), 'hex') AS digest, n, encode(bytes, 'hex') AS update, circle`,
-      [document, author, bytes],
-    )
-    return rows[0]
+  async number(of) {
+    const [table, column] = identity[of]
+    const { rows } = await tx.query<{ n: number }>('SELECT nextval(pg_get_serial_sequence($1, $2))::float8 AS n', [table, column])
+    return rows[0].n
+  },
+
+  async next(document) {
+    const { rows } = await tx.query<{ n: number }>('SELECT coalesce(max(v.n), 0) + 1 AS n FROM document.version v WHERE v.document = $1', [document])
+    return rows[0].n
   },
 
   async updates(document) {
@@ -60,50 +108,9 @@ export const postgres: Open = (tx: Db): Documents => ({
     return new Set((await tx.query<{ kind: string }>('SELECT kind FROM cella.ref_kind')).rows.map((r) => r.kind))
   },
 
-  async embeds(document, to) {
-    const set = await tx.query('UPDATE document.document SET embeds = $2 WHERE id = $1', [document, to])
-    return set.rowCount === 1
-  },
-
-  async save(document, snapshot, frontier, vv) {
-    const { rows } = await tx.query<Kept>(
-      `INSERT INTO document.version (document, saved, snapshot, frontier, vv)
-       VALUES ($1, cella.verdict_date(), $2, $3, $4)
-       RETURNING id, n, encode(hash, 'hex') AS hash, encode(snapshot, 'hex') AS snapshot, circle`,
-      [document, snapshot, JSON.stringify(frontier), JSON.stringify(vv)],
-    )
-    return rows[0]
-  },
-
   async snapshot(version) {
     const { rows } = await tx.query<{ snapshot: Uint8Array }>('SELECT snapshot FROM document.version WHERE id = $1', [version])
     return rows[0] ? new Uint8Array(rows[0].snapshot) : null
-  },
-
-  async comment(version, author, quote, anchor, text) {
-    const { rows } = await tx.query<{ id: string; circle: string }>(
-      `INSERT INTO document.comment (version, author, at, quote, anchor, text)
-       VALUES ($1, $2, cella.verdict_date(), $3, $4, $5)
-       RETURNING id, circle`,
-      [version, author, quote, anchor && JSON.stringify(anchor), text],
-    )
-    return { id: Number(rows[0].id), circle: rows[0].circle }
-  },
-
-  async adopt(document, version, base) {
-    const { rows } = await tx.query<{ receipt: string; n: string; adopted: string; hash: string | null }>(
-      `INSERT INTO document.adoption (receipt, document, version, base, adopted)
-       VALUES (cella.receipt(), $1, $2, $3, cella.verdict_date())
-       RETURNING receipt, n, to_char(adopted, 'YYYY-MM-DD') AS adopted,
-         (SELECT encode(v.hash, 'hex') FROM document.version v WHERE v.id = $2 AND v.document = $1) AS hash`,
-      [document, version, base],
-    )
-    return rows[0]
-  },
-
-  async generated(document) {
-    const found = await tx.query<{ circle: string; template: Fragment[] }>('SELECT circle, template FROM document.generated WHERE document = $1', [document])
-    return found.rows[0] ?? null
   },
 
   async reads(document, day) {
@@ -114,20 +121,60 @@ export const postgres: Open = (tx: Db): Documents => ({
     return reads.rows[0].day
   },
 
-  async generation(document, version, motion, day) {
-    await tx.query(
-      `INSERT INTO document.generation (document, version, motion, day) VALUES ($1, $2, $3, $4)`,
-      [document, version, motion, day],
-    )
-  },
-
-  async supersede(document, version) {
-    const adopted = await tx.query<{ receipt: string; n: string; adopted: string; base: string | null }>(
-      `INSERT INTO document.adoption (receipt, document, version, base, adopted)
-       VALUES (cella.receipt(), $1, $2, (SELECT a.version FROM document.adopted a WHERE a.document = $1), cella.verdict_date())
-       RETURNING receipt, n, to_char(adopted, 'YYYY-MM-DD') AS adopted, base`,
-      [document, version],
-    )
-    return adopted.rows[0]
+  // Each row in the order its keys need it: a document before its
+  // updates and versions, a version before its comments, generation and
+  // adoption; the adoption last, where the binding version is still the
+  // one loaded.
+  async append(next, from: Loaded, text) {
+    const was = from.state
+    let digest: string | null = null
+    let hash: string | null = null
+    for (const d of added(next.documents, was.documents)) {
+      await tx.query('INSERT INTO document.document (id, title, circle, embeds) VALUES ($1, $2, $3, $4)', [d.id, d.title, d.circle, d.embeds])
+    }
+    for (const u of added(next.updates, was.updates)) {
+      const { rows } = await tx.query<{ digest: string }>(
+        `INSERT INTO document.update (n, receipt, document, author, at, bytes) OVERRIDING SYSTEM VALUE
+         VALUES ($1, $2, $3, $4, $5, decode($6, 'hex')) RETURNING encode(cella.digest(bytes), 'hex') AS digest`,
+        [u.n, u.receipt, u.document, u.author, u.at, u.bytes],
+      )
+      digest = rows[0].digest
+    }
+    for (const v of added(next.versions, was.versions)) {
+      const { rows } = await tx.query<{ hash: string }>(
+        `INSERT INTO document.version (document, n, saved, snapshot, frontier, vv)
+         VALUES ($1, $2, $3, decode($4, 'hex'), $5, $6) RETURNING encode(hash, 'hex') AS hash`,
+        [v.document, v.n, v.saved, v.snapshot, JSON.stringify(v.frontier), JSON.stringify(v.vv)],
+      )
+      hash = rows[0].hash
+    }
+    for (const c of added(next.comments, was.comments)) {
+      await tx.query(
+        `INSERT INTO document.comment (id, version, author, at, quote, anchor, text) OVERRIDING SYSTEM VALUE
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [c.id, c.version, c.author, c.at, c.quote, c.anchor === null ? null : JSON.stringify(c.anchor), text],
+      )
+    }
+    for (const g of added(next.generations, was.generations)) {
+      await tx.query('INSERT INTO document.generation (document, version, motion, day) VALUES ($1, $2, $3, $4)', [g.document, g.version, g.motion, g.day])
+    }
+    for (const [id, d] of next.documents) {
+      const before = was.documents.get(id)
+      if (before && JSON.stringify(before.embeds) !== JSON.stringify(d.embeds)) {
+        await tx.query('UPDATE document.document SET embeds = $2 WHERE id = $1', [id, d.embeds])
+      }
+    }
+    for (const a of added(next.adoptions, was.adoptions)) {
+      const adopted = await tx.query(
+        `INSERT INTO document.adoption (n, receipt, document, version, base, adopted) OVERRIDING SYSTEM VALUE
+         SELECT $1::bigint, $2::bigint, $3::text, $4::text, $5::text, $6::date
+         WHERE (SELECT b.version FROM document.adopted b WHERE b.document = $3::text) IS NOT DISTINCT FROM $7::text`,
+        [a.n, a.receipt, a.document, a.version, a.base, a.adopted, from.adopted],
+      )
+      if (adopted.rowCount !== 1) {
+        return null
+      }
+    }
+    return { digest, hash }
   },
 })

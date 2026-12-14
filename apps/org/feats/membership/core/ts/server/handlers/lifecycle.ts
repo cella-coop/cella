@@ -1,24 +1,30 @@
 import type { Outcome } from '@cella/org-actions'
-import { personal, write, type Deps, type Write } from '@cella/org-db'
+import { personal, refusal, write, type Deps, type Write } from '@cella/org-db'
 import { enrolling, entering } from '@cella/org-person/api'
 import type { actions } from '../../shared/models/actions.ts'
+import { evolve } from '../../shared/models/evolve.ts'
 import type { Accept, Accepted, Applied, Apply, End, Ended, Invite, Invited, Link, Withdraw } from '../../shared/models/member.ts'
 import type { Open } from '../ports/index.ts'
+import { happened, moving, stale } from './member.ts'
 
 type Action = keyof typeof actions
 type Out<O extends Action, T> = Promise<Outcome<(typeof actions)[O], T>>
 
 // Each handler reaches the database only through the Members port, which
 // `open` opens on the write's transaction; the api hands it the pg driver.
+// An invitation, an application and each move load the membership,
+// evolve it by membership's evolve and append it (architecture.md,
+// "Handlers"); a link and an acceptance change no membership.
 
 // The invitation: a person invited on the verdict date, holding nothing,
 // and the link it is taken up by, if it comes with one. Someone the coop
 // knows already, as a worker, is the same person and keeps their name;
 // someone new becomes a person, and their name is personal data, which
-// the log commits to and the vault keeps. `membership.invites` checks the
-// write made the row and `membership.carries` that the link its payload
-// names is the member's. A link that is not 32 bytes in hex is refused
-// before it reaches the notary.
+// the log commits to and the vault keeps. The membership is evolved from
+// none and appended. `membership.invites` checks the write made the row
+// and `membership.carries` that the link its payload names is the
+// member's. An address a membership holds already is refused before the
+// notary, and a link that is not 32 bytes in hex before it reaches it.
 export function inviting(input: Invite, open: Open): Write<Invited> {
   const link = input.link ? digest(input.link) : undefined
   // Whether the invitation brought a new person in, so its payload commits
@@ -28,16 +34,21 @@ export function inviting(input: Invite, open: Open): Write<Invited> {
     op: 'membership:member:invite' satisfies Action,
     request: input,
     state: async (tx) => {
+      const op = 'membership:member:invite'
       const members = open(tx)
-      if (await members.has(input.address)) {
+      const { member: s, by } = await members.load(input.address)
+      if (s) {
         throw new Error(`${input.address} is a member's address already`)
       }
       fresh = (await entering(tx, { address: input.address, name: input.name })).new
-      const invited = await members.invite(input.address)
+      const next = evolve(null, happened(op, { member: input.address }, by))
+      if (!(await members.append(next, null))) {
+        throw stale()
+      }
       if (link) {
         await members.link(input.address, link)
       }
-      return { member: input.address, invited, ...(link ? { link } : {}) }
+      return { member: input.address, invited: next.invited ?? '', ...(link ? { link } : {}) }
     },
     payload: (v) => ({ ...v, ...(fresh ? { name: personal('person.person.name', input.address, input.name) } : {}) }),
   }
@@ -47,11 +58,11 @@ export async function invite(input: Invite, deps: Deps, open: Open): Out<'member
   return write(deps, inviting(input, open))
 }
 
-// The application, an employee asking to join by their own right: invites
-// the applicant on the verdict date, holding nothing, or marks the
-// invitation they hold already, and records the day they applied, once.
-// Someone who is or was a member, or has applied already, is refused
-// before the notary. It is a write only
+// The application, an employee asking to join by their own right: evolve
+// invites the applicant on the verdict date, holding nothing, or marks
+// the invitation they hold already with the day they applied, once, and
+// the append writes it. Someone who is or was a member, or has applied
+// already, is refused before the notary. It is a write only
 // membership-motion's `apply` runs, in the transaction that puts
 // the motion to admit them: `membership.applies` checks the write made
 // the row, and that graft's guard that it put the motion.
@@ -60,11 +71,17 @@ export function applying(input: Apply, open: Open): Write<Applied> {
     op: 'membership:member:apply' satisfies Action,
     request: input,
     state: async (tx) => {
-      const applied = await open(tx).apply(input.member)
-      if (applied === null) {
+      const op = 'membership:member:apply'
+      const members = open(tx)
+      const { member: s, by } = await members.load(input.member)
+      if (s && (s.status !== 'invited' || s.applied !== null)) {
         throw new Error(`${input.member} is or was a member, or has applied already: one applies once`)
       }
-      return { member: input.member, applied }
+      const next = evolve(s, happened(op, { member: input.member }, by))
+      if (!(await members.append(next, s))) {
+        throw stale()
+      }
+      return { member: input.member, applied: next.applied ?? '' }
     },
     payload: (v) => ({ ...v }),
   }
@@ -90,7 +107,7 @@ export function linking(input: Link, open: Open): Write<Link> {
     request: input,
     state: async (tx) => {
       const members = open(tx)
-      if (!(await members.has(input.member))) {
+      if (!(await members.load(input.member)).member) {
         throw new Error(`no one invited is ${input.member}`)
       }
       await members.link(input.member, link)
@@ -148,37 +165,36 @@ export async function accept(input: Accept, deps: Deps, open: Open): Out<'member
 
 // A suspension or an exclusion, each citing the motion that asks it, or a
 // withdrawal, the member's own, citing none. The status moves only along
-// its lifecycle, and once (`membership.moves`): a member suspended or
-// exited already is refused by it, even that day. `membership.ends`
-// checks the write moved it, the membership-motion graft's guard that
-// the cited motion asks it, membership-motion's that it carried; and
-// `membership.withdraws` that a withdrawal is the actor's own.
+// its lifecycle, and once: a member suspended or exited already is
+// refused before evolve, in the lifecycle trigger's words, even that day
+// (`moving`). `membership.ends` checks the write moved it, the
+// membership-motion graft's guard that the cited motion asks it,
+// membership-motion's that it carried; and `membership.withdraws` that a
+// withdrawal is the actor's own.
 // An exit is the hook the books hang on: once it settles, a graft joining
 // the books reacts to `membership:member:exclude` with a write of its own,
 // citing the same motion, and to `membership:member:withdraw` with the
 // member's own, as the member's capital is frozen and withdrawn.
-// A suspension sets the status `suspended` and clears the day the last
-// one was lifted; an exclusion or a withdrawal sets it `exited`, with how
-// they left (the Members port's `end`).
+// Evolve sets a suspension's status `suspended` and clears the day the
+// last one was lifted, and an exclusion's or a withdrawal's `exited`,
+// with how they left.
 function ending<O extends 'membership:member:suspend' | 'membership:member:exclude' | 'membership:member:withdraw'>(
   op: O,
   input: End | Withdraw,
   open: Open,
 ): Write<Ended> {
-  const move = ({ 'membership:member:suspend': 'suspend', 'membership:member:exclude': 'exclude', 'membership:member:withdraw': 'withdraw' } as const)[op]
   return {
     op,
     request: input,
     state: async (tx) => {
-      const on = await open(tx).end(input.member, move)
       // Someone who is no member withdrawing is refused before the notary;
-      // a carried write naming no one is left to its guards, and one
-      // repeating a move to the lifecycle's trigger, which refuse it and
-      // let the motion's next action go.
-      if (on === null && op === 'membership:member:withdraw') {
-        throw new Error(`${input.member} is no member`)
-      }
-      return { member: input.member, on: on ?? '' }
+      // a carried write naming no one is refused in `membership.ends`'
+      // words, which name no one, and is forgone, letting the motion's
+      // next action go.
+      const none = () =>
+        op === 'membership:member:withdraw' ? new Error(`${input.member} is no member`) : refusal('the member named is not one of the coop\'s')
+      const next = await moving(open(tx), op, { member: input.member }, none)
+      return { member: input.member, on: (op === 'membership:member:suspend' ? next.suspended : next.exited) ?? '' }
     },
     payload: (v) => ({ member: v.member, ...('motion' in input ? { motion: input.motion } : {}) }),
   }
@@ -188,17 +204,20 @@ export async function suspend(input: End, deps: Deps, open: Open): Out<'membersh
   return write(deps, ending('membership:member:suspend', input, open))
 }
 
-// A suspension lifted, citing the motion that asks it: the member active
-// again from the verdict date, which `reinstated` keeps, the day of their
-// suspension kept too. One active, or exited, is
-// refused by the lifecycle's trigger, even that day; one invited, by
-// `membership.ends`, since only admit makes them active. The
-// membership-motion graft's guard checks the cited motion asks it.
+// A suspension lifted, citing the motion that asks it: evolve makes the
+// member active again from the verdict date, which `reinstated` keeps,
+// the day of their suspension kept too. One invited, active or exited is
+// refused before evolve, in the lifecycle trigger's words, even that
+// day. The membership-motion graft's guard checks the cited motion asks
+// it.
 export async function reinstate(input: End, deps: Deps, open: Open): Out<'membership:member:reinstate', Ended> {
   return write(deps, {
     op: 'membership:member:reinstate',
     request: input,
-    state: async (tx) => ({ member: input.member, on: (await open(tx).reinstate(input.member)) ?? '' }),
+    state: async (tx) => {
+      const next = await moving(open(tx), 'membership:member:reinstate', { member: input.member }, () => refusal('the member named is not one of the coop\'s'))
+      return { member: input.member, on: next.reinstated ?? '' }
+    },
     payload: (v) => ({ member: v.member, motion: input.motion }),
   })
 }

@@ -31,12 +31,13 @@ export async function draft(documents: Documents, document: string): Promise<Can
 // The draft's embeds as the document's Refs in the role `embeds`, each
 // once, as its entry restates them in core's reference index
 // (architecture.md, "Embeds"), and as its row keeps them, its `embeds`,
-// which this sets, so a founding carrying the document in states them
-// from its rows: an embed with no record chosen yet is none, nor one of
-// a kind no slice keeps, its feat retired or pruned, which stays in the
-// draft and draws as unavailable.
-export async function embedding(documents: Documents, document: string, canon: Canon): Promise<{ from: string; role: 'embeds'; to: string[] }[]> {
-  const kept = await documents.kinds()
+// which evolve sets from them, so a founding carrying the document in
+// states them from its rows: an embed with no record chosen yet is none,
+// nor one of a kind no slice keeps, `kept`, its feat retired or pruned,
+// which stays in the draft and draws as unavailable.
+export type Embeds = { from: string; role: 'embeds'; to: string[] }[]
+
+export function embedding(kept: Set<string>, document: string, canon: Canon): Embeds {
   const to = new Set<string>()
   const walk = (bs: Block[]) =>
     bs.forEach((b) => {
@@ -46,9 +47,6 @@ export async function embedding(documents: Documents, document: string, canon: C
       walk(b.children ?? [])
     })
   walk(canon.blocks)
-  if (!(await documents.embeds(document, [...to]))) {
-    throw new Error(`no document ${document} to restate the embeds of`)
-  }
   return [{ from: `documents/${document}`, role: 'embeds', to: [...to] }]
 }
 

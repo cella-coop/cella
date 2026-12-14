@@ -1,6 +1,6 @@
 +++
 title = "Membership"
-updated = 2026-12-11
+updated = 2026-12-14
 +++
 
 A person's membership, from invited to exited, with the shares they hold.
@@ -215,24 +215,45 @@ commitment.
 
 ## Handlers
 
+Each handler that makes or moves a membership loads it, decides,
+evolves it and appends it, as expense's do
+([handlers](../../../../_corpus/doc/architecture.md#handlers)): the
+load reads the membership the command names as evolve holds it, with
+the verdict date; decide reads the command as the domain event its
+entry will be and evolves the membership by membership's evolve
+(`shared/models/evolve.ts`); and the append writes what evolve left. A
+move its lifecycle (`shared/models/status.ts`) does not make from the
+status loaded is refused before evolve, in the lifecycle trigger's
+words: `the member is suspended already, since 2026-11-02`, or `the
+member is invited, and cannot become suspended`. A membership's version
+is the status it was loaded in, and each value the append changes as
+it was loaded, so an append over a membership another write moved since
+changes no row and is refused, `the membership moved on since it was
+read`, naming no one, since a carried write refused is forgone in the
+log with its reason;
+the load takes no lock. Membership's guards still judge every write as
+the notary settles it, the authority.
+
 - `invite` (confluent), and `inviting`, the same as a write: brings the
-  person in (`entering`, the person's), inserts the membership invited on
-  the verdict date, holding nothing, and its link, if it comes with one;
-  submits `{ member, invited, link? }`, and the name, committed, only
-  when the person is new. A link that is not 32 bytes in hex is refused
-  before it reaches the notary.
+  person in (`entering`, the person's) and appends the membership evolve
+  makes from none, invited on the verdict date, holding nothing, and its
+  link, if it comes with one; submits `{ member, invited, link? }`, and
+  the name, committed, only when the person is new. An address a
+  membership holds already is refused before the notary, and a link
+  that is not 32 bytes in hex before it reaches the notary.
 - `applying`, the application as a write, which only
   `membership-motion`'s `apply` runs, in the transaction that puts
-  the motion to admit the applicant: invites the applicant on the
-  verdict date, holding nothing, or marks the invitation they hold
-  already, and records the day they applied; submits `{ member, applied
-  }`. One applies once: someone who is a member, or was, or has applied
+  the motion to admit the applicant: evolve invites the applicant on
+  the verdict date, holding nothing, or marks the invitation they hold
+  already with the day they applied; submits `{ member, applied }`. One
+  applies once: someone who is a member, or was, or has applied
   already, is refused before the notary. The
   feat has no `apply` of its own, since an application that puts no
   motion is refused.
 - `link` (confluent): a new link for someone invited, as a lost one is
   replaced or an imported member first given one; submits `{ member,
-  link }`. Someone never invited is refused before the notary.
+  link }`. Someone never invited is refused before the notary. A link
+  changes no membership, so it records the link alone.
 - `accept` (ordered): the invitee takes up their invitation with the
   link's secret and the public key their browser just made, and that
   device signs the write. Enrols the device (`enrolling`, the person's) under their address on the
@@ -240,25 +261,25 @@ commitment.
   state, and records the acceptance; submits `{ member, link, key,
   accepted }`. A secret no link of theirs is the digest of, an
   invitation taken up already or a device enrolled already is refused
-  before the notary.
-- `admit` (ordered), and `admitting`, its state alone, which the close of the deciding motion runs in its own transaction: makes an invited member active since `cella.verdict_date()` with their shares; a member admitted already, even that day, is refused by the lifecycle's trigger, and one suspended or exited is left as they are, for the guards to refuse. Submits `{ member, shares, motion }`.
-- `withdraw` (ordered): the member leaves by their own right, signing it themselves: sets the status `exited`, its day and `exit` `withdrew`; submits `{ member }`, citing no motion. Someone withdrawing another is refused by the guards, a member who left withdrawing again by the lifecycle's trigger, and someone who is no member before the notary.
-- `suspend`, `exclude` (ordered): set the status and its day, and an exclusion `exit` `excluded`; submit `{ member, motion }`. A member suspended or exited already, even that day, is refused by the lifecycle's trigger. `membership-motion` carries them out when the motion that asks them passes.
-- `reinstate` (ordered): makes a suspended member active again, keeping the day of their suspension, so a day inside it reads as not active (`membership.active`); submits `{ member, motion }`. A member active or exited is refused by the lifecycle's trigger. `membership-motion` carries it out when the motion that asks it passes.
-- `crediting`, inside another write's transaction: adds shares to what an active member holds, and refuses a member who is not. It is no action of its own: the write that runs it and its guards decide how many, as `account-membership-returns-transaction`'s `employ` adds the shares an associate's part of the work share buys.
-- `erase` (ordered): a person who has left erases their own personal data by their right, signing it themselves: submits `{ member, erasure }`, citing no motion, the erasure of every class of their personal data, which the notary carries out as it settles: their name and contact details deleted from the vault and redacted, payroll, receipts and the books restricted until their clocks run out. Someone erasing another, or a member who has not left, is refused by the guards.
+  before the notary. An acceptance changes no membership either.
+- `admit` (ordered), and `admitting`, its state alone, which the close of the deciding motion runs in its own transaction: evolve makes an invited member active since the verdict date with their shares. A member admitted already, even that day, or suspended or exited, is refused before evolve, and an address no membership holds by `membership.admitted`'s words, `the write names no member`. Submits `{ member, shares, motion }`.
+- `withdraw` (ordered): the member leaves by their own right, signing it themselves: evolve sets the status `exited`, its day and `exit` `withdrew`; submits `{ member }`, citing no motion. Someone withdrawing another is refused by the guards, a member who left withdrawing again before evolve, and someone who is no member before the notary.
+- `suspend`, `exclude` (ordered): evolve sets the status and its day, a suspension clearing the day the last was lifted and an exclusion setting `exit` `excluded`; submit `{ member, motion }`. A member suspended or exited already, even that day, is refused before evolve, and an address no membership holds by `membership.ends`' words, `the member named is not one of the coop's`. `membership-motion` carries them out when the motion that asks them passes, and a refused one is forgone with its reason.
+- `reinstate` (ordered): evolve makes a suspended member active again, keeping the day of their suspension, so a day inside it reads as not active (`membership.active`); submits `{ member, motion }`. A member invited, active or exited is refused before evolve. `membership-motion` carries it out when the motion that asks it passes.
+- `crediting`, inside another write's transaction: loads the member, adds shares to what they hold and appends it, refusing a member not active on the verdict date (`membership.active`). It is no action of its own and no event of membership's evolve: the write that runs it and its guards decide how many, as `account-membership-returns-transaction`'s `employ` adds the shares an associate's part of the work share buys, and that graft's fold credits them (`membership.fold_credit`).
+- `erase` (ordered): a person who has left erases their own personal data by their right, signing it themselves: submits `{ member, erasure }`, citing no motion, the erasure of every class of their personal data, which the notary carries out as it settles: their name and contact details deleted from the vault and redacted, payroll, receipts and the books restricted until their clocks run out. Someone erasing another, or a member who has not left, is refused by the guards. It changes no membership, so it loads none.
 
 They reach the database only through the `Members` port
 (`server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
-opened on the write's transaction: whether an address holds a
-membership, `invite` someone, record a `link`, `apply`, the digest a
-secret is `linked` to and whether an invitation was `accepted`,
-`accept` it, `admit`, `credit` shares, `end` a membership by a
-suspension, an exclusion or a withdrawal, the move keying what it
-sets, and `reinstate`. Its pg driver, `server/drivers/pg/members.ts`, holds
-their SQL; the api binds each handler to it (`server/api/writes.ts`), so
-`inviting`, `applying`, `admitting` and `crediting`, as the grafts
+opened on the write's transaction: `load` a membership as evolve holds
+it, whether it is active on the verdict date, and the verdict date;
+`append` what evolve left, a new membership inserted and a moved one
+updated only where it is as loaded; record a `link`, the digest a
+secret is `linked` to and whether an invitation was `accepted`, and
+`accept` it. Its pg driver, `server/drivers/pg/members.ts`, holds
+their SQL; the api binds each handler to it (`server/api/writes.ts`),
+so `inviting`, `applying`, `admitting` and `crediting`, as the grafts
 call them, take no port. Bringing a person in and enrolling a device
 stay the person's writes, `entering` and `enrolling`, run on the same
 transaction.
@@ -382,6 +403,12 @@ non-member reading another's tab finds no right on it.
 `moves.test.ts`: a status moves only along the lifecycle, each move
 once, and a suspension written to leave `reinstated` set is refused by
 `membership.ends`, the handler's clearing it.
+`handlers.test.ts`: an admission, a credit and a suspension write what
+membership's evolve leaves; a move its lifecycle does not make from the
+status loaded, and a member not there, are refused before the append,
+in the trigger's and the guards' words; and an append over a membership
+another write moved since its load is refused, rolling that write back
+with its own, and a credit made between its load and its append stands.
 `evolve.test.ts`: a fixture log folded by the SQL folds and replayed
 by evolve gives the same memberships, row for row, an admission or an
 ending of someone who stands so already changing nothing in either;
@@ -397,7 +424,7 @@ each guard's `WHEN`s to its rules, the two agreeing on generated
 states, and `membership.member` to its lifecycle, naming it apart with
 its trigger dropped, a refusal added or its CHECK dropped.
 The slice's files run at once on one database. `invitation.test.ts`
-and `moves.test.ts` commit what their writes make, as each write is a
+and `moves.test.ts` and `handlers.test.ts` commit what their writes make, as each write is a
 transaction of its own, the notary's; `counts`, `evolve`, `holds`, `may` and `why-not` write inside a
 transaction each rolls back; and `rights.test.ts`, whose read as the
 app's reader is another connection's, commits its rows and reads only

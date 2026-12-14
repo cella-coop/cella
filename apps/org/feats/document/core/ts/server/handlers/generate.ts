@@ -1,10 +1,12 @@
 import type { Outcome } from '@cella/org-actions'
-import { write, type Deps, type Write } from '@cella/org-db'
+import { refusal, write, type Deps, type Write } from '@cella/org-db'
+import { day } from '@cella/org-models'
 import { departures, inOrder } from '@cella/org-policy/api'
-import { canonical, edits } from '@cella/org-body/models'
+import { canonical, edits, type Fragment } from '@cella/org-body/models'
 import type { actions } from '../../shared/models/actions.ts'
 import { fill } from '../../shared/models/generated.ts'
 import type { Frontier, Generate, Generated } from '../../shared/models/document.ts'
+import { evolved, found, generated, hex, judged } from './documents.ts'
 import { embedding, merged, snapshot } from './loro.ts'
 import type { Open } from '../ports/index.ts'
 
@@ -16,22 +18,31 @@ const op = 'document:document:generate' satisfies keyof typeof actions
 // generated blocks are patched onto the draft, keeping the blocks that
 // still read the same, and what changed is appended as an update by the
 // actor; the result is saved as the next version, citing the motion and
-// the day it reads, and adopted on the verdict date, from the adopted
-// version before it, in one write whose log entry commits to the
+// the day it reads, and adopted on the verdict date, from the binding
+// version it loaded, in one write whose log entry commits to the
 // version's hash. The day it reads is `document.reads`'s, the later of
-// the day the motion's change applies and the day the adopted version
-// reads, so a generation never goes back. The guards decide:
-// `document.adopts`, that the base is still the adopted version;
-// `document.generates`, that no version before the adopted one cites the
-// motion, that it changed the circle's policies that day and that the
-// version reads those in force on the day it reads; the grafts', that the
-// motion closed and passed. A graft runs it once a motion's adoption or
-// ending of a policy settles. Its entry carries what it wrote: the update,
-// in hex, and its number, where the draft changed, the version's number,
-// snapshot, in hex, frontier and version vector, the day it reads and the
-// adoption's number, so the fold rebuilds each row; and the draft's embeds
-// as its Refs, which core's reference index restates, read in its turn on
-// the document, as an edit's are.
+// the day the motion's change applies and the day the binding version
+// reads, so a generation never goes back.
+//
+// The document is loaded with its generated row and binding version, a
+// generation of one not there refused, and, in its turn on the document,
+// the version takes the number after the last; `document.generates`' and
+// `document.adopts`' rules judge it, so a document not generated is
+// refused before anything is written;
+// the update's and adoption's numbers are reserved, the generation
+// evolved as its event, and appended only where the binding version is
+// still the one loaded, its version. The guards still decide:
+// `document.adopts`, that the base is still the binding version;
+// `document.generates`, that no version before the binding one cites the
+// motion, naming the one that does, that the motion changed the circle's policies that
+// day and that the version reads those in force on the day it reads; the
+// grafts', that the motion closed and passed. A graft runs it once a
+// motion's adoption or ending of a policy settles. Its entry carries what
+// it wrote: the update, in hex, and its number, where the draft changed,
+// the version's number, snapshot, in hex, frontier and version vector,
+// the day it reads and the adoption's number, so the fold rebuilds each
+// row; and the draft's embeds as its Refs, which core's reference index
+// restates, read in its turn on the document, as an edit's are.
 export const generating = (input: Generate, author: string, open: Open): Write<Generated> => {
   let made: Record<string, unknown> = {}
   return {
@@ -39,41 +50,51 @@ export const generating = (input: Generate, author: string, open: Open): Write<G
     request: input,
     state: async (tx) => {
       const documents = open(tx)
-      const g = await documents.generated(input.document)
-      if (!g) {
-        throw new Error(`${input.document} is not generated from policies`)
-      }
-      const day = (await documents.reads(input.document, input.day)) ?? input.day
-      const policies = await inOrder(tx, g.circle, day)
-      // Its turn on the document, so the draft it patches, and whose embeds
-      // it restates, is the last committed one.
+      const loaded = await documents.load({ document: input.document })
+      found(loaded, input.document)
+      const { by, adopted: base } = loaded
+      const reads = (await documents.reads(input.document, input.day)) ?? input.day
+      // Its turn on the document, so the draft it patches, whose embeds it
+      // restates and whose next version it numbers, is the last committed.
       await documents.hold(input.document)
+      const n = await documents.next(input.document)
+      const version = `${input.document}@${n}`
+      judged(op, {
+        generated: generated(loaded.state, input.document),
+        // Whether another version cites the motion is the guard's, whose
+        // refusal names that version.
+        cited: null,
+        version,
+        day: day(reads),
+        reads: day(reads),
+        receipt: by.receipt,
+      })
+      const g = loaded.state.generated.get(input.document)!
+      const policies = await inOrder(tx, g.circle, reads)
       const doc = await merged(documents, input.document)
       const from = doc.version()
-      edits.patch(doc, undefined, fill(g.template, policies, await departures(tx, g.circle, day)))
+      edits.patch(doc, undefined, fill(g.template as Fragment[], policies, await departures(tx, g.circle, reads)))
       doc.commit()
-      const update = doc.export({ mode: 'update', from })
-      let appended: { n: string; update: string } | undefined
-      if (doc.version().compare(from) !== 0) {
-        appended = await documents.append(input.document, author, update)
-      }
+      const changed = doc.version().compare(from) !== 0
       const frontier = doc.frontiers() as Frontier
       const vv = Object.fromEntries(doc.version().toJSON())
-      const v = await documents.save(input.document, snapshot(doc), frontier, vv)
-      await documents.generation(input.document, v.id, input.motion, day)
-      const a = await documents.supersede(input.document, v.id)
       made = {
-        appended: appended ? Number(appended.n) : null,
-        update: appended?.update ?? null,
-        n: v.n,
-        snapshot: v.snapshot,
+        appended: changed ? await documents.number('update') : null,
+        update: changed ? hex(doc.export({ mode: 'update', from })) : null,
+        n,
+        snapshot: hex(snapshot(doc)),
         frontier,
         vv,
-        reads: day,
-        adoption: Number(a.n),
-        refs: await embedding(documents, input.document, canonical(doc)),
+        reads,
+        adoption: await documents.number('adoption'),
+        refs: embedding(await documents.kinds(), input.document, canonical(doc)),
       }
-      return { document: input.document, version: v.id, hash: v.hash, base: a.base, adopted: a.adopted, receipt: Number(a.receipt), policies: policies.map((p) => p.id) }
+      const next = evolved(loaded.state, op, author, by, { ...made, document: input.document, version, motion: input.motion, base, receipt: by.receipt })
+      const wrote = await documents.append(next, loaded)
+      if (!wrote) {
+        throw refusal(`${input.document} moved on since it was read`)
+      }
+      return { document: input.document, version, hash: wrote.hash ?? '', base, adopted: by.today, receipt: by.receipt, policies: policies.map((p) => p.id) }
     },
     payload: (v) => ({ ...v, motion: input.motion, day: input.day, ...made }),
   }

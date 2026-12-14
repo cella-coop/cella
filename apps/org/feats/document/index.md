@@ -1,6 +1,6 @@
 +++
 title = "Document"
-updated = 2026-12-10
+updated = 2026-12-13
 +++
 
 The coop's texts: statutes, internal rules, rate cards, policies and
@@ -229,8 +229,10 @@ adopting motion names its circle).
 Updates, versions and adoptions never change, by trigger; a comment
 changes only by being resolved. The triggers raise SQLSTATE `09000`. The
 app role may select, and insert updates, versions, comments and
-adoptions; the guards role, `cella_guards`, may select. The app inserts a
-generation as `generate` makes its version.
+adoptions, and reserves an update's, a comment's and an adoption's number
+from its identity before it inserts it, so evolve makes the row under
+the number its append writes; the guards role, `cella_guards`, may
+select. The app inserts a generation as `generate` makes its version.
 
 Every record names its owning circle, `circle`, a foreign key into
 core's circles ([owning
@@ -281,57 +283,119 @@ generated states.
 
 ## Handlers
 
-- `create` (confluent), and `creating`, its write, which a graft runs in
-  its own, as `document-meeting` begins a meeting's minutes: inserts the
-  document under its id or its title's slug, refusing a taken one, and,
-  given blocks, pastes them into a new Loro document and appends it as
-  the draft's first update, by the creator, committing to its digest.
-- `edit` (confluent): checks the update imports onto the draft and leaves
-  it with a canonical form (bytes that are not are thrown, not logged),
-  appends it with a receipt and submits its BLAKE3 digest, its number
-  and its bytes in hex: a document's text is the coop's, so the log
-  keeps it as it is.
-- `version` (confluent): merges the updates, snapshots the document at the
-  given frontier or the latest, and saves it with its frontier and version
-  vector; the payload carries the hash the database computed, and the
-  snapshot, frontier and version vector in hex.
-- `comment` (confluent): anchors the quote, where it has one, in the
-  version's snapshot and adds the comment; an empty or absent quote
-  comments on the version as a whole. Refused at rung 1 if the quote is
-  not in the version. Submits the quote and the anchor as they are, each
-  null for a comment on the whole, and the text marked
+`create`, `edit`, `version`, `comment`, `adopt` and `generate`, and
+the published writes `creating`, which a graft runs in its own write,
+as `document-meeting` begins a meeting's minutes, and `generating`,
+which a graft runs once a motion's adoption or ending of a policy
+settles. Each writes by load, decide, evolve and append
+([handlers](../../../../_corpus/doc/architecture.md#handlers)), inside
+the notary's transaction `write` opens:
+
+- **Load** reads, as evolve holds them, the document the command names,
+  or the version a comment names and its document, with its generated
+  row, its binding version, the latest adoption's, and the version an
+  adoption names, and the write's verdict date and receipt; an edit, a
+  version, an adoption or a generation of a document not there, and a
+  comment on a version not there, are refused here, `no document <id>`
+  or `no version <id>`. A creation loads the id it claims, its title's
+  slug where it names none, and the circle it names, or the root's; a
+  taken id is refused, `a document <id> exists already`. It reserves
+  the numbers of the rows the command makes: an update's, a comment's
+  and an adoption's from their identities, and a version's the one after
+  its document's last, read in the write's turn on the document
+  (`hold`), as an edit's and a generation's draft is, so two saves never
+  take one number.
+- **Decide** judges the command by document's rules (`decide`,
+  `shared/models/rules.ts`) over the document as loaded and the version,
+  day and receipt the write makes, before evolve: an edit, a version and
+  an adoption of a generated document, an adoption of a version the
+  document does not hold, and a generation of a document not generated,
+  are refused before anything is written, in the rule's words. What only
+  SQL judges, as whether an adoption's base is still the binding version,
+  is the guards', and so is whether another version cites a generation's
+  motion, whose refusal names that version.
+- **Evolve** reads the command as the domain event its entry will be
+  (`event`), by the actor on the verdict date, and gives the next state
+  by document's evolve (`shared/models/evolve.ts`): the document started
+  with its opening update, an update appended, a version saved, a
+  comment made, its text the commitment the notary makes as it settles,
+  an adoption, or a generation's update, version, generation and
+  adoption, and the draft's embeds as the write restates them.
+- **Append** writes what evolve added, under the numbers the load
+  reserved, and the embeds it set. A version's canonical form, hash and
+  plain text stay the database's, computed from its snapshot, and an
+  update's digest the database's, from its bytes. An adoption and a
+  generation are ordered: each appends only where the document's binding
+  version is still the one it loaded, its version, so an append over a
+  document another adoption moved since writes nothing and is refused,
+  `<id> moved on since it was read`. A creation, an edit, a version and
+  a comment change nothing they loaded, so they stay confluent and check
+  no version.
+
+What each does:
+
+- `create` (confluent) starts the document under its id, and, given
+  blocks, pastes them into a new Loro document and appends it as the
+  draft's first update, by the creator, committing to its digest.
+- `edit` (confluent) checks, before its write, that the update imports
+  onto the draft and leaves it with a canonical form (bytes that are not
+  are thrown, not logged), appends it with a receipt and submits its
+  BLAKE3 digest, its number and its bytes in hex: a document's text is
+  the coop's, so the log keeps it as it is.
+- `version` (confluent) merges the updates, snapshots the document at
+  the given frontier or the latest, and saves it with its frontier and
+  version vector; the payload carries the hash the database computed,
+  and the snapshot, frontier and version vector in hex.
+- `comment` (confluent) anchors the quote, where it has one, in the
+  version's snapshot before its write and adds the comment; an empty or
+  absent quote comments on the version as a whole. Refused at rung 1 if
+  the quote is not in the version. Submits the quote and the anchor as
+  they are, each null for a comment on the whole, and the text marked
   personal: a comment is its author's words, personal data of class
   `profile`, so the log keeps its commitment and the vault its value.
-- `adopt` (ordered, `base: 'adopted'`): records the adoption with a receipt
-  on the verdict date and submits `{ document, version, hash, base,
-  motion, receipt }`; the cited motion is an id this feat does not
-  resolve.
-- `generate` (ordered, `base: 'adopted'`), and `generating`, its write:
-  reads the template and the circle's policies in force on the day
-  `document.reads` gives from the adopted version, in their order,
-  generates the blocks (`shared/models/generated.ts`), patches them
-  onto the merged draft and appends what changed as an update by the
-  actor, saves the snapshot as the next version and adopts it on the
-  verdict date, from the adopted version before it, inserting the
-  generation that cites the motion and that day; it submits
-  `{ document, version, hash, base, adopted, receipt, motion, day }`.
+- `adopt` (ordered, `base: 'adopted'`) records the adoption with the
+  write's receipt on the verdict date and submits `{ document, version,
+  hash, base, motion, receipt }`; the cited motion is an id this feat
+  does not resolve.
+- `generate` (ordered, `base: 'adopted'`) reads the template and the
+  circle's policies in force on the day `document.reads` gives from the
+  binding version, in their order, generates the blocks
+  (`shared/models/generated.ts`), patches them onto the merged draft and
+  appends what changed as an update by the actor, saves the snapshot as
+  the next version and adopts it on the verdict date, from the binding
+  version it loaded, with the generation that cites the motion and that
+  day; it submits `{ document, version, hash, base, adopted, receipt,
+  motion, day }`.
 - `draft(db, document)`: the merged draft's canonical form, for reading.
+
+The guards still judge each write as the notary settles it, the
+authority.
 
 The handlers reach the database only through one port, `Documents`
 (`core/ts/server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
-opened on the write's transaction: to start a document, append an
-update to its draft and read its updates, hold it while a write
-restates its embeds, save a version, add a comment, adopt a version,
-and read a generated document's template and the day it reads and
-record its generation. An edit and a comment open it on the database
-too, for the draft and the version they read before their write. Its
-pg driver, `core/ts/server/drivers/pg/documents.ts`, holds their SQL; the api
-binds each handler, and `draft` and `merged`, to it
-(`core/ts/server/api/writes.ts`), so the shell, the `document-meeting` and
-`document-motion` grafts and every write a test calls take no port.
-`generate` reads the circle's policies through core policy's
-`inOrder` and `departures` on the transaction.
+opened on the write's transaction: `claim` and `load` read a document,
+or a version and its document, as evolve holds them, with the verdict
+date and receipt, `number` and `next` reserve a row's number, `hold`
+takes the write's turn on the document, `updates`, `numbered` and
+`since` read its draft, `reads` the day a generation reads, `kinds` the
+kinds of record some slice keeps, and `append` writes the next state.
+An edit and a comment open it on the database too, for the draft and
+the version they read before their write (`snapshot`). Its pg driver,
+`core/ts/server/drivers/pg/documents.ts`, holds their SQL; the api binds
+each handler, and `draft` and `merged`, to it
+(`core/ts/server/api/writes.ts`), so the shell, the `document-meeting`
+and `document-motion` grafts and every write a test calls take no port.
+`generate` reads the circle's policies through core policy's `inOrder`
+and `departures` on the transaction.
+
+`core/ts/_tests/handlers.test.ts` (`cella test slice document`) signs
+each write as a member holding its power: the rows they write are those
+their entries replay to by evolve; an edit, a version and an adoption of
+no document, an adoption of a version the document does not hold and a
+comment on no version are refused before the append; and an adoption
+whose document another adoption moved since its load is refused,
+`moved on since it was read`.
 
 Loro is core's blocks', and this feat holds no copy of it.
 

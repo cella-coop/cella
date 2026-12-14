@@ -1,8 +1,9 @@
 import type { Outcome } from '@cella/org-actions'
-import { write, type Db, type Deps, type Write } from '@cella/org-db'
+import { refusal, write, type Db, type Deps, type Write } from '@cella/org-db'
 import type { actions } from '../../shared/models/actions.ts'
 import type { Admit, Admitted } from '../../shared/models/member.ts'
 import type { Open } from '../ports/index.ts'
+import { moving } from './member.ts'
 
 const op = 'membership:member:admit'
 
@@ -10,13 +11,15 @@ const op = 'membership:member:admit'
 // `open` opens on the write's transaction; the api hands it the pg driver.
 
 // Makes an invited member active, since the verdict date, with their
-// shares; a member admitted already, even that day, is refused by the
-// lifecycle's trigger (`membership.moves`), and one suspended or exited is
-// left as they are, for the guards to refuse. A graft that admits as part
-// of another write, as the close of the motion that admits, runs this
-// inside that write's transaction.
+// shares: loads the membership, evolves it by the admission and appends
+// it (`moving`). A member admitted already, even that day, suspended or
+// exited is refused before evolve, in the lifecycle trigger's words, and
+// an address no membership holds in `membership.admitted`'s. A graft that
+// admits as part of another write, as the close of the motion that
+// admits, runs this inside that write's transaction.
 export async function admitting(tx: Db, input: Admit, open: Open): Promise<Admitted> {
-  return { member: input.member, since: (await open(tx).admit(input.member, input.shares)) ?? '' }
+  const next = await moving(open(tx), op, { member: input.member, shares: input.shares }, () => refusal('the write names no member'))
+  return { member: input.member, since: next.since ?? '' }
 }
 
 // The admission as a write of its own, citing the motion. The guards on

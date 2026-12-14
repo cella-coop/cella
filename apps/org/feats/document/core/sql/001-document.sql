@@ -185,6 +185,9 @@ INSERT INTO cella.guard (op, fn, owner) VALUES ('document:document:adopt', 'docu
 GRANT USAGE ON SCHEMA document TO cella_app, cella_guards;
 GRANT SELECT ON ALL TABLES IN SCHEMA document TO cella_app, cella_guards;
 GRANT INSERT ON document.update, document.version, document.comment, document.adoption TO cella_app;
+-- A write reserves an update's, a comment's and an adoption's number before
+-- it inserts it, so evolve makes the row under the number its append writes.
+GRANT USAGE ON SEQUENCE document.update_n_seq, document.comment_id_seq, document.adoption_n_seq TO cella_app;
 GRANT UPDATE (resolved) ON document.comment TO cella_app;
 
 -- An update, a version and an adoption are in their document's circle,

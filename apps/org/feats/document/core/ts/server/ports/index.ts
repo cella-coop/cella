@@ -1,41 +1,49 @@
 import type { Db } from '@cella/org-db'
-import type { Anchor, Fragment } from '@cella/org-body/models'
-import type { Frontier } from '../../shared/models/document.ts'
+import type { Evolved } from '../../shared/models/evolve.ts'
 
-// An update as the draft's log keeps it: its receipt, the digest the log
-// commits to, its number in the document, its bytes, in hex, and its
-// circle, its document's.
-export interface Appended {
-  receipt: string
-  digest: string
-  n: string
-  update: string
-  circle: string
+// The write's verdict date and receipt, as the notary reads them.
+export interface By {
+  today: string
+  receipt: number
 }
 
-// A version as it is saved: its id, its number in the document, the hash
-// the database computed, its snapshot, in hex, and its circle, its
-// document's.
-export interface Kept {
-  id: string
-  n: number
-  hash: string
-  snapshot: string
-  circle: string
+// A document as a write loads it: the state evolve starts from, holding
+// the document, its generated row and its binding version's adoption,
+// and the version named, each where there is one; the binding version;
+// the named version's hash, the database's; and the verdict date and
+// receipt.
+export interface Loaded {
+  state: Evolved
+  adopted: string | null
+  hash: string | null
+  by: By
+}
+
+// What the database computed of what an append wrote: the digest of the
+// update it appended and the hash of the version it saved, each null
+// where it wrote none.
+export interface Wrote {
+  digest: string | null
+  hash: string | null
 }
 
 // What document's handlers need of storage, said by what the feat does
 // and never by how a system does it (architecture.md, "Ports and
 // drivers"). Its pg driver, `drivers/pg/documents.ts`, implements it.
 export interface Documents {
-  // Whether a document already holds the id.
-  taken(id: string): Promise<boolean>
-  // Starts a document under its id and title, in the circle given or the
-  // root's, and returns its circle.
-  start(id: string, title: string, circle: string | null): Promise<string>
-  // Appends an update to a document's draft by its author, with a receipt
-  // on the verdict date.
-  append(document: string, author: string, bytes: Uint8Array): Promise<Appended>
+  // Claims an id for a document in the circle given or the root's: the
+  // state holding the document already under it, where one is, the
+  // circle, and the verdict date and receipt.
+  claim(id: string, circle: string | null): Promise<{ state: Evolved; circle: string; by: By }>
+  // Loads the document named, or the version named and its document, as
+  // evolve holds them, with its generated row and binding version.
+  load(at: { document?: string; version?: string }): Promise<Loaded>
+  // Reserves the number the next update, comment or adoption is written
+  // under.
+  number(of: 'update' | 'comment' | 'adoption'): Promise<number>
+  // The number after a document's last version, read in the write's
+  // turn on the document.
+  next(document: string): Promise<number>
   // Every update a document's draft holds, in receipt order.
   updates(document: string): Promise<Uint8Array[]>
   // Every update a document's draft holds, in receipt order, each with
@@ -45,36 +53,22 @@ export interface Documents {
   // order.
   since(document: string, seen: string[]): Promise<Uint8Array[]>
   // Holds a document until the transaction ends, so writes restating its
-  // embeds take turns.
+  // embeds, or numbering its versions, take turns.
   hold(document: string): Promise<void>
   // The kinds of record some slice keeps.
   kinds(): Promise<Set<string>>
-  // Sets a document's embeds, and returns whether there is such a
-  // document.
-  embeds(document: string, to: string[]): Promise<boolean>
-  // Saves a version of a document on the verdict date, from its snapshot,
-  // frontier and version vector.
-  save(document: string, snapshot: Uint8Array, frontier: Frontier, vv: Record<string, number>): Promise<Kept>
   // A version's snapshot, or null where there is no such version.
   snapshot(version: string): Promise<Uint8Array | null>
-  // Adds a comment on a version by its author on the verdict date, on
-  // its quote and anchor or on the version as a whole, and returns its id
-  // and its circle, its version's.
-  comment(version: string, author: string, quote: string | null, anchor: Anchor | null, text: string): Promise<{ id: number; circle: string }>
-  // Adopts a version of a document from its base, on the verdict date,
-  // and returns the adoption and the version's hash.
-  adopt(document: string, version: string, base: string | null): Promise<{ receipt: string; n: string; adopted: string; hash: string | null }>
-  // A generated document's circle and template, or null for a document
-  // not generated.
-  generated(document: string): Promise<{ circle: string; template: Fragment[] } | null>
-  // The day a generation of a document reads from its adopted version
+  // The day a generation of a document reads from its binding version
   // and the day given, as `document.reads` gives it.
   reads(document: string, day: string): Promise<string | null>
-  // Records that a version was generated citing a motion and a day.
-  generation(document: string, version: string, motion: string, day: string): Promise<void>
-  // Adopts a version of a document from the version adopted before it,
-  // on the verdict date, and returns the adoption and its base.
-  supersede(document: string, version: string): Promise<{ receipt: string; n: string; adopted: string; base: string | null }>
+  // Writes the rows `next` holds that `from` did not, under the numbers
+  // they hold, and the embeds of each document it changed: a document
+  // started, an update appended, a version saved, a comment made, its
+  // text `text`, the value its commitment stands for, a generation and
+  // an adoption, the adoption only where the document's binding version
+  // is still `from`'s, its version. Null where it moved.
+  append(next: Evolved, from: Loaded, text?: string): Promise<Wrote | null>
 }
 
 // Opens the port on the transaction a write hands its state, so its

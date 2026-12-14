@@ -69,7 +69,7 @@ make every signature made before it fail.
   forge a line.
 
 The signature is checked strictly (`verify_strict`): no weak keys and no
-malleable signatures. `apps/org/core/sign/ts` builds and signs the message
+malleable signatures. `apps/org/core/libs/sign/ts` builds and signs the message
 in TypeScript; `cella_guards::sign` builds and checks it in Rust.
 
 ### A session's opening

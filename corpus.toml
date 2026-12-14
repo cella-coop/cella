@@ -78,7 +78,7 @@ reads = ["**", "!apps/site/src", "!apps/site/public", "!apps/site/test", "!apps/
 name = "site-check"
 run = ["nix", "develop", "-c", "sh", "-c", "pnpm fetch --silent && cella check site"]
 kind = "check"
-reads = ["apps/site", "packages/brand", "packages/diagrams", "apps/org/core/shells/cli", "apps/org/core/guards/rs", "tools", ".claude/settings.json", "flake.nix", "flake.lock", "**/package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "tsconfig.json", "**/Cargo.toml", "Cargo.lock"]
+reads = ["apps/site", "packages/brand", "packages/diagrams", "apps/org/core/shells/cli", "apps/org/core/libs/guards/rs", "tools", ".claude/settings.json", "flake.nix", "flake.lock", "**/package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "tsconfig.json", "**/Cargo.toml", "Cargo.lock"]
 
 # The fold's scale tier (apps/org/core/shells/cli/index.md, Gates), which the
 # `scale` flow runs each night at a tenth of its size, about a million

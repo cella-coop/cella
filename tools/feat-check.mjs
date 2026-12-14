@@ -2,10 +2,12 @@
 // any dependency the tree does not allow. It reads the manifests cargo and
 // pnpm already read, never a list kept by hand.
 //
-// A node's core holds its libraries, one package each (core/<lib>/rs|ts),
-// or is one package itself (core/rs|ts); its feats, core/feats/<feat>/ts;
-// the grafts joining them, core/grafts/<graft>/ts; and its shells,
-// core/shells/<shell>, which are its root. It is what its feats inherit.
+// A node's core holds its libraries, one package each
+// (core/libs/<lib>/rs|ts), or is one package itself (core/rs|ts); its
+// feats, core/feats/<feat>/ts; the grafts joining them,
+// core/grafts/<graft>/ts; the notary, core/notary; the plugin barrels,
+// core/registry; and its shells, core/shells/<shell>, which are its root.
+// A package anywhere else in it is refused. It is what its feats inherit.
 //
 //   a package in      may depend on
 //   a core library    its own core's libraries; its ancestors' cores; never
@@ -150,10 +152,15 @@ const place = (dir) => {
   if (basename(dirname(up)) === 'feats' && basename(dirname(dirname(up))) === 'core' && isNode(dirname(dirname(dirname(up))))) {
     return { kind: 'core', node: dirname(dirname(dirname(up))), lib: basename(up), feat: true }
   }
+  // A core library, `core/libs/<lib>/<lang>`.
+  if (basename(dirname(up)) === 'libs' && basename(dirname(dirname(up))) === 'core' && isNode(dirname(dirname(dirname(up))))) {
+    return { kind: 'core', node: dirname(dirname(dirname(up))), lib: basename(up) }
+  }
   if (basename(up) === 'core' && isNode(dirname(up))) {
     return { kind: 'core', node: dirname(up) }
   }
-  if (basename(dirname(up)) === 'core' && isNode(dirname(dirname(up)))) {
+  // The notary, `core/notary/<lang>`, and the barrels, `core/registry/<lang>`.
+  if (basename(dirname(up)) === 'core' && isNode(dirname(dirname(up))) && ['notary', 'registry'].includes(basename(up))) {
     return { kind: 'core', node: dirname(dirname(up)), lib: basename(up) }
   }
   // A core graft, `core/grafts/<graft>/<lang>`: core, joining core's feats.
@@ -171,6 +178,14 @@ const place = (dir) => {
     return { kind: 'root', node: up }
   }
   return null
+}
+
+// A package in a node's core outside its own folders, as a library left
+// at `core/<lib>/<lang>`: a core holds only these.
+const CORE = ['feats', 'grafts', 'libs', 'notary', 'registry', 'shells']
+const stray = (dir) => {
+  const up = dirname(dir)
+  return basename(dirname(up)) === 'core' && isNode(dirname(dirname(up))) && !CORE.includes(basename(up))
 }
 
 // A core feat: a package in its core's feats/. The notary, the layer
@@ -294,8 +309,10 @@ if (existsSync(join(repo, 'Cargo.toml'))) {
 }
 
 for (const dir of dirs) {
-  if (!place(dir)) {
-    fail(`${dir}: not on the tree; a package sits in a node's core/, core/<lib>/, core/feats/<feat>/, core/grafts/<graft>/ or core/shells/<shell>, a graft, a plugin or a node's root`)
+  if (stray(dir)) {
+    fail(`${dir}: a core library sits in core/libs/; move it to ${join(dirname(dirname(dir)), 'libs', basename(dirname(dir)), basename(dir))}`)
+  } else if (!place(dir)) {
+    fail(`${dir}: not on the tree; a package sits in a node's core/, core/libs/<lib>/, core/feats/<feat>/, core/grafts/<graft>/, core/notary/, core/registry/ or core/shells/<shell>, a graft, a plugin or a node's root`)
   }
 }
 for (const [a, b] of edges) {

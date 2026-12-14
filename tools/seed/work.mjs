@@ -13,7 +13,7 @@
 // its milestones are in, and periods are submitted and approved after
 // their entries are in.
 
-import { createDoc, edits, outline, thread } from '../../apps/org/core/body/ts/src/models/index.ts'
+import { createDoc, edits, outline, thread } from '../../apps/org/core/libs/body/ts/src/models/index.ts'
 
 // The working days from one ISO day to another, both included.
 export function weekdays(from, to) {

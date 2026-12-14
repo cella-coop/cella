@@ -27,7 +27,7 @@ if (!tree) {
   process.exit(2)
 }
 
-const { fixture, open } = await import(pathToFileURL(join(tree, 'apps/org/core/sign/ts/src/index.ts')).href)
+const { fixture, open } = await import(pathToFileURL(join(tree, 'apps/org/core/libs/sign/ts/src/index.ts')).href)
 
 const scope = 'pruned.example'
 const person = { address: 'ada@pruned.example', name: 'Ada Pruned', label: 'laptop' }

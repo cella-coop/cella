@@ -1,6 +1,6 @@
 +++
 title = "Crypto"
-updated = 2026-11-01
+updated = 2026-12-14
 +++
 
 Signing, verification and hashing: Ed25519 and ML-DSA-44 behind one signing seam, BLAKE3, age multi-recipient encryption, Shamir shares over an identity seed for guardian recovery, and hybrid X25519 + ML-KEM-768 encapsulation.

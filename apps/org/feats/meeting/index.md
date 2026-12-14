@@ -27,7 +27,7 @@ document, `document-meeting`'s.
 A meeting's statuses are its lifecycle in its models
 (`models/status.ts`), which `cella check feats` holds equal to
 `meeting.meeting`'s CHECK and the UI kit draws as the `status` kind
-([statuses](../../core/ui/index.md#statuses)): scheduled unstarted, held
+([statuses](../../core/libs/ui/index.md#statuses)): scheduled unstarted, held
 completed, cancelled cancelled, wherever a meeting's status is shown, a
 document's card of it too.
 

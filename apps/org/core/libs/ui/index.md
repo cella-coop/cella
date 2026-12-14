@@ -1,6 +1,6 @@
 +++
 title = "UI"
-updated = 2026-12-06
+updated = 2026-12-14
 +++
 
 The shell's design system (`@cella/org-ui`): the tokens, the one shell,
@@ -22,7 +22,7 @@ operator wait in `_corpus/review/2026-10-25/design-session.md`.
 
 ## Tokens
 
-The shell wears `@cella/brand` ([brand](../../../../packages/brand/index.md)):
+The shell wears `@cella/brand` ([brand](../../../../../packages/brand/index.md)):
 `styles/tokens.css` imports the brand's `fonts.css` and `tokens.css` and
 lays over them only what is the shell's own. The tones, the shades, the
 roles, the theme and the type are the brand's, so a change of brand is a
@@ -180,7 +180,7 @@ draws.
   apart below them. The row chosen is the circle the member is in,
   their **lens** in the code, and every collection reads that circle's
   own records, the assembly's too
-  ([architecture](../../../../_corpus/doc/architecture.md#the-circle-you-are-in)):
+  ([architecture](../../../../../_corpus/doc/architecture.md#the-circle-you-are-in)):
   a cookie of the scope's, written by `/lens` as `/theme` writes the
   theme, so the server renders the circle's page and nothing of it
   enters the log; a cookie naming no circle, or one the member no longer
@@ -198,7 +198,7 @@ draws.
   so is the pin, and deleted, it goes. With none pinned, Pinned says
   where a view is pinned from. The middle holds the menu items the
   circle the member is in shows, in the layout's order
-  ([features](../feats/circle/index.md#features)): the shell's read spells
+  ([features](../../feats/circle/index.md#features)): the shell's read spells
   the circle's listing as menu items, `feature.collection`, a feature
   listed whole as the items its feat owns (`itemised`), and the middle
   draws one entry an item, that collection of its feat, whichever feat
@@ -219,7 +219,7 @@ draws.
   circle holds; the command menu still reaches every collection. Last
   in the middle, More…, quiet and right-aligned with a + before it,
   opens the circle's features page in Settings
-  ([the circle's shell](../feats/circle/index.md#shell)). A collection the
+  ([the circle's shell](../../feats/circle/index.md#shell)). A collection the
   view declares `counted` shows how many rows it holds for the acting
   member, in the circle the member is in, the count its
   page heads with, in a small quiet pill. Several accordions may be
@@ -258,7 +258,7 @@ draws.
   sign-in card and the gate, `sm` in the selector's menu: the logo its
   particulars mark, an SVG drawn as an image from a `data:` URL and
   never inlined, so no script in it runs and nothing outside it loads
-  ([the coop's particulars](../feats/circle/index.md#the-coops-particulars));
+  ([the coop's particulars](../../feats/circle/index.md#the-coops-particulars));
   with none, its name's initial on the accent fill.
 - `Gate`: what a person reaches before signing in, alone on the page,
   the coop's mark and name above one panel, in a demo build the same
@@ -335,14 +335,14 @@ draws.
   one that cancels; **a page holds no create form**. The ui check
   refuses a component that imports a create form a slice's app declares,
   and the UI core drawing a collection's creates outside its Dialog
-  ([enforcement](../../../../_corpus/doc/enforcement.md)); a block
+  ([enforcement](../../../../../_corpus/doc/enforcement.md)); a block
   drawing a form that creates a record of another kind on its own page
   no tool sees, and review holds it. **No page draws a Save button**
   either: a document's New version confirms in the one `Dialog`, never
   an inline form. The ui check
   refuses a `Form` drawn on a page, outside a `Dialog` or
   `ProposeInstead`, whose submit starts with Save
-  ([enforcement](../../../../_corpus/doc/enforcement.md)).
+  ([enforcement](../../../../../_corpus/doc/enforcement.md)).
 - `Frame` (`PageFrame.svelte`): the one page frame, its header one
   compact row, spanning the content and the drawer: on an
   item, a breadcrumb, its collection's icon and name as the
@@ -415,7 +415,7 @@ draws.
   lens's condition and reads every circle's rows the reader may read,
   so a view across circles is a person's own and no feature holds a
   read of its own for it
-  ([the circle you are in](../../../../_corpus/doc/architecture.md#the-circle-you-are-in)),
+  ([the circle you are in](../../../../../_corpus/doc/architecture.md#the-circle-you-are-in)),
   disabled where the circle leaves the collection whole;
   and last, while a view is being saved, its name and its icon. The
   panel holds how a view looks alone: what is done to a view is its
@@ -496,8 +496,8 @@ draws.
   circles: a collection whose
   rows name no owning circle says under its header that the lens
   leaves it whole
-  ([reading at scale](../../../../_corpus/doc/architecture.md#reading-at-scale),
-  [the circle you are in](../../../../_corpus/doc/architecture.md#the-circle-you-are-in)):
+  ([reading at scale](../../../../../_corpus/doc/architecture.md#reading-at-scale),
+  [the circle you are in](../../../../../_corpus/doc/architecture.md#the-circle-you-are-in)):
   a list, a table and a gallery draw a hundred rows at a time
   (`PAGE`), with a button under them that asks the address for the
   next hundred (`n`) and how many of the rows are drawn; the keyboard
@@ -650,7 +650,7 @@ draws.
   of the viewer's own views is saved to the circle the member is in
   from its chip's menu, Save to the circle or Publish to the coop, the
   circle's write `circle:view:save` under its `arrange-features`
-  ([views](../feats/circle/index.md#views)): every member in that circle
+  ([views](../../feats/circle/index.md#views)): every member in that circle
   finds it as a tab after the presets, and one published, a dashboard
   or a report, is a tab in the assembly too, where every member finds
   it and may pin it. Such a tab reads its own circle's rows wherever it
@@ -794,7 +794,7 @@ draws.
   as an invoice's client or a motion's circle, which the drawer never
   names twice. The first tab is the overview, laid out
   by the page's record page layout (`layout`,
-  [architecture](../../../../_corpus/doc/architecture.md#record-page-layout)):
+  [architecture](../../../../../_corpus/doc/architecture.md#record-page-layout)):
   `body`, the record's body (`body`, the block editor or the text it is
   written in) and then its panels, as a motion's proposal and its Vote;
   or `panels`, unset, the slice's panels stacked and then the body in
@@ -807,7 +807,7 @@ draws.
   Activity, comes **Linked from**
   (`linking`), the records whose Refs point at this one as the
   reference index keeps them
-  ([references](../../../../_corpus/doc/architecture.md#references)):
+  ([references](../../../../../_corpus/doc/architecture.md#references)):
   one line each, as Related draws its records, its collection's icon
   and its title linking to its page, and quiet at its end its role's
   words, "embeds it"; a record the reader does not read is one line,
@@ -861,7 +861,7 @@ draws.
   may not make, each by its name with why, as the server judged them
   before they are made (`useRefusals`): every form on it that is its one
   button draws itself unavailable, saying why
-  ([who may act](../grafts/circle-person/index.md#who-may-act)). Every
+  ([who may act](../../grafts/circle-person/index.md#who-may-act)). Every
   collection's item page is drawn by `Detail`
   alone, and the ui check refuses an item page that frames itself. Esc
   goes back to the collection.
@@ -1300,7 +1300,7 @@ every left edge lines up, and inside it `--inset` is nil, so what it
 holds sits flush to it. No button stands in a panel's body, nor a form
 drawing its own button: the ui check's `panels` refuses either, a
 panel's `actions` and `help` snippets passed over
-([enforcement](../../../../_corpus/doc/enforcement.md)). A record's own
+([enforcement](../../../../../_corpus/doc/enforcement.md)). A record's own
 writes, Send, Close, Archive, stay in the page's header, never in a
 panel. A slice puts one panel where it has custom content, never a
 stack of sections beside its text: the motion's Vote is one, after the
@@ -1428,7 +1428,7 @@ datetime-local, month, week, time, checkbox, radio or file in any
 `.svelte` file of the org app, its UI core's among them; a file input
 carrying `hidden` passes, as the picker's own, which it keeps unseen
 for the form to post
-([enforcement](../../../../_corpus/doc/enforcement.md)).
+([enforcement](../../../../../_corpus/doc/enforcement.md)).
 
 ## Settings
 
@@ -1468,7 +1468,7 @@ one to drag choices into, which the listing holds once one is in it.
 Its value is one listing (`models/arrange.ts`): the choices on, in
 order, separated by commas, an accordion's run after its name and a
 colon, the runs separated by semicolons, as a circle's features are
-written ([features](../feats/circle/index.md#features)). One declared
+written ([features](../../feats/circle/index.md#features)). One declared
 `grouped`, as the coop's layout is, puts every choice on show in an
 accordion, called a group: a choice lands in a group only, never at the
 top level, a group named blank keeps its name, New group makes one, and
@@ -1481,13 +1481,13 @@ under the setting before it on a guide line, and `disabled` it waits, as
 a feature's switch waits on its group's. One declaring `post` posts the
 fields it gives for its value in place of its own, and alone, one write
 in flight of its own, so a circle's switches each save one row
-([features](../feats/circle/index.md#features)).
+([features](../../feats/circle/index.md#features)).
 
 A record's page draws a field it saves in the same way: its block draws
 `Settings` with that one setting, its write posted with the record's id
 as an item's are, and the page has no Save button either; a record's
 own words are its body, as a contact's notes are, never such a field
-([contact](../../feats/contact/index.md#shell)).
+([contact](../../../feats/contact/index.md#shell)).
 
 A settings page is served at `/settings/<name>`, listed in Settings'
 sidebar under its group, or, a page of one thing, at
@@ -1606,15 +1606,15 @@ Organization, the coop's own, comes first under Organization at
 name, legal form, capital, seat, SIREN, trade register and VAT number,
 none saved by anyone's write, since only a motion of the assembly
 adopts them ([the coop's
-particulars](../feats/circle/index.md#the-coops-particulars)). A value's
+particulars](../../feats/circle/index.md#the-coops-particulars)). A value's
 edit, as it commits, joins the changes to propose to the assembly, and
 the motion proposing them carries one Adopt a policy replacing the
 particulars with every value changed, its procedure the one their
 protection fixes; and under the form,
 read-only, the scope's address and its timezone, each with the host icon beside
-its label, its tooltip saying a host sets it and why ([the notary](../notary/index.md#settings)). Membership-motion
+its label, its tooltip saying a host sets it and why ([the notary](../../notary/index.md#settings)). Membership-motion
 serves it, as the graft that proposes the assembly's motions
-([membership-motion](../../grafts/membership-motion/index.md#shell-of-the-roll)).
+([membership-motion](../../../grafts/membership-motion/index.md#shell-of-the-roll)).
 
 ## Posting a write
 
@@ -1623,7 +1623,7 @@ dropped card's, an agenda's move and a document's edit: `start` is its
 first post, the route's `write` form submitted or its `send` command,
 and while the server answers with what to sign it signs it with the
 device this browser keeps for that scope, actor and device, and sends
-the proof back by `prove`, naming the run it answers ([trust](../../../../_corpus/doc/trust.md#keys-and-addresses)).
+the proof back by `prove`, naming the run it answers ([trust](../../../../../_corpus/doc/trust.md#keys-and-addresses)).
 It ends with the write's outcome, Settled, Refused or Pending. The
 page's writes are `useWrites` (`WriteState`): the root layout makes it
 and shows its last outcome, until the next page; each route names how
@@ -1648,7 +1648,7 @@ exported.
 ### Immediate intent
 
 A write answers at once, as [immediate
-intent](../../../../_corpus/doc/architecture.md#immediate-intent) says,
+intent](../../../../../_corpus/doc/architecture.md#immediate-intent) says,
 and the kit's write path paces it for every slice. `WriteState`'s
 `intend(intent, value, posting)` posts a write to one element, whose
 `IntentState` (`models/intent.ts`'s `Intent`) shows the intended value
@@ -1787,7 +1787,7 @@ place, are state classes in `hooks/` (`CollectionState`, `CreateState`,
 `SelectState`, `MenuState`, `ViewsState`),
 and the sign-in and
 an invitation taken up (`SignInState`, `JoinState`), each reached through
-its `use*` hook, as [architecture](../../../../_corpus/doc/architecture.md#client-state)
+its `use*` hook, as [architecture](../../../../../_corpus/doc/architecture.md#client-state)
 describes. `ShellState` imports no router: the shell hands its `follow` the
 router's `afterNavigate`, so the class stays plain TypeScript where a
 slice's block reaches it through `useShell`, as a circle's View as
@@ -1797,7 +1797,7 @@ this circle reads the lens. `useSection` hands a `Section`'s title down, so an e
 ## Loading
 
 A route loads the script of what it draws, and no other
-([page loads](../shells/web/index.md#page-loads)). A slice's client side
+([page loads](../../shells/web/index.md#page-loads)). A slice's client side
 is read by every page, for the sidebar, a collection's columns and a
 record's properties, so it names its components, a record's blocks, its
 create form, its actions, its comments and its settings pages, through
@@ -1831,7 +1831,7 @@ alone, and any other such module would be dropped from the bundle.
 A host declares a socket in its `./models` with `socket<Props>(feat,
 name)` from `@cella/org-ui/models`, a plain value its plugs are keyed
 by, never a string ([how a plugin
-acts](../../../../_corpus/doc/architecture.md#how-a-plugin-acts)). A
+acts](../../../../../_corpus/doc/architecture.md#how-a-plugin-acts)). A
 plugin's client side, a `Tie` named `<owner>-<host>`, holds its plugs,
 each `plug(socket, component, label?)`: the owner's component that
 fills the socket, drawn with the socket's props. `plugging(ties)` makes
@@ -1844,7 +1844,7 @@ where nothing fills it or no root handed any down.
 ## Presence
 
 A record's page shows who else is on it and reads the record again as
-someone else's write about it settles ([presence](../../../../_corpus/doc/architecture.md#presence)).
+someone else's write about it settles ([presence](../../../../../_corpus/doc/architecture.md#presence)).
 `usePresence` (`PresenceState`) holds it, made by the record's route,
 which names how its page is present (`Present`): the record it shows,
 the address of its stream, how its browser says it is on the page, and
@@ -1972,7 +1972,7 @@ year of the scope's day), its grouping, its order and its fields. A
 view's layout is a list, a table, a gallery, a board or a calendar; the
 dashboard layout and its widgets are retired, and a view saved in it opens in
 its collection's own layout; a dashboard is a view a circle
-publishes ([views](../feats/circle/index.md#views)). `Bars` draws a bar chart, each value a row
+publishes ([views](../../feats/circle/index.md#views)). `Bars` draws a bar chart, each value a row
 with its label, its bar beside the largest and its figure as text, so it
 reads without the bars, as a custom report's chart does; the panel that
 holds it gives its heading.
@@ -2010,7 +2010,7 @@ and the detail view hands every block as `embeds`; an `EmbedPlug` is a feat's
 plug into core's one embed socket, its own collection page's `embed`,
 which no extension offers, and `Embedding` the socket itself, which
 `EmbedSocket` sets around a record's page and `useEmbedding` reads
-([embeds](../../../../_corpus/doc/architecture.md#embeds)), each Ref
+([embeds](../../../../../_corpus/doc/architecture.md#embeds)), each Ref
 `Resolved` as the reader, and a kind's picker's records read again
 from the server, past the query's cache, when a picker asks ten seconds
 after the last read, or three after a failed one, which an open picker
@@ -2024,5 +2024,5 @@ writes: a write the reader holds no power for an item `disabled` with
 the reason, a "Move to" a submenu of where it may go, each a `state`. `Lens` is a circle the coop selector offers, its id,
 name, own icon and features spelt as one listing, the shape `ShellState`'s
 `lens` and `circles` take and a slice's own circle choices may
-([the circle you are in](../../../../_corpus/doc/architecture.md#the-circle-you-are-in)).
+([the circle you are in](../../../../../_corpus/doc/architecture.md#the-circle-you-are-in)).
 A slice's server side is `Slice` in `@cella/org-db`.

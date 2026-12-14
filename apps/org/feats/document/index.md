@@ -26,15 +26,15 @@ at each adoption ([generated documents](#generated-documents)).
 
 ## The model
 
-A document is one body of blocks, core's Loro tree ([blocks](../../core/body/index.md)):
+A document is one body of blocks, core's Loro tree ([blocks](../../core/libs/body/index.md)):
 its block types, marks, edits and embeds are core's, and a version is
 named by the BLAKE3 of the blocks' canonical form
-([the canonical form](../../core/body/index.md#the-canonical-form)),
+([the canonical form](../../core/libs/body/index.md#the-canonical-form)),
 which the database computes from the version's snapshot
 (`cella.document_canonical`, `cella.document_hash`,
 `cella.document_text`). The server never takes a hash from a client. An
 embed in a document shows a record of any feat by its Ref, through
-core's embed socket ([embeds](../../core/body/index.md#embeds)): a
+core's embed socket ([embeds](../../core/libs/body/index.md#embeds)): a
 motion by the motion feat's card, a meeting by core's, a file by its
 preview; this feat knows no motions, meetings or files. The draft's
 embeds are the document's Refs in the role `embeds`, "embeds it"
@@ -475,7 +475,7 @@ whether that is unchanged or changed since the latest one; it ends in
 Save version and Cancel, posting `version` and closing on a settled
 write, a refusal staying inside with its reason, and Cancel, Escape or
 a click outside it saves nothing. Its comments are drawn as every
-comment is ([comments](../../core/ui/index.md#comments)), under its
+comment is ([comments](../../core/libs/ui/index.md#comments)), under its
 Activity, oldest first: each a card, in its rich text, under the
 version it is on and what it quotes, if anything, a resolved one folded
 to a line. Under them the comment box is always there, written rich,
@@ -496,7 +496,7 @@ over once the browser holds the Loro document. A generated document's
 page reads its draft without the editor or the header's New version,
 and says whose policies it is generated from.
 
-The editor is core's blocks' ([the editor](../../core/body/index.md#the-editor)),
+The editor is core's blocks' ([the editor](../../core/libs/body/index.md#the-editor)),
 mounted over the document's draft with its `edit` action and its live
 stream; this feat anchors its comments to quotes, and the editor
 highlights them where their cursors still find them. `Reader`, core's
@@ -515,7 +515,7 @@ draft still subject to change is neutral.
 
 - Slice tests (`core/ts/_tests/`): a version's generated columns and
   immutability, its hash the blocks' canonical form's
-  ([blocks](../../core/body/index.md#tests)); a comment on a quote the
+  ([blocks](../../core/libs/body/index.md#tests)); a comment on a quote the
   version holds, one on the version as a whole with no quote or anchor,
   and a quote the version lacks refused; and the
   folds (`folds.test.ts`): a document started, edited, saved, commented

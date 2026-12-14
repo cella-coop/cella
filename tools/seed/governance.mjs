@@ -4,7 +4,7 @@
 // derived from the invitee's address and the device's label, as every
 // fixture device's is, so the tests can sign as the invitee.
 
-import { fixture } from '../../apps/org/core/sign/ts/src/index.ts'
+import { fixture } from '../../apps/org/core/libs/sign/ts/src/index.ts'
 
 // A motion's actions, from motion.toml's `[[motion.action]]`.
 export async function actions(db, d) {

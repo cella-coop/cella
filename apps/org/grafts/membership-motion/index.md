@@ -416,7 +416,7 @@ amendment, and its roles, each with the circle that decides about it,
 and on the assembly's those every working circle has but `participant`,
 a term's edit, as it commits, opening the dialog proposing an
 `amend-role` motion of that one term. Below the roles, Add a role…
-opens a dialog composing a new role whole (`Compose`, [settings](../../core/ui/index.md#settings)):
+opens a dialog composing a new role whole (`Compose`, [settings](../../core/libs/ui/index.md#settings)):
 its name, its duty and its cap, with no id, which the proposal
 takes from its name ([circle](../../core/feats/circle/index.md#actions)), proposed to the deciding circle as one
 `role` motion carrying them all, its title "Make the Editor role in
@@ -428,7 +428,7 @@ mandate's page, the motion feat's Change… and Revoke…, whose write,
 `put`, it serves too.
 
 It serves Settings' Organization page, `/settings/organization`
-([settings](../../core/ui/index.md#settings)): the coop's particulars
+([settings](../../core/libs/ui/index.md#settings)): the coop's particulars
 in force, read from core's row (`circle.particulars()`) with the
 procedure protecting the policy they are; the assembly, which alone
 adopts them; and the scope's address and timezone, which a host sets.
@@ -497,7 +497,7 @@ one stands. The circle that decides is the circle itself where it holds
 reactions off for Web there.
 
 On each of these pages it serves `basket`, the write the changes to
-propose post ([settings](../../core/ui/index.md#settings)): one motion
+propose post ([settings](../../core/libs/ui/index.md#settings)): one motion
 of the circle that decides them, its title, deadline and proposal as
 the dialog gives them, carrying every change gathered across the
 settings pages, each named by its page, the circle the page is of and

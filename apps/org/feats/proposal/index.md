@@ -79,7 +79,7 @@ that did not adopt it, and nothing is copied from the motion feat.
 
 | Entity | Fields | Notes |
 |---|---|---|
-| proposal | `id`, `title`, `circle`, `joint?`, `state`, `created`, `opened?`, `ended?`, `motion?`, `adopted?`, `body?` | `id` is `p-<n>`, numbered by the server; `circle` the circle it belongs to, the assembly where a draft names none; `joint` the circle that authors it jointly, every seat of which co-edits it; `motion` and `adopted` the motion that adopted it and the revision's number; `body` its working text, a Loro snapshot ([body](../../core/body/index.md)) |
+| proposal | `id`, `title`, `circle`, `joint?`, `state`, `created`, `opened?`, `ended?`, `motion?`, `adopted?`, `body?` | `id` is `p-<n>`, numbered by the server; `circle` the circle it belongs to, the assembly where a draft names none; `joint` the circle that authors it jointly, every seat of which co-edits it; `motion` and `adopted` the motion that adopted it and the revision's number; `body` its working text, a Loro snapshot ([body](../../core/libs/body/index.md)) |
 | author | `proposal`, `person`, `joined` | a person the coop knows, its drafter first |
 | revision | `proposal`, `n`, `id`, `revised`, `note`, `snapshot`, `canonical`, `hash` | the body frozen, `p-3@2`; its canonical form and BLAKE3 hash the database's, as a document version's; never changed |
 | comment, mention, reaction | as a task's | written by `cella scaffold comments proposal` |
@@ -249,7 +249,7 @@ that weighed it are `motion-proposal`'s panel after it. Its header holds
 its own writes, Withdraw first, in a refusal's tone, then Publish, the
 positive one, while it is a draft, each showing its result at once,
 predicted by its evolve (`intended`, [immediate
-intent](../../core/ui/index.md#immediate-intent)) until the write's
+intent](../../core/libs/ui/index.md#immediate-intent)) until the write's
 answer reads the proposal again; refused, it returns as read. Its
 properties: its state, its circle,
 the circle that authors it jointly, its authors, whose row adds another

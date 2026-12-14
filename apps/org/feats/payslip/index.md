@@ -269,7 +269,7 @@ month, the latest first, each payslip titled by the person it pays, with
 its gross, its net and its run; preparing a month's run; and a payslip's page with its
 run's approval and payment, whose result the page shows at once, dated
 the day the page read it, predicted by its evolve (`intended`, [immediate
-intent](../../core/ui/index.md#immediate-intent)) until the write's answer
+intent](../../core/libs/ui/index.md#immediate-intent)) until the write's answer
 reads the payslip again; refused, the payslip returns as read. It is
 laid out as `panels` ([record page
 layout](../../../../_corpus/doc/architecture.md#record-page-layout)),

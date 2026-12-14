@@ -163,7 +163,7 @@ release that moves them fails the check until it is regenerated.
 A consumer takes the files by their exports, never by path:
 
 - the shell, `@cella/org-ui`, imports `fonts.css` and `tokens.css`, and
-  reads the roles alone (core/ui's [tokens](../../apps/org/core/ui/index.md#tokens));
+  reads the roles alone (core/ui's [tokens](../../apps/org/core/libs/ui/index.md#tokens));
 - a docs shell on Starlight lists `@cella/brand/fonts.css`,
   `@cella/brand/tokens.css` and `@cella/brand/starlight.css` in its
   `customCss`, its theme switch writing the `data-theme` the tokens read;

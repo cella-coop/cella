@@ -20,7 +20,7 @@ import { meeting, meetingIds } from './fixture/meeting.mjs'
 import { people } from './fixture/people.mjs'
 import { rich } from './fixture/rich.mjs'
 import { enabled } from './fixture/enabled.mjs'
-import { embedded, outline } from '../apps/org/core/body/ts/src/models/outline.ts'
+import { embedded, outline } from '../apps/org/core/libs/body/ts/src/models/outline.ts'
 
 const repo = process.argv[2] ?? process.cwd()
 const root = join(repo, 'apps/org/fixtures')

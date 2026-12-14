@@ -23,7 +23,7 @@ and its api, while only shells compose. Its tree today:
   editor), `crypto`, `log`, `keystore`, `guards` (the pure guard
   primitives), `db` (a command's transaction and a slice's server side),
   `sign` (a device's signature on a command), `vat`, `pdf` and `ui`
-  (the shell's tokens and components, [its doc](core/ui/index.md)).
+  (the shell's tokens and components, [its doc](core/libs/ui/index.md)).
   `notary` is the layer under every slice, the `cella` Postgres
   extension over them; no lib imports a feat. Its **core feats**, in
   `core/feats/`, each own a schema: `circle`, `person`, `policy` and
@@ -59,7 +59,7 @@ in the sidebar where the circle the member is in enabled its feature,
 under the circle's accordions ([features](core/feats/circle/index.md#features));
 the platform's are Settings', the member's Devices
 under Personal and the coop's Imports under Organization, and Files is
-reached by the command menu ([the shell](core/ui/index.md#components)).
+reached by the command menu ([the shell](core/libs/ui/index.md#components)).
 Every collection is the same component: a filter bar on the line under
 its header, above its rows, chips of its conditions and its search on
 the left, + Filter and Search on the right (folded into the header

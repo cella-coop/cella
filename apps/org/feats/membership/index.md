@@ -91,7 +91,7 @@ are listed in `motion.cites`, with their powers, by the `membership-motion` graf
   statuses inserted and moved in Postgres. Each state has its chip's
   word, and `cella check feats` holds them equal to
   the CHECK, which the UI kit draws as the `status` kind
-  ([statuses](../../core/ui/index.md#statuses)): invited unstarted,
+  ([statuses](../../core/libs/ui/index.md#statuses)): invited unstarted,
   active and suspended started, exited completed, keeping the house's
   tones, a member positive, suspended warning, a former member neutral.
 - `membership.link`, an invitation's links, each by its digest: the
@@ -314,7 +314,7 @@ Its slice serves the shell `may`, whether a person holds a power over a
 circle's records on the verdict date, by a mandate or a right, as
 circle-person's guard asks it, which core body's live session asks as
 its editors edit ([the live
-session](../../core/body/index.md#the-live-session)); and `judges`, why
+session](../../core/libs/body/index.md#the-live-session)); and `judges`, why
 the reader may not make each of the writes a record's page or a
 collection's menus offer, before they make them, circle-person's
 `circle_person.judged` of every op over every circle asked in one read,
@@ -469,7 +469,7 @@ shell names no feat; proposing their admission,
 suspension, reinstatement or exclusion is `membership-motion`'s. A member's own
 page offers them Withdraw, which asks them to confirm and signs
 `withdraw`, whose result the page shows at once, predicted by its evolve
-(`intended`, [immediate intent](../../core/ui/index.md#immediate-intent))
+(`intended`, [immediate intent](../../core/libs/ui/index.md#immediate-intent))
 until the write's answer reads it again, refused returning as read; no
 one else's page offers it. Once they have left, their own
 page offers them Erase my data instead, which says what the law keeps,

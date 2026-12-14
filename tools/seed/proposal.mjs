@@ -7,7 +7,7 @@
 // count adopting the one the fixture says. What a motion adopts is its action,
 // which the motions carry in.
 
-import { createDoc, edits, outline } from '../../apps/org/core/body/ts/src/models/index.ts'
+import { createDoc, edits, outline } from '../../apps/org/core/libs/body/ts/src/models/index.ts'
 
 export async function proposals(db, read, day) {
   const list = read('proposal').proposal ?? []

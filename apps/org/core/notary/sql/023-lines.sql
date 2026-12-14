@@ -2,7 +2,7 @@
 -- an invoice the coop issues and a bill it receives add up alike. Each
 -- rounds to the minor unit by the coop's rounding mode, its jurisdiction
 -- record's (022-jurisdiction.sql); the vat library prices a write's lines
--- by them (core/vat/index.md).
+-- by them (core/libs/vat/index.md).
 
 -- A line's amount in minor units: its quantity times its unit price.
 CREATE FUNCTION cella.line_amount(quantity numeric, unit_price bigint) RETURNS bigint

@@ -900,10 +900,14 @@ fn checked(rel: &str) -> bool {
 }
 
 /// Whether a file is in the core directory `dir` of an app,
-/// `apps/<app>/core/<dir>/`.
+/// `apps/<app>/core/<dir>/`, `dir` one folder or more, `libs/guards`.
 fn in_core(rel: &str, dir: &str) -> bool {
     let parts: Vec<&str> = rel.split('/').collect();
-    parts.len() > 4 && parts[0] == "apps" && parts[2] == "core" && parts[3] == dir
+    let dir: Vec<&str> = dir.split('/').collect();
+    parts.len() > 3 + dir.len()
+        && parts[0] == "apps"
+        && parts[2] == "core"
+        && parts[3..3 + dir.len()] == dir[..]
 }
 
 /// A suite of `cella test` a diff reaches by its files, the slice tests
@@ -954,7 +958,7 @@ pub fn parts(rel: &str) -> BTreeSet<Part> {
         return [Part::Tools].into();
     }
     let built_on = ["Cargo.toml", "Cargo.lock", "flake.nix", "flake.lock"].contains(&rel)
-        || in_core(rel, "guards");
+        || in_core(rel, "libs/guards");
     if built_on {
         return Part::ALL.into();
     }
@@ -1349,7 +1353,7 @@ mod tests {
             assert_eq!(reached(f), [Tools], "{f}");
         }
         for f in [
-            "apps/org/core/guards/rs/src/lib.rs",
+            "apps/org/core/libs/guards/rs/src/lib.rs",
             "Cargo.toml",
             "Cargo.lock",
             "flake.nix",
@@ -1397,13 +1401,13 @@ mod tests {
         );
         let core = select(&files(&[
             "apps/org/feats/contact/core/sql/contact.sql",
-            "apps/org/core/db/ts/src/index.ts",
+            "apps/org/core/libs/db/ts/src/index.ts",
         ]));
         assert!(matches!(core.slices, Reach::All(_)));
         assert!(t.keys().all(|s| slice_reached(s, &core.slices, &t).is_ok()));
         assert_eq!(
             core.parts.get(&Part::Pruned).map(String::as_str),
-            Some("apps/org/core/db/ts/src/index.ts")
+            Some("apps/org/core/libs/db/ts/src/index.ts")
         );
     }
 
@@ -1491,7 +1495,7 @@ mod tests {
         assert!(on(&graft, slices(&["contact"])).is_err());
         assert!(on(&motion, slices(&[])).is_err());
         assert!(on(&motion, Reach::All("all".into())).is_ok());
-        let core = files(&["apps/org/core/db/ts/src/index.ts"]);
+        let core = files(&["apps/org/core/libs/db/ts/src/index.ts"]);
         assert!(on(&core, slices(&[])).is_ok());
         let doc = files(&["_corpus/doc/architecture.md"]);
         assert!(on(&doc, slices(&["motion"])).is_err());
@@ -1622,7 +1626,10 @@ mod tests {
         assert!(contact.contains(&"contacts".to_owned()), "{contact:?}");
         assert!(!contact.contains(&"editor".to_owned()), "{contact:?}");
         assert!(contact.len() < names.len());
-        assert_eq!(ran("apps/org/core/db/ts/src/index.ts").len(), names.len());
+        assert_eq!(
+            ran("apps/org/core/libs/db/ts/src/index.ts").len(),
+            names.len()
+        );
         assert!(ran("_corpus/doc/architecture.md").is_empty());
         assert_eq!(
             ran("apps/org/core/shells/web/_e2e/contacts.test.ts"),
@@ -1679,7 +1686,7 @@ mod tests {
             let walked = super::walk(&sql, &me, &s, &t, &sh).expect("a feat's diff narrows it");
             assert!(walked.slices.contains("contact"), "{n}: {walked:?}");
             assert!(!walked.slices.contains("motion"), "{n}: {walked:?}");
-            let core = ["apps/org/core/db/ts/src/index.ts".to_owned()];
+            let core = ["apps/org/core/libs/db/ts/src/index.ts".to_owned()];
             assert!(
                 super::walk(&core, &me, &s, &t, &sh).is_none(),
                 "{n}: core walks it whole"

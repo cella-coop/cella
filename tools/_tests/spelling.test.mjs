@@ -36,13 +36,13 @@ function repo(files, loose = {}, args = []) {
 test('each hyphenated form is refused by its file, its line and the word to write', () => {
   const out = repo({
     'apps/org/feats/x/sql/001-x.sql': `-- one\nRAISE '%', 'the ${hyphen}''s books are closed';\n`,
-    'apps/org/core/ui/ts/src/components/X.svelte': `<p>${hyphen[0].toUpperCase()}${hyphen.slice(1)}s</p>\n`,
+    'apps/org/core/libs/ui/ts/src/components/X.svelte': `<p>${hyphen[0].toUpperCase()}${hyphen.slice(1)}s</p>\n`,
     '_corpus/doc/trust.md': `A ${hyphen.toUpperCase()} and a ${hyphen}-specific layer.\n`,
   })
   const said = (at, word) => `${at}: "${word}" is spelled "${word.replace('-', '')}"`
   assert.equal(out.status, 1)
   assert.ok(out.stderr.includes(said('apps/org/feats/x/sql/001-x.sql:2', hyphen)), out.stderr)
-  assert.ok(out.stderr.includes(said('apps/org/core/ui/ts/src/components/X.svelte:1', 'Co' + '-ops')), out.stderr)
+  assert.ok(out.stderr.includes(said('apps/org/core/libs/ui/ts/src/components/X.svelte:1', 'Co' + '-ops')), out.stderr)
   assert.ok(out.stderr.includes(said('_corpus/doc/trust.md:1', hyphen.toUpperCase())), out.stderr)
   assert.ok(out.stderr.includes(said('_corpus/doc/trust.md:1', hyphen)), out.stderr)
   assert.match(out.stderr, /4 words in 3 files/)

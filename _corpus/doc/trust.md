@@ -1,6 +1,6 @@
 +++
 title = "Trust"
-updated = 2026-12-13
+updated = 2026-12-14
 +++
 
 # Trust
@@ -82,7 +82,7 @@ action and alone appends to the log, and a record holds because the coop
 agreed to it, never because the notary signed it. It lives inside Postgres
 as the `cella` extension, built with pgrx
 on the pure Rust guards crate (`apps/org/core/notary/rs` over
-`apps/org/core/guards/rs`). The pgrx
+`apps/org/core/libs/guards/rs`). The pgrx
 spike (`research/pgrx/`) showed it builds on NixOS against Postgres 18,
 holds one transaction from Node, and keeps a gapless signed log the app's
 role cannot write. Installing it needs a superuser, so a scope runs on a
@@ -372,7 +372,7 @@ sequenceDiagram
   superuser's login reads no further. What a collection's rows add from
   the log, each row's Created, Updated, Created by and Updated by, the
   dates and actors of its first and latest entries
-  ([db](../../apps/org/core/db/index.md)), is read for the rows the
+  ([db](../../apps/org/core/libs/db/index.md)), is read for the rows the
   reader's row-level policies already let them read, and is what the
   log's dates, actors and `cella.records(n)` show every reader already,
   so it opens nothing a policy hides. The log's `form` is the owner's alone, and an
@@ -496,7 +496,7 @@ makes no claim that the host cannot forge a vote.
   signer, the key in office at its entry, by its id in `cella.signer`,
   which keeps every key the notary has signed with: the log verifies from
   what it stores after its key file is rotated or lost, and a retired
-  key never signs again ([operations](operations.md#keys)). Org's `core/crypto`
+  key never signs again ([operations](operations.md#keys)). Org's `core/libs/crypto`
   holds ML-DSA-44 behind the same signing seam, and hybrid X25519 +
   ML-KEM-768 encryption; no rung adopts post-quantum signing yet.
 - Every signed artifact names its binding (parent, sequence, audience or
@@ -597,7 +597,7 @@ erased until their legal clock runs out.
   is the exception, since what is written there is about them: its
   slice declares it personal, and its save seals the snapshot in the
   vault under whom the record is about and logs its commitment alone
-  ([personal bodies](../../apps/org/core/body/index.md#personal-bodies)).
+  ([personal bodies](../../apps/org/core/libs/body/index.md#personal-bodies)).
   What cella controls is the structured
   reference: a mention names a core person by their address, the
   pseudonym every entry names them by, never by their name, which the
@@ -690,7 +690,7 @@ erased until their legal clock runs out.
   the record's body is redacted to none and reads as erased, and the
   entry of each save stays, its commitment opening to nothing, so the log
   still verifies and folds to the same erased body
-  ([personal bodies](../../apps/org/core/body/index.md#personal-bodies)). A tombstone
+  ([personal bodies](../../apps/org/core/libs/body/index.md#personal-bodies)). A tombstone
   refuses any later value of an erased class (EDPB guidelines 02/2025 on
   processing personal data through blockchain technologies: erasure
   must remain possible, so the ledger holds no personal data, only what

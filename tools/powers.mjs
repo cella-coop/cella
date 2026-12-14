@@ -298,7 +298,7 @@ export function whole(feats, ops, found) {
 // own, by architecture, not by oversight: a motion's text is its own,
 // adopted once and never a live document (architecture.md, "Threads"); a
 // document's content keeps its drafts and versions already, core body's
-// own blocks under a richer session than a single save (core/body's
+// own blocks under a richer session than a single save (core/libs/body's
 // index.md, "The model"); returns' statements are a view grouping
 // `returns.part`'s rows, kept by the distribution's approval, with no
 // row of its own a column could be added to. Each is named exactly, so a

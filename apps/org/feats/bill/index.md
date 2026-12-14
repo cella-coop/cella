@@ -17,7 +17,7 @@ names its supplier as text; what it charges and pays in the books is the
 | line | `description`, `quantity`, `unit_price`, `amount`, `vat_rate` | `amount` = quantity × unit price, as an invoice's line |
 
 A bill's lines, their amounts and their VAT are counted as an invoice's
-are, by the [VAT core library](../../core/vat/index.md): the two feats
+are, by the [VAT core library](../../core/libs/vat/index.md): the two feats
 share the arithmetic, never each other.
 
 ## Lifecycle
@@ -47,7 +47,7 @@ installed to the lifecycle, every pair of statuses inserted and moved
 in Postgres. `cella check feats` holds its states equal to
 that CHECK too, and the UI
 kit draws as the `status` kind
-([statuses](../../core/ui/index.md#statuses)): recorded unstarted,
+([statuses](../../core/libs/ui/index.md#statuses)): recorded unstarted,
 approved started, paid completed; a bill's standing is drawn so, but
 overdue, a warning beside them.
 
@@ -303,7 +303,7 @@ bill's page, its header's crumb its id, is titled by its supplier, with
 what it is for and their reference among its properties, and shows its
 next write: approve when recorded, pay when approved, whose result the
 page shows at once, predicted by its evolve (`intended`, [immediate
-intent](../../core/ui/index.md#immediate-intent)) until the write's answer
+intent](../../core/libs/ui/index.md#immediate-intent)) until the write's answer
 reads the bill again; refused, the bill returns as read. It is laid out as
 `panels` ([record page
 layout](../../../../_corpus/doc/architecture.md#record-page-layout)): it

@@ -1,6 +1,6 @@
 +++
 title = "VAT"
-updated = 2026-12-04
+updated = 2026-12-14
 +++
 
 A document's lines, their amounts and their VAT (`@cella/org-vat`), the
@@ -16,7 +16,7 @@ feat's SQL calls are the notary's, in `cella.*`
 (`core/notary/sql/023-lines.sql`), since a core library makes nothing
 outside its own schema and a feat reads no core library's schema but
 the circles' and the register's
-([architecture](../../../../_corpus/doc/architecture.md#sql)):
+([architecture](../../../../../_corpus/doc/architecture.md#sql)):
 
 - `cella.line_amount(quantity numeric, unit_price bigint)`: a line's
   amount in cents, its quantity times its unit price rounded to the cent by the

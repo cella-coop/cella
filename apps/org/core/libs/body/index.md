@@ -1,17 +1,17 @@
 +++
 title = "Body"
-updated = 2026-12-04
+updated = 2026-12-14
 +++
 
 Core's body: free-form content as a Loro tree of blocks, its
 canonical form, the edits that change it and the block editor that
 draws it, inspired by Notion's block editor, which every slice that
 keeps a body builds on. It is a library of org's core,
-`apps/org/core/body` (`@cella/org-body`), pure
+`apps/org/core/libs/body` (`@cella/org-body`), pure
 TypeScript, and no feat: it has no schema, no SQL and no actions of its
 own. The document feat keeps its drafts and versions in it
-([document](../../feats/document/index.md)), and the task feat each
-task's body ([task](../../feats/task/index.md)); it knows no slice.
+([document](../../../feats/document/index.md)), and the task feat each
+task's body ([task](../../../feats/task/index.md)); it knows no slice.
 
 One `Body` (`./app`) draws every record page's body: a slice with one
 mounts it on its page (`body: Body`), naming nothing of its own. `Body`
@@ -68,7 +68,7 @@ one undo step and one update.
 
 An embed shows a record of any feat inside the blocks, through core's
 one embed socket, typed on a core Ref
-([embeds](../../../../_corpus/doc/architecture.md#embeds)): the blocks
+([embeds](../../../../../_corpus/doc/architecture.md#embeds)): the blocks
 hold only its kind and id, and the feat whose collection the kind names
 draws it, by the plug its page offers (`EmbedPlug`, `/org-ui`), from
 what its collection's read of one item gives the reader. This library
@@ -103,12 +103,12 @@ props its type keeps, its text as `runs` (each a `text` with its sorted
 left out, equal neighbouring runs joined. Numbers are safe integers;
 anything else, an unknown type, or bytes that are not a whole Loro
 document, has no canonical form. See
-[trust](../../../../_corpus/doc/trust.md#what-a-motion-adopts). A body
+[trust](../../../../../_corpus/doc/trust.md#what-a-motion-adopts). A body
 is blank (`blank`) where it holds nothing anyone wrote: none, or only
 empty text blocks; a divider or an embed is something written. A
 record's page offers its Notes as a quiet "Add a note" while its body
 is blank ([record page
-layout](../../../../_corpus/doc/architecture.md#record-page-layout)).
+layout](../../../../../_corpus/doc/architecture.md#record-page-layout)).
 
 The database computes it from a Loro snapshot, as a document's version
 generates its `canonical`, `hash` and `plain` columns, by the
@@ -222,7 +222,7 @@ blocks. This is never the live session's: that session, over
 `/<collection>/<record>/body/live`, carries only Loro updates and
 saves, to this browser's own Loro peer, never a caret; a caret is
 carried over the record's own presence stream instead, the shell's
-([presence](../../../../_corpus/doc/architecture.md#presence)), the
+([presence](../../../../../_corpus/doc/architecture.md#presence)), the
 same way a shared cursor is. `EditorState` keeps this browser's own
 caret as it keeps the one it carries through remote edits (`shared`,
 by the block it is in and two Loro cursors), none once it leaves the
@@ -293,7 +293,7 @@ collection's name; the shell, which starts it, hands it its connections
 and membership's `may`, the slice's `may`, with which no one holds a
 power where no slice serves it. The session calls what it was handed and imports nothing, and
 saves nothing itself, since the server signs with none
-([signatures](../../../../_corpus/doc/signatures.md)).
+([signatures](../../../../../_corpus/doc/signatures.md)).
 
 - **Joining.** An editor opens `/<collection>/<record>/body/live`, a
   stream of server-sent events: `joined`, whether this peer may edit,
@@ -362,13 +362,13 @@ saves nothing itself, since the server signs with none
   the `circle` its payload carries: the feat's `<feat>.owning` reads
   it, circle-person's guard judges the saver's `discuss` over it, and
   the feat's guard each contributor's
-  ([circle-person](../grafts/circle-person/index.md)). The
+  ([circle-person](../../grafts/circle-person/index.md)). The
   feat's three guards on the save, `<feat>.contributed`, `.based` and
   `.legible`, are SQL's alone, and a feat whose guards are rules lists
   them so in its pg driver by `bodyGuards` (`src/api/guards.ts`): who
   contributes and who reads are authority, the hash the save replaced
   concurrency ([guards from
-  rules](../../../../_corpus/doc/architecture.md#guards-from-rules)). Then the browser
+  rules](../../../../../_corpus/doc/architecture.md#guards-from-rules)). Then the browser
   posts `saved` to the
   live address: the session reads the snapshot the record holds now, as
   that editor reads it, counts from it who contributed since, and tells
@@ -453,7 +453,7 @@ nothing of where the bytes are kept.
 A body on a record about a person or party, a contact's notes or a
 person's, is personal data: what is written there is about them, so it
 stays out of the log as their name and email do
-([trust](../../../../_corpus/doc/trust.md#personal-data)). A slice
+([trust](../../../../../_corpus/doc/trust.md#personal-data)). A slice
 declares its collection's body personal in its SQL, by core body's
 register: the record's `body` column registered in `cella.personal`, as
 any personal column is, with its retention class and the column naming
@@ -476,12 +476,12 @@ digest or its stored payload. The save's fold sets the body by
 it was written, a commitment kept in `cella.commitment` and the body
 left null, as a folded scope opens no commitment, so the folded
 record's state hash matches the source's by its commitment
-([folds](../../../../_corpus/doc/architecture.md#folds)). Both are org
+([folds](../../../../../_corpus/doc/architecture.md#folds)). Both are org
 core's, beside the notary (`core/notary/sql/020-bodies.sql`), and every
 feat that keeps a body saves and folds through them, so a slice turns
 its body personal by its `cella.personal` row alone. The contact feat
 registers its body so, of class `contact` under the contact
-([contact](../../feats/contact/index.md#body)), and its notes are the
+([contact](../../../feats/contact/index.md#body)), and its notes are the
 only personal body today: core person keeps no body, and what the coop
 writes about someone is their contact's notes. A body a seed writes is
 carried by the founding as every personal value is, its commitment in
@@ -489,7 +489,7 @@ the log and its snapshot in the vault, so a freshly seeded Lanterne's
 log holds no contact's notes.
 
 A personal body is erased with its subject's class, by the person's
-right ([trust](../../../../_corpus/doc/trust.md#personal-data)): the
+right ([trust](../../../../../_corpus/doc/trust.md#personal-data)): the
 erasure destroys the key that sealed every snapshot of it and redacts
 the record's body to null, as it redacts every column of the class. The
 entries of its saves stay as the log keeps them, each a commitment that
@@ -520,7 +520,7 @@ read and reopened there. Reactions are a fixed set of six, 👍 ❤️ 😄 🎉
 👀 🙏, drawn only once given, a chip each under the comment's text with
 its count, the reader's own tinted and toggled by a click, where the
 record's circle has `reactions` on, the default
-([settings](../feats/circle/index.md#settings)). Under the threads, the box
+([settings](../../feats/circle/index.md#settings)). Under the threads, the box
 that starts one; in every box the mention picker, which offers the
 people who may read the record and puts in a mention as a chip, a
 reference to a core person by address, `@[address]` in the comment's
@@ -531,10 +531,10 @@ person's Inbox: no page gathers every comment. Posting, resolving and
 reacting are judged over the owning circle of the record the comment is
 on, read from the record by `<feat>.owning_comment`, never from the
 `circle` the payload carries
-([circle-person](../grafts/circle-person/index.md)).
+([circle-person](../../grafts/circle-person/index.md)).
 
 A feat gains a body or threads by `cella scaffold body|comments <feat>`
-([the CLI](../shells/cli/index.md#commands)), which writes them into its own
+([the CLI](../../shells/cli/index.md#commands)), which writes them into its own
 folder, as the project feat's were; then `cella check feats` holds them
 whole: a feat whose table keeps a `body` of core body's, a `bytea`,
 declares `<feat>:body:save` with `discuss`, its fold, its guard on the

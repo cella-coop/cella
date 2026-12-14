@@ -47,7 +47,7 @@ it is: its `body` is registered of class `contact` by its id
 (`006-body.sql`), so a save's entry keeps its commitment alone, its
 snapshot sealed in the vault under the contact, and erasing a person
 redacts their notes with the rest ([personal
-bodies](../../core/body/index.md#personal-bodies)).
+bodies](../../core/libs/body/index.md#personal-bodies)).
 
 ## The client role
 
@@ -336,4 +336,4 @@ Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-con
 
 ## Body
 
-A contact keeps a body, its notes, the one place for its free-form text, a Loro snapshot of core body's blocks, saved by `contact:body:save` (`sql/006-body.sql`). It is personal, registered in `cella.personal` beside the column, so its save hands the snapshot to `cella.body_logged` and its fold sets it by `cella.body_folded`: the entry keeps its commitment alone, and a fold leaves the body null under it ([personal bodies](../../core/body/index.md#personal-bodies)); once a person contact is erased, their notes read as erased and a later save of them is refused. A save needs `discuss` in the record's circle and that the saver reads the record, by the terms of its row-level policy rather than the whole state a write's transaction sees (`contact.legible`), and `based` refuses one that did not merge the body it replaces.
+A contact keeps a body, its notes, the one place for its free-form text, a Loro snapshot of core body's blocks, saved by `contact:body:save` (`sql/006-body.sql`). It is personal, registered in `cella.personal` beside the column, so its save hands the snapshot to `cella.body_logged` and its fold sets it by `cella.body_folded`: the entry keeps its commitment alone, and a fold leaves the body null under it ([personal bodies](../../core/libs/body/index.md#personal-bodies)); once a person contact is erased, their notes read as erased and a later save of them is refused. A save needs `discuss` in the record's circle and that the saver reads the record, by the terms of its row-level policy rather than the whole state a write's transaction sees (`contact.legible`), and `based` refuses one that did not merge the body it replaces.

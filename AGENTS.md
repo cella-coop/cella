@@ -64,8 +64,11 @@ Only a slice's own commands write its data, each through the notary.**
 - *enforced* (`sql-check`): **No foreign key crosses a feat.** The keys
   out of a slice's schema are its record's owning circle, a grantee and
   core's people; the graft's schema holds the junction.
-- *proposed*: core's libraries move into `core/libs/`; a leaf
-  feat's folders are its layers.
+- *enforced* (`feat-check`): **core's libraries sit in `core/libs/`.** A
+  node's `core/` holds its `feats/`, `grafts/`, `libs/`, `notary/`,
+  `registry/` and `shells/`, and a package anywhere else under it is
+  refused, naming it and saying to move it into `core/libs/`.
+- *proposed*: a leaf feat's folders are its layers.
 - *enforced* (`cella check pruned`): no core package depends on a
   non-core slice, checked by building, migrating and signing in with
   every optional slice pruned.

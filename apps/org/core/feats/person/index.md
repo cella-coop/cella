@@ -207,7 +207,7 @@ their person's class `contact` with the contact's own data, and leaves
 their name, of class `profile`. A person keeps no body, so core person
 registers none: what the coop writes about someone is their contact's
 notes, a body registered personal under the contact
-([personal bodies](../../body/index.md#personal-bodies)), and a body core
+([personal bodies](../../libs/body/index.md#personal-bodies)), and a body core
 person gains is registered personal by its address, as their name is.
 
 ## Guards
@@ -343,7 +343,7 @@ Each feat that holds what a person holds adds its chip, a badge column to filter
 the membership's status, and Worker, employed or left. The New form is the
 feats': an invitation and a hire, each under its title. A person's
 page has four tabs, which this core chooses and the feats and grafts
-on a person fill ([record pages](../../ui/index.md#components)): Overview,
+on a person fill ([record pages](../../libs/ui/index.md#components)): Overview,
 laid out as `panels` with no body, where they stand as a member and as
 a worker, the panels `membership` and `employment` add, and the
 properties every slice adds; Membership, the
@@ -360,7 +360,7 @@ own page the device their session signs with is marked as this device,
 and each other current one has its revoke, signed from this one; with
 none, the page says it is their only device. The same fields and
 devices are the acting person's Account settings, `/settings/account`
-([settings](../../ui/index.md#settings)), which this core's `./app`
+([settings](../../libs/ui/index.md#settings)), which this core's `./app`
 mounts in the Settings section, saving the name, email and phone each by
 `profile` as it is left. Account settings also enrol a later device: a form for
 the key another browser made and a name for it, filled in from the link

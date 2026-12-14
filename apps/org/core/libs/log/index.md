@@ -1,9 +1,9 @@
 +++
 title = "Log"
-updated = 2026-12-02
+updated = 2026-12-14
 +++
 
-A signed, hash-chained log in CBOR, with an envelope every entry extends. It becomes the notary's log: receipts, verdicts and signed batches of confluent writes, checked by their hashes and signatures and never replayed to rebuild the state, which a scope restores from its backup ([trust](../../../../_corpus/doc/trust.md#one-server)).
+A signed, hash-chained log in CBOR, with an envelope every entry extends. It becomes the notary's log: receipts, verdicts and signed batches of confluent writes, checked by their hashes and signatures and never replayed to rebuild the state, which a scope restores from its backup ([trust](../../../../../_corpus/doc/trust.md#one-server)).
 
 Copied from cella@2398d87 `distros/core/runtime/rust/log`, where its history lives. Its API still speaks of claims and cells; the notary's port renames them.
 
@@ -20,7 +20,7 @@ mounts the `log` collection, the one a core library owns; it has no
 writes, since only the notary appends. `about` reads the ids of the
 records some settled entries are about, by `cella.records(n)`, as
 Activity links them: what the shell tells a record's open page changed
-under it ([presence](../../../../_corpus/doc/architecture.md#presence)).
+under it ([presence](../../../../../_corpus/doc/architecture.md#presence)).
 
 ## Activity
 
@@ -39,6 +39,6 @@ feats'; an entry about no record the shell shows links to the entry
 itself. The entry's page holds the rest: its op as the log keeps it,
 its receipt, hashes and signatures among its properties, and its deciding
 guards, the panel it opens on (`panels`, with no body, [record page
-layout](../../../../_corpus/doc/architecture.md#record-page-layout)). An entry keeps
+layout](../../../../../_corpus/doc/architecture.md#record-page-layout)). An entry keeps
 nothing of what a write was about but these ids, its op and its actor,
 so the list says no amount, title or name.

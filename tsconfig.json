@@ -14,7 +14,7 @@
     "**/node_modules/**",
     "packages/diagrams/**",
     "apps/org/core/shells/web/src/**",
-    "apps/org/core/ui/ts/src/**",
+    "apps/org/core/libs/ui/ts/src/**",
     "apps/**/ts/src/app/**",
     "apps/**/ts/src/hooks/**"
   ]

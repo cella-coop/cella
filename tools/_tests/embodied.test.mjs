@@ -1,4 +1,4 @@
-// Every kind a record page shows mounts a body (apps/org/core/body's
+// Every kind a record page shows mounts a body (apps/org/core/libs/body's
 // index.md, "Threads"): the feat check refuses a collection whose
 // `app/index.ts` declares a `page` but whose slice names no `body` for
 // it, but the three kinds whose body is their own, each named exactly

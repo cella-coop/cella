@@ -38,7 +38,7 @@ test('a percentage is read in hundredths', () => {
 })
 
 test('the exponents are those the notary holds', () => {
-  const surface = readFileSync(new URL('../../../notary/rs/src/surface.rs', import.meta.url), 'utf8')
+  const surface = readFileSync(new URL('../../../../notary/rs/src/surface.rs', import.meta.url), 'utf8')
   const table = surface.slice(surface.indexOf('INSERT INTO cella.currency'), surface.indexOf('REVOKE ALL ON cella.currency'))
   const parts = [...table.matchAll(/SELECT c, (\d) FROM unnest\(ARRAY\[([^\]]*)\]\)/g)]
   assert.equal(parts.length, 4)

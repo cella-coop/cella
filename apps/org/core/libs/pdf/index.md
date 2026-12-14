@@ -1,6 +1,6 @@
 +++
 title = "PDF"
-updated = 2026-10-25
+updated = 2026-12-14
 +++
 
 The PDF a slice prints (`@cella/org-pdf`): text and rules placed on A4
@@ -25,4 +25,4 @@ since it carries no date.
 - `A4`: the page's width and height in points.
 
 The invoice feat prints an issued invoice with it
-([invoice](../../feats/invoice/index.md#the-pdf)).
+([invoice](../../../feats/invoice/index.md#the-pdf)).

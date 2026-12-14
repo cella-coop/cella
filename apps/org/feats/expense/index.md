@@ -34,7 +34,7 @@ expense by the lifecycle's step, and `expense.moves` refuses outside
 the lifecycle's pairs, `lifecycleSql`'s, a draft to a draft among them.
 `cella check feats` holds it equal to `expense.expense`'s CHECK and
 the UI kit draws as the `status` kind
-([statuses](../../core/ui/index.md#statuses)): draft unstarted,
+([statuses](../../core/libs/ui/index.md#statuses)): draft unstarted,
 submitted and approved started, reimbursed completed, refused cancelled
 and negative; the board's columns follow that order. Its board's
 shifts each name the one `from` status `expense.moves` leaves for that
@@ -301,7 +301,7 @@ The `expenses` collection in Payments, a board by status on which dragging
 a card into the next column is that column's write (submit, approve,
 refuse, reimburse), each taking a card only from the one status it
 leaves, as `expense.moves` allows, and each its card's menu offers by
-its verb from that status ([the UI core](../../core/ui/index.md)); a new claim as the
+its verb from that status ([the UI core](../../core/libs/ui/index.md)); a new claim as the
 acting member, which `expense-file` replaces with one carrying its
 receipt; and an expense's page, its header's crumb its id, with its next
 write, laid out as `panels` ([record page

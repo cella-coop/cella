@@ -2,15 +2,18 @@
 // lists, from its rules or SQL's alone; each guard's WHENs are its rules,
 // compiled, token for token and in order; and over generated states, the
 // compiled SQL, run by Postgres, refuses and allows as `decide` does in
-// TypeScript, by the same rule (core db's suite). Run by `cella test
-// conformance contact`.
+// TypeScript, by the same rule (core db's suite); and a fixture log
+// holding each of its domain events at every version replays through its
+// upcaster chain into its evolve (core models' `replays`). Run by `cella
+// test conformance contact`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
 import { caseWhens, disagreeing, seedOf, unheld, unlisted, vary } from '@cella/org-db'
-import { rules, type Erasing } from '../shared/models/index.ts'
+import { replays, type Written } from '@cella/org-models'
+import { evolve, rules, upcasters, versions, type Erasing, type Event, type Evolved } from '../shared/models/index.ts'
 import { guards } from '../server/drivers/pg/rules.ts'
 
 const dir = new URL('../server/drivers/pg/', import.meta.url)
@@ -95,4 +98,22 @@ test('over generated states, the compiled SQL refuses and allows as decide does,
   for (const g of guards) {
     assert.deepEqual(await disagreeing(db, rules, g, states), [], g.fn)
   }
+})
+
+// Each domain event at every version, v1 for each today, on two contacts:
+// a person added, set and archived, and a company added and erased.
+const companyName = { $commit: 'a1'.repeat(32) }
+const log: Written<Event>[] = [
+  { v: 1, event: { type: 'added', n: 1, contact: 'ct-1', fields: [], values: { kind: 'person', person: 'sofia@lanterne.example' } } },
+  { v: 1, event: { type: 'set', n: 2, contact: 'ct-1', fields: ['tags', 'client'], values: { tags: ['member'], client: 'lead' } } },
+  { v: 1, event: { type: 'archived', n: 3, contact: 'ct-1' } },
+  { v: 1, event: { type: 'added', n: 4, contact: 'ct-2', fields: [], values: { kind: 'company', name: companyName } } },
+  { v: 1, event: { type: 'erased', n: 5, contact: 'ct-2' } },
+]
+
+test('its fixture log replays through every upcaster chain into evolve', () => {
+  const fold = (events: readonly Event[]) => events.reduce((m, e) => m.set(e.contact, evolve(m.get(e.contact) ?? null, e)), new Map<string, Evolved>())
+  const contacts = replays({ versions, upcasters, fold }, log)
+  assert.equal(contacts.get('ct-1')?.archived, true)
+  assert.equal(contacts.get('ct-2')?.name?.commitment, null)
 })

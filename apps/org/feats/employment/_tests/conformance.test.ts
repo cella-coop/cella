@@ -2,16 +2,18 @@
 // lists, from its rules or SQL's alone; each guard's WHENs are its rules,
 // compiled, token for token and in order; and over generated states, the
 // compiled SQL, run by Postgres, refuses and allows as `decide` does in
-// TypeScript, by the same rule (core db's suite). Run by `cella test
-// conformance employment`.
+// TypeScript, by the same rule (core db's suite); and a fixture log
+// holding each of its domain events at every version replays through its
+// upcaster chain into its evolve (core models' `replays`). Run by `cella
+// test conformance employment`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
-import { day } from '@cella/org-models'
+import { day, replays, type Written } from '@cella/org-models'
 import { disagreeing, seedOf, unheld, unlisted, vary } from '@cella/org-db'
-import { rules, type Carrying, type Hiring } from '../shared/models/index.ts'
+import { evolve, rules, upcasters, versions, type Carrying, type Event, type Evolved, type Hiring } from '../shared/models/index.ts'
 import { guards } from '../server/drivers/pg/rules.ts'
 
 const dir = new URL('../server/drivers/pg/', import.meta.url)
@@ -86,4 +88,48 @@ test('over generated states, the compiled SQL refuses and allows as decide does,
   for (const g of guards) {
     assert.deepEqual(await disagreeing<object>(db, rules, g, states(g.fn)), [], g.fn)
   }
+})
+
+// Each domain event at every version, v1 for each today, on two workers:
+// one hired permanent and erased, one hired fixed-term.
+const workerName = { $commit: 'a1'.repeat(32) }
+const log: Written<Event>[] = [
+  {
+    v: 1,
+    event: {
+      type: 'hired',
+      n: 1,
+      worker: 'sofia@lanterne.example',
+      name: workerName,
+      job: 'Baker',
+      contract: 'permanent',
+      start: '2026-01-01',
+      until: null,
+      minutes: 2400,
+      date: '2026-01-01',
+    },
+  },
+  { v: 1, event: { type: 'erased', n: 2, worker: 'sofia@lanterne.example' } },
+  {
+    v: 1,
+    event: {
+      type: 'hired',
+      n: 3,
+      worker: 'ines@lanterne.example',
+      name: workerName,
+      job: 'Cook',
+      contract: 'fixed-term',
+      start: '2026-02-01',
+      until: '2026-08-01',
+      minutes: 1800,
+      date: '2026-02-01',
+    },
+  },
+]
+
+test('its fixture log replays through every upcaster chain into evolve', () => {
+  const fold = (events: readonly Event[]) => events.reduce((m, e) => m.set(e.worker, evolve(m.get(e.worker) ?? null, e)), new Map<string, Evolved>())
+  const workers = replays({ versions, upcasters, fold }, log)
+  assert.equal(workers.get('sofia@lanterne.example')?.name?.commitment, null)
+  assert.equal(workers.get('ines@lanterne.example')?.contract, 'fixed-term')
 })

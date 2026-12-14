@@ -434,9 +434,15 @@ its public models and its api.**
   event with no version, a version whose shape changed and one not yet
   recorded are refused, and `cella public` records a new one ([domain
   events over time](_corpus/doc/architecture.md#domain-events-over-time)).
-- *proposed* (`cella test`): conformance replays a fixture log through
-  every upcaster chain
-  ([V. Evolution](_corpus/doc/architecture.md#v-evolution)).
+- *enforced* (`cella test conformance`; `feat-check`, `tools/events.mjs`):
+  **conformance replays a fixture log through every upcaster chain.** A
+  slice declaring versions declares its `upcasters` beside them, and its
+  conformance test replays a fixture log holding each of its domain
+  events at every version through its chain into its evolve
+  (`replays`), failing where a chain is broken or an old version no
+  longer folds; a slice declaring versions whose conformance test calls
+  no `replays` is refused ([domain events over
+  time](_corpus/doc/architecture.md#domain-events-over-time)).
 
 #### Retirement
 
@@ -449,6 +455,13 @@ entries.**
   them; its queries and pages stay readable, drawn with no create or
   action form
   ([features](apps/org/core/feats/circle/index.md#features)).
+- *enforced* (`cella migrate`; `feat-check`, `tools/events.mjs`): **a
+  retired feat keeps its evolve and upcasters in the build.** It stays
+  in its coop's `app.toml`, so its package is built, its versions,
+  upcasters and evolve with it, and `cella migrate` refuses a build
+  lacking a feat its log holds an entry of; its chain is replayed by
+  its conformance test as an installed feat's is
+  ([V. Evolution](_corpus/doc/architecture.md#v-evolution)).
 - *accepted*: retiring is refused while a hard requirement depends on
   it; folds are versioned per release.
 

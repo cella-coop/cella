@@ -1,4 +1,4 @@
-+++
+over generated states TypeScript and SQL refuse and allow alike, by the same rule ([rules, enforced twice](../../../../../_corpus/doc/architecture.md#rules-enforced-twice)); and a fixture log holding each of its domain events at every version replays through its upcaster chain into its evolve ([domain events over time](../../../../../_corpus/doc/architecture.md#domain-events-over-time)) |+++
 title = "Cella CLI"
 updated = 2026-12-15
 +++

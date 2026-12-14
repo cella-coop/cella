@@ -2,16 +2,18 @@
 // lists, from its rules or SQL's alone; each guard's WHENs are its rules,
 // compiled, token for token and in order; and over generated states, the
 // compiled SQL, run by Postgres, refuses and allows as `decide` does in
-// TypeScript, by the same rule (core db's suite). Run by `cella test
-// conformance file`.
+// TypeScript, by the same rule (core db's suite); and a fixture log
+// holding each of its domain events at every version replays through its
+// upcaster chain into its evolve (core models' `replays`). Run by `cella
+// test conformance file`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
-import { day } from '@cella/org-models'
+import { day, replays, type Written } from '@cella/org-models'
 import { disagreeing, seedOf, unheld, unlisted, vary } from '@cella/org-db'
-import { rules, type Storing } from '../shared/models/index.ts'
+import { evolve, rules, upcasters, versions, type Event, type Evolved, type Storing } from '../shared/models/index.ts'
 import { guards } from '../server/drivers/pg/rules.ts'
 
 const dir = new URL('../server/drivers/pg/', import.meta.url)
@@ -72,4 +74,40 @@ test('over generated states, the compiled SQL refuses and allows as decide does,
   for (const g of guards) {
     assert.deepEqual(await disagreeing(db, rules, g, states), [], g.fn)
   }
+})
+
+// Each domain event at every version, v1 for each today, on two files:
+// the coop's own, stored in the open, and hugo's payroll file, erased.
+const payrollName = { $commit: 'a1'.repeat(32) }
+const payrollHash = { $commit: 'b2'.repeat(32) }
+const log: Written<Event>[] = [
+  {
+    v: 1,
+    event: {
+      type: 'stored',
+      n: 1,
+      actor: sofia,
+      date: today,
+      p: { file: 'fi-1', blob: 'bl-1', class: 'none', type: 'text/plain', size: 5, name: 'minutes.pdf', bytes: 'aGVsbG8=' },
+    },
+  },
+  {
+    v: 1,
+    event: {
+      type: 'stored',
+      n: 2,
+      actor: sofia,
+      date: today,
+      p: { file: 'fi-2', blob: 'bl-2', class: 'payroll', subject: hugo, type: 'application/pdf', size: 12345, name: payrollName, hash: payrollHash },
+    },
+  },
+  { v: 1, event: { type: 'erased', n: 3, subject: hugo, classes: ['payroll'] } },
+]
+
+test('its fixture log replays through every upcaster chain into evolve', () => {
+  const fold = (events: readonly Event[]) => events.reduce((m, e) => evolve(m, e), new Map<string, Evolved>())
+  const files = replays({ versions, upcasters, fold }, log)
+  assert.equal(files.get('fi-1')?.name, 'minutes.pdf')
+  const taken = files.get('fi-2')?.name
+  assert.equal(typeof taken === 'object' ? taken.commitment : taken, null)
 })

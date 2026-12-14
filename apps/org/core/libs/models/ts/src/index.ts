@@ -8,5 +8,5 @@ export type { Compare, Day, Declared, Expr, Fields, Numeric, Refusal, Rule, SqlO
 export { fieldOf, lifecycle } from './lifecycle.ts'
 export type { Declaration, FieldOf, Lifecycle, Move, Moves, Readable, StampOf, Status, StepOf, Steppable, Stepped } from './lifecycle.ts'
 export type { Levels, Partly } from './jurisdiction.ts'
-export { upcast } from './event.ts'
-export type { Upcaster, Upcasters, Versions } from './event.ts'
+export { replays, upcast } from './event.ts'
+export type { Chain, Upcaster, Upcasters, Versions, Written } from './event.ts'

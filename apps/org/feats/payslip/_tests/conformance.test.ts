@@ -1,17 +1,19 @@
 // Payslip's conformance: every guard it registers is one its pg driver
-// lists, from its rules or SQL's alone; each guard's WHENs are its rules,
-// compiled, token for token and in order; and over generated states, the
-// compiled SQL, run by Postgres, refuses and allows as `decide` does in
-// TypeScript, by the same rule (core db's suite). Run by `cella test
-// conformance payslip`.
+// lists, from its rules or SQL's alone; each guard's WHENs are its
+// rules, compiled, token for token and in order; and over generated
+// states, the compiled SQL, run by Postgres, refuses and allows as
+// `decide` does in TypeScript, by the same rule (core db's suite); and a
+// fixture log holding each of its domain events at every version replays
+// through its upcaster chain into its evolve (core models' `replays`).
+// Run by `cella test conformance payslip`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
-import { day } from '@cella/org-models'
+import { day, replays, type Written } from '@cella/org-models'
 import { disagreeing, seedOf, unheld, unlisted, vary } from '@cella/org-db'
-import { rules, type Running } from '../shared/models/index.ts'
+import { evolve, rules, upcasters, versions, type Event, type Evolved, type Running } from '../shared/models/index.ts'
 import { guards } from '../server/drivers/pg/rules.ts'
 
 const dir = new URL('../server/drivers/pg/', import.meta.url)
@@ -62,4 +64,38 @@ test('over generated states, the compiled SQL refuses and allows as decide does,
   for (const g of guards) {
     assert.deepEqual(await disagreeing(db, rules, g, states), [], g.fn)
   }
+})
+
+// Each domain event at every version, v1 for each today, on a run
+// generated for two members, approved, paid and one member's figures
+// erased.
+const gross = { $commit: 'a1'.repeat(32) }
+const employee = { $commit: 'b2'.repeat(32) }
+const employer = { $commit: 'c3'.repeat(32) }
+const net = { $commit: 'd4'.repeat(32) }
+const log: Written<Event>[] = [
+  {
+    v: 1,
+    event: {
+      type: 'generated',
+      n: 1,
+      month: '2026-11',
+      day: '2026-11-30',
+      payslips: [
+        { month: '2026-11', member: sofia, currency: 'EUR', gross, employee, employer, net },
+        { month: '2026-11', member: hugo, currency: 'EUR', gross, employee, employer, net },
+      ],
+    },
+  },
+  { v: 1, event: { type: 'approved', n: 2, month: '2026-11', day: '2026-12-01', approver: hugo } },
+  { v: 1, event: { type: 'paid', n: 3, month: '2026-11', day: '2026-12-05' } },
+  { v: 1, event: { type: 'erased', n: 4, month: '2026-11', member: sofia } },
+]
+
+test('its fixture log replays through every upcaster chain into evolve', () => {
+  const fold = (events: readonly Event[]) => events.reduce((m, e) => m.set(e.month, evolve(m.get(e.month) ?? null, e)), new Map<string, Evolved>())
+  const runs = replays({ versions, upcasters, fold }, log)
+  const run = runs.get('2026-11')
+  assert.equal(run?.paid, '2026-12-05')
+  assert.equal(run?.payslips.find((p) => p.member === sofia)?.gross.commitment, null)
 })

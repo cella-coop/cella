@@ -1,17 +1,19 @@
 // Invoice's conformance: every guard it registers is one its pg driver
-// lists, from its rules or SQL's alone; each guard's WHENs are its rules,
-// compiled, token for token and in order; and over generated states, the
-// compiled SQL, run by Postgres, refuses and allows as `decide` does in
-// TypeScript, by the same rule (core db's suite). Run by `cella test
-// conformance invoice`.
+// lists, from its rules or SQL's alone; each guard's WHENs are its
+// rules, compiled, token for token and in order; and over generated
+// states, the compiled SQL, run by Postgres, refuses and allows as
+// `decide` does in TypeScript, by the same rule (core db's suite); and a
+// fixture log holding each of its domain events at every version replays
+// through its upcaster chain into its evolve (core models' `replays`).
+// Run by `cella test conformance invoice`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
-import { day } from '@cella/org-models'
+import { day, replays, type Written } from '@cella/org-models'
 import { disagreeing, seedOf, unheld, unlisted, vary } from '@cella/org-db'
-import { rules, type Invoiced } from '../shared/models/index.ts'
+import { evolve, rules, upcasters, versions, type Event, type Evolved, type Invoiced, type Seller } from '../shared/models/index.ts'
 import { guards } from '../server/drivers/pg/rules.ts'
 
 const dir = new URL('../server/drivers/pg/', import.meta.url)
@@ -61,4 +63,61 @@ test('over generated states, the compiled SQL refuses and allows as decide does,
   for (const g of guards) {
     assert.deepEqual(await disagreeing(db, rules, g, states), [], g.fn)
   }
+})
+
+// Each domain event at every version, v1 for each today, on two
+// invoices: one issued, sent and erased, one issued and voided.
+const seller: Seller = { name: 'Atelier Lanterne', form: 'SCOP SARL', capital: '10000', siren: '852123456', rcs: 'Paris', vat: 'FR12852123456', seat: '12 rue des Lanternes, Paris' }
+const name = { $commit: 'a1'.repeat(32) }
+const address = { $commit: 'b2'.repeat(32) }
+const reason = { $commit: 'c3'.repeat(32) }
+const log: Written<Event>[] = [
+  {
+    v: 1,
+    event: {
+      type: 'issued',
+      n: 1,
+      invoice: 'F2026-0010',
+      series: 'F2026',
+      issued: '2026-10-24',
+      due: '2026-11-23',
+      bill_to: name,
+      bill_address: address,
+      seller,
+      label: 'November retainer',
+      currency: 'EUR',
+      net: 20000,
+      vat: 4000,
+      total: 24000,
+    },
+  },
+  { v: 1, event: { type: 'sent', n: 2, invoice: 'F2026-0010', day: '2026-10-25' } },
+  { v: 1, event: { type: 'erased', n: 3, invoice: 'F2026-0010' } },
+  {
+    v: 1,
+    event: {
+      type: 'issued',
+      n: 4,
+      invoice: 'F2026-0011',
+      series: 'F2026',
+      issued: '2026-10-26',
+      due: '2026-11-25',
+      bill_to: name,
+      bill_address: null,
+      seller,
+      label: 'December retainer',
+      currency: 'EUR',
+      net: 15000,
+      vat: 3000,
+      total: 18000,
+    },
+  },
+  { v: 1, event: { type: 'voided', n: 5, invoice: 'F2026-0011', day: '2026-10-27', reason } },
+]
+
+test('its fixture log replays through every upcaster chain into evolve', () => {
+  const fold = (events: readonly Event[]) => events.reduce((m, e) => m.set(e.invoice, evolve(m.get(e.invoice) ?? null, e)), new Map<string, Evolved>())
+  const invoices = replays({ versions, upcasters, fold }, log)
+  assert.equal(invoices.get('F2026-0010')?.bill_to.commitment, null)
+  assert.equal(invoices.get('F2026-0011')?.voided, '2026-10-27')
 })

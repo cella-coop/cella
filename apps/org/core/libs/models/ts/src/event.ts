@@ -40,3 +40,56 @@ export function upcast<E extends { type: string }>(
   }
   return out as unknown as E
 }
+
+// An event as the log wrote it: the version it was written at, and the
+// event in that version's shape.
+export interface Written<E extends { type: string }> {
+  v: number
+  event: Readonly<Record<string, unknown>> & { type: E['type'] }
+}
+
+// A slice's chain, as conformance replays it: its versions and upcasters,
+// and how its evolve folds events of the latest shape, in order, into the
+// state they make, refusing as evolve refuses.
+export interface Chain<E extends { type: string }, S> {
+  versions: Versions<E>
+  upcasters: Upcasters<E>
+  fold: (events: readonly E[]) => S
+}
+
+// A fixture log replayed through a slice's chain (architecture.md,
+// "Domain events over time"): each event run by `upcast` from the version
+// it was written at to the latest, then all folded by evolve, and the
+// state they make returned. Refused where the log leaves out an event at
+// some version from 1 to its latest, holds an event its slice declares no
+// version of, where a chain is broken, and where the events, upcast, no
+// longer fold.
+export function replays<E extends { type: string }, S>(chain: Chain<E, S>, log: readonly Written<E>[]): S {
+  const held = new Set(log.map((w) => `${w.event.type}@${w.v}`))
+  const missing: string[] = []
+  for (const [type, latest] of Object.entries(chain.versions) as [string, number][]) {
+    for (let v = 1; v <= latest; v++) {
+      if (!held.has(`${type}@${v}`)) {
+        missing.push(`${type} at v${v}`)
+      }
+    }
+  }
+  if (missing.length) {
+    throw new Error(`replays: the fixture log holds no ${missing.join(', ')}: it holds each domain event at every version, from 1 to its latest`)
+  }
+  const events = log.map((w, i) => {
+    if (!(w.event.type in chain.versions)) {
+      throw new Error(`replays: event ${i + 1} of the fixture log is ${w.event.type}, of which its slice declares no version`)
+    }
+    try {
+      return upcast(chain.versions, chain.upcasters, w.event, w.v)
+    } catch (e) {
+      throw new Error(`replays: event ${i + 1} of the fixture log, ${w.event.type} at v${w.v}, does not upcast: ${(e as Error).message}`)
+    }
+  })
+  try {
+    return chain.fold(events)
+  } catch (e) {
+    throw new Error(`replays: the fixture log, upcast to the latest, no longer folds: ${(e as Error).message}`)
+  }
+}

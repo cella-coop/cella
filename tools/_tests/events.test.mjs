@@ -10,7 +10,9 @@
 // `upcast` is refused, as are a registration by `cella.lets_version` of
 // an op not the slice's own, of an event no slice it may name versions,
 // at a version not the latest recorded, or twice, and a versioned event
-// no op registers, but `erased`.
+// no op registers, but `erased`. It refuses too a `versions` with no
+// `upcasters` beside it, and a slice whose conformance test replays no
+// fixture log through its chain.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -28,9 +30,10 @@ const REPLAY = 'export function replay(entries: { v: Record<string, number> }[])
 const SQL = ["SELECT cella.lets_version('task:task:create', 'created', 1);", "SELECT cella.lets_version('task:task:done', 'done', 1);", "SELECT cella.lets_version('task:task:drop', 'dropped', 1);"].join('\n')
 
 // A throwaway tree: the feat task, whose models declare its events and
-// their versions, and re-export them from their index; its replay, and
-// its pg driver's SQL registering each event's version.
-function tree({ events = "{ type: 'created'; task: string; title: Title } | { type: 'done' | 'dropped'; task: string }", versions = '{ created: 1, done: 1, dropped: 1 } as const', title = 'string', replay = REPLAY, sql = SQL } = {}) {
+// their versions and upcasters, and re-export them from their index; its
+// replay, its pg driver's SQL registering each event's version, and its
+// conformance test.
+function tree({ events = "{ type: 'created'; task: string; title: Title } | { type: 'done' | 'dropped'; task: string }", versions = '{ created: 1, done: 1, dropped: 1 } as const', title = 'string', replay = REPLAY, sql = SQL, upcasters = true, conformance = "replays({ versions, upcasters, fold }, log)\n" } = {}) {
   const repo = mkdtempSync(join(tmpdir(), 'cella-events-'))
   const write = (path, text) => {
     mkdirSync(dirname(join(repo, path)), { recursive: true })
@@ -42,10 +45,13 @@ function tree({ events = "{ type: 'created'; task: string; title: Title } | { ty
     'apps/org/feats/task/shared/models/evolve.ts',
     `import type { Title } from './title.ts'
 export type Event = ${events}
-${versions === null ? '' : `export const versions = ${versions}\n`}declare function upcast(...a: unknown[]): unknown
+${versions === null ? '' : `export const versions = ${versions}\n`}${upcasters ? 'export const upcasters = {}\n' : ''}declare function upcast(...a: unknown[]): unknown
 ${replay}`,
   )
   write('apps/org/feats/task/server/drivers/pg/003-folds.sql', `${sql}\n`)
+  if (conformance !== null) {
+    write('apps/org/feats/task/_tests/conformance.test.ts', conformance)
+  }
   write('apps/org/feats/task/shared/models/index.ts', "export * from './evolve.ts'\n")
   return { repo, write }
 }
@@ -99,6 +105,22 @@ test('versions with no Event beside it, or naming no event of its, are refused',
   assert.match(read(named.repo).problems.join('\n'), /`versions` names moved, which is no event of its `Event`/)
 })
 
+test('versions with no upcasters beside them are refused', () => {
+  const { repo } = tree({ upcasters: false })
+  assert.deepEqual(read(repo).problems, [
+    'apps/org/feats/task/shared/models/evolve.ts: declares `versions` with no `upcasters` beside it: a slice\'s upcasters sit beside its versions, `Object.freeze({})` while every event is at v1',
+  ])
+})
+
+test('a slice whose conformance test replays no fixture log through its chain is refused', () => {
+  for (const conformance of [null, "test(\'its guards\', () => {})\n"]) {
+    const { repo } = tree({ conformance })
+    assert.deepEqual(read(repo).problems, [
+      'apps/org/feats/task/_tests/conformance.test.ts: task declares versions, and its conformance test replays no fixture log through its upcaster chain: call `replays` from @cella/org-models over a log holding each of its domain events at every version',
+    ])
+  }
+})
+
 test('a version not yet recorded is refused by the check', () => {
   const { repo } = tree()
   assert.match(check(repo).errors.join('\n'), /task:created v1, task:done v1, task:dropped v1: a domain event's version not yet fingerprinted; `cella public` records it/)
@@ -140,6 +162,7 @@ test('an event or a version recorded and no longer declared is refused', () => {
   write('apps/org/feats/task/shared/models/evolve.ts', `import type { Title } from './title.ts'
 export type Event = { type: 'created'; task: string; title: Title } | { type: 'done'; task: string }
 export const versions = { created: 1, done: 1 } as const
+export const upcasters = {}
 `)
   assert.match(check(repo).errors.join('\n'), /task:dropped is recorded and no longer declared: every version ever written is frozen/)
   const back = recorded()
@@ -154,6 +177,7 @@ test('a new version is recorded beside the old one, which stays', () => {
   write('apps/org/feats/task/shared/models/evolve.ts', `import type { Title } from './title.ts'
 export type Event = { type: 'created'; task: string; title: Title; due: string | null } | { type: 'done' | 'dropped'; task: string }
 export const versions = { created: 2, done: 1, dropped: 1 } as const
+export const upcasters = {}
 declare function upcast(...a: unknown[]): unknown
 ${REPLAY}`)
   assert.match(check(repo).errors.join('\n'), /^task:created v2: a domain event's version not yet fingerprinted/)

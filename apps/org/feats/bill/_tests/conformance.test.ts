@@ -1,21 +1,23 @@
 // Bill's conformance: every guard it registers is one its pg driver
-// lists, from its rules or SQL's alone; each guard's WHENs are its rules,
-// compiled, token for token and in order; and over generated states, the
-// compiled SQL, run by Postgres, refuses and allows as `decide` does in
-// TypeScript, by the same rule (core db's suite); and its lifecycle's SQL,
-// the CHECK on its status and its trigger's moves, is written as the
-// lifecycle's, and bill.bill, as installed, judges every pair of
-// statuses as it does, and is named apart with its trigger dropped, a
-// refusal added or its CHECK dropped. Run by `cella test conformance
-// bill`.
+// lists, from its rules or SQL's alone; each guard's WHENs are its
+// rules, compiled, token for token and in order; and over generated
+// states, the compiled SQL, run by Postgres, refuses and allows as
+// `decide` does in TypeScript, by the same rule (core db's suite); and
+// its lifecycle's SQL, the CHECK on its status and its trigger's moves,
+// is written as the lifecycle's, and bill.bill, as installed, judges
+// every pair of statuses as it does, and is named apart with its trigger
+// dropped, a refusal added or its CHECK dropped; and a fixture log
+// holding each of its domain events at every version replays through its
+// upcaster chain into its evolve (core models' `replays`). Run by `cella
+// test conformance bill`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
-import { day } from '@cella/org-models'
+import { day, replays, type Written } from '@cella/org-models'
 import { disagreeing, lifecycleDisagreeing, lifecycleUnheld, seedOf, unheld, unlisted, vary, type Installed } from '@cella/org-db'
-import { rules, status, type Judged } from '../shared/models/index.ts'
+import { evolve, rules, status, upcasters, versions, type Event, type Evolved, type Judged } from '../shared/models/index.ts'
 import { guards } from '../server/drivers/pg/rules.ts'
 
 const dir = new URL('../server/drivers/pg/', import.meta.url)
@@ -156,4 +158,39 @@ test('with its CHECK on the status dropped, bill.bill lets an undeclared status 
   const named = await judged(`ALTER TABLE bill.bill DROP CONSTRAINT bill_status_check`)
   assert.equal(named[0], 'bill.status: 0 CHECKs over the status alone, not one')
   assert.ok(named.includes('bill.status: a row undeclared is let stand, which the lifecycle does not declare'), named.join('\n'))
+})
+
+// Each domain event at every version, v1 for each today, on a bill
+// recorded, approved and paid.
+const log: Written<Event>[] = [
+  {
+    v: 1,
+    event: {
+      type: 'recorded',
+      n: 1,
+      bill: 'bi-0002',
+      circle: 'root',
+      supplier: 'Imprimerie du Parc',
+      reference: 'F-0002',
+      issued: '2026-11-01',
+      due: '2026-11-30',
+      label: 'Paper stock',
+      category: '606',
+      currency: 'EUR',
+      net: 15000,
+      vat: 3000,
+      total: 18000,
+      recorded: '2026-11-01',
+      recorder: sofia,
+    },
+  },
+  { v: 1, event: { type: 'approved', n: 2, bill: 'bi-0002', day: '2026-11-02', approver: hugo } },
+  { v: 1, event: { type: 'paid', n: 3, bill: 'bi-0002', day: '2026-11-03' } },
+]
+
+test('its fixture log replays through every upcaster chain into evolve', () => {
+  const fold = (events: readonly Event[]) => events.reduce((m, e) => m.set(e.bill, evolve(m.get(e.bill) ?? null, e)), new Map<string, Evolved>())
+  const bills = replays({ versions, upcasters, fold }, log)
+  assert.equal(bills.get('bi-0002')?.status, 'paid')
+  assert.equal(bills.get('bi-0002')?.approver, hugo)
 })

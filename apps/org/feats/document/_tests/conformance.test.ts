@@ -2,16 +2,18 @@
 // lists, from its rules or SQL's alone; each guard's WHENs are its rules,
 // compiled, token for token and in order; and over generated states, the
 // compiled SQL, run by Postgres, refuses and allows as `decide` does in
-// TypeScript, by the same rule (core db's suite). Run by `cella test
-// conformance document`.
+// TypeScript, by the same rule (core db's suite); and a fixture log
+// holding each of its domain events at every version replays through its
+// upcaster chain into its evolve (core models' `replays`). Run by `cella
+// test conformance document`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
-import { day } from '@cella/org-models'
+import { day, replays, type Written } from '@cella/org-models'
 import { disagreeing, seedOf, unheld, unlisted, vary } from '@cella/org-db'
-import { rules, type Adopting, type Generating, type Handmade } from '../shared/models/index.ts'
+import { empty, evolve, rules, upcasters, versions, type Adopting, type Event, type Evolved, type Generating, type Handmade } from '../shared/models/index.ts'
 import { guards } from '../server/drivers/pg/rules.ts'
 
 const dir = new URL('../server/drivers/pg/', import.meta.url)
@@ -72,4 +74,38 @@ test('over generated states, the compiled SQL refuses and allows as decide does,
   for (const g of guards) {
     assert.deepEqual(await disagreeing(db, rules, g, states(g.fn)), [], g.fn)
   }
+})
+
+// Each domain event at every version, v1 for each today, on one
+// document: started, an update appended, a version saved, a comment
+// made, an adoption; then, as if generated from a circle's policies
+// already, a second version generated and adopted; then the comment's
+// author erased.
+const [sofia, hugo] = ['sofia@lanterne.example', 'hugo@lanterne.example']
+const commentText = { $commit: 'a1'.repeat(32) }
+const log: Written<Event>[] = [
+  { v: 1, event: { type: 'started', n: 1, actor: sofia, date: '2026-12-14', p: { document: 'doc-1', title: 'Statutes', circle: 'assembly', update: null } } },
+  { v: 1, event: { type: 'edited', n: 2, actor: sofia, date: '2026-12-14', p: { document: 'doc-1', appended: 1, receipt: 1, update: 'deadbeef' } } },
+  { v: 1, event: { type: 'saved', n: 3, date: '2026-12-14', p: { document: 'doc-1', n: 1, snapshot: 'cafebabe', frontier: null, vv: null } } },
+  { v: 1, event: { type: 'commented', n: 4, actor: hugo, date: '2026-12-14', p: { comment: 1, version: 'doc-1@1', quote: 'some text', anchor: null, text: commentText } } },
+  { v: 1, event: { type: 'adopted', n: 5, date: '2026-12-14', p: { document: 'doc-1', version: 'doc-1@1', adoption: 1, receipt: 1, base: null } } },
+  {
+    v: 1,
+    event: {
+      type: 'generated',
+      n: 6,
+      actor: sofia,
+      date: '2026-12-15',
+      p: { document: 'doc-1', n: 2, version: 'doc-1@2', snapshot: 'f00dcafe', frontier: null, vv: null, motion: 'mo-1', reads: '2026-12-15', adoption: 2, receipt: 2, base: null, update: null },
+    },
+  },
+  { v: 1, event: { type: 'erased', n: 7, author: hugo } },
+]
+
+test('its fixture log replays through every upcaster chain into evolve', () => {
+  const seeded: Evolved = { ...empty(), generated: new Map([['doc-1', { document: 'doc-1', circle: 'assembly', template: null }]]) }
+  const fold = (events: readonly Event[]): Evolved => events.reduce((s, e) => evolve(s, e), seeded)
+  const state = replays({ versions, upcasters, fold }, log)
+  assert.equal(state.adoptions.get(2)?.version, 'doc-1@2')
+  assert.equal(state.comments.get(1)?.text.commitment, null)
 })

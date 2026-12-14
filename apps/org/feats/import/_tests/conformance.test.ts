@@ -2,16 +2,18 @@
 // lists, from its rules or SQL's alone; each guard's WHENs are its rules,
 // compiled, token for token and in order; and over generated states, the
 // compiled SQL, run by Postgres, refuses and allows as `decide` does in
-// TypeScript, by the same rule (core db's suite). Run by `cella test
-// conformance import`.
+// TypeScript, by the same rule (core db's suite); and a fixture log
+// holding each of its domain events at every version replays through its
+// upcaster chain into its evolve (core models' `replays`). Run by `cella
+// test conformance import`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
-import { day } from '@cella/org-models'
+import { day, replays, type Written } from '@cella/org-models'
 import { disagreeing, seedOf, unheld, unlisted, vary } from '@cella/org-db'
-import { rules, type Judged } from '../shared/models/index.ts'
+import { evolve, rules, upcasters, versions, type Event, type Evolved, type Judged } from '../shared/models/index.ts'
 import { guards } from '../server/drivers/pg/rules.ts'
 
 const dir = new URL('../server/drivers/pg/', import.meta.url)
@@ -83,4 +85,60 @@ test('over generated states, the compiled SQL refuses and allows as decide does,
   for (const g of guards) {
     assert.deepEqual(await disagreeing(db, rules, g, states), [], g.fn)
   }
+})
+
+// Each domain event at every version, v1 for each today, on two runs: a
+// members import with one refused line, and a dry run of contacts.
+const log: Written<Event>[] = [
+  {
+    v: 1,
+    event: {
+      type: 'recorded',
+      n: 1,
+      run: {
+        id: 'im-1',
+        kind: 'members',
+        name: 'members.csv',
+        actor: sofia,
+        day: today,
+        dry: false,
+        settled: 3,
+        refused: 1,
+        lines: [
+          { line: 1, label: 'Ada Lovelace', op: 'contact:contact:add', state: 'settled', entry: 101 },
+          { line: 2, label: 'Hugo Lefèvre', op: 'contact:contact:add', state: 'settled', entry: 102 },
+          { line: 3, label: 'Inès Haddad', op: 'contact:contact:add', state: 'settled', entry: 103 },
+          { line: 4, label: 'no email', op: 'contact:contact:add', state: 'refused', reason: 'no email' },
+        ],
+      },
+    },
+  },
+  {
+    v: 1,
+    event: {
+      type: 'recorded',
+      n: 2,
+      run: {
+        id: 'im-2',
+        kind: 'contacts',
+        name: 'contacts.csv',
+        actor: sofia,
+        day: today,
+        dry: true,
+        settled: 2,
+        refused: 0,
+        lines: [
+          { line: 1, label: 'Atelier', op: 'contact:contact:add', state: 'settled' },
+          { line: 2, label: 'Studio', op: 'contact:contact:add', state: 'settled' },
+        ],
+      },
+    },
+  },
+]
+
+test('its fixture log replays through every upcaster chain into evolve', () => {
+  const fold = (events: readonly Event[]) => events.reduce((m, e) => m.set(e.run.id, evolve(m.get(e.run.id) ?? null, e)), new Map<string, Evolved>())
+  const runs = replays({ versions, upcasters, fold }, log)
+  assert.equal(runs.get('im-1')?.settled, 3)
+  assert.equal(runs.get('im-2')?.dry, true)
 })

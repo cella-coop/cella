@@ -11,7 +11,10 @@
 // it refuses an event with no version, a version not a literal number,
 // a `versions` with no `Event` beside it or naming no event of its, an
 // event or a version recorded and no longer declared, a version whose
-// shape is not the one recorded, and one not yet recorded; without, it
+// shape is not the one recorded, and one not yet recorded, a `versions`
+// with no `upcasters` beside it, and a slice declaring versions whose
+// `_tests/conformance.test.ts` replays no fixture log through its chain
+// (`replays`); without, it
 // records a new event or version beside the old, and refuses as --check
 // does what changed or went. `feat-check` runs the check, and `cella
 // public` records.
@@ -31,7 +34,7 @@
 //   node tools/events.mjs [--check] [<repo>]
 
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
-import { join, relative, sep } from 'node:path'
+import { dirname, join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { compiler, hash, members, owner } from './public.mjs'
 
@@ -91,6 +94,17 @@ export function read(repo) {
     if (!event) {
       problems.push(`${at}: declares \`versions\` with no \`Event\` beside it: a slice's versions sit in the module that declares its domain events`)
       continue
+    }
+    // Its chain: its upcasters beside its versions, and its conformance
+    // test replaying a fixture log through them into its evolve.
+    if (versions && !exports.get('upcasters')) {
+      problems.push(`${at}: declares \`versions\` with no \`upcasters\` beside it: a slice's upcasters sit beside its versions, \`Object.freeze({})\` while every event is at v1`)
+    }
+    const conformance = join(dirname(path), '../../_tests/conformance.test.ts')
+    if (versions && !(existsSync(conformance) && /\breplays\(/.test(readFileSync(conformance, 'utf8')))) {
+      problems.push(
+        `${relative(repo, conformance).split(sep).join('/')}: ${slice} declares versions, and its conformance test replays no fixture log through its upcaster chain: call \`replays\` from @cella/org-models over a log holding each of its domain events at every version`,
+      )
     }
     // Each variant of the union, by each `type` it takes: one that takes
     // two, as `{ type: 'approved' | 'refused'; … }`, is two events of one

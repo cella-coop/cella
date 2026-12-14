@@ -48,6 +48,16 @@ written at version `from` through each step to the latest, refusing a
 version past the latest and a chain with a step missing ([domain events
 over time](../../../../../_corpus/doc/architecture.md#domain-events-over-time)).
 
+`replays(chain, log)` replays a slice's fixture log through its chain,
+as its conformance test does: each event of `log`, a `Written<Event>`,
+the version it was written at with the event in that version's shape,
+run by `upcast` to the latest and all folded by the chain's `fold`,
+which calls the slice's evolve; it refuses a log leaving out an event
+at some version from 1 to its latest, an event its slice declares no
+version of, a broken chain and events that, upcast, no longer fold.
+
 `ts/_tests/upcast.test.ts`: an event run step by step to the latest,
 one at the latest unchanged, and a step missing and a version past the
-latest refused.
+latest refused; a fixture log holding each event at every version
+replayed, and one leaving one out, one holding an undeclared event, one
+through a broken chain and one that no longer folds refused.

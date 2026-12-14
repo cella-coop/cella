@@ -514,8 +514,18 @@ its public models and its api.**
   retired alike, naming each feat and how many entries name it, so a
   coop that retired a feat keeps it in its `app.toml` and its log
   still replays.
-- *proposed* (`cella test`): conformance replays a fixture log through
-  every upcaster chain.
+- *enforced* (`cella test conformance`; `events.test.mjs`): conformance
+  replays a fixture log through every upcaster chain. A slice declaring
+  versions declares its `upcasters` beside them, and its conformance test
+  replays a fixture log holding each of its domain events at every
+  version, from 1 to its latest, through its chain into its evolve, by
+  `replays` from `@cella/org-models`, which fails where the log leaves an
+  event at some version out, a chain is broken or an old version no
+  longer folds; `feat-check` refuses a slice declaring versions with no
+  `upcasters`, or whose conformance test calls no `replays` ([domain
+  events over time](#domain-events-over-time)). A retired feat stays in
+  its `app.toml`, so its versions, upcasters and evolve are built and
+  its chain replayed as an installed feat's is.
 - *enforced* (`circle.enabling` at run time; `cella test e2e
   retired`): a feat is available, installed or retired, never erased.
   Retired, it is built read-only: its evolve and upcasters kept, its
@@ -711,6 +721,10 @@ state and some state passing. Where several guards of one slice judge
 one command, each names its own rules, and is held to those alone. A
 new driver passes the same suite.
 
+The same test replays the slice's fixture log through every upcaster
+chain into its evolve, by core models' `replays`, where its models
+declare versions ([domain events over time](#domain-events-over-time)).
+
 `cella check feats` refuses a slice whose SQL registers a guard and
 that holds no conformance test; it counts the gaps, and `node
 tools/guards.mjs` lists them, each `sqlOnly` and `tsOnly` rule and guard
@@ -846,10 +860,12 @@ frozen, since the replay needs it.
   does.
 - **Upcasters**, one pure function per step, v1 to v2, sit in the
   slice's `shared/models` beside its versions, as `upcasters`, typed
-  `Upcasters<Event>`. `upcast` runs an event written at one version
-  through each step to the latest, refusing a chain with a step
-  missing, so evolve only ever sees the latest shape, and the replay
-  runs old entries through the chain.
+  `Upcasters<Event>`, `Object.freeze({})` while every event is at v1;
+  `feat-check` refuses versions with no upcasters beside them.
+  `upcast` runs an event written at one version through each step to
+  the latest, refusing a chain with a step missing, so evolve only ever
+  sees the latest shape, and the replay runs old entries through the
+  chain.
 - **The log keeps each entry's versions.** A slice registers the version
   of each domain event an op makes in `cella.event_version`, by
   `cella.lets_version(op, event, version)` from its pg driver's SQL: a
@@ -871,12 +887,25 @@ frozen, since the replay needs it.
   a version `apps/org/events.json` does not record as that event's
   latest, or twice; and a versioned event, but `erased`, no op
   registers.
+- **Conformance** replays each slice's chain: its conformance test
+  holds a fixture log, each event the version it was written at
+  (`Written<Event>`), holding each of its domain events at every
+  version from 1 to its latest, and `replays` runs each through
+  `upcast` and folds them all by its evolve. It fails where the log
+  leaves an event at some version out or holds one its slice declares
+  no version of, where a chain is broken, and where the events, upcast,
+  no longer fold, naming the event; a new version adds its old shape to
+  the log, so the old one keeps folding. `feat-check` refuses a slice
+  declaring versions whose conformance test calls no `replays`.
 - **Public** adds only that other slices may depend on the latest shape,
   which is fingerprinted. An internal domain event may gain versions
   freely, and never changes an old one.
 - **A feat's states**: available, in the catalogue and not built;
   installed; retired, built read-only, its evolve and upcasters kept,
-  its commands refused and its queries still answering. A motion may
+  its commands refused and its queries still answering. A retired
+  feat stays in its coop's `app.toml`, so its versions, upcasters and
+  evolve are built and its chain replayed, and `cella migrate` refuses
+  a build lacking a feat its log holds an entry of. A motion may
   reinstate a retired feat.
 
 ### Lifecycles

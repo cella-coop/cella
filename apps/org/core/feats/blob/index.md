@@ -1,6 +1,6 @@
 +++
 title = "Blob"
-updated = 2026-12-13
+updated = 2026-12-14
 +++
 
 Core's store of uploaded bytes, and every record's attachments. A blob
@@ -29,8 +29,8 @@ its hash with them (`blob.fixed`).
 ## Storage
 
 The bytes are kept in Postgres, in `blob.blob`, behind one storage
-port, `Blobs` (`ts/server/ports/`), whose one driver is Postgres's
-(`ts/server/drivers/pg/blobs.ts`). A scope's database is the unit that moves,
+port, `Blobs` (`server/ports/`), whose one driver is Postgres's
+(`server/drivers/pg/blobs.ts`). A scope's database is the unit that moves,
 backs up and replays ([trust](../../../../../_corpus/doc/trust.md)): bytes
 on disk would leave it, and a backup or a move would have to carry a
 second store in step with the log. Erasure is the other reason: a
@@ -93,16 +93,16 @@ page as a write of its own collection's, reading its form by
 
 ## Guards
 
-- `blob.attaches`, on `blob:attachment:attach` (`sql/004-attach.sql`):
+- `blob.attaches`, on `blob:attachment:attach` (`server/drivers/pg/004-attach.sql`):
   the record's kind takes attachments, the write attached its blob to
   the record in the record's circle, and, by `blob.stored`, the blob was
   uploaded by this write, of the class the kind takes and about the
   person the record concerns.
 
 Its conditions are blob's rules, declared once as data in
-`ts/shared/models/rules.ts`, in that order; its `ELSE`, `blob.stored`, is
-`sqlOnly`. The driver, `ts/server/drivers/pg/rules.ts`, lists the guard with
-the columns its rules read, and `ts/_tests/conformance.test.ts` (`cella
+`shared/models/rules.ts`, in that order; its `ELSE`, `blob.stored`, is
+`sqlOnly`. The driver, `server/drivers/pg/rules.ts`, lists the guard with
+the columns its rules read, and `_tests/conformance.test.ts` (`cella
 test conformance blob`) holds its `WHEN`s equal to its rules compiled,
 refusing and allowing as `decide` does over generated states.
 
@@ -139,7 +139,7 @@ them do.
 ## Attachments socket
 
 A feat whose records take attachments declares an attachments socket in
-its models, `attachments(kind, power, class)` (`ts/shared/models/socket.ts`):
+its models, `attachments(kind, power, class)` (`shared/models/socket.ts`):
 the kind its records are named by, which of its own powers covers
 attaching to them, and the retention class its attachments ride on. Its
 SQL plugs the same socket, as itself, by `blob.lets_attach(kind, power,
@@ -154,7 +154,7 @@ membership's `file-record`, every person's right, for its members, of
 class profile.
 
 Every record page offers the socket's block, core's `Attachments`
-(`ts/client/api/Attachments.svelte`, blob's `./bindings`), which a
+(`client/api/Attachments.svelte`, blob's `./bindings`), which a
 feat that keeps attachments mounts in its record's tabs: each
 attachment by its name, type and size, opening its bytes, or that they
 were erased; employment's in a worker's Work tab, membership's in a
@@ -177,7 +177,7 @@ blob calls `fold_storing` from its own fold.
 
 ## Schema
 
-`blob` (`sql/`): `blob.blob`, partitioned by class, numbered from
+`blob` (`server/drivers/pg/`): `blob.blob`, partitioned by class, numbered from
 `blob.number`; `blob.attachment`, numbered from `blob.attached`;
 `blob.socket`, a registry of the kinds that take attachments;
 `blob.largest()`, `blob.stored`, `blob.held`, `blob.content`,
@@ -188,12 +188,12 @@ blob's own code writes its tables.
 
 ## Tests
 
-`ts/_tests/blob.test.ts` (`cella test slice blob`): a blob is named by
+`_tests/blob.test.ts` (`cella test slice blob`): a blob is named by
 BLAKE3's reference vector for its bytes; it never changes and holds
 what its size says, at most 10 MiB; each class sits in its own part;
 what `blob.stored` refuses; the app reads no blob but through
 `blob.held`, `blob.content` and `blob.attachments`; and how a stored
-blob and an attachment fold. `ts/_tests/conformance.test.ts` (`cella
+blob and an attachment fold. `_tests/conformance.test.ts` (`cella
 test conformance blob`): its guard's `WHEN`s are its rules. The e2e
 attachments scenario (`cella test e2e attachments`): whoever hires
 attaches to a worker and one who does not may not; a member files on

@@ -1184,13 +1184,13 @@ fn classify(rel: &Path) -> Option<Kind> {
     }
 }
 
-/// Every slice that publishes an analytical contract, by name: a feat's
-/// `core/sql/analytics.sql`, a graft's `sql/analytics.sql`, or a core
-/// library's but the analytics port's, `core/<lib>/sql/analytics.sql`.
+/// Every slice that publishes an analytical contract, by name: a feat's,
+/// a graft's or a core feat's but the analytics port's, in its pg driver,
+/// `server/drivers/pg/analytics.sql`.
 fn contracts(repo: &Repo) -> Vec<String> {
     let mut files = Vec::new();
     walk(&repo.root.join("apps"), &mut files, &|p| {
-        p.ends_with("sql/analytics.sql")
+        p.ends_with("server/drivers/pg/analytics.sql")
     });
     let mut out: Vec<String> = files
         .iter()
@@ -1210,11 +1210,26 @@ fn contract(rel: &Path) -> Option<String> {
         })
         .collect();
     match parts.as_slice() {
-        [.., "feats", feat, "core", "sql", "analytics.sql"] => Some((*feat).to_owned()),
-        [.., "grafts", graft, "sql", "analytics.sql"] => Some((*graft).to_owned()),
-        ["apps", _, "core", "feats", lib, "sql", "analytics.sql"] if *lib != "analytics" => {
-            Some((*lib).to_owned())
-        }
+        [
+            "apps",
+            _,
+            "core",
+            "feats",
+            "analytics",
+            "server",
+            "drivers",
+            "pg",
+            "analytics.sql",
+        ] => None,
+        [
+            ..,
+            "feats" | "grafts",
+            slice,
+            "server",
+            "drivers",
+            "pg",
+            "analytics.sql",
+        ] => Some((*slice).to_owned()),
         _ => None,
     }
 }
@@ -1323,19 +1338,23 @@ mod tests {
     #[test]
     fn a_test_file_is_placed_by_where_it_sits() {
         assert_eq!(
-            kind("apps/org/feats/transaction/core/ts/_tests/journal.test.ts").as_deref(),
+            kind("apps/org/feats/transaction/_tests/journal.test.ts").as_deref(),
             Some("slice transaction")
         );
         assert_eq!(
-            kind("apps/org/grafts/membership-motion/ts/_tests/procedure.test.ts").as_deref(),
+            kind("apps/org/grafts/membership-motion/_tests/procedure.test.ts").as_deref(),
             Some("slice membership-motion")
         );
         assert_eq!(
-            kind("apps/org/core/feats/circle/ts/_tests/mandate.test.ts").as_deref(),
+            kind("apps/org/core/feats/circle/_tests/mandate.test.ts").as_deref(),
             Some("slice circle")
         );
         assert_eq!(
-            kind("apps/org/feats/a/feats/b/core/ts/_tests/x.test.ts").as_deref(),
+            kind("apps/org/feats/expense/_tests/conformance.test.ts").as_deref(),
+            Some("slice expense")
+        );
+        assert_eq!(
+            kind("apps/org/feats/a/feats/b/_tests/x.test.ts").as_deref(),
             Some("slice b")
         );
         assert_eq!(
@@ -1361,37 +1380,50 @@ mod tests {
     #[test]
     fn a_contract_is_its_slices_by_where_it_sits() {
         assert_eq!(
-            contract(Path::new("apps/org/feats/account/core/sql/analytics.sql")).as_deref(),
-            Some("account")
+            contract(Path::new(
+                "apps/org/feats/expense/server/drivers/pg/analytics.sql"
+            ))
+            .as_deref(),
+            Some("expense")
         );
         assert_eq!(
             contract(Path::new(
-                "apps/org/feats/party/feats/membership/core/sql/analytics.sql"
+                "apps/org/feats/party/feats/membership/server/drivers/pg/analytics.sql"
             ))
             .as_deref(),
             Some("membership")
         );
         assert_eq!(
-            contract(Path::new("apps/org/core/feats/person/sql/analytics.sql")).as_deref(),
+            contract(Path::new(
+                "apps/org/core/feats/person/server/drivers/pg/analytics.sql"
+            ))
+            .as_deref(),
             Some("person")
         );
         assert_eq!(
             contract(Path::new(
-                "apps/org/grafts/account-transaction/sql/analytics.sql"
+                "apps/org/grafts/account-transaction/server/drivers/pg/analytics.sql"
             ))
             .as_deref(),
             Some("account-transaction")
         );
         assert_eq!(
-            contract(Path::new("apps/org/core/feats/circle/sql/analytics.sql")).as_deref(),
+            contract(Path::new(
+                "apps/org/core/feats/circle/server/drivers/pg/analytics.sql"
+            ))
+            .as_deref(),
             Some("circle")
         );
         assert_eq!(
-            contract(Path::new("apps/org/core/feats/analytics/sql/analytics.sql")),
+            contract(Path::new(
+                "apps/org/core/feats/analytics/server/drivers/pg/analytics.sql"
+            )),
             None
         );
         assert_eq!(
-            contract(Path::new("apps/org/feats/account/core/sql/001-account.sql")),
+            contract(Path::new(
+                "apps/org/feats/account/server/drivers/pg/001-account.sql"
+            )),
             None
         );
     }
@@ -1402,14 +1434,8 @@ mod tests {
             kind("apps/org/core/shells/web/_tests/admission.test.ts"),
             None
         );
-        assert_eq!(
-            kind("apps/org/feats/transaction/core/ts/_e2e/x.test.ts"),
-            None
-        );
+        assert_eq!(kind("apps/org/feats/transaction/_e2e/x.test.ts"), None);
         assert_eq!(kind("apps/org/core/libs/db/_tests/x.test.ts"), None);
-        assert_eq!(
-            kind("apps/org/feats/transaction/core/ts/src/x.test.ts"),
-            None
-        );
+        assert_eq!(kind("apps/org/feats/transaction/server/x.test.ts"), None);
     }
 }

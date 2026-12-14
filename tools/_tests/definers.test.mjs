@@ -25,7 +25,7 @@ CREATE POLICY reads ON ledger.line FOR SELECT TO cella_app USING ((SELECT cella.
 async function check(sql, rules = [definers]) {
   const repo = mkdtempSync(join(tmpdir(), 'cella-definers-'))
   try {
-    const dir = join(repo, 'apps/org/feats/ledger/core/sql')
+    const dir = join(repo, 'apps/org/feats/ledger/server/drivers/pg')
     mkdirSync(dir, { recursive: true })
     writeFileSync(join(repo, 'apps/org/feats/ledger/feat.toml'), 'name = "ledger"\n')
     writeFileSync(join(repo, 'apps/org/feat.toml'), 'name = "org"\n')
@@ -212,7 +212,7 @@ test('an overload an array argument alone tells apart keeps its own signature to
   const stillOpen = await check(both + fixedScalar, [executes])
   assert.match(
     stillOpen,
-    /apps\/org\/feats\/ledger\/core\/sql\/001\.sql: ledger\.totals runs as its owner and declares its audience, yet any login may call it/,
+    /apps\/org\/feats\/ledger\/server\/drivers\/pg\/001\.sql: ledger\.totals runs as its owner and declares its audience, yet any login may call it/,
     'totals(text[]) is still open though totals(text) is fixed',
   )
   assert.match(stillOpen, /the app may not call it/, 'and the app, lacking its own grant, may not call totals(text[]) either')

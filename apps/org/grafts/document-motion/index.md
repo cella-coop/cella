@@ -9,7 +9,7 @@ motions drawn inside documents. Declared by the `document` feat.
 
 ## Schema
 
-`document_motion` (`sql/`): `document_motion.adoption`, a motion
+`document_motion` (`server/drivers/pg/`): `document_motion.adoption`, a motion
 and the document it asks to adopt, by their ids, with the content it
 adopts named by its canonical hash (the BLAKE3 the database gave the
 version) and the version the proposer read it in: a view of the actions
@@ -18,7 +18,7 @@ the motion feat's row and a version never changes, so the graft reads
 both and keeps no copy. The app role and the guards role, `cella_guards`,
 may select. It reads as its reader, so a reader who reads no motion of a circle reads none of the versions it adopted, nor their hashes.
 
-It registers the `adopt` kind with the motion feat (`sql/002-adopt.sql`):
+It registers the `adopt` kind with the motion feat (`server/drivers/pg/002-adopt.sql`):
 an action naming a version, which the New form picks from the versions
 this graft adds to the motions' `about`.
 
@@ -42,14 +42,14 @@ assembly's, unless the write that makes it names another.
   (`document_motion.linked`).
 
 Each guard's conditions are document-motion's rules, declared once as
-data in `ts/shared/models/rules.ts` ([guards from
+data in `shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)): the
 cited motion is there, its action asks to adopt the document, the
 version is there, and it hashes as the action names it, in that order.
 `asks`, over each action a proposal carries, and `links`, over each link
 a message gives, read several records, so both are `sqlOnly` whole. The
-driver, `ts/server/drivers/pg/rules.ts`, lists each guard document-motion
-registers, and `ts/_tests/conformance.test.ts` (`cella test conformance
+driver, `server/drivers/pg/rules.ts`, lists each guard document-motion
+registers, and `_tests/conformance.test.ts` (`cella test conformance
 document-motion`) holds each guard's `WHEN`s equal to its rules
 compiled, and refusing and allowing as `decide` does over generated
 states.
@@ -67,14 +67,14 @@ motion's content, the roll's outcome, and coordination's collective
 `adopt-document`.
 
 It registers `document:document:generate` by `motion.register_cite` too, with `adopt-policy`, since the statutes are generated as their policies are adopted
-(`sql/005-generate.sql`), so the motion feat's guard `motion.carried` holds the
+(`server/drivers/pg/005-generate.sql`), so the motion feat's guard `motion.carried` holds the
 statutes' generation to a motion that closed and passed; that the motion
 adopted or ended a policy of the document's circle that day, and that
 the version reads its policies, are the document feat's guard.
 
 ## Folds
 
-A proposal folds by `sql/007-folds.sql`
+A proposal folds by `server/drivers/pg/007-folds.sql`
 ([folds](../../../../_corpus/doc/architecture.md#folds)), at version 1. What a motion asks to adopt is
 its action, which the motion feat's fold writes and `adoption` reads, so
 this fold writes nothing: it checks each action to adopt names a version
@@ -91,14 +91,14 @@ anew by the document feat's `generate`, an effect citing the adoption
 or the ending, its actor whoever signed it, and citing the motion, from
 the policies in force on the day the adopted policy applies or the ended
 one ends, or on the day the adopted version reads where that is later
-(`ts/server/handlers/generate.ts`). A policy of a circle no document is
+(`server/handlers/generate.ts`). A policy of a circle no document is
 generated from makes no write. The request names the motion's action,
 `n`, so the reaction reads the policy it adopted or ended.
 
 ## Code
 
 Document-motion is laid out ([laid out](../../../../_corpus/doc/architecture.md#laid-out)):
-its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its layer,
+its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its layer,
 and no `src/`.
 
 | Folder | Layer | Holds |
@@ -106,7 +106,7 @@ and no `src/`.
 | `shared/models/` | models | an adoption and its rules |
 | `server/ports/` | interfaces | `Generating`, what its reaction needs of storage |
 | `server/handlers/` | handlers | `changed`, the reaction to a policy adopted or ended, handed the port |
-| `server/drivers/pg/` | drivers | the `Generating` port (`generating.ts`), the documents generated from a circle's policies; its reads of adoptions; and its rules compiled to its guards' SQL |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Generating` port (`generating.ts`), the documents generated from a circle's policies; its reads of adoptions; and its rules compiled to its guards' SQL |
 | `server/api/` | api | its slice and its reaction bound to the pg driver (`writes.ts`); `./api` |
 | `client/components/` | components | `Adoption` and `Linked` |
 | `client/api/views/` | app | its extension of the motions and documents collections, which the shell mounts; `./app` |
@@ -114,7 +114,8 @@ and no `src/`.
 Its reaction reaches the database only through the `Generating` port,
 opened on the connection it is handed
 ([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
-Its SQL stays in `sql/`.
+Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
+that queries it.
 
 ## Shell
 

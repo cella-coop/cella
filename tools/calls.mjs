@@ -13,7 +13,7 @@ import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { home } from './layers.mjs'
 
-export const PLURAL = ['apps/org/feats/expense/core/ts']
+export const PLURAL = ['apps/org/feats/expense']
 
 // The values `atomic` takes.
 const ATOMIC = [true, false, 'caller']

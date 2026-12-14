@@ -8,7 +8,7 @@ import { readdirSync } from 'node:fs'
 // feature the graft joins; a graft whose rows no powered write makes, as
 // a posting or a tabling, needs none, nor do core's records, motions and
 // membership, which every circle uses without enabling them
-// (`apps/org/core/feats/circle/sql/014-enabled.sql`). A row in a circle
+// (`apps/org/core/feats/circle/server/drivers/pg/014-enabled.sql`). A row in a circle
 // that does not enable its feature fails, naming the feature, the circle
 // and a row of it: a write over it there would be refused.
 

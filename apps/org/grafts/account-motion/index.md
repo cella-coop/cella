@@ -8,7 +8,7 @@ motion that adopted it. Declared by `account`.
 
 ## Schema
 
-`account_motion` (`sql/`) holds no table: the rule is the policy
+`account_motion` (`server/drivers/pg/`) holds no table: the rule is the policy
 register's and the motion feat's, and the terms are the account feat's,
 which this graft reads.
 
@@ -77,14 +77,14 @@ The app role and the guards role may use the schema.
   `<motion> does not exclude the member the payload names`.
 
 Each guard's conditions are account-motion's rules, declared once as
-data in `ts/shared/models/rules.ts` ([guards from
+data in `shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)): the
 cited motion is there. Whether it admitted or excluded the member, or
 adopted the rule the terms copy, reads its actions, several records, and
 is `sqlOnly`; so are `asks` and `subscribes` whole, which read every
 action a motion asks and are no `SELECT CASE`. The driver,
-`ts/server/drivers/pg/rules.ts`, lists each guard the graft registers, and
-`ts/_tests/conformance.test.ts` (`cella test conformance
+`server/drivers/pg/rules.ts`, lists each guard the graft registers, and
+`_tests/conformance.test.ts` (`cella test conformance
 account-motion`) holds each guard's `WHEN`s equal to its rules compiled,
 and refusing and allowing as `decide` does over generated states.
 
@@ -93,13 +93,13 @@ and refusing and allowing as `decide` does over generated states.
 On `motion:policy:adopt`, in the adoption's transaction: a rule whose values
 are named for the account feat is copied into terms by the account
 feat's `adopt`, an effect citing the adoption, its actor whoever signed it,
-and citing the motion (`ts/server/handlers/terms.ts`). Any other policy is copied
+and citing the motion (`server/handlers/terms.ts`). Any other policy is copied
 nothing, and no write is made. The adoption's request names the motion's
 action, `n`, so the reaction reads the policy it adopted.
 
 ## Tests
 
-`ts/_tests/terms.test.ts` (`cella test slice account-motion`): a
+`_tests/terms.test.ts` (`cella test slice account-motion`): a
 proposal adopts a capital rule only as sound terms, replacing the latest
 terms, and ends none; while terms still to apply wait, a rule naming
 those that govern is refused naming the waiting ones, and one naming
@@ -114,7 +114,7 @@ them.
 ## Code
 
 Account-motion is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
-its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its layer,
+its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its layer,
 and no `src/`.
 
 | Folder | Layer | Holds |
@@ -122,13 +122,14 @@ and no `src/`.
 | `shared/models/` | models | an adoption, and its rules |
 | `server/ports/` | interfaces | `Policies`, what its reaction needs of storage |
 | `server/handlers/` | handlers | `adopted`, the reaction to an adoption, handed the port |
-| `server/drivers/pg/` | drivers | the `Policies` port, whether a policy is a rule the account feat reads; its read of adoptions; and its rules compiled to its guards' SQL |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Policies` port, whether a policy is a rule the account feat reads; its read of adoptions; and its rules compiled to its guards' SQL |
 | `server/api/` | api | its slice and its reaction bound to the pg driver (`writes.ts`); `./api` |
 | `client/api/views/` | app | its extension of the terms and motions collections, which the shell mounts; `./app` |
 
 `adopted` asks the `Policies` port, opened on the connection it is
 handed, whether to write at all ([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
-Its SQL stays in `sql/`.
+Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
+that queries it.
 
 ## Shell
 

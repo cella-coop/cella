@@ -1,6 +1,6 @@
 +++
 title = "Field"
-updated = 2026-12-13
+updated = 2026-12-14
 +++
 
 Core's field store and field engine: custom fields on every record that
@@ -15,7 +15,7 @@ the same way ([custom fields](../../../../../_corpus/doc/architecture.md#custom-
 ## Types
 
 Core's field types, and no others: `text`, `number`, `money`, `date`
-and `ref` (`types`, `ts/shared/models/field.ts`). A value is held as JSON,
+and `ref` (`types`, `shared/models/field.ts`). A value is held as JSON,
 as its type says (`field.fits`):
 
 | Type | A value | Drawn as |
@@ -91,8 +91,8 @@ defined on the record's kind in its circle, or of a value not of its
 type. The handler reads the record's circle from its feat's holder
 (`cella.host`) and refuses a record there is not before it fills. Its
 handlers reach the database only through its port, `Fields`
-(`ts/server/ports/`), whose one driver is Postgres's
-(`ts/server/drivers/pg/fields.ts`), and its `./api` binds each write to
+(`server/ports/`), whose one driver is Postgres's
+(`server/drivers/pg/fields.ts`), and its `./api` binds each write to
 it, so a caller never sees the port.
 
 ## Reads
@@ -134,7 +134,7 @@ clearing the value its entry names by `field.fold_filling(payload)`
 
 ## Schema
 
-`field` (`sql/`): `field.field`, numbered from `field.number`;
+`field` (`server/drivers/pg/`): `field.field`, numbered from `field.number`;
 `field.value`; `field.socket`, a registry of the plugged kinds;
 `field.types()`, `field.fits`, `field.unfit`,
 `field.defines`, `field.lets_fields`, `field.fills`, `field.fields`,
@@ -145,12 +145,12 @@ its socket; only field's own code writes its tables.
 
 ## Tests
 
-`ts/_tests/field.test.ts` (`cella test slice field`): each type's
+`_tests/field.test.ts` (`cella test slice field`): each type's
 values, fitting and not; what `field.defines`, `field.fills` and
 `field.unfit` refuse, a define on a kind no socket plugs and one of a
 type its kind's socket does not accept among them; a value set, replaced and cleared; the app reads
 no field and no value but through `field.fields`; and how a define and
-a fill fold. `ts/_tests/conformance.test.ts` holds the WHENs of
+a fill fold. `_tests/conformance.test.ts` holds the WHENs of
 `field.defines` and `field.fills` equal to its rules compiled.
 
 ## Lanterne

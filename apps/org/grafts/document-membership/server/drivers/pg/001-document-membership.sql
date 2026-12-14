@@ -1,0 +1,56 @@
+CREATE SCHEMA document_membership;
+
+-- A member's reading of a document's version, on a day: what joining asks
+-- of a new member, to read the texts the coop adopted. The version is
+-- named by id and the member by address, with no foreign key into either
+-- feat. A member reads a version once; a later version is read anew.
+CREATE TABLE document_membership.reading (
+  circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
+  version text NOT NULL,
+  member text NOT NULL,
+  read date NOT NULL,
+  PRIMARY KEY (version, member)
+);
+
+-- The texts each member is to read: every document's binding version, its
+-- latest adoption, with the day they read it, or none.
+CREATE VIEW document_membership.texts WITH (security_invoker = true) AS
+SELECT m.address AS member, d.id AS document, d.title, a.version, a.adopted, r.read
+FROM membership.member m
+CROSS JOIN document.adopted a
+JOIN document.document d ON d.id = a.document
+LEFT JOIN document_membership.reading r ON r.version = a.version AND r.member = m.address;
+
+-- Its guard's WHENs are document-membership's rules,
+-- shared/models/rules.ts, compiled by its driver;
+-- _tests/conformance.test.ts holds them equal.
+
+-- document-membership:version:read — the member marks a version read
+-- themselves, on the verdict date: one of their own, of a version that
+-- exists. A member reads a version once, so the reading is one row.
+CREATE FUNCTION document_membership.reads(payload jsonb) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT CASE
+    WHEN p.member IS DISTINCT FROM cella.actor() THEN 'the actor may mark only their own reading'
+    WHEN v.id IS NULL THEN 'no version ' || coalesce(p.version, 'is named')
+    WHEN r.read IS DISTINCT FROM cella.verdict_date()
+      THEN 'the member''s reading of ' || p.version || ' was not marked by this write'
+  END
+  FROM (SELECT payload ->> 'member' AS member, payload ->> 'version' AS version) p
+  LEFT JOIN document.version v ON v.id = p.version
+  LEFT JOIN document_membership.reading r ON r.version = p.version AND r.member = p.member;
+END;
+
+INSERT INTO cella.guard (op, fn, owner) VALUES
+  ('document-membership:version:read', 'document_membership.reads(jsonb)', 'document-membership');
+
+-- Marking a text read is every person's right, so an invitee reads what
+-- joining asks before their admission; document_membership.reads checks
+-- the reading is their own.
+INSERT INTO cella.power (op, power, amount, owner) VALUES
+  ('document-membership:version:read', 'mark-read', NULL, 'document-membership');
+
+GRANT USAGE ON SCHEMA document_membership TO cella_app, cella_guards;
+GRANT SELECT ON document_membership.reading, document_membership.texts TO cella_app, cella_guards;
+GRANT INSERT, UPDATE (read) ON document_membership.reading TO cella_app;

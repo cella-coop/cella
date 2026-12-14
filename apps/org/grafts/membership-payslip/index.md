@@ -22,12 +22,12 @@ page approves or pays it.
 ## Code
 
 Membership-payslip is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
-its package, `ts`, holds its code in `server/`, each file in its
+its folders are its layers: its package sits at its own folder, beside this doc, its code in `server/`, each file in its
 layer, and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `server/drivers/pg/` | drivers | its read of the pay runs waiting on a member |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; its read of the pay runs waiting on a member |
 | `server/api/` | api | its slice on the inbox; `./api` |
 
 It writes nothing and holds no SQL of its own.

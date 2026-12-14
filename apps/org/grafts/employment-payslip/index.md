@@ -11,7 +11,7 @@ a member.
 
 ## Schema
 
-`employment_payslip` (`sql/`): `employment_payslip.whose`, a guard on
+`employment_payslip` (`server/drivers/pg/`): `employment_payslip.whose`, a guard on
 `payslip:run:generate`: every payslip of the run is a worker's employed
 on some day of its month, so a worker is paid for the month they leave
 and none after. No op writes a salary; a run turns each into a payslip,
@@ -23,15 +23,15 @@ has no salary in force after they leave.
 
 Its guard reads every payslip of the run and every worker's last
 salary, several records, and is no `SELECT CASE`, so its conditions are
-no rule's: its driver, `ts/server/drivers/pg/rules.ts`, lists it `sqlOnly`
-with why, and its rules, `ts/shared/models/rules.ts`, are none ([guards
+no rule's: its driver, `server/drivers/pg/rules.ts`, lists it `sqlOnly`
+with why, and its rules, `shared/models/rules.ts`, are none ([guards
 from rules](../../../../_corpus/doc/architecture.md#guards-from-rules)).
-`ts/_tests/conformance.test.ts` (`cella test conformance
+`_tests/conformance.test.ts` (`cella test conformance
 employment-payslip`) holds every guard it registers listed.
 
 ## Tests
 
-`ts/_tests/whose.test.ts` (`cella test slice employment-payslip`): a run
+`_tests/whose.test.ts` (`cella test slice employment-payslip`): a run
 holding a payslip of no worker's refused; Inès's payslip though she is
 no member; Paul's for the month he left and none after, his salary
 ending on his last day; a salary running past its worker's last day, or
@@ -41,7 +41,7 @@ people list in its own currency, an ISK one beside a EUR one.
 
 ## Reads
 
-`slip` reads as its reader, each worker's payslips as their pay does (`sql/002-reads.sql`).
+`slip` reads as its reader, each worker's payslips as their pay does (`server/drivers/pg/002-reads.sql`).
 
 ## Shell
 
@@ -53,19 +53,19 @@ Work tab, their payslips.
 ## Code
 
 Employment-payslip is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
-its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its
+its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its
 layer, and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
 | `shared/models/` | models | a worker's pay, and its rules, none |
-| `server/drivers/pg/` | drivers | its reads of whose each payslip is, each worker's salary and a worker's pay, and its guard listed `sqlOnly` |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; its reads of whose each payslip is, each worker's salary and a worker's pay, and its guard listed `sqlOnly` |
 | `server/api/` | api | its slice on payslips and core's people; `./api` |
 | `client/components/` | components | `Payslips`, a worker's pay on their page |
 | `client/api/views/` | app | what it adds to the payslips collection and a person's page; `./app` |
 
-It writes nothing, so it holds no port and no handler. Its SQL stays in
-`sql/`.
+It writes nothing, so it holds no port and no handler. Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
+that queries it.
 
 ## Lanterne
 

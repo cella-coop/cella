@@ -25,8 +25,8 @@ function tree({ marks = "'task:task:create', 'task:task:close', 'task:task:assig
     mkdirSync(dirname(join(repo, path)), { recursive: true })
     writeFileSync(join(repo, path), text)
   }
-  for (const dir of ['apps/org/feats/task/core/ts', 'apps/org/grafts/report-task/ts']) {
-    write(`${dir}/package.json`, JSON.stringify({ name: dir, exports: { './api': './src/api/index.ts' } }))
+  for (const dir of ['apps/org/feats/task', 'apps/org/grafts/report-task']) {
+    write(`${dir}/package.json`, JSON.stringify({ name: dir, exports: { './api': './server/api/index.ts' } }))
   }
   write('apps/org/feat.toml', 'name = "org"\n')
   for (const f of ['task', 'report']) {
@@ -34,7 +34,7 @@ function tree({ marks = "'task:task:create', 'task:task:close', 'task:task:assig
   }
   write('tsconfig.json', JSON.stringify({ compilerOptions: { strict: true, noEmit: true, allowImportingTsExtensions: true, module: 'esnext', moduleResolution: 'bundler' } }))
   write(
-    'apps/org/feats/task/core/ts/src/api/index.ts',
+    'apps/org/feats/task/server/api/index.ts',
     `export type Out<O extends string, R> = Promise<{ op: O; r: R }>
 export function action<I>(op: string, input: (f: unknown) => I, handler: (i: I, d: unknown) => Promise<unknown>) { return { op, input, handler } }
 export interface New { ${fresh} }
@@ -45,12 +45,12 @@ export const slice = { name: 'task', public: [${marks}], collections: { task: { 
 `,
   )
   write(
-    'apps/org/grafts/report-task/ts/src/api/index.ts',
-    `import { action, close } from '../../../../../feats/task/core/ts/src/api/index.ts'
+    'apps/org/grafts/report-task/server/api/index.ts',
+    `import { action, close } from '../../../../feats/task/server/api/index.ts'
 export const slice = { name: 'report-task', on: { 'task:task:assign': async () => {} }, extends: { task: { actions: { close: action('task:task:close', () => ({ task: '' }), close) } } } }
 ${graft}`,
   )
-  write('apps/org/grafts/report-task/sql/001-report-task.sql', "INSERT INTO cella.guard (op, fn, owner) VALUES\n  ('task:task:create', 'report_task.creates(jsonb)', 'report-task');\n")
+  write('apps/org/grafts/report-task/server/drivers/pg/001-report-task.sql', "INSERT INTO cella.guard (op, fn, owner) VALUES\n  ('task:task:create', 'report_task.creates(jsonb)', 'report-task');\n")
   return { repo, write }
 }
 
@@ -79,22 +79,22 @@ test('a direct call of another feat’s handler is a run, and refused unmarked',
   const { problems } = await fingerprint(repo)
   assert.deepEqual(problems.map((p) => p.split(',')[0]), ['task:task:close is reached by others (report-task runs it)'])
   const unacted = tree({ marks: "'task:task:create', 'task:task:assign'", graft: "export const later = () => close({ task: '' }, null)\n" })
-  unacted.write('apps/org/grafts/report-task/ts/src/api/index.ts', readFileSync(join(unacted.repo, 'apps/org/grafts/report-task/ts/src/api/index.ts'), 'utf8').replace(/, extends: .*\} \} \}/, ' }'))
+  unacted.write('apps/org/grafts/report-task/server/api/index.ts', readFileSync(join(unacted.repo, 'apps/org/grafts/report-task/server/api/index.ts'), 'utf8').replace(/, extends: .*\} \} \}/, ' }'))
   assert.match((await fingerprint(unacted.repo)).problems.join('\n'), /task:task:close is reached by others \(report-task runs it\)/)
 })
 
 test('a call of another feat’s write that forwards to its handler, bound to a port, is a run, and refused unmarked', async () => {
   const { repo, write } = tree({ marks: "'task:task:create', 'task:task:assign'" })
-  write('apps/org/feats/task/core/ts/src/handlers/close.ts', "import type { Out } from '../api/index.ts'\nexport async function shut(input: { task: string }, deps: unknown, port: unknown): Out<'task:task:close', number> { return { op: 'task:task:close', r: 1 } }\n")
-  const file = join(repo, 'apps/org/feats/task/core/ts/src/api/index.ts')
-  write('apps/org/feats/task/core/ts/src/api/index.ts', "import * as handlers from '../handlers/close.ts'\n" + readFileSync(file, 'utf8') + "export const closing = (input: { task: string }, deps: unknown) => handlers.shut(input, deps, null)\n")
-  write('apps/org/grafts/report-task/ts/src/api/index.ts', "import { closing } from '../../../../../feats/task/core/ts/src/api/index.ts'\nexport const later = () => closing({ task: '' }, null)\n")
+  write('apps/org/feats/task/server/handlers/close.ts', "import type { Out } from '../api/index.ts'\nexport async function shut(input: { task: string }, deps: unknown, port: unknown): Out<'task:task:close', number> { return { op: 'task:task:close', r: 1 } }\n")
+  const file = join(repo, 'apps/org/feats/task/server/api/index.ts')
+  write('apps/org/feats/task/server/api/index.ts', "import * as handlers from '../handlers/close.ts'\n" + readFileSync(file, 'utf8') + "export const closing = (input: { task: string }, deps: unknown) => handlers.shut(input, deps, null)\n")
+  write('apps/org/grafts/report-task/server/api/index.ts', "import { closing } from '../../../../feats/task/server/api/index.ts'\nexport const later = () => closing({ task: '' }, null)\n")
   assert.deepEqual((await fingerprint(repo)).problems.map((p) => p.split(',')[0]), ['task:task:close is reached by others (report-task runs it)'])
 })
 
 test('a call of another feat’s write builder is a run, and refused unmarked', async () => {
   const { repo, write } = tree({ marks: "'task:task:create', 'task:task:close'" })
-  write('apps/org/grafts/report-task/ts/src/api/index.ts', `import { assigning } from '../../../../../feats/task/core/ts/src/api/index.ts'
+  write('apps/org/grafts/report-task/server/api/index.ts', `import { assigning } from '../../../../feats/task/server/api/index.ts'
 export const later = () => assigning('ana')
 `)
   assert.deepEqual((await fingerprint(repo)).problems.map((p) => p.split(',')[0]), ['task:task:assign is reached by others (report-task runs it)'])
@@ -136,48 +136,48 @@ test('a plugin hooking its host’s op reaches it', async () => {
 
 test('a plugin calling its owner\'s published write reaches it', async () => {
   const { repo, write } = tree({ marks: "'task:task:close', 'task:task:assign'" })
-  write('apps/org/grafts/report-task/sql/001-report-task.sql', 'SELECT 1;\n')
-  write('apps/org/plugins/task-report/ts/src/api/index.ts', "import { slice } from '../../../../../feats/task/core/ts/src/api/index.ts'\nconst call = (write: unknown) => write\nexport const effect = () => call(slice.collections.task.actions.create)\n")
+  write('apps/org/grafts/report-task/server/drivers/pg/001-report-task.sql', 'SELECT 1;\n')
+  write('apps/org/plugins/task-report/ts/src/api/index.ts', "import { slice } from '../../../../../feats/task/server/api/index.ts'\nconst call = (write: unknown) => write\nexport const effect = () => call(slice.collections.task.actions.create)\n")
   assert.deepEqual((await fingerprint(repo)).problems.map((p) => p.split(',')[0]), ['task:task:create is reached by others (task-report calls it)'])
   assert.deepEqual((await fingerprint(repo, { noSql: true })).problems.map((p) => p.split(',')[0]), ['task:task:create is reached by others (task-report calls it)'])
 })
 
 test('a plugin calling a write of its owner\'s typed slice, through a record and non-null assertions, reaches it', async () => {
   const { repo, write } = tree({ marks: "'task:task:close', 'task:task:assign'" })
-  write('apps/org/grafts/report-task/sql/001-report-task.sql', 'SELECT 1;\n')
-  const file = join(repo, 'apps/org/feats/task/core/ts/src/api/index.ts')
-  write('apps/org/feats/task/core/ts/src/api/index.ts', readFileSync(file, 'utf8').replace('export const slice = {', 'type Slice = { name: string; public?: string[]; collections?: Record<string, { actions?: Record<string, unknown> }> }\nexport const slice: Slice = {'))
-  write('apps/org/plugins/task-report/ts/src/api/index.ts', "import { slice } from '../../../../../feats/task/core/ts/src/api/index.ts'\nconst call = (write: unknown) => write\nexport const effect = () => call(slice.collections!.task.actions!.create)\n")
+  write('apps/org/grafts/report-task/server/drivers/pg/001-report-task.sql', 'SELECT 1;\n')
+  const file = join(repo, 'apps/org/feats/task/server/api/index.ts')
+  write('apps/org/feats/task/server/api/index.ts', readFileSync(file, 'utf8').replace('export const slice = {', 'type Slice = { name: string; public?: string[]; collections?: Record<string, { actions?: Record<string, unknown> }> }\nexport const slice: Slice = {'))
+  write('apps/org/plugins/task-report/ts/src/api/index.ts', "import { slice } from '../../../../../feats/task/server/api/index.ts'\nconst call = (write: unknown) => write\nexport const effect = () => call(slice.collections!.task.actions!.create)\n")
   assert.deepEqual((await fingerprint(repo)).problems.map((p) => p.split(',')[0]), ['task:task:create is reached by others (task-report calls it)'])
 })
 
 test('a plugin calling a write its owner holds in a shorthand property, `{ actions }`, reaches it', async () => {
   const { repo, write } = tree({ marks: "'task:task:close', 'task:task:assign'" })
-  write('apps/org/grafts/report-task/sql/001-report-task.sql', 'SELECT 1;\n')
-  const file = join(repo, 'apps/org/feats/task/core/ts/src/api/index.ts')
-  write('apps/org/feats/task/core/ts/src/api/index.ts', readFileSync(file, 'utf8').replace("collections: { task: { actions: { create: action('task:task:create', () => ({}) as New, create) } } } }", "collections: { task: { actions } } }").replace('export const slice = {', "const actions = { create: action('task:task:create', () => ({}) as New, create) }\nexport const slice = {"))
-  write('apps/org/plugins/task-report/ts/src/api/index.ts', "import { slice } from '../../../../../feats/task/core/ts/src/api/index.ts'\nconst call = (write: unknown) => write\nexport const effect = () => call(slice.collections.task.actions.create)\n")
+  write('apps/org/grafts/report-task/server/drivers/pg/001-report-task.sql', 'SELECT 1;\n')
+  const file = join(repo, 'apps/org/feats/task/server/api/index.ts')
+  write('apps/org/feats/task/server/api/index.ts', readFileSync(file, 'utf8').replace("collections: { task: { actions: { create: action('task:task:create', () => ({}) as New, create) } } } }", "collections: { task: { actions } } }").replace('export const slice = {', "const actions = { create: action('task:task:create', () => ({}) as New, create) }\nexport const slice = {"))
+  write('apps/org/plugins/task-report/ts/src/api/index.ts', "import { slice } from '../../../../../feats/task/server/api/index.ts'\nconst call = (write: unknown) => write\nexport const effect = () => call(slice.collections.task.actions.create)\n")
   assert.deepEqual((await fingerprint(repo)).problems.map((p) => p.split(',')[0]), ['task:task:create is reached by others (task-report calls it)'])
 })
 
 test('a handler whose outcome is an alias still names its op', async () => {
   const { repo, write } = tree({ marks: "'task:task:create', 'task:task:assign'" })
-  const file = join(repo, 'apps/org/feats/task/core/ts/src/api/index.ts')
-  write('apps/org/feats/task/core/ts/src/api/index.ts', readFileSync(file, 'utf8').replace("Out<'task:task:close', number>", 'Closed') + "type Closed = Out<'task:task:close', number>\n")
-  write('apps/org/grafts/report-task/ts/src/api/index.ts', "import { close } from '../../../../../feats/task/core/ts/src/api/index.ts'\nexport const later = () => close({ task: '' }, null)\n")
+  const file = join(repo, 'apps/org/feats/task/server/api/index.ts')
+  write('apps/org/feats/task/server/api/index.ts', readFileSync(file, 'utf8').replace("Out<'task:task:close', number>", 'Closed') + "type Closed = Out<'task:task:close', number>\n")
+  write('apps/org/grafts/report-task/server/api/index.ts', "import { close } from '../../../../feats/task/server/api/index.ts'\nexport const later = () => close({ task: '' }, null)\n")
   assert.match((await fingerprint(repo)).problems.join('\n'), /task:task:close is reached by others \(report-task runs it\)/)
 })
 
 test('an op a graft lists by motion’s register functions is guarded by motion and the graft', async () => {
   const { repo, write } = tree({ marks: "'task:task:create', 'task:task:assign'" })
-  write('apps/org/grafts/report-task/sql/002-cites.sql', "SELECT motion.register_cite('task:task:close', 'close-task', 'report-task');\n")
-  write('apps/org/grafts/report-task/ts/src/api/index.ts', "export const slice = { name: 'report-task' }\n")
+  write('apps/org/grafts/report-task/server/drivers/pg/002-cites.sql', "SELECT motion.register_cite('task:task:close', 'close-task', 'report-task');\n")
+  write('apps/org/grafts/report-task/server/api/index.ts', "export const slice = { name: 'report-task' }\n")
   assert.match((await fingerprint(repo)).problems.join('\n'), /task:task:close is reached by others \(motion guards on it, report-task guards on it\)/)
 })
 
 test('a guard registered by a query, or by an op no literal names, is refused, so no guard escapes the check', async () => {
   const { repo, write } = tree()
-  write('apps/org/grafts/report-task/sql/002-more.sql', "INSERT INTO cella.guard (op, fn, owner) SELECT 'task:task:close', 'report_task.closes(jsonb)', 'report-task';\nINSERT INTO cella.guard (op, fn, owner) VALUES (lower('TASK:TASK:CLOSE'), 'report_task.closes(jsonb)', 'report-task');\n")
+  write('apps/org/grafts/report-task/server/drivers/pg/002-more.sql', "INSERT INTO cella.guard (op, fn, owner) SELECT 'task:task:close', 'report_task.closes(jsonb)', 'report-task';\nINSERT INTO cella.guard (op, fn, owner) VALUES (lower('TASK:TASK:CLOSE'), 'report_task.closes(jsonb)', 'report-task');\n")
   const problems = (await fingerprint(repo)).problems.join('\n')
   assert.match(problems, /002-more.sql: registers a guard by a query, which the checks cannot read/)
   assert.match(problems, /002-more.sql: registers a guard whose op is no literal string/)
@@ -185,20 +185,20 @@ test('a guard registered by a query, or by an op no literal names, is refused, s
 
 test('a slice the package does not export marks nothing', async () => {
   const { repo, write } = tree({ marks: "'task:task:close', 'task:task:assign'" })
-  write('apps/org/feats/task/core/ts/src/api/unused.ts', "export const slice = { name: 'task', public: ['task:task:create'] }\n")
+  write('apps/org/feats/task/server/api/unused.ts', "export const slice = { name: 'task', public: ['task:task:create'] }\n")
   assert.match((await fingerprint(repo)).problems.join('\n'), /task:task:create is reached by others \(report-task guards on it\)/)
 })
 
 test('a conditional ./api export mounts its slice', async () => {
   const { repo, write } = tree()
-  write('apps/org/feats/task/core/ts/package.json', JSON.stringify({ name: 'task', exports: { './api': { import: './src/api/index.ts' } } }))
+  write('apps/org/feats/task/package.json', JSON.stringify({ name: 'task', exports: { './api': { import: './server/api/index.ts' } } }))
   assert.deepEqual((await fingerprint(repo)).problems, [])
 })
 
 test('a public list outside the slice its file exports marks nothing', async () => {
   const { repo, write } = tree({ marks: "'task:task:close', 'task:task:assign'" })
-  const file = join(repo, 'apps/org/feats/task/core/ts/src/api/index.ts')
-  write('apps/org/feats/task/core/ts/src/api/index.ts', readFileSync(file, 'utf8') + "const unused = { name: 'task', public: ['task:task:create'] }\nvoid unused\n")
+  const file = join(repo, 'apps/org/feats/task/server/api/index.ts')
+  write('apps/org/feats/task/server/api/index.ts', readFileSync(file, 'utf8') + "const unused = { name: 'task', public: ['task:task:create'] }\nvoid unused\n")
   assert.match((await fingerprint(repo)).problems.join('\n'), /task:task:create is reached by others \(report-task guards on it\)/)
 })
 
@@ -222,10 +222,10 @@ test('a new public op is an expansion even where its request has no member', asy
 
 test('a mark outside its op’s feat, and a public op nothing reads, are refused', async () => {
   const { repo, write } = tree({ marks: "'task:task:create', 'task:task:close', 'task:task:assign', 'task:task:drop'" })
-  write('apps/org/grafts/report-task/ts/src/api/other.ts', "export const slice = { name: 'report-task', public: ['task:task:close'] }\n")
-  write('apps/org/grafts/report-task/ts/package.json', JSON.stringify({ name: 'report-task', exports: { './api': './src/api/other.ts' } }))
+  write('apps/org/grafts/report-task/server/api/other.ts', "export const slice = { name: 'report-task', public: ['task:task:close'] }\n")
+  write('apps/org/grafts/report-task/package.json', JSON.stringify({ name: 'report-task', exports: { './api': './server/api/other.ts' } }))
   const { problems } = await fingerprint(repo)
-  assert.match(problems.join('\n'), /report-task\/ts\/src\/api\/other.ts marks task:task:close public, which is task's to mark/)
+  assert.match(problems.join('\n'), /report-task\/server\/api\/other.ts marks task:task:close public, which is task's to mark/)
   assert.match(problems.join('\n'), /task:task:drop is marked public, but no action or handler reads it/)
 })
 
@@ -256,7 +256,7 @@ test('the check asks to record an expansion, writing records it, and a change is
   assert.equal(run(repo).status, 0)
   assert.equal(run(repo, '--check').status, 0)
   const recorded = readFileSync(join(repo, 'apps/org/public.json'), 'utf8')
-  write('apps/org/feats/task/core/ts/src/api/index.ts', readFileSync(join(repo, 'apps/org/feats/task/core/ts/src/api/index.ts'), 'utf8').replace('due?: string', 'due: string'))
+  write('apps/org/feats/task/server/api/index.ts', readFileSync(join(repo, 'apps/org/feats/task/server/api/index.ts'), 'utf8').replace('due?: string', 'due: string'))
   for (const args of [['--check'], []]) {
     r = run(repo, ...args)
     assert.equal(r.status, 1)

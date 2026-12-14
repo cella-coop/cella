@@ -1,6 +1,6 @@
 +++
 title = "Invoice"
-updated = 2026-12-13
+updated = 2026-12-14
 +++
 
 What the coop bills: issue an invoice, send it, record what is paid
@@ -106,7 +106,7 @@ arrives at rung 3.
 
 ## Schema
 
-`invoice` (`core/sql/`):
+`invoice` (`server/drivers/pg/`):
 
 - `invoice.series`: a series, its `next` number and `until`, the last
   number its right covers. At rung 1 the server holds the only right,
@@ -163,7 +163,7 @@ assembly's, unless the write that makes it names another.
 
 ## Body
 
-An invoice keeps a body, its free-form discussion, a Loro snapshot of core body's blocks, saved by `invoice:body:save` (`sql/011-body.sql`). A save needs `discuss` in the record's circle and that the saver reads the record, by the terms of its row-level policy rather than the whole state a write's transaction sees (`invoice.legible`), and `based` refuses one that did not merge the body it replaces.
+An invoice keeps a body, its free-form discussion, a Loro snapshot of core body's blocks, saved by `invoice:body:save` (`server/drivers/pg/011-body.sql`). A save needs `discuss` in the record's circle and that the saver reads the record, by the terms of its row-level policy rather than the whole state a write's transaction sees (`invoice.legible`), and `based` refuses one that did not merge the body it replaces.
 
 ## Guards
 
@@ -187,7 +187,7 @@ handler before its payload is built, in the guards' words:
 `no invoice <id>`.
 
 Each guard's conditions are invoice's rules, declared once as data in
-`core/ts/shared/models/rules.ts` ([guards from
+`shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), the
 list above in that order; `numbered` and `identified`, both on issue,
 each name their own, the invoice there the first of each. That no
@@ -195,10 +195,10 @@ number before it is missing nor dated after it, and that the invoice
 holds no payment, read several records and are `sqlOnly`, as is that
 each mention is there, since a blank mention is a pattern the builder
 has no term for and the VAT number is due by the invoice's lines. The
-driver, `core/ts/server/drivers/pg/rules.ts`, lists each guard invoice
+driver, `server/drivers/pg/rules.ts`, lists each guard invoice
 registers: `numbered`, `identified` and `voids` with the columns their
 rules read, and its body's three `sqlOnly`.
-`core/ts/_tests/conformance.test.ts` (`cella test conformance invoice`)
+`_tests/conformance.test.ts` (`cella test conformance invoice`)
 holds each guard's `WHEN`s equal to its rules compiled, and refusing and
 allowing as `decide` does over generated states.
 
@@ -207,7 +207,7 @@ graft's guard on the same ops.
 
 ## Folds
 
-Each action folds by `core/sql/010-folds.sql`
+Each action folds by `server/drivers/pg/010-folds.sql`
 ([folds](../../../../_corpus/doc/architecture.md#folds)): an issue
 spends the series' next number by the SQL its handler runs,
 `invoice.spend`, which must make the invoice its entry names, then
@@ -221,7 +221,7 @@ the receipt of its write, and one that merged adds nothing; a void
 voids it on its day, its reason as its commitment. The entry each posts
 folds by `invoice-transaction`'s folds.
 
-Its evolve (`core/ts/shared/models/evolve.ts`) makes an invoice from its
+Its evolve (`shared/models/evolve.ts`) makes an invoice from its
 domain events as its folds do: issued as its entry keeps it, on the
 number its id names in its series, the name and address billed as the
 commitments the log keeps; sent once, on the day its entry names, and
@@ -233,14 +233,14 @@ it leaves out. It replays a log from the invoices its founding carried,
 and every e2e scenario folded holds it equal to `invoice.invoice`, row
 for row, each commitment as the fold applied it
 ([replay equality](../../../../_corpus/doc/architecture.md#replay-equality)).
-`core/ts/_tests/evolve.test.ts` (`cella test slice invoice`) folds a
+`_tests/evolve.test.ts` (`cella test slice invoice`) folds a
 fixture log by these folds and replays it by evolve, and finds the same
 invoices; evolve refuses an issue of an invoice there or off its
 series' numbering, a second void and an event on an invoice not there.
-`core/ts/_tests/against.test.ts` holds that the comparison names an
+`_tests/against.test.ts` holds that the comparison names an
 invoice the replay misses, one it holds alone and a changed column.
 
-`core/ts/_tests/intended.test.ts` (`cella test slice invoice`): marking
+`_tests/intended.test.ts` (`cella test slice invoice`): marking
 it sent dates the invoice a page shows sent on the day, its lines,
 payments and standing untouched and its currency its own; one already
 sent keeps its first day and a voided one stays unsent, as evolve keeps
@@ -318,7 +318,7 @@ reference, and `lock` and `save` its body. Its pg driver,
 handler to it, so `issuing`, `paying` and `voiding`, as the graft calls
 them, take no port.
 
-`core/ts/_tests/handlers.test.ts` (`cella test slice invoice`): each
+`_tests/handlers.test.ts` (`cella test slice invoice`): each
 handler, signed by a member holding its power in the root, writes the
 invoice evolve leaves, which its entries replay to, row for row; a send
 of one sent keeps its first day, and of one voided appends nothing; a
@@ -329,21 +329,24 @@ refused, rolling that write back with it.
 ## Code
 
 Invoice is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
-its package, `core/ts`, holds its code in `client/`, `server/` and
-`shared/`, each file in its layer, and no `src/`.
+its folders are its layers. Its package sits at its own folder, its
+`package.json` beside this doc and its `feat.toml`, its code in
+`client/`, `server/` and `shared/`, each file in its layer, its
+`_tests/` beside them, and no `core/` and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
 | `shared/models/` | models | the invoice, its domain events and their evolve, its body, its actions and its rules; `./models` |
 | `server/ports/` | interfaces | `Invoices`, what its handlers need of storage |
 | `server/handlers/` | handlers | `issue`, `send`, `payment`, `annul`, the specs and the body's save, each handed the port |
-| `server/drivers/pg/` | drivers | the `Invoices` port over `invoice.*`, its reads of `invoice.*` and its body's, its rules compiled to its guards' SQL, and its folded invoices compared for replay equality |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Invoices` port over `invoice.*`, its reads of `invoice.*` and its body's, its rules compiled to its guards' SQL, and its folded invoices compared for replay equality |
 | `server/api/` | api | its slice, forms, PDF and analytical contract; `./api` |
 | `client/hooks/` | hooks | `IssueState`, a new invoice's lines while they are typed, reached through `useIssue` |
 | `client/components/` | components | `Issue`, `Lines`, `Payments` and `Send` |
 | `client/api/views/` | app | the `invoices` collection the shell mounts; `./app` |
 
-Its SQL stays in `core/sql/`.
+Its migrations kept their names and order as they moved from `core/sql/`,
+and so their ids, `org:invoice/001-invoice.sql` and on.
 
 ## Shell
 
@@ -442,4 +445,4 @@ not verified.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `invoice.invoices`, `invoice.taxes` and `invoice.payments` to the analytics shell: each invoice with its figures and standing, its VAT by rate, and its payments. Whom it is billed to is contact-invoice's. All three are scoped by `circle`, the circle that owns the invoice or the payment. Each of its views is declared a published query, in `core/ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `invoice.invoices`, `invoice.taxes` and `invoice.payments` to the analytics shell: each invoice with its figures and standing, its VAT by rate, and its payments. Whom it is billed to is contact-invoice's. All three are scoped by `circle`, the circle that owns the invoice or the payment. Each of its views is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

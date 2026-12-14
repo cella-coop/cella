@@ -1,6 +1,6 @@
 +++
 title = "Expense"
-updated = 2026-12-13
+updated = 2026-12-14
 +++
 
 What the coop's workers spend for it from their own pocket, to be paid back:
@@ -104,7 +104,7 @@ approver's budget, which needs their seats and mandates
 
 ## Schema
 
-`expense` (`core/sql/`): `expense.expense`, numbered from
+`expense` (`server/drivers/pg/`): `expense.expense`, numbered from
 `expense.number`; `expense.moves`, the lifecycle trigger, raising SQLSTATE
 `09000`; `expense.total(expense)`. The app role may select, insert and
 update; the guards role may select.
@@ -128,11 +128,11 @@ sweep` redacts them, the one change a submitted expense takes
 
 ## Body
 
-An expense keeps a body, its free-form discussion, a Loro snapshot of core body's blocks, saved by `expense:body:save` (`sql/006-body.sql`). A save needs `discuss` in the record's circle and that the saver reads the record, by the terms of its row-level policy rather than the whole state a write's transaction sees (`expense.legible`), and `based` refuses one that did not merge the body it replaces.
+An expense keeps a body, its free-form discussion, a Loro snapshot of core body's blocks, saved by `expense:body:save` (`server/drivers/pg/006-body.sql`). A save needs `discuss` in the record's circle and that the saver reads the record, by the terms of its row-level policy rather than the whole state a write's transaction sees (`expense.legible`), and `based` refuses one that did not merge the body it replaces.
 
-`expense.moves` leaves the body free: it fires on an update that sets any column but the body (`BEFORE UPDATE OF`), not by the values it changes, so a save of the body alone passes once the record is fixed and when repeated, one that sets another column beside it is refused as that column alone is, and a step taken again, which sets the status it holds, is refused as already taken. `core/ts/_tests/body.test.ts` holds that every column but the body fires it.
+`expense.moves` leaves the body free: it fires on an update that sets any column but the body (`BEFORE UPDATE OF`), not by the values it changes, so a save of the body alone passes once the record is fixed and when repeated, one that sets another column beside it is refused as that column alone is, and a step taken again, which sets the status it holds, is refused as already taken. `_tests/body.test.ts` holds that every column but the body fires it.
 
-`core/ts/_tests/body.test.ts` saves a body after the record is fixed, again the same and by its fold, and is refused with another column beside it.
+`_tests/body.test.ts` saves a body after the record is fixed, again the same and by its fold, and is refused with another column beside it.
 
 ## Guards
 
@@ -170,7 +170,7 @@ rules](../../../../_corpus/doc/architecture.md#guards-from-rules)).
 
 ## Folds
 
-Each action folds by `core/sql/005-folds.sql`
+Each action folds by `server/drivers/pg/005-folds.sql`
 ([folds](../../../../_corpus/doc/architecture.md#folds)): a claim under
 the id and in the circle its entry names, its figures before VAT and
 its VAT as the entry keeps them, which must make the total it names,
@@ -207,7 +207,7 @@ evolve folds back to the expense it wrote.
 An expense reads by core's row-level policy, by its owning circle
 ([reading](../../core/feats/circle/index.md#reading)): whoever holds `read`
 over its circle, and whoever holds `approve-expense` or
-`reimburse-expense` over it (`sql/004-reads.sql`), since what a mandate
+`reimburse-expense` over it (`server/drivers/pg/004-reads.sql`), since what a mandate
 acts on its holder reads. At Lanterne Inès, in Web and no member, reads
 Web's and the assembly's expenses and not Marketing's; every member,
 by open books, and the manager and finance, whose mandates cover the
@@ -282,24 +282,27 @@ there left out; `expenses(db)` returns every one.
 ## Code
 
 Expense is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
-its package, `core/ts`, holds its code in `client/`, `server/` and
-`shared/`, each file in its layer, and no `src/`.
+its folders are its layers. Its package sits at its own folder, its
+`package.json` beside this doc and its `feat.toml`, its code in
+`client/`, `server/` and `shared/`, each file in its layer, its
+`_tests/` beside them, and no `core/` and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
 | `shared/models/` | models | the expense, its domain events and their evolve, its body, its actions, its lifecycle and its rules; `./models` |
 | `server/ports/` | interfaces | `Expenses`, what its handlers need of storage |
 | `server/handlers/` | handlers | `capture`, `submit`, `refuse`, the specs and the body's save, each handed the port, each move and claim a load, decide, evolve and append |
-| `server/drivers/pg/` | drivers | the `Expenses` port over `expense.*`, its reads of `expense.*` and its body's, its rules compiled to its guards' SQL, and its log read and compared for replay equality |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Expenses` port over `expense.*`, its reads of `expense.*` and its body's, its rules compiled to its guards' SQL, and its log read and compared for replay equality |
 | `server/api/` | api | its slice, forms and analytical contract; `./api` |
 | `client/components/` | components | `Capture`, `Claim` and `Status` |
 | `client/api/views/` | app | the `expenses` collection the shell mounts; `./app` |
 
-Its SQL stays in `core/sql/`.
+Its migrations kept their names and order as they moved from `core/sql/`,
+and so their ids, `org:expense/001-expense.sql` and on.
 
 ## Tests
 
-`core/ts/_tests/expense.test.ts` (`cella test slice expense`): an expense
+`_tests/expense.test.ts` (`cella test slice expense`): an expense
 is numbered and totalled, moves only along its lifecycle, keeps its
 figures once submitted, and the guards refuse a write that did not do what
 it says; each handler writes the expense evolve leaves, which its entry
@@ -310,10 +313,10 @@ call of several is one entry, signed once, applying each item its
 rules let stand where it is not atomic and none where it is, its
 refusals by place with their reasons and fixes, and a call where
 nothing applied is no entry.
-`core/ts/_tests/folds.test.ts`: a claim folds under its id, its
+`_tests/folds.test.ts`: a claim folds under its id, its
 label and receipt as their commitments, refusing figures that do not
 make its total, and moves along its lifecycle on its entries' days.
-`core/ts/_tests/evolve.test.ts`: a fixture log folded by the SQL folds
+`_tests/evolve.test.ts`: a fixture log folded by the SQL folds
 and replayed by evolve gives the same expenses and commitments, row for
 row, the founding's carried rows among them, before and after an
 erasure takes a member's labels and receipts; evolve moves an expense
@@ -321,7 +324,7 @@ by its lifecycle's step, refusing a move from a status not its as
 `expense.moves` refuses it, and refuses a claim whose figures do not
 make its total and an event on an expense not there, and a difference
 is named.
-`core/ts/_tests/conformance.test.ts` (`cella test conformance
+`_tests/conformance.test.ts` (`cella test conformance
 expense`), core db's suite: every guard expense registers is one its pg
 driver lists, its four from rules and its body's three `sqlOnly`; each
 guard's `WHEN`s are its rules compiled, token for token and in order;
@@ -378,4 +381,4 @@ by Malik. Each approval and the reimbursement posted its entry.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `expense.expenses` to the analytics shell: each expense, whose it is, its category, figures and lifecycle. Its label and receipt are personal and are not shared. It is scoped by `circle`, the circle that owns the expense, and by `member`, whose claim it is. Its view is declared a published query, in `core/ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `expense.expenses` to the analytics shell: each expense, whose it is, its category, figures and lifecycle. Its label and receipt are personal and are not shared. It is scoped by `circle`, the circle that owns the expense, and by `member`, whose claim it is. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

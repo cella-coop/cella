@@ -23,10 +23,10 @@ RETURN coalesce((SELECT v.value FROM circle.setting_value v WHERE v.circle = set
 async function check(guard) {
   const repo = mkdtempSync(join(tmpdir(), 'cella-settings-'))
   try {
-    const core = join(repo, 'apps/org/core/feats/circle/sql')
+    const core = join(repo, 'apps/org/core/feats/circle/server/drivers/pg')
     mkdirSync(core, { recursive: true })
     writeFileSync(join(core, '001.sql'), circles)
-    const feat = join(repo, 'apps/org/feats/chat/core/sql')
+    const feat = join(repo, 'apps/org/feats/chat/server/drivers/pg')
     mkdirSync(feat, { recursive: true })
     writeFileSync(join(repo, 'apps/org/feats/chat/feat.toml'), 'name = "chat"\n')
     writeFileSync(

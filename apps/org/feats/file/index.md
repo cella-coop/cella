@@ -1,6 +1,6 @@
 +++
 title = "File"
-updated = 2026-12-13
+updated = 2026-12-14
 +++
 
 The files the coop keeps: its own papers, members' receipts and members'
@@ -71,13 +71,13 @@ write as the notary settles it, the authority. A body's save stays the
 body's: it locks and saves, and evolves nothing.
 
 They reach the database only through one port, `Files`
-(`core/ts/server/ports/`, [ports and
+(`server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
 opened on the write's transaction: `claim` reserves a file's number and
 names its circle, with who writes and the verdict date, `append`
 inserts the file evolve made, and `lock` and `save` its body. Its pg
-driver, `core/ts/server/drivers/pg/files.ts`, holds their SQL; the api
-binds each handler to it (`core/ts/server/api/writes.ts`), `storing` on
+driver, `server/drivers/pg/files.ts`, holds their SQL; the api
+binds each handler to it (`server/api/writes.ts`), `storing` on
 the transaction a graft's write hands it, so the shell, the
 `expense-file` graft and every write a test calls take no port.
 
@@ -104,8 +104,8 @@ unless it is a picture, a PDF or plain text, and sandboxed.
 ## Embed
 
 A file is previewed inside any body by its Ref, `files/<id>`
-(`sql/006-refs.sql`): the feat's plug into core's embed socket, its
-page's `embed` (`core/ts/client/components/Preview.svelte`;
+(`server/drivers/pg/006-refs.sql`): the feat's plug into core's embed socket, its
+page's `embed` (`client/components/Preview.svelte`;
 [embeds](../../../../_corpus/doc/architecture.md#embeds)), a card of the
 UI core's own `Card`, `Chip`, `Value` and `Meta`: its name linking to
 its page, its kind, its type and size, and Open in its header, opening
@@ -113,11 +113,11 @@ its bytes, or that they were erased.
 
 ## Body
 
-A file keeps a body, its free-form discussion, a Loro snapshot of core body's blocks, saved by `file:body:save` (`sql/005-body.sql`), through its own update policy, `changes`, on the terms of `reads`. A save needs `discuss` in the record's circle and that the saver reads the record, by the terms of its row-level policy rather than the whole state a write's transaction sees (`file.legible`), and `based` refuses one that did not merge the body it replaces.
+A file keeps a body, its free-form discussion, a Loro snapshot of core body's blocks, saved by `file:body:save` (`server/drivers/pg/005-body.sql`), through its own update policy, `changes`, on the terms of `reads`. A save needs `discuss` in the record's circle and that the saver reads the record, by the terms of its row-level policy rather than the whole state a write's transaction sees (`file.legible`), and `based` refuses one that did not merge the body it replaces.
 
 `file.fixed` leaves the body free: an update that changes no other column, keys included, passes once the record is fixed and when repeated, and one that changes another column beside it is refused as that column alone is.
 
-`core/ts/_tests/body.test.ts` saves a body after the record is fixed, again the same and by its fold, and is refused with another column beside it, and by one who does not read the record.
+`_tests/body.test.ts` saves a body after the record is fixed, again the same and by its fold, and is refused with another column beside it, and by one who does not read the record.
 
 ## Guards
 
@@ -131,19 +131,19 @@ A file keeps a body, its free-form discussion, a Loro snapshot of core body's bl
   stored by this write.
 
 The conditions of `file.uploads` are file's rules, declared once as data
-in `core/ts/shared/models/rules.ts` ([guards from
+in `shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)),
 `file.stored`'s in that order, of the class `none` and about no one,
-which its `WHEN`s write out. The driver, `core/ts/server/drivers/pg/rules.ts`,
+which its `WHEN`s write out. The driver, `server/drivers/pg/rules.ts`,
 lists each guard file registers, `file.uploads` with the columns its
 rules read and its body's three `sqlOnly`, and
-`core/ts/_tests/conformance.test.ts` (`cella test conformance file`)
+`_tests/conformance.test.ts` (`cella test conformance file`)
 holds the guard's `WHEN`s equal to its rules compiled, and refusing and
 allowing as `decide` does over generated states.
 
 ## Schema
 
-`file` (`core/sql/`): `file.file`, numbered from `file.number`, each
+`file` (`server/drivers/pg/`): `file.file`, numbered from `file.number`, each
 row pointing at its blob in `blob.blob`; `file.opens`, `file.stored`. The app role
 may select and insert; the guards role may select.
 
@@ -157,7 +157,7 @@ so the guard of enabling lets it whatever the root enables.
 
 ## Folds
 
-An upload folds by `core/sql/004-folds.sql` ([folds](../../../../_corpus/doc/architecture.md#folds)):
+An upload folds by `server/drivers/pg/004-folds.sql` ([folds](../../../../_corpus/doc/architecture.md#folds)):
 the coop's own file under the id its entry names, pointing at the blob
 it names, which blob's `blob.fold_storing` folds, uploaded by the
 entry's actor on its day, with its name, type, size and the bytes its
@@ -169,7 +169,7 @@ entry keeps, the bytes' to their BLAKE3, written as erasure leaves them,
 its name `redacted` and its bytes null, since a folded scope opens no
 commitment.
 
-Its evolve (`core/ts/shared/models/evolve.ts`) makes the files from
+Its evolve (`shared/models/evolve.ts`) makes the files from
 their domain events as these folds do: a file stored under the id its
 entry names, of its class and about its subject, with its type and
 size, uploaded by the entry's actor on its day, by an upload or by the
@@ -190,14 +190,14 @@ out. It replays a log from the files its founding carried, and every
 e2e scenario folded holds it equal to `file.file`, row for row, each
 commitment as the fold applied it ([replay
 equality](../../../../_corpus/doc/architecture.md#replay-equality)).
-`core/ts/_tests/evolve.test.ts` (`cella test slice file`) folds a
+`_tests/evolve.test.ts` (`cella test slice file`) folds a
 fixture log by these folds and replays it by evolve, and finds the same
-rows; `core/ts/_tests/against.test.ts` holds that the comparison names
+rows; `_tests/against.test.ts` holds that the comparison names
 a row the replay misses, one it holds alone and a changed column.
 
 ## Tests
 
-`core/ts/_tests/file.test.ts` (`cella test slice file`): a file points
+`_tests/file.test.ts` (`cella test slice file`): a file points
 at a blob named by BLAKE3's reference vector for its bytes, which the
 log commits to, and is the file evolve makes from its entry, from
 none; it never changes; who opens a file; what `file.stored`
@@ -206,7 +206,7 @@ how an upload and a stored personal file fold.
 
 ## Reads
 
-Who reads a file at all, and so its blob's name, type, size and bytes, is `file.opens`'s guard made a row-level policy (`sql/003-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)), in place of core's: the coop's own files, whoever reads their circle ([reading](../../core/feats/circle/index.md#reading)); a personal file, the person it concerns, who uploaded it and whoever holds a power a graft registers for its class (`file-membership`). A file its reader may not read is none to them: its page and its content answer 404, and no name or size is shown. Its blob is read only through `blob.held` and `blob.content` for a file its reader reads, so file's policy holds for the bytes too. A write's transaction reads every file.
+Who reads a file at all, and so its blob's name, type, size and bytes, is `file.opens`'s guard made a row-level policy (`server/drivers/pg/003-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)), in place of core's: the coop's own files, whoever reads their circle ([reading](../../core/feats/circle/index.md#reading)); a personal file, the person it concerns, who uploaded it and whoever holds a power a graft registers for its class (`file-membership`). A file its reader may not read is none to them: its page and its content answer 404, and no name or size is shown. Its blob is read only through `blob.held` and `blob.content` for a file its reader reads, so file's policy holds for the bytes too. A write's transaction reads every file.
 
 ## Shell
 
@@ -223,25 +223,25 @@ Its pages and blocks draw only the UI core's own components: its size
 is the kit's own `bytes`, never the feat's own formatter, and its
 columns are the kit's `Table` and `Value` kinds; no raw element, no
 `class=` and no `Intl` of its own. Its class's tone is its own map,
-`classTone` in `core/ts/shared/models/file.ts`, never a literal in a block's markup.
+`classTone` in `shared/models/file.ts`, never a literal in a block's markup.
 
 ## Code
 
 File is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
-its package, `core/ts`, holds its code in `client/`, `server/` and
-`shared/`, each file in its layer, and no `src/`.
+its folders are its layers. Its package sits at its own folder, its
+`package.json` beside this doc and its `feat.toml`, its code in
+`client/`, `server/` and `shared/`, each file in its layer, its
+`_tests/` beside them, and no `core/` and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
 | `shared/models/` | models | the file, its classes and their parts, its domain events and their evolve, its actions, its body's save and its rules; `./models` |
 | `server/ports/` | interfaces | `Files`, what its handlers need of storage |
 | `server/handlers/` | handlers | `upload` and `storing`, what the log commits to of a stored file, and the body's save, each handed its port |
-| `server/drivers/pg/` | drivers | the `Files` port over `file.file`, its reads of files and their bytes, its body's reads, its rules compiled to its guards' SQL, and its folded state compared for replay equality |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Files` port over `file.file`, its reads of files and their bytes, its body's reads, its rules compiled to its guards' SQL, and its folded state compared for replay equality |
 | `server/api/` | api | its slice, its writes bound to the pg driver, the form a graft reads a file from, its body's mount and its analytical contract; `./api` |
 | `client/components/` | components | `Upload`, `Kept` and `Preview`, its embed |
 | `client/api/views/` | app | the `files` collection the shell mounts; `./app` |
-
-Its SQL stays in `core/sql/`.
 
 ## Lanterne
 
@@ -251,4 +251,4 @@ pointing at its blob ([the fixture](../../fixtures/lanterne/index.md)).
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `file.classes` to the analytics shell: how many files each class keeps and their size. A file is personal data whole, so only these sums are shared. It is shared by `class`. Its view is declared a published query, in `core/ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `file.classes` to the analytics shell: how many files each class keeps and their size. A file is personal data whole, so only these sums are shared. It is shared by `class`. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

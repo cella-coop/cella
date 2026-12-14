@@ -78,12 +78,12 @@ import { dirname, join, normalize, relative, sep } from 'node:path'
 import { pages } from './tabs.mjs'
 import { code } from './layers.mjs'
 
-const client = /(^|\/)(src\/(app|hooks|components|bindings)|ts\/client)\//
+const client = /(^|\/)(src\/(app|hooks|components|bindings)|client)\//
 // Where module-level state would be shared the same way, but reached by
 // no import rule of its own: a slice's own models, framework-free but
 // still read for the life of the process, and the shell's lib, never
 // its own `server/`, which legitimately keeps a pool or a cache for it.
-const sharing = /(^|\/)src\/(app|hooks|components|models)\/|(^|\/)ts\/(client|shared)\/|(^|\/)shells\/web\/src\/lib\/(?!server\/)/
+const sharing = /(^|\/)src\/(app|hooks|components|models)\/|(^|\/)(client|shared)\/|(^|\/)shells\/web\/src\/lib\/(?!server\/)/
 const server = /(^|\/)(server|api|drivers|handlers|interfaces)(\/|\.ts$|$)/
 
 // Legacy forms and what replaces each: in a component's markup, in its
@@ -500,7 +500,7 @@ export function problems(path, text, ui) {
     for (const spec of imports(text)) {
       const relative = spec.startsWith('.')
       // A laid-out client's own api, its plugs and views, is no server's.
-      const own = relative && /(^|\/)ts\/client\//.test(normalize(join(dirname(path), spec)).split(sep).join('/'))
+      const own = relative && /(^|\/)client\//.test(normalize(join(dirname(path), spec)).split(sep).join('/'))
       if ((relative && !own && server.test(spec)) || (!relative && (/\/api$/.test(spec) || /^@cella\/plugin\/[\w-]+\/server$/.test(spec) || /^@cella\/[\w-]+-db$/.test(spec) || spec === 'pg'))) {
         out.push(`${path}: imports ${spec}, a server layer, from a client layer`)
       }
@@ -595,7 +595,7 @@ export function problems(path, text, ui) {
 const declared = (sources) => {
   const out = new Map()
   for (const { path, text } of sources) {
-    if (!/(^|\/)(src\/app|ts\/client\/api\/views)\/index\.ts$/.test(path)) {
+    if (!/(^|\/)(src\/app|client\/api\/views)\/index\.ts$/.test(path)) {
       continue
     }
     const from = new Map([...text.matchAll(/^(?:import\s+([\w$]+)\s+from\s+|const\s+([\w$]+)\s*=\s*lazy\(\(\)\s*=>\s*import\()['"](\.[^'"]+\.svelte)['"]/gm)].map((m) => [m[1] ?? m[2], m[3]]))
@@ -768,7 +768,7 @@ export function loose(text) {
 export function layouts(sources) {
   const out = []
   const texts = new Map(sources.map((s) => [s.path, s.text]))
-  const apps = sources.filter(({ path }) => /(^|\/)(src\/app|ts\/client\/api\/views)\/.*\.ts$/.test(path) && !/\.(svelte|d)\.ts$/.test(path)).map(({ path, text }) => pages(path, text))
+  const apps = sources.filter(({ path }) => /(^|\/)(src\/app|client\/api\/views)\/.*\.ts$/.test(path) && !/\.(svelte|d)\.ts$/.test(path)).map(({ path, text }) => pages(path, text))
   const owners = new Map(apps.flatMap((p) => p.owned).map((o) => [o.collection, o]))
   const overview = (o, b) => b.tab === null || b.tab === o?.tabs?.[0]
   const fix = "draw it in one Panel, or several, each with a title and its key actions in its footer; put what is too big to summarise in a tab"
@@ -905,7 +905,7 @@ export function panels(path, text) {
 // A slice's `properties` holding a computed figure, in an app module: the
 // body of each `properties:` arrow, read to its close.
 export function figures(path, text) {
-  if (!/(^|\/)(src\/app|ts\/client\/api\/views)\/.*\.ts$/.test(path) || /\.(svelte|d)\.ts$/.test(path)) {
+  if (!/(^|\/)(src\/app|client\/api\/views)\/.*\.ts$/.test(path) || /\.(svelte|d)\.ts$/.test(path)) {
     return []
   }
   for (const m of text.matchAll(/\bproperties:\s*(\(|[A-Za-z_$][\w$]*\s*=>)/g)) {
@@ -1009,7 +1009,7 @@ export function moneyless(path, text, ui) {
 // socket, which a feat plugs into from its own collection's page, so no
 // graft joins the editor to what it embeds (architecture.md, "Embeds").
 export function plugs(path, text) {
-  if (!/(^|\/)(src\/app|ts\/client\/api\/views)\/.*\.ts$/.test(path) || /\.(svelte|d)\.ts$/.test(path)) {
+  if (!/(^|\/)(src\/app|client\/api\/views)\/.*\.ts$/.test(path) || /\.(svelte|d)\.ts$/.test(path)) {
     return []
   }
   const at = text.search(/\bextends:\s*\{/)

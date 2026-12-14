@@ -21,7 +21,7 @@ members' capital accounts its own, `paid-capital`, from `account.code`
 
 ## Schema
 
-`account_membership_returns_transaction` (`sql/`):
+`account_membership_returns_transaction` (`server/drivers/pg/`):
 
 - `credit`: what each associate's part of a distribution's work share
   bought: the shares, their value in the distribution's `currency`,
@@ -81,7 +81,7 @@ that approved the split, which `motion-returns` checks.
   the shares were added to what the member holds is not checked: the
   membership feat keeps no history of a member's shares to read it from.
 - `account_membership_returns_transaction.interest`, on
-  `returns:distribution:approve` (`sql/007-interest.sql`): the
+  `returns:distribution:approve` (`server/drivers/pg/007-interest.sql`): the
   interest share is at most the rate of the members' capital
   `account_returns.rate` gives the year, the capital's terms' or,
   where they set none, the work share's, to the cent below (loi n°
@@ -94,14 +94,14 @@ that approved the split, which `motion-returns` checks.
   two points, is not checked: the TMO is not known here.
 
 The employ guard's conditions are this graft's rules, declared once as
-data in `ts/shared/models/rules.ts` ([guards from
+data in `shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), in
 the order above: the part buys shares, the write credited them, as the
 split gives, to an open capital account of the member's. Whether the
 entry posts exactly those lines reads its lines, several records, and is
 `sqlOnly`, as is `interest` whole, which reads the distribution's
-portions and the journal's capital. The driver, `ts/server/drivers/pg/rules.ts`,
-lists both guards, and `ts/_tests/conformance.test.ts` (`cella test
+portions and the journal's capital. The driver, `server/drivers/pg/rules.ts`,
+lists both guards, and `_tests/conformance.test.ts` (`cella test
 conformance account-membership-returns-transaction`) holds the employ
 guard's `WHEN`s equal to its rules compiled, and refusing and allowing as
 `decide` does over generated states.
@@ -110,12 +110,12 @@ guard's `WHEN`s equal to its rules compiled, and refusing and allowing as
 
 A part employed in shares folds by
 `account_membership_returns_transaction.fold_employ`
-(`sql/005-folds.sql`, [folds](../../../../_corpus/doc/architecture.md#folds)): the entry
+(`server/drivers/pg/005-folds.sql`, [folds](../../../../_corpus/doc/architecture.md#folds)): the entry
 by `transaction.fold_record`, the credit as its entry keeps it, and
 what the member holds once it credits them by `membership.fold_credit`,
 as its handler calls `record` and `crediting`. Its payload keeps the
 credit and the entry for it, the shares and the amount of the credit as
-their commitments, their member the subject (`sql/006-personal.sql`),
+their commitments, their member the subject (`server/drivers/pg/006-personal.sql`),
 and the entry's lines as theirs, so no entry shows a member's part in
 plain; and what the member holds after it, as the register every member
 reads shows it, from which the shares it bought follow, an open question
@@ -123,26 +123,26 @@ reads shows it, from which the shares it bought follow, an open question
 
 ## Tests
 
-`ts/_tests/credit.test.ts` (`cella test slice
+`_tests/credit.test.ts` (`cella test slice
 account-membership-returns-transaction`): no trigger credits a
 distribution, so its entry posts the split alone; `employ` credits half
 of an associate's part in whole shares, in an entry of its own, adds
 them to what they hold, and names no worker who is no associate, who is
 owed all of theirs; a credit posting anything beside `424` and the
 capital account, or a second one for the same part, is refused.
-`ts/_tests/interest.test.ts`: interest under the capital terms' rate of
+`_tests/interest.test.ts`: interest under the capital terms' rate of
 the capital passes and over it is refused; a year no capital terms set a
 rate for is capped by the work share's terms', and one no terms govern
 pays none.
 
 ## Reads
 
-A credit reads as the member's capital account does, for the member and capital's readers (`sql/002-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)). The year's return to the federation, `federation(distribution)` (`sql/003-return.sql`), runs as its owner: its counts and sums are the coop's, whole for every reader, and name no one, so it is declared `audience: shared by year` ([reading](../../../../_corpus/doc/architecture.md#reading)).
+A credit reads as the member's capital account does, for the member and capital's readers (`server/drivers/pg/002-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)). The year's return to the federation, `federation(distribution)` (`server/drivers/pg/003-return.sql`), runs as its owner: its counts and sums are the coop's, whole for every reader, and name no one, so it is declared `audience: shared by year` ([reading](../../../../_corpus/doc/architecture.md#reading)).
 
 ## Code
 
 Account-membership-returns-transaction is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
-its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its layer,
+its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its layer,
 and no `src/`.
 
 | Folder | Layer | Holds |
@@ -150,7 +150,7 @@ and no `src/`.
 | `shared/models/` | models | a credit, a statement's employed shares and the year's figures, their tones, and its rules |
 | `server/ports/` | interfaces | `Credits`, what its handlers need of storage |
 | `server/handlers/` | handlers | `employ`, `employing`, the write as another composes it, and `credited`, the reaction to a distribution, each handed the port |
-| `server/drivers/pg/` | drivers | the `Credits` port, a worker's part, whether it was credited, the credit recorded and who is employable; its reads of statements and figures; and its rules compiled to its guards' SQL |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Credits` port, a worker's part, whether it was credited, the credit recorded and who is employable; its reads of statements and figures; and its rules compiled to its guards' SQL |
 | `server/api/` | api | its slice, its writes bound to the pg driver (`writes.ts`) and its analytical contract; `./api` |
 | `client/components/` | components | `Employed`, `Return` and `Statements` |
 | `client/api/views/` | app | its extension of the statements, distributions and people collections, which the shell mounts; `./app` |
@@ -158,7 +158,8 @@ and no `src/`.
 Its handlers reach the database only through the `Credits` port, opened
 on the write's transaction, and `credited` on the connection it is
 handed to find who is employable ([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
-Its SQL stays in `sql/`.
+Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
+that queries it.
 
 ## Shell
 
@@ -184,7 +185,7 @@ forms, nor the article setting the employees' 51 % of the capital.
 
 Its pages and blocks draw only the UI core's own components: no raw
 element, no `class=` and no `Intl` of its own. Its tones are its own,
-in `ts/shared/models/returns.ts`: `distributedTone`, a statement's; `verifiedTone`,
+in `shared/models/returns.ts`: `distributedTone`, a statement's; `verifiedTone`,
 a figure's, never a literal in a block's markup.
 
 ## Lanterne
@@ -198,4 +199,4 @@ from the work share's terms allows 455 € of interest, and the split pays
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `sql/analytics.sql`, publishes `account_membership_returns_transaction.credits` to the analytics shell: what each distribution credited to the members' capital, summed over every member, and the last day its shares are blocked until; and `account_membership_returns_transaction.posted`, what each distribution's entry and the credits that follow it posted, account by account, a member's capital account summed into its parent's code, which the `report` feat's federation figures read. Both are shared: `credits` by `distribution` and `currency`, the distribution's, which its amount names, `money: currency`, and `posted`, held to the base, `money: base`, by `distribution` and `code`. `credits` is counted: `account_membership_returns_transaction.credits_contributions` holds each member's credit, read by account's powers, which only the port reads, to withhold a distribution from a reader where open books does not share it; `posted`, the journal's, is not yet ([what is withheld](../../core/feats/analytics/index.md#what-is-withheld)). Each of its views but the contributions is declared a published query, in `ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `account_membership_returns_transaction.credits` to the analytics shell: what each distribution credited to the members' capital, summed over every member, and the last day its shares are blocked until; and `account_membership_returns_transaction.posted`, what each distribution's entry and the credits that follow it posted, account by account, a member's capital account summed into its parent's code, which the `report` feat's federation figures read. Both are shared: `credits` by `distribution` and `currency`, the distribution's, which its amount names, `money: currency`, and `posted`, held to the base, `money: base`, by `distribution` and `code`. `credits` is counted: `account_membership_returns_transaction.credits_contributions` holds each member's credit, read by account's powers, which only the port reads, to withhold a distribution from a reader where open books does not share it; `posted`, the journal's, is not yet ([what is withheld](../../core/feats/analytics/index.md#what-is-withheld)). Each of its views but the contributions is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

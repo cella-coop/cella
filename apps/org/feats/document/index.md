@@ -1,6 +1,6 @@
 +++
 title = "Document"
-updated = 2026-12-13
+updated = 2026-12-14
 +++
 
 The coop's texts: statutes, internal rules, rate cards, policies and
@@ -38,7 +38,7 @@ core's embed socket ([embeds](../../core/libs/body/index.md#embeds)): a
 motion by the motion feat's card, a meeting by core's, a file by its
 preview; this feat knows no motions, meetings or files. The draft's
 embeds are the document's Refs in the role `embeds`, "embeds it"
-(`sql/008-refs.sql`): every edit's and generation's entry, and a
+(`server/drivers/pg/008-refs.sql`): every edit's and generation's entry, and a
 create's with opening blocks, carries them as `refs`, the whole set the
 merged draft holds, which core's reference index restates. An edit or a
 generation reads that draft in its turn on the document, an advisory
@@ -195,7 +195,7 @@ adopting motion names its circle).
 
 ## Schema
 
-`document` (`core/sql/`):
+`document` (`server/drivers/pg/`):
 
 - `document.document`: id and title.
 - `document.update`: the draft's Loro updates, numbered by `n` and
@@ -266,7 +266,7 @@ core's guards of enabling and of the power read.
   `:adopt`: the document is not generated.
 
 Each guard's conditions are document's rules, declared once as data in
-`core/ts/shared/models/rules.ts` ([guards from
+`shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), the
 list above in that order. `adopts` judges generate beside `generates`
 and adopt beside `handmade`, so each names its own rules; `adopts`' are
@@ -274,9 +274,9 @@ that the write adopted a version the document holds. Whether the motion
 changed the circle's policies, whether the version reads those in
 force, and the adoption's base and order against the latest adoption
 before it, read several records, rules marked `sqlOnly`, their
-`WHEN`s SQL's alone. The driver, `core/ts/server/drivers/pg/rules.ts`, lists
+`WHEN`s SQL's alone. The driver, `server/drivers/pg/rules.ts`, lists
 each guard document registers with the columns its rules read.
-`core/ts/_tests/conformance.test.ts` (`cella
+`_tests/conformance.test.ts` (`cella
 test conformance document`) holds each guard's `WHEN`s equal to its
 rules compiled, and refusing and allowing as `decide` does over
 generated states.
@@ -372,7 +372,7 @@ The guards still judge each write as the notary settles it, the
 authority.
 
 The handlers reach the database only through one port, `Documents`
-(`core/ts/server/ports/`, [ports and
+(`server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
 opened on the write's transaction: `claim` and `load` read a document,
 or a version and its document, as evolve holds them, with the verdict
@@ -382,14 +382,14 @@ takes the write's turn on the document, `updates`, `numbered` and
 kinds of record some slice keeps, and `append` writes the next state.
 An edit and a comment open it on the database too, for the draft and
 the version they read before their write (`snapshot`). Its pg driver,
-`core/ts/server/drivers/pg/documents.ts`, holds their SQL; the api binds
+`server/drivers/pg/documents.ts`, holds their SQL; the api binds
 each handler, and `draft` and `merged`, to it
-(`core/ts/server/api/writes.ts`), so the shell, the `document-meeting`
+(`server/api/writes.ts`), so the shell, the `document-meeting`
 and `document-motion` grafts and every write a test calls take no port.
 `generate` reads the circle's policies through core policy's `inOrder`
 and `departures` on the transaction.
 
-`core/ts/_tests/handlers.test.ts` (`cella test slice document`) signs
+`_tests/handlers.test.ts` (`cella test slice document`) signs
 each write as a member holding its power: the rows they write are those
 their entries replay to by evolve; an edit, a version and an adoption of
 no document, an adoption of a version the document does not hold and a
@@ -418,7 +418,7 @@ would relay through Postgres's `LISTEN` and `NOTIFY`.
 
 ## Folds
 
-Each action folds by `core/sql/007-folds.sql`
+Each action folds by `server/drivers/pg/007-folds.sql`
 ([folds](../../../../_corpus/doc/architecture.md#folds)), at version 1:
 a creation starts the document under its id, with its title and in its
 circle, and its opening update, by `document.fold_creating`, which
@@ -433,7 +433,7 @@ does not hold; an adoption records it from the base it
 names; a generation writes, in its order, the update where the draft
 changed, the version and its adoption, as the entry carries them.
 
-Its evolve (`core/ts/shared/models/evolve.ts`) makes the document
+Its evolve (`shared/models/evolve.ts`) makes the document
 feat's state from its domain events as its folds do: a document started
 under its id, with its title, in its circle, and its opening update, by
 its create or by the creation a meeting's minute entry carries; an
@@ -455,9 +455,9 @@ log from the rows its founding carried, a generated document among
 them, and every e2e scenario folded holds it equal to `document.*`,
 row for row, each commitment as the fold applied it
 ([replay equality](../../../../_corpus/doc/architecture.md#replay-equality)).
-`core/ts/_tests/evolve.test.ts` (`cella test slice document`) folds a
+`_tests/evolve.test.ts` (`cella test slice document`) folds a
 fixture log by these folds and replays it by evolve, and finds the same
-rows; `core/ts/_tests/against.test.ts` holds that the comparison names
+rows; `_tests/against.test.ts` holds that the comparison names
 a row the replay misses, one it holds alone and a changed column.
 
 ## Shell
@@ -513,7 +513,7 @@ draft still subject to change is neutral.
 
 ## Tests
 
-- Slice tests (`core/ts/_tests/`): a version's generated columns and
+- Slice tests (`_tests/`): a version's generated columns and
   immutability, its hash the blocks' canonical form's
   ([blocks](../../core/libs/body/index.md#tests)); a comment on a quote the
   version holds, one on the version as a whole with no quote or anchor,
@@ -569,21 +569,21 @@ draft still subject to change is neutral.
 ## Code
 
 Document is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
-its package, `core/ts`, holds its code in `client/`, `server/` and
-`shared/`, each file in its layer, and no `src/`.
+its folders are its layers. Its package sits at its own folder, its
+`package.json` beside this doc and its `feat.toml`, its code in
+`client/`, `server/` and `shared/`, each file in its layer, its
+`_tests/` beside them, and no `core/` and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
 | `shared/models/` | models | the document, its versions, comments and adoptions, its domain events and their evolve, its actions, a generated document's blocks filled from policies, its tone map and its rules; `./models` |
 | `server/ports/` | interfaces | `Documents`, what its handlers need of storage |
 | `server/handlers/` | handlers | `create`, `edit`, `version`, `comment`, `adopt` and `generate`, with `creating` and `generating`, each handed its port, and the draft merged, read and held through it |
-| `server/drivers/pg/` | drivers | the `Documents` port over `document.*`, its reads of documents and versions, its rules compiled to its guards' SQL, and its folded state compared for replay equality |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Documents` port over `document.*`, its reads of documents and versions, its rules compiled to its guards' SQL, and its folded state compared for replay equality |
 | `server/api/` | api | its slice, its writes and the draft's readers bound to the pg driver, the live relay and its analytical contract; `./api` |
 | `client/hooks/` | hooks | `useDraft` and `useQuote`, and the lazy loading of the editor |
 | `client/components/` | components | the draft and its live editor, the New form, the New version dialog, the comment box and the version history |
 | `client/api/views/` | app | the `documents` collection the shell mounts; `./app` |
-
-Its SQL stays in `core/sql/`.
 
 ## Lanterne
 
@@ -610,4 +610,4 @@ Its SQL stays in `core/sql/`.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `document.documents` to the analytics shell: each document, how many versions it has, when it was last saved and adopted. It is scoped by `circle`, the circle that owns the document. Its view is declared a published query, in `core/ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `document.documents` to the analytics shell: each document, how many versions it has, when it was last saved and adopted. It is scoped by `circle`, the circle that owns the document. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

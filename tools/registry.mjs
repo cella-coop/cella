@@ -185,10 +185,10 @@ export function read(repo) {
     const toml = join(root, 'feats', name, 'feat.toml')
     if (existsSync(toml)) {
       const builtin = /^builtin\s*=\s*true\s*$/m.test(readFileSync(toml, 'utf8'))
-      feats.set(name, { builtin, pkg: pkg(join(root, 'feats', name, 'core/ts')) ?? pkg(join(root, 'feats', name, 'ts')) })
+      feats.set(name, { builtin, pkg: pkg(join(root, 'feats', name)) })
     }
   }
-  const grafts = new Map(slices(join(root, 'grafts')).map((name) => [name, { pkg: pkg(join(root, 'grafts', name, 'ts')) }]))
+  const grafts = new Map(slices(join(root, 'grafts')).map((name) => [name, { pkg: pkg(join(root, 'grafts', name)) }]))
   const plugins = slices(join(root, 'plugins'))
   const ties = new Map(plugins.map((name) => [name, plugin(join(root, 'plugins', name, 'ts'))]))
   // The public ops, the domain events a host lets a plugin hook.
@@ -480,7 +480,7 @@ export function judged(j, shown, held) {
 
 // The models folder of an installed slice's package, where it has one.
 function modelsOf(repo, name) {
-  for (const dir of [`apps/org/feats/${name}/core/ts`, `apps/org/feats/${name}/ts`, `apps/org/grafts/${name}/ts`]) {
+  for (const dir of [`apps/org/feats/${name}`, `apps/org/grafts/${name}`]) {
     const file = join(repo, dir, 'package.json')
     const models = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')).exports?.['./models'] : null
     if (typeof models === 'string') {

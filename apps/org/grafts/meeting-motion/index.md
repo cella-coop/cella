@@ -8,7 +8,7 @@ motion stands. Declared by the `meeting` feat.
 
 ## Schema
 
-`meeting_motion` (`sql/`): `meeting_motion.tabled`, an item by its
+`meeting_motion` (`server/drivers/pg/`): `meeting_motion.tabled`, an item by its
 id and its meeting's, and the motion it tables, by theirs, with no
 foreign key into either feat. An item tables one motion at most; a
 motion may be tabled at several meetings, as one is discussed in
@@ -39,7 +39,7 @@ feat's `item`.
 
 The graft has no action of its own: it folds the meeting feat's
 `meeting:item:add`, on which its write tables a motion, by
-`meeting_motion.fold_add` (`sql/002-folds.sql`, [folds](../../../../_corpus/doc/architecture.md#folds)),
+`meeting_motion.fold_add` (`server/drivers/pg/002-folds.sql`, [folds](../../../../_corpus/doc/architecture.md#folds)),
 once the feat's fold has added the item. An entry that names a motion
 tables it under the item and meeting the entry names; one that names
 none writes nothing here. An item titled as the motion it tables keeps
@@ -54,7 +54,7 @@ as its commitment.
 ## Code
 
 Meeting-motion is laid out ([laid out](../../../../_corpus/doc/architecture.md#laid-out)):
-its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its layer,
+its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its layer,
 and no `src/`.
 
 | Folder | Layer | Holds |
@@ -62,7 +62,7 @@ and no `src/`.
 | `shared/models/` | models | a tabled motion and its request |
 | `server/ports/` | interfaces | `Tabling`, what its write needs of storage |
 | `server/handlers/` | handlers | `table`, handed the port |
-| `server/drivers/pg/` | drivers | the `Tabling` port (`tabling.ts`), the motion's title as its member reads it and the tie of an item to its motion; and its reads of tabled motions |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Tabling` port (`tabling.ts`), the motion's title as its member reads it and the tie of an item to its motion; and its reads of tabled motions |
 | `server/api/` | api | its slice, its analytical contract, and its write bound to the pg driver (`writes.ts`); `./api` |
 | `client/components/` | components | `Tabled` |
 | `client/api/views/` | app | its extension of the meetings and motions collections, which the shell mounts; `./app` |
@@ -70,7 +70,8 @@ and no `src/`.
 Its write reaches the database only through the `Tabling` port,
 opened on the write's transaction
 ([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
-Its SQL stays in `sql/`.
+Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
+that queries it.
 
 ## Shell
 
@@ -96,4 +97,4 @@ a write and outside one; the row its meeting's circle's.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `sql/analytics.sql`, publishes `meeting_motion.tablings` to the analytics shell: which motion each meeting's agenda item tables. It is scoped by `circle`, the circle that owns each row. Its view is declared a published query, in `ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `meeting_motion.tablings` to the analytics shell: which motion each meeting's agenda item tables. It is scoped by `circle`, the circle that owns each row. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

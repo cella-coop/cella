@@ -134,10 +134,6 @@ landing its row:
 | Today | On disk |
 |---|---|
 | `apps/org/feat.toml`, the node, beside `apps/org/app.toml`, the installs | `apps/org/app.toml` alone |
-| `apps/org/core/feats/<feat>/{ts,sql}`: `blob`, `circle`, `field`, `person`, `policy`, `analytics`, each package laid out in `ts/{shared,server,client}/` ([laid out](#laid-out)) | `apps/org/core/feats/<feat>/`, in layers; `analytics` the analytics shell's kit |
-| `apps/org/core/grafts/<graft>/{ts,sql}`, each package laid out in `ts/{shared,server,client}/` | `apps/org/core/grafts/<graft>/`, in layers |
-| `apps/org/feats/<feat>/core/ts/{shared,server,client}/` and `core/sql/`, every feat's package laid out ([laid out](#laid-out)) | `apps/org/feats/<feat>/{shared,server,client}/`, its SQL in `server/drivers/pg/` |
-| `apps/org/grafts/<graft>/ts/{shared,server,client}/` and `sql/`, every graft's package laid out ([laid out](#laid-out)); `expense-invoice-project-timesheet` only `sql/` | `apps/org/grafts/<graft>/`, as a feat's |
 | the analytics shell, run by `cella analytics` | `apps/org/core/shells/analytics/` |
 
 ## Why
@@ -205,6 +201,12 @@ Only a slice's own commands write its data, each through the notary.**
   layers: its package, and a core graft's, is laid out, each file but
   its `_tests/` in its layer's folder and no `src/` ([laid
   out](#laid-out)).
+- *enforced* (`feat-check`, `sql-check`): a slice's folders are its
+  layers. Every feat, graft, core feat and core graft holds its package
+  at its own folder and its SQL in its pg driver, `server/drivers/pg/`;
+  a package left at a feat's `core/ts/` or a slice's `ts/` is refused,
+  naming the folder it belongs at, and so is a slice's SQL anywhere but
+  its pg driver ([laid out](#laid-out)).
 - *enforced* (`feat-check`, `tools/names.mjs`): only plugins and grafts
   name two feats. A feat's imports, its SQL files and its UI extensions
   reach no other feat, refused by the tree's edges, `sql-check` and the
@@ -840,7 +842,7 @@ statuses whose record is edited in place, an update that leaves it in
 such a status, as a draft's, being declared and no move.
 
 ```ts
-// bill/core/ts/shared/models/status.ts
+// bill/shared/models/status.ts
 export const status = lifecycle({
   column: 'bill.status',
   states: [
@@ -2494,8 +2496,8 @@ as rules its conformance test holds equal to the SQL ([the builder,
 built](#the-builder-built)). They are done for task, invoice, proposal,
 timesheet, membership, payslip, contact, account, document, employment,
 import, file, project, motion, report, returns, transaction and meeting
-too, each held the same way: every feat's code sits in its layers under
-`core/ts/`, its SQL in `core/sql/`.
+too, each held the same way: every feat's code sits in its layers at its
+own folder, its SQL in its pg driver.
 
 #### Replay equality
 
@@ -2618,7 +2620,7 @@ maps the paths above a slice.
 | `api/` | `server/api`: commands, queries and importers, plural; plugs and view handles move to `client/api` |
 | `app/`, `components/` | `client/api/views`, mounted by spec, and `client/components` |
 | `handlers/`, `drivers/`, `hooks/` | `server/handlers`, `server/drivers/pg`, `client/hooks` |
-| `core/sql/`, beside `core/ts/` | `server/drivers/pg`, its guards compiled from rules and its folds now evolve |
+| `server/drivers/pg`, its SQL | its guards compiled from rules and its folds now evolve |
 | `feat.toml` | kept: a feat's category and requirements, as `app.toml` lists the feats |
 
 ### Checks without a tool
@@ -2703,8 +2705,8 @@ disk](#on-disk) maps each path the axioms move.
 ```mermaid
 flowchart BT
   core["apps/org/core: actions, circle, person, crypto, log, keystore, …"]
-  membership["feats/membership/core"]
-  motion["feats/motion/core"]
+  membership["feats/membership"]
+  motion["feats/motion"]
   graft["grafts/membership-motion"]
   root["apps/org/core/shells/web: the shell"]
   membership --> core
@@ -2729,7 +2731,7 @@ A node is a directory with a `feat.toml`. It holds:
   signature on an action), `vat` (a document's lines, their amounts and
   VAT, which invoices and bills share), `pdf`, `ui` (the shell's tokens
   and components) and later `auth`. Its **core feats**, in its
-  `feats/` (`core/feats/<feat>/ts`, `core/feats/<feat>/sql`), each own a
+  `feats/` (`core/feats/<feat>/`), each own a
   schema, as a feat does, and use only core's libraries and the notary:
   `circle` (the circles, their roles, tenures, seats and
   mandates, [circles are core](#circles-are-core)), `person` (the people,
@@ -2738,7 +2740,13 @@ A node is a directory with a `feat.toml`. It holds:
   circles adopt by motion, [policies](#policies)) and `analytics` (the
   port reports are read through). Core feats that use one another are
   joined by **core grafts**, in `core/grafts/` ([core
-  grafts](#core-grafts)). A leaf feat's core is all of it.
+  grafts](#core-grafts)). A leaf feat's core is all of it, so its
+  folders are its layers: every feat holds its package at its own
+  folder, its `package.json` beside its `feat.toml`, its code in
+  `shared/`, `server/` and `client/`, its `_tests/` beside them and its
+  SQL in its pg driver, `server/drivers/pg/`, with no `core/`; and so
+  does every graft, core feat and core graft, at its own folder, with no
+  `ts/` and no `sql/` ([laid out](#laid-out)).
 - `feats/` — on an app, its feats, flat, each a node of the same shape
   that holds no `feats/` of its own.
 - `grafts/` — the joins between the feats below it, at any depth, that no
@@ -2752,10 +2760,12 @@ A node is a directory with a `feat.toml`. It holds:
   ([the CLI](../../apps/org/core/shells/cli/index.md)); its
   `core/shells/web` is the web shell.
 
-Every package is an ordinary package in its ecosystem: a crate in `rs/`, an
-npm package in `ts/`, one to a directory, and a shell a crate or an npm
-package at its own directory. The workspaces find them by glob
-(`apps/**/ts`, `apps/**/rs`, `apps/*/core/shells/*` for the shells,
+Every package is an ordinary package in its ecosystem: a library's or a
+plugin's crate in `rs/` or npm package in `ts/`, one to a directory, and a
+shell or a slice a crate or an npm package at its own directory. The
+workspaces find them by glob (`apps/**/ts`, `apps/**/rs`,
+`apps/**/feats/*` and `apps/**/grafts/*` for the slices, core's among
+them, `apps/*/core/shells/*` for the shells,
 `packages/*` for the brand and `apps/site` for the site), so cargo, pnpm
 and editors work unchanged.
 
@@ -3033,7 +3043,7 @@ inside it, that its exports' targets sit in the layers they name, that no
 module re-exports another package of the tree, that only a node's root
 imports a slice's `./app`, and that a feat's or graft's actions are named for it and
 declared in its `models/actions.ts` alone. Through
-`tools/sql-check.mjs` it checks every `sql/` file (see [SQL](#sql)), and
+`tools/sql-check.mjs` it checks every SQL file (see [SQL](#sql)), and
 through `tools/powers.mjs` that the power each action's label names in
 `actions.ts` is the one its SQL registers in `cella.power`, and that an
 action with no power declares a check its SQL backs
@@ -3053,7 +3063,7 @@ Every feat outside core can be removed, and removing one removes exactly
 the grafts that join it and what it registers: its schema and rows, its
 collections and what it adds to others', its reactions, importers and
 invitations, and the rights, powers and folds its SQL registers, each in
-its own packages and its own `sql/`. Nothing below it names it: core
+its own package and its own pg driver. Nothing below it names it: core
 depends on no feat, in code or in SQL, and stands with nothing a feat
 registers; the shell imports the slices above core only in its
 composition root's `feats/` modules ([the shell](#the-shell)); and no
@@ -3467,11 +3477,13 @@ holds those.
 
 Each feat and each graft owns a Postgres schema and the SQL in it: tables,
 row-level policies, triggers and composed guards, which are plain
-`LANGUAGE sql` functions over the `cella.*` primitives. The SQL sits in a
-`sql/` directory beside the core package: `feats/<feat>/core/sql/`,
-`grafts/<graft>/sql/`. `feat-check` refuses a `sql/` directory anywhere
-else, but an extension's beside its control file, and a `.sql` file
-outside one, which no check would read. A schema takes its owner's name;
+`LANGUAGE sql` functions over the `cella.*` primitives. The SQL sits in its
+slice's pg driver, beside the TypeScript that queries it:
+`feats/<feat>/server/drivers/pg/`, `grafts/<graft>/server/drivers/pg/`,
+and core's feats' and grafts' in theirs. `feat-check` refuses a `sql/`
+directory anywhere but a core's own, the notary's `core/notary/sql/`
+among them, or an extension's beside its control file, and a `.sql` file
+outside one or a pg driver, which no check would read. A schema takes its owner's name;
 a graft's hyphens become underscores, so `contact-invoice` owns the schema
 `contact_invoice`.
 
@@ -3513,7 +3525,7 @@ A graft's schema holds the junction, with keys into each feat's tables; no
 foreign key crosses a feat, and the keys out of a schema are a
 record's owning circle and a grantee, into core's `circle.grantee`, as a
 procedure's party and a motion's author are ([motion](../../apps/org/feats/motion/index.md#schema)). `feat-check` enforces these boundaries by
-parsing every `sql/` file with libpg_query, Postgres's own parser,
+parsing every SQL file with libpg_query, Postgres's own parser,
 PL/pgSQL bodies statement by statement. Beyond references, it refuses SQL
 that creates, alters, indexes, drops or grants outside its own schema;
 holds a foreign key out of it but its owning circle's or a grantee's; names no owning
@@ -3563,7 +3575,7 @@ Reading follows the mandates. Every record table is under row-level
 security for the app role, forced, by its owning circle
 ([reading](#reading)): core's circles put a
 row-level policy, `circle`, on each table of a feat or a graft that
-names one, as it is made (`circle.scoped`, `core/feats/circle/sql/009-reads.sql`),
+names one, as it is made (`circle.scoped`, `core/feats/circle/server/drivers/pg/009-reads.sql`),
 which lets a reader see a row whose circle is among those they read
 in, `circle = ANY ((SELECT circle.reads(<feats>))::text[])`, asked once per
 query: the circles a mandate of theirs for `read`, the read group's
@@ -3695,7 +3707,9 @@ TypeScript types are generated from the schema; seedling's Drizzle, where
 TypeScript owns the schema, is dropped. The generator is not chosen.
 
 `tools/migrate.mjs` (`cella migrate`) walks the tree in that order and applies
-each `sql/` directory's `NNN-*.sql` files, one transaction each, recording
+each slice's `NNN-*.sql` files, in its pg driver, `server/drivers/pg/`
+([laid out](#laid-out)), and the notary's in `core/notary/sql/`, one
+transaction each, recording
 every file by its id and its hash in `migration.applied`. A migration
 changes the schema and its registries, a superuser's act and no write,
 so it runs with `cella.unbound` set and the notary's trigger lets its
@@ -3703,7 +3717,8 @@ rows through; every table it makes is registered as a state table as it
 is made. A migration's id is stable: its app, the feat or graft whose
 SQL it is, and its file name, `org:membership/003-seats.sql`, or
 `org:core/notary/001-cella.sql` for a core, so a feat that moves in the
-tree keeps its ids. Renaming a feat changes its ids and `cella migrate`
+tree keeps its ids, and an id names no folder below its slice, so it is
+the one the slice's SQL had in `sql/` before its pg driver. Renaming a feat changes its ids and `cella migrate`
 maps no old id to a new one, so a rename rebuilds every database, and
 from launch a feat a scope has applied is not renamed.
 
@@ -3724,7 +3739,7 @@ extension, and a migration appended to `core/notary/sql/` runs `ALTER
 EXTENSION cella UPDATE` ([the notary](../../apps/org/core/notary/index.md#build)).
 It never changes by a drop, which takes the log, its receipts and the
 vault with it: `cella check feats` refuses `DROP EXTENSION cella` in
-every `sql/` directory, the notary's own with the slices' and core's
+every slice's pg driver and the notary's `sql/`
 (`tools/sql-check.mjs`, its negative test in
 `tools/_tests/powers.test.mjs`).
 
@@ -3749,7 +3764,7 @@ is stamped with ([the analytics shell](#the-analytics-shell)).
 
 A slice's analytical contract is its SQL queries. Each view it publishes
 is one of its calls, declared once in its server slice's `queries`, in
-`ts/src/api/contract.ts`, as a query written in SQL is ([queries in
+`server/api/contract.ts`, as a query written in SQL is ([queries in
 SQL](#queries-in-sql)), and marked published: `{ view:
 '<schema>.<view>', published: true, … }`, with every column the view
 shares, those of them its contract comments personal, and those its rows
@@ -3850,7 +3865,7 @@ says is the operator's to rule.
 `cella check feats` enforces this: `tools/sql-check.mjs` refuses in a
 contract anything but views in the slice's own schema and comments on
 them, a view, but a contributions view, that no `{ view:
-'<schema>.<view>', published: true` in its slice's `ts/src/api/`
+'<schema>.<view>', published: true` in its slice's `server/api/`
 declares, a `security_invoker` view, a view that declares no audience or
 names a column it does not show, a scoped view that sums or whose
 circle column is no record's owning circle, a scoped view that shows a
@@ -4155,10 +4170,9 @@ employment the twelfth, import the thirteenth, file the fourteenth,
 project the fifteenth, motion the sixteenth, report the seventeenth,
 returns the eighteenth, transaction the nineteenth and meeting the
 twentieth, the last: every feat is laid out. Every core feat
-and core graft is laid out, each in its package's `ts/`: blob,
-circle, field, person, policy and analytics, circle-person and
-circle-policy. Of the grafts, the account grafts are the first laid
-out, each its `ts/` as a feat's `core/ts/`: `account-membership`,
+and core graft is laid out: blob, circle, field, person, policy and
+analytics, circle-person and circle-policy. Of the grafts, the account
+grafts are the first laid out: `account-membership`,
 `account-membership-payslip-transaction`, `account-membership-returns`,
 `account-membership-returns-transaction`,
 `account-membership-transaction`, `account-motion`, `account-returns`
@@ -4180,9 +4194,27 @@ document grafts, `document-meeting`, `document-membership` and
 `document-motion`. Every graft is laid out, and `tools/layers.mjs`'s
 `pending`, the grafts still holding `src/`, a list that only shrinks,
 is empty. `expense-invoice-project-timesheet`, retired, holds only its
-SQL and no package. A plugin and the registry's barrels keep `src/`, as
+SQL, in its pg driver, and no package. A plugin and the registry's barrels keep `src/`, as
 [Barrels only](#plugins) gives a plugin its own, and the checks read
 either shape by the folder each path names.
+
+A slice's folders are its layers, and every slice's are: each feat's,
+graft's, core feat's and core graft's package sits at its own folder,
+`apps/org/feats/<feat>/`, `apps/org/grafts/<graft>/`,
+`apps/org/core/feats/<feat>/` or `apps/org/core/grafts/<graft>/`, its
+`package.json` beside its `index.md`, and a feat's beside its
+`feat.toml` too, its `shared/`, `server/` and `client/` there, its
+`_tests/` beside them, and its SQL in its pg driver,
+`server/drivers/pg/`, beside the TypeScript that queries it, its
+migrations' names and order, and so their ids, those it had in `sql/`.
+Every tool reads a slice from one place, `tools/slices.mjs`
+(`packageOf`, `sqlOf`): the feat check, the SQL check, writes, the UI
+check, guards, the registry, the scaffold, `cella migrate` and `cella
+test`. `cella check feats` refuses a slice's package anywhere else, a
+feat's `core/ts/` or `ts/`, a graft's, a core feat's or a core graft's
+`ts/`, naming the folder it belongs at (`tree.test.mjs`), and a slice's
+SQL anywhere but its pg driver, a `sql/` directory in it among it
+(`powers.test.mjs`).
 
 | Layer | Today, `src/` | Laid out |
 |---|---|---|
@@ -4206,9 +4238,9 @@ holds: its `src/`, and any file of it outside a layer's folder but its
 is; a graft `pending` names is read by its shape until it is laid out,
 and a name still listed is refused once its graft is laid out, holds no
 `src/` or has no package, saying to take it out, so the list only
-shrinks. The list is the checked tree's own `tools/layers.mjs`. Its
-schemas, migrations, package name
-and `_tests/` stay where they are; its SQL stays in `sql/`.
+shrinks. The list is the checked tree's own `tools/layers.mjs`. A slice
+laid out keeps its schema, its migrations' ids, its package name and its
+`_tests/`.
 
 ### Ports and drivers, laid out
 
@@ -4505,7 +4537,7 @@ by name.
 ### Queries in SQL
 
 A query may be written in SQL, as a view. It is a view in its slice's
-own schema, made by the slice's migrations in its `sql/` directory, that
+own schema, made by the slice's migrations in its pg driver, that
 reads only what the slice's SQL may read ([SQL](#sql)) and reads as its
 reader, `WITH (security_invoker = true)`, so the row-level policies of
 every table it reads decide its rows as they decide a page's; its
@@ -5386,7 +5418,7 @@ A fold is the replay's evolve as the notary runs it today, in SQL
 write runs its evolve in TypeScript, which replay equality holds equal
 to its folds. Every action says
 how its entry applies to the state before it: its
-**fold**, beside its handler in its slice's `sql/`, a function of the
+**fold**, in its slice's pg driver, a function of the
 entry alone, `<schema>.<name>(entry jsonb) RETURNS void`, so the log
 folded entry by entry into an empty database rebuilds the scope's
 non-personal state ([trust](trust.md#one-server)). The entry is `{n,

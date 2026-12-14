@@ -9,7 +9,7 @@
     "verbatimModuleSyntax": true,
     "skipLibCheck": true
   },
-  "include": ["packages/*/src/**/*.ts", "apps/**/ts/src/**/*.ts", "apps/**/ts/shared/**/*.ts", "apps/**/ts/server/**/*.ts", "apps/**/ts/_tests/**/*.ts", "apps/**/ts/_e2e/**/*.ts", "apps/*/core/shells/*/_e2e/**/*.ts"],
+  "include": ["packages/*/src/**/*.ts", "apps/**/ts/src/**/*.ts", "apps/**/ts/shared/**/*.ts", "apps/**/ts/server/**/*.ts", "apps/**/ts/_tests/**/*.ts", "apps/**/feats/*/shared/**/*.ts", "apps/**/feats/*/server/**/*.ts", "apps/**/feats/*/_tests/**/*.ts", "apps/**/grafts/*/shared/**/*.ts", "apps/**/grafts/*/server/**/*.ts", "apps/**/grafts/*/_tests/**/*.ts", "apps/**/ts/_e2e/**/*.ts", "apps/*/core/shells/*/_e2e/**/*.ts"],
   "exclude": [
     "**/node_modules/**",
     "packages/diagrams/**",

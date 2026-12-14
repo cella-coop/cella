@@ -28,12 +28,12 @@
 // (`founding.mjs`).
 
 import { anchor, canonical, createDoc, edits, outline } from '../../apps/org/core/libs/body/ts/src/models/index.ts'
-import { fill } from '../../apps/org/feats/document/core/ts/shared/models/index.ts'
-import { embedding } from '../../apps/org/feats/document/core/ts/server/handlers/loro.ts'
-import { postgres as documentStore } from '../../apps/org/feats/document/core/ts/server/drivers/pg/documents.ts'
-import { departures, inOrder } from '../../apps/org/core/feats/policy/ts/server/api/index.ts'
+import { fill } from '../../apps/org/feats/document/shared/models/index.ts'
+import { embedding } from '../../apps/org/feats/document/server/handlers/loro.ts'
+import { postgres as documentStore } from '../../apps/org/feats/document/server/drivers/pg/documents.ts'
+import { departures, inOrder } from '../../apps/org/core/feats/policy/server/api/index.ts'
 import { fixture, signer } from '../../apps/org/core/libs/sign/ts/src/index.ts'
-import { found } from '../../apps/org/grafts/membership-motion/ts/server/api/writes.ts'
+import { found } from '../../apps/org/grafts/membership-motion/server/api/writes.ts'
 import { snapshot, work } from './work.mjs'
 import { finance } from './finance.mjs'
 import { invitations, actions, adopted } from './governance.mjs'

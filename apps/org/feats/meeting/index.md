@@ -93,7 +93,7 @@ who came (`meeting-membership`), what motion an item tables
 
 ## Schema
 
-`meeting` (`core/sql/`): `meeting.meeting` and `meeting.item`, as in the
+`meeting` (`server/drivers/pg/`): `meeting.meeting` and `meeting.item`, as in the
 entities above. `meeting.stays_settled` keeps a settled meeting settled;
 `meeting.settled_once` refuses holding or cancelling it again, even on
 the day it was settled;
@@ -113,14 +113,14 @@ made. `meeting.setting` is keyed by its circle.
 
 An item's presenter names a person, so it is personal data of class
 `profile`, erased when asked, its subject the item, since no column
-names whose it is, by its id as text, `ref`, which a trigger keeps (`core/sql/005-personal.sql`): a write commits to it
+names whose it is, by its id as text, `ref`, which a trigger keeps (`server/drivers/pg/005-personal.sql`): a write commits to it
 in the log, and the vault keeps it. A meeting's title, place and link,
 and an item's title, are the circle's work and enter the log as they
 are.
 
 ## Folds
 
-Each action folds by `core/sql/006-folds.sql` ([folds](../../../../_corpus/doc/architecture.md#folds)):
+Each action folds by `server/drivers/pg/006-folds.sql` ([folds](../../../../_corpus/doc/architecture.md#folds)):
 a meeting scheduled under the id its entry names, of its circle, at its
 time, with its title, place and link, on the entry's day; an item added
 under its id at the position its entry gives as its text, since a
@@ -161,7 +161,7 @@ keeps its minutes as written.
 
 ## Body
 
-A meeting keeps a body, its free-form discussion, a Loro snapshot of core body's blocks, saved by `meeting:body:save` (`sql/007-body.sql`). A save needs `discuss` in the record's circle and that the saver reads the record, by the terms of its row-level policy rather than the whole state a write's transaction sees (`meeting.legible`), and `based` refuses one that did not merge the body it replaces.
+A meeting keeps a body, its free-form discussion, a Loro snapshot of core body's blocks, saved by `meeting:body:save` (`server/drivers/pg/007-body.sql`). A save needs `discuss` in the record's circle and that the saver reads the record, by the terms of its row-level policy rather than the whole state a write's transaction sees (`meeting.legible`), and `based` refuses one that did not merge the body it replaces.
 
 ## Guards
 
@@ -176,12 +176,12 @@ the guards' words: `no meeting <id>`; an item moved or removed that
 the meeting has not, as `<meeting> has no item <n>`.
 
 Each guard's conditions are meeting's rules, declared once as data in
-`core/ts/shared/models/rules.ts` ([guards from
+`shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), the
 list above in that order, after the rule that the meeting is there. The
-driver, `core/ts/server/drivers/pg/rules.ts`, lists each guard meeting
+driver, `server/drivers/pg/rules.ts`, lists each guard meeting
 registers, its two with the columns their rules read and its body's
-three `sqlOnly`, and `core/ts/_tests/conformance.test.ts` (`cella test
+three `sqlOnly`, and `_tests/conformance.test.ts` (`cella test
 conformance meeting`) holds each guard's `WHEN`s equal to its rules
 compiled, and refusing and allowing as `decide` does over generated
 states.
@@ -195,23 +195,23 @@ states.
   refuses the second.
 - `minute` (confluent), and `minuting`, its write: the first day stands.
 
-The handlers (`core/ts/server/handlers/meeting.ts`, and the body's save
+The handlers (`server/handlers/meeting.ts`, and the body's save
 in `body.ts`) reach the database only through one port, `Meetings`
-(`core/ts/server/ports/`, [ports and
+(`server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
 opened on the write's transaction: to count a day's meetings of a
 circle and schedule one, to add, move and remove an agenda's items, to
 hold, cancel and begin the minutes of a meeting, and to lock and save
-its body. Its pg driver, `core/ts/server/drivers/pg/meetings.ts`, holds
+its body. Its pg driver, `server/drivers/pg/meetings.ts`, holds
 their SQL; the api binds each handler to it
-(`core/ts/server/api/writes.ts`), `adding` and `minuting` among them,
+(`server/api/writes.ts`), `adding` and `minuting` among them,
 so the shell, `meeting-motion` and `document-meeting` running them in
 their own writes, and every write a test calls take no port.
 
 ## Shell
 
 A meeting is drawn inside any body by its Ref, `meetings/<id>`
-(`sql/008-refs.sql`), as core's card, `Meeting · <id>` over its title
+(`server/drivers/pg/008-refs.sql`), as core's card, `Meeting · <id>` over its title
 linking to its page: the feat's plug into core's embed socket, its
 page's `embed`, declares no block of its own
 ([embeds](../../../../_corpus/doc/architecture.md#embeds)). A meeting's
@@ -243,7 +243,7 @@ own `kind: 'status'` column and property, never a literal of its own.
 
 ## Tests
 
-- Slice tests (`core/ts/_tests/`): a held meeting's agenda fixed, a
+- Slice tests (`_tests/`): a held meeting's agenda fixed, a
   scheduled one's moving, a settled meeting staying so, a cancelled one
   without minutes, and the hold and cancel guards, no hold before the day;
   a setting's circle and bounds, and a meeting of no circle refused
@@ -257,21 +257,21 @@ own `kind: 'status'` column and property, never a literal of its own.
 ## Code
 
 Meeting is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
-its package, `core/ts`, holds its code in `client/`, `server/` and
-`shared/`, each file in its layer, and no `src/`.
+its folders are its layers. Its package sits at its own folder, its
+`package.json` beside this doc and its `feat.toml`, its code in
+`client/`, `server/` and `shared/`, each file in its layer, its
+`_tests/` beside them, and no `core/` and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
 | `shared/models/` | models | the meeting and its agenda, its actions, its circles' setting, its body's save, its rules and its tones; `./models` |
 | `server/ports/` | interfaces | `Meetings`, what its handlers need of storage |
 | `server/handlers/` | handlers | `schedule`, `add` and `adding`, `move`, `remove`, `hold`, `cancel`, `minute` and `minuting`, and the body's save, each handed its port |
-| `server/drivers/pg/` | drivers | the `Meetings` port over `meeting.meeting` and `meeting.item`, its reads of meetings and agendas, its circles' reads, its body's reads and its rules compiled to its guards' SQL |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Meetings` port over `meeting.meeting` and `meeting.item`, its reads of meetings and agendas, its circles' reads, its body's reads and its rules compiled to its guards' SQL |
 | `server/api/` | api | its slice, its writes bound to the pg driver, its forms, its circles' reads, its body's mount and its analytical contract; `./api` |
 | `client/hooks/` | hooks | `AgendaState`, the agenda's order shown at once, and `useAgenda` |
 | `client/components/` | components | `Create`, its New form, `Agenda` and `Settle` |
 | `client/api/views/` | app | the `meetings` collection and its circles' panels the shell mounts; `./app` |
-
-Its SQL stays in `core/sql/`.
 
 ## Lanterne
 
@@ -294,4 +294,4 @@ Its SQL stays in `core/sql/`.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `meeting.meetings` and `meeting.items` to the analytics shell: each meeting, its circle and its days, and the items on its agenda with their time. Both are scoped by `circle`, the circle that owns the meeting or the item. Each of its views is declared a published query, in `core/ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `meeting.meetings` and `meeting.items` to the analytics shell: each meeting, its circle and its days, and the items on its agenda with their time. Both are scoped by `circle`, the circle that owns the meeting or the item. Each of its views is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

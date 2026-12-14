@@ -42,117 +42,117 @@ importers:
         specifier: 2.0.1
         version: 2.0.1
 
-  apps/org/core/feats/analytics/ts:
+  apps/org/core/feats/analytics:
     dependencies:
       '@duckdb/node-api':
         specifier: 2.0.0-r.1
         version: 2.0.0-r.1
 
-  apps/org/core/feats/blob/ts:
+  apps/org/core/feats/blob:
     dependencies:
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../../libs/actions/ts
+        version: link:../../libs/actions/ts
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../libs/db/ts
+        version: link:../../libs/db/ts
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../libs/models/ts
+        version: link:../../libs/models/ts
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../libs/ui/ts
+        version: link:../../libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
 
-  apps/org/core/feats/circle/ts:
+  apps/org/core/feats/circle:
     dependencies:
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../../libs/actions/ts
+        version: link:../../libs/actions/ts
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../libs/db/ts
+        version: link:../../libs/db/ts
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../libs/models/ts
+        version: link:../../libs/models/ts
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../libs/ui/ts
+        version: link:../../libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
     devDependencies:
       '@cella/org-sign':
         specifier: workspace:*
-        version: link:../../../libs/sign/ts
+        version: link:../../libs/sign/ts
 
-  apps/org/core/feats/field/ts:
+  apps/org/core/feats/field:
     dependencies:
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../../libs/actions/ts
+        version: link:../../libs/actions/ts
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../libs/db/ts
+        version: link:../../libs/db/ts
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../libs/models/ts
+        version: link:../../libs/models/ts
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../libs/ui/ts
+        version: link:../../libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
 
-  apps/org/core/feats/person/ts:
+  apps/org/core/feats/person:
     dependencies:
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../../libs/actions/ts
+        version: link:../../libs/actions/ts
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../libs/db/ts
+        version: link:../../libs/db/ts
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../libs/models/ts
+        version: link:../../libs/models/ts
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../libs/ui/ts
+        version: link:../../libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
 
-  apps/org/core/feats/policy/ts:
+  apps/org/core/feats/policy:
     dependencies:
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../libs/db/ts
+        version: link:../../libs/db/ts
 
-  apps/org/core/grafts/circle-person/ts:
+  apps/org/core/grafts/circle-person:
     dependencies:
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../libs/db/ts
+        version: link:../../libs/db/ts
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../libs/models/ts
+        version: link:../../libs/models/ts
 
-  apps/org/core/grafts/circle-policy/ts:
+  apps/org/core/grafts/circle-policy:
     dependencies:
       '@cella/org-circle':
         specifier: workspace:*
-        version: link:../../../feats/circle/ts
+        version: link:../../feats/circle
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../libs/db/ts
+        version: link:../../libs/db/ts
       '@cella/org-policy':
         specifier: workspace:*
-        version: link:../../../feats/policy/ts
+        version: link:../../feats/policy
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../libs/ui/ts
+        version: link:../../libs/ui/ts
 
   apps/org/core/libs/actions/ts: {}
 
@@ -245,229 +245,229 @@ importers:
     dependencies:
       '@cella/org-employment':
         specifier: workspace:*
-        version: link:../../../feats/employment/core/ts
+        version: link:../../../feats/employment
       '@cella/org-timesheet':
         specifier: workspace:*
-        version: link:../../../feats/timesheet/core/ts
+        version: link:../../../feats/timesheet
 
   apps/org/core/shells/web:
     dependencies:
       '@cella/org-account':
         specifier: workspace:*
-        version: link:../../../feats/account/core/ts
+        version: link:../../../feats/account
       '@cella/org-actions':
         specifier: workspace:*
         version: link:../../libs/actions/ts
       '@cella/org-analytics':
         specifier: workspace:*
-        version: link:../../feats/analytics/ts
+        version: link:../../feats/analytics
       '@cella/org-bill':
         specifier: workspace:*
-        version: link:../../../feats/bill/core/ts
+        version: link:../../../feats/bill
       '@cella/org-blob':
         specifier: workspace:*
-        version: link:../../feats/blob/ts
+        version: link:../../feats/blob
       '@cella/org-body':
         specifier: workspace:*
         version: link:../../libs/body/ts
       '@cella/org-circle':
         specifier: workspace:*
-        version: link:../../feats/circle/ts
+        version: link:../../feats/circle
       '@cella/org-contact':
         specifier: workspace:*
-        version: link:../../../feats/contact/core/ts
+        version: link:../../../feats/contact
       '@cella/org-db':
         specifier: workspace:*
         version: link:../../libs/db/ts
       '@cella/org-document':
         specifier: workspace:*
-        version: link:../../../feats/document/core/ts
+        version: link:../../../feats/document
       '@cella/org-employment':
         specifier: workspace:*
-        version: link:../../../feats/employment/core/ts
+        version: link:../../../feats/employment
       '@cella/org-expense':
         specifier: workspace:*
-        version: link:../../../feats/expense/core/ts
+        version: link:../../../feats/expense
       '@cella/org-field':
         specifier: workspace:*
-        version: link:../../feats/field/ts
+        version: link:../../feats/field
       '@cella/org-file':
         specifier: workspace:*
-        version: link:../../../feats/file/core/ts
+        version: link:../../../feats/file
       '@cella/org-graft-account-membership':
         specifier: workspace:*
-        version: link:../../../grafts/account-membership/ts
+        version: link:../../../grafts/account-membership
       '@cella/org-graft-account-membership-payslip-transaction':
         specifier: workspace:*
-        version: link:../../../grafts/account-membership-payslip-transaction/ts
+        version: link:../../../grafts/account-membership-payslip-transaction
       '@cella/org-graft-account-membership-returns':
         specifier: workspace:*
-        version: link:../../../grafts/account-membership-returns/ts
+        version: link:../../../grafts/account-membership-returns
       '@cella/org-graft-account-membership-returns-transaction':
         specifier: workspace:*
-        version: link:../../../grafts/account-membership-returns-transaction/ts
+        version: link:../../../grafts/account-membership-returns-transaction
       '@cella/org-graft-account-membership-transaction':
         specifier: workspace:*
-        version: link:../../../grafts/account-membership-transaction/ts
+        version: link:../../../grafts/account-membership-transaction
       '@cella/org-graft-account-motion':
         specifier: workspace:*
-        version: link:../../../grafts/account-motion/ts
+        version: link:../../../grafts/account-motion
       '@cella/org-graft-account-transaction':
         specifier: workspace:*
-        version: link:../../../grafts/account-transaction/ts
+        version: link:../../../grafts/account-transaction
       '@cella/org-graft-bill-transaction':
         specifier: workspace:*
-        version: link:../../../grafts/bill-transaction/ts
+        version: link:../../../grafts/bill-transaction
       '@cella/org-graft-circle-policy':
         specifier: workspace:*
-        version: link:../../grafts/circle-policy/ts
+        version: link:../../grafts/circle-policy
       '@cella/org-graft-contact-invoice':
         specifier: workspace:*
-        version: link:../../../grafts/contact-invoice/ts
+        version: link:../../../grafts/contact-invoice
       '@cella/org-graft-contact-project':
         specifier: workspace:*
-        version: link:../../../grafts/contact-project/ts
+        version: link:../../../grafts/contact-project
       '@cella/org-graft-document-meeting':
         specifier: workspace:*
-        version: link:../../../grafts/document-meeting/ts
+        version: link:../../../grafts/document-meeting
       '@cella/org-graft-document-membership':
         specifier: workspace:*
-        version: link:../../../grafts/document-membership/ts
+        version: link:../../../grafts/document-membership
       '@cella/org-graft-document-motion':
         specifier: workspace:*
-        version: link:../../../grafts/document-motion/ts
+        version: link:../../../grafts/document-motion
       '@cella/org-graft-employment-membership':
         specifier: workspace:*
-        version: link:../../../grafts/employment-membership/ts
+        version: link:../../../grafts/employment-membership
       '@cella/org-graft-employment-membership-motion':
         specifier: workspace:*
-        version: link:../../../grafts/employment-membership-motion/ts
+        version: link:../../../grafts/employment-membership-motion
       '@cella/org-graft-employment-payslip':
         specifier: workspace:*
-        version: link:../../../grafts/employment-payslip/ts
+        version: link:../../../grafts/employment-payslip
       '@cella/org-graft-employment-project-timesheet':
         specifier: workspace:*
-        version: link:../../../grafts/employment-project-timesheet/ts
+        version: link:../../../grafts/employment-project-timesheet
       '@cella/org-graft-employment-timesheet':
         specifier: workspace:*
-        version: link:../../../grafts/employment-timesheet/ts
+        version: link:../../../grafts/employment-timesheet
       '@cella/org-graft-expense-file':
         specifier: workspace:*
-        version: link:../../../grafts/expense-file/ts
+        version: link:../../../grafts/expense-file
       '@cella/org-graft-expense-membership':
         specifier: workspace:*
-        version: link:../../../grafts/expense-membership/ts
+        version: link:../../../grafts/expense-membership
       '@cella/org-graft-expense-project':
         specifier: workspace:*
-        version: link:../../../grafts/expense-project/ts
+        version: link:../../../grafts/expense-project
       '@cella/org-graft-expense-transaction':
         specifier: workspace:*
-        version: link:../../../grafts/expense-transaction/ts
+        version: link:../../../grafts/expense-transaction
       '@cella/org-graft-invoice-project':
         specifier: workspace:*
-        version: link:../../../grafts/invoice-project/ts
+        version: link:../../../grafts/invoice-project
       '@cella/org-graft-invoice-transaction':
         specifier: workspace:*
-        version: link:../../../grafts/invoice-transaction/ts
+        version: link:../../../grafts/invoice-transaction
       '@cella/org-graft-meeting-membership':
         specifier: workspace:*
-        version: link:../../../grafts/meeting-membership/ts
+        version: link:../../../grafts/meeting-membership
       '@cella/org-graft-meeting-motion':
         specifier: workspace:*
-        version: link:../../../grafts/meeting-motion/ts
+        version: link:../../../grafts/meeting-motion
       '@cella/org-graft-membership-motion':
         specifier: workspace:*
-        version: link:../../../grafts/membership-motion/ts
+        version: link:../../../grafts/membership-motion
       '@cella/org-graft-membership-payslip':
         specifier: workspace:*
-        version: link:../../../grafts/membership-payslip/ts
+        version: link:../../../grafts/membership-payslip
       '@cella/org-graft-membership-project':
         specifier: workspace:*
-        version: link:../../../grafts/membership-project/ts
+        version: link:../../../grafts/membership-project
       '@cella/org-graft-membership-task':
         specifier: workspace:*
-        version: link:../../../grafts/membership-task/ts
+        version: link:../../../grafts/membership-task
       '@cella/org-graft-membership-timesheet':
         specifier: workspace:*
-        version: link:../../../grafts/membership-timesheet/ts
+        version: link:../../../grafts/membership-timesheet
       '@cella/org-graft-motion-proposal':
         specifier: workspace:*
-        version: link:../../../grafts/motion-proposal/ts
+        version: link:../../../grafts/motion-proposal
       '@cella/org-graft-motion-returns':
         specifier: workspace:*
-        version: link:../../../grafts/motion-returns/ts
+        version: link:../../../grafts/motion-returns
       '@cella/org-graft-payslip-returns':
         specifier: workspace:*
-        version: link:../../../grafts/payslip-returns/ts
+        version: link:../../../grafts/payslip-returns
       '@cella/org-graft-payslip-timesheet':
         specifier: workspace:*
-        version: link:../../../grafts/payslip-timesheet/ts
+        version: link:../../../grafts/payslip-timesheet
       '@cella/org-graft-payslip-transaction':
         specifier: workspace:*
-        version: link:../../../grafts/payslip-transaction/ts
+        version: link:../../../grafts/payslip-transaction
       '@cella/org-graft-project-task':
         specifier: workspace:*
-        version: link:../../../grafts/project-task/ts
+        version: link:../../../grafts/project-task
       '@cella/org-graft-project-timesheet':
         specifier: workspace:*
-        version: link:../../../grafts/project-timesheet/ts
+        version: link:../../../grafts/project-timesheet
       '@cella/org-graft-returns-timesheet':
         specifier: workspace:*
-        version: link:../../../grafts/returns-timesheet/ts
+        version: link:../../../grafts/returns-timesheet
       '@cella/org-graft-returns-transaction':
         specifier: workspace:*
-        version: link:../../../grafts/returns-transaction/ts
+        version: link:../../../grafts/returns-transaction
       '@cella/org-import':
         specifier: workspace:*
-        version: link:../../../feats/import/core/ts
+        version: link:../../../feats/import
       '@cella/org-invoice':
         specifier: workspace:*
-        version: link:../../../feats/invoice/core/ts
+        version: link:../../../feats/invoice
       '@cella/org-log':
         specifier: workspace:*
         version: link:../../libs/log/ts
       '@cella/org-meeting':
         specifier: workspace:*
-        version: link:../../../feats/meeting/core/ts
+        version: link:../../../feats/meeting
       '@cella/org-membership':
         specifier: workspace:*
-        version: link:../../../feats/membership/core/ts
+        version: link:../../../feats/membership
       '@cella/org-motion':
         specifier: workspace:*
-        version: link:../../../feats/motion/core/ts
+        version: link:../../../feats/motion
       '@cella/org-payslip':
         specifier: workspace:*
-        version: link:../../../feats/payslip/core/ts
+        version: link:../../../feats/payslip
       '@cella/org-person':
         specifier: workspace:*
-        version: link:../../feats/person/ts
+        version: link:../../feats/person
       '@cella/org-plugin-timesheet-employment':
         specifier: workspace:*
         version: link:../../../plugins/timesheet-employment/ts
       '@cella/org-project':
         specifier: workspace:*
-        version: link:../../../feats/project/core/ts
+        version: link:../../../feats/project
       '@cella/org-proposal':
         specifier: workspace:*
-        version: link:../../../feats/proposal/core/ts
+        version: link:../../../feats/proposal
       '@cella/org-report':
         specifier: workspace:*
-        version: link:../../../feats/report/core/ts
+        version: link:../../../feats/report
       '@cella/org-returns':
         specifier: workspace:*
-        version: link:../../../feats/returns/core/ts
+        version: link:../../../feats/returns
       '@cella/org-sign':
         specifier: workspace:*
         version: link:../../libs/sign/ts
       '@cella/org-task':
         specifier: workspace:*
-        version: link:../../../feats/task/core/ts
+        version: link:../../../feats/task
       '@cella/org-timesheet':
         specifier: workspace:*
-        version: link:../../../feats/timesheet/core/ts
+        version: link:../../../feats/timesheet
       '@cella/org-transaction':
         specifier: workspace:*
-        version: link:../../../feats/transaction/core/ts
+        version: link:../../../feats/transaction
       '@cella/org-ui':
         specifier: workspace:*
         version: link:../../libs/ui/ts
@@ -506,1508 +506,1508 @@ importers:
         specifier: 8.3.5
         version: 8.3.5(@types/node@24.19.2)(yaml@2.9.1)
 
-  apps/org/feats/account/core/ts:
+  apps/org/feats/account:
     dependencies:
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../../../core/libs/actions/ts
+        version: link:../../core/libs/actions/ts
       '@cella/org-body':
         specifier: workspace:*
-        version: link:../../../../core/libs/body/ts
+        version: link:../../core/libs/body/ts
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../../core/libs/models/ts
+        version: link:../../core/libs/models/ts
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
     devDependencies:
       '@cella/org-sign':
         specifier: workspace:*
-        version: link:../../../../core/libs/sign/ts
+        version: link:../../core/libs/sign/ts
 
-  apps/org/feats/bill/core/ts:
+  apps/org/feats/bill:
     dependencies:
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../../../core/libs/actions/ts
+        version: link:../../core/libs/actions/ts
       '@cella/org-body':
         specifier: workspace:*
-        version: link:../../../../core/libs/body/ts
+        version: link:../../core/libs/body/ts
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../../core/libs/models/ts
+        version: link:../../core/libs/models/ts
       '@cella/org-sign':
         specifier: workspace:*
-        version: link:../../../../core/libs/sign/ts
+        version: link:../../core/libs/sign/ts
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       '@cella/org-vat':
         specifier: workspace:*
-        version: link:../../../../core/libs/vat/ts
+        version: link:../../core/libs/vat/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
 
-  apps/org/feats/contact/core/ts:
+  apps/org/feats/contact:
     dependencies:
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../../../core/libs/actions/ts
+        version: link:../../core/libs/actions/ts
       '@cella/org-body':
         specifier: workspace:*
-        version: link:../../../../core/libs/body/ts
+        version: link:../../core/libs/body/ts
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../../core/libs/models/ts
+        version: link:../../core/libs/models/ts
       '@cella/org-person':
         specifier: workspace:*
-        version: link:../../../../core/feats/person/ts
+        version: link:../../core/feats/person
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
     devDependencies:
       '@cella/org-sign':
         specifier: workspace:*
-        version: link:../../../../core/libs/sign/ts
+        version: link:../../core/libs/sign/ts
 
-  apps/org/feats/document/core/ts:
+  apps/org/feats/document:
     dependencies:
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../../../core/libs/actions/ts
+        version: link:../../core/libs/actions/ts
       '@cella/org-body':
         specifier: workspace:*
-        version: link:../../../../core/libs/body/ts
+        version: link:../../core/libs/body/ts
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../../core/libs/models/ts
+        version: link:../../core/libs/models/ts
       '@cella/org-policy':
         specifier: workspace:*
-        version: link:../../../../core/feats/policy/ts
+        version: link:../../core/feats/policy
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
     devDependencies:
       '@cella/org-sign':
         specifier: workspace:*
-        version: link:../../../../core/libs/sign/ts
+        version: link:../../core/libs/sign/ts
 
-  apps/org/feats/employment/core/ts:
+  apps/org/feats/employment:
     dependencies:
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../../../core/libs/actions/ts
+        version: link:../../core/libs/actions/ts
       '@cella/org-blob':
         specifier: workspace:*
-        version: link:../../../../core/feats/blob/ts
+        version: link:../../core/feats/blob
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../../core/libs/models/ts
+        version: link:../../core/libs/models/ts
       '@cella/org-person':
         specifier: workspace:*
-        version: link:../../../../core/feats/person/ts
+        version: link:../../core/feats/person
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
     devDependencies:
       '@cella/org-sign':
         specifier: workspace:*
-        version: link:../../../../core/libs/sign/ts
+        version: link:../../core/libs/sign/ts
 
-  apps/org/feats/expense/core/ts:
+  apps/org/feats/expense:
     dependencies:
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../../../core/libs/actions/ts
+        version: link:../../core/libs/actions/ts
       '@cella/org-body':
         specifier: workspace:*
-        version: link:../../../../core/libs/body/ts
+        version: link:../../core/libs/body/ts
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../../core/libs/models/ts
+        version: link:../../core/libs/models/ts
       '@cella/org-sign':
         specifier: workspace:*
-        version: link:../../../../core/libs/sign/ts
+        version: link:../../core/libs/sign/ts
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
 
-  apps/org/feats/file/core/ts:
+  apps/org/feats/file:
     dependencies:
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../../../core/libs/actions/ts
+        version: link:../../core/libs/actions/ts
       '@cella/org-blob':
         specifier: workspace:*
-        version: link:../../../../core/feats/blob/ts
+        version: link:../../core/feats/blob
       '@cella/org-body':
         specifier: workspace:*
-        version: link:../../../../core/libs/body/ts
+        version: link:../../core/libs/body/ts
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../../core/libs/models/ts
+        version: link:../../core/libs/models/ts
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
     devDependencies:
       '@cella/org-sign':
         specifier: workspace:*
-        version: link:../../../../core/libs/sign/ts
+        version: link:../../core/libs/sign/ts
 
-  apps/org/feats/import/core/ts:
+  apps/org/feats/import:
     dependencies:
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../../../core/libs/actions/ts
+        version: link:../../core/libs/actions/ts
       '@cella/org-body':
         specifier: workspace:*
-        version: link:../../../../core/libs/body/ts
+        version: link:../../core/libs/body/ts
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../../core/libs/models/ts
+        version: link:../../core/libs/models/ts
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
     devDependencies:
       '@cella/org-sign':
         specifier: workspace:*
-        version: link:../../../../core/libs/sign/ts
+        version: link:../../core/libs/sign/ts
 
-  apps/org/feats/invoice/core/ts:
+  apps/org/feats/invoice:
     dependencies:
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../../../core/libs/actions/ts
+        version: link:../../core/libs/actions/ts
       '@cella/org-body':
         specifier: workspace:*
-        version: link:../../../../core/libs/body/ts
+        version: link:../../core/libs/body/ts
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../../core/libs/models/ts
+        version: link:../../core/libs/models/ts
       '@cella/org-pdf':
         specifier: workspace:*
-        version: link:../../../../core/libs/pdf/ts
+        version: link:../../core/libs/pdf/ts
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       '@cella/org-vat':
         specifier: workspace:*
-        version: link:../../../../core/libs/vat/ts
+        version: link:../../core/libs/vat/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
     devDependencies:
       '@cella/org-sign':
         specifier: workspace:*
-        version: link:../../../../core/libs/sign/ts
+        version: link:../../core/libs/sign/ts
 
-  apps/org/feats/meeting/core/ts:
+  apps/org/feats/meeting:
     dependencies:
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../../../core/libs/actions/ts
+        version: link:../../core/libs/actions/ts
       '@cella/org-body':
         specifier: workspace:*
-        version: link:../../../../core/libs/body/ts
+        version: link:../../core/libs/body/ts
       '@cella/org-circle':
         specifier: workspace:*
-        version: link:../../../../core/feats/circle/ts
+        version: link:../../core/feats/circle
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../../core/libs/models/ts
+        version: link:../../core/libs/models/ts
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
 
-  apps/org/feats/membership/core/ts:
+  apps/org/feats/membership:
     dependencies:
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../../../core/libs/actions/ts
+        version: link:../../core/libs/actions/ts
       '@cella/org-blob':
         specifier: workspace:*
-        version: link:../../../../core/feats/blob/ts
+        version: link:../../core/feats/blob
       '@cella/org-circle':
         specifier: workspace:*
-        version: link:../../../../core/feats/circle/ts
+        version: link:../../core/feats/circle
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../../core/libs/models/ts
+        version: link:../../core/libs/models/ts
       '@cella/org-person':
         specifier: workspace:*
-        version: link:../../../../core/feats/person/ts
+        version: link:../../core/feats/person
       '@cella/org-policy':
         specifier: workspace:*
-        version: link:../../../../core/feats/policy/ts
+        version: link:../../core/feats/policy
       '@cella/org-sign':
         specifier: workspace:*
-        version: link:../../../../core/libs/sign/ts
+        version: link:../../core/libs/sign/ts
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
 
-  apps/org/feats/motion/core/ts:
+  apps/org/feats/motion:
     dependencies:
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../../../core/libs/actions/ts
+        version: link:../../core/libs/actions/ts
       '@cella/org-circle':
         specifier: workspace:*
-        version: link:../../../../core/feats/circle/ts
+        version: link:../../core/feats/circle
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-graft-circle-policy':
         specifier: workspace:*
-        version: link:../../../../core/grafts/circle-policy/ts
+        version: link:../../core/grafts/circle-policy
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../../core/libs/models/ts
+        version: link:../../core/libs/models/ts
       '@cella/org-policy':
         specifier: workspace:*
-        version: link:../../../../core/feats/policy/ts
+        version: link:../../core/feats/policy
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
 
-  apps/org/feats/payslip/core/ts:
+  apps/org/feats/payslip:
     dependencies:
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../../../core/libs/actions/ts
+        version: link:../../core/libs/actions/ts
       '@cella/org-body':
         specifier: workspace:*
-        version: link:../../../../core/libs/body/ts
+        version: link:../../core/libs/body/ts
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../../core/libs/models/ts
+        version: link:../../core/libs/models/ts
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
     devDependencies:
       '@cella/org-sign':
         specifier: workspace:*
-        version: link:../../../../core/libs/sign/ts
+        version: link:../../core/libs/sign/ts
 
-  apps/org/feats/project/core/ts:
+  apps/org/feats/project:
     dependencies:
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../../../core/libs/actions/ts
+        version: link:../../core/libs/actions/ts
       '@cella/org-body':
         specifier: workspace:*
-        version: link:../../../../core/libs/body/ts
+        version: link:../../core/libs/body/ts
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../../core/libs/models/ts
+        version: link:../../core/libs/models/ts
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
     devDependencies:
       '@cella/org-sign':
         specifier: workspace:*
-        version: link:../../../../core/libs/sign/ts
+        version: link:../../core/libs/sign/ts
 
-  apps/org/feats/proposal/core/ts:
+  apps/org/feats/proposal:
     dependencies:
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../../../core/libs/actions/ts
+        version: link:../../core/libs/actions/ts
       '@cella/org-body':
         specifier: workspace:*
-        version: link:../../../../core/libs/body/ts
+        version: link:../../core/libs/body/ts
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../../core/libs/models/ts
+        version: link:../../core/libs/models/ts
       '@cella/org-sign':
         specifier: workspace:*
-        version: link:../../../../core/libs/sign/ts
+        version: link:../../core/libs/sign/ts
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
 
-  apps/org/feats/report/core/ts:
+  apps/org/feats/report:
     dependencies:
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../../../core/libs/actions/ts
+        version: link:../../core/libs/actions/ts
       '@cella/org-analytics':
         specifier: workspace:*
-        version: link:../../../../core/feats/analytics/ts
+        version: link:../../core/feats/analytics
       '@cella/org-body':
         specifier: workspace:*
-        version: link:../../../../core/libs/body/ts
+        version: link:../../core/libs/body/ts
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../../core/libs/models/ts
+        version: link:../../core/libs/models/ts
       '@cella/org-sign':
         specifier: workspace:*
-        version: link:../../../../core/libs/sign/ts
+        version: link:../../core/libs/sign/ts
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
 
-  apps/org/feats/returns/core/ts:
+  apps/org/feats/returns:
     dependencies:
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../../../core/libs/actions/ts
+        version: link:../../core/libs/actions/ts
       '@cella/org-body':
         specifier: workspace:*
-        version: link:../../../../core/libs/body/ts
+        version: link:../../core/libs/body/ts
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../../core/libs/models/ts
+        version: link:../../core/libs/models/ts
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
 
-  apps/org/feats/task/core/ts:
+  apps/org/feats/task:
     dependencies:
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../../../core/libs/actions/ts
+        version: link:../../core/libs/actions/ts
       '@cella/org-body':
         specifier: workspace:*
-        version: link:../../../../core/libs/body/ts
+        version: link:../../core/libs/body/ts
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-field':
         specifier: workspace:*
-        version: link:../../../../core/feats/field/ts
+        version: link:../../core/feats/field
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../../core/libs/models/ts
+        version: link:../../core/libs/models/ts
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
     devDependencies:
       '@cella/org-sign':
         specifier: workspace:*
-        version: link:../../../../core/libs/sign/ts
+        version: link:../../core/libs/sign/ts
 
-  apps/org/feats/timesheet/core/ts:
+  apps/org/feats/timesheet:
     dependencies:
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../../../core/libs/actions/ts
+        version: link:../../core/libs/actions/ts
       '@cella/org-body':
         specifier: workspace:*
-        version: link:../../../../core/libs/body/ts
+        version: link:../../core/libs/body/ts
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../../core/libs/models/ts
+        version: link:../../core/libs/models/ts
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
     devDependencies:
       '@cella/org-sign':
         specifier: workspace:*
-        version: link:../../../../core/libs/sign/ts
+        version: link:../../core/libs/sign/ts
 
-  apps/org/feats/transaction/core/ts:
+  apps/org/feats/transaction:
     dependencies:
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../../../core/libs/actions/ts
+        version: link:../../core/libs/actions/ts
       '@cella/org-body':
         specifier: workspace:*
-        version: link:../../../../core/libs/body/ts
+        version: link:../../core/libs/body/ts
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../../core/libs/models/ts
+        version: link:../../core/libs/models/ts
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
 
-  apps/org/grafts/account-membership-payslip-transaction/ts:
+  apps/org/grafts/account-membership:
     dependencies:
       '@cella/org-account':
         specifier: workspace:*
-        version: link:../../../feats/account/core/ts
-      '@cella/org-actions':
-        specifier: workspace:*
-        version: link:../../../core/libs/actions/ts
+        version: link:../../feats/account
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-membership':
         specifier: workspace:*
-        version: link:../../../feats/membership/core/ts
+        version: link:../../feats/membership
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../core/libs/models/ts
+        version: link:../../core/libs/models/ts
+      '@cella/org-ui':
+        specifier: workspace:*
+        version: link:../../core/libs/ui/ts
+      svelte:
+        specifier: 5.57.2
+        version: 5.57.2
+
+  apps/org/grafts/account-membership-payslip-transaction:
+    dependencies:
+      '@cella/org-account':
+        specifier: workspace:*
+        version: link:../../feats/account
+      '@cella/org-actions':
+        specifier: workspace:*
+        version: link:../../core/libs/actions/ts
+      '@cella/org-db':
+        specifier: workspace:*
+        version: link:../../core/libs/db/ts
+      '@cella/org-membership':
+        specifier: workspace:*
+        version: link:../../feats/membership
+      '@cella/org-models':
+        specifier: workspace:*
+        version: link:../../core/libs/models/ts
       '@cella/org-payslip':
         specifier: workspace:*
-        version: link:../../../feats/payslip/core/ts
+        version: link:../../feats/payslip
       '@cella/org-transaction':
         specifier: workspace:*
-        version: link:../../../feats/transaction/core/ts
+        version: link:../../feats/transaction
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
 
-  apps/org/grafts/account-membership-returns-transaction/ts:
+  apps/org/grafts/account-membership-returns:
     dependencies:
       '@cella/org-account':
         specifier: workspace:*
-        version: link:../../../feats/account/core/ts
+        version: link:../../feats/account
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-membership':
         specifier: workspace:*
-        version: link:../../../feats/membership/core/ts
-      '@cella/org-models':
-        specifier: workspace:*
-        version: link:../../../core/libs/models/ts
+        version: link:../../feats/membership
       '@cella/org-returns':
         specifier: workspace:*
-        version: link:../../../feats/returns/core/ts
-      '@cella/org-transaction':
-        specifier: workspace:*
-        version: link:../../../feats/transaction/core/ts
+        version: link:../../feats/returns
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
 
-  apps/org/grafts/account-membership-returns/ts:
+  apps/org/grafts/account-membership-returns-transaction:
     dependencies:
       '@cella/org-account':
         specifier: workspace:*
-        version: link:../../../feats/account/core/ts
+        version: link:../../feats/account
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-membership':
         specifier: workspace:*
-        version: link:../../../feats/membership/core/ts
+        version: link:../../feats/membership
+      '@cella/org-models':
+        specifier: workspace:*
+        version: link:../../core/libs/models/ts
       '@cella/org-returns':
         specifier: workspace:*
-        version: link:../../../feats/returns/core/ts
-      '@cella/org-ui':
-        specifier: workspace:*
-        version: link:../../../core/libs/ui/ts
-      svelte:
-        specifier: 5.57.2
-        version: 5.57.2
-
-  apps/org/grafts/account-membership-transaction/ts:
-    dependencies:
-      '@cella/org-account':
-        specifier: workspace:*
-        version: link:../../../feats/account/core/ts
-      '@cella/org-actions':
-        specifier: workspace:*
-        version: link:../../../core/libs/actions/ts
-      '@cella/org-db':
-        specifier: workspace:*
-        version: link:../../../core/libs/db/ts
-      '@cella/org-membership':
-        specifier: workspace:*
-        version: link:../../../feats/membership/core/ts
-      '@cella/org-models':
-        specifier: workspace:*
-        version: link:../../../core/libs/models/ts
+        version: link:../../feats/returns
       '@cella/org-transaction':
         specifier: workspace:*
-        version: link:../../../feats/transaction/core/ts
+        version: link:../../feats/transaction
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
 
-  apps/org/grafts/account-membership/ts:
+  apps/org/grafts/account-membership-transaction:
     dependencies:
       '@cella/org-account':
         specifier: workspace:*
-        version: link:../../../feats/account/core/ts
-      '@cella/org-db':
-        specifier: workspace:*
-        version: link:../../../core/libs/db/ts
-      '@cella/org-membership':
-        specifier: workspace:*
-        version: link:../../../feats/membership/core/ts
-      '@cella/org-models':
-        specifier: workspace:*
-        version: link:../../../core/libs/models/ts
-      '@cella/org-ui':
-        specifier: workspace:*
-        version: link:../../../core/libs/ui/ts
-      svelte:
-        specifier: 5.57.2
-        version: 5.57.2
-
-  apps/org/grafts/account-motion/ts:
-    dependencies:
-      '@cella/org-account':
-        specifier: workspace:*
-        version: link:../../../feats/account/core/ts
+        version: link:../../feats/account
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../../core/libs/actions/ts
+        version: link:../../core/libs/actions/ts
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
+      '@cella/org-membership':
+        specifier: workspace:*
+        version: link:../../feats/membership
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../core/libs/models/ts
+        version: link:../../core/libs/models/ts
+      '@cella/org-transaction':
+        specifier: workspace:*
+        version: link:../../feats/transaction
+      '@cella/org-ui':
+        specifier: workspace:*
+        version: link:../../core/libs/ui/ts
+      svelte:
+        specifier: 5.57.2
+        version: 5.57.2
+
+  apps/org/grafts/account-motion:
+    dependencies:
+      '@cella/org-account':
+        specifier: workspace:*
+        version: link:../../feats/account
+      '@cella/org-actions':
+        specifier: workspace:*
+        version: link:../../core/libs/actions/ts
+      '@cella/org-db':
+        specifier: workspace:*
+        version: link:../../core/libs/db/ts
+      '@cella/org-models':
+        specifier: workspace:*
+        version: link:../../core/libs/models/ts
       '@cella/org-motion':
         specifier: workspace:*
-        version: link:../../../feats/motion/core/ts
+        version: link:../../feats/motion
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
 
-  apps/org/grafts/account-returns/ts:
+  apps/org/grafts/account-returns:
     dependencies:
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../core/libs/models/ts
+        version: link:../../core/libs/models/ts
 
-  apps/org/grafts/account-transaction/ts:
+  apps/org/grafts/account-transaction:
     dependencies:
       '@cella/org-account':
         specifier: workspace:*
-        version: link:../../../feats/account/core/ts
+        version: link:../../feats/account
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../../core/libs/actions/ts
+        version: link:../../core/libs/actions/ts
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../core/libs/models/ts
+        version: link:../../core/libs/models/ts
       '@cella/org-transaction':
         specifier: workspace:*
-        version: link:../../../feats/transaction/core/ts
+        version: link:../../feats/transaction
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
     devDependencies:
       '@cella/org-sign':
         specifier: workspace:*
-        version: link:../../../core/libs/sign/ts
+        version: link:../../core/libs/sign/ts
 
-  apps/org/grafts/bill-transaction/ts:
+  apps/org/grafts/bill-transaction:
     dependencies:
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../../core/libs/actions/ts
+        version: link:../../core/libs/actions/ts
       '@cella/org-bill':
         specifier: workspace:*
-        version: link:../../../feats/bill/core/ts
+        version: link:../../feats/bill
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../core/libs/models/ts
+        version: link:../../core/libs/models/ts
       '@cella/org-transaction':
         specifier: workspace:*
-        version: link:../../../feats/transaction/core/ts
+        version: link:../../feats/transaction
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
 
-  apps/org/grafts/contact-invoice/ts:
+  apps/org/grafts/contact-invoice:
     dependencies:
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../../core/libs/actions/ts
+        version: link:../../core/libs/actions/ts
       '@cella/org-contact':
         specifier: workspace:*
-        version: link:../../../feats/contact/core/ts
+        version: link:../../feats/contact
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-invoice':
         specifier: workspace:*
-        version: link:../../../feats/invoice/core/ts
+        version: link:../../feats/invoice
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
     devDependencies:
       '@cella/org-sign':
         specifier: workspace:*
-        version: link:../../../core/libs/sign/ts
+        version: link:../../core/libs/sign/ts
 
-  apps/org/grafts/contact-project/ts:
+  apps/org/grafts/contact-project:
     dependencies:
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../../core/libs/actions/ts
+        version: link:../../core/libs/actions/ts
       '@cella/org-contact':
         specifier: workspace:*
-        version: link:../../../feats/contact/core/ts
+        version: link:../../feats/contact
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-project':
         specifier: workspace:*
-        version: link:../../../feats/project/core/ts
+        version: link:../../feats/project
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
 
-  apps/org/grafts/document-meeting/ts:
+  apps/org/grafts/document-meeting:
     dependencies:
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../../core/libs/actions/ts
+        version: link:../../core/libs/actions/ts
       '@cella/org-body':
         specifier: workspace:*
-        version: link:../../../core/libs/body/ts
+        version: link:../../core/libs/body/ts
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-document':
         specifier: workspace:*
-        version: link:../../../feats/document/core/ts
+        version: link:../../feats/document
       '@cella/org-meeting':
         specifier: workspace:*
-        version: link:../../../feats/meeting/core/ts
+        version: link:../../feats/meeting
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../core/libs/models/ts
+        version: link:../../core/libs/models/ts
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
 
-  apps/org/grafts/document-membership/ts:
+  apps/org/grafts/document-membership:
     dependencies:
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../../core/libs/actions/ts
+        version: link:../../core/libs/actions/ts
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-document':
         specifier: workspace:*
-        version: link:../../../feats/document/core/ts
+        version: link:../../feats/document
       '@cella/org-membership':
         specifier: workspace:*
-        version: link:../../../feats/membership/core/ts
+        version: link:../../feats/membership
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../core/libs/models/ts
+        version: link:../../core/libs/models/ts
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
     devDependencies:
       '@cella/org-body':
         specifier: workspace:*
-        version: link:../../../core/libs/body/ts
+        version: link:../../core/libs/body/ts
       '@cella/org-sign':
         specifier: workspace:*
-        version: link:../../../core/libs/sign/ts
+        version: link:../../core/libs/sign/ts
 
-  apps/org/grafts/document-motion/ts:
+  apps/org/grafts/document-motion:
     dependencies:
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../../core/libs/actions/ts
+        version: link:../../core/libs/actions/ts
       '@cella/org-body':
         specifier: workspace:*
-        version: link:../../../core/libs/body/ts
+        version: link:../../core/libs/body/ts
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-document':
         specifier: workspace:*
-        version: link:../../../feats/document/core/ts
+        version: link:../../feats/document
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../core/libs/models/ts
+        version: link:../../core/libs/models/ts
       '@cella/org-motion':
         specifier: workspace:*
-        version: link:../../../feats/motion/core/ts
+        version: link:../../feats/motion
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
 
-  apps/org/grafts/employment-membership-motion/ts:
+  apps/org/grafts/employment-membership:
+    dependencies:
+      '@cella/org-actions':
+        specifier: workspace:*
+        version: link:../../core/libs/actions/ts
+      '@cella/org-db':
+        specifier: workspace:*
+        version: link:../../core/libs/db/ts
+      '@cella/org-employment':
+        specifier: workspace:*
+        version: link:../../feats/employment
+      '@cella/org-membership':
+        specifier: workspace:*
+        version: link:../../feats/membership
+      '@cella/org-models':
+        specifier: workspace:*
+        version: link:../../core/libs/models/ts
+      '@cella/org-ui':
+        specifier: workspace:*
+        version: link:../../core/libs/ui/ts
+      svelte:
+        specifier: 5.57.2
+        version: 5.57.2
+    devDependencies:
+      '@cella/org-sign':
+        specifier: workspace:*
+        version: link:../../core/libs/sign/ts
+
+  apps/org/grafts/employment-membership-motion:
     dependencies:
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-employment':
         specifier: workspace:*
-        version: link:../../../feats/employment/core/ts
+        version: link:../../feats/employment
       '@cella/org-graft-employment-membership':
         specifier: workspace:*
-        version: link:../../employment-membership/ts
+        version: link:../employment-membership
       '@cella/org-graft-membership-motion':
         specifier: workspace:*
-        version: link:../../membership-motion/ts
+        version: link:../membership-motion
       '@cella/org-membership':
         specifier: workspace:*
-        version: link:../../../feats/membership/core/ts
+        version: link:../../feats/membership
       '@cella/org-motion':
         specifier: workspace:*
-        version: link:../../../feats/motion/core/ts
+        version: link:../../feats/motion
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
 
-  apps/org/grafts/employment-membership/ts:
-    dependencies:
-      '@cella/org-actions':
-        specifier: workspace:*
-        version: link:../../../core/libs/actions/ts
-      '@cella/org-db':
-        specifier: workspace:*
-        version: link:../../../core/libs/db/ts
-      '@cella/org-employment':
-        specifier: workspace:*
-        version: link:../../../feats/employment/core/ts
-      '@cella/org-membership':
-        specifier: workspace:*
-        version: link:../../../feats/membership/core/ts
-      '@cella/org-models':
-        specifier: workspace:*
-        version: link:../../../core/libs/models/ts
-      '@cella/org-ui':
-        specifier: workspace:*
-        version: link:../../../core/libs/ui/ts
-      svelte:
-        specifier: 5.57.2
-        version: 5.57.2
-    devDependencies:
-      '@cella/org-sign':
-        specifier: workspace:*
-        version: link:../../../core/libs/sign/ts
-
-  apps/org/grafts/employment-payslip/ts:
+  apps/org/grafts/employment-payslip:
     dependencies:
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-employment':
         specifier: workspace:*
-        version: link:../../../feats/employment/core/ts
+        version: link:../../feats/employment
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../core/libs/models/ts
+        version: link:../../core/libs/models/ts
       '@cella/org-payslip':
         specifier: workspace:*
-        version: link:../../../feats/payslip/core/ts
+        version: link:../../feats/payslip
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
 
-  apps/org/grafts/employment-project-timesheet/ts:
+  apps/org/grafts/employment-project-timesheet:
     dependencies:
       '@cella/org-circle':
         specifier: workspace:*
-        version: link:../../../core/feats/circle/ts
+        version: link:../../core/feats/circle
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-employment':
         specifier: workspace:*
-        version: link:../../../feats/employment/core/ts
+        version: link:../../feats/employment
       '@cella/org-graft-project-timesheet':
         specifier: workspace:*
-        version: link:../../project-timesheet/ts
+        version: link:../project-timesheet
       '@cella/org-project':
         specifier: workspace:*
-        version: link:../../../feats/project/core/ts
+        version: link:../../feats/project
       '@cella/org-timesheet':
         specifier: workspace:*
-        version: link:../../../feats/timesheet/core/ts
+        version: link:../../feats/timesheet
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
 
-  apps/org/grafts/employment-timesheet/ts:
+  apps/org/grafts/employment-timesheet:
     dependencies:
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../core/libs/models/ts
+        version: link:../../core/libs/models/ts
 
-  apps/org/grafts/expense-file/ts:
+  apps/org/grafts/expense-file:
     dependencies:
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../../core/libs/actions/ts
+        version: link:../../core/libs/actions/ts
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-expense':
         specifier: workspace:*
-        version: link:../../../feats/expense/core/ts
+        version: link:../../feats/expense
       '@cella/org-file':
         specifier: workspace:*
-        version: link:../../../feats/file/core/ts
+        version: link:../../feats/file
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../core/libs/models/ts
+        version: link:../../core/libs/models/ts
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
     devDependencies:
       '@cella/org-sign':
         specifier: workspace:*
-        version: link:../../../core/libs/sign/ts
+        version: link:../../core/libs/sign/ts
 
-  apps/org/grafts/expense-membership/ts:
+  apps/org/grafts/expense-membership:
     dependencies:
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-expense':
         specifier: workspace:*
-        version: link:../../../feats/expense/core/ts
+        version: link:../../feats/expense
       '@cella/org-membership':
         specifier: workspace:*
-        version: link:../../../feats/membership/core/ts
+        version: link:../../feats/membership
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../core/libs/models/ts
+        version: link:../../core/libs/models/ts
       '@cella/org-person':
         specifier: workspace:*
-        version: link:../../../core/feats/person/ts
+        version: link:../../core/feats/person
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
 
-  apps/org/grafts/expense-project/ts:
+  apps/org/grafts/expense-project:
     dependencies:
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../../core/libs/actions/ts
+        version: link:../../core/libs/actions/ts
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-expense':
         specifier: workspace:*
-        version: link:../../../feats/expense/core/ts
+        version: link:../../feats/expense
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../core/libs/models/ts
+        version: link:../../core/libs/models/ts
       '@cella/org-project':
         specifier: workspace:*
-        version: link:../../../feats/project/core/ts
+        version: link:../../feats/project
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
     devDependencies:
       '@cella/org-sign':
         specifier: workspace:*
-        version: link:../../../core/libs/sign/ts
+        version: link:../../core/libs/sign/ts
 
-  apps/org/grafts/expense-transaction/ts:
+  apps/org/grafts/expense-transaction:
     dependencies:
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../../core/libs/actions/ts
+        version: link:../../core/libs/actions/ts
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-expense':
         specifier: workspace:*
-        version: link:../../../feats/expense/core/ts
+        version: link:../../feats/expense
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../core/libs/models/ts
+        version: link:../../core/libs/models/ts
       '@cella/org-transaction':
         specifier: workspace:*
-        version: link:../../../feats/transaction/core/ts
+        version: link:../../feats/transaction
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
 
-  apps/org/grafts/invoice-project/ts:
+  apps/org/grafts/invoice-project:
     dependencies:
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../../core/libs/actions/ts
+        version: link:../../core/libs/actions/ts
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-invoice':
         specifier: workspace:*
-        version: link:../../../feats/invoice/core/ts
+        version: link:../../feats/invoice
       '@cella/org-project':
         specifier: workspace:*
-        version: link:../../../feats/project/core/ts
+        version: link:../../feats/project
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
     devDependencies:
       '@cella/org-sign':
         specifier: workspace:*
-        version: link:../../../core/libs/sign/ts
+        version: link:../../core/libs/sign/ts
 
-  apps/org/grafts/invoice-transaction/ts:
+  apps/org/grafts/invoice-transaction:
     dependencies:
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../../core/libs/actions/ts
+        version: link:../../core/libs/actions/ts
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-invoice':
         specifier: workspace:*
-        version: link:../../../feats/invoice/core/ts
+        version: link:../../feats/invoice
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../core/libs/models/ts
+        version: link:../../core/libs/models/ts
       '@cella/org-transaction':
         specifier: workspace:*
-        version: link:../../../feats/transaction/core/ts
+        version: link:../../feats/transaction
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       '@cella/org-vat':
         specifier: workspace:*
-        version: link:../../../core/libs/vat/ts
+        version: link:../../core/libs/vat/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
 
-  apps/org/grafts/meeting-membership/ts:
+  apps/org/grafts/meeting-membership:
     dependencies:
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../../core/libs/actions/ts
+        version: link:../../core/libs/actions/ts
       '@cella/org-circle':
         specifier: workspace:*
-        version: link:../../../core/feats/circle/ts
+        version: link:../../core/feats/circle
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-meeting':
         specifier: workspace:*
-        version: link:../../../feats/meeting/core/ts
+        version: link:../../feats/meeting
       '@cella/org-membership':
         specifier: workspace:*
-        version: link:../../../feats/membership/core/ts
+        version: link:../../feats/membership
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../core/libs/models/ts
+        version: link:../../core/libs/models/ts
       '@cella/org-person':
         specifier: workspace:*
-        version: link:../../../core/feats/person/ts
+        version: link:../../core/feats/person
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
     devDependencies:
       '@cella/org-sign':
         specifier: workspace:*
-        version: link:../../../core/libs/sign/ts
+        version: link:../../core/libs/sign/ts
 
-  apps/org/grafts/meeting-motion/ts:
+  apps/org/grafts/meeting-motion:
     dependencies:
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../../core/libs/actions/ts
+        version: link:../../core/libs/actions/ts
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-meeting':
         specifier: workspace:*
-        version: link:../../../feats/meeting/core/ts
+        version: link:../../feats/meeting
       '@cella/org-motion':
         specifier: workspace:*
-        version: link:../../../feats/motion/core/ts
+        version: link:../../feats/motion
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
 
-  apps/org/grafts/membership-motion/ts:
+  apps/org/grafts/membership-motion:
     dependencies:
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../../core/libs/actions/ts
+        version: link:../../core/libs/actions/ts
       '@cella/org-circle':
         specifier: workspace:*
-        version: link:../../../core/feats/circle/ts
+        version: link:../../core/feats/circle
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-membership':
         specifier: workspace:*
-        version: link:../../../feats/membership/core/ts
+        version: link:../../feats/membership
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../core/libs/models/ts
+        version: link:../../core/libs/models/ts
       '@cella/org-motion':
         specifier: workspace:*
-        version: link:../../../feats/motion/core/ts
+        version: link:../../feats/motion
       '@cella/org-person':
         specifier: workspace:*
-        version: link:../../../core/feats/person/ts
+        version: link:../../core/feats/person
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
 
-  apps/org/grafts/membership-payslip/ts:
+  apps/org/grafts/membership-payslip:
     dependencies:
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-membership':
         specifier: workspace:*
-        version: link:../../../feats/membership/core/ts
+        version: link:../../feats/membership
       '@cella/org-person':
         specifier: workspace:*
-        version: link:../../../core/feats/person/ts
+        version: link:../../core/feats/person
 
-  apps/org/grafts/membership-project/ts:
+  apps/org/grafts/membership-project:
     dependencies:
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../../core/libs/actions/ts
+        version: link:../../core/libs/actions/ts
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-membership':
         specifier: workspace:*
-        version: link:../../../feats/membership/core/ts
+        version: link:../../feats/membership
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../core/libs/models/ts
+        version: link:../../core/libs/models/ts
       '@cella/org-project':
         specifier: workspace:*
-        version: link:../../../feats/project/core/ts
+        version: link:../../feats/project
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
 
-  apps/org/grafts/membership-task/ts:
+  apps/org/grafts/membership-task:
     dependencies:
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../../core/libs/actions/ts
+        version: link:../../core/libs/actions/ts
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-membership':
         specifier: workspace:*
-        version: link:../../../feats/membership/core/ts
+        version: link:../../feats/membership
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../core/libs/models/ts
+        version: link:../../core/libs/models/ts
       '@cella/org-task':
         specifier: workspace:*
-        version: link:../../../feats/task/core/ts
+        version: link:../../feats/task
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
     devDependencies:
       '@cella/org-sign':
         specifier: workspace:*
-        version: link:../../../core/libs/sign/ts
+        version: link:../../core/libs/sign/ts
 
-  apps/org/grafts/membership-timesheet/ts:
+  apps/org/grafts/membership-timesheet:
     dependencies:
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-membership':
         specifier: workspace:*
-        version: link:../../../feats/membership/core/ts
+        version: link:../../feats/membership
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../core/libs/models/ts
+        version: link:../../core/libs/models/ts
       '@cella/org-person':
         specifier: workspace:*
-        version: link:../../../core/feats/person/ts
+        version: link:../../core/feats/person
 
-  apps/org/grafts/motion-proposal/ts:
+  apps/org/grafts/motion-proposal:
     dependencies:
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../../core/libs/actions/ts
+        version: link:../../core/libs/actions/ts
       '@cella/org-body':
         specifier: workspace:*
-        version: link:../../../core/libs/body/ts
+        version: link:../../core/libs/body/ts
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../core/libs/models/ts
+        version: link:../../core/libs/models/ts
       '@cella/org-motion':
         specifier: workspace:*
-        version: link:../../../feats/motion/core/ts
+        version: link:../../feats/motion
       '@cella/org-proposal':
         specifier: workspace:*
-        version: link:../../../feats/proposal/core/ts
+        version: link:../../feats/proposal
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
 
-  apps/org/grafts/motion-returns/ts:
+  apps/org/grafts/motion-returns:
     dependencies:
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../../core/libs/actions/ts
+        version: link:../../core/libs/actions/ts
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../core/libs/models/ts
+        version: link:../../core/libs/models/ts
       '@cella/org-motion':
         specifier: workspace:*
-        version: link:../../../feats/motion/core/ts
+        version: link:../../feats/motion
       '@cella/org-returns':
         specifier: workspace:*
-        version: link:../../../feats/returns/core/ts
+        version: link:../../feats/returns
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
 
-  apps/org/grafts/payslip-returns/ts:
+  apps/org/grafts/payslip-returns:
     dependencies:
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../core/libs/models/ts
+        version: link:../../core/libs/models/ts
       '@cella/org-payslip':
         specifier: workspace:*
-        version: link:../../../feats/payslip/core/ts
+        version: link:../../feats/payslip
       '@cella/org-returns':
         specifier: workspace:*
-        version: link:../../../feats/returns/core/ts
+        version: link:../../feats/returns
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
 
-  apps/org/grafts/payslip-timesheet/ts:
+  apps/org/grafts/payslip-timesheet:
     dependencies:
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../../core/libs/actions/ts
+        version: link:../../core/libs/actions/ts
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../core/libs/models/ts
+        version: link:../../core/libs/models/ts
       '@cella/org-payslip':
         specifier: workspace:*
-        version: link:../../../feats/payslip/core/ts
+        version: link:../../feats/payslip
       '@cella/org-timesheet':
         specifier: workspace:*
-        version: link:../../../feats/timesheet/core/ts
+        version: link:../../feats/timesheet
 
-  apps/org/grafts/payslip-transaction/ts:
+  apps/org/grafts/payslip-transaction:
     dependencies:
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../../core/libs/actions/ts
+        version: link:../../core/libs/actions/ts
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../core/libs/models/ts
+        version: link:../../core/libs/models/ts
       '@cella/org-payslip':
         specifier: workspace:*
-        version: link:../../../feats/payslip/core/ts
+        version: link:../../feats/payslip
       '@cella/org-transaction':
         specifier: workspace:*
-        version: link:../../../feats/transaction/core/ts
+        version: link:../../feats/transaction
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
 
-  apps/org/grafts/project-task/ts:
+  apps/org/grafts/project-task:
     dependencies:
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../../core/libs/actions/ts
+        version: link:../../core/libs/actions/ts
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-project':
         specifier: workspace:*
-        version: link:../../../feats/project/core/ts
+        version: link:../../feats/project
       '@cella/org-task':
         specifier: workspace:*
-        version: link:../../../feats/task/core/ts
+        version: link:../../feats/task
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
     devDependencies:
       '@cella/org-sign':
         specifier: workspace:*
-        version: link:../../../core/libs/sign/ts
+        version: link:../../core/libs/sign/ts
 
-  apps/org/grafts/project-timesheet/ts:
+  apps/org/grafts/project-timesheet:
     dependencies:
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../../core/libs/actions/ts
+        version: link:../../core/libs/actions/ts
       '@cella/org-circle':
         specifier: workspace:*
-        version: link:../../../core/feats/circle/ts
+        version: link:../../core/feats/circle
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-project':
         specifier: workspace:*
-        version: link:../../../feats/project/core/ts
+        version: link:../../feats/project
       '@cella/org-timesheet':
         specifier: workspace:*
-        version: link:../../../feats/timesheet/core/ts
+        version: link:../../feats/timesheet
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
 
-  apps/org/grafts/returns-timesheet/ts:
+  apps/org/grafts/returns-timesheet:
     dependencies:
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../core/libs/models/ts
+        version: link:../../core/libs/models/ts
       '@cella/org-returns':
         specifier: workspace:*
-        version: link:../../../feats/returns/core/ts
+        version: link:../../feats/returns
       '@cella/org-timesheet':
         specifier: workspace:*
-        version: link:../../../feats/timesheet/core/ts
+        version: link:../../feats/timesheet
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2
 
-  apps/org/grafts/returns-transaction/ts:
+  apps/org/grafts/returns-transaction:
     dependencies:
       '@cella/org-actions':
         specifier: workspace:*
-        version: link:../../../core/libs/actions/ts
+        version: link:../../core/libs/actions/ts
       '@cella/org-db':
         specifier: workspace:*
-        version: link:../../../core/libs/db/ts
+        version: link:../../core/libs/db/ts
       '@cella/org-models':
         specifier: workspace:*
-        version: link:../../../core/libs/models/ts
+        version: link:../../core/libs/models/ts
       '@cella/org-returns':
         specifier: workspace:*
-        version: link:../../../feats/returns/core/ts
+        version: link:../../feats/returns
       '@cella/org-transaction':
         specifier: workspace:*
-        version: link:../../../feats/transaction/core/ts
+        version: link:../../feats/transaction
       '@cella/org-ui':
         specifier: workspace:*
-        version: link:../../../core/libs/ui/ts
+        version: link:../../core/libs/ui/ts
       svelte:
         specifier: 5.57.2
         version: 5.57.2

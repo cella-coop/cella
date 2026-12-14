@@ -18,16 +18,16 @@ shell.
 
 Its guard reads every period of the distribution's year, several
 records of the account feat's, and is no `SELECT CASE`, so its
-conditions are no rule's: its package, `ts/`, holds account-returns'
-rules, none, and its driver, `ts/server/drivers/pg/rules.ts`, lists the guard
+conditions are no rule's: its package holds account-returns'
+rules, none, and its driver, `server/drivers/pg/rules.ts`, lists the guard
 `sqlOnly` with why ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)).
-`ts/_tests/conformance.test.ts` (`cella test conformance
+`_tests/conformance.test.ts` (`cella test conformance
 account-returns`) holds every guard it registers listed.
 
 ## Reads
 
-- `account_returns.rate(year)` (`sql/002-interest.sql`): the highest
+- `account_returns.rate(year)` (`server/drivers/pg/002-interest.sql`): the highest
   rate of interest, in percent, the capital earns on a year's surplus:
   the rate of the capital's terms governing the year's last day
   (`account.interest_for`); where they set none, as terms adopted before
@@ -39,15 +39,16 @@ account-returns`) holds every guard it registers listed.
 ## Code
 
 Account-returns is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
-its package, `ts`, holds its code in `server/` and `shared/`, each file in its layer,
+its folders are its layers: its package sits at its own folder, beside this doc, its code in `server/` and `shared/`, each file in its layer,
 and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
 | `shared/models/` | models | its rules |
-| `server/drivers/pg/` | drivers | its rules compiled to its guard's SQL |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; its rules compiled to its guard's SQL |
 
-It has no handler, no port and no api. Its SQL stays in `sql/`.
+It has no handler, no port and no api. Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
+that queries it.
 
 ## Lanterne
 

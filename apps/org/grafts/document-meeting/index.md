@@ -8,7 +8,7 @@ Declared by the `meeting` feat.
 
 ## Schema
 
-`document_meeting` (`sql/`): `document_meeting.minutes`, a meeting and
+`document_meeting` (`server/drivers/pg/`): `document_meeting.minutes`, a meeting and
 the document its minutes are, by their ids, with no foreign key into
 either feat; one document a meeting, one meeting a document. A trigger
 refuses either side not existing. The app role may select and insert;
@@ -36,10 +36,10 @@ any document is, live, by the `edit` write, and saved as versions.
   a document names the meeting's own minutes.
 
 The guard's condition is document-meeting's rule, declared once as data
-in `ts/shared/models/rules.ts` ([guards from
+in `shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)). The
-driver, `ts/server/drivers/pg/rules.ts`, lists the guard with the columns its
-rule reads, and `ts/_tests/conformance.test.ts` (`cella test conformance
+driver, `server/drivers/pg/rules.ts`, lists the guard with the columns its
+rule reads, and `_tests/conformance.test.ts` (`cella test conformance
 document-meeting`) holds its `WHEN` equal to the rule compiled, and
 refusing and allowing as `decide` does over generated states.
 
@@ -50,7 +50,7 @@ motion of the circle. This graft adds nothing to adoption.
 
 ## Folds
 
-A minute folds by `sql/002-folds.sql`
+A minute folds by `server/drivers/pg/002-folds.sql`
 ([folds](../../../../_corpus/doc/architecture.md#folds)), at version 1, after the meeting feat's
 fold of the same entry: the first time, the document the minutes are
 kept in, started by the document feat's `document.fold_creating` from
@@ -60,7 +60,7 @@ after that the entry carries no creation, and the fold writes nothing.
 ## Code
 
 Document-meeting is laid out ([laid out](../../../../_corpus/doc/architecture.md#laid-out)):
-its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its layer,
+its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its layer,
 and no `src/`.
 
 | Folder | Layer | Holds |
@@ -68,7 +68,7 @@ and no `src/`.
 | `shared/models/` | models | a meeting's minutes and its rules |
 | `server/ports/` | interfaces | `Minuting`, what its write needs of storage |
 | `server/handlers/` | handlers | `minute`, handed the port |
-| `server/drivers/pg/` | drivers | the `Minuting` port (`minuting.ts`), the document a meeting's minutes are kept in; its reads of minutes; and its rules compiled to its guard's SQL |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Minuting` port (`minuting.ts`), the document a meeting's minutes are kept in; its reads of minutes; and its rules compiled to its guard's SQL |
 | `server/api/` | api | its slice, its analytical contract, and its write bound to the pg driver (`writes.ts`); `./api` |
 | `client/components/` | components | `Minutes` |
 | `client/api/views/` | app | its extension of the meetings and documents collections, which the shell mounts; `./app` |
@@ -76,7 +76,8 @@ and no `src/`.
 Its write reaches the database only through the `Minuting` port,
 opened on the write's transaction
 ([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
-Its SQL stays in `sql/`.
+Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
+that queries it.
 
 ## Shell
 
@@ -103,4 +104,4 @@ Slice tests: the junction's sides, and the guard.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `sql/analytics.sql`, publishes `document_meeting.minuted` to the analytics shell: which document holds each meeting's minutes. It is scoped by `circle`, the circle that owns each row. Its view is declared a published query, in `ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `document_meeting.minuted` to the analytics shell: which document holds each meeting's minutes. It is scoped by `circle`, the circle that owns each row. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

@@ -17,7 +17,7 @@ entry and its payload name ([money](../../../../_corpus/doc/architecture.md#mone
 
 ## Schema
 
-`returns_transaction` (`sql/`):
+`returns_transaction` (`server/drivers/pg/`):
 
 - `returns_transaction.distribution`: the entry each distribution
   posted; `lines(distribution)`, its split as lines: the year's result,
@@ -50,22 +50,22 @@ assembly's, unless the write that makes it names another.
   reserve, read from the journal, reaches the highest amount the capital
   ever reached (loi n° 78-763, art. 33, 1°).
 
-`returns_transaction.interest` (`sql/002-interest.sql`)
+`returns_transaction.interest` (`server/drivers/pg/002-interest.sql`)
 stays registered on `returns:distribution:approve` and refuses
 nothing: the cap on the interest on capital is
 `account-membership-returns-transaction`'s, which sees the capital's
 terms that hold its rate.
 
 Each guard's conditions are returns-transaction's rules, declared once
-as data in `ts/shared/models/rules.ts` ([guards from
+as data in `shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)): the
 distribution posted an entry, dated the day it was distributed; whether
 that entry posts the split's lines and no other reads several records
-and is `sqlOnly`. The driver, `ts/server/drivers/pg/rules.ts`, lists each
+and is `sqlOnly`. The driver, `server/drivers/pg/rules.ts`, lists each
 guard the graft registers: `posted` with the columns its rules read;
 `reserves` `sqlOnly`, its one condition over the legal share, the
 reserve in the journal and the highest capital; and `interest`
-`sqlOnly`, refusing nothing. `ts/_tests/conformance.test.ts` (`cella
+`sqlOnly`, refusing nothing. `_tests/conformance.test.ts` (`cella
 test conformance returns-transaction`) holds each guard's `WHEN`s equal
 to its rules compiled, and refusing and allowing as `decide` does over
 generated states.
@@ -73,7 +73,7 @@ generated states.
 ## Folds
 
 A distribution folds by `returns_transaction.fold_distribute`
-(`sql/004-folds.sql`, [folds](../../../../_corpus/doc/architecture.md#folds)), once the
+(`server/drivers/pg/004-folds.sql`, [folds](../../../../_corpus/doc/architecture.md#folds)), once the
 returns feat's fold has distributed the split: the entry posting it,
 as its payload keeps it, linked to the distribution.
 
@@ -94,7 +94,7 @@ approved the split, and `motion-returns`'s guards check it.
 
 ## Tests
 
-`ts/_tests/distribution.test.ts` (`cella test slice
+`_tests/distribution.test.ts` (`cella test slice
 returns-transaction`): a distribution's lines; its entry posts the
 split, and is refused when it misses a line or posts any beside it; the
 legal reserve's 15 % is owed while it is under the highest capital, and
@@ -103,7 +103,7 @@ no longer once it reaches it.
 ## Code
 
 Returns-transaction is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
-its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its layer,
+its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its layer,
 and no `src/`.
 
 | Folder | Layer | Holds |
@@ -111,14 +111,15 @@ and no `src/`.
 | `shared/models/` | models | where a distribution stands in the books, and its rules |
 | `server/ports/` | interfaces | `Books`, what its handlers need of storage |
 | `server/handlers/` | handlers | `distribute` and its reaction `distributed`, handed the port |
-| `server/drivers/pg/` | drivers | the `Books` port, a distribution's lines and the link to its entry; its reads of where a distribution stands; and its rules compiled to its guards' SQL |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Books` port, a distribution's lines and the link to its entry; its reads of where a distribution stands; and its rules compiled to its guards' SQL |
 | `server/api/` | api | its slice, its write and reaction bound to the pg driver (`writes.ts`) and its analytical contract; `./api` |
 | `client/components/` | components | `Distribute` |
 | `client/api/views/` | app | its extension of the distributions collection, which the shell mounts; `./app` |
 
 `distribute` and `distributed` reach the database only through the `Books` port, opened on
 the write's transaction ([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
-Its SQL stays in `sql/`.
+Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
+that queries it.
 
 ## Shell
 
@@ -136,4 +137,4 @@ the development fund and 448,22 € to `457`.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `sql/analytics.sql`, publishes `returns_transaction.postings` to the analytics shell: which entry posted which distribution. It is scoped by `circle`, the circle that owns each row. Its view is declared a published query, in `ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `returns_transaction.postings` to the analytics shell: which entry posted which distribution. It is scoped by `circle`, the circle that owns each row. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

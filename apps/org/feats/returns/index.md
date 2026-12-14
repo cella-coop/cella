@@ -1,6 +1,6 @@
 +++
 title = "Returns"
-updated = 2026-12-07
+updated = 2026-12-14
 +++
 
 The year-end cycle of a worker coop's surplus: the statutes' terms for
@@ -181,7 +181,7 @@ them is the members' to adopt, and no write is refused over it.
 
 ## Schema
 
-`returns` (`core/sql/`):
+`returns` (`server/drivers/pg/`):
 
 - `returns.terms`: the statutes' terms for the work share, each
   copied from its rule, `stays_adopted` keeping them as they were;
@@ -240,11 +240,11 @@ L3243-4) and redacted after.
 
 ## Body
 
-Terms and a distribution each keep a body, its free-form discussion, a Loro snapshot of core body's blocks, saved by `returns:body:save-terms` and `-distribution` (`sql/010`, `011`). A save needs `discuss` in the record's circle and that the saver reads the record, by the terms of its row-level policy rather than the whole state a write's transaction sees (`returns.legible_<kind>`), and `based` refuses one that did not merge the body it replaces.
+Terms and a distribution each keep a body, its free-form discussion, a Loro snapshot of core body's blocks, saved by `returns:body:save-terms` and `-distribution` (`server/drivers/pg/010`, `011`). A save needs `discuss` in the record's circle and that the saver reads the record, by the terms of its row-level policy rather than the whole state a write's transaction sees (`returns.legible_<kind>`), and `based` refuses one that did not merge the body it replaces.
 
 `stays_adopted` and `stays_approved` leave the body free, and an update that changes another column beside it is refused as that column alone is. `stays_adopted` passes an update that changes no column but the body, keys included. `stays_approved` fires by the columns an update sets, every one but the body (`BEFORE UPDATE OF`), not by the values it changes: a save of the body alone passes once the split is fixed and when repeated, and distributing again on the day it was distributed, which sets `distributed` to the date it holds, is refused as on any other day.
 
-`core/ts/_tests/body.test.ts` saves a body after the record is fixed, again the same and by its fold, is refused with another column beside it, refuses a distribution distributed again on its own day, and holds that every column of `returns.distribution` but the body fires `stays_approved`.
+`_tests/body.test.ts` saves a body after the record is fixed, again the same and by its fold, is refused with another column beside it, refuses a distribution distributed again on its own day, and holds that every column of `returns.distribution` but the body fires `stays_approved`.
 
 ## Guards
 
@@ -266,7 +266,7 @@ Terms and a distribution each keep a body, its free-form discussion, a Loro snap
   in.
 
 Each guard's conditions are returns' rules, declared once as data in
-`core/ts/shared/models/rules.ts` ([guards from
+`shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), in
 the order its guards try them; `returns.drafts`' too, on
 `returns:distribution:draft`. What a split's shares and parts hold
@@ -274,18 +274,18 @@ against its surplus and art. 33's floors, which terms govern a year,
 whether a worker has a part and whether a year the terms would govern
 is approved read several records, and terms' weights are percents in
 hundredths where a rule reads whole numbers: those are `sqlOnly`. The
-driver, `core/ts/server/drivers/pg/rules.ts`, lists each guard returns
+driver, `server/drivers/pg/rules.ts`, lists each guard returns
 registers: its five with the columns their rules read; `divides`
 `sqlOnly`, every condition of it over the terms and the parts, and
 `copies` `sqlOnly`, no `SELECT CASE`, over the rule's policy; and each
-body's three `sqlOnly`. `core/ts/_tests/conformance.test.ts` (`cella
+body's three `sqlOnly`. `_tests/conformance.test.ts` (`cella
 test conformance returns`) holds each guard's `WHEN`s equal to its
 rules compiled, and refusing and allowing as `decide` does over
 generated states.
 
 ## Folds
 
-Each action folds by `sql/009-folds.sql` ([folds](../../../../_corpus/doc/architecture.md#folds)):
+Each action folds by `server/drivers/pg/009-folds.sql` ([folds](../../../../_corpus/doc/architecture.md#folds)):
 terms adopted by the SQL the handler runs, `returns.terms_from`,
 which must make the terms the entry names; a split drafted from the
 surplus and the percents its entry keeps, as its handler drafts it; an
@@ -295,7 +295,7 @@ that made them read pay and time the log keeps no value of; and a
 distribution on its entry's day, whose entry returns-transaction
 folds.
 
-Its evolve (`core/ts/shared/models/evolve.ts`) makes the terms, the
+Its evolve (`shared/models/evolve.ts`) makes the terms, the
 distributions, their shares and the workers' parts from its domain
 events as its folds do: terms copied once from their rule, under the
 id its fold makes of it, adopted on the day the entry names; a year's
@@ -322,7 +322,7 @@ apart, and its circle, the assembly's. It replays a log from the rows
 its founding carried, and every e2e scenario folded holds it equal to
 `returns.terms`, `returns.distribution`, `returns.share` and
 `returns.part`, row for row, each commitment as the fold applied it
-(`core/ts/server/drivers/pg/replay.ts`, [replay
+(`server/drivers/pg/replay.ts`, [replay
 equality](../../../../_corpus/doc/architecture.md#replay-equality)).
 The folds stay the authority.
 
@@ -339,25 +339,25 @@ The folds stay the authority.
   its handler is `account-membership-returns-transaction`'s.
 
 The handlers reach the database only through one port
-(`core/ts/server/ports/`, [ports and
+(`server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
 opened on the write's transaction: `Returns`, to copy a rule into terms,
 draft a year's distribution and split its surplus into its shares,
 approve it and make its parts, mark it distributed, and lock and save a
 terms' or a distribution's body. Its pg driver,
-`core/ts/server/drivers/pg/returns.ts`, holds their SQL; the api binds
-each handler to it (`core/ts/server/api/writes.ts`), so the shell,
+`server/drivers/pg/returns.ts`, holds their SQL; the api binds
+each handler to it (`server/api/writes.ts`), so the shell,
 `motion-returns`, `returns-transaction` and every write a test calls
 take no port.
 
 ## Tests
 
-`core/ts/_tests/distribution.test.ts` (`cella test slice returns`):
+`_tests/distribution.test.ts` (`cella test slice returns`):
 Lanterne's 2025 split passes; a split under the floors, one that misses
 its surplus or a percent, and a year not over are refused; a split is
 approved once and never changes after; only an approved split is
 distributed, once, and a part is employed only once its split is
-distributed. `core/ts/_tests/terms.test.ts`: the terms governing a
+distributed. `_tests/terms.test.ts`: the terms governing a
 year and what they divide by; each basis's portion, adding up to the
 work share; parts that add up pass, one missing or a basis the terms do
 not name is refused; parts are made only in the write that approves and
@@ -365,12 +365,12 @@ never change; a work share rule marks the four shares of the work
 share, its rate of interest optional, a rule marking none making terms
 of 0 %, and divides the whole of it; terms are copied from it, those that would govern an
 approved year are refused, and adopted terms never change.
-`core/ts/_tests/drafts.test.ts`: a split drafted under adopted
+`_tests/drafts.test.ts`: a split drafted under adopted
 terms whose shares make its surplus passes, a year with no terms,
 shares that miss 100 % and an approved split are refused.
-`core/ts/_tests/evolve.test.ts`: a fixture log folded by the SQL folds
+`_tests/evolve.test.ts`: a fixture log folded by the SQL folds
 and replayed by evolve gives the same rows, carried rows and an
-erasure folded by the SQL folds too; `core/ts/_tests/against.test.ts`:
+erasure folded by the SQL folds too; `_tests/against.test.ts`:
 the comparison names a missing row, an extra one and a changed column.
 The e2e
 scenario `returns` adopts a rule of new terms and runs a second year, 2026, from
@@ -378,7 +378,7 @@ its periods to its distribution with no fixture SQL.
 
 ## Reads
 
-A worker's parts of a work share, and so their statement, read for the worker and for whoever holds `distribute-surplus` (`sql/004-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)); distributions and their shares stay everyone's. `returns.statement` reads as its reader. A write's transaction reads every part.
+A worker's parts of a work share, and so their statement, read for the worker and for whoever holds `distribute-surplus` (`server/drivers/pg/004-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)); distributions and their shares stay everyone's. `returns.statement` reads as its reader. A write's transaction reads every part.
 
 ## Shell
 
@@ -427,20 +427,20 @@ markup.
 ## Code
 
 Returns is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
-its package, `core/ts`, holds its code in `client/`, `server/` and
-`shared/`, each file in its layer, and no `src/`.
+its folders are its layers. Its package sits at its own folder, its
+`package.json` beside this doc and its `feat.toml`, its code in
+`client/`, `server/` and `shared/`, each file in its layer, its
+`_tests/` beside them, and no `core/` and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
 | `shared/models/` | models | its terms, distributions and their shares, statements, its two bodies, its actions, its rules and its evolve; `./models` |
 | `server/ports/` | interfaces | `Returns`, what its handlers need of storage |
 | `server/handlers/` | handlers | `adopt`, `draft`, `approve`, the `distributing` spec, and each body's save, each handed its port |
-| `server/drivers/pg/` | drivers | the `Returns` port over `returns.*`, its reads of distributions, terms and statements, its bodies', its rules compiled to its guards' SQL, and its replay's comparison with its folds |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Returns` port over `returns.*`, its reads of distributions, terms and statements, its bodies', its rules compiled to its guards' SQL, and its replay's comparison with its folds |
 | `server/api/` | api | its slice, its writes bound to the pg driver, its forms, its bodies' mounts, and its analytical contract; `./api` |
 | `client/components/` | components | `Basis`, `Divides`, `Draft` and `Shares` |
 | `client/api/views/` | app | the `distributions`, `bases` and `statements` collections the shell mounts; `./app` |
-
-Its SQL stays in `core/sql/`.
 
 ## Lanterne
 
@@ -461,4 +461,4 @@ Its SQL stays in `core/sql/`.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `returns.distributions`, `returns.shares`, `returns.terms_adopted` and `returns.parts` to the analytics shell: each distribution and its split, the terms adopted, and each distribution's parts summed by basis. A worker's part is theirs, so no row is one worker's. `returns.distributions`, `returns.shares` and `returns.terms_adopted` are scoped by `circle`, the circle that owns each row, and `returns.parts` is shared by `distribution`, `basis`, `paid_in` and `currency`: each amount names the distribution's, `money: currency`, and each quantity by pay the currency it was paid in, `money: paid_in`, so no report adds pay in unlike currencies; minutes and equal parts name none. `returns.parts` is counted: `returns.parts_contributions` holds each worker's part by basis, which only the port reads, to withhold a basis from a reader where open books does not share it ([what is withheld](../../core/feats/analytics/index.md#what-is-withheld)). Each of its views but the contributions is declared a published query, in `core/ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `returns.distributions`, `returns.shares`, `returns.terms_adopted` and `returns.parts` to the analytics shell: each distribution and its split, the terms adopted, and each distribution's parts summed by basis. A worker's part is theirs, so no row is one worker's. `returns.distributions`, `returns.shares` and `returns.terms_adopted` are scoped by `circle`, the circle that owns each row, and `returns.parts` is shared by `distribution`, `basis`, `paid_in` and `currency`: each amount names the distribution's, `money: currency`, and each quantity by pay the currency it was paid in, `money: paid_in`, so no report adds pay in unlike currencies; minutes and equal parts name none. `returns.parts` is counted: `returns.parts_contributions` holds each worker's part by basis, which only the port reads, to withhold a basis from a reader where open books does not share it ([what is withheld](../../core/feats/analytics/index.md#what-is-withheld)). Each of its views but the contributions is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

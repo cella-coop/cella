@@ -10,7 +10,7 @@ limit, and draws the financial statements from the journal.
 
 ## Schema
 
-`account_transaction` (`sql/`):
+`account_transaction` (`server/drivers/pg/`):
 
 - `account_transaction.posts`, a line check its migration registers by
   the transaction feat's `transaction.register_line_check`, which the
@@ -83,14 +83,14 @@ an entry that does not balance or falls in no open period.
   its class's kind.
 
 Each guard's conditions are account-transaction's rules, declared once
-as data in `ts/shared/models/rules.ts` ([guards from
+as data in `shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)): a
 carry's entry is there, on the date the payload names. Whether its lines
 are those the payload names, and whether each account it opened is in
 the chart of its kind, read several records and are `sqlOnly`, as are
 `cashless` and `restores` whole, which read an entry's lines. The
-driver, `ts/server/drivers/pg/rules.ts`, lists each guard the graft
-registers, and `ts/_tests/conformance.test.ts` (`cella test conformance
+driver, `server/drivers/pg/rules.ts`, lists each guard the graft
+registers, and `_tests/conformance.test.ts` (`cella test conformance
 account-transaction`) holds each guard's `WHEN`s equal to its rules
 compiled, and refusing and allowing as `decide` does over generated
 states.
@@ -104,7 +104,7 @@ more decimals than the currency has is refused, never rounded.
 ## Folds
 
 A carry folds by `account_transaction.fold_carry`
-(`sql/006-folds.sql`, [folds](../../../../_corpus/doc/architecture.md#folds)): the
+(`server/drivers/pg/006-folds.sql`, [folds](../../../../_corpus/doc/architecture.md#folds)): the
 accounts the entry asked to open, by `account.fold_opening`, which
 opens those the chart lacked as `opening` did, then the entry as the
 journal keeps it, by `transaction.fold_record`. Its payload keeps the
@@ -118,7 +118,7 @@ through the transaction feat's `record`.
 
 ## Tests
 
-`ts/_tests/statements.test.ts` (`cella test slice account-transaction`): from a small journal, the income
+`_tests/statements.test.ts` (`cella test slice account-transaction`): from a small journal, the income
 statement sums a span's entries, its result the income less the expenses,
 two months adding up to both; the balance sheet balances at every end,
 its result of the period the income statement's; a line's accounts add
@@ -126,12 +126,12 @@ up to it.
 
 ## Reads
 
-It says whose an account's lines are (`sql/005-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)), registered in `cella.reach` for `transaction` in both forms: `held(reader)`, the codes of every account whose lines the reader reads, which the journal's row-level policy asks once per query through `cella.reached`, and `holds(code, reader)`, whether one account is among them, which `cella.reaches` asks; `holds` reads `held`, so the two answer alike by construction. Each reads the chart as its owner and answers only for the reader, naming only accounts they read in the chart itself: a line on an account no one holds reads for whoever reads in its circle, as every member reads the assembly's, and for no one with no mandate, one on a capital account for its holder and capital's readers. `balance` reads as its reader, each account whole where its lines are; `statement` and `agrees` run as their owner, so the statements by rubric and whether the trial balance agrees are the whole journal's for every member, `statement` declared `audience: shared by sheet, id` ([reading](../../../../_corpus/doc/architecture.md#reading)), while an account's `figures` read as its lines.
+It says whose an account's lines are (`server/drivers/pg/005-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)), registered in `cella.reach` for `transaction` in both forms: `held(reader)`, the codes of every account whose lines the reader reads, which the journal's row-level policy asks once per query through `cella.reached`, and `holds(code, reader)`, whether one account is among them, which `cella.reaches` asks; `holds` reads `held`, so the two answer alike by construction. Each reads the chart as its owner and answers only for the reader, naming only accounts they read in the chart itself: a line on an account no one holds reads for whoever reads in its circle, as every member reads the assembly's, and for no one with no mandate, one on a capital account for its holder and capital's readers. `balance` reads as its reader, each account whole where its lines are; `statement` and `agrees` run as their owner, so the statements by rubric and whether the trial balance agrees are the whole journal's for every member, `statement` declared `audience: shared by sheet, id` ([reading](../../../../_corpus/doc/architecture.md#reading)), while an account's `figures` read as its lines.
 
 ## Code
 
 Account-transaction is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
-its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its layer,
+its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its layer,
 and no `src/`.
 
 | Folder | Layer | Holds |
@@ -139,14 +139,15 @@ and no `src/`.
 | `shared/models/` | models | its actions, a balance and its tone, and its rules |
 | `server/ports/` | interfaces | `Entries`, what its handler needs of storage |
 | `server/handlers/` | handlers | `carry`, handed the port |
-| `server/drivers/pg/` | drivers | the `Entries` port, the circle an entry is booked in; its reads of balances, ledgers and entries; and its rules compiled to its guards' SQL |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Entries` port, the circle an entry is booked in; its reads of balances, ledgers and entries; and its rules compiled to its guards' SQL |
 | `server/api/` | api | its slice, its FEC importer, its write bound to the pg driver (`writes.ts`) and its analytical contract; `./api` |
 | `client/components/` | components | `Balance`, `Entries`, `Month` and `Movements` |
 | `client/api/views/` | app | its extension of the accounts, periods and transactions collections, which the shell mounts; `./app` |
 
 `carry` reaches the database only through the `Entries` port, opened on
 the write's transaction ([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
-Its SQL stays in `sql/`.
+Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
+that queries it.
 
 ## Shell
 
@@ -165,7 +166,7 @@ Each entry in the journal wears its category as a chip, the chart's
 names of the income or expense accounts it posts to, else, for a
 payment or a return, of its non-cash accounts, "Members" where one is
 held: green what came in, amber what was spent, plain a move. It comes
-from `about()` (`sql/007-about.sql`), one pass over every line as its
+from `about()` (`server/drivers/pg/007-about.sql`), one pass over every line as its
 owner, declared `audience: shared by id, category, flow`, which the
 list joins onto the entries its reader reads; reading each line by its
 row-level policy again took the list seconds.
@@ -173,7 +174,7 @@ row-level policy again took the list seconds.
 Its pages and blocks draw only the UI core's own components: its
 Ledger, Entries and Balance panels are the kit's `Table` and `Value`
 kinds; no raw element, no `class=` and no `Intl` of its own. A negative
-balance's tone is its own, `balanceTone` in `ts/shared/models/balance.ts`, never
+balance's tone is its own, `balanceTone` in `shared/models/balance.ts`, never
 a literal in a block's markup.
 
 ## Lanterne
@@ -189,4 +190,4 @@ with the 2025 result of 61 400 € still to distribute.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `sql/analytics.sql`, publishes `account_transaction.movements` to the analytics shell: the journal by account and day, what every statement and the trial balance sum. Each line is resolved to its account; a member's capital account is summed into its parent's code, so no row is one member's. It is shared by `code` and `day`. Its view is declared a published query, in `ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `account_transaction.movements` to the analytics shell: the journal by account and day, what every statement and the trial balance sum. Each line is resolved to its account; a member's capital account is summed into its parent's code, so no row is one member's. It is shared by `code` and `day`. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

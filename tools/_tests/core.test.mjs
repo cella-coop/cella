@@ -31,22 +31,22 @@ async function check(sql, { notary = '', uses = [], graft = '', joins = 'circle-
       writeFileSync(join(repo, dir, file), text)
     }
     write('apps/org', 'feat.toml', 'name = "org"\n')
-    write('apps/org/core/feats/policy/sql', '001.sql', register)
+    write('apps/org/core/feats/policy/server/drivers/pg', '001.sql', register)
     if (notary) {
       write('apps/org/core/notary/sql', '001.sql', notary)
     }
-    write('apps/org/core/feats/ledger/sql', '001.sql', `CREATE SCHEMA ledger;\n${sql}`)
+    write('apps/org/core/feats/ledger/server/drivers/pg', '001.sql', `CREATE SCHEMA ledger;\n${sql}`)
     const dependencies = Object.fromEntries(uses.map((u) => [`@cella/org-${u}`, 'workspace:*']))
-    write('apps/org/core/feats/ledger/ts', 'package.json', JSON.stringify({ name: '@cella/org-ledger', dependencies }))
+    write('apps/org/core/feats/ledger', 'package.json', JSON.stringify({ name: '@cella/org-ledger', dependencies }))
     if (graft || circle) {
-      write('apps/org/core/feats/circle/sql', '001.sql', `CREATE SCHEMA circle;\nCREATE FUNCTION circle.inside() RETURNS boolean LANGUAGE sql STABLE RETURN true;\n${circle}`)
+      write('apps/org/core/feats/circle/server/drivers/pg', '001.sql', `CREATE SCHEMA circle;\nCREATE FUNCTION circle.inside() RETURNS boolean LANGUAGE sql STABLE RETURN true;\n${circle}`)
     }
     if (slice) {
       write('apps/org/feats/pricing', 'feat.toml', 'name = "pricing"\n')
-      write('apps/org/feats/pricing/core/sql', '001.sql', `CREATE SCHEMA pricing;\n${slice}`)
+      write('apps/org/feats/pricing/server/drivers/pg', '001.sql', `CREATE SCHEMA pricing;\n${slice}`)
     }
     if (graft) {
-      write(`apps/org/core/grafts/${joins}/sql`, '001.sql', `CREATE SCHEMA ${joins.replace('-', '_')};\n${graft}`)
+      write(`apps/org/core/grafts/${joins}/server/drivers/pg`, '001.sql', `CREATE SCHEMA ${joins.replace('-', '_')};\n${graft}`)
     }
     return (await checkSql(repo, ['apps/org'], new Set(['cella', 'policy', 'ledger', 'circle', 'circle_policy', 'circle_ledger', 'pricing']))).join('\n')
   } finally {

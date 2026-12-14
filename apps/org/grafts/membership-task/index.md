@@ -8,7 +8,7 @@ Declared by `task`.
 
 ## Schema
 
-`membership_task` (`sql/`): `membership_task.assignment`, a task and its assignee,
+`membership_task` (`server/drivers/pg/`): `membership_task.assignment`, a task and its assignee,
 by id and address, with no foreign key into either feat. A trigger refuses
 a task that does not exist or an assignee who is not an active member
 (SQLSTATE `09000`). A write over a task that does not exist, an assign
@@ -32,17 +32,17 @@ circle-person's guard checks over the task's circle, the one the write
 names.
 
 Its guard's condition is membership-task's rule, declared once as data
-in `ts/shared/models/rules.ts` ([guards from
+in `shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)):
-the task is there. The driver, `ts/server/drivers/pg/rules.ts`, lists the
+the task is there. The driver, `server/drivers/pg/rules.ts`, lists the
 guard with the column its rule reads, and
-`ts/_tests/conformance.test.ts` (`cella test conformance
+`_tests/conformance.test.ts` (`cella test conformance
 membership-task`) holds its `WHEN` equal to the rule compiled, and
 refusing and allowing as `decide` does over generated states.
 
 ## Folds
 
-An assignment folds by `membership_task.fold_assign` (`sql/004-folds.sql`, [folds](../../../../_corpus/doc/architecture.md#folds)):
+An assignment folds by `membership_task.fold_assign` (`server/drivers/pg/004-folds.sql`, [folds](../../../../_corpus/doc/architecture.md#folds)):
 the task given to the member the entry names, or taken from whoever had
 it where it names none. The graft's trigger judges the assignee again on
 the entry's day, as it did when it was written.
@@ -66,7 +66,7 @@ and the form that gives it to someone.
 ## Code
 
 Membership-task is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
-its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its
+its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its
 layer, and no `src/`.
 
 | Folder | Layer | Holds |
@@ -74,11 +74,12 @@ layer, and no `src/`.
 | `shared/models/` | models | a task's assignee, its action and its rules; `./models` |
 | `server/ports/` | interfaces | `Assignments`, what its handler needs of storage |
 | `server/handlers/` | handlers | `assign`, handed its port |
-| `server/drivers/pg/` | drivers | the `Assignments` port over `membership_task.assignment`, its reads of each task's assignee, and its rules compiled to its guards' SQL |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Assignments` port over `membership_task.assignment`, its reads of each task's assignee, and its rules compiled to its guards' SQL |
 | `server/api/` | api | its slice on tasks, its write bound to the pg driver, and its analytical contract; `./api` |
 | `client/api/views/` | app | what it adds to tasks; `./app` |
 
-Its SQL stays in `sql/`.
+Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
+that queries it.
 
 ## Lanterne
 
@@ -87,4 +88,4 @@ to the October close and the overdue Mauve invoice.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `sql/analytics.sql`, publishes `membership_task.assignments` to the analytics shell: who each task is assigned to. It is scoped by `circle`, the circle that owns each row. Its view is declared a published query, in `ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `membership_task.assignments` to the analytics shell: who each task is assigned to. It is scoped by `circle`, the circle that owns each row. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

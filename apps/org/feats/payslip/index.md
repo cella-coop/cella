@@ -1,6 +1,6 @@
 +++
 title = "Payslip"
-updated = 2026-12-13
+updated = 2026-12-14
 +++
 
 Pay: each worker's salary, member or not, and a pay run each month, one
@@ -44,14 +44,14 @@ Who a run waits on, the holders of `approve-payroll`
 and then of `pay-payroll`, is `membership-payslip`'s, in their inbox.
 
 The handlers reach the database only through one port, `Payslips`
-(`core/ts/server/ports/`, [ports and
+(`server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
 opened on the write's transaction: to read a month's one currency and
 what its salaried members are due, load its run, append what evolve
 leaves of it, read its totals, time its payslips, and lock and save a
 payslip's body. Its
-pg driver, `core/ts/server/drivers/pg/payslips.ts`, holds their SQL; the api
-binds each handler to it (`core/ts/server/api/writes.ts`), so
+pg driver, `server/drivers/pg/payslips.ts`, holds their SQL; the api
+binds each handler to it (`server/api/writes.ts`), so
 `generating`, `timing`, `approving` and `paying`, as the
 `payslip-timesheet` and `payslip-transaction` grafts call them, and
 every write a test calls take no port.
@@ -124,7 +124,7 @@ Wages are owed whatever their size, so no power has a limit.
 
 ## Schema
 
-`payslip` (`core/sql/`): `terms`, `salary`, `run`, `payslip`; `due(month)`;
+`payslip` (`server/drivers/pg/`): `terms`, `salary`, `run`, `payslip`; `due(month)`;
 `spread(month)`, why a run's pay is wider than the ratio; `stays`,
 `once` and `approved_once`, which refuses approving a run again, even on
 the day and by the approver of the first, triggers raising SQLSTATE
@@ -156,11 +156,11 @@ digest of every member's pay, never the figures.
 
 ## Body
 
-A payslip keeps a body, its free-form discussion, a Loro snapshot of core body's blocks, saved by `payslip:body:save` (`sql/006-body.sql`), keyed by its generated `id`, `<month>~<member>`. A save needs `discuss` in the record's circle and that the saver reads the record, by the terms of its row-level policy rather than the whole state a write's transaction sees (`payslip.legible`), and `based` refuses one that did not merge the body it replaces.
+A payslip keeps a body, its free-form discussion, a Loro snapshot of core body's blocks, saved by `payslip:body:save` (`server/drivers/pg/006-body.sql`), keyed by its generated `id`, `<month>~<member>`. A save needs `discuss` in the record's circle and that the saver reads the record, by the terms of its row-level policy rather than the whole state a write's transaction sees (`payslip.legible`), and `based` refuses one that did not merge the body it replaces.
 
 `payslip.stays` leaves the body free: an update that changes no other column, keys included, passes once the record is fixed and when repeated, and one that changes another column beside it is refused as that column alone is.
 
-`core/ts/_tests/body.test.ts` saves a body after the record is fixed, again the same and by its fold, and is refused with another column beside it, and by one who does not read the record.
+`_tests/body.test.ts` saves a body after the record is fixed, again the same and by its fold, and is refused with another column beside it, and by one who does not read the record.
 
 ## Guards
 
@@ -171,29 +171,29 @@ A payslip keeps a body, its free-form discussion, a Loro snapshot of core body's
 - `payslip.pays`, on `payslip:run:pay`: paid by this write.
 
 Each guard's conditions are payslip's rules, declared once as data in
-`core/ts/shared/models/rules.ts` ([guards from
+`shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)): the
 run is there, and the write prepared, approved, by its actor, or paid
 it on the verdict date. Those over several records are `sqlOnly`: that
 the month has salaried members, that its payslips are in one currency
 and are what its members are due, and that its spread keeps within the
-coop's ratio, `approves`' `ELSE`. The driver, `core/ts/server/drivers/pg/rules.ts`,
+coop's ratio, `approves`' `ELSE`. The driver, `server/drivers/pg/rules.ts`,
 lists each guard payslip registers, its three with the columns their
 rules read and its body's three `sqlOnly`, and
-`core/ts/_tests/conformance.test.ts` (`cella test conformance payslip`)
+`_tests/conformance.test.ts` (`cella test conformance payslip`)
 holds each guard's `WHEN`s equal to its rules compiled, and refusing
 and allowing as `decide` does over generated states.
 
 ## Folds
 
-Each action folds by `sql/005-folds.sql` ([folds](../../../../_corpus/doc/architecture.md#folds)):
+Each action folds by `server/drivers/pg/005-folds.sql` ([folds](../../../../_corpus/doc/architecture.md#folds)):
 a run prepared on its entry's day with a payslip for each member its
 figures name, every figure as its commitment, since `payslip.due`
 reads salaries the log keeps no value of; an approval by the entry's
 actor and a payment, on their entries' days. payslip-timesheet folds a
 payslip's minutes, payslip-transaction the entries a run posts.
 
-Its evolve (`core/ts/shared/models/evolve.ts`) makes a run from its
+Its evolve (`shared/models/evolve.ts`) makes a run from its
 generation, prepared on the entry's day with a payslip for each member
 its figures name, in the currency they name, the coop's base where they
 name none, every figure as the commitment the log keeps; an approval
@@ -218,7 +218,7 @@ handlers evolving each run before they append it.
 
 ## Tests
 
-`core/ts/_tests/payslip.test.ts` (`cella test slice payslip`): what each
+`_tests/payslip.test.ts` (`cella test slice payslip`): what each
 member is due from the salary in force, and nothing once it has ended;
 a run prepared with exactly that;
 approved and paid once, its payslips fixed from its approval; the ratio;
@@ -235,19 +235,19 @@ payment of a run not approved and a second payment are refused before
 the append, and an append over a run another write approved since its
 load is refused.
 
-`core/ts/_tests/evolve.test.ts` (`cella test slice payslip`): a log
+`_tests/evolve.test.ts` (`cella test slice payslip`): a log
 folded by payslip's folds and replayed by its evolve gives the same
 runs and payslips, row for row, each figure's commitment as the fold
 applies it, the founding's carried among them, and an erasure of a
 member's pay takes their figures' commitments from both; evolve
 refuses what the triggers refuse, a second run of a month, a second
 approval and a payment of a run not approved, and an event on a run
-not there. `core/ts/_tests/against.test.ts`: the replay comparison
+not there. `_tests/against.test.ts`: the replay comparison
 names a run or a payslip the replay misses, one it holds and the fold
 does not, a changed column and a changed figure's commitment, and none
 where the two agree.
 
-`core/ts/_tests/intended.test.ts` (`cella test slice payslip`): approving
+`_tests/intended.test.ts` (`cella test slice payslip`): approving
 a payslip's run dates the run its page shows approved on the day by its
 approver, and paying an approved one dates it paid, its approval kept;
 where it stands reads its days, its figures untouched and its currency
@@ -260,7 +260,7 @@ stands where the prediction was.
 
 ## Reads
 
-Who reads pay is a row-level policy (`sql/004-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)): a member reads their own salaries and payslips and the runs they are paid in; whoever holds `prepare-payroll`, `approve-payroll` or `pay-payroll` reads those of the circles their mandate covers, the whole coop's at Lanterne; `read` opens none of it, since the feat's own policy replaces core's; no one signed in reads any. A write's transaction reads every row, as the guards do.
+Who reads pay is a row-level policy (`server/drivers/pg/004-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)): a member reads their own salaries and payslips and the runs they are paid in; whoever holds `prepare-payroll`, `approve-payroll` or `pay-payroll` reads those of the circles their mandate covers, the whole coop's at Lanterne; `read` opens none of it, since the feat's own policy replaces core's; no one signed in reads any. A write's transaction reads every row, as the guards do.
 
 ## Shell
 
@@ -285,20 +285,23 @@ literal in a block's markup.
 ## Code
 
 Payslip is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
-its package, `core/ts`, holds its code in `client/`, `server/` and
-`shared/`, each file in its layer, and no `src/`.
+its folders are its layers. Its package sits at its own folder, its
+`package.json` beside this doc and its `feat.toml`, its code in
+`client/`, `server/` and `shared/`, each file in its layer, its
+`_tests/` beside them, and no `core/` and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
 | `shared/models/` | models | the payslip, the run and its states' tones, its actions, its body's save, its evolve and its rules; `./models` |
 | `server/ports/` | interfaces | `Payslips`, what its handlers need of storage |
 | `server/handlers/` | handlers | `generate`, `approve` and `pay`, the specs `generating`, `approving` and `paying`, `timing`, and the body's save, each handed its port |
-| `server/drivers/pg/` | drivers | the `Payslips` port over `payslip.*`, its reads of payslips and the next month, its body's reads, its rules compiled to its guards' SQL, and its folded runs and payslips compared for replay equality |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Payslips` port over `payslip.*`, its reads of payslips and the next month, its body's reads, its rules compiled to its guards' SQL, and its folded runs and payslips compared for replay equality |
 | `server/api/` | api | its slice, its writes bound to the pg driver, its body's mount and its analytical contract; `./api` |
 | `client/components/` | components | `Prepare`, `Run` and `Slip` |
 | `client/api/views/` | app | the `payslips` collection the shell mounts; `./app` |
 
-Its SQL stays in `core/sql/`.
+Its migrations kept their names and order as they moved from `core/sql/`,
+and so their ids, `org:payslip/001-payslip.sql` and on.
 
 ## Lanterne
 
@@ -313,4 +316,4 @@ run's, so October's run holds eleven payslips, 28 200 € gross.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `payslip.months` to the analytics shell: each month's payroll summed over every payslip, and its run's days. A payslip is its member's, so no row is one member's pay. It is shared by `month` and `currency`, a run being in one currency, so each amount names it, `money: currency`, and the contributions carry it too. Each month is counted: `payslip.months_contributions` holds each person's gross pay in it, which only the port reads, to withhold a month from a reader where open books does not share it ([what is withheld](../../core/feats/analytics/index.md#what-is-withheld)). Each of its views but the contributions is declared a published query, in `core/ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `payslip.months` to the analytics shell: each month's payroll summed over every payslip, and its run's days. A payslip is its member's, so no row is one member's pay. It is shared by `month` and `currency`, a run being in one currency, so each amount names it, `money: currency`, and the contributions carry it too. Each month is counted: `payslip.months_contributions` holds each person's gross pay in it, which only the port reads, to withhold a month from a reader where open books does not share it ([what is withheld](../../core/feats/analytics/index.md#what-is-withheld)). Each of its views but the contributions is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

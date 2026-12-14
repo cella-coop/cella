@@ -1,6 +1,6 @@
 +++
 title = "Employment"
-updated = 2026-12-13
+updated = 2026-12-14
 +++
 
 A person's employment, member or not: the job, the contract, the days it
@@ -65,8 +65,8 @@ amendments, are attachments on the worker, core's
 ([blob](../../core/feats/blob/index.md#attachments-socket)). Employment
 declares a worker's attachments socket in its models,
 `attachments('workers', 'hire-worker', 'payroll')`
-(`core/ts/shared/models/worker.ts`), and plugs it from
-`core/sql/007-attach.sql` by `blob.lets_attach`, finding a worker's
+(`shared/models/worker.ts`), and plugs it from
+`server/drivers/pg/007-attach.sql` by `blob.lets_attach`, finding a worker's
 circle and the person their record concerns by `employment.holding`:
 whoever holds `hire-worker`, its own power, over a worker's circle
 attaches a record to `workers/<address>` by blob's own command,
@@ -114,21 +114,21 @@ attaches a worker's records.
   ([rights](../../core/feats/circle/index.md#rights)).
 
 Each guard's conditions are employment's rules, declared
-once as data in `core/ts/shared/models/rules.ts` ([guards from
+once as data in `shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)): the
 write hired the worker on its day, on the contract it names; and the
 hire names a first device. Both guards judge a hire, so each names its
 own rules; that the hire enrolled the device reads core person's
 record, a rule marked `sqlOnly`, its `WHEN` SQL's alone. The driver,
-`core/ts/server/drivers/pg/rules.ts`, lists each guard employment registers
-with the columns its rules read. `core/ts/_tests/conformance.test.ts`
+`server/drivers/pg/rules.ts`, lists each guard employment registers
+with the columns its rules read. `_tests/conformance.test.ts`
 (`cella test conformance employment`) holds each guard's `WHEN`s equal to
 its rules compiled, and refusing and allowing as `decide` does over
 generated states.
 
 ## Schema
 
-`employment` (`core/sql/`): `employment.worker`; `employment.employed`,
+`employment` (`server/drivers/pg/`): `employment.worker`; `employment.employed`,
 `employment.employed_in`, `employment.hires` and `employment.carries`. The
 app role may select and insert; the guards role may select.
 
@@ -154,13 +154,13 @@ label, and to the person's name where the hire enters them new.
 
 ## Folds
 
-`employment:worker:hire` (`employment.fold_hire`, `sql/006-folds.sql`,
+`employment:worker:hire` (`employment.fold_hire`, `server/drivers/pg/006-folds.sql`,
 [folds](../../../../_corpus/doc/architecture.md#folds)) inserts the worker and their contract as
 the entry carries them, their name as its commitment, hired on the
 entry's day; core's person folds the person it enters and the device
 it enrols.
 
-Its evolve (`core/ts/shared/models/evolve.ts`) makes a worker from its
+Its evolve (`shared/models/evolve.ts`) makes a worker from its
 domain events as its fold does: hired under the address its entry
 names, of the job, contract, days and minutes it keeps, hired on the
 entry's day, their name as the commitment the log keeps. It refuses
@@ -175,9 +175,9 @@ which no entry names, it leaves out. It replays a log from the workers
 its founding carried, and every e2e scenario folded holds it equal to
 `employment.worker`, row for row, each commitment as the fold applied
 it ([replay equality](../../../../_corpus/doc/architecture.md#replay-equality)).
-`core/ts/_tests/evolve.test.ts` (`cella test slice employment`) folds a
+`_tests/evolve.test.ts` (`cella test slice employment`) folds a
 fixture log by its fold and replays it by evolve, and finds the same
-workers; `core/ts/_tests/against.test.ts` holds that the comparison
+workers; `_tests/against.test.ts` holds that the comparison
 names a worker the replay misses, one it holds alone and a changed
 column.
 
@@ -193,7 +193,7 @@ column.
   know, a key that is not 32 bytes in hex, or one enrolled already, is
   refused before it reaches the notary.
 
-The hire (`core/ts/server/handlers/hire.ts`) loads, decides, evolves and
+The hire (`server/handlers/hire.ts`) loads, decides, evolves and
 appends, as expense's claim does
 ([handlers](../../../../_corpus/doc/architecture.md#handlers)). The load
 reads the worker the command names and the write's verdict date, and a
@@ -201,12 +201,12 @@ hire of an address that is a worker's already is refused there. A hire
 makes a worker from none, so its version is that there is none. Decide
 reads the command as the domain event its entry will be, the worker's
 name the commitment the notary makes as it settles, evolves it from
-none by employment's evolve (`core/ts/shared/models/evolve.ts`), and
+none by employment's evolve (`shared/models/evolve.ts`), and
 judges what it leaves: a worker breaking what `employment.worker`
 holds is refused, a job left empty, a contract running backward, a
 fixed-term one or an apprenticeship naming no last day, and minutes
 outside a week's, each in words that say how to fix it; then
-employment's rules (`core/ts/shared/models/rules.ts`), hired on the
+employment's rules (`shared/models/rules.ts`), hired on the
 verdict date, on the contract it names, with a first device. Only then
 does the hire write: the person brought in, the worker appended, the
 device enrolled. The append inserts the worker evolve made, their name
@@ -216,25 +216,25 @@ changes no row and is refused. The guards still judge the write as the
 notary settles it, the authority.
 
 The handler reaches the database only through one port, `Staff`
-(`core/ts/server/ports/`, [ports and
+(`server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
 opened on the write's transaction: to load the worker an address names
 as evolve holds them, with who writes and the verdict date, and to
 append the worker evolve made. Its pg driver,
-`core/ts/server/drivers/pg/staff.ts`, holds their SQL; the api binds the
-handler to it (`core/ts/server/api/writes.ts`), so the shell and every
+`server/drivers/pg/staff.ts`, holds their SQL; the api binds the
+handler to it (`server/api/writes.ts`), so the shell and every
 write a test calls take no port. Bringing the person in and enrolling
 their device are core person's writes, `entering` and `enrolling`,
 called on the same transaction.
 
 ## Tests
 
-`cella test slice employment`: `core/ts/_tests/worker.test.ts`, employed
+`cella test slice employment`: `_tests/worker.test.ts`, employed
 from the first day to the last, both included, on a day and in a month; a
 contract that runs backward, or a fixed-term one with no end, refused;
-`employment.hires`. `core/ts/_tests/hire.test.ts`, `employment.carries`:
+`employment.hires`. `_tests/hire.test.ts`, `employment.carries`:
 the hire's device, and a hire with none refused.
-`core/ts/_tests/hiring.test.ts`, the hire's handler: it writes the
+`_tests/hiring.test.ts`, the hire's handler: it writes the
 worker evolve makes, which its entry replays to, column for column; a
 hire of a worker there and one breaking what `employment.worker` holds
 are refused before anything is written; and an append over a worker
@@ -270,20 +270,20 @@ panels draw nothing.
 ## Code
 
 Employment is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
-its package, `core/ts`, holds its code in `client/`, `server/` and
-`shared/`, each file in its layer, and no `src/`.
+its folders are its layers. Its package sits at its own folder, its
+`package.json` beside this doc and its `feat.toml`, its code in
+`client/`, `server/` and `shared/`, each file in its layer, its
+`_tests/` beside them, and no `core/` and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
 | `shared/models/` | models | the worker, their contracts and their terms, the hire, its action and its rules, its domain events and their evolve, and its `panels` socket; `./models` |
 | `server/ports/` | interfaces | `Staff`, what its handler needs of storage |
 | `server/handlers/` | handlers | `hire` and `hiring`, handed its port |
-| `server/drivers/pg/` | drivers | the `Staff` port over `employment.*`, its reads of each person's employment and the day, its rules compiled to its guards' SQL, and its folded workers compared for replay equality |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Staff` port over `employment.*`, its reads of each person's employment and the day, its rules compiled to its guards' SQL, and its folded workers compared for replay equality |
 | `server/api/` | api | its slice on core's people, its writes bound to the pg driver and its analytical contract; `./api` |
 | `client/components/` | components | `Hire`, `Contract` and `Panels`: the hire form, with the worker's first device, the Work panel saying a person's contract, and the Work tab's plugs |
 | `client/api/views/` | app | what it adds to core's `people` collection; `./app` |
-
-Its SQL stays in `core/sql/`.
 
 ## Lanterne
 
@@ -296,4 +296,4 @@ Camille as manager.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes `employment.workers` to the analytics shell: each worker's job, contract and days, by address; their name is core's person's. It is scoped by `circle`, the circle that owns the worker's row, and by `address`, whose row it is. Its view is declared a published query, in `core/ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `employment.workers` to the analytics shell: each worker's job, contract and days, by address; their name is core's person's. It is scoped by `circle`, the circle that owns the worker's row, and by `address`, whose row it is. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

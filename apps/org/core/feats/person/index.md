@@ -1,6 +1,6 @@
 +++
 title = "Person"
-updated = 2026-12-10
+updated = 2026-12-14
 +++
 
 Everyone the coop knows, by the address they sign with, and their
@@ -152,7 +152,7 @@ what they keep is theirs.
 
 ## Schema
 
-`person` (`sql/`):
+`person` (`server/drivers/pg/`):
 
 - `person.person`, one row per address, with the name and the optional
   email and phone. The app role may select, insert and update the name and
@@ -227,22 +227,22 @@ person gains is registered personal by its address, as their name is.
   and was revoked by this write.
 
 Each guard's conditions are person's rules, declared once as data in
-`ts/shared/models/rules.ts` ([guards from
+`shared/models/rules.ts` ([guards from
 rules](../../../../../_corpus/doc/architecture.md#guards-from-rules)), the
 list above in that order; the keyring is no guard, and has none. That
 the forget erases the class contact and restricts nothing compares JSON
 as `jsonb`, which the builder has no term for, one JSON having many
 texts: that rule is `sqlOnly`, its `WHEN` SQL's. The
-driver, `ts/server/drivers/pg/rules.ts`, lists each guard person registers,
+driver, `server/drivers/pg/rules.ts`, lists each guard person registers,
 all four with the columns their rules read, and
-`ts/_tests/conformance.test.ts` (`cella test conformance person`) holds
+`_tests/conformance.test.ts` (`cella test conformance person`) holds
 each guard's `WHEN`s equal to its rules compiled, and refusing and
 allowing as `decide` does over generated states.
 
 ## Folds
 
 Each action that writes the feat's schema says how its entry applies to
-the state before it (`sql/007-folds.sql`, [folds](../../../../../_corpus/doc/architecture.md#folds)), at version 1:
+the state before it (`server/drivers/pg/007-folds.sql`, [folds](../../../../../_corpus/doc/architecture.md#folds)), at version 1:
 
 - `person:device:enrol` (`person.fold_enrol`) inserts the device by the
   key, address and label's commitment its entry carries, enrolled on the
@@ -306,7 +306,7 @@ Signing is the client's, `@cella/org-sign` in org's core.
 
 Person is laid out ([laid
 out](../../../../../_corpus/doc/architecture.md#laid-out)): its
-package, `ts/`, holds its code in `client/`, `server/` and `shared/`,
+package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`,
 each file in its layer, and no `src/`.
 
 | Folder | Layer | Holds |
@@ -314,12 +314,13 @@ each file in its layer, and no `src/`.
 | `shared/models/` | models | the person, their devices, the inbox's asks, its actions and its rules; `./models` |
 | `server/ports/` | interfaces | `People`, what its handlers need of storage |
 | `server/handlers/` | handlers | `profile`, `forget`, `enrol`, `revoke`, `entering` and `enrolling`, each handed the port |
-| `server/drivers/pg/` | drivers | the `People` port over `person.*`, its reads of `person.*` and its rules' guards |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `People` port over `person.*`, its reads of `person.*` and its rules' guards |
 | `server/api/` | api | its slice and analytical contract, each handler bound to the pg driver; `./api` |
 | `client/components/` | components | `Account`, `Devices` and `Profile`, and the devices' columns |
 | `client/api/views/` | app | the `people` collection and the Account settings the shell mounts; `./app` |
 
-Its SQL stays in `sql/`.
+Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
+that queries it.
 
 ## Invariants
 
@@ -404,4 +405,4 @@ nothing of it is stored.
 
 ## Analytics
 
-Its [analytical contract](../../../../../_corpus/doc/architecture.md#analytical-contracts), `sql/analytics.sql`, publishes `person.people` to the analytics shell: each person by address, with their name, which erasure redacts. Contact details are not shared. It is scoped by `circle`, the circle that owns the person's row, and by `address`, whose row it is. Its view is declared a published query, in `ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `person.people` to the analytics shell: each person by address, with their name, which erasure redacts. Contact details are not shared. It is scoped by `circle`, the circle that owns the person's row, and by `address`, whose row it is. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

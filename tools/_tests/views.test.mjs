@@ -25,7 +25,7 @@ CREATE POLICY reads ON ledger.line FOR SELECT TO cella_app USING ((SELECT cella.
 async function check(sql, more = {}) {
   const repo = mkdtempSync(join(tmpdir(), 'cella-views-'))
   try {
-    const dir = join(repo, 'apps/org/feats/ledger/core/sql')
+    const dir = join(repo, 'apps/org/feats/ledger/server/drivers/pg')
     mkdirSync(dir, { recursive: true })
     writeFileSync(join(repo, 'apps/org/feats/ledger/feat.toml'), 'name = "ledger"\n')
     writeFileSync(join(repo, 'apps/org/feat.toml'), 'name = "org"\n')
@@ -36,8 +36,8 @@ async function check(sql, more = {}) {
     // A contract's views, each declared a published query, as a slice
     // declares them.
     const published = [...(more['analytics.sql'] ?? '').matchAll(/CREATE VIEW ([a-z_]+\.[a-z_]+)/g)].map((m) => `{ view: '${m[1]}', published: true }`)
-    mkdirSync(join(dir, '../ts/src/api'), { recursive: true })
-    writeFileSync(join(dir, '../ts/src/api/contract.ts'), `export const contract = [${published.join(', ')}]\n`)
+    mkdirSync(join(dir, '../../api'), { recursive: true })
+    writeFileSync(join(dir, '../../api/contract.ts'), `export const contract = [${published.join(', ')}]\n`)
     const found = { powers: [], guards: [], cites: [], stances: [], personal: [], impersonal: [], columns: [], foreign: [] }
     const errors = await checkSql(repo, ['apps/org'], new Set(['cella', 'ledger', 'circle']), found)
     return [...errors, ...unshared(found)].join('\n')
@@ -117,7 +117,7 @@ test('a contract\'s views are the contract rule\'s, never this one\'s', async ()
 test('a view core\'s migrations make keeps the same rule, since the app role reads it as a slice\'s', async () => {
   const repo = mkdtempSync(join(tmpdir(), 'cella-views-'))
   const core = async (sql) => {
-    const dir = join(repo, 'apps/org/core/feats/ledger/sql')
+    const dir = join(repo, 'apps/org/core/feats/ledger/server/drivers/pg')
     mkdirSync(dir, { recursive: true })
     writeFileSync(join(repo, 'apps/org/feat.toml'), 'name = "org"\n')
     writeFileSync(join(dir, '001.sql'), `CREATE SCHEMA ledger;\nCREATE TABLE ledger.line (member text, amount bigint);\nALTER TABLE ledger.line ENABLE ROW LEVEL SECURITY;\n${sql}`)

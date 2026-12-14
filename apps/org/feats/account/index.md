@@ -1,6 +1,6 @@
 +++
 title = "Account"
-updated = 2026-12-13
+updated = 2026-12-14
 +++
 
 The coop's accounts and what its members own: the chart of accounts,
@@ -39,7 +39,7 @@ into `member`, and the `account-membership` graft checks it.
 The parent the members' capital accounts sit under is named by its
 account role, `paid-capital`, never by its code
 ([account roles](../../../../_corpus/doc/architecture.md#account-roles)):
-`account.code(role)` (`sql/016-roles.sql`) gives its code in the
+`account.code(role)` (`server/drivers/pg/016-roles.sql`) gives its code in the
 jurisdiction's chart, `1013` in France, from the feat's jurisdiction
 data, the shape in `models/jurisdiction.ts` and France's in
 `models/jurisdictions/fr.ts`, and refuses a role the data does not map.
@@ -231,7 +231,7 @@ its balance, as a bank overdraft is among the debts.
 
 ## Schema
 
-`account` (`core/sql/`):
+`account` (`server/drivers/pg/`):
 
 - `account.account`: code, label, kind, `cash`, parent, holder (an address,
   as text) and `frozen`; `stays_frozen` keeps a frozen account frozen.
@@ -290,11 +290,11 @@ has left restricts it until `cella vault sweep` redacts it.
 
 ## Body
 
-A period, capital terms and an account each keep a body, its free-form discussion, a Loro snapshot of core body's blocks, saved by `account:body:save-period`, `-terms` and `-account` (`sql/012`–`014`). A save needs `discuss` in the record's circle and that the saver reads the record, by the terms of its row-level policy rather than the whole state a write's transaction sees (`account.legible_<kind>`), and `based` refuses one that did not merge the body it replaces.
+A period, capital terms and an account each keep a body, its free-form discussion, a Loro snapshot of core body's blocks, saved by `account:body:save-period`, `-terms` and `-account` (`server/drivers/pg/012`–`014`). A save needs `discuss` in the record's circle and that the saver reads the record, by the terms of its row-level policy rather than the whole state a write's transaction sees (`account.legible_<kind>`), and `based` refuses one that did not merge the body it replaces.
 
-`stays_closed` and `stays_adopted` leave the body free, and an update that changes another column beside it is refused as that column alone is. `stays_adopted` passes an update that changes no column but the body, keys included. `stays_closed` fires on an update that sets any column but the body (`BEFORE UPDATE OF`), not by the values it changes: a save of the body alone passes once the period is closed and when repeated, and closing it again on the day it closed, which sets `closed` to the date it holds, is refused as on any other day; `core/ts/_tests/body.test.ts` holds that every column but the body fires it.
+`stays_closed` and `stays_adopted` leave the body free, and an update that changes another column beside it is refused as that column alone is. `stays_adopted` passes an update that changes no column but the body, keys included. `stays_closed` fires on an update that sets any column but the body (`BEFORE UPDATE OF`), not by the values it changes: a save of the body alone passes once the period is closed and when repeated, and closing it again on the day it closed, which sets `closed` to the date it holds, is refused as on any other day; `_tests/body.test.ts` holds that every column but the body fires it.
 
-`core/ts/_tests/body.test.ts` saves a body after the record is fixed, again the same and by its fold, and is refused with another column beside it, and by one who does not read the record.
+`_tests/body.test.ts` saves a body after the record is fixed, again the same and by its fold, and is refused with another column beside it, and by one who does not read the record.
 
 ## Guards
 
@@ -320,7 +320,7 @@ A period, capital terms and an account each keep a body, its free-form discussio
   left by their own withdrawal is the grafts' guards'.
 
 Each guard's conditions are account's rules, declared once as data in
-`core/ts/shared/models/rules.ts` ([guards from
+`shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules));
 `account.freezes` and `account.owns`, both on `account:own:freeze`,
 each name their own rules, that the capital is the actor's `owns`'. The
@@ -330,16 +330,16 @@ books hold against the months they span. That a freeze names exactly
 the accounts its holder holds, that they are of one circle and that it
 is the circle the payload names read them all, and that terms are what
 their rule marks reads the policy register: these are `sqlOnly`. The
-driver, `core/ts/server/drivers/pg/rules.ts`, lists each guard account
+driver, `server/drivers/pg/rules.ts`, lists each guard account
 registers, its five with the columns their rules read and its three
-bodies' three each `sqlOnly`, and `core/ts/_tests/conformance.test.ts`
+bodies' three each `sqlOnly`, and `_tests/conformance.test.ts`
 (`cella test conformance account`) holds each guard's `WHEN`s equal
 to its rules compiled, and refusing and allowing as `decide` does over
 generated states.
 
 ## Folds
 
-Each action this feat handles folds by `sql/011-folds.sql`
+Each action this feat handles folds by `server/drivers/pg/011-folds.sql`
 ([folds](../../../../_corpus/doc/architecture.md#folds)): a month opened, and closed on
 the entry's day; terms adopted by the SQL the handler runs,
 `account.terms_from`, which must make the terms the entry names; and
@@ -352,7 +352,7 @@ subscription, a payment in, a draw, a repayment and a withdrawal fold
 by account-membership-transaction's folds, a spread by
 account-membership-payslip-transaction's.
 
-Its evolve (`core/ts/shared/models/evolve.ts`) makes the chart, the
+Its evolve (`shared/models/evolve.ts`) makes the chart, the
 periods and the terms from its domain events as its folds do: a month
 opened where none is, and closed on the entry's day; terms copied once
 from their rule, under the id its fold makes of it, adopted on the day
@@ -377,13 +377,13 @@ carried, and every e2e scenario folded holds it equal to
 `account.account`, `account.period` and `account.terms`, row for row,
 each commitment as the fold applied it
 ([replay equality](../../../../_corpus/doc/architecture.md#replay-equality)).
-`core/ts/_tests/evolve.test.ts` (`cella test slice account`) folds a
+`_tests/evolve.test.ts` (`cella test slice account`) folds a
 fixture log by its folds and replays it by evolve, and finds the same
-rows; `core/ts/_tests/against.test.ts` holds that the comparison names
+rows; `_tests/against.test.ts` holds that the comparison names
 an account the replay misses, a period and terms it holds alone and a
 changed column.
 
-`core/ts/_tests/intended.test.ts` (`cella test slice account`): closing
+`_tests/intended.test.ts` (`cella test slice account`): closing
 a month dates the period a page shows closed on the day, its month as
 read; a period closed already is predicted none, as evolve refuses a
 second close; an opening, a body's save, an adoption and a freeze are
@@ -400,8 +400,8 @@ expense's do
 the notary's transaction `write` opens. The load reads what the command
 names and the write's verdict date; the command is read as the domain
 event its entry will be, by the actor on the verdict date; account's own
-evolve (`core/ts/shared/models/evolve.ts`) makes the state it leaves,
-and account's rules (`core/ts/shared/models/rules.ts`) judge that state,
+evolve (`shared/models/evolve.ts`) makes the state it leaves,
+and account's rules (`shared/models/rules.ts`) judge that state,
 so a write they refuse is refused before anything is written, in the
 rule's words; the append writes what evolve left, its version what the
 load read, so an append over a period or an account another write moved
@@ -459,36 +459,36 @@ theirs alone. A body's save stays the body's.
   carries an entry over with it.
 
 The handlers reach the database only through one port, `Books`
-(`core/ts/server/ports/`, [ports and
+(`server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
 opened on the write's transaction: to load the periods, the chart or a
 holder's accounts, and the terms a rule makes, each with who writes and
 the verdict date; to append a period, the accounts opened, the accounts
 frozen and the terms copied; and to lock and save the body of an
-account, a period or terms. Its pg driver, `core/ts/server/drivers/pg/books.ts`,
+account, a period or terms. Its pg driver, `server/drivers/pg/books.ts`,
 holds their SQL; the api binds each handler to it
-(`core/ts/server/api/writes.ts`), so the shell, the grafts that compose
+(`server/api/writes.ts`), so the shell, the grafts that compose
 `freezing`, `opening` and `holding` inside their own writes, and every
 write a test calls take no port.
 
 ## Tests
 
-`core/ts/_tests/terms.test.ts` (`cella test slice account`): the
+`_tests/terms.test.ts` (`cella test slice account`): the
 capital's clauses are copied from a rule marking all five, govern from
 the day it applies until later terms do, fall due a year apart after the
 delay, and repay within five years; a rule marking `account_interest`
 copies its rate and one marking none copies none, `interest_for(day)`
-reading the governing terms' rate, none where they set none; adopted terms never change. `core/ts/_tests/report.test.ts`: each
+reading the governing terms' rate, none where they set none; adopted terms never change. `_tests/report.test.ts`: each
 account is placed by the longest prefix of its code on each sheet, every
 code of classes 1 to 7 has a place on the balance sheet, a total names
 only rubrics of its own sheet and a line its side, and the spans are each
 month, quarter and year of the books against the one before.
-`core/ts/_tests/periods.test.ts`: the first month opens alone and each
+`_tests/periods.test.ts`: the first month opens alone and each
 next one after the latest, twice changing nothing; a month leaving a gap
 is refused; an append closing a period another write closed since its
-load changes no row. `core/ts/_tests/numbers.test.ts`: a holder's account is the
+load changes no row. `_tests/numbers.test.ts`: a holder's account is the
 next under its parent, two digits or more, so the 100th holder's follows
-the 99th's. `core/ts/_tests/freeze.test.ts`, the freeze judged by
+the 99th's. `_tests/freeze.test.ts`, the freeze judged by
 `account.freezes` alone: a holder with accounts in two circles is
 refused, naming them, nothing frozen; once all are in one, it settles
 naming that circle; a payload naming another is refused; a holder who
@@ -501,7 +501,7 @@ graft composes. The e2e scenario
 
 ## Reads
 
-A capital account, one with a holder, reads for its holder and for whoever holds `repay-capital`, `record-entry`, `carry-books`, `close-period` or `distribute-surplus`, the powers that read capital (`sql/009-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)); every other account, for anyone. The capital grafts' own tables, what is called, paid, drawn and owed, read by the same powers, as `account`. A write's transaction reads every account.
+A capital account, one with a holder, reads for its holder and for whoever holds `repay-capital`, `record-entry`, `carry-books`, `close-period` or `distribute-surplus`, the powers that read capital (`server/drivers/pg/009-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)); every other account, for anyone. The capital grafts' own tables, what is called, paid, drawn and owed, read by the same powers, as `account`. A write's transaction reads every account.
 
 ## Shell
 
@@ -534,20 +534,20 @@ motion that adopted a terms' rule, `account-motion`'s.
 ## Code
 
 Account is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
-its package, `core/ts`, holds its code in `client/`, `server/` and
-`shared/`, each file in its layer, and no `src/`.
+its folders are its layers. Its package sits at its own folder, its
+`package.json` beside this doc and its `feat.toml`, its code in
+`client/`, `server/` and `shared/`, each file in its layer, its
+`_tests/` beside them, and no `core/` and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
 | `shared/models/` | models | the account, the period, the capital terms and the statements' spans, its actions, its three bodies' saves, its rules, and the chart's roles with each jurisdiction's codes for them, `jurisdictions/`, and its domain events and their evolve; `./models` |
 | `server/ports/` | interfaces | `Books`, what its handlers need of storage |
 | `server/handlers/` | handlers | `open`, `close`, `adopt`, `freeze` and `freezeOwn`, `freezing`, `opening` and `holding`, and the three bodies' saves, each handed its port |
-| `server/drivers/pg/` | drivers | the `Books` port over `account.*`, its reads of the chart, the periods, the terms and the statements' spans, its bodies' reads, its rules compiled to its guards' SQL, and its folded chart, periods and terms compared for replay equality |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Books` port over `account.*`, its reads of the chart, the periods, the terms and the statements' spans, its bodies' reads, its rules compiled to its guards' SQL, and its folded chart, periods and terms compared for replay equality |
 | `server/api/` | api | its slice, its writes bound to the pg driver, its bodies' mounts and its analytical contract; `./api` |
 | `client/components/` | components | `Open`, `Close` and `Clauses`: opening a period, closing one, and the capital terms' clauses |
 | `client/api/views/` | app | the `accounts`, `periods` and `terms` collections the shell mounts; `./app` |
-
-Its SQL stays in `core/sql/`.
 
 ## Lanterne
 
@@ -570,4 +570,4 @@ Its SQL stays in `core/sql/`.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `core/sql/analytics.sql`, publishes the chart, its periods, the statements' rubrics and the capital terms to the analytics shell, as `account.chart`, `account.periods`, `account.rubrics` and `account.capital_terms`. A capital account is a member's, so the chart shows only the accounts no one holds; what the held ones sum to is account-transaction's. For the statements it publishes three more: `account.spans`, each span of the books with its days and the span before it; `account.placements`, the line each account no one holds is presented in on each sheet, by the longest prefix of its code as `rubric_of` places it; and `account.totals`, each total of a sheet expanded down to its lines, each line with the sign it is added with. `account.chart`, `account.periods`, `account.capital_terms` and `account.placements` are scoped by `circle`, the circle that owns each row; `account.rubrics`, by `id`, and `account.totals`, by `sheet`, `total` and `line`, are shared, as the legal form's, and `account.spans` is shared by `kind` and `since`, each span summed over the periods it holds. Each of its views is declared a published query, in `core/ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes the chart, its periods, the statements' rubrics and the capital terms to the analytics shell, as `account.chart`, `account.periods`, `account.rubrics` and `account.capital_terms`. A capital account is a member's, so the chart shows only the accounts no one holds; what the held ones sum to is account-transaction's. For the statements it publishes three more: `account.spans`, each span of the books with its days and the span before it; `account.placements`, the line each account no one holds is presented in on each sheet, by the longest prefix of its code as `rubric_of` places it; and `account.totals`, each total of a sheet expanded down to its lines, each line with the sign it is added with. `account.chart`, `account.periods`, `account.capital_terms` and `account.placements` are scoped by `circle`, the circle that owns each row; `account.rubrics`, by `id`, and `account.totals`, by `sheet`, `total` and `line`, are shared, as the legal form's, and `account.spans` is shared by `kind` and `since`, each span summed over the periods it holds. Each of its views is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

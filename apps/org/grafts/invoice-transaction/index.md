@@ -30,7 +30,7 @@ posts nothing.
 
 ## Schema
 
-`invoice_transaction` (`sql/`):
+`invoice_transaction` (`server/drivers/pg/`):
 
 - `invoice_transaction.posting`: the entry, the invoice, the event
   (`issue`, `payment`, `void`) and, for a payment, the invoice feat's
@@ -58,9 +58,9 @@ Neither guard's condition is a rule ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)):
 each reads several records, the posting, its entry and its lines against
 the event's, and returns `invoice_transaction.unposted`, no `SELECT
-CASE`. So `ts/shared/models/rules.ts` declares none, the driver,
-`ts/server/drivers/pg/rules.ts`, lists both `sqlOnly`, with why, and
-`ts/_tests/conformance.test.ts` (`cella test conformance
+CASE`. So `shared/models/rules.ts` declares none, the driver,
+`server/drivers/pg/rules.ts`, lists both `sqlOnly`, with why, and
+`_tests/conformance.test.ts` (`cella test conformance
 invoice-transaction`) holds that every guard the graft registers is
 listed.
 
@@ -71,7 +71,7 @@ open period is `account-transaction`'s trigger.
 
 The graft has no action of its own; it folds the invoice feat's issue,
 payment and void, on which its handler writes its schema, by
-`sql/002-folds.sql` ([folds](../../../../_corpus/doc/architecture.md#folds)), once the
+`server/drivers/pg/002-folds.sql` ([folds](../../../../_corpus/doc/architecture.md#folds)), once the
 invoice feat's fold has issued, paid or voided the invoice: the entry
 each posted, its date, label and lines as its payload keeps them,
 posted again by the transaction feat's `transaction.fold_record`, and
@@ -80,7 +80,7 @@ merged posted nothing, and folds nothing.
 
 ## Tests
 
-`ts/_tests/folds.test.ts` (`cella test slice invoice-transaction`):
+`_tests/folds.test.ts` (`cella test slice invoice-transaction`):
 an issue, a payment and a void fold the entries their payloads keep,
 each linked as its event, and a merged payment posts nothing.
 
@@ -96,7 +96,7 @@ credit note behind.
 ## Code
 
 Invoice-transaction is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
-its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its layer,
+its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its layer,
 and no `src/`.
 
 | Folder | Layer | Holds |
@@ -104,14 +104,15 @@ and no `src/`.
 | `shared/models/` | models | a posting as an invoice's page shows it, and its rules |
 | `server/ports/` | interfaces | `Books`, what its handlers need of storage |
 | `server/handlers/` | handlers | `issue`, `payment` and `annul`, handed the port |
-| `server/drivers/pg/` | drivers | the `Books` port, an event's or a payment's lines, the invoice's currency and the posting that links its entry; its reads of an invoice's postings; and its rules compiled to its guards' SQL |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Books` port, an event's or a payment's lines, the invoice's currency and the posting that links its entry; its reads of an invoice's postings; and its rules compiled to its guards' SQL |
 | `server/api/` | api | its slice, its invoice importer, its writes bound to the pg driver (`writes.ts`) and its analytical contract; `./api` |
 | `client/components/` | components | `Books` |
 | `client/api/views/` | app | its extension of the invoices collection, which the shell mounts; `./app` |
 
 `issue`, `payment` and `annul` reach the database only through the `Books` port, opened on
 the write's transaction ([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
-Its SQL stays in `sql/`.
+Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
+that queries it.
 
 ## Shell
 
@@ -139,4 +140,4 @@ rounded.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `sql/analytics.sql`, publishes `invoice_transaction.postings` to the analytics shell: which entry posted which invoice or payment, and on what event. It is scoped by `circle`, the circle that owns each row. Its view is declared a published query, in `ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `invoice_transaction.postings` to the analytics shell: which entry posted which invoice or payment, and on what event. It is scoped by `circle`, the circle that owns each row. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

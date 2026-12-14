@@ -16,7 +16,7 @@ it is open.
 
 ## Schema
 
-`employment_membership_motion` (`sql/`): `employment_membership_motion.admission`,
+`employment_membership_motion` (`server/drivers/pg/`): `employment_membership_motion.admission`,
 each candidate, employee or invited, with their probation and pledge,
 the latest motion moving to admit them, open ones first, and whether a
 proposal is due: their probation is over, they are invited, and no open
@@ -30,7 +30,7 @@ motion that moves to admit them.
 
 ## Tests
 
-`ts/_tests/admission.test.ts` (`cella test slice
+`_tests/admission.test.ts` (`cella test slice
 employment-membership-motion`): due once the probation is over, held back
 while a motion is open, and due again once it closes without admitting
 them.
@@ -46,19 +46,19 @@ hire and probation, posted to membership-motion's `propose`.
 ## Code
 
 Employment-membership-motion is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
-its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its
+its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its
 layer, and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
 | `shared/models/` | models | a candidate's admission |
-| `server/drivers/pg/` | drivers | its read of a candidate's admission |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; its read of a candidate's admission |
 | `server/api/` | api | its slice on core's people; `./api` |
 | `client/components/` | components | `Admission`, where a candidate's admission stands |
 | `client/api/views/` | app | what it adds to a person's page; `./app` |
 
-It writes nothing, so it holds no port and no handler. Its SQL stays in
-`sql/`.
+It writes nothing, so it holds no port and no handler. Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
+that queries it.
 
 ## Lanterne
 

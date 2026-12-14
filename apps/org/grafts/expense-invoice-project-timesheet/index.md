@@ -1,6 +1,6 @@
 +++
 title = "expense-invoice-project-timesheet"
-updated = 2026-11-04
+updated = 2026-12-14
 +++
 
 Retired. A project's margin, its budget burn, its forecasts and its watch
@@ -13,9 +13,9 @@ declares it so its migrations stay.
 
 ## Schema
 
-Its migrations stay until launch squashes the tree's: `sql/001` made
+Its migrations stay until launch squashes the tree's: `server/drivers/pg/001` made
 `expense_invoice_project_timesheet`, its thresholds and its `margin(day)`,
-and `sql/002` drops all three. The thresholds are the `report` feat's.
+and `server/drivers/pg/002` drops all three. The thresholds are the `report` feat's.
 
 Every record names its owning circle, `circle`, a foreign key into
 core's circles ([owning

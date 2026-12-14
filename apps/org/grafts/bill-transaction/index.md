@@ -28,7 +28,7 @@ approved; the payment moves only the balance sheet.
 
 ## Schema
 
-`bill_transaction` (`sql/`): `posting`, the entry, the bill and the
+`bill_transaction` (`server/drivers/pg/`): `posting`, the entry, the bill and the
 event, one of each per bill; `lines(bill, event)`, the lines an event
 posts, which the handlers ask the database for, so the postings are
 SQL's, never TypeScript's; `posts(entry, bill, event)`, whether an
@@ -46,14 +46,14 @@ assembly's, unless the write that makes it names another.
   whose lines are exactly the event's.
 
 Each guard's conditions are bill-transaction's rules, declared once as
-data in `ts/shared/models/rules.ts` ([guards from
+data in `shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), in
 that order: the bill is there, the event posted an entry, dated on the
 event's day; that its lines are exactly the event's reads several
 records, `bill_transaction.posts`, so that rule is `sqlOnly`, its `WHEN`
-written by hand. The driver, `ts/server/drivers/pg/rules.ts`, lists both
+written by hand. The driver, `server/drivers/pg/rules.ts`, lists both
 guards with the columns their rules read, and
-`ts/_tests/conformance.test.ts` (`cella test conformance
+`_tests/conformance.test.ts` (`cella test conformance
 bill-transaction`) holds each guard's `WHEN`s equal to its rules
 compiled, and refusing and allowing as `decide` does over generated
 states.
@@ -64,7 +64,7 @@ That the entry lands in an open period is `account-transaction`'s.
 
 The graft has no action of its own; it folds the bill feat's approval
 and payment, on which its handler writes its schema, by
-`sql/002-folds.sql` ([folds](../../../../_corpus/doc/architecture.md#folds)), once the
+`server/drivers/pg/002-folds.sql` ([folds](../../../../_corpus/doc/architecture.md#folds)), once the
 bill feat's fold has moved the bill: the entry each posted, its date,
 label and lines as its payload keeps them, posted again by the
 transaction feat's `transaction.fold_record`, and linked as the charge
@@ -72,7 +72,7 @@ or the payment.
 
 ## Tests
 
-`ts/_tests/folds.test.ts` (`cella test slice bill-transaction`): a
+`_tests/folds.test.ts` (`cella test slice bill-transaction`): a
 bill's approval and its payment fold the entries their payloads keep,
 each linked as its event, and the fold refuses a repeat posting of the
 same event and a payload that keeps no posting.
@@ -88,7 +88,7 @@ all of it back.
 ## Code
 
 Bill-transaction is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
-its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its layer,
+its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its layer,
 and no `src/`.
 
 | Folder | Layer | Holds |
@@ -96,14 +96,15 @@ and no `src/`.
 | `shared/models/` | models | a posting as a bill's page shows it, and its rules |
 | `server/ports/` | interfaces | `Books`, what its handlers need of storage |
 | `server/handlers/` | handlers | `approve` and `pay`, handed the port |
-| `server/drivers/pg/` | drivers | the `Books` port, an event's lines and the posting that links its entry; its reads of a bill's postings; and its rules compiled to its guards' SQL |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Books` port, an event's lines and the posting that links its entry; its reads of a bill's postings; and its rules compiled to its guards' SQL |
 | `server/api/` | api | its slice, its writes bound to the pg driver (`writes.ts`) and its analytical contract; `./api` |
 | `client/components/` | components | `Books` |
 | `client/api/views/` | app | its extension of the bills collection, which the shell mounts; `./app` |
 
 `approve` and `pay` reach the database only through the `Books` port, opened on
 the write's transaction ([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
-Its SQL stays in `sql/`.
+Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
+that queries it.
 
 ## Shell
 
@@ -115,4 +116,4 @@ kinds; no raw element, no `class=` and no `Intl` of its own.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `sql/analytics.sql`, publishes `bill_transaction.postings` to the analytics shell: which entry posted which bill, and on what event. It is scoped by `circle`, the circle that owns each row. Its view is declared a published query, in `ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `bill_transaction.postings` to the analytics shell: which entry posted which bill, and on what event. It is scoped by `circle`, the circle that owns each row. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

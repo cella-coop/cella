@@ -40,21 +40,21 @@ function tree() {
     }
   }
   write('apps/org/feats/motion/feat.toml', 'name = "motion"\ngroup = "governance"\nbuiltin = true\n')
-  pkg('apps/org/feats/motion/core/ts', '@cella/org-motion', {
+  pkg('apps/org/feats/motion', '@cella/org-motion', {
     api: "export { slice } from './slice.ts'\nexport * as circles from './circles.ts'\nexport * as forms from './forms.ts'\n",
     app: "export const app = {}\nexport * as circles from './circles.ts'\n",
   })
-  write('apps/org/feats/motion/core/ts/src/api/circles.ts', 'export const slice = {}\n')
-  write('apps/org/feats/motion/core/ts/src/api/forms.ts', 'export const kinds = []\n')
-  write('apps/org/feats/motion/core/ts/src/app/circles.ts', 'export const app = {}\n')
+  write('apps/org/feats/motion/src/api/circles.ts', 'export const slice = {}\n')
+  write('apps/org/feats/motion/src/api/forms.ts', 'export const kinds = []\n')
+  write('apps/org/feats/motion/src/app/circles.ts', 'export const app = {}\n')
   write('apps/org/feats/task/feat.toml', 'name = "task"\ngroup = "work"\nbuiltin = false\n')
-  pkg('apps/org/feats/task/core/ts', '@cella/org-task', { api: 'export const slice = {}\n', app: 'export const app = {}\n' })
+  pkg('apps/org/feats/task', '@cella/org-task', { api: 'export const slice = {}\n', app: 'export const app = {}\n' })
   write('apps/org/feats/report/feat.toml', 'name = "report"\ngroup = "office"\nbuiltin = false\n')
-  pkg('apps/org/feats/report/core/ts', '@cella/org-report', { api: 'export function slice(port) {\n  return {}\n}\n', app: 'export const app = {}\n' })
-  pkg('apps/org/grafts/motion-task/ts', '@cella/org-graft-motion-task', { api: 'export const slice = {}\n', app: 'export const app = {}\n' })
-  pkg('apps/org/grafts/report-task/ts', '@cella/org-graft-report-task', { api: 'export const slice = {}\n' })
+  pkg('apps/org/feats/report', '@cella/org-report', { api: 'export function slice(port) {\n  return {}\n}\n', app: 'export const app = {}\n' })
+  pkg('apps/org/grafts/motion-task', '@cella/org-graft-motion-task', { api: 'export const slice = {}\n', app: 'export const app = {}\n' })
+  pkg('apps/org/grafts/report-task', '@cella/org-graft-report-task', { api: 'export const slice = {}\n' })
   write('apps/org/core/notary/rs/src/surface.rs', "INSERT INTO cella.currency (code, exponent)\nSELECT c, 2 FROM unnest(ARRAY['CAD','EUR']) c;\nSELECT c, 0 FROM unnest(ARRAY['ISK']) c;\nREVOKE ALL ON cella.currency FROM PUBLIC;\n")
-  write('apps/org/grafts/motion-report/sql/001-motion-report.sql', '')
+  write('apps/org/grafts/motion-report/server/drivers/pg/001-motion-report.sql', '')
   return repo
 }
 
@@ -124,7 +124,7 @@ test('a graft whose feats are all installed is refused left out, one of SQL alon
 
 test('a folder holding only installed modules and build output is no slice, as a checkout keeps of one folded away', () => {
   const repo = tree()
-  for (const path of ['apps/org/grafts/motion-report-task/ts/node_modules/x/index.js', 'apps/org/grafts/motion-report-task/ts/dist/index.js', 'apps/org/plugins/task-motion/ts/node_modules/x/index.js']) {
+  for (const path of ['apps/org/grafts/motion-report-task/node_modules/x/index.js', 'apps/org/grafts/motion-report-task/dist/index.js', 'apps/org/plugins/task-motion/ts/node_modules/x/index.js']) {
     mkdirSync(dirname(join(repo, path)), { recursive: true })
     writeFileSync(join(repo, path), '')
   }
@@ -184,14 +184,14 @@ function plugged() {
     mkdirSync(dirname(join(repo, path)), { recursive: true })
     writeFileSync(join(repo, path), text)
   }
-  const motion = 'apps/org/feats/motion/core/ts'
+  const motion = 'apps/org/feats/motion'
   const manifest = JSON.parse(readFileSync(join(repo, motion, 'package.json'), 'utf8'))
   write(join(motion, 'package.json'), JSON.stringify({ ...manifest, exports: { ...manifest.exports, './models': './src/models/index.ts' } }))
   write(join(motion, 'src/models/index.ts'), "export * from './sockets.ts'\nexport { inner as agendaItems } from './inner.ts'\nimport { slots } from './slots.ts'\nexport { slots }\n")
   write(join(motion, 'src/models/sockets.ts'), "export const agendaActions = socket<{ item: string }>('motion', 'agendaActions')\nexport const later = 1\n")
   write(join(motion, 'src/models/slots.ts'), "export const slots = socket('motion', 'slots')\n")
   write(join(motion, 'src/models/inner.ts'), "const hidden = socket('motion', 'hidden')\nconst items = socket('motion', 'agendaItems')\nexport { items as inner }\n")
-  const task = 'apps/org/feats/task/core/ts'
+  const task = 'apps/org/feats/task'
   const owner = JSON.parse(readFileSync(join(repo, task, 'package.json'), 'utf8'))
   write(join(task, 'package.json'), JSON.stringify({ ...owner, exports: { ...owner.exports, './bindings': './src/bindings/index.ts' } }))
   write('apps/org/plugins/task-motion/ts/package.json', JSON.stringify({ name: '@cella/org-plugin-task-motion', exports: { './app': './src/app/index.ts', './api': './src/api/index.ts' } }))
@@ -336,11 +336,11 @@ test('each installed slice\'s data for the record\'s country is the data migrate
     write(join(dir, 'src/models/index.ts'), "export * from './jurisdiction.ts'\n")
     write(join(dir, 'src/models/jurisdiction.ts'), 'export type Data = { codes: Record<string, string> }\n')
   }
-  models('apps/org/feats/task/core/ts', '@cella/org-task')
-  models('apps/org/feats/report/core/ts', '@cella/org-report')
-  write('apps/org/feats/task/core/ts/src/models/jurisdictions/fr.ts', "import type { Data } from '../jurisdiction.ts'\n\nexport default { FR: { codes: { bank: '512' } } } satisfies Record<string, Data>\n")
-  write('apps/org/feats/task/core/ts/src/models/jurisdictions/ca.ts', "export default { CA: { codes: { bank: '1000' } } }\n")
-  write('apps/org/feats/report/core/ts/src/models/jurisdictions/fr.ts', "export default { FR: { codes: { bank: '5120' } } }\n")
+  models('apps/org/feats/task', '@cella/org-task')
+  models('apps/org/feats/report', '@cella/org-report')
+  write('apps/org/feats/task/src/models/jurisdictions/fr.ts', "import type { Data } from '../jurisdiction.ts'\n\nexport default { FR: { codes: { bank: '512' } } } satisfies Record<string, Data>\n")
+  write('apps/org/feats/task/src/models/jurisdictions/ca.ts', "export default { CA: { codes: { bank: '1000' } } }\n")
+  write('apps/org/feats/report/src/models/jurisdictions/fr.ts', "export default { FR: { codes: { bank: '5120' } } }\n")
   const toml = join(repo, 'apps/org/app.toml')
   // Report is not installed, so its data is not the build's; Canada's is
   // not France's.
@@ -349,7 +349,7 @@ test('each installed slice\'s data for the record\'s country is the data migrate
   assert.equal(wrote.status, 0, wrote.stderr)
   assert.deepEqual(JSON.parse(readFileSync(join(repo, DATA), 'utf8')), { task: { codes: { bank: '512' } } })
   assert.equal(spawnSync(process.execPath, [tool, '--check', repo], { encoding: 'utf8' }).status, 0)
-  write('apps/org/feats/task/core/ts/src/models/jurisdictions/fr.ts', "export default { FR: { codes: { bank: '5121' } } }\n")
+  write('apps/org/feats/task/src/models/jurisdictions/fr.ts', "export default { FR: { codes: { bank: '5121' } } }\n")
   const stale = spawnSync(process.execPath, [tool, '--check', repo], { encoding: 'utf8' })
   assert.equal(stale.status, 1)
   assert.match(stale.stderr, /apps\/org\/core\/notary\/jurisdiction-data\.json is not what apps\/org\/app\.toml makes/)
@@ -370,14 +370,14 @@ test('each installed slice\'s data for the record\'s country is the data migrate
     ["export default { FR: { codes: {} }, FR: { codes: {} } }\n", /fr\.ts:1 FR: \{ codes: \{\} \} is no literal/],
   ]
   for (const [text, why] of refused) {
-    write('apps/org/feats/task/core/ts/src/models/jurisdictions/fr.ts', text)
+    write('apps/org/feats/task/src/models/jurisdictions/fr.ts', text)
     const run = spawnSync(process.execPath, [tool, repo], { encoding: 'utf8' })
     assert.equal(run.status, 1, text)
     assert.match(run.stderr, why, text)
     assert.match(run.stderr, /jurisdiction data is plain data, its type imported alone and its default export literals/, text)
   }
   // Literals of every kind, as const or satisfying a shape, are read.
-  write('apps/org/feats/task/core/ts/src/models/jurisdictions/fr.ts', "import type { Data } from '../jurisdiction.ts'\n\nexport default { FR: { codes: { bank: '512' }, rate: -1.5, on: true, none: null, list: [1, 'a'], 'a-b': `x` } } as const satisfies Record<string, Data>\n")
+  write('apps/org/feats/task/src/models/jurisdictions/fr.ts', "import type { Data } from '../jurisdiction.ts'\n\nexport default { FR: { codes: { bank: '512' }, rate: -1.5, on: true, none: null, list: [1, 'a'], 'a-b': `x` } } as const satisfies Record<string, Data>\n")
   assert.equal(spawnSync(process.execPath, [tool, repo], { encoding: 'utf8' }).status, 0)
   assert.deepEqual(JSON.parse(readFileSync(join(repo, DATA), 'utf8')).task, { codes: { bank: '512' }, rate: -1.5, on: true, none: null, list: [1, 'a'], 'a-b': 'x' })
 })
@@ -392,10 +392,10 @@ test('a slice\'s data is the levels the record names merged, the most specific w
     mkdirSync(dirname(join(repo, path)), { recursive: true })
     writeFileSync(join(repo, path), text)
   }
-  const file = join(repo, 'apps/org/feats/task/core/ts/package.json')
+  const file = join(repo, 'apps/org/feats/task/package.json')
   writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), exports: { ...JSON.parse(readFileSync(file, 'utf8')).exports, './models': './src/models/index.ts' } }))
-  write('apps/org/feats/task/core/ts/src/models/index.ts', 'export {}\n')
-  write('apps/org/feats/task/core/ts/src/models/jurisdictions/us.ts', US)
+  write('apps/org/feats/task/src/models/index.ts', 'export {}\n')
+  write('apps/org/feats/task/src/models/jurisdictions/us.ts', US)
   const toml = join(repo, 'apps/org/app.toml')
   const app = (j) => writeFileSync(toml, 'coop = "Test"\nfeats = ["motion", "task"]\ngrafts = ["motion-task"]\n[jurisdiction]\ncountry = "US"\ncurrency = "CAD"\n' + j)
   const data = () => {
@@ -434,7 +434,7 @@ test('a slice\'s data is the levels the record names merged, the most specific w
     ["export default { US: {}, 'CA-QC': {} }\n", /us\.ts sets the level CA-QC, which is not US, a state or province of it by its ISO 3166-2 code, or a locality after either and a slash/],
     ["export default { 'US-CA': {} }\n", /us\.ts sets nothing for US itself: give the country its data whole, the levels under it what they change/],
   ]) {
-    write('apps/org/feats/task/core/ts/src/models/jurisdictions/us.ts', text)
+    write('apps/org/feats/task/src/models/jurisdictions/us.ts', text)
     const run = spawnSync(process.execPath, [tool, repo], { encoding: 'utf8' })
     assert.equal(run.status, 1, text)
     assert.match(run.stderr, why, text)

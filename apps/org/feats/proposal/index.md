@@ -1,6 +1,6 @@
 +++
 title = "Proposal"
-updated = 2026-12-07
+updated = 2026-12-14
 +++
 
 An idea put to the coop, apart from any motion that decides it: drafted
@@ -45,7 +45,7 @@ between them is the graft `motion-proposal`, which this feat declares.
 | adopted | a passing motion adopted it at one of its revisions; final | positive |
 | withdrawn | its authors withdrew it; final | negative |
 
-Its states are its lifecycle in its models (`core/ts/shared/models/status.ts`),
+Its states are its lifecycle in its models (`shared/models/status.ts`),
 a `lifecycle` ([lifecycles](../../../../_corpus/doc/architecture.md#lifecycles)):
 draft unstarted, open started, adopted completed, withdrawn cancelled;
 drafting makes a draft, and its moves are publish, from a draft to
@@ -57,7 +57,7 @@ notary's redaction of its title; it fires on an update that sets any
 column but the body. Those are the moves its handlers make, each from
 the state its update names, so every write it let stand before the
 trigger it lets stand, and every one refused is refused alike.
-Its evolve (`core/ts/shared/models/evolve.ts`) moves a proposal by the
+Its evolve (`shared/models/evolve.ts`) moves a proposal by the
 lifecycle's step, keeping the motion that adopted it and the revision
 it adopted, and its title as the commitment the log keeps; its authors
 and revisions, rows of their own, and its body, which a body's save
@@ -186,7 +186,7 @@ handlers before the payload is built, in the guards' words:
 `no proposal <id>`, `no comment <id>`.
 
 Each guard's conditions are proposal's rules, declared once as data in
-`core/ts/shared/models/rules.ts` ([guards from
+`shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), its
 thread's three among them, the list above in that order. Who authors a
 proposal reads its authors and the seats of the circle that authors it
@@ -196,9 +196,9 @@ as is that a comment's mentions are those its payload names, in order;
 the drafter, the joint circle, the person an author adds and the
 revisions it holds are read by a join on their keys or a count, each a
 column a rule reads. The driver,
-`core/ts/server/drivers/pg/rules.ts`, lists each guard proposal registers,
+`server/drivers/pg/rules.ts`, lists each guard proposal registers,
 its ten with the columns their rules read and its body's three
-`sqlOnly`, and `core/ts/_tests/conformance.test.ts` (`cella test
+`sqlOnly`, and `_tests/conformance.test.ts` (`cella test
 conformance proposal`) holds each guard's `WHEN`s equal to its rules
 compiled, and refusing and allowing as `decide` does over generated
 states.
@@ -211,7 +211,7 @@ so it only expands (`cella check public`): `proposal:proposal:adopt` and `propos
 
 ## Schema
 
-`proposal` (`core/sql/`). The app role may select, insert and update a
+`proposal` (`server/drivers/pg/`). The app role may select, insert and update a
 proposal, select and insert its authors and revisions; the guards role,
 `cella_guards`, may select them all. Every table is in its proposal's
 circle, copied as each row is made, and under core's row-level policy
@@ -223,7 +223,7 @@ personal. `proposal.latest` reads each proposal's latest revision.
 
 ## Folds
 
-Each action folds by `core/sql/004-folds.sql`, `005-body.sql` and
+Each action folds by `server/drivers/pg/004-folds.sql`, `005-body.sql` and
 `006-comments.sql` ([folds](../../../../_corpus/doc/architecture.md#folds)):
 a draft inserts the proposal under the id its entry names, its title as
 its commitment, and its actor as its first author; a revision freezes
@@ -260,20 +260,23 @@ full, newest first. Under its Activity, its threads, as a task's.
 ## Code
 
 Proposal is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
-its package, `core/ts`, holds its code in `client/`, `server/` and
-`shared/`, each file in its layer, and no `src/`.
+its folders are its layers. Its package sits at its own folder, its
+`package.json` beside this doc and its `feat.toml`, its code in
+`client/`, `server/` and `shared/`, each file in its layer, its
+`_tests/` beside them, and no `core/` and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
 | `shared/models/` | models | the proposal, its revisions, its body, its comments, its actions, its lifecycle, its evolve and its rules; `./models` |
 | `server/ports/` | interfaces | `Proposals` and `Threads`, what its handlers need of storage |
 | `server/handlers/` | handlers | `draft`, `revise`, `publish`, `withdraw`, `add`, `adopt`, the body's save, and a comment's post, resolve and react, each handed its port |
-| `server/drivers/pg/` | drivers | the `Proposals` and `Threads` ports over `proposal.*`, its reads of `proposal.*`, its body's, its comments' and its Inbox's mentions, its rules compiled to its guards' SQL, and its folded proposals compared for replay equality |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Proposals` and `Threads` ports over `proposal.*`, its reads of `proposal.*`, its body's, its comments' and its Inbox's mentions, its rules compiled to its guards' SQL, and its folded proposals compared for replay equality |
 | `server/api/` | api | its slice, its writes bound to the pg driver, its forms, its body's and its threads' mounts, and its analytical contract; `./api` |
 | `client/components/` | components | `Actions`, `Comments`, `Create`, `History` and `Revisions` |
 | `client/api/views/` | app | the `proposals` collection the shell mounts; `./app` |
 
-Its SQL stays in `core/sql/`.
+Its migrations kept their names and order as they moved from `core/sql/`,
+and so their ids, `org:proposal/001-proposal.sql` and on.
 
 ## Lanterne
 
@@ -307,23 +310,23 @@ the assembly and coordination `adopt-proposal` (`m-2021-001/83` and
   weighed. Then the board, a proposal's page and its revisions, and a
   motion's considered proposals and its Proposals tab, light and dark.
   Its log folds row for row.
-- `core/ts/_tests/moves.test.ts` (`cella test slice proposal`):
+- `_tests/moves.test.ts` (`cella test slice proposal`):
   publishing, withdrawing and adopting, through their handlers, from
   each state, settle and are refused alike with `proposal.moves`
   disabled and enabled, each settling only on a move the lifecycle
   declares; and an update outside it is refused by the trigger.
-  `core/ts/_tests/conformance.test.ts` (`cella test conformance
+  `_tests/conformance.test.ts` (`cella test conformance
   proposal`) holds its CHECK and its trigger to the lifecycle's SQL, and
   `proposal.proposal` as installed to the lifecycle, named apart with
   its trigger dropped, a refusal added or its CHECK dropped.
-- `core/ts/_tests/evolve.test.ts` (`cella test slice proposal`): a log
+- `_tests/evolve.test.ts` (`cella test slice proposal`): a log
   folded by proposal's folds and replayed by its evolve gives the same
   proposals, row for row, each title's commitment as the fold applies
   it; evolve refuses a move from a state not its, as the trigger does, a
   draft of a proposal there and an event on one not; replay starts from
   the proposals the founding carried, and an erasure of a proposal's
   profile data takes its title's commitment.
-- `core/ts/_tests/intended.test.ts` (`cella test slice proposal`):
+- `_tests/intended.test.ts` (`cella test slice proposal`):
   publishing and withdrawing move the proposal a page shows as their
   events evolve it, its title, authors and revisions untouched; a
   draft, a revision, an author, a body's save, an adoption and a move
@@ -336,9 +339,9 @@ the assembly and coordination `adopt-proposal` (`m-2021-001/83` and
 ## Analytics
 
 Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts),
-`core/sql/analytics.sql`, publishes `proposal.proposals`: each
+`server/drivers/pg/analytics.sql`, publishes `proposal.proposals`: each
 proposal, its state and its days, scoped by `circle`, its title
-commented personal, declared a published query in `core/ts/server/api/contract.ts`.
+commented personal, declared a published query in `server/api/contract.ts`.
 
 ## Open
 

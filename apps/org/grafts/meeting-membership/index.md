@@ -9,7 +9,7 @@ and whether it was quorate ([circles](#circles)). Declared by the
 
 ## Schema
 
-`meeting_membership` (`sql/`): `meeting_membership.attendance`, a member's mark
+`meeting_membership` (`server/drivers/pg/`): `meeting_membership.attendance`, a member's mark
 at a meeting, present, excused or absent, by their ids, the last mark
 winning, with the day and who made it. A trigger refuses a mark at a
 meeting no longer scheduled, since holding it fixes who came, reading the
@@ -39,7 +39,7 @@ assembly's, unless the write that makes it names another.
 
 ## Folds
 
-A mark and a record fold alike by `sql/005-folds.sql` ([folds](../../../../_corpus/doc/architecture.md#folds)):
+A mark and a record fold alike by `server/drivers/pg/005-folds.sql` ([folds](../../../../_corpus/doc/architecture.md#folds)):
 the member's mark at the meeting, as the entry names it, the last
 winning, made on the entry's day by its actor. The graft's trigger
 judges it again as it folds, as it did when it was written.
@@ -47,7 +47,7 @@ judges it again as it folds, as it did when it was written.
 ## Code
 
 Meeting-membership is laid out ([laid out](../../../../_corpus/doc/architecture.md#laid-out)):
-its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its layer,
+its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its layer,
 and no `src/`.
 
 | Folder | Layer | Holds |
@@ -55,7 +55,7 @@ and no `src/`.
 | `shared/models/` | models | an attendance, a roll, its circles' reads, its labels and its rules |
 | `server/ports/` | interfaces | `Marking`, what its writes need of storage |
 | `server/handlers/` | handlers | `mark` and `record`, handed the port |
-| `server/drivers/pg/` | drivers | the `Marking` port (`marking.ts`), a mark kept and its meeting's circle; its reads of attendance, rolls and the inbox; and its rules compiled to its guards' SQL |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Marking` port (`marking.ts`), a mark kept and its meeting's circle; its reads of attendance, rolls and the inbox; and its rules compiled to its guards' SQL |
 | `server/api/` | api | its slices, its analytical contract, and its writes bound to the pg driver (`writes.ts`); `./api` |
 | `client/components/` | components | `Attendance` |
 | `client/api/views/` | app | its extension of the meetings and people collections, and its circles', which the shell mounts; `./app` |
@@ -63,7 +63,8 @@ and no `src/`.
 Its writes reach the database only through the `Marking` port,
 opened on the write's transaction
 ([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
-Its SQL stays in `sql/`.
+Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
+that queries it.
 
 ## Shell
 
@@ -108,13 +109,13 @@ shell `meeting-membership/circles`, `api/circles.ts` and
   other member marks themselves, as a guest.
 
 Each guard's conditions are meeting-membership's rules, declared once
-as data in `ts/shared/models/rules.ts` ([guards from
+as data in `shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)): a member marks
 themselves alone, the meeting is there, and an agenda's write has an
 actor. Whether one holds
 a seat in the meeting's circle reads its seats, several records, and
-is `sqlOnly`. The driver, `ts/server/drivers/pg/rules.ts`, lists each guard
-with the columns its rules read, and `ts/_tests/conformance.test.ts`
+is `sqlOnly`. The driver, `server/drivers/pg/rules.ts`, lists each guard
+with the columns its rules read, and `_tests/conformance.test.ts`
 (`cella test conformance meeting-membership`) holds each guard's
 `WHEN`s equal to its rules compiled, and refusing and allowing as
 `decide` does over generated states.
@@ -142,4 +143,4 @@ and the seat guard.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `sql/analytics.sql`, publishes `meeting_membership.attendance_marked` to the analytics shell: who attended each meeting, as marked. It is scoped by `circle`, the circle that owns each row. Its view is declared a published query, in `ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `meeting_membership.attendance_marked` to the analytics shell: who attended each meeting, as marked. It is scoped by `circle`, the circle that owns each row. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

@@ -8,7 +8,7 @@ project stands alone, which is not invalid. Declared by `task`.
 
 ## Schema
 
-`project_task` (`sql/`):
+`project_task` (`server/drivers/pg/`):
 
 - `project_task.filing`: a task, its project and, if any, the number of
   one of its milestones, with no foreign key into either feat. A trigger
@@ -41,7 +41,7 @@ membership feat checks it.
 
 ## Folds
 
-Both writes fold by `sql/003-folds.sql` ([folds](../../../../_corpus/doc/architecture.md#folds)):
+Both writes fold by `server/drivers/pg/003-folds.sql` ([folds](../../../../_corpus/doc/architecture.md#folds)):
 a filing as the task, project and milestone its entry names, filed again
 moving it; and a creation on a project's page, once the task feat's fold
 has made the task, as the project and milestone its entry carries beside
@@ -75,7 +75,7 @@ switch, or in a project the coop does not hold, is refused
 ## Code
 
 Project-task is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
-its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its
+its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its
 layer, and no `src/`.
 
 | Folder | Layer | Holds |
@@ -83,12 +83,13 @@ layer, and no `src/`.
 | `shared/models/` | models | a task's place and a project's tasks, and its action; `./models` |
 | `server/ports/` | interfaces | `Filings`, what its handlers need of storage |
 | `server/handlers/` | handlers | `file` and `within`, each handed its port |
-| `server/drivers/pg/` | drivers | the `Filings` port over `project_task.filing`, and its reads of where each task is filed and each project's tasks |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Filings` port over `project_task.filing`, and its reads of where each task is filed and each project's tasks |
 | `server/api/` | api | its slice on tasks and projects, its writes bound to the pg driver, its import of tasks and its analytical contract; `./api` |
 | `client/components/` | components | `Tasks`, a project's Tasks tab |
 | `client/api/views/` | app | what it adds to tasks and projects; `./app` |
 
-Its SQL stays in `sql/`.
+Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
+that queries it.
 
 ## Lanterne
 
@@ -100,4 +101,4 @@ onboarding as a member, are in none.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `sql/analytics.sql`, publishes `project_task.filings` to the analytics shell: which project, and which of its milestones, each task is filed under. It is scoped by `circle`, the circle that owns each row. Its view is declared a published query, in `ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `project_task.filings` to the analytics shell: which project, and which of its milestones, each task is filed under. It is scoped by `circle`, the circle that owns each row. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

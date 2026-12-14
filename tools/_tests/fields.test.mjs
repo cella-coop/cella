@@ -11,7 +11,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { coreTypes, plugged, socketed } from '../fields.mjs'
 
-const types = coreTypes(readFileSync(new URL('../../apps/org/core/feats/field/ts/shared/models/field.ts', import.meta.url), 'utf8'))
+const types = coreTypes(readFileSync(new URL('../../apps/org/core/feats/field/shared/models/field.ts', import.meta.url), 'utf8'))
 const source = (call) => `import { fields } from '@cella/org-field/models'\n\nexport const socket = ${call}\n`
 const plug = (owner, kind, power, types = ['text']) => ({ owner, kind, power, types })
 const powers = [
@@ -24,7 +24,7 @@ test('core field lists its five types', () => {
 })
 
 test('task\'s socket, naming four of core\'s types and edit-task, its own power, which its SQL plugs, passes', () => {
-  const text = readFileSync(new URL('../../apps/org/feats/task/core/ts/shared/models/fields.ts', import.meta.url), 'utf8')
+  const text = readFileSync(new URL('../../apps/org/feats/task/shared/models/fields.ts', import.meta.url), 'utf8')
   const { sockets, problems } = socketed('task/fields.ts', text, types)
   assert.deepEqual(problems, [])
   assert.deepEqual(sockets.map(({ kind, power }) => [kind, power]), [['tasks', 'edit-task']])

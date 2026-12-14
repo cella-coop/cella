@@ -98,7 +98,7 @@ import { coreTypes, plugged as fielded, socketed } from './fields.mjs'
 import { plugged, socketed as attachable } from './attachments.mjs'
 import { linksOnly, opsOf } from './linking.mjs'
 import { naming } from './names.mjs'
-import { slices as slicesIn } from './slices.mjs'
+import { PG, slices as slicesIn } from './slices.mjs'
 import { PLURAL, plural } from './calls.mjs'
 
 const args = process.argv.slice(2)
@@ -148,43 +148,75 @@ const appOf = (node) => [node, ...ancestors(node)].at(-1)
 // A feat's package: one on a node below its app, a feat's core or root.
 const feat = (p) => Boolean(p.node) && ancestors(p.node).length > 0 && (p.kind === 'core' || p.kind === 'root')
 
-// Where a package sits on the tree, from the directory holding its manifest.
+// Where a package sits on the tree, from the directory holding its
+// manifest. A slice's folders are its layers: a feat, a graft, a core feat
+// and a core graft each hold their package at their own folder.
 const place = (dir) => {
   const up = dirname(dir)
+  // A feat, its package at its own folder: a leaf feat's core is all of it.
+  if (isNode(dir) && parentOf(dir)) {
+    return { kind: 'core', node: dir }
+  }
   // A shell, `core/shells/<shell>`: the node's root.
   if (basename(up) === 'shells' && basename(dirname(up)) === 'core' && isNode(dirname(dirname(up)))) {
     return { kind: 'root', node: dirname(dirname(up)), shell: basename(dir) }
   }
-  // A core feat, `core/feats/<feat>/<lang>`.
-  if (basename(dirname(up)) === 'feats' && basename(dirname(dirname(up))) === 'core' && isNode(dirname(dirname(dirname(up))))) {
-    return { kind: 'core', node: dirname(dirname(dirname(up))), lib: basename(up), feat: true }
+  // A core feat, at its own folder, `core/feats/<feat>`.
+  if (basename(up) === 'feats' && basename(dirname(up)) === 'core' && isNode(dirname(dirname(up)))) {
+    return { kind: 'core', node: dirname(dirname(up)), lib: basename(dir), feat: true }
   }
   // A core library, `core/libs/<lib>/<lang>`.
   if (basename(dirname(up)) === 'libs' && basename(dirname(dirname(up))) === 'core' && isNode(dirname(dirname(dirname(up))))) {
     return { kind: 'core', node: dirname(dirname(dirname(up))), lib: basename(up) }
   }
-  if (basename(up) === 'core' && isNode(dirname(up))) {
+  // An app's own core package, `core/<lang>`.
+  if (basename(up) === 'core' && isNode(dirname(up)) && !parentOf(dirname(up))) {
     return { kind: 'core', node: dirname(up) }
   }
   // The notary, `core/notary/<lang>`, and the barrels, `core/registry/<lang>`.
   if (basename(dirname(up)) === 'core' && isNode(dirname(dirname(up))) && ['notary', 'registry'].includes(basename(up))) {
     return { kind: 'core', node: dirname(dirname(up)), lib: basename(up) }
   }
-  // A core graft, `core/grafts/<graft>/<lang>`: core, joining core's feats.
-  if (basename(dirname(up)) === 'grafts' && basename(dirname(dirname(up))) === 'core' && isNode(dirname(dirname(dirname(up))))) {
-    return { kind: 'core', node: dirname(dirname(dirname(up))), graft: basename(up) }
+  // A core graft, at its own folder, `core/grafts/<graft>`: core, joining
+  // core's feats.
+  if (basename(up) === 'grafts' && basename(dirname(up)) === 'core' && isNode(dirname(dirname(up)))) {
+    return { kind: 'core', node: dirname(dirname(up)), graft: basename(dir) }
   }
-  if (basename(dirname(up)) === 'grafts' && isNode(dirname(dirname(up)))) {
-    return { kind: 'graft', node: dirname(dirname(up)), name: basename(up) }
+  // A graft, at its own folder, `grafts/<graft>`.
+  if (basename(up) === 'grafts' && isNode(dirname(up))) {
+    return { kind: 'graft', node: dirname(up), name: basename(dir) }
   }
   // A plugin, `plugins/<owner>-<host>/<lang>`: a tie that holds no memory.
   if (basename(dirname(up)) === 'plugins' && isNode(dirname(dirname(up)))) {
     return { kind: 'plugin', node: dirname(dirname(up)), name: basename(up) }
   }
-  if (isNode(up)) {
+  if (isNode(up) && !parentOf(up)) {
     return { kind: 'root', node: up }
   }
   return null
+}
+
+// A package a slice holds anywhere but at its own folder, as one left at
+// a feat's `core/<lang>` or `<lang>`, or a graft's, a core feat's or a
+// core graft's `<lang>`: the folder it belongs at, or null.
+const misplaced = (dir) => {
+  const up = dirname(dir)
+  if (basename(up) === 'core' && isNode(dirname(up)) && parentOf(dirname(up))) {
+    return dirname(up)
+  }
+  if (isNode(up) && parentOf(up)) {
+    return up
+  }
+  const at = basename(dirname(up))
+  return (at === 'grafts' && isNode(dirname(dirname(up)))) || (['feats', 'grafts'].includes(at) && basename(dirname(dirname(up))) === 'core' && isNode(dirname(dirname(dirname(up)))))
+    ? up
+    : null
+}
+// A slice at its own folder: a feat's, a graft's, a core feat's or a core
+// graft's package.
+const atFolder = (dir) => {
+  const p = place(dir)
+  return Boolean(p) && ((p.kind === 'core' && (p.feat || p.graft || p.node === dir)) || (p.kind === 'graft' && dirname(dirname(dir)) === p.node))
 }
 
 // A package in a node's core outside its own folders, as a library left
@@ -275,15 +307,15 @@ const seen = (() => {
     return null
   }
 })()
-// Every package directory: rs/ or ts/ under apps/, and each shell in a
-// core's shells/.
+// Every package directory: rs/ or ts/ under apps/, a slice's own folder,
+// and each shell in a core's shells/.
 const walk = (dir, out = []) => {
   for (const name of readdirSync(join(repo, dir))) {
     const path = join(dir, name)
     if (['node_modules', 'target', '.git', 'build', '.svelte-kit'].includes(name) || (seen && !seen.has(path)) || !statSync(join(repo, path)).isDirectory()) {
       continue
     }
-    if (name === 'rs' || name === 'ts' || (basename(dir) === 'shells' && basename(dirname(dir)) === 'core')) {
+    if (name === 'rs' || name === 'ts' || (basename(dir) === 'shells' && basename(dirname(dir)) === 'core') || (existsSync(join(repo, path, 'package.json')) && atFolder(path))) {
       out.push(path)
     }
     walk(path, out)
@@ -334,7 +366,9 @@ if (existsSync(join(repo, 'Cargo.toml'))) {
 }
 
 for (const dir of dirs) {
-  if (stray(dir)) {
+  if (misplaced(dir)) {
+    fail(`${dir}: a slice's folders are its layers; its package sits at ${misplaced(dir)}, its code in ${roots.join('/, ')}/, its _tests/ beside them and its SQL in its pg driver, server/drivers/pg/ (architecture.md, "Laid out")`)
+  } else if (stray(dir)) {
     fail(`${dir}: a core library sits in core/libs/; move it to ${join(dirname(dirname(dir)), 'libs', basename(dirname(dir)), basename(dir))}`)
   } else if (!place(dir)) {
     fail(`${dir}: not on the tree; a package sits in a node's core/, core/libs/<lib>/, core/feats/<feat>/, core/grafts/<graft>/, core/notary/, core/registry/ or core/shells/<shell>, a graft, a plugin or a node's root`)
@@ -401,8 +435,8 @@ for (const node of nodes) {
     // No graft only links a record to a file: a record's files are its
     // attachments, core blob's (tools/linking.mjs).
     const gpath = join(gdir, g)
-    const actionsFile = [join(gpath, 'ts', 'src', 'models', 'actions.ts'), join(gpath, 'ts', 'shared', 'models', 'actions.ts')].find(existsSync)
-    const sqlDir = join(gpath, 'sql')
+    const actionsFile = [join(gpath, 'shared', 'models', 'actions.ts')].find(existsSync)
+    const sqlDir = join(gpath, PG)
     const linked = linksOnly({
       name: g,
       ops: actionsFile ? opsOf(readFileSync(actionsFile, 'utf8')) : [],
@@ -556,7 +590,7 @@ const sources = (dir, out = []) => {
 }
 // Core's field types, as core field's models list them, none in a tree
 // without core field.
-const fieldModels = join(repo, 'apps/org/core/feats/field/ts/shared/models/field.ts')
+const fieldModels = join(repo, 'apps/org/core/feats/field/shared/models/field.ts')
 const fieldTypes = existsSync(fieldModels) ? coreTypes(readFileSync(fieldModels, 'utf8')) : []
 // Each feat's attachments sockets and field sockets, by its name, as its
 // models declare them (tools/attachments.mjs, tools/fields.mjs), held
@@ -595,7 +629,7 @@ for (const dir of byName.values()) {
         ? `${dir}/src: a laid-out package holds its code in ${roots.join(', ')}, each file in its layer, and no src/`
         : p.kind === 'core' && (p.feat || p.graft)
           ? `${dir}/src: a core ${p.feat ? 'feat' : 'graft'} is laid out as every feat is, its code in ${roots.join(', ')}, each file in its layer, and no src/`
-          : `${dir}/src: every ${p.kind === 'graft' ? 'graft' : 'feat'} is laid out, its code in ${roots.join(', ')}, each file in its layer, and no src/; lay it out as apps/org/feats/expense/core/ts is (architecture.md, "Laid out")`,
+          : `${dir}/src: every ${p.kind === 'graft' ? 'graft' : 'feat'} is laid out, its code in ${roots.join(', ')}, each file in its layer, and no src/; lay it out as apps/org/feats/expense is (architecture.md, "Laid out")`,
     )
   }
   for (const file of sources(dir)) {
@@ -1000,7 +1034,7 @@ for (const dir of byName.values()) {
   if (!existsSync(join(repo, own))) {
     continue
   }
-  const name = p.kind === 'graft' ? p.name : appCore(p) ? basename(dirname(dir)) : basename(p.node)
+  const name = p.kind === 'graft' ? p.name : appCore(p) ? (p.lib ?? p.graft ?? basename(dirname(dir))) : basename(p.node)
   for (const [, action] of readFileSync(join(repo, own), 'utf8').matchAll(/^\s*'([^']+)':/gm)) {
     if (action.split(':').length !== 3 || action.split(':')[0] !== name) {
       fail(`${own}: ${action} is not an action of ${name}, <${name}>:<entity>:<verb>`)
@@ -1068,7 +1102,7 @@ if (sql) {
     } else if (p?.kind === 'core' && parentOf(p.node)) {
       found.foreign.push(...await scanTs(repo, dir, basename(p.node), basename(p.node)))
     } else if (p?.kind === 'core') {
-      const lib = basename(dirname(dir)) === 'core' ? basename(p.node) : basename(dirname(dir))
+      const lib = p.lib ?? p.graft ?? basename(p.node)
       found.foreign.push(...await scanTs(repo, dir, lib, schemaName(lib), { notary: lib === 'notary', writer }))
     } else if (p?.kind === 'plugin') {
       // A plugin holds no memory and writes no SQL: every write in its

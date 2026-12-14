@@ -17,7 +17,7 @@ const powers = [
 ]
 
 test('employment\'s socket, naming hire-worker, its own power, which its SQL plugs, passes', () => {
-  const text = readFileSync(new URL('../../apps/org/feats/employment/core/ts/shared/models/worker.ts', import.meta.url), 'utf8')
+  const text = readFileSync(new URL('../../apps/org/feats/employment/shared/models/worker.ts', import.meta.url), 'utf8')
   const { sockets, problems } = socketed('employment/worker.ts', text)
   assert.deepEqual(problems, [])
   assert.deepEqual(sockets.map(({ kind, power, class: c }) => [kind, power, c]), [['workers', 'hire-worker', 'payroll']])

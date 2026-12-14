@@ -1,6 +1,6 @@
 +++
 title = "Circle"
-updated = 2026-12-13
+updated = 2026-12-14
 +++
 
 Core's circles: the coop's structure and the authority that flows
@@ -929,7 +929,7 @@ draws one entry an item, whichever feat provides it.
 A circle keeps views of its own of a collection: what a viewer's own
 view holds, its address's parameters as one spec, its layout, its
 conditions, its grouping, its order and its fields, saved to the circle
-by `circle:view:save` (`sql/015-view.sql`) at once by whoever holds
+by `circle:view:save` (`server/drivers/pg/015-view.sql`) at once by whoever holds
 `arrange-features` over it by a seat, the power its features and its
 icon are arranged under, which Lanterne's default bundle grants every
 circle's lead. Its handler adds a view of its own id, never changing
@@ -1008,7 +1008,7 @@ that changes it
 
 ## Schema
 
-`circle` (`core/feats/circle/sql/`): `circle.circle`, `circle.role`,
+`circle` (`core/feats/circle/server/drivers/pg/`): `circle.circle`, `circle.role`,
 `circle.grantee`, `circle.mandate` and `circle.right`, as in the
 entities above, `circle.disclosure`, open books' values by the rule
 that marks them, and `circle.publication`, the parts of the structure
@@ -1448,7 +1448,7 @@ The circles' own:
   revokes with it ([revocation](#revocation)).
 
 Each guard's conditions are circle's rules, declared once as data in
-`ts/shared/models/rules.ts` ([guards from
+`shared/models/rules.ts` ([guards from
 rules](../../../../../_corpus/doc/architecture.md#guards-from-rules)): a
 row's write, a group shown, a menu item hidden or a feature enabled,
 says its value and what it was, each a boolean, that differ, and leaves
@@ -1459,11 +1459,11 @@ judges too (`row_flaw`, `item_flaw`, `enable_flaw`, `install_flaw`), an
 install's feats against the catalogue and the coop's installs, and a
 view's collection and name, each a pattern, are rules `sqlOnly`, written
 by hand at their place, so the proposal and the write are judged by one
-SQL. The driver, `ts/server/drivers/pg/rules.ts`, lists each guard circle
+SQL. The driver, `server/drivers/pg/rules.ts`, lists each guard circle
 registers, `circle.showed`, `circle.hid`, `circle.enabled_as`,
 `circle.viewed` and `circle.installs` with the columns their rules read,
 and `circle.arranged` and `circle.enabling` `sqlOnly`, each over several
-records and no `SELECT CASE`. `ts/_tests/conformance.test.ts` (`cella
+records and no `SELECT CASE`. `_tests/conformance.test.ts` (`cella
 test conformance circle`) holds each guard's `WHEN`s equal to its rules
 compiled, and refusing and allowing as `decide` does over generated
 states. `circle.narrows` is the motion feat's to attach.
@@ -1518,7 +1518,7 @@ the grafts call them inside their own transactions, take no port.
 
 Circle is laid out ([laid
 out](../../../../../_corpus/doc/architecture.md#laid-out)): its
-package, `ts/`, holds its code in `client/`, `server/` and `shared/`,
+package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`,
 each file in its layer, and no `src/`.
 
 | Folder | Layer | Holds |
@@ -1526,18 +1526,19 @@ each file in its layer, and no `src/`.
 | `shared/models/` | models | the circle, its seats, its actions and its rules; `./models` |
 | `server/ports/` | interfaces | `Circles`, what its handlers need of storage |
 | `server/handlers/` | handlers | the circle's, the role's and the seat's writes, `seating` and `hold`, each handed the port |
-| `server/drivers/pg/` | drivers | the `Circles` port over `circle.*`, its reads of `circle.*` and its rules' guards |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Circles` port over `circle.*`, its reads of `circle.*` and its rules' guards |
 | `server/api/` | api | its slice and forms, each handler bound to the pg driver; `./api` |
 | `client/components/` | components | `Chain`, `Roles`, `Structure` and `View`, and a mandate's cap and scope in words |
 | `client/api/` | bindings | `cap`, for another slice's client; `./bindings` |
 | `client/api/views/` | app | the `circles` and `mandates` collections the shell mounts; `./app` |
 
-Its SQL stays in `sql/`.
+Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
+that queries it.
 
 ## Folds
 
 Each action that writes core's circles says how its entry applies to
-the state before it (`sql/011-folds.sql`,
+the state before it (`server/drivers/pg/011-folds.sql`,
 [folds](../../../../../_corpus/doc/architecture.md#folds)), at version 1:
 
 - `circle:circle:create` (`circle.fold_create`) inserts the circle by

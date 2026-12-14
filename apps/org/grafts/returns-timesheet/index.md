@@ -9,7 +9,7 @@ BOI-BIC-PTP-10-30, § 280). Declared by `returns`.
 
 ## Schema
 
-`returns_timesheet` (`sql/`):
+`returns_timesheet` (`server/drivers/pg/`):
 
 - `basis(year)`: the minutes each worker worked in a year, from the
   entries of their approved months only: a month is a circle's, so time
@@ -36,15 +36,15 @@ BOI-BIC-PTP-10-30, § 280). Declared by `returns`.
 Its condition is no rule ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)): it
 reads several records, the parts by hours against the division by the
-minutes approved. So `ts/shared/models/rules.ts` declares none, the driver,
-`ts/server/drivers/pg/rules.ts`, lists the guard `sqlOnly`, with why, and
-`ts/_tests/conformance.test.ts` (`cella test conformance
+minutes approved. So `shared/models/rules.ts` declares none, the driver,
+`server/drivers/pg/rules.ts`, lists the guard `sqlOnly`, with why, and
+`_tests/conformance.test.ts` (`cella test conformance
 returns-timesheet`) holds that every guard the graft registers is
 listed.
 
 ## Tests
 
-`ts/_tests/division.test.ts` (`cella test slice returns-timesheet`):
+`_tests/division.test.ts` (`cella test slice returns-timesheet`):
 the portion divides by the minutes of approved months in the year alone;
 approving makes the parts, which both guards take; parts no longer what
 the approved time gives are refused; a member's month in a second circle
@@ -52,7 +52,7 @@ counts once it is approved.
 
 ## Reads
 
-`division` runs as its owner over everyone's approved time, so each share it gives is the one the approval makes, whoever reads it, and keeps of them only the parts its reader reads, by the personal row's test, so called alone it shows no more than `time_share`, and is declared `audience: shared` ([reading](../../../../_corpus/doc/architecture.md#reading)); `time_share` shows each worker's to the worker and to whoever holds `distribute-surplus` (`sql/002-reads.sql`). `time_share` reads as its owner and filters its rows by the same test, declared `audience: shared`, which `cella check feats` holds it to.
+`division` runs as its owner over everyone's approved time, so each share it gives is the one the approval makes, whoever reads it, and keeps of them only the parts its reader reads, by the personal row's test, so called alone it shows no more than `time_share`, and is declared `audience: shared` ([reading](../../../../_corpus/doc/architecture.md#reading)); `time_share` shows each worker's to the worker and to whoever holds `distribute-surplus` (`server/drivers/pg/002-reads.sql`). `time_share` reads as its owner and filters its rows by the same test, declared `audience: shared`, which `cella check feats` holds it to.
 
 ## Shell
 
@@ -64,19 +64,20 @@ its portion.
 ## Code
 
 Returns-timesheet is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
-its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its
+its folders are its layers: its package sits at its own folder, beside this doc, its code in `client/`, `server/` and `shared/`, each file in its
 layer, and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
 | `shared/models/` | models | its rules, none |
-| `server/drivers/pg/` | drivers | its read of how a distribution's work share divides by time, and its guard listed `sqlOnly` |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; its read of how a distribution's work share divides by time, and its guard listed `sqlOnly` |
 | `server/api/` | api | its slice on distributions; `./api` |
 | `client/components/` | components | `Time`, the parts by time |
 | `client/api/views/` | app | what it adds to a distribution's page; `./app` |
 
 Its parts are made by its trigger, so it holds no port and no handler.
-Its SQL stays in `sql/`.
+Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
+that queries it.
 
 ## Lanterne
 

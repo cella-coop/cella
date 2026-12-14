@@ -23,7 +23,7 @@ COMMENT ON TABLE ledger.kind IS 'registry: the kinds of line';
 async function check(sql) {
   const repo = mkdtempSync(join(tmpdir(), 'cella-reads-'))
   try {
-    const dir = join(repo, 'apps/org/feats/ledger/core/sql')
+    const dir = join(repo, 'apps/org/feats/ledger/server/drivers/pg')
     mkdirSync(dir, { recursive: true })
     writeFileSync(join(repo, 'apps/org/feats/ledger/feat.toml'), 'name = "ledger"\n')
     writeFileSync(join(repo, 'apps/org/feat.toml'), 'name = "org"\n')

@@ -10,16 +10,20 @@ import type { CommentPost, CommentReact, CommentResolve } from '../../shared/mod
 
 // The feat's writes, each handler bound to the pg driver of its port,
 // Projects or Threads, so the shell, the importer and a test call them by
-// name and never see the port (architecture.md, "Ports and drivers").
+// name and never see the port (architecture.md, "Ports and drivers"). Each
+// command takes a list of items and answers what applied and what was
+// refused (architecture.md, "Plural calls"), atomic as its label declares.
 
-export const create = (input: Create, deps: Deps) => projects.create(input, deps, postgres)
-export const add = (input: Add, deps: Deps) => projects.add(input, deps, postgres)
-export const complete = (input: Complete, deps: Deps) => projects.complete(input, deps, postgres)
-export const budget = (input: Budget, deps: Deps) => projects.budget(input, deps, postgres)
-export const archive = (input: Archive, deps: Deps) => projects.archive(input, deps, postgres)
-export const icon = (input: Icon, deps: Deps) => projects.icon(input, deps, postgres)
-export const saveBody = (input: BodySave, deps: Deps) => saving(input, deps, postgres)
+type Asked = { atomic?: boolean }
 
-export const postComment = (input: CommentPost, deps: Deps) => comments.postComment(input, deps, threads)
-export const resolveComment = (input: CommentResolve, deps: Deps) => comments.resolveComment(input, deps, threads)
-export const reactToComment = (input: CommentReact, deps: Deps) => comments.reactToComment(input, deps, threads)
+export const create = (items: Create[], deps: Deps, o: Asked = {}) => projects.create(items, deps, postgres, o)
+export const addMilestone = (items: Add[], deps: Deps, o: Asked = {}) => projects.addMilestone(items, deps, postgres, o)
+export const completeMilestone = (items: Complete[], deps: Deps, o: Asked = {}) => projects.completeMilestone(items, deps, postgres, o)
+export const budget = (items: Budget[], deps: Deps, o: Asked = {}) => projects.budget(items, deps, postgres, o)
+export const archive = (items: Archive[], deps: Deps, o: Asked = {}) => projects.archive(items, deps, postgres, o)
+export const icon = (items: Icon[], deps: Deps, o: Asked = {}) => projects.icon(items, deps, postgres, o)
+export const saveBody = (items: BodySave[], deps: Deps, o: Asked = {}) => saving(items, deps, postgres, o)
+
+export const postComment = (items: CommentPost[], deps: Deps, o: Asked = {}) => comments.postComment(items, deps, threads, o)
+export const resolveComment = (items: CommentResolve[], deps: Deps, o: Asked = {}) => comments.resolveComment(items, deps, threads, o)
+export const reactComment = (items: CommentReact[], deps: Deps, o: Asked = {}) => comments.reactComment(items, deps, threads, o)

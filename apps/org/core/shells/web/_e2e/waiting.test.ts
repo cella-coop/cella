@@ -12,10 +12,14 @@
 import { after, afterEach, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { add, archive } from '@cella/org-project/api'
-import { lending, lent, type Borrow, type Deps } from '@cella/org-db'
+import * as projectApi from '@cella/org-project/api'
+import { lending, lent, single, type Borrow, type Deps } from '@cella/org-db'
 import type { Signer } from '@cella/org-sign'
 import { sign } from './lanterne.ts'
+
+// Project's commands, each called with one item, answering its write's outcome.
+const add = single(projectApi.addMilestone)
+const archive = single(projectApi.archive)
 
 const su = new pg.Client()
 const pool = new pg.Pool({ user: 'cella_app', max: 1 })

@@ -10,10 +10,10 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { base, type Db, type Deps } from '@cella/org-db'
+import { atomic, base, single, type Called, type Db, type Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
-import { replay, type Archived, type Created, type Entry } from '../shared/models/index.ts'
-import { add, archive, budget, complete, create, icon } from '../server/handlers/project.ts'
+import { actions, replay, type Archived, type Created, type Entry } from '../shared/models/index.ts'
+import { addMilestone as add, archive, budget, completeMilestone as complete, create, icon } from '../server/handlers/project.ts'
 import { postgres } from '../server/drivers/pg/projects.ts'
 import type { OpenProjects } from '../server/ports/index.ts'
 
@@ -142,6 +142,9 @@ const counted = (after?: (tx: Db) => Promise<unknown>) => {
   return { open, seen }
 }
 
+// A command called with one item, answering its write's outcome.
+const once = <I, T>(command: (items: I[], deps: Deps, open: OpenProjects) => Promise<Called<T>>, input: I, deps: Deps, open: OpenProjects) => single(command, open)(input, deps)
+
 const settledOf = <T>(out: { state: string; reason?: string; value?: T }): T => {
   assert.equal(out.state, 'settled', reason(out))
   return out.value as T
@@ -187,37 +190,109 @@ test('the handlers sign in as a member holding manage-project and set-budget in 
 
 test('each handler writes the project evolve leaves, which its entries replay to, row for row', async () => {
   const { open } = counted()
-  const made = settledOf<Created>(await create({ title: 'Proof the catalogue', due: '2026-11-02' }, as(editor), open))
+  const made = settledOf<Created>(await once(create, { title: 'Proof the catalogue', due: '2026-11-02' }, as(editor), open))
   assert.deepEqual(made, { project: 'proof-the-catalogue', circle: 'ag', started: '2026-10-24' })
-  settledOf(await add({ project: made.project, title: 'First proofs' }, as(editor), open))
-  assert.deepEqual(settledOf(await add({ project: made.project, title: 'Press check', due: '2026-11-01' }, as(editor), open)), {
+  settledOf(await once(add, { project: made.project, title: 'First proofs' }, as(editor), open))
+  assert.deepEqual(settledOf(await once(add, { project: made.project, title: 'Press check', due: '2026-11-01' }, as(editor), open)), {
     project: made.project,
     circle: 'ag',
     n: 2,
   })
-  settledOf(await complete({ project: made.project, n: 1 }, as(editor), open))
-  settledOf(await budget({ project: made.project, amount: 250000 }, as(editor), open))
-  settledOf(await icon({ project: made.project, icon: 'book' }, as(editor), open))
-  const done = settledOf<Archived>(await archive({ project: made.project }, as(editor), open))
+  settledOf(await once(complete, { project: made.project, n: 1 }, as(editor), open))
+  settledOf(await once(budget, { project: made.project, amount: 250000 }, as(editor), open))
+  settledOf(await once(icon, { project: made.project, icon: 'book' }, as(editor), open))
+  const done = settledOf<Archived>(await once(archive, { project: made.project }, as(editor), open))
   assert.deepEqual(done, { project: made.project, circle: 'ag', archived: '2026-10-24' })
   assert.deepEqual(replay(await logged(), base).get(made.project), await row(made.project))
 })
 
 test('a write over a project or a milestone not there, or over an archived project, is refused before the append', async () => {
   const { open, seen } = counted()
-  const live = settledOf<Created>(await create({ title: 'Order paper' }, as(editor), open))
+  const live = settledOf<Created>(await once(create, { title: 'Order paper' }, as(editor), open))
   seen.appends = 0
-  assert.equal(reason(await complete({ project: live.project, n: 9 }, as(editor), open)), 'order-paper has no milestone 9')
-  assert.equal(reason(await budget({ project: 'nowhere', amount: 1 }, as(editor), open)), 'no project nowhere')
-  assert.equal(reason(await add({ project: 'proof-the-catalogue', title: 'More' }, as(editor), open)), 'proof-the-catalogue was archived on 2026-10-24: its milestones change no more')
-  assert.equal(reason(await budget({ project: 'proof-the-catalogue', amount: 1 }, as(editor), open)), 'proof-the-catalogue was archived on 2026-10-24')
+  assert.equal(reason(await once(complete, { project: live.project, n: 9 }, as(editor), open)), 'order-paper has no milestone 9')
+  assert.equal(reason(await once(budget, { project: 'nowhere', amount: 1 }, as(editor), open)), 'no project nowhere')
+  assert.equal(reason(await once(add, { project: 'proof-the-catalogue', title: 'More' }, as(editor), open)), 'proof-the-catalogue was archived on 2026-10-24: its milestones change no more')
+  assert.equal(reason(await once(budget, { project: 'proof-the-catalogue', amount: 1 }, as(editor), open)), 'proof-the-catalogue was archived on 2026-10-24')
   assert.equal(seen.appends, 0, 'no refused write reached the append')
-  assert.equal(settledOf<Archived>(await archive({ project: 'proof-the-catalogue' }, as(editor), open)).archived, '2026-10-24', 'archiving again keeps the first day')
+  assert.equal(settledOf<Archived>(await once(archive, { project: 'proof-the-catalogue' }, as(editor), open)).archived, '2026-10-24', 'archiving again keeps the first day')
 })
 
 test('an append over a project another write archived since its load is refused', async () => {
-  const made = settledOf<Created>(await create({ title: 'Collect the proofs' }, as(editor), postgres))
+  const made = settledOf<Created>(await once(create, { title: 'Collect the proofs' }, as(editor), postgres))
   const { open } = counted((tx) => tx.query(`UPDATE project.project SET archived = '2026-10-20' WHERE id = $1`, [made.project]))
-  assert.equal(reason(await budget({ project: made.project, amount: 5000 }, as(editor), open)), `${made.project} moved on since it was read`)
+  assert.equal(reason(await once(budget, { project: made.project, amount: 5000 }, as(editor), open)), `${made.project} moved on since it was read`)
   assert.equal((await row(made.project)).archived, null, 'the refusal rolled the other write back with it')
+})
+
+// A call of several items is one entry, signed once (architecture.md,
+// "Plural calls"): a milestone's add stands alone, so each item that
+// stands applies and each refused one is named by its place; a call of
+// budgets is set whole or not.
+const entries = async () => Number((await db.query<{ n: string }>('SELECT count(*) AS n FROM cella.log')).rows[0].n)
+
+test('a call of several milestones is one entry, applying each item that stands and naming each refused one by its place', async () => {
+  const made = await create([{ title: 'Print the posters' }, { title: 'Hang the posters' }], as(editor), postgres)
+  assert.equal(made.applied.length, 2, JSON.stringify(made.refused))
+  const [a, b] = made.applied.map((m) => m.project)
+  const before = await entries()
+  const out = await add(
+    [
+      { project: a, title: 'Proofs' },
+      { project: 'nowhere', title: 'Lost' },
+      { project: a, title: 'Press check' },
+      { project: b, title: 'Walls booked' },
+    ],
+    as(editor),
+    postgres,
+  )
+  assert.deepEqual(
+    out.applied.map((m) => [m.project, m.n]),
+    [
+      [a, 1],
+      [a, 2],
+      [b, 1],
+    ],
+    'an item\'s load sees the milestone the item before it added',
+  )
+  assert.deepEqual(out.refused, [{ item: 1, reason: 'no project nowhere', fix: null }])
+  assert.equal(await entries(), before + 1, 'the call is one entry')
+  const { rows } = await db.query<{ form: { $call: unknown[] } }>('SELECT form FROM cella.log WHERE n = $1', [out.entry])
+  assert.equal(rows[0].form.$call.length, 4, 'the entry holds every item in its place')
+  const evolved = replay(await logged(), base)
+  assert.deepEqual(evolved.get(a), await row(a), 'the call\'s entry replays to the rows')
+  assert.deepEqual(evolved.get(b), await row(b))
+})
+
+test('a call of budgets one item of which is refused applies none and is no entry', async () => {
+  const made = settledOf<Created>(await once(create, { title: 'Rent the hall' }, as(editor), postgres))
+  const before = await entries()
+  const out = await budget(
+    [
+      { project: made.project, amount: 90000 },
+      { project: 'nowhere', amount: 1 },
+    ],
+    as(editor),
+    postgres,
+  )
+  assert.deepEqual(out, {
+    applied: [],
+    refused: [
+      { item: 0, reason: 'the call is atomic and item 1 was refused', fix: 'Fix item 1, or call without it.' },
+      { item: 1, reason: 'no project nowhere', fix: null },
+    ],
+    entry: null,
+  })
+  assert.equal(await entries(), before)
+  assert.equal((await row(made.project)).budget, null, 'the budget the call would have set was rolled back with it')
+})
+
+test('each command declares whether a call is atomic, and none leaves it to its caller', () => {
+  for (const op of ['project:project:create', 'project:milestone:add', 'project:milestone:complete', 'project:project:archive', 'project:project:icon', 'project:comment:post', 'project:comment:resolve', 'project:comment:react'] as const) {
+    assert.equal(atomic(actions[op]), false, `${op} stands item by item`)
+  }
+  for (const op of ['project:project:budget', 'project:body:save'] as const) {
+    assert.equal(atomic(actions[op]), true, `${op} is whole or not`)
+  }
+  assert.throws(() => atomic(actions['project:milestone:add'], true), /declares atomic false, not its caller's choice/)
 })

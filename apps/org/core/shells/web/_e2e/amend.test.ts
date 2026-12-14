@@ -51,14 +51,17 @@ import { mkdirSync } from 'node:fs'
 import pg from 'pg'
 import { vote } from '@cella/org-motion/api'
 import { arrange, enable, hide, show } from '@cella/org-circle/api'
-import { create as start } from '@cella/org-project/api'
+import * as projectApi from '@cella/org-project/api'
 import { link } from '@cella/org-graft-contact-project/api'
 import { carried, close, propose } from '@cella/org-graft-membership-motion/api'
-import type { Deps, Done } from '@cella/org-db'
+import { single, type Deps, type Done } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
 import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 import { chosen } from './controls.ts'
 import { reacting } from '../src/lib/server/slices.ts'
+
+// Project's creation, called with one item, answering its write's outcome.
+const start = single(projectApi.create)
 
 const su = new pg.Client()
 let app: pg.Client | undefined

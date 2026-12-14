@@ -43,7 +43,7 @@ import * as expenseApi from '@cella/org-expense/api'
 import { attach as receipt, capture } from '@cella/org-graft-expense-file/api'
 import { approve as approveExpense, reimburse } from '@cella/org-graft-expense-transaction/api'
 import { rebill } from '@cella/org-graft-expense-project/api'
-import { add as milestone, archive, budget, complete as reach, create as createProject, icon as projectIcon, postComment as discussProject, reactToComment as reactOnProject, resolveComment as settleProject, saveBody as saveBrief } from '@cella/org-project/api'
+import * as projectApi from '@cella/org-project/api'
 import { crew, share } from '@cella/org-graft-membership-project/api'
 import * as taskApi from '@cella/org-task/api'
 import { define as defineField, fill } from '@cella/org-field/api'
@@ -117,6 +117,18 @@ const payslipBody = single(payslipApi.saveBody)
 // outcome.
 const invoiceBody = single(invoiceApi.saveBody)
 const send = single(invoiceApi.send)
+
+// Project's commands, each called with one item, answering its write's outcome.
+const createProject = single(projectApi.create)
+const milestone = single(projectApi.addMilestone)
+const reach = single(projectApi.completeMilestone)
+const budget = single(projectApi.budget)
+const archive = single(projectApi.archive)
+const projectIcon = single(projectApi.icon)
+const saveBrief = single(projectApi.saveBody)
+const discussProject = single(projectApi.postComment)
+const settleProject = single(projectApi.resolveComment)
+const reactOnProject = single(projectApi.reactComment)
 
 const db = process.env.PGDATABASE ?? 'cella'
 const su = new pg.Client({ database: db })

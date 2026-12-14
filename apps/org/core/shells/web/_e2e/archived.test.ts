@@ -14,10 +14,13 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import type { Browser, BrowserContext, Page } from 'playwright-core'
-import { create } from '@cella/org-project/api'
-import type { Deps } from '@cella/org-db'
+import * as projectApi from '@cella/org-project/api'
+import { single, type Deps } from '@cella/org-db'
 import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 import { reader, sign } from './lanterne.ts'
+
+// Project's creation, called with one item, answering its write's outcome.
+const create = single(projectApi.create)
 
 const hugo = 'hugo@lanterne.example'
 

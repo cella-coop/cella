@@ -20,9 +20,12 @@ import pg from 'pg'
 import { vote } from '@cella/org-motion/api'
 import { carried, close, propose } from '@cella/org-graft-membership-motion/api'
 import { enable } from '@cella/org-circle/api'
-import { create } from '@cella/org-project/api'
-import type { Deps, Done } from '@cella/org-db'
+import * as projectApi from '@cella/org-project/api'
+import { single, type Deps, type Done } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
+
+// Project's creation, called with one item, answering its write's outcome.
+const create = single(projectApi.create)
 
 const su = new pg.Client()
 let app: pg.Client

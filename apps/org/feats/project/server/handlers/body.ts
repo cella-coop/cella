@@ -1,10 +1,10 @@
-import type { Outcome } from '@cella/org-actions'
-import { refusal, write, type Deps } from '@cella/org-db'
-import type { actions } from '../../shared/models/actions.ts'
+import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
+import { actions } from '../../shared/models/actions.ts'
 import type { BodySave, BodySaved } from '../../shared/models/body.ts'
 import type { OpenProjects } from '../ports/index.ts'
 
 type Action = keyof typeof actions
+type Asked = { atomic?: boolean }
 
 // Saves a project's body: the merged snapshot an editor's browser signs, with
 // who contributed since the last save, each of whom the feat's guard asks
@@ -16,10 +16,10 @@ type Action = keyof typeof actions
 // so a stale snapshot never erases another editor's save. A snapshot
 // with no canonical form is refused by the column. It reaches the
 // database only through the Projects port.
-export async function saveBody(input: BodySave, deps: Deps, open: OpenProjects): Promise<Outcome<(typeof actions)['project:body:save'], BodySaved>> {
+const saving = (input: BodySave, open: OpenProjects): Write<BodySaved> => {
   let snapshot: unknown = null
   let replaced = ''
-  return write(deps, {
+  return {
     op: 'project:body:save' satisfies Action,
     request: input,
     state: async (tx) => {
@@ -37,5 +37,11 @@ export async function saveBody(input: BodySave, deps: Deps, open: OpenProjects):
     // the base it was merged from and the hash of the body it replaced, and
     // who contributed to it since the last.
     payload: (v) => ({ ...v, snapshot, base: input.base, replaced, contributors: [...new Set(input.contributors)].sort() }),
-  })
+  }
+}
+
+// Saves projects' bodies, a call of saves, whole or not (architecture.md,
+// "Plural calls").
+export async function saveBody(items: readonly BodySave[], deps: Deps, open: OpenProjects, o: Asked = {}): Promise<Called<BodySaved>> {
+  return call(deps, 'project:body:save', atomic(actions['project:body:save'], o.atomic), items.map((i) => saving(i, open)))
 }

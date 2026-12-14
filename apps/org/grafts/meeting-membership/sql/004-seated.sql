@@ -1,4 +1,4 @@
--- Its WHENs are meeting-membership's rules, ts/src/models/rules.ts,
+-- Its WHENs are meeting-membership's rules, ts/shared/models/rules.ts,
 -- compiled by its driver, but the seat, sqlOnly.
 -- The agenda's members are those who hold a seat that counts in its
 -- circle on the verdict date (`circle_person.sits_in`): any person,

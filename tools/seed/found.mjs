@@ -33,7 +33,7 @@ import { embedding } from '../../apps/org/feats/document/core/ts/server/handlers
 import { postgres as documentStore } from '../../apps/org/feats/document/core/ts/server/drivers/pg/documents.ts'
 import { departures, inOrder } from '../../apps/org/core/feats/policy/ts/server/api/index.ts'
 import { fixture, signer } from '../../apps/org/core/libs/sign/ts/src/index.ts'
-import { found } from '../../apps/org/grafts/membership-motion/ts/src/handlers/found.ts'
+import { found } from '../../apps/org/grafts/membership-motion/ts/server/api/writes.ts'
 import { snapshot, work } from './work.mjs'
 import { finance } from './finance.mjs'
 import { invitations, actions, adopted } from './governance.mjs'

@@ -3,9 +3,9 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./models": "./src/models/index.ts",
-    "./api": "./src/api/index.ts",
-    "./app": "./src/app/index.ts"
+    "./models": "./shared/models/index.ts",
+    "./api": "./server/api/index.ts",
+    "./app": "./client/api/views/index.ts"
   },
   "dependencies": {
     "@cella/org-body": "workspace:*",

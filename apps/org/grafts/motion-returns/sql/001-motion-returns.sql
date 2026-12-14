@@ -9,7 +9,7 @@ CREATE TABLE motion_returns.approval (
 );
 
 -- Each guard's WHENs, in this file and those after it, are
--- motion-returns' rules, ts/src/models/rules.ts, compiled by its driver,
+-- motion-returns' rules, ts/shared/models/rules.ts, compiled by its driver,
 -- but those it marks sqlOnly; ts/_tests/conformance.test.ts holds them
 -- equal.
 

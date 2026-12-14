@@ -310,6 +310,9 @@ its public models and its api.**
   ([laid out](_corpus/doc/architecture.md#laid-out)), and its handlers
   reach the database only through its ports, their SQL in its drivers
   ([ports and drivers, laid out](_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
+  Every feat's and graft's package is laid out, a `src/` in one refused
+  by its path, but a graft `tools/layers.mjs` lists pending, a list
+  that only shrinks.
 - *enforced* (`feat-check`'s exports): a slice's package exports only
   `./models`, `./api`, `./bindings` and `./app`, a core lib's `.`, each
   export's target inside the layer its key names.

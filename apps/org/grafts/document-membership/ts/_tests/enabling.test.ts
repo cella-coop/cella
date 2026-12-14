@@ -12,7 +12,7 @@ import pg from 'pg'
 import type { Deps } from '@cella/org-db'
 import { createDoc, edits } from '@cella/org-body/models'
 import { fixture, signer } from '@cella/org-sign'
-import { read } from '../src/api/index.ts'
+import { read } from '../server/api/index.ts'
 
 const db = new pg.Client()
 const scope = 'test.example'

@@ -26,7 +26,7 @@ LEFT JOIN meeting.setting s ON s.circle = m.circle
 GROUP BY m.id, s.quorum;
 
 -- Each guard's WHENs are meeting-membership's rules,
--- ts/src/models/rules.ts, compiled by its driver, but those it marks
+-- ts/shared/models/rules.ts, compiled by its driver, but those it marks
 -- sqlOnly; ts/_tests/conformance.test.ts holds them equal.
 
 -- meeting:item:add, :move, :remove — the actor is an active member

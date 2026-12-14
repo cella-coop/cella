@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./api": "./src/api/index.ts",
-    "./app": "./src/app/index.ts"
+    "./api": "./server/api/index.ts",
+    "./app": "./client/api/views/index.ts"
   },
   "dependencies": {
     "@cella/org-body": "workspace:*",

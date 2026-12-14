@@ -114,7 +114,7 @@ CREATE OR REPLACE FUNCTION motion_proposal.credits(ref text) RETURNS integer
 LANGUAGE sql STABLE
 RETURN (SELECT c.credits FROM motion.motion d CROSS JOIN LATERAL motion_proposal.in_force(d.circle, d.proposed) c WHERE d.id = ref);
 
--- Each guard's WHENs are motion-proposal's rules, ts/src/models/rules.ts,
+-- Each guard's WHENs are motion-proposal's rules, ts/shared/models/rules.ts,
 -- compiled by its driver, but those it marks sqlOnly, and the guards it
 -- lists sqlOnly whole; ts/_tests/conformance.test.ts holds them equal.
 

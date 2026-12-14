@@ -22,7 +22,7 @@ JOIN document.document d ON d.id = a.document
 LEFT JOIN document_membership.reading r ON r.version = a.version AND r.member = m.address;
 
 -- Its guard's WHENs are document-membership's rules,
--- ts/src/models/rules.ts, compiled by its driver;
+-- ts/shared/models/rules.ts, compiled by its driver;
 -- ts/_tests/conformance.test.ts holds them equal.
 
 -- document-membership:version:read — the member marks a version read

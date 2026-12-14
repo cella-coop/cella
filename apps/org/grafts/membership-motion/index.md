@@ -1,6 +1,6 @@
 +++
 title = "membership-motion"
-updated = 2026-12-13
+updated = 2026-12-14
 +++
 
 What a motion decides of a membership: admitting someone invited,
@@ -63,7 +63,7 @@ no motion's, so neither is this
 graft's ([membership](../../feats/membership/index.md)).
 
 Each guard's conditions are membership-motion's rules, declared once as
-data in `ts/src/models/rules.ts` ([guards from
+data in `ts/shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)): the
 cited motion is there, and the seat, circle or role the write left is
 there and as it should be on the day; a motion that has not carried is
@@ -78,7 +78,7 @@ and signer. Every guard on `motion:motion:propose`, `mentions` and
 `puts` is `sqlOnly` whole, each a `SELECT` over several records.
 `admits` and `closes`, both on an admission, each name their own rules;
 `admits`' is the cited motion there, with no other way to hold. The driver,
-`ts/src/drivers/rules.ts`, lists each guard the graft registers, with
+`ts/server/drivers/pg/rules.ts`, lists each guard the graft registers, with
 the columns its rules read or why it is SQL's alone, and
 `ts/_tests/conformance.test.ts` (`cella test conformance
 membership-motion`) holds each guard's `WHEN`s equal to its rules
@@ -116,6 +116,31 @@ subscribed, frozen and withdrawn, is the reaction of the grafts joining
 or the exclusion in the close's transaction, the subscription one the
 admission requires; this graft never reads it.
 
+## Code
+
+Membership-motion is laid out ([laid out](../../../../_corpus/doc/architecture.md#laid-out)):
+its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its layer,
+and no `src/`.
+
+| Folder | Layer | Holds |
+|---|---|---|
+| `shared/models/` | models | its labels, what a motion asks of members, an asking, the changes a motion shows, the founding, the roll, and its rules |
+| `server/ports/` | interfaces | `Motions`, what its handlers need of storage |
+| `server/handlers/` | handlers | `apply`, `carried`, `close`, `found`, `propose` and `put`, each handed the port |
+| `server/drivers/pg/` | drivers | the `Motions` port (`motions.ts`): the procedure a motion's requirements fix, a made role's id, the circle that decides, the circles a close locks, what a passing motion carries, what a change replaced kept, and the rows a founding carries; its reads of admissions, askings, stances, changes, the inbox and the roll; and its rules compiled to its guards' SQL |
+| `server/api/` | api | its two slices, its forms and its writes bound to the pg driver (`writes.ts`); `./api` |
+| `client/hooks/` | hooks | the asking and stance state classes and their hooks |
+| `client/components/` | components | `Admits`, `Appoint`, `Changes`, `Electorate`, `Features`, `Membership`, `Named`, `Organization`, `Roles`, `Rules` and `Terms` |
+| `client/api/views/` | app | its extensions of the motions, people, circles and inbox collections and the settings pages, which the shell mounts; `./app` |
+
+Its handlers reach the database only through the `Motions` port, opened
+on the write's transaction, or on the connection they are handed where
+a read decides what to write: whose circle decides, which role ids a
+proposal takes and what a passing motion carries
+([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
+The seed founds a coop by the bound `found` (`tools/seed/found.mjs`).
+Its SQL stays in `sql/`.
+
 ## Shell
 
 Adds to a motion's page what it asks of members, whom it admits with
@@ -135,8 +160,8 @@ counted by core's seats and whether each counts ([the
 roll](../../feats/motion/index.md#the-roll)); this graft reads the roll
 to draw it and does not compute it (`006-seats.sql`, `008-governance.sql`,
 `011-active.sql` and `015-application.sql` to `016-founding.sql`, and in
-the shell `membership-motion/circles`, `api/circles.ts` and
-`app/circles.ts`).
+the shell `membership-motion/circles`, `ts/server/api/circles.ts` and
+`ts/client/api/views/circles.ts`).
 
 ### Founding
 

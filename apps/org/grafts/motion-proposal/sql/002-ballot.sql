@@ -287,7 +287,7 @@ BEGIN ATOMIC
   WHERE x.chosen <> 'keep' AND motion_proposal.carries(ref, x.chosen);
 END;
 
--- Each guard's WHENs are motion-proposal's rules, ts/src/models/rules.ts,
+-- Each guard's WHENs are motion-proposal's rules, ts/shared/models/rules.ts,
 -- compiled by its driver, but those it marks sqlOnly, and the guards it
 -- lists sqlOnly whole; ts/_tests/conformance.test.ts holds them equal.
 

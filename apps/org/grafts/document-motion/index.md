@@ -1,6 +1,6 @@
 +++
 title = "document-motion"
-updated = 2026-12-04
+updated = 2026-12-14
 +++
 
 Adoption by motion: what content of which document a motion asks to
@@ -42,13 +42,13 @@ assembly's, unless the write that makes it names another.
   (`document_motion.linked`).
 
 Each guard's conditions are document-motion's rules, declared once as
-data in `ts/src/models/rules.ts` ([guards from
+data in `ts/shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)): the
 cited motion is there, its action asks to adopt the document, the
 version is there, and it hashes as the action names it, in that order.
 `asks`, over each action a proposal carries, and `links`, over each link
 a message gives, read several records, so both are `sqlOnly` whole. The
-driver, `ts/src/drivers/rules.ts`, lists each guard document-motion
+driver, `ts/server/drivers/pg/rules.ts`, lists each guard document-motion
 registers, and `ts/_tests/conformance.test.ts` (`cella test conformance
 document-motion`) holds each guard's `WHEN`s equal to its rules
 compiled, and refusing and allowing as `decide` does over generated
@@ -91,9 +91,30 @@ anew by the document feat's `generate`, an effect citing the adoption
 or the ending, its actor whoever signed it, and citing the motion, from
 the policies in force on the day the adopted policy applies or the ended
 one ends, or on the day the adopted version reads where that is later
-(`handlers/generate.ts`). A policy of a circle no document is
+(`ts/server/handlers/generate.ts`). A policy of a circle no document is
 generated from makes no write. The request names the motion's action,
 `n`, so the reaction reads the policy it adopted or ended.
+
+## Code
+
+Document-motion is laid out ([laid out](../../../../_corpus/doc/architecture.md#laid-out)):
+its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its layer,
+and no `src/`.
+
+| Folder | Layer | Holds |
+|---|---|---|
+| `shared/models/` | models | an adoption and its rules |
+| `server/ports/` | interfaces | `Generating`, what its reaction needs of storage |
+| `server/handlers/` | handlers | `changed`, the reaction to a policy adopted or ended, handed the port |
+| `server/drivers/pg/` | drivers | the `Generating` port (`generating.ts`), the documents generated from a circle's policies; its reads of adoptions; and its rules compiled to its guards' SQL |
+| `server/api/` | api | its slice and its reaction bound to the pg driver (`writes.ts`); `./api` |
+| `client/components/` | components | `Adoption` and `Linked` |
+| `client/api/views/` | app | its extension of the motions and documents collections, which the shell mounts; `./app` |
+
+Its reaction reaches the database only through the `Generating` port,
+opened on the connection it is handed
+([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
+Its SQL stays in `sql/`.
 
 ## Shell
 

@@ -5,6 +5,7 @@ use crate::pruned;
 use crate::repo::Repo;
 use crate::run::{Result, Steps, last_line, quiet};
 use crate::site;
+use crate::test;
 
 /// What a commit must pass, or one part of it; no database. `org` is every
 /// part but the site's, so the gates run the org's check and the site's
@@ -45,6 +46,7 @@ pub fn run(repo: &Repo, steps: &Steps, part: Option<Part>, no_sql: bool) -> Resu
                 }
                 cmd.arg(&repo.root);
                 steps.run("feats", &mut [cmd], last_line)?;
+                test::smoke(repo)?;
             }
             Part::Fixtures => {
                 let mut cmd = repo.node("fixture-check.mjs");

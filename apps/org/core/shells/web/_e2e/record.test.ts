@@ -10,6 +10,7 @@
 // a view with no row of its own to keep one on. `SHOTS` names where its
 // screenshots go. Run by `cella test e2e record`.
 // covers: account bill contact expense file invoice meeting returns payslip project task timesheet transaction
+// tier: smoke
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'

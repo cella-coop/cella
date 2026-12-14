@@ -5,6 +5,7 @@
 // the log folds into a fresh database that matches it row for row, every
 // table of the books and pay among them (architecture.md, "Folds"). Run
 // by `cella test e2e ledger`.
+// tier: smoke
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'

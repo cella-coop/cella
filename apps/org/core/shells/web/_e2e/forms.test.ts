@@ -12,6 +12,7 @@
 // update of the form marks a default taken as updated, restores none
 // left and changes no policy, its new wording taken only by a motion.
 // Run by `cella test e2e forms`.
+// tier: smoke
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'

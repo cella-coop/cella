@@ -9,6 +9,7 @@
 // `cella test e2e lenses`. Under `cella test e2e --since` it reads only the
 // collections of the slices the diff reaches (`walk.ts`).
 // walks: collections
+// tier: smoke
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'

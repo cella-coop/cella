@@ -13,6 +13,7 @@
 // opens his candidacy and puts the motion to admit him to the assembly.
 // Run by `cella test e2e people`.
 // covers: document-membership employment employment-membership expense membership membership-motion motion project-timesheet timesheet
+// tier: smoke
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'

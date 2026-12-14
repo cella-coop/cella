@@ -8,6 +8,7 @@
 // split. The log commits to each payslip's figures, a draw's amount and
 // an entry's time. The books balance throughout. Expense's state, evolved
 // from the log by its model, matches the log's fold row for row. Run by `cella test e2e finance`.
+// tier: smoke
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'

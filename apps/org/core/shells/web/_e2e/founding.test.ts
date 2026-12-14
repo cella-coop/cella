@@ -12,6 +12,7 @@
 // and a retire among its entries, folds into a
 // fresh database holding the installs the live write left. Run by
 // `cella test e2e founding`.
+// tier: smoke
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'

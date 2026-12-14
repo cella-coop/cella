@@ -1,6 +1,6 @@
 +++
 title = "Architecture"
-updated = 2026-12-13
+updated = 2026-12-14
 +++
 
 # Architecture
@@ -3806,7 +3806,17 @@ file anywhere else fails `cella test`:
   tools' test reaching the tools' tests alone. So a change in one feat
   runs its slice tests and the scenarios reaching it, and nothing else;
   without `--since` every suite runs, as the whole suite after merge
-  does. The `fold` scenario is
+  does. A diff reaching every scenario, as one touching the core does,
+  runs the **smoke set** in their place: the scenarios a line `// tier:
+  smoke` marks, a few together under five minutes on three workers on a
+  quiet box, and with them those whose own file the diff changes; the
+  whole suite judges every scenario in every browser after merge and
+  before a release, so CI stays fast and CD thorough
+  ([gates](../../apps/org/core/shells/cli/index.md#gates)). `cella check
+  feats` refuses a feat no smoke scenario reaches by a slice it names,
+  where a scenario reaching every slice by `covers: all` or the
+  registry's whole list names none, so a change to the core still tries
+  each feat before merge. The `fold` scenario is
   Lanterne's year: from its seed it writes a year through the handlers,
   every action the tree declares at least once, an admission, a close
   carrying its effects and one refusing one, invoices, a payroll, a

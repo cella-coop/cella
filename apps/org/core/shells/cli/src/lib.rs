@@ -125,7 +125,9 @@ pub fn dispatch(command: Command, verbose: bool) -> Result {
         #[cfg(feature = "dev")]
         Command::Preview { command } => preview::run(&Repo::find()?, &steps, command),
         #[cfg(feature = "dev")]
-        Command::Registry { app, view } => check::registry(&Repo::find()?, &steps, app.as_deref(), view.as_deref()),
+        Command::Registry { app, view } => {
+            check::registry(&Repo::find()?, &steps, app.as_deref(), view.as_deref())
+        }
         #[cfg(feature = "dev")]
         Command::Public => check::public(&Repo::find()?, &steps),
         #[cfg(feature = "dev")]

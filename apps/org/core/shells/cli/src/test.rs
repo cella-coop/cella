@@ -562,25 +562,23 @@ fn trees(repo: &Repo) -> reach::Tree {
         .collect()
 }
 
-/// The scenarios of `chosen` the diff from `rev` reaches, each printed with
-/// why it runs or is left out, and what each that walks the slices walks
-/// where it walks only those the diff reaches, by its name, as
-/// `CELLA_E2E_WALK` hands it ([`reach::walk`]); what every scenario of
-/// `named` reads judges a helper the diff changes.
-fn reached<'a>(
-    repo: &Repo,
-    rev: &str,
-    named: &[(String, PathBuf)],
-    chosen: Vec<&'a (String, PathBuf)>,
-) -> Result<(Vec<&'a (String, PathBuf)>, Walks)> {
-    let files = reach::diff(&repo.root, rev)?;
-    let mut trees: BTreeMap<PathBuf, (reach::Tree, reach::Shell)> = BTreeMap::new();
-    // The app a scenario sits in, `<app>/core/shells/web/_e2e/<name>.test.ts`.
-    let app = |file: &Path| file.ancestors().nth(5).unwrap_or(&repo.root).to_path_buf();
+/// The scenarios of every app, by the path of each one's file from the
+/// repository's root, and each app's slices and shell, by its directory.
+type Apps = BTreeMap<PathBuf, (reach::Tree, reach::Shell)>;
+
+/// The app a scenario sits in, `<app>/core/shells/web/_e2e/<name>.test.ts`.
+fn app_of(repo: &Repo, file: &Path) -> PathBuf {
+    file.ancestors().nth(5).unwrap_or(&repo.root).to_path_buf()
+}
+
+/// What every scenario of `named` reads and reaches, and the apps they
+/// sit in.
+fn suite(repo: &Repo, named: &[(String, PathBuf)]) -> Result<(reach::Suite, Apps)> {
+    let mut apps = Apps::new();
     let mut suite = reach::Suite::new();
     for (_, file) in named {
-        let app = app(file);
-        let tree = trees
+        let app = app_of(repo, file);
+        let tree = apps
             .entry(app.clone())
             .or_insert_with(|| (reach::tree(&app), reach::shell(&app)));
         suite.insert(
@@ -588,16 +586,52 @@ fn reached<'a>(
             reach::scenario(&repo.root, file, &tree.0, &tree.1)?,
         );
     }
+    Ok((suite, apps))
+}
+
+/// The scenarios of `chosen` the diff from `rev` reaches, each printed with
+/// why it runs or is left out, and what each that walks the slices walks
+/// where it walks only those the diff reaches, by its name, as
+/// `CELLA_E2E_WALK` hands it ([`reach::walk`]); what every scenario of
+/// `named` reads judges a helper the diff changes. A diff reaching every
+/// scenario of `named` runs the smoke set in their place, and those whose
+/// own file it changes ([`reach::smoked`]); the whole suite runs the rest
+/// after merge.
+fn reached<'a>(
+    repo: &Repo,
+    rev: &str,
+    named: &[(String, PathBuf)],
+    chosen: Vec<&'a (String, PathBuf)>,
+) -> Result<(Vec<&'a (String, PathBuf)>, Walks)> {
+    let files = reach::diff(&repo.root, rev)?;
+    let (suite, apps) = suite(repo, named)?;
+    let judged: Vec<_> = chosen
+        .into_iter()
+        .map(|pair| {
+            let (tree, _) = &apps[&app_of(repo, &pair.1)];
+            let me = reach::rel(&repo.root, &pair.1);
+            let verdict = reach::reaches(&files, &me, &suite, tree);
+            (pair, me, verdict)
+        })
+        .collect();
+    let every = judged.len() == named.len() && judged.iter().all(|(_, _, v)| v.is_ok());
+    let smoked = every.then(|| reach::smoked(&files, &suite));
     let mut kept = Vec::new();
     let mut walks = Walks::new();
     let mut left = 0;
-    for pair in chosen {
+    for (pair, me, verdict) in judged {
         let (name, file) = pair;
-        let (tree, shell) = &trees[&app(file)];
-        let me = reach::rel(&repo.root, file);
-        match reach::reaches(&files, &me, &suite, tree) {
+        let verdict = match (&smoked, verdict) {
+            (Some(set), Ok(_)) if !set.contains(&me) => {
+                Err("the diff reaches every scenario; the whole suite runs it after merge".into())
+            }
+            (Some(_), Ok(why)) if suite[&me].smoke => Ok(format!("of the smoke set, as {why}")),
+            (_, verdict) => verdict,
+        };
+        match verdict {
             Ok(why) => {
                 println!("{:<22} {why}", format!("reached e2e/{name}"));
+                let (tree, shell) = &apps[&app_of(repo, file)];
                 if let Some(walked) = reach::walk(&files, &me, &suite, tree, shell) {
                     let slices: Vec<&str> = walked.slices.iter().map(String::as_str).collect();
                     println!("{:<22} {}", format!("walks e2e/{name}"), slices.join(", "));
@@ -611,13 +645,64 @@ fn reached<'a>(
             }
         }
     }
-    println!(
-        "{:<22} {} files since {rev} reach {} scenarios, {left} left out",
-        "e2e",
-        files.len(),
-        kept.len()
-    );
+    if smoked.is_some() {
+        println!(
+            "{:<22} {} files since {rev} reach every scenario: the smoke set runs, {} scenarios, {left} after merge",
+            "e2e",
+            files.len(),
+            kept.len()
+        );
+    } else {
+        println!(
+            "{:<22} {} files since {rev} reach {} scenarios, {left} left out",
+            "e2e",
+            files.len(),
+            kept.len()
+        );
+    }
     Ok((kept, walks))
+}
+
+/// The smoke set's check: each feat of every app reached by a scenario of
+/// its smoke set, its line `// tier: smoke` ([`reach::unsmoked`]), so a
+/// diff reaching every scenario, which runs the smoke set in their place,
+/// still tries each feat before merge.
+pub fn smoke(repo: &Repo) -> Result {
+    let start = Instant::now();
+    let mut named: Vec<(String, PathBuf)> = tests(repo)?
+        .into_iter()
+        .filter(|(k, _)| matches!(k, Kind::E2e))
+        .map(|(_, f)| (stem(&f), f))
+        .collect();
+    named.sort();
+    let (suite, apps) = suite(repo, &named)?;
+    let mut missing = Vec::new();
+    let mut smokes = 0;
+    for (app, (tree, _)) in &apps {
+        let mine: reach::Suite = suite
+            .iter()
+            .filter(|(me, _)| app_of(repo, &repo.root.join(me)) == *app)
+            .map(|(me, s)| (me.clone(), s.clone()))
+            .collect();
+        smokes += mine.values().filter(|s| s.smoke).count();
+        for feat in reach::unsmoked(&mine, tree) {
+            missing.push(format!("{}: {feat}", reach::rel(&repo.root, app)));
+        }
+    }
+    let secs = start.elapsed().as_secs_f64();
+    if missing.is_empty() {
+        println!(
+            "{:<22} ok {secs:>5.1}s  {smokes} smoke scenarios of {} reach every feat",
+            "smoke",
+            suite.len()
+        );
+        return Ok(());
+    }
+    println!("{:<22} FAIL", "smoke");
+    Err(Fail::new(format!(
+        "no scenario marked `// tier: smoke` reaches {}; mark one that does, or give one a `// covers:` line naming the feat",
+        missing.join(", ")
+    )))
 }
 
 /// What each scenario that walks only the slices the diff reaches walks,

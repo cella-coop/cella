@@ -8,7 +8,9 @@
 // side off the client's registry. It writes each plugin it builds its two
 // barrels, from its owner's and its host's contracts, and none for one
 // whose feats it does not install, and --check refuses a barrel it no
-// longer makes. It writes the feats the build carries, which migrate
+// longer makes; and it lists each plugin it builds in both registries,
+// its tie on the client and its effects on the server, and none whose
+// host it does not install, --check refusing a registry still naming one. It writes the feats the build carries, which migrate
 // holds the installs to, and --check refuses a stale list.
 
 import { test } from 'node:test'
@@ -174,7 +176,8 @@ test('the libraries\' base currency is its jurisdiction\'s, --check failing on a
 // The tree with the plugin task-motion: motion, its host, declares a
 // socket in its models, another under an alias, one it imports and
 // exports, and one it does not export, and has two public ops; task, its owner, shares
-// plugs in its bindings.
+// plugs in its bindings. The plugin's own package exports its tie and its
+// effects.
 function plugged() {
   const repo = tree()
   const write = (path, text) => {
@@ -191,7 +194,9 @@ function plugged() {
   const task = 'apps/org/feats/task/core/ts'
   const owner = JSON.parse(readFileSync(join(repo, task, 'package.json'), 'utf8'))
   write(join(task, 'package.json'), JSON.stringify({ ...owner, exports: { ...owner.exports, './bindings': './src/bindings/index.ts' } }))
-  write('apps/org/plugins/task-motion/ts/package.json', '{}')
+  write('apps/org/plugins/task-motion/ts/package.json', JSON.stringify({ name: '@cella/org-plugin-task-motion', exports: { './app': './src/app/index.ts', './api': './src/api/index.ts' } }))
+  write('apps/org/plugins/task-motion/ts/src/app/index.ts', "export const tie = { name: 'task-motion', plugs: [] }\n")
+  write('apps/org/plugins/task-motion/ts/src/api/index.ts', "export const plugin = { name: 'task-motion', effects: [] }\n")
   write('apps/org/public.json', JSON.stringify({ 'motion:motion:close': {}, 'motion:motion:propose': {}, 'task:task:create': {} }))
   return repo
 }
@@ -208,6 +213,47 @@ test('each plugin built gets its two barrels: its owner\'s plugs and api, its ho
     exports: { './task-motion/client': './src/task-motion/client.ts', './task-motion/server': './src/task-motion/server.ts' },
     dependencies: { '@cella/org-motion': 'workspace:*', '@cella/org-task': 'workspace:*' },
   })
+})
+
+test('a plugin whose owner and host the coop installs is listed in both registries, its tie and its effects', () => {
+  const made = registry(read(plugged()), app(['motion', 'task'], ['motion-task']))
+  assert.deepEqual(made.errors, [])
+  assert.match(made.client, /^import type \{ App, Tie \} from '@cella\/org-ui'$/m)
+  assert.match(made.client, /^import \{ tie as taskMotion \} from '@cella\/org-plugin-task-motion\/app'$/m)
+  assert.match(made.client, /\nexport const plugins: readonly Tie\[\] = Object\.freeze\(\[taskMotion\]\)\n$/)
+  assert.match(made.server, /^import type \{ Plugin, Slice \} from '@cella\/org-db'$/m)
+  assert.match(made.server, /^import \{ plugin as taskMotion \} from '@cella\/org-plugin-task-motion\/api'$/m)
+  assert.match(made.server, /\nexport const plugins: readonly Plugin\[\] = Object\.freeze\(\[taskMotion\]\)\n$/)
+})
+
+test('a plugin whose host the coop does not install is left out of both registries', () => {
+  // motion, the host, made optional here, so a coop may leave it out.
+  const held = read(plugged())
+  held.feats.get('motion').builtin = false
+  const made = registry(held, app(['task'], []))
+  assert.deepEqual(made.errors, [])
+  for (const side of [made.client, made.server]) {
+    assert.doesNotMatch(side, /task-motion|taskMotion/)
+    assert.match(side, /\nexport const plugins: readonly (Tie|Plugin)\[\] = Object\.freeze\(\[\]\)\n$/)
+  }
+})
+
+test('--check refuses a registry still naming a plugin whose feat app.toml no longer installs', () => {
+  const repo = plugged()
+  const toml = join(repo, 'apps/org/app.toml')
+  writeFileSync(toml, 'coop = "Test"\nfeats = ["motion", "task"]\ngrafts = ["motion-task"]\n' + FR)
+  assert.equal(spawnSync(process.execPath, [tool, repo], { encoding: 'utf8' }).status, 0)
+  assert.match(readFileSync(join(repo, CLIENT), 'utf8'), /taskMotion/)
+  // motion, the host, is builtin, so here the owner is the feat left out.
+  writeFileSync(toml, 'coop = "Test"\nfeats = ["motion"]\ngrafts = []\n' + FR)
+  const stale = spawnSync(process.execPath, [tool, '--check', repo], { encoding: 'utf8' })
+  assert.equal(stale.status, 1)
+  assert.match(stale.stderr, /apps\/org\/core\/shells\/web\/src\/lib\/feats\/registry\.ts is not what apps\/org\/app\.toml makes: run `cella registry`/)
+  assert.match(stale.stderr, /apps\/org\/core\/shells\/web\/src\/lib\/server\/feats\/registry\.ts is not what apps\/org\/app\.toml makes: run `cella registry`/)
+  assert.equal(spawnSync(process.execPath, [tool, repo], { encoding: 'utf8' }).status, 0)
+  assert.doesNotMatch(readFileSync(join(repo, CLIENT), 'utf8'), /taskMotion/)
+  assert.doesNotMatch(readFileSync(join(repo, SERVER), 'utf8'), /taskMotion/)
+  rmSync(repo, { recursive: true, force: true })
 })
 
 test('a plugin whose owner or host the coop does not install gets no barrels', () => {

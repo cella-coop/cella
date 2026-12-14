@@ -1,5 +1,4 @@
-import type { App, Tie } from '@cella/org-ui'
-import { tie as timesheetEmployment } from '@cella/org-plugin-timesheet-employment/app'
+import type { App } from '@cella/org-ui'
 import { installed } from './registry.ts'
 
 // The client sides above core, matching the server's (`server/feats/`) by
@@ -18,7 +17,8 @@ const root: App = {
 
 export const feats: App[] = [...installed, root]
 
-// The plugins' client sides, each its plugs into its host's sockets,
-// which the root's layout hands down (architecture.md, "How a plugin
+// The plugins' client sides, each its plugs into its host's sockets, as
+// the registry writes them for each plugin whose feats the coop installs;
+// the root's layout hands them down (architecture.md, "How a plugin
 // acts").
-export const plugins: readonly Tie[] = Object.freeze([timesheetEmployment])
+export { plugins } from './registry.ts'

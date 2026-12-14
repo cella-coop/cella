@@ -1,6 +1,6 @@
 +++
 title = "Person"
-updated = 2026-12-07
+updated = 2026-12-10
 +++
 
 Everyone the coop knows, by the address they sign with, and their
@@ -227,13 +227,13 @@ person gains is registered personal by its address, as their name is.
   and was revoked by this write.
 
 Each guard's conditions are person's rules, declared once as data in
-`ts/src/models/rules.ts` ([guards from
+`ts/shared/models/rules.ts` ([guards from
 rules](../../../../../_corpus/doc/architecture.md#guards-from-rules)), the
 list above in that order; the keyring is no guard, and has none. That
 the forget erases the class contact and restricts nothing compares JSON
 as `jsonb`, which the builder has no term for, one JSON having many
 texts: that rule is `sqlOnly`, its `WHEN` SQL's. The
-driver, `ts/src/drivers/rules.ts`, lists each guard person registers,
+driver, `ts/server/drivers/pg/rules.ts`, lists each guard person registers,
 all four with the columns their rules read, and
 `ts/_tests/conformance.test.ts` (`cella test conformance person`) holds
 each guard's `WHEN`s equal to its rules compiled, and refusing and
@@ -289,7 +289,37 @@ the state before it (`sql/007-folds.sql`, [folds](../../../../../_corpus/doc/arc
   child changes the person's rows only through `entering` and
   `enrolling`.
 
+They reach the database only through the `People` port
+(`server/ports/`, [ports and
+drivers](../../../../../_corpus/doc/architecture.md#ports-and-drivers)),
+opened on the write's transaction: `profile` a person's given fields,
+`enter` a person and say whether they are new, `enrol` a device by
+the device that signed or none, say whether a key is `enrolled`
+already, and `revoke` a device. Its pg driver,
+`server/drivers/pg/people.ts`, holds their SQL; the api binds each
+handler to it, so `entering(tx, input)` and `enrolling(tx, input)`, as
+a child calls them inside its own transaction, take no port.
+
 Signing is the client's, `@cella/org-sign` in org's core.
+
+## Code
+
+Person is laid out ([laid
+out](../../../../../_corpus/doc/architecture.md#laid-out)): its
+package, `ts/`, holds its code in `client/`, `server/` and `shared/`,
+each file in its layer, and no `src/`.
+
+| Folder | Layer | Holds |
+|---|---|---|
+| `shared/models/` | models | the person, their devices, the inbox's asks, its actions and its rules; `./models` |
+| `server/ports/` | interfaces | `People`, what its handlers need of storage |
+| `server/handlers/` | handlers | `profile`, `forget`, `enrol`, `revoke`, `entering` and `enrolling`, each handed the port |
+| `server/drivers/pg/` | drivers | the `People` port over `person.*`, its reads of `person.*` and its rules' guards |
+| `server/api/` | api | its slice and analytical contract, each handler bound to the pg driver; `./api` |
+| `client/components/` | components | `Account`, `Devices` and `Profile`, and the devices' columns |
+| `client/api/views/` | app | the `people` collection and the Account settings the shell mounts; `./app` |
+
+Its SQL stays in `sql/`.
 
 ## Invariants
 
@@ -374,4 +404,4 @@ nothing of it is stored.
 
 ## Analytics
 
-Its [analytical contract](../../../../../_corpus/doc/architecture.md#analytical-contracts), `sql/analytics.sql`, publishes `person.people` to the analytics shell: each person by address, with their name, which erasure redacts. Contact details are not shared. It is scoped by `circle`, the circle that owns the person's row, and by `address`, whose row it is. Its view is declared a published query, in `ts/src/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../../_corpus/doc/architecture.md#analytical-contracts), `sql/analytics.sql`, publishes `person.people` to the analytics shell: each person by address, with their name, which erasure redacts. Contact details are not shared. It is scoped by `circle`, the circle that owns the person's row, and by `address`, whose row it is. Its view is declared a published query, in `ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

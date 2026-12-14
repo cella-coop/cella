@@ -1,6 +1,7 @@
 import type { Outcome } from '@cella/org-actions'
 import { write, type Deps, type Write } from '@cella/org-db'
-import * as register from '@cella/org-policy'
+import type { Kind } from '@cella/org-policy'
+import * as register from '@cella/org-policy/api'
 import type { actions } from '../../shared/models/actions.ts'
 import { acted } from '../../shared/models/evolve.ts'
 import type { Adopt, Adopted, End, Ended } from '../../shared/models/motion.ts'
@@ -43,7 +44,7 @@ export function adopting(input: Adopt, open: Open): Write<Adopted> {
       }
       const policy = await register.adopting(tx, {
         circle: action.circle,
-        kind: args.kind as register.Kind,
+        kind: args.kind as Kind,
         legal: args.wording,
         friendly: args.friendly ?? null,
         motion: input.motion,

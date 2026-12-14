@@ -1152,7 +1152,7 @@ eachBrowser((name, launch) => {
       // has focused its row, so the reader goes back while that block is
       // still fetched, and the list neither waits on it nor loses the row.
       const manifest = JSON.parse(readFileSync(new URL('../.svelte-kit/output/client/.vite/manifest.json', import.meta.url), 'utf8')) as Record<string, { src?: string; file: string }>
-      const profile = Object.values(manifest).find((c) => c.src?.endsWith('/feats/person/ts/src/app/blocks/Profile.svelte'))?.file
+      const profile = Object.values(manifest).find((c) => c.src?.endsWith('/feats/person/ts/client/components/Profile.svelte'))?.file
       assert.ok(profile, "the build's manifest names the person's rename form's script")
       let held = false
       let release!: () => void

@@ -1,6 +1,6 @@
 +++
 title = "Blob"
-updated = 2026-12-11
+updated = 2026-12-13
 +++
 
 Core's store of uploaded bytes, and every record's attachments. A blob
@@ -29,8 +29,8 @@ its hash with them (`blob.fixed`).
 ## Storage
 
 The bytes are kept in Postgres, in `blob.blob`, behind one storage
-port, `Blobs` (`ts/src/interfaces/`), whose one driver is Postgres's
-(`ts/src/drivers/blobs.ts`). A scope's database is the unit that moves,
+port, `Blobs` (`ts/server/ports/`), whose one driver is Postgres's
+(`ts/server/drivers/pg/blobs.ts`). A scope's database is the unit that moves,
 backs up and replays ([trust](../../../../../_corpus/doc/trust.md)): bytes
 on disk would leave it, and a backup or a move would have to carry a
 second store in step with the log. Erasure is the other reason: a
@@ -100,8 +100,8 @@ page as a write of its own collection's, reading its form by
   person the record concerns.
 
 Its conditions are blob's rules, declared once as data in
-`ts/src/models/rules.ts`, in that order; its `ELSE`, `blob.stored`, is
-`sqlOnly`. The driver, `ts/src/drivers/rules.ts`, lists the guard with
+`ts/shared/models/rules.ts`, in that order; its `ELSE`, `blob.stored`, is
+`sqlOnly`. The driver, `ts/server/drivers/pg/rules.ts`, lists the guard with
 the columns its rules read, and `ts/_tests/conformance.test.ts` (`cella
 test conformance blob`) holds its `WHEN`s equal to its rules compiled,
 refusing and allowing as `decide` does over generated states.
@@ -139,7 +139,7 @@ them do.
 ## Attachments socket
 
 A feat whose records take attachments declares an attachments socket in
-its models, `attachments(kind, power, class)` (`ts/src/models/socket.ts`):
+its models, `attachments(kind, power, class)` (`ts/shared/models/socket.ts`):
 the kind its records are named by, which of its own powers covers
 attaching to them, and the retention class its attachments ride on. Its
 SQL plugs the same socket, as itself, by `blob.lets_attach(kind, power,
@@ -154,7 +154,7 @@ membership's `file-record`, every person's right, for its members, of
 class profile.
 
 Every record page offers the socket's block, core's `Attachments`
-(`ts/src/bindings/Attachments.svelte`, blob's `./bindings`), which a
+(`ts/client/api/Attachments.svelte`, blob's `./bindings`), which a
 feat that keeps attachments mounts in its record's tabs: each
 attachment by its name, type and size, opening its bytes, or that they
 were erased; employment's in a worker's Work tab, membership's in a

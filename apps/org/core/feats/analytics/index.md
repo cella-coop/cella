@@ -1,6 +1,6 @@
 +++
 title = "Analytics"
-updated = 2026-12-03
+updated = 2026-12-10
 +++
 
 The analytics port (`@cella/org-analytics`): what a report asks of the
@@ -20,9 +20,16 @@ as a query, which the web shell serves as a report of that one view
 through the port, for its reader
 ([analytical contracts](../../../../../_corpus/doc/architecture.md#analytical-contracts)).
 
+Its package, `ts/`, is laid out as every feat's is ([laid
+out](../../../../../_corpus/doc/architecture.md#laid-out)): the port's
+types and its check in `shared/models/`, its `.`; the reader's query in
+its pg driver, `server/drivers/pg/`; and the shell's implementation
+with `scoped` in its `./api`, `server/api/`, which only a server
+imports.
+
 ## A report
 
-`Report` (`src/report.ts`) names:
+`Report` (`shared/models/report.ts`) names:
 
 - `from`, the views it reads, each under a name of its own, lowercase:
   `{ p: 'project.projects', m: 'project_timesheet.months' }`. The first
@@ -57,7 +64,7 @@ exact decimal, a date and a time as text.
 
 ## The check
 
-`check(report, catalog, saved)` (`src/check.ts`) returns every reason the
+`check(report, catalog, saved)` (`shared/models/check.ts`) returns every reason the
 catalog refuses a report, none when it may run, and `compile` throws
 `Invalid` with them. The catalog is each view the analytics role may
 read, with the audience its comment declares, scoped, shared or the
@@ -105,8 +112,8 @@ A report that reads a scoped view reads it for one reader
 The org app's server asks Postgres, as that reader, which circles their
 mandates cover for each scoped view's slice, by the test its row-level
 policies take (`circle.reads`), and hands the port the circles and the
-reader: `scoped(port, db)` (`src/reader.ts`) is the port as the reader
-of the request's connection reads it, each run asking first, and the
+reader: `scoped(port, db)` (`./api`, over its pg driver,
+`server/drivers/pg/reader.ts`) is the port as the reader of the request's connection reads it, each run asking first, and the
 server hands every page and pin that one. `compile` filters each scoped
 view to the rows whose circle column is one of those circles, or, where
 the view names whose a row is, whose person is the reader, in the join

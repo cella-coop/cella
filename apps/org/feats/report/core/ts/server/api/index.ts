@@ -1,6 +1,7 @@
 // The feat's public write, its reads, and its slice, which the shell
 // mounts, made with the analytics port the server hands it at assembly.
-import { scoped, type Analytics } from '@cella/org-analytics'
+import type { Analytics } from '@cella/org-analytics'
+import { scoped } from '@cella/org-analytics/api'
 import { action, type Slice } from '@cella/org-db'
 import type { Saved } from '../../shared/models/report.ts'
 import { save } from './writes.ts'

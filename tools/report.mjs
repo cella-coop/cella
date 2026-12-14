@@ -7,8 +7,8 @@
 // environment.
 
 import { readFileSync } from 'node:fs'
-import { Invalid } from '../apps/org/core/feats/analytics/ts/src/index.ts'
-import { fromEnv, shell } from '../apps/org/core/feats/analytics/ts/src/api/index.ts'
+import { Invalid } from '../apps/org/core/feats/analytics/ts/shared/models/index.ts'
+import { fromEnv, shell } from '../apps/org/core/feats/analytics/ts/server/api/index.ts'
 
 const file = process.argv[2]
 if (!file) {

@@ -1,6 +1,6 @@
 import type { Outcome } from '@cella/org-actions'
 import { write, type Deps, type Write } from '@cella/org-db'
-import { departures, inOrder } from '@cella/org-policy'
+import { departures, inOrder } from '@cella/org-policy/api'
 import { canonical, edits } from '@cella/org-body/models'
 import type { actions } from '../../shared/models/actions.ts'
 import { fill } from '../../shared/models/generated.ts'

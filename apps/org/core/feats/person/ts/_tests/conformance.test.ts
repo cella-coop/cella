@@ -11,8 +11,8 @@ import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
 import { day } from '@cella/org-models'
 import { caseWhens, disagreeing, judging, seedOf, unheld, unlisted, vary } from '@cella/org-db'
-import { rules, type Enrolling, type Forgetting, type Profiling, type Revoking } from '../src/models/index.ts'
-import { guards } from '../src/drivers/rules.ts'
+import { rules, type Enrolling, type Forgetting, type Profiling, type Revoking } from '../shared/models/index.ts'
+import { guards } from '../server/drivers/pg/rules.ts'
 
 const dir = new URL('../../sql/', import.meta.url)
 const sql = readdirSync(dir)

@@ -514,24 +514,33 @@ const sources = (dir, out = []) => {
 }
 // Core's field types, as core field's models list them, none in a tree
 // without core field.
-const fieldModels = join(repo, 'apps/org/core/feats/field/ts/src/models/field.ts')
+const fieldModels = join(repo, 'apps/org/core/feats/field/ts/shared/models/field.ts')
 const fieldTypes = existsSync(fieldModels) ? coreTypes(readFileSync(fieldModels, 'utf8')) : []
 // Each feat's attachments sockets and field sockets, by its name, as its
 // models declare them (tools/attachments.mjs, tools/fields.mjs), held
 // against its SQL's plugs once it is read.
 const sockets = new Map()
 const fieldSockets = new Map()
+// A core feat's or a core graft's package is laid out whatever it holds:
+// a `src/` in it is refused, and each of its files but its `_tests/` sits
+// in a layer.
 for (const dir of byName.values()) {
-  const laid = laidOut(join(repo, dir))
+  const p = place(dir)
+  const held = p?.kind === 'core' && Boolean(p.feat || p.graft)
+  const laid = held || laidOut(join(repo, dir))
   if (laid && existsSync(join(repo, dir, 'src'))) {
-    fail(`${dir}/src: a laid-out package holds its code in ${roots.join(', ')}, each file in its layer, and no src/`)
+    fail(
+      held
+        ? `${dir}/src: a core ${p.feat ? 'feat' : 'graft'} is laid out as every feat is, its code in ${roots.join(', ')}, each file in its layer, and no src/`
+        : `${dir}/src: a laid-out package holds its code in ${roots.join(', ')}, each file in its layer, and no src/`,
+    )
   }
   for (const file of sources(dir)) {
     const text = readFileSync(join(repo, file), 'utf8')
     const at = relative(join(repo, dir), join(repo, file))
     const own = layerOf(laid, at)
-    if (laid && !own && roots.some((r) => at.startsWith(`${r}/`))) {
-      fail(`${file}: sits in no layer; a laid-out package's file sits in its layer's folder, ${layers.map((l) => home(join(repo, dir), l) + '/').join(', ')}`)
+    if (laid && !own && (roots.some((r) => at.startsWith(`${r}/`)) || (held && !at.startsWith('_tests/') && !at.startsWith('src/')))) {
+      fail(`${file}: sits in no layer; a laid-out package's file sits in its layer's folder, ${layers.map((l) => `${homes[l]}/`).join(', ')}`)
     }
     // A slice's rules use only the builder (tools/rules.mjs).
     if (own === 'models' && basename(at) === 'rules.ts') {

@@ -14,7 +14,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { scoped } from '@cella/org-analytics'
+import { scoped } from '@cella/org-analytics/api'
 import { capture } from '@cella/org-expense/api'
 import { vote } from '@cella/org-motion/api'
 import { carried, close, propose } from '@cella/org-graft-membership-motion/api'

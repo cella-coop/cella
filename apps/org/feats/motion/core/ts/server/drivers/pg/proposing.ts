@@ -1,5 +1,5 @@
 import { whole, type Db } from '@cella/org-db'
-import { departures, inForce } from '@cella/org-policy'
+import { departures, inForce } from '@cella/org-policy/api'
 import type { Deciding, Held, Issuing, Mandate, Proposing, Revising } from '../../../shared/models/circles.ts'
 import type { Disclosure } from '../../../shared/models/disclosure.ts'
 

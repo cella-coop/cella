@@ -10,8 +10,8 @@ import assert from 'node:assert/strict'
 import pg from 'pg'
 import type { Deps, Form } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
-import { view } from '../src/api/index.ts'
-import * as forms from '../src/api/forms.ts'
+import { view } from '../server/api/index.ts'
+import * as forms from '../server/api/forms.ts'
 
 const db = new pg.Client()
 const scope = 'test.example'

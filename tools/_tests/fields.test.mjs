@@ -11,7 +11,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { coreTypes, plugged, socketed } from '../fields.mjs'
 
-const types = coreTypes(readFileSync(new URL('../../apps/org/core/feats/field/ts/src/models/field.ts', import.meta.url), 'utf8'))
+const types = coreTypes(readFileSync(new URL('../../apps/org/core/feats/field/ts/shared/models/field.ts', import.meta.url), 'utf8'))
 const source = (call) => `import { fields } from '@cella/org-field/models'\n\nexport const socket = ${call}\n`
 const plug = (owner, kind, power, types = ['text']) => ({ owner, kind, power, types })
 const powers = [

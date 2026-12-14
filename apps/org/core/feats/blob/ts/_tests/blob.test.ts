@@ -9,7 +9,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { attaching, attachments, content, held, storing } from '../src/api/index.ts'
+import { attaching, attachments, content, held, storing } from '../server/api/index.ts'
 
 const db = new pg.Client()
 

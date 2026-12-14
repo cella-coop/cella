@@ -1448,7 +1448,7 @@ The circles' own:
   revokes with it ([revocation](#revocation)).
 
 Each guard's conditions are circle's rules, declared once as data in
-`ts/src/models/rules.ts` ([guards from
+`ts/shared/models/rules.ts` ([guards from
 rules](../../../../../_corpus/doc/architecture.md#guards-from-rules)): a
 row's write, a group shown, a menu item hidden or a feature enabled,
 says its value and what it was, each a boolean, that differ, and leaves
@@ -1459,7 +1459,7 @@ judges too (`row_flaw`, `item_flaw`, `enable_flaw`, `install_flaw`), an
 install's feats against the catalogue and the coop's installs, and a
 view's collection and name, each a pattern, are rules `sqlOnly`, written
 by hand at their place, so the proposal and the write are judged by one
-SQL. The driver, `ts/src/drivers/rules.ts`, lists each guard circle
+SQL. The driver, `ts/server/drivers/pg/rules.ts`, lists each guard circle
 registers, `circle.showed`, `circle.hid`, `circle.enabled_as`,
 `circle.viewed` and `circle.installs` with the columns their rules read,
 and `circle.arranged` and `circle.enabling` `sqlOnly`, each over several
@@ -1499,6 +1499,40 @@ A mandate's grant and revocation, `granting(tx, policy)` and
   the verdict date, touching no tenure; each commits its id, circle,
   role and the motion it cites. The membership-motion graft carries
   them out as a passing motion's `seat-role` and `unseat-role` actions.
+
+They reach the database only through the `Circles` port
+(`server/ports/`, [ports and
+drivers](../../../../../_corpus/doc/architecture.md#ports-and-drivers)),
+opened on the write's transaction: `create` a circle and read the
+bundle in force, `amend` its terms and `make` and `remake` a role,
+each returning what it was, `arrange` the layout, `show`, `hide` and
+`enable` a row and say what it was, `install` feats, set its `icon`,
+`keep` a view, `seat` and `unseat` a person, `seatRole` and
+`unseatRole` a role, and `hold` the
+circles a write is about to touch. Its pg driver,
+`server/drivers/pg/circles.ts`, holds their SQL; the api binds each
+handler to it, so `seating(tx, input)` and `hold(db, circles)`, as
+the grafts call them inside their own transactions, take no port.
+
+## Code
+
+Circle is laid out ([laid
+out](../../../../../_corpus/doc/architecture.md#laid-out)): its
+package, `ts/`, holds its code in `client/`, `server/` and `shared/`,
+each file in its layer, and no `src/`.
+
+| Folder | Layer | Holds |
+|---|---|---|
+| `shared/models/` | models | the circle, its seats, its actions and its rules; `./models` |
+| `server/ports/` | interfaces | `Circles`, what its handlers need of storage |
+| `server/handlers/` | handlers | the circle's, the role's and the seat's writes, `seating` and `hold`, each handed the port |
+| `server/drivers/pg/` | drivers | the `Circles` port over `circle.*`, its reads of `circle.*` and its rules' guards |
+| `server/api/` | api | its slice and forms, each handler bound to the pg driver; `./api` |
+| `client/components/` | components | `Chain`, `Roles`, `Structure` and `View`, and a mandate's cap and scope in words |
+| `client/api/` | bindings | `cap`, for another slice's client; `./bindings` |
+| `client/api/views/` | app | the `circles` and `mandates` collections the shell mounts; `./app` |
+
+Its SQL stays in `sql/`.
 
 ## Folds
 
@@ -1621,7 +1655,7 @@ its issuer is a column of the `circle` kind, the circle's id drawn as
 its name, so a view filters the mandates by the circle that issued them.
 Every page that shows a mandate says it in the same words: a role, a
 circle, an issuer and the circle a scope covers by name, never by id; a
-cap as `cap` in `bindings/words.ts` says it, "up to 1 200,00 € a write" or
+cap as `cap` in `client/components/words.ts` says it, "up to 1 200,00 € a write" or
 "within 1 000,00 € a month", an amount as `models/format.ts` writes
 one; and what it covers as `covers` says it, the whole coop, its own
 circle or a circle by name. The feat's `./bindings` shares `cap`, so

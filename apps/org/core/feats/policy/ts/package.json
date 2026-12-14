@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./shared/models/index.ts",
+    "./api": "./server/api/index.ts"
   },
   "dependencies": {
     "@cella/org-db": "workspace:*"

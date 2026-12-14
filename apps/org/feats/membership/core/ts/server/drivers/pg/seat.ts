@@ -1,6 +1,6 @@
 import type { Permission } from '@cella/org-actions'
 import { whole, type Db, type Judged } from '@cella/org-db'
-import { sentences } from '@cella/org-policy'
+import { sentences } from '@cella/org-policy/api'
 import type { Held, Seat } from '@cella/org-circle/models'
 import type { Power } from '../../../shared/models/power.ts'
 

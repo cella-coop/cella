@@ -1,5 +1,6 @@
 import { action, type Slice } from '@cella/org-db'
-import { defaults, kinds as policyKinds, register } from '@cella/org-policy'
+import { kinds as policyKinds } from '@cella/org-policy'
+import { defaults, register } from '@cella/org-policy/api'
 import { close, post, propose, vote } from './writes.ts'
 import { authors, motion, motions, kinds, listing, procedures } from '../drivers/pg/motion.ts'
 import type { Stance } from '../../shared/models/motion.ts'

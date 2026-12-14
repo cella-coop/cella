@@ -8,8 +8,9 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { fields, filling } from '../src/handlers/field.ts'
-import { parsed, properties, typed } from '../src/models/index.ts'
+import { filling as fills } from '../server/handlers/field.ts'
+import { fields, postgres } from '../server/drivers/pg/fields.ts'
+import { parsed, properties, typed } from '../shared/models/index.ts'
 
 const db = new pg.Client()
 
@@ -18,6 +19,9 @@ const db = new pg.Client()
 const app = new pg.Client({ user: 'cella_app' })
 
 const camille = 'camille@test.example'
+
+// A fill inside a write's transaction, on the Fields port's pg driver.
+const filling = (tx: pg.Client, input: Parameters<typeof fills>[1]) => fills(tx, input, postgres)
 
 const one = async <R>(sql: string, values: unknown[] = []) => (await db.query(sql, values)).rows[0] as R
 

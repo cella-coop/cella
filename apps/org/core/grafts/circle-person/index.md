@@ -214,7 +214,8 @@ and removing one changes no other slice's authorization.
 
 Its guards are who may act, the authority the notary reads, so they
 come from no rule: its package, `ts/` (`@cella/org-graft-circle-person`),
-holds its rules, none, and its driver, `ts/src/drivers/rules.ts`, lists
+is laid out as every feat's is, and holds its rules, none, in
+`shared/models/rules.ts`, and its pg driver, `server/drivers/pg/rules.ts`, lists
 `circle_person.empowered` and `circle_person.hosted` `sqlOnly`, with why ([guards from
 rules](../../../../../_corpus/doc/architecture.md#guards-from-rules)).
 `ts/_tests/conformance.test.ts` (`cella test conformance

@@ -1,6 +1,6 @@
 +++
 title = "Document"
-updated = 2026-12-07
+updated = 2026-12-10
 +++
 
 The coop's texts: statutes, internal rules, rate cards, policies and
@@ -68,7 +68,7 @@ read, its `ref` a kind (`procedure`, `mandate` or `rule`), or empty for
 every kind. Generating replaces each with one `numbered` block per
 policy of the circle in force on the day, of its kind, in their order,
 its legal wording as it reads. Their order is the register's (`inOrder`
-in `@cella/org-policy`): each policy where the first policy of its line
+in `@cella/org-policy/api`): each policy where the first policy of its line
 reads, by the motion and the action that adopted that one, so a
 replacement takes the place of the policy it replaces
 ([policies](../../../../_corpus/doc/architecture.md#policies)). An
@@ -77,7 +77,7 @@ replacement takes the place of the policy it replaces
 or never took read: one `bullet` block each, `Leaves the SCOP SARL,
 France default, by m-2026-020/1: <its sentence>.`, or `Never took the
 … default: …`, in the form's order (`departures` in
-`@cella/org-policy`), or one paragraph saying the document leaves none
+`@cella/org-policy/api`), or one paragraph saying the document leaves none
 ([legal forms](../../../../_corpus/doc/forms.md)).
 
 It changes only as its circle's policies do. Each adoption or ending of

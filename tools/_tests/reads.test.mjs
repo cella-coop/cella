@@ -90,6 +90,24 @@ COMMENT ON POLICY open ON ledger.line IS 'shared: every reader reads the lines';
   assert.match(elsewhere, /the policy elsewhere on ledger.entry reads by no known pattern/)
 })
 
+test('an EXISTS is of the known pattern only where it reads an own table tied to the guarded row', async () => {
+  const qualified = await check(`CREATE POLICY reads ON ledger.entry FOR SELECT TO cella_app USING (EXISTS (SELECT FROM ledger.line WHERE ledger.entry.id = line.account));`)
+  assert.equal(qualified, '')
+  // True of every row: a subquery reading no table, only a registry, or
+  // tied to no column of the guarded row.
+  const none = await check(`CREATE POLICY none ON ledger.entry FOR SELECT TO cella_app USING (EXISTS (SELECT 1));`)
+  assert.match(none, /the policy none on ledger.entry reads by no known pattern/)
+  const registry = await check(`CREATE POLICY registry ON ledger.entry FOR SELECT TO cella_app USING (EXISTS (SELECT FROM ledger.kind k WHERE k.id = entry.id));`)
+  assert.match(registry, /the policy registry on ledger.entry reads by no known pattern/)
+  const loose = await check(`CREATE POLICY loose ON ledger.entry FOR SELECT TO cella_app USING (EXISTS (SELECT FROM ledger.line l WHERE l.member = cella.reader()));`)
+  assert.match(loose, /the policy loose on ledger.entry reads by no known pattern/)
+  // A tie inside an OR, or to the subquery's own table named as the guarded one.
+  const widened = await check(`CREATE POLICY widened ON ledger.entry FOR SELECT TO cella_app USING (EXISTS (SELECT FROM ledger.line l WHERE l.account = entry.id OR l.amount > 0));`)
+  assert.match(widened, /the policy widened on ledger.entry reads by no known pattern/)
+  const hidden = await check(`CREATE POLICY hidden ON ledger.entry FOR SELECT TO cella_app USING (EXISTS (SELECT FROM ledger.entry WHERE entry.id = entry.id));`)
+  assert.match(hidden, /the policy hidden on ledger.entry reads by no known pattern/)
+})
+
 test('a restrictive policy, or one that does not read, takes no pattern', async () => {
   const errors = await check(`CREATE POLICY narrow ON ledger.line AS RESTRICTIVE FOR SELECT TO cella_app USING (amount > 0);
 CREATE POLICY changes ON ledger.line FOR UPDATE TO cella_app USING (true);`)

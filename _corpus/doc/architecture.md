@@ -3314,9 +3314,16 @@ makes is held to it by tooling, never by hand:
   graft's reach, `cella.reaches('<feat>', <column>)`, or the same reach
   as a set, asked once per query, `<column> = ANY ((SELECT
   cella.reached('<feat>'))::text[])`; or a row of a
-  table of its own, `EXISTS (SELECT FROM <its table> …)`, read under
-  that table's policy, as a journal entry reads wherever one of its lines
-  does. Each `<feat>` is the slice's own or, a graft's, a feat it joins,
+  table of its own, `EXISTS (SELECT FROM <its table> t WHERE t.<column>
+  = <this table>.<column> …)`, read under that table's policy, as a
+  journal entry reads wherever one of its lines does. That subquery
+  reads at least one table of the slice's own that is not a registry,
+  since every reader reads a registry, and nothing else, and a conjunct
+  of its WHERE equates a column of one of them to a column of the row
+  the policy guards, qualified by that table's name: an `EXISTS`
+  reading no table, as `EXISTS (SELECT 1)`, or one tied to no column of
+  the guarded row is true of every row, and reads by no known pattern.
+  Each `<feat>` is the slice's own or, a graft's, a feat it joins,
   and an AND reads no more than any of its parts, so it is known where
   one part is. The personal row's pattern ([SQL](#sql)) is the commonest.
   A table that drops `circle` reads by a policy of its own.

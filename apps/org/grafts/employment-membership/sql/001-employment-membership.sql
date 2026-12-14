@@ -38,7 +38,7 @@ LEFT JOIN employment_membership.candidacy c ON c.worker = x.address
 WHERE w.address IS NOT NULL OR m.address IS NOT NULL;
 
 -- Each guard's WHENs are employment-membership's rules,
--- ts/src/models/rules.ts, compiled by its driver;
+-- ts/shared/models/rules.ts, compiled by its driver;
 -- ts/_tests/conformance.test.ts holds them equal.
 
 -- membership:member:apply — the applicant has worked a year: hired a year

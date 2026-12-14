@@ -9,7 +9,7 @@ RETURN (
 );
 
 -- Its WHENs read several records, so the guard is SQL's alone, listed
--- sqlOnly by its driver, ts/src/drivers/rules.ts.
+-- sqlOnly by its driver, ts/server/drivers/pg/rules.ts.
 
 -- payslip:run:generate — a run is prepared from approved time: every
 -- payslip's member had their month approved in every circle they worked

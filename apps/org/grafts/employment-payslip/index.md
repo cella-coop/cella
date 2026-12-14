@@ -1,6 +1,6 @@
 +++
 title = "employment-payslip"
-updated = 2026-12-07
+updated = 2026-12-14
 +++
 
 Whose pay is: a worker's, member or not. The payslip feat holds the
@@ -23,8 +23,8 @@ has no salary in force after they leave.
 
 Its guard reads every payslip of the run and every worker's last
 salary, several records, and is no `SELECT CASE`, so its conditions are
-no rule's: its driver, `ts/src/drivers/rules.ts`, lists it `sqlOnly`
-with why, and its rules, `ts/src/models/rules.ts`, are none ([guards
+no rule's: its driver, `ts/server/drivers/pg/rules.ts`, lists it `sqlOnly`
+with why, and its rules, `ts/shared/models/rules.ts`, are none ([guards
 from rules](../../../../_corpus/doc/architecture.md#guards-from-rules)).
 `ts/_tests/conformance.test.ts` (`cella test conformance
 employment-payslip`) holds every guard it registers listed.
@@ -49,6 +49,23 @@ Adds each payslip's worker by name, and to the people collection each
 one's salary in force, with its own currency, `salary_currency`; to a person's page, their gross salary among its
 figures, a `Stat` of the overview, and, in their
 Work tab, their payslips.
+
+## Code
+
+Employment-payslip is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its
+layer, and no `src/`.
+
+| Folder | Layer | Holds |
+|---|---|---|
+| `shared/models/` | models | a worker's pay, and its rules, none |
+| `server/drivers/pg/` | drivers | its reads of whose each payslip is, each worker's salary and a worker's pay, and its guard listed `sqlOnly` |
+| `server/api/` | api | its slice on payslips and core's people; `./api` |
+| `client/components/` | components | `Payslips`, a worker's pay on their page |
+| `client/api/views/` | app | what it adds to the payslips collection and a person's page; `./app` |
+
+It writes nothing, so it holds no port and no handler. Its SQL stays in
+`sql/`.
 
 ## Lanterne
 

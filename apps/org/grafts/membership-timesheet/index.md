@@ -1,6 +1,6 @@
 +++
 title = "membership-timesheet"
-updated = 2026-12-10
+updated = 2026-12-14
 +++
 
 A member's time, as the members see it: none is a suspended or former
@@ -21,10 +21,10 @@ this graft's to judge, and logs by the same write. The graft holds no table,
 no view and no write of its own.
 
 Its guard's condition is membership-timesheet's rule, declared once
-as data in `ts/src/models/rules.ts` ([guards from
+as data in `ts/shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)):
 the member's status is neither suspended nor exited. The driver,
-`ts/src/drivers/rules.ts`, lists the guard with the column its rule
+`ts/server/drivers/pg/rules.ts`, lists the guard with the column its rule
 reads, and `ts/_tests/conformance.test.ts` (`cella test conformance
 membership-timesheet`) holds its `WHEN` equal to the rule compiled,
 and refusing and allowing as `decide` does over generated states.
@@ -64,6 +64,21 @@ scenarios.
 member suspended or gone is refused; an active member, one invited and a
 stranger are not this graft's to refuse; the guard is on the log and no
 trigger on the entries.
+
+## Code
+
+Membership-timesheet is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+its package, `ts`, holds its code in `server/` and `shared/`, each file in its
+layer, and no `src/`.
+
+| Folder | Layer | Holds |
+|---|---|---|
+| `shared/models/` | models | its rules; `./models` |
+| `server/drivers/pg/` | drivers | its read of the months waiting on a member's approval, and its rules compiled to its guard's SQL |
+| `server/api/` | api | its slice on the inbox; `./api` |
+
+Its guard judges another feat's write, so it holds no port and no
+handler. Its SQL stays in `sql/`.
 
 ## Lanterne
 

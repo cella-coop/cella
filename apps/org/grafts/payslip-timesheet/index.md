@@ -1,6 +1,6 @@
 +++
 title = "payslip-timesheet"
-updated = 2026-12-07
+updated = 2026-12-14
 +++
 
 A pay run from approved time: each payslip holds the minutes of its
@@ -26,10 +26,10 @@ the time a run reads never changes after.
 
 Its guard reads every payslip of the month against its member's months
 and their minutes, several records, so it is `sqlOnly`, as
-payslip-timesheet's driver, `ts/src/drivers/rules.ts`, lists it
+payslip-timesheet's driver, `ts/server/drivers/pg/rules.ts`, lists it
 ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), and
-no rule in `ts/src/models/rules.ts` judges its command;
+no rule in `ts/shared/models/rules.ts` judges its command;
 `ts/_tests/conformance.test.ts` (`cella test conformance
 payslip-timesheet`) holds that it lists every guard the graft
 registers.
@@ -58,3 +58,19 @@ circles, once all are approved.
 ## Shell
 
 Replaces the payslip feat's generate with this one.
+
+## Code
+
+Payslip-timesheet is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+its package, `ts`, holds its code in `server/` and `shared/`, each file in its
+layer, and no `src/`.
+
+| Folder | Layer | Holds |
+|---|---|---|
+| `shared/models/` | models | its rules, none; `./models` |
+| `server/ports/` | interfaces | `Hours`, what its handler needs of storage |
+| `server/handlers/` | handlers | `generate`, handed its port |
+| `server/drivers/pg/` | drivers | the `Hours` port over each payslip's approved minutes, and its guard listed `sqlOnly` |
+| `server/api/` | api | its slice on payslips, its write bound to the pg driver; `./api` |
+
+Its SQL stays in `sql/`.

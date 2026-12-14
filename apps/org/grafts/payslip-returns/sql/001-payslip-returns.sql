@@ -100,7 +100,7 @@ SELECT returns.register_division('salary', 'payslip_returns.division(text)');
 SELECT returns.register_division('equal', 'payslip_returns.division(text)');
 
 -- Its WHENs read several records, so the guard is SQL's alone, listed
--- sqlOnly by its driver, ts/src/drivers/rules.ts.
+-- sqlOnly by its driver, ts/server/drivers/pg/rules.ts.
 
 -- returns:distribution:approve — the distribution's parts by pay and in
 -- equal parts are exactly its portions divided among the workers with a

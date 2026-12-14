@@ -1,6 +1,6 @@
 +++
 title = "employment-project-timesheet"
-updated = 2026-12-02
+updated = 2026-12-14
 +++
 
 A worker's week of time on projects, and the time they import, by their
@@ -54,6 +54,24 @@ time, as its worker's. A worker is matched by the address Toggl gives,
 or by name, which Harvest gives instead; a stretch of anyone but the
 importing member is refused, so each worker imports their own export
 ([import](../../feats/import/index.md)).
+
+## Code
+
+Employment-project-timesheet is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its
+layer, and no `src/`.
+
+| Folder | Layer | Holds |
+|---|---|---|
+| `shared/models/` | models | a worker's week, its cells and its hours; `./models` |
+| `server/drivers/pg/` | drivers | its reads of a worker's week and of the weeks |
+| `server/api/` | api | its slice, its week entered as the timesheet feat's and project-timesheet's writes, and its importers, `toggl` and `harvest`; `./api` |
+| `client/hooks/` | hooks | `WeekState` and `useWeek`, the grid's state |
+| `client/components/` | components | `Week`, the grid |
+| `client/api/views/` | app | the week the shell mounts; `./app` |
+
+Its writes are the timesheet feat's and project-timesheet's, called by
+name, so it holds no port and no handler. Its SQL stays in `sql/`.
 
 ## Lanterne
 

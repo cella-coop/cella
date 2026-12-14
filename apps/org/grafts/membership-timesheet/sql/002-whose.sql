@@ -4,7 +4,7 @@
 DROP TRIGGER whose ON timesheet.entry;
 DROP FUNCTION membership_timesheet.whose();
 
--- Its WHENs are membership-timesheet's rules, ts/src/models/rules.ts,
+-- Its WHENs are membership-timesheet's rules, ts/shared/models/rules.ts,
 -- compiled by its driver; ts/_tests/conformance.test.ts holds them
 -- equal.
 

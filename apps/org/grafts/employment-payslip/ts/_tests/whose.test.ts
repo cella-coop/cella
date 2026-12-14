@@ -7,7 +7,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { salaries } from '../src/drivers/pay.ts'
+import { salaries } from '../server/drivers/pg/pay.ts'
 
 const db = new pg.Client()
 const ines = 'ines@lanterne.example'

@@ -1,6 +1,6 @@
 +++
 title = "project-task"
-updated = 2026-12-07
+updated = 2026-12-14
 +++
 
 Which project a task is in, and which of its milestones. A task in no
@@ -72,6 +72,24 @@ project it names by title or id, or in none. A task done before the
 switch, or in a project the coop does not hold, is refused
 ([import](../../feats/import/index.md)).
 
+## Code
+
+Project-task is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its
+layer, and no `src/`.
+
+| Folder | Layer | Holds |
+|---|---|---|
+| `shared/models/` | models | a task's place and a project's tasks, and its action; `./models` |
+| `server/ports/` | interfaces | `Filings`, what its handlers need of storage |
+| `server/handlers/` | handlers | `file` and `within`, each handed its port |
+| `server/drivers/pg/` | drivers | the `Filings` port over `project_task.filing`, and its reads of where each task is filed and each project's tasks |
+| `server/api/` | api | its slice on tasks and projects, its writes bound to the pg driver, its import of tasks and its analytical contract; `./api` |
+| `client/components/` | components | `Tasks`, a project's Tasks tab |
+| `client/api/views/` | app | what it adds to tasks and projects; `./app` |
+
+Its SQL stays in `sql/`.
+
 ## Lanterne
 
 Thirty-three of the thirty-seven tasks are in a project, most under a
@@ -82,4 +100,4 @@ onboarding as a member, are in none.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `sql/analytics.sql`, publishes `project_task.filings` to the analytics shell: which project, and which of its milestones, each task is filed under. It is scoped by `circle`, the circle that owns each row. Its view is declared a published query, in `ts/src/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `sql/analytics.sql`, publishes `project_task.filings` to the analytics shell: which project, and which of its milestones, each task is filed under. It is scoped by `circle`, the circle that owns each row. Its view is declared a published query, in `ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

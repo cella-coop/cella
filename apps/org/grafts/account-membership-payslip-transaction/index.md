@@ -1,6 +1,6 @@
 +++
 title = "account-membership-payslip-transaction"
-updated = 2026-12-07
+updated = 2026-12-14
 +++
 
 An associate's subscription paid in monthly instalments withheld from
@@ -88,12 +88,12 @@ payload, as `spreads` says it, `owes nothing on a subscription`.
   own.
 
 The spread guard's conditions are this graft's rules, declared once as
-data in `ts/src/models/rules.ts` ([guards from
+data in `ts/shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), the
 four above in that order; a plan's instalments and each are compared to
 the payload's where it names its instalments. `deducted` reads every
 instalment of the month and its payment's lines, several records, and is
-`sqlOnly`. The driver, `ts/src/drivers/rules.ts`, lists both guards, and
+`sqlOnly`. The driver, `ts/server/drivers/pg/rules.ts`, lists both guards, and
 `ts/_tests/conformance.test.ts` (`cella test conformance
 account-membership-payslip-transaction`) holds the spread guard's
 `WHEN`s equal to its rules compiled, and refusing and allowing as
@@ -128,6 +128,26 @@ refused by the payment's guard.
 ## Reads
 
 A plan and what each run withheld read as the member's capital account does, for the member and capital's readers (`sql/002-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)).
+
+## Code
+
+Account-membership-payslip-transaction is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its layer,
+and no `src/`.
+
+| Folder | Layer | Holds |
+|---|---|---|
+| `shared/models/` | models | a plan, its instalments and what a payslip withheld, and its rules |
+| `server/ports/` | interfaces | `Plans`, what its handler needs of storage |
+| `server/handlers/` | handlers | `spread`, handed the port |
+| `server/drivers/pg/` | drivers | the `Plans` port, what a subscription owes per instalment and the plan it makes or replaces; its reads of plans and withholdings; and its rules compiled to its guards' SQL |
+| `server/api/` | api | its slice and its write bound to the pg driver (`writes.ts`); `./api` |
+| `client/components/` | components | `Instalments` and `Withheld` |
+| `client/api/views/` | app | its extension of the people and payslips collections, which the shell mounts; `./app` |
+
+`spread` reaches the database only through the `Plans` port, opened on
+the write's transaction ([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
+Its SQL stays in `sql/`.
 
 ## Shell
 

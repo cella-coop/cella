@@ -1,6 +1,6 @@
 +++
 title = "account-motion"
-updated = 2026-12-07
+updated = 2026-12-14
 +++
 
 The statutes' capital terms, a rule the members adopt by motion, and the
@@ -77,13 +77,13 @@ The app role and the guards role may use the schema.
   `<motion> does not exclude the member the payload names`.
 
 Each guard's conditions are account-motion's rules, declared once as
-data in `ts/src/models/rules.ts` ([guards from
+data in `ts/shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)): the
 cited motion is there. Whether it admitted or excluded the member, or
 adopted the rule the terms copy, reads its actions, several records, and
 is `sqlOnly`; so are `asks` and `subscribes` whole, which read every
 action a motion asks and are no `SELECT CASE`. The driver,
-`ts/src/drivers/rules.ts`, lists each guard the graft registers, and
+`ts/server/drivers/pg/rules.ts`, lists each guard the graft registers, and
 `ts/_tests/conformance.test.ts` (`cella test conformance
 account-motion`) holds each guard's `WHEN`s equal to its rules compiled,
 and refusing and allowing as `decide` does over generated states.
@@ -93,7 +93,7 @@ and refusing and allowing as `decide` does over generated states.
 On `motion:policy:adopt`, in the adoption's transaction: a rule whose values
 are named for the account feat is copied into terms by the account
 feat's `adopt`, an effect citing the adoption, its actor whoever signed it,
-and citing the motion (`handlers/terms.ts`). Any other policy is copied
+and citing the motion (`ts/server/handlers/terms.ts`). Any other policy is copied
 nothing, and no write is made. The adoption's request names the motion's
 action, `n`, so the reaction reads the policy it adopted.
 
@@ -110,6 +110,25 @@ withdrawal or a freeze cites a motion that admitted or excluded its own
 member, never another's. The e2e scenario
 `capital` adopts new terms by motion and refuses a subscription under
 them.
+
+## Code
+
+Account-motion is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its layer,
+and no `src/`.
+
+| Folder | Layer | Holds |
+|---|---|---|
+| `shared/models/` | models | an adoption, and its rules |
+| `server/ports/` | interfaces | `Policies`, what its reaction needs of storage |
+| `server/handlers/` | handlers | `adopted`, the reaction to an adoption, handed the port |
+| `server/drivers/pg/` | drivers | the `Policies` port, whether a policy is a rule the account feat reads; its read of adoptions; and its rules compiled to its guards' SQL |
+| `server/api/` | api | its slice and its reaction bound to the pg driver (`writes.ts`); `./api` |
+| `client/api/views/` | app | its extension of the terms and motions collections, which the shell mounts; `./app` |
+
+`adopted` asks the `Policies` port, opened on the connection it is
+handed, whether to write at all ([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
+Its SQL stays in `sql/`.
 
 ## Shell
 

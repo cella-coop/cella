@@ -1,6 +1,6 @@
 +++
 title = "expense-file"
-updated = 2026-12-11
+updated = 2026-12-14
 +++
 
 The receipts on an expense: files of class `expense-receipt` about its
@@ -37,7 +37,7 @@ its name and BLAKE3.
   anything is stored, in the guard's words: `no expense <id>`.
 
 The guard's conditions are expense-file's rules, declared once as data
-in `ts/src/models/rules.ts` ([guards from
+in `ts/shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), in
 that order: the expense is there, the actor's own, neither refused nor
 reimbursed, and the file attached to it. A capture that carries no
@@ -45,7 +45,7 @@ receipt attaches nothing, which is each rule's other way to hold, so the
 guard has no `WHEN` that lets the write stand. Its `ELSE`, the file
 feat's `file.stored`, the check that the file was uploaded by this
 write, of its class, about the member, is the file feat's own, so that
-rule is `sqlOnly`. The driver, `ts/src/drivers/rules.ts`, lists the
+rule is `sqlOnly`. The driver, `ts/server/drivers/pg/rules.ts`, lists the
 guard on both commands with the columns its rules read, and
 `ts/_tests/conformance.test.ts` (`cella test conformance expense-file`)
 holds its `WHEN`s equal to its rules compiled, and refusing and allowing
@@ -83,6 +83,26 @@ and one attached later; a receipt refused on someone else's expense and on
 one reimbursed, leaving no file. `ts/_tests/folds.test.ts`: a claim's
 receipt and one attached later fold stored, their name and bytes as
 erasure leaves them, and attached; a claim without one attaches nothing.
+
+## Code
+
+Expense-file is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its layer,
+and no `src/`.
+
+| Folder | Layer | Holds |
+|---|---|---|
+| `shared/models/` | models | its actions, a claim with its receipt and a receipt attached, and its rules |
+| `server/ports/` | interfaces | `Receipts`, what its handlers need of storage |
+| `server/handlers/` | handlers | `capture` and `attach`, handed the port |
+| `server/drivers/pg/` | drivers | the `Receipts` port, the expense's circle and the receipt attached; its reads of an expense's receipts and whether a power opens one; and its rules compiled to its guards' SQL |
+| `server/api/` | api | its slice and its writes bound to the pg driver (`writes.ts`); `./api` |
+| `client/components/` | components | `Capture` and `Receipts` |
+| `client/api/views/` | app | its extension of the expenses collection, which the shell mounts; `./app` |
+
+`capture` and `attach` reach the database only through the `Receipts` port, opened on
+the write's transaction ([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
+Its SQL stays in `sql/`.
 
 ## Shell
 

@@ -1,6 +1,6 @@
 +++
 title = "account-returns"
-updated = 2026-12-04
+updated = 2026-12-14
 +++
 
 A year's surplus is approved only once its books are closed, and its
@@ -19,7 +19,7 @@ shell.
 Its guard reads every period of the distribution's year, several
 records of the account feat's, and is no `SELECT CASE`, so its
 conditions are no rule's: its package, `ts/`, holds account-returns'
-rules, none, and its driver, `ts/src/drivers/rules.ts`, lists the guard
+rules, none, and its driver, `ts/server/drivers/pg/rules.ts`, lists the guard
 `sqlOnly` with why ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)).
 `ts/_tests/conformance.test.ts` (`cella test conformance
@@ -35,6 +35,19 @@ account-returns`) holds every guard it registers listed.
   terms governing the year (`returns.terms`); or 0 where neither does.
   `account-membership-returns-transaction`'s guard caps the interest
   share by it.
+
+## Code
+
+Account-returns is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+its package, `ts`, holds its code in `server/` and `shared/`, each file in its layer,
+and no `src/`.
+
+| Folder | Layer | Holds |
+|---|---|---|
+| `shared/models/` | models | its rules |
+| `server/drivers/pg/` | drivers | its rules compiled to its guard's SQL |
+
+It has no handler, no port and no api. Its SQL stays in `sql/`.
 
 ## Lanterne
 

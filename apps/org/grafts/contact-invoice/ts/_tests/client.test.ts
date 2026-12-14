@@ -13,7 +13,7 @@ import type { Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
 import { add, update } from '@cella/org-contact/api'
 import { issue } from '@cella/org-invoice/api'
-import { billed, link } from '../src/api/index.ts'
+import { billed, link } from '../server/api/index.ts'
 
 const db = new pg.Client()
 const scope = 'test.example'

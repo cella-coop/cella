@@ -12,7 +12,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { employing } from '../src/handlers/employ.ts'
+import { employing } from '../server/api/index.ts'
 
 const db = new pg.Client()
 const hugo = 'hugo@lanterne.example'

@@ -7,7 +7,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { opens } from '../src/api/index.ts'
+import { opens } from '../server/api/index.ts'
 
 const db = new pg.Client()
 const julien = 'julien@lanterne.example'

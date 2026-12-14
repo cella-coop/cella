@@ -11,7 +11,7 @@ import assert from 'node:assert/strict'
 import pg from 'pg'
 import type { Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
-import { link } from '../src/api/index.ts'
+import { link } from '../server/api/index.ts'
 
 const db = new pg.Client()
 const scope = 'test.example'

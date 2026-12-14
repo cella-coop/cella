@@ -1,6 +1,6 @@
 +++
 title = "expense-membership"
-updated = 2026-12-12
+updated = 2026-12-14
 +++
 
 Whose an expense is, by name. The expense feat holds the claimant's
@@ -43,8 +43,8 @@ expenses the member decided, so it lives here.
 verdict date (`circle_person.holds`), and every expense they approved over
 each one's period, authority and several records, and is no `SELECT
 CASE`, so its conditions are no rule's: its driver,
-`ts/src/drivers/rules.ts`, lists it `sqlOnly` with why, and its rules,
-`ts/src/models/rules.ts`, are none ([guards from
+`ts/server/drivers/pg/rules.ts`, lists it `sqlOnly` with why, and its rules,
+`ts/shared/models/rules.ts`, are none ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)).
 `ts/_tests/conformance.test.ts` (`cella test conformance
 expense-membership`) holds every guard it registers listed.
@@ -77,6 +77,21 @@ and names the currency of an ISK one beside them; one mandate clear of
 krónur but over its budget and another within its budget but holding
 them refuse the approval between them, and a third that is both allows
 it.
+
+## Code
+
+Expense-membership is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its layer,
+and no `src/`.
+
+| Folder | Layer | Holds |
+|---|---|---|
+| `shared/models/` | models | who claimed an expense and who decided it, and its rules, none |
+| `server/drivers/pg/` | drivers | its reads of an expense's member and decider and of the expenses waiting on a member; and its guard, listed `sqlOnly` |
+| `server/api/` | api | its slice; `./api` |
+| `client/api/views/` | app | its extension of the expenses collection, which the shell mounts; `./app` |
+
+It has no handler, and so no port; its guard is in `sql/`.
 
 ## Shell
 

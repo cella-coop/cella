@@ -1,6 +1,6 @@
 +++
 title = "account-membership-returns"
-updated = 2026-12-04
+updated = 2026-12-14
 +++
 
 What of a worker's part of the work share buys shares: the split of each
@@ -40,6 +40,22 @@ frozen, or who is no member, is paid it all.
 ## Reads
 
 `split` reads as its reader, each worker's row as their part does (`sql/002-reads.sql`).
+
+## Code
+
+Account-membership-returns is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its layer,
+and no `src/`.
+
+| Folder | Layer | Holds |
+|---|---|---|
+| `shared/models/` | models | a worker named on a statement's split, and the statutes' clause on shares |
+| `server/drivers/pg/` | drivers | its reads of a statement's split and of the statutes |
+| `server/api/` | api | its slice; `./api` |
+| `client/components/` | components | `Shares` |
+| `client/api/views/` | app | its extension of the statements and people collections, which the shell mounts; `./app` |
+
+It has no handler and no port. Its SQL stays in `sql/`.
 
 ## Shell
 

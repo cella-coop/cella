@@ -1,6 +1,6 @@
 +++
 title = "contact-project"
-updated = 2026-11-19
+updated = 2026-12-14
 +++
 
 Whom a project is for: a client, a contact holding the client role
@@ -42,6 +42,25 @@ A link folds by `contact_project.fold_link` (`sql/003-folds.sql`,
 the contact it names, linking again moving it; the graft's trigger
 judges both sides again, as it did.
 
+## Code
+
+Contact-project is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
+its package, `ts`, holds its code in `client/`, `server/` and `shared/`, each file in its layer,
+and no `src/`.
+
+| Folder | Layer | Holds |
+|---|---|---|
+| `shared/models/` | models | its actions, whom a project is for and the projects a contact commissioned |
+| `server/ports/` | interfaces | `Commissions`, what its handler needs of storage |
+| `server/handlers/` | handlers | `link`, handed the port |
+| `server/drivers/pg/` | drivers | the `Commissions` port, the link and the project's circle; and its reads of whom a project is for and what a contact commissioned |
+| `server/api/` | api | its slice, its write bound to the pg driver (`writes.ts`) and its analytical contract; `./api` |
+| `client/api/views/` | app | its extension of the projects and contacts collections, which the shell mounts; `./app` |
+
+`link` reaches the database only through the `Commissions` port, opened on
+the write's transaction ([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
+Its SQL stays in `sql/`.
+
 ## Shell
 
 Adds to each project the contact's name, a record of the contacts, so
@@ -63,4 +82,4 @@ statutes, the 2027 pipeline and the books' move, are for no contact.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `sql/analytics.sql`, publishes `contact_project.commissions` to the analytics shell: which contact commissioned each project. It is scoped by `circle`, the circle that owns each row. Its view is declared a published query, in `ts/src/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `sql/analytics.sql`, publishes `contact_project.commissions` to the analytics shell: which contact commissioned each project. It is scoped by `circle`, the circle that owns each row. Its view is declared a published query, in `ts/server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

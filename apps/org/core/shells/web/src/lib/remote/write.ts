@@ -1,7 +1,7 @@
 import { getRequestEvent, requested, type RemoteQueryFunction } from '$app/server'
 import type { Action } from '@cella/org-db'
 import { unbound } from '@cella/org-ui/models'
-import { failed, perform, type Answer, type Fields, type Poster } from '#lib/server/write.ts'
+import { failed, perform, type Answer, type Fields, type Plural, type Poster } from '#lib/server/write.ts'
 
 // A write's address, as its page posts it: the collection, and the item
 // on an item's page, or the settings page; with the write's name and, for
@@ -65,9 +65,10 @@ export function poster(): Poster | null {
   return s ? { actor: s.actor, device: s.device } : null
 }
 
-// Runs a write a page posts, by a form or a command: a form posted with
-// no script is answered at once, since only the page's script signs.
-export async function written(write: Action | undefined, name: string, data: Fields, id?: string): Promise<Answer> {
+// Runs a write a page posts, by a form or a command, or a plural
+// command's call of items: a form posted with no script is answered at
+// once, since only the page's script signs.
+export async function written(write: Action | undefined, name: string, data: Fields | Plural, id?: string): Promise<Answer> {
   if (!write) {
     return failed(404, `there is no write ${name} here`)
   }

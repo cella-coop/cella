@@ -1,6 +1,6 @@
-import type { Permission, Refused, Settled } from '@cella/org-actions'
+import type { Action, Permission, Refused, Settled } from '@cella/org-actions'
 import { plain, type Proof, type Signer } from '@cella/org-sign'
-import { forgone, outcomes, type Done } from './slice.ts'
+import { done, forgone, outcomes, type Action as Served, type Done, type Form } from './slice.ts'
 
 export * from './slice.ts'
 export * from './import.ts'
@@ -148,8 +148,10 @@ const code = (e: unknown) => (e as { code?: string }).code
 // so in its own words, as its guard would, before any payload is built.
 // The write's transaction rolls back and `write` returns it refused with
 // `reason`, an effect forgone with it.
-export function refusal(reason: string): Error {
-  return Object.assign(new Error(reason), { code: REFUSED })
+// A rule's refusal keeps its reason and its fix apart, as a call's result
+// names them; its message is the two together.
+export function refusal(reason: string, fix?: string): Error {
+  return Object.assign(new Error(fix ? `${reason}. ${fix}` : reason), { code: REFUSED, reason, fix: fix ?? null })
 }
 
 // What a server lends a write from `using`: reads that borrow a
@@ -215,7 +217,9 @@ export async function write<T>(deps: Deps, w: Write<T>): Promise<Settled<T> | Re
     }
     // A refusal is numbered by the last verdict it was judged after.
     const { rows } = await borrow((db) => db.query<{ n: string }>('SELECT n FROM cella.head'))
-    return { state: 'refused', verdict: Number(rows[0].n), reason: (e as Error).message }
+    const out: Refused = { state: 'refused', verdict: Number(rows[0].n), reason: (e as Error).message }
+    apart.set(out, refused(0, e))
+    return out
   }
 }
 
@@ -285,6 +289,212 @@ async function transact<T>(db: Db, deps: Deps, w: Write<T>, request: unknown, pr
   outcomes.set(settled, then)
   return settled
 }
+
+// What a call of items did (architecture.md, "Plural calls"): the values
+// of the items that applied, in the call's order; each refused item by
+// its place, with its reason and fix; and the entry that logged the call,
+// null where nothing applied.
+export interface Called<T> {
+  applied: T[]
+  refused: Refusal[]
+  entry: number | null
+}
+
+export interface Refusal {
+  item: number
+  reason: string
+  fix: string | null
+}
+
+// A refused item's reason and fix: a handler's refusal keeps them apart,
+// a guard's or a trigger's is its reason alone.
+function refused(item: number, e: unknown): Refusal {
+  const r = e as Error & { reason?: string; fix?: string | null }
+  return { item, reason: r.reason ?? r.message, fix: r.fix ?? null }
+}
+
+// Whether a call of a command is atomic, by its label: as declared, or
+// as its caller asks where the label leaves it to them, all or nothing
+// where they do not.
+export function atomic(label: Action, asked?: boolean): boolean {
+  const declared = label.atomic ?? true
+  if (declared === 'caller') {
+    return asked ?? true
+  }
+  if (asked !== undefined && asked !== declared) {
+    throw new Error(`a call asks to be ${asked ? 'atomic' : 'item by item'}, and its command declares atomic ${declared}, not its caller's choice`)
+  }
+  return declared
+}
+
+// A call of one's outcome, as `write` gave it, for `single`, and a
+// refused write's reason and fix, apart.
+const alone = new WeakMap<object, Settled<unknown> | Refused>()
+const apart = new WeakMap<Refused, Refusal>()
+
+// A call of items, each a write of `op`, as one entry signed once. None
+// writes nothing; one is `write`; several are signed together, then run
+// item by item in one transaction, each in its own savepoint: opened by
+// `cella.item`, its state, then judged by `cella.judge`. A refused item
+// rolls back to its savepoint; where every item was, or the call is
+// atomic and any was, the transaction rolls back and the call is no
+// entry; otherwise `cella.submit` settles the call once, and the
+// reactions to it run once, with the applied items' requests. Where
+// `submit` or a required reaction refuses, the call is no entry either.
+export async function call<T>(deps: Deps, op: Permission, atomic: boolean, writes: readonly Write<T>[]): Promise<Called<T>> {
+  if (writes.some((w) => w.op !== op)) {
+    throw new Error(`a call of ${op} holds a write of another op`)
+  }
+  if (writes.length === 0) {
+    return { applied: [], refused: [], entry: null }
+  }
+  if (writes.length === 1) {
+    const out = await write(deps, writes[0])
+    const called: Called<T> = out.state === 'settled' ? { applied: [out.value], refused: [], entry: out.entry } : { applied: [], refused: [apart.get(out) ?? refused(0, new Error(out.reason))], entry: null }
+    alone.set(called, out)
+    return called
+  }
+  if (deps.effect || deps.cause !== undefined) {
+    throw new Error(`a call of ${writes.length} items of ${op} is an effect's: an effect writes one item at a time`)
+  }
+  const requests = writes.map((w) => plain(w.request))
+  const proof = await deps.sign(op, requests)
+  const borrow = deps.borrow ?? holding(deps.db)
+  try {
+    return await retrying(() => borrow((db) => calling(db, deps, op, atomic, writes, requests, proof)))
+  } catch (e) {
+    if (e instanceof Nothing) {
+      return { applied: [], refused: e.refused, entry: null }
+    }
+    throw e
+  }
+}
+
+// An atomic call some items' refusals rolled back, every item by its
+// place: each its judgment refused by its own reason and fix, each other,
+// which passed its judgment and was rolled back with the call, by the
+// call's, naming the places whose refusal rolled it back.
+function rolled(length: number, no: readonly Refusal[]): Refusal[] {
+  const places = no.map((r) => r.item)
+  const named = places.length === 1 ? `item ${places[0]}` : `items ${places.slice(0, -1).join(', ')} and ${places.at(-1)}`
+  const reason = `the call is atomic and ${named} ${places.length === 1 ? 'was' : 'were'} refused`
+  const fix = `Fix ${named}, or call without ${places.length === 1 ? 'it' : 'them'}.`
+  return Array.from({ length }, (_, place) => no.find((r) => r.item === place) ?? { item: place, reason, fix })
+}
+
+// A call none of whose items stands, which rolls its transaction back.
+class Nothing extends Error {
+  readonly refused: Refusal[]
+  constructor(refused: Refusal[]) {
+    super('nothing applied')
+    this.refused = refused
+  }
+}
+
+async function calling<T>(db: Db, deps: Deps, op: Permission, atomic: boolean, writes: readonly Write<T>[], requests: unknown[], proof: Proof): Promise<Called<T>> {
+  const { actor } = deps
+  await db.query(`SELECT set_config('cella.actor', $1, true), set_config('cella.writing', 'on', true)`, [actor])
+  await db.query(`SELECT cella.begin($1, $2, decode($3, 'hex'))`, [op, actor, proof.device])
+  const applied: T[] = []
+  const no: Refusal[] = []
+  const items: unknown[] = []
+  for (const [place, w] of writes.entries()) {
+    await db.query('SAVEPOINT cella_item')
+    try {
+      await db.query('SELECT cella.item($1)', [place])
+      const value = await w.state(db, proof)
+      await db.query('SET CONSTRAINTS ALL IMMEDIATE')
+      const payload = w.payload(value)
+      await db.query('SELECT cella.judge($1)', [payload])
+      await db.query('RELEASE SAVEPOINT cella_item')
+      applied.push(value)
+      items.push(payload)
+    } catch (e) {
+      if (code(e) !== REFUSED) {
+        throw e
+      }
+      await db.query('ROLLBACK TO SAVEPOINT cella_item')
+      await db.query('RELEASE SAVEPOINT cella_item')
+      no.push(refused(place, e))
+      items.push(requests[place])
+    }
+  }
+  if (no.length === writes.length) {
+    throw new Nothing(no)
+  }
+  if (atomic && no.length) {
+    throw new Nothing(rolled(writes.length, no))
+  }
+  // A refusal past the items, the notary's at `submit` or a required
+  // reaction's, refuses the call whole: each item its judgment refused by
+  // its own reason, each other by the call's.
+  const whole = (e: unknown) => new Nothing(writes.map((_, place) => no.find((r) => r.item === place) ?? refused(place, e)))
+  let entry: number
+  try {
+    const { rows } = await db.query<{ verdict: string }>(
+      'SELECT verdict FROM cella.submit($1, $2, $3, $4, $5, $6)',
+      [op, JSON.stringify(items), JSON.stringify(no), actor, { request: requests, ...proof }, atomic],
+    )
+    entry = Number(rows[0].verdict)
+  } catch (e) {
+    throw code(e) === REFUSED ? whole(e) : e
+  }
+  const asked = requests.filter((_, place) => !no.some((r) => r.item === place))
+  const then = await reacting(deps, op, asked, { tx: db, cause: entry, depth: 0, proof })
+  const lost = await lacking(db, op, then)
+  if (lost) {
+    throw whole(new Error(`${op} needs ${lost.op}, which was refused: ${lost.reason}`))
+  }
+  return { applied, refused: no, entry }
+}
+
+// A plural command called with one item, answering that write's outcome,
+// as a form's post does.
+export function single<I, T, A extends unknown[]>(command: (items: I[], deps: Deps, ...rest: A) => Promise<Called<T>>, ...rest: A) {
+  return async (input: I, deps: Deps): Promise<Settled<T> | Refused> => {
+    const out = alone.get(await command([input], deps, ...rest))
+    if (!out) {
+      throw new Error('a call of one answered no outcome of its write')
+    }
+    return out as Settled<T> | Refused
+  }
+}
+
+// A plural command's action (architecture.md, "Plural calls"): a form's
+// post read into one item and called as a call of one, the write it
+// always was (`single`); and a client's call of several, each item's
+// form read by the same reader and the command called once with them
+// all, handed `atomic` only where the caller asked, so a command whose
+// label does not leave it to them refuses the ask before it signs.
+export function plural<I, T>(
+  op: Permission,
+  input: (form: Form, id: string | undefined, deps: Deps) => I | Promise<I>,
+  command: (items: I[], deps: Deps, o?: { atomic?: boolean }) => Promise<Called<T>>,
+): Served {
+  const one = single(command)
+  return {
+    op,
+    run: async (form, deps, id) => {
+      const request = await input(form, id, deps)
+      return { request, done: done(op, await one(request, deps)) }
+    },
+    call: async (items, deps, asked) => {
+      const request: I[] = []
+      for (const i of items) {
+        request.push(await input(i.form, i.id, deps))
+      }
+      const called = await command(request, deps, asked === undefined ? {} : { atomic: asked })
+      return { request, called, done: concluded(op, called) }
+    },
+  }
+}
+
+// A call's outcome as one write's: settled with its entry where any item
+// applied, refused with each item's reason by its place where none did.
+const concluded = (op: Permission, c: Called<unknown>): Done =>
+  c.entry !== null
+    ? { op, state: 'settled', entry: c.entry, then: [] }
+    : { op, state: 'refused', reason: c.refused.map((r) => `item ${r.item}: ${r.reason}`).join('; ') || 'the call holds no item', then: [] }
 
 // The reactions to a write of `op` that settled as entry `e.cause`, run
 // in its transaction, each write they make an effect citing it; five

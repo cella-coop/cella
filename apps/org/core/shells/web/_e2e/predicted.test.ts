@@ -20,10 +20,13 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import type { Browser, BrowserContext, Page } from 'playwright-core'
-import { capture } from '@cella/org-expense/api'
-import type { Deps } from '@cella/org-db'
+import * as expenseApi from '@cella/org-expense/api'
+import { type Deps, single } from '@cella/org-db'
 import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 import { reader, sign } from './lanterne.ts'
+
+// Expense's commands, each called with one item, answering its write's outcome.
+const capture = single(expenseApi.capture)
 
 const hugo = 'hugo@lanterne.example'
 const sofia = 'sofia@lanterne.example'

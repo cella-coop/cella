@@ -39,7 +39,7 @@ import { saveBody as invoiceBody, send } from '@cella/org-invoice/api'
 import { adjust, pay as paySupplier, post, saveBody as entryBody } from '@cella/org-transaction/api'
 import { record as recordBill, saveBody as billBody } from '@cella/org-bill/api'
 import { approve as approveBill, pay as payBill } from '@cella/org-graft-bill-transaction/api'
-import { capture as captureAlone, refuse, saveBody as expenseBody, submit as claim } from '@cella/org-expense/api'
+import * as expenseApi from '@cella/org-expense/api'
 import { attach as receipt, capture } from '@cella/org-graft-expense-file/api'
 import { approve as approveExpense, reimburse } from '@cella/org-graft-expense-transaction/api'
 import { rebill } from '@cella/org-graft-expense-project/api'
@@ -72,13 +72,19 @@ import { saveBody as payslipBody } from '@cella/org-payslip/api'
 import { saveBody as importBody } from '@cella/org-import/api'
 import { add as coauthor, draft as draftProposal, postComment as discussProposal, publish, reactToComment as reactOnProposal, resolveComment as settleProposal, revise, saveBody as proposalBody, withdraw as withdrawProposal } from '@cella/org-proposal/api'
 import { cast, consider } from '@cella/org-graft-motion-proposal/api'
-import type { Deps } from '@cella/org-db'
+import { type Deps, single } from '@cella/org-db'
 import { fixture, generate as device, random, sha256, signer } from '@cella/org-sign'
 import { evolved, folded, tables, unfold } from './fold.ts'
 import { reading } from './port.ts'
 import { reader, scope, sign } from './lanterne.ts'
 import { reacting } from '../src/lib/server/slices.ts'
 import { imported } from '../src/lib/server/feats/import.ts'
+
+// Expense's commands, each called with one item, answering its write's outcome.
+const captureAlone = single(expenseApi.capture)
+const refuse = single(expenseApi.refuse)
+const expenseBody = single(expenseApi.saveBody)
+const claim = single(expenseApi.submit)
 
 const db = process.env.PGDATABASE ?? 'cella'
 const su = new pg.Client({ database: db })

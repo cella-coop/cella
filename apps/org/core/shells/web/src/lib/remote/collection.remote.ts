@@ -50,12 +50,16 @@ export const write = form('unchecked', async (data: Record<string, unknown>) => 
 // The same write posted without a form, by a page's script: a dropped
 // card's move, an agenda's, a document's edit, or a body's own autosave,
 // named by its resolved action's permission, every feat's body save
-// labelled `<feat>:body:save…`.
-export const send = command(sent, async ({ at, write: name, fields }) => {
-  const key = keyed({ at, write: name }, ['collection'], ['id'])
+// labelled `<feat>:body:save…`; or a plural command's call, its items
+// each its fields and its record, run as one call (architecture.md,
+// "Plural calls").
+export const send = command(sent, async (given) => {
+  const name = given.write
+  const key = keyed({ at: given.at, write: name }, ['collection'], ['id'])
   if (typeof key === 'string') {
     return failed(400, key)
   }
   const act = action(key.at.collection!, name)
-  return answer(await written(act, name, pairs(fields), key.at.id), act?.op.includes(':body:save') ? touchedByBody() : touched())
+  const data = 'fields' in given ? pairs(given.fields) : { items: given.items.map((i) => ({ fields: pairs(i.fields), id: i.id })), atomic: given.atomic }
+  return answer(await written(act, name, data, key.at.id), act?.op.includes(':body:save') ? touchedByBody() : touched())
 })

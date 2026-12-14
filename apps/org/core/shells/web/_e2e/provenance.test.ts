@@ -17,10 +17,14 @@ import assert from 'node:assert/strict'
 import pg from 'pg'
 import { vote } from '@cella/org-motion/api'
 import { carried, close, propose } from '@cella/org-graft-membership-motion/api'
-import { capture, submit as claim } from '@cella/org-expense/api'
+import * as expenseApi from '@cella/org-expense/api'
 import { approve as approveExpense } from '@cella/org-graft-expense-transaction/api'
-import type { Deps } from '@cella/org-db'
+import { type Deps, single } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
+
+// Expense's commands, each called with one item, answering its write's outcome.
+const capture = single(expenseApi.capture)
+const claim = single(expenseApi.submit)
 
 const su = new pg.Client()
 let app: pg.Client

@@ -1,6 +1,6 @@
 +++
 title = "Expense"
-updated = 2026-12-10
+updated = 2026-12-13
 +++
 
 What the coop's workers spend for it from their own pocket, to be paid back:
@@ -43,13 +43,25 @@ other column takes no drop.
 
 ## Actions
 
-| Action | Label | Why |
-|---|---|---|
-| `POST /api/expense/capture` | confluent, `claim-expense` | a claim is a fact, the claimant's own; every employee's right |
-| `POST /api/expense/submit` | confluent, `claim-expense` | the claimant's own, once; every employee's right |
-| `POST /api/expense/approve` | bounded on the approver's budget | spends a budget granted in advance by the approver's mandate |
-| `POST /api/expense/refuse` | ordered | decides the expense against an approval: only one stands |
-| `POST /api/expense/reimburse` | ordered | money leaves the bank, once |
+| Action | Label | Atomic | Why |
+|---|---|---|---|
+| `POST /api/expense/capture` | confluent, `claim-expense` | each item alone | a claim is a fact, the claimant's own; every employee's right |
+| `POST /api/expense/submit` | confluent, `claim-expense` | each item alone | the claimant's own, once; every employee's right |
+| `POST /api/expense/approve` | bounded on the approver's budget | all or nothing | spends a budget granted in advance by the approver's mandate |
+| `POST /api/expense/refuse` | ordered | the caller's choice | decides the expense against an approval: only one stands |
+| `POST /api/expense/reimburse` | ordered | all or nothing | money leaves the bank, once |
+
+Every command takes a list of items and answers one shape, `Called`
+([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+what applied, the items' values in the call's order; what was refused,
+each item by its place with its reason and fix; and the one entry
+that logged the call. Its label in `shared/models/actions.ts` declares
+`atomic`, as the table says: a capture or a submission of several
+expenses applies each one its rules let stand, an approval or a
+reimbursement of several applies all or none, and a refusal is all or
+nothing unless its caller asks each item alone; a body's save is all
+or nothing, one body at a time. A call of several is one entry, signed
+once; a call of one is the entry it always was.
 
 Approving charges the expense to the books, and reimbursing pays it, so
 the writes that serve them are the `expense-transaction` graft's, over
@@ -203,10 +215,16 @@ whole coop, read every one.
 
 ## Handlers
 
-`capture`, `submit` and `refuse`, and the specs `approving` and
-`reimbursing` the graft wraps with their postings.
+`capture`, `submit`, `approve`, `refuse` and `reimburse`, each
+taking a list, and the specs `capturing`, `approving` and
+`reimbursing`, one item's write each, which the grafts wrap with their
+receipt and postings. A command maps each item to its spec and runs
+them as one call (core db's `call`), the atomic its label declares,
+`refuse` the caller's too: item by item, each in its own savepoint, so
+one item's load sees what the items before it wrote, and a second move
+of one expense in a call is refused as its lifecycle refuses it.
 
-Each writes by load, decide, evolve and append
+Each item writes by load, decide, evolve and append
 ([handlers](../../../../_corpus/doc/architecture.md#handlers)), inside
 the notary's transaction `write` opens:
 
@@ -220,7 +238,8 @@ the notary's transaction `write` opens:
   on the verdict date, a decision by the actor, evolves the expense by
   it, and judges what evolve leaves by expense's rules (`decide`), so a
   write its rules refuse is refused before anything is written, in the
-  rule's words. A move the lifecycle does not make from the status
+  rule's words, its reason and its fix kept apart for the call's
+  result. A move the lifecycle does not make from the status
   loaded is refused by evolve's step, in `expense.moves`'s words: `<id>
   is <status>, and cannot become <status>`, or `<id> is <status>
   already`.
@@ -243,7 +262,22 @@ circle and currency, `load` reads an expense and the verdict date,
 `append` writes the next state, and `lock` and `save` its body. Its pg
 driver, `server/drivers/pg/expenses.ts`, holds their SQL; the api binds
 each handler to it, so `capturing`, `approving` and `reimbursing`, as
-the grafts call them, take no port.
+the grafts call them, take no port. The collection's actions are
+`plural` (`@cella/org-db`): a form's post calls its command with one
+item and answers its write's outcome, and a post of `items`, over REST
+or by `send`, calls it once with them all, answering 200 where any
+applied and 422 where none did, a call the notary or a required
+reaction refused whole among them, each refused item by its place with
+its reason and fix ([plural
+calls](../../../../_corpus/doc/architecture.md#plural-calls)); a refusal
+of several is all or nothing unless the post asks `atomic: false`,
+and an atomic call one item's refusal rolled back answers 422 with
+every item refused by its place, that one with its own reason and fix
+and each other with the call's.
+
+Its query by id, `expense(db, ids)`, takes the ids it reads and
+returns their expenses, one the reader cannot read or that is not
+there left out; `expenses(db)` returns every one.
 
 ## Code
 
@@ -271,7 +305,11 @@ figures once submitted, and the guards refuse a write that did not do what
 it says; each handler writes the expense evolve leaves, which its entry
 folds back to, row for row, refuses a move its lifecycle does not make
 and a write its rules refuse before it writes anything, and refuses an
-append over an expense another write moved since it was loaded.
+append over an expense another write moved since it was loaded; a
+call of several is one entry, signed once, applying each item its
+rules let stand where it is not atomic and none where it is, its
+refusals by place with their reasons and fixes, and a call where
+nothing applied is no entry.
 `core/ts/_tests/folds.test.ts`: a claim folds under its id, its
 label and receipt as their commitments, refusing figures that do not
 make its total, and moves along its lifecycle on its entries' days.

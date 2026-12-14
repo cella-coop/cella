@@ -1,5 +1,5 @@
 import type { Pending, Permission, Refused, Settled } from '@cella/org-actions'
-import type { Db, Deps } from './index.ts'
+import type { Called, Db, Deps } from './index.ts'
 import type { Read } from './read.ts'
 import type { Query } from './query.ts'
 
@@ -68,10 +68,22 @@ export interface Form {
 }
 
 // A write from a page: the form's fields to the handler's input, through
-// the handler. `id` is the item the page shows, if any.
+// the handler. `id` is the item the page shows, if any. A plural
+// command's action calls it with several items too (`call`, made by
+// `plural`): each item's form and the record it is on, one call whose
+// outcome is its `Done` beside what applied and what was refused, atomic
+// where the caller asks it of a command that leaves it to them.
 export interface Action {
   op: Permission
   run(form: Form, deps: Deps, id?: string): Promise<{ done: Done; request: unknown }>
+  call?(items: readonly Item[], deps: Deps, atomic?: boolean): Promise<{ done: Done; called: Called<unknown>; request: unknown[] }>
+}
+
+// One item of a plural call from a client: its fields, and the record it
+// is on, if any.
+export interface Item {
+  form: Form
+  id?: string
 }
 
 // An action over one handler: the form read into the handler's input, with

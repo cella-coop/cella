@@ -381,9 +381,12 @@ its public models and its api.**
 - *proposed* (`ui-check`): hooks export only `use*` hooks as values,
   and their state classes as types; a state class's methods are arrow
   fields.
-- *proposed* (`feat-check`): calls take and return arrays.
-- *proposed* (`feat-check`): every call has one result shape: what
-  applied, and what was refused with its reason and fix.
+- *enforced* (`feat-check`, `tools/calls.mjs`) for the slices it
+  lists, expense alone, a list that only grows; *proposed* for every
+  other: **calls take and return arrays**, each command declaring
+  `atomic` on its label, and every command has one result shape, what
+  applied and what was refused with its reason and fix
+  ([plural calls](#plural-calls)).
 - *enforced* (`ui-check`): **nothing blocks while a write waits**
   ([immediate intent](#immediate-intent)). A write says it is pending,
   by `aria-busy`, only past 100 ms, and moves only past 400 ms, never
@@ -718,7 +721,7 @@ export const tag = command('tag', Tag, { atomic: 'caller' }) // tag(items, { ato
 
 | | |
 |---|---|
-| Result | One shape in every mode: `{ applied, refused: [{ item, reason, fix }] }`. Atomic, any refusal means nothing applied, and `refused` names the items that caused it. |
+| Result | One shape in every mode: `{ applied, refused: [{ item, reason, fix }] }`. Atomic, any refusal means nothing applied, and `refused` names every item by its place: each one that caused it with its own reason and fix, each other, rolled back with the call, with the call's reason, naming the places whose refusal rolled it back. |
 | Transaction | One in every mode. Item by item, each runs under its own Postgres savepoint. |
 | Log | One entry per call, signed once: it holds the call's items and each item's outcome, applied, or refused with its reason. A single-record call is a call of one, so the log has one shape. |
 | Effects | They fire once for the applied set, with one caused-by link. |
@@ -743,13 +746,62 @@ table and the item's place, where a row stands that no accepted item
 claims, and a refused item's state never commits unlogged, nor a row written after the verdict that no effect's `follow` claims, which the notary refuses at commit, each effect followed in a savepoint of its own opened after the verdict, so it claims only the rows written there
 ([notary](../../apps/org/core/notary/index.md#calls)). An atomic call with any refusal applies
 nothing, and a call where nothing applied is refused whole, as a call
-of one is, so it uses no number and leaves no entry. A call of one
+of one is, so it uses no number and leaves no entry. An atomic call
+refused so refuses every item by its place: each one its judgment
+refused with its own reason and fix, and each other, which passed its
+judgment and was rolled back with the call, with the call's reason,
+naming the places whose refusal rolled it back. So is a call whose
+items passed their judgments that the notary refuses at its `submit`,
+or whose required reaction is refused: nothing applies, and each item
+is refused by its place, one its judgment refused with its own reason
+and each other with the call's. A call of one
 keeps its item as the entry's logged payload, as every entry did before
 calls; a call of several keeps its items under `$call`
 ([notary](../../apps/org/core/notary/index.md#calls)). Folds stay per
 item: a plural entry folds item by item, in the call's order, each
 applied item by its op's fold and a refused one by none
 ([folds](#folds)).
+
+Expense's calls are the first built so
+([layers and state](#layers-and-state)). Each command's label in its
+`models/actions.ts` declares `atomic`: `true`, all or nothing; `false`,
+each item alone; or `'caller'`, which its caller chooses per call, all
+or nothing where it does not. Its handlers map each item to the write
+its command made of one, and core's db runs them as one call (`call`,
+[db](../../apps/org/core/libs/db/index.md)): a call of one as the write it
+always was, its entry's payload its item; a call of several signed
+once, its requests together, then item by item in a savepoint that
+`cella.item` opens, its state written and judged last by
+`cella.judge`, a refused item rolled back to its savepoint, and the
+call submitted once. Every command answers `Called`, `{ applied,
+refused, entry }`: the values of the items that applied, in the call's
+order, each refused item by its place with its reason and fix, and the
+entry that logged the call, none where nothing applied. A refusal a
+rule makes keeps its reason and its fix apart; a guard's or a
+trigger's is its reason alone. A query by id takes the ids it reads and
+returns their rows, one it cannot read left out. `cella check feats`
+holds it for each slice `tools/calls.mjs` lists: every command its
+labels declare names `atomic`, and its api's function of that verb
+takes a list first and answers `Called`, as the compiler sees it.
+
+The web shell's transports answer a plural call for every command
+whose collection's action is `plural` (`@cella/org-db`), expense's
+alone today: its REST, `POST /api/<feat>/<verb>` with `items`, and its
+remote function, `send` with `items` ([remote
+functions](#remote-functions)). Each item's fields are read into its
+input by the action's reader, as a form's are, the command is called
+once with them all, and the member signs the call once. The answer is
+200 where any item applied and 422 where none did, a call the notary
+or a required reaction refused whole among them: its `done` is the
+call's outcome, Settled with the call's entry or Refused with each
+item's reason, and its `called`, `{ applied, refused, entry }`, names
+each applied item by its place in the call and each refused one by its
+place with its reason and fix, never an item's value. A call names
+`atomic` only of a command whose label leaves it to its caller; asked
+of any other, it is refused 400 before anything is signed. A call of
+one, by `fields` as a form posts it, is the write it always was
+(`single`). The cli shell's user commands are not built
+([the cli shell](#the-cli-shell)).
 
 ### Domain events over time
 
@@ -1880,14 +1932,17 @@ Idempotency-Key: 7f3c2a
 {
   "applied": [],
   "refused": [
-    { "item": { "expense": "e2" }, "reason": "no receipt attached", "fix": "Attach a receipt first." }
+    { "item": 0, "reason": "the call is atomic and item 1 was refused", "fix": "Fix item 1, or call without it." },
+    { "item": 1, "reason": "no receipt attached", "fix": "Attach a receipt first." }
   ]
 }
 ```
 
 Submit is atomic, so e2's refusal leaves e1 unapplied too, and the
-answer is 422; a call declared `atomic: false` would apply e1 and
-answer 200 with the same shape ([plural calls](#plural-calls)).
+answer is 422, each item refused by its place: e2 with its own reason
+and fix, e1 with the call's; a call declared `atomic: false` would
+apply e1 and answer 200 with the same shape ([plural
+calls](#plural-calls)).
 
 ```
 core/shells/rest/       built per coop
@@ -2385,7 +2440,7 @@ stay as they are. Grouped, with where each stands:
 | 9, 20 | Core's embed socket; the reference index | both on main ([embeds](#embeds), [references](#references)); sheet and deck, with their plugs, not yet |
 | 10–15, 19, 27–28 | Plugins and their generated barrels, the registry's effects, custom fields, public contracts, attachments, posting | on main: the registry wiring a plugin's effects and plugs, and the checks that keep `plugins/` memoryless ([how a plugin acts](#how-a-plugin-acts)), and public contracts' fingerprints (`cella check public`); attachments, core's blob and its socket ([attachments](#attachments)), and custom fields, core's field store and engine and task's socket ([custom fields](#custom-fields)); not yet: any plugin, the generated barrels and posting ([plugins](#plugins)) |
 | 16–18, 30 | The rule builder, the SQL compiler, conformance, lifecycles | on main: the builder and its SQL compiler, the conformance suite and `cella test conformance`, and every slice's guards from rules ([guards from rules](#guards-from-rules)); not yet: lifecycles |
-| 21–22 | Plural calls; domain event versions | on main: the notary logs a call of several items as one entry, signed once ([plural calls](#plural-calls)); not yet: calls taking and returning arrays, and domain event versions ([domain events over time](#domain-events-over-time)) |
+| 21–22 | Plural calls; domain event versions | on main: the notary logs a call of several items as one entry, signed once, expense's calls take and return arrays, and the web shell's transports answer them ([plural calls](#plural-calls)); not yet: every other slice's, and domain event versions ([domain events over time](#domain-events-over-time)) |
 | 23–26, 29 | The pipeline, upgrade policy, support mandates, one `cella`, a scaffold | on main: one `cella`, developer commands in a developer build alone ([the cli shell](#the-cli-shell)); not yet: the rest ([operations](#operations)) |
 | 31–34 | Agents, human-only commands, the mcp shell, the agent feat | not yet ([agents](#agents)) |
 | 35 | Meeting becomes event, in office, its grafts renamed | not yet: `meeting` and its grafts keep today's names |
@@ -2422,10 +2477,14 @@ evolving and appending as expense's do; proposal's and returns' evolve
 are held so in every scenario too, a lifecycle's step moving each
 record whose lifecycle declares moves, their handlers still writing by
 SQL. L4 is done once `cella fold` calls a slice's evolve, a later
-change; until then the folds stay the replay's engine. L5 and L6 are
-not begun for it:
-its calls still take and return one item, and its shell's routes are
-still written by hand. L1 to L3 are done for bill too: its package is
+change; until then the folds stay the replay's engine. L5 is done for
+it: its commands and queries take and return arrays, each command
+declaring `atomic` ([plural calls](#plural-calls)), which `cella check
+feats` holds. L6 is begun for it: the web shell serves its commands and
+queries from its api through the routes every slice's are served by,
+with no route of its own, and its transports answer a plural call
+([plural calls](#plural-calls)); the cli shell's user commands are not
+built. L1 to L3 are done for bill too: its package is
 laid out ([laid out](#laid-out)), its SQL behind its ports ([ports and
 drivers, laid out](#ports-and-drivers-laid-out)), and its guards written
 as rules its conformance test holds equal to the SQL ([the builder,
@@ -4303,7 +4362,10 @@ fits, each with its argument's schema: the proof the browser posts back
 to a run that asked for a signature (`prove`, in `session.remote.ts`);
 a write a page's script posts, a dropped card's move, an agenda's, a
 document's edit, a settings page's saves and the motion it offers
-(`send`, beside each `write`); and an invitation's acceptance, started
+(`send`, beside each `write`), whose argument on a collection may carry
+`items`, each `{ fields, id }`, and `atomic` in place of `fields`, a
+plural command's call, answered as REST answers it ([plural
+calls](#plural-calls)); and an invitation's acceptance, started
 and proved by the link's holder (`accept`). The page's route names them
 to the UI core (`#lib/writes.ts`, `useWrites` in `@cella/org-ui`). A
 write's proof asks for the queries the page reads, the collection's rows
@@ -4337,9 +4399,14 @@ write's name (`tasks.create`), a body naming none of them refused with a
 400 that lists them (`commands` in `#lib/server/slices.ts`). A run that
 asks for a signature is answered 202 with what to sign, the run's id
 among it, and the client posts the proof back to the same address,
-`{ "run", "proof" }`, each time the run asks. The answer is JSON, the
-outcome `done` with its status: Settled 200, Pending 202, Refused 422
-with the guard's reason, and a write that reached no verdict 400, or
+`{ "run", "proof" }`, each time the run asks. A plural command's body
+may carry `items` in place of `fields` and `id`, each `{ fields, id }`,
+and `atomic` where its label leaves it to the caller, and the command
+runs them as one call ([plural calls](#plural-calls)). The answer is
+JSON, the outcome `done` with its status: Settled 200, Pending 202,
+Refused 422 with the guard's reason, a plural call's `called` beside
+it, 200 where any item applied and 422 where none did, and a write that
+reached no verdict 400, or
 404 for a command no slice serves, 409 for a run that is over or not
 the poster's and 429 past the relay's caps. The endpoint takes
 `application/json` alone and answers anything else 415, so a page of

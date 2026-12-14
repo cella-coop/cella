@@ -36,6 +36,15 @@ export interface Done {
   spent?: string[]
 }
 
+// What a plural call did, as the server answers it: each item that
+// applied by its place, each refused one by its place with its reason and
+// fix, and the entry that logged the call.
+export interface Answered {
+  applied: number[]
+  refused: { item: number; reason: string; fix: string | null }[]
+  entry: number | null
+}
+
 // What the server asks a device to sign.
 export interface Ask {
   run: string
@@ -287,8 +296,9 @@ export class Shell {
   // JSON to `POST /api/<feat>/<verb>`, signed in as `actor`, and each
   // signature the server asks for signed by their device and posted back
   // to the same address. The outcome, the status it came with, and the
-  // status of each answer that asked for a signature.
-  async api(feat: string, verb: string, body: object, actor: string): Promise<{ done: Done; status: number; asked: number[] }> {
+  // status of each answer that asked for a signature; a plural call's
+  // `called` beside them.
+  async api(feat: string, verb: string, body: object, actor: string): Promise<{ done: Done; called?: Answered; status: number; asked: number[] }> {
     const s = await this.#session(actor)
     const post = async (b: object) => {
       const res = await fetch(`${this.#base}/api/${feat}/${verb}`, {
@@ -296,7 +306,7 @@ export class Shell {
         headers: { 'content-type': 'application/json', cookie: s.cookie },
         body: JSON.stringify(b),
       })
-      return { status: res.status, ...((await res.json()) as { sign?: Ask; done?: Done }) }
+      return { status: res.status, ...((await res.json()) as { sign?: Ask; done?: Done; called?: Answered }) }
     }
     const asked: number[] = []
     let result = await post(body)
@@ -308,7 +318,31 @@ export class Shell {
       result = await post({ run: ask.run, proof })
     }
     assert.ok(result.done, `${feat}/${verb}: ${JSON.stringify(result)}`)
-    return { done: result.done, status: result.status, asked }
+    return { done: result.done, called: result.called, status: result.status, asked }
+  }
+
+  // A write a page's script posts by its collection's `send`, signed in
+  // as `actor`, its argument as the page gives it, its fields or a plural
+  // command's items, each signature the server asks for signed by their
+  // device and proved by `prove`. The outcome, a plural call's `called`,
+  // and the status.
+  async send(arg: object, actor: string): Promise<{ done: Done; called?: Answered; status: number }> {
+    const s = await this.#session(actor)
+    const headers = { origin: this.#base, 'x-forwarded-proto': 'http', cookie: s.cookie }
+    const read = async (res: Response) => {
+      const out = (await res.json()) as { type: string; data?: string; error?: { message: string } }
+      assert.ok(out.type === 'result' && out.data, JSON.stringify(out))
+      const a = parse(out.data)._ as { sign?: Ask; done?: Done; called?: Answered; status?: number }
+      return { ...a, status: a.status ?? res.status }
+    }
+    let result = await read(await this.#command('collection', 'send', arg, headers))
+    while (result.sign) {
+      const ask = result.sign
+      const proof = await signer(ask.scope, ask.actor, s.device)(ask.op, ask.request)
+      result = await read(await this.#command('session', 'prove', { run: ask.run, proof: JSON.stringify(proof) }, headers))
+    }
+    assert.ok(result.done, JSON.stringify(result))
+    return { done: result.done, called: result.called, status: result.status }
   }
 
   // A command of the shell's, its argument as SvelteKit's client sends it.

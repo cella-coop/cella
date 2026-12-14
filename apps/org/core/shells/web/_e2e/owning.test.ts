@@ -11,11 +11,14 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { capture } from '@cella/org-expense/api'
+import * as expenseApi from '@cella/org-expense/api'
 import { create } from '@cella/org-document/api'
 import { enable } from '@cella/org-circle/api'
-import type { Deps } from '@cella/org-db'
+import { type Deps, single } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
+
+// Expense's commands, each called with one item, answering its write's outcome.
+const capture = single(expenseApi.capture)
 
 const su = new pg.Client()
 let app: pg.Client

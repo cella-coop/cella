@@ -3,14 +3,16 @@ import type { Db, Schema } from '@cella/org-db'
 import type { Proof } from '@cella/org-sign'
 import { Missing, type Reader } from './calls.ts'
 import { using } from './db.ts'
-import type { Answer, Fields } from './write.ts'
+import type { Answer, Fields, Plural } from './write.ts'
 
 // What a client posts to `POST /api/<feat>/<verb>`: a command, its fields
 // by name, each a text or a list of texts, the item it is on, `id`, and
 // which collection's form runs it, `form`, as `tasks.create`, where more
 // than one does; or the proof its device signed for the run that asked,
-// posted back to the same address.
-export type Called = { fields: Fields; id?: string; form?: string } | { run: string; proof: Proof }
+// posted back to the same address. A plural command takes `items` in
+// place of `fields` and `id`, each its fields and its record, and
+// `atomic` where its command leaves it to the caller.
+export type Called = { fields: Fields; id?: string; form?: string } | (Plural & { form?: string }) | { run: string; proof: Proof }
 
 const MOST = 1 << 22
 
@@ -32,6 +34,34 @@ export const called: Schema<Called> = {
         }
         return { value: { run: v.run, proof: { device: p.device, salt: p.salt, nonce: p.nonce, sig: p.sig } as Proof } }
       }
+      if ('items' in v) {
+        const extra = Object.keys(v).filter((k) => !['items', 'atomic', 'form'].includes(k))
+        if (extra.length) {
+          return { issues: extra.map((k) => ({ message: `${k} is not asked for beside items`, path: [k] })) }
+        }
+        if ('form' in v && !text(v.form)) {
+          return { issues: [{ message: 'form is a text', path: ['form'] }] }
+        }
+        if ('atomic' in v && typeof v.atomic !== 'boolean') {
+          return { issues: [{ message: 'atomic is true or false', path: ['atomic'] }] }
+        }
+        if (!Array.isArray(v.items) || !v.items.length) {
+          return { issues: [{ message: 'items is a list of at least one item, each its fields and the record it is on', path: ['items'] }] }
+        }
+        const items: Plural['items'] = []
+        for (const [place, x] of v.items.entries()) {
+          const i = x as Record<string, unknown> | null
+          if (!i || typeof i !== 'object' || Array.isArray(i) || Object.keys(i).some((k) => !['fields', 'id'].includes(k)) || ('id' in i && !text(i.id))) {
+            return { issues: [{ message: `item ${place} is an object of its fields and the record it is on, id, a text`, path: ['items', place] }] }
+          }
+          const fields = read(i, ['items', place])
+          if ('issues' in fields) {
+            return fields
+          }
+          items.push({ fields: fields.value, id: i.id as string | undefined })
+        }
+        return { value: { items, ...('atomic' in v ? { atomic: v.atomic as boolean } : {}), form: v.form as string | undefined } }
+      }
       const extra = Object.keys(v).filter((k) => !['fields', 'id', 'form'].includes(k))
       if (extra.length) {
         return { issues: extra.map((k) => ({ message: `${k} is not asked for`, path: [k] })) }
@@ -41,30 +71,41 @@ export const called: Schema<Called> = {
           return { issues: [{ message: `${k} is a text`, path: [k] }] }
         }
       }
-      const given = ('fields' in v ? v.fields : {}) as Record<string, unknown> | null
-      if (!given || typeof given !== 'object' || Array.isArray(given)) {
-        return { issues: [{ message: 'fields is an object of the write’s fields by name', path: ['fields'] }] }
+      const fields = read(v, [])
+      if ('issues' in fields) {
+        return fields
       }
-      const fields: Fields = new Map()
-      for (const [k, x] of Object.entries(given)) {
-        const values = [x].flat()
-        if (!values.every(text)) {
-          return { issues: [{ message: `${k} is a text or a list of texts`, path: ['fields', k] }] }
-        }
-        fields.set(k, values)
-      }
-      return { value: { fields, id: v.id as string | undefined, form: v.form as string | undefined } }
+      return { value: { fields: fields.value, id: v.id as string | undefined, form: v.form as string | undefined } }
     },
   },
 }
 
+// A write's fields by name, each a text or a list of texts, or what is
+// wrong with them, under `path`.
+function read(v: Record<string, unknown>, path: (string | number)[]): { value: Fields } | { issues: { message: string; path: (string | number)[] }[] } {
+  const given = ('fields' in v ? v.fields : {}) as Record<string, unknown> | null
+  if (!given || typeof given !== 'object' || Array.isArray(given)) {
+    return { issues: [{ message: 'fields is an object of the write’s fields by name', path: [...path, 'fields'] }] }
+  }
+  const fields: Fields = new Map()
+  for (const [k, x] of Object.entries(given)) {
+    const values = [x].flat()
+    if (!values.every(text)) {
+      return { issues: [{ message: `${k} is a text or a list of texts`, path: [...path, 'fields', k] }] }
+    }
+    fields.set(k, values)
+  }
+  return { value: fields }
+}
+
 // An answer as the endpoint sends it: what to sign, 202, or the outcome
-// with its status, a Pending 202 as it is taken and not yet decided.
+// with its status, a Pending 202 as it is taken and not yet decided, and
+// a plural call's `called` beside it.
 export function reply(a: Answer): Response {
   if ('sign' in a) {
     return Response.json({ sign: a.sign }, { status: 202 })
   }
-  return Response.json({ done: a.done }, { status: a.done?.state === 'pending' ? 202 : a.status })
+  return Response.json({ done: a.done, ...(a.called ? { called: a.called } : {}) }, { status: a.done?.state === 'pending' ? 202 : a.status })
 }
 
 // A query over HTTP, for a client with no page: its argument validated by

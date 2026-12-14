@@ -22,14 +22,18 @@ import { apply, close, put } from '@cella/org-graft-membership-motion/api'
 import { open } from '@cella/org-graft-employment-membership/api'
 import { book } from '@cella/org-graft-project-timesheet/api'
 import { hire, hiring } from '@cella/org-employment/api'
-import { capture, submit as claim } from '@cella/org-expense/api'
+import * as expenseApi from '@cella/org-expense/api'
 import { enrol, profile } from '@cella/org-person/api'
 import { approve, log, submit } from '@cella/org-timesheet/api'
-import { write, type Deps } from '@cella/org-db'
+import { type Deps, single, write } from '@cella/org-db'
 import { reacting } from '../src/lib/server/slices.ts'
 import { fixture, generate, signer } from '@cella/org-sign'
 import { reader, scope, sign } from './lanterne.ts'
 import { Shell } from './serve.ts'
+
+// Expense's commands, each called with one item, answering its write's outcome.
+const capture = single(expenseApi.capture)
+const claim = single(expenseApi.submit)
 
 const su = new pg.Client()
 const shell = new Shell(su)

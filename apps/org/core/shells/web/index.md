@@ -1,6 +1,6 @@
 +++
 title = "Web shell"
-updated = 2026-12-12
+updated = 2026-12-13
 +++
 
 The web shell (`apps/org/core/shells/web`, `@cella/org`) is the org
@@ -225,6 +225,28 @@ bytes, home 964,716, the list 967,158 and settings 966,708. Above
 field's engine that comes to 964,157, 967,366, 969,808 and 969,358, and
 their `js` each rose by 2,000 bytes, to 965,000, 968,000, 971,000 and
 970,000, the record's left at 1,168,000.
+
+On 12 Dec 2026 contact's evolve, by which its page predicts Set role
+and Archive, joined every route's script with its app, 1,598 bytes on
+each but the record's: the sign-in measured 965,755 bytes, home
+968,964, the list 971,406, the record 1,165,597 and settings 970,956,
+and the sign-in's, home's, the list's and settings' `js` each rose by
+2,000 bytes, to 967,000, 970,000, 973,000 and 972,000, the record's
+left at 1,168,000.
+
+On 13 Dec 2026 document's evolve, by which its page predicts Save
+version, joined every route's script with its app, 5,495 bytes on each,
+the record's too: the sign-in measured 971,250 bytes, home 974,459, the
+list 976,901, the record 1,171,092 and settings 976,451, and each
+route's `js` rose by 6,000 bytes, to 973,000, 976,000, 979,000,
+1,174,000 and 978,000.
+
+On 13 Dec 2026 returns' evolve, by which its distribution's page
+predicts Approve and Distribute, joined every route's script with its
+app, 5,492 bytes on each, the record's too: the sign-in measured
+976,742 bytes, home 979,951, the list 982,393, the record 1,176,584 and
+settings 981,943, and each route's `js` rose by 6,000 bytes, to
+979,000, 982,000, 985,000, 1,180,000 and 984,000.
 
 The budget's negative test is in the same scenario, which runs itself
 again, as `cella test perf` runs it, on the record's page alone: its

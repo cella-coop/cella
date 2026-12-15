@@ -372,7 +372,20 @@ shares that miss 100 % and an approved split are refused.
 and replayed by evolve gives the same rows, carried rows and an
 erasure folded by the SQL folds too; `_tests/against.test.ts`:
 the comparison names a missing row, an extra one and a changed column.
-The e2e
+`_tests/intended.test.ts`: approving shows the split approved
+on the day the page read, distributing shows it distributed that day,
+its figures, shares and basis as read; an approval of a split
+distributed or approved on another day, a distribution of one not approved or distributed already,
+a draft, a terms' adoption and a body's save are predicted by none. The
+e2e scenario `distributed`, in Chromium, Firefox and WebKit one after
+another, presses Approve on the 2025 distribution while its posts are
+held back: its state reads approved at once, before anything reaches
+the log, and with a month of 2025 staged open, refused, it returns to
+draft with the guard's reason. In the first browser Approve then
+settles with no mark, its posting refused as January 2027 is not open;
+in each, Distribute held back reads distributed at once and, refused as
+the month is not open, returns to approved with the reason; the month
+opened, Distribute settles in the first browser with no mark. The e2e
 scenario `returns` adopts a rule of new terms and runs a second year, 2026, from
 its periods to its distribution with no fixture SQL.
 
@@ -414,8 +427,23 @@ its Notes, its body, after its panels; a statement keeps no body. Approving is
 `motion-returns`'s form over this feat's write; distributing and
 employing follow the approval, and adopting terms a rule's adoption, with
 no form, but `returns-transaction`'s Distribute button where the
-posting that follows the approval was refused. Printed, a page drops the shell and reads as a
-document.
+posting that follows the approval was refused. Approve and Distribute
+show their result at once on the distribution's page, predicted by its
+evolve (`intended`, [immediate
+intent](../../core/libs/ui/index.md#immediate-intent)) until the write's
+answer reads the distribution again: Approve, the split approved on the
+day the page read, its state approved; Distribute, the split
+distributed that day, its state distributed. Refused, the distribution
+returns as read, the guard's reason given. Its figures, shares and
+basis stay as read, and the parts the approval makes are its
+statements', which the page does not show. A write evolve refuses from
+the split shown, an approval of one distributed or approved on another
+day or a distribution of one not approved or distributed already, is
+predicted by none, its
+refusal the write's answer. A terms page posts no write: its terms are
+copied as the motion adopting their rule closes, on the motion's page,
+so it predicts none, nor a draft, a body's save or a create. Printed, a
+page drops the shell and reads as a document.
 
 Its pages and blocks draw only the UI core's own components: no raw
 element, no `class=`, no `phosphor-svelte` and no `Intl` of its own.
@@ -434,7 +462,7 @@ its folders are its layers. Its package sits at its own folder, its
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | its terms, distributions and their shares, statements, its two bodies, its actions, its rules and its evolve; `./models` |
+| `shared/models/` | models | its terms, distributions and their shares, statements, its two bodies, its actions, its rules, its evolve and what its distribution page's writes intend by it; `./models` |
 | `server/ports/` | interfaces | `Returns`, what its handlers need of storage |
 | `server/handlers/` | handlers | `adopt`, `draft`, `approve`, the `distributing` spec, and each body's save, each handed its port |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Returns` port over `returns.*`, its reads of distributions, terms and statements, its bodies', its rules compiled to its guards' SQL, and its replay's comparison with its folds |

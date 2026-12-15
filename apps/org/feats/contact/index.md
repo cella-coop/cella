@@ -291,12 +291,34 @@ stage, blank for a contact that is no client. Its `Clients` view, beside
 `All`, keeps the contacts holding the role, a condition on `client` the
 address keeps (`/contacts?v=clients`). A contact's page, its
 header's crumb its id, its kind and form among its properties, shows its
-role and sets it (`update`, the `client` field alone, a stage or none).
-Its actions are `plural` (`@cella/org-db`): a form's post calls its
-command with one item and answers its write's outcome, and a post of
-`items`, over REST or by `send`, calls it once with them all, answering
-200 where any applied and 422 where none did, each refused item by its
-place with its reason ([plural
+role and sets it (`update`, the `client` field alone, a stage or none),
+and Archive is the header's write (`archive`), which hides it from the
+collection; an archived contact reads `archived` among its properties
+and offers Archive no more. Both show their result at once, predicted
+by its evolve (`intended`, [immediate
+intent](../../core/libs/ui/index.md#immediate-intent)) until the write's
+answer reads the contact again: Set role, the stage its form names, or
+none for its empty choice; Archive, the contact archived. Refused, the
+contact returns as read and the page's outcome gives the guard's
+reason. Its personal values, which evolve holds as commitments, and its
+body and threads stay the page's, which neither write changes.
+`_tests/intended.test.ts` (`cella test slice contact`) holds
+that setting the role shows the stage its form names and clearing it
+none, all else as read, that archiving shows the contact archived, that
+a stage no role has is predicted by none, and that the add, the erase
+and a body's save are predicted by none; in Chromium, Firefox and
+WebKit (`_e2e/contacted.test.ts`, the shell's, `cella test e2e
+contacted`) Hugo sets the role of a company he added and presses
+Archive while its posts are held back, and the contact reads a lead and
+archived at once, before anything reaches the log; let through, both
+settle with no mark. With the member role's mandate for `edit-contact`
+scoped to Web's records while a second Set role is held, his write is
+refused, and the contact returns to the stage last read, the outcome
+giving the guard's reason. Its actions are `plural` (`@cella/org-db`): a
+form's post calls its command with one item and answers its write's
+outcome, and a post of `items`, over REST or by `send`, calls it once
+with them all, answering 200 where any applied and 422 where none did,
+each refused item by its place with its reason ([plural
 calls](../../../../_corpus/doc/architecture.md#plural-calls)).
 Its notes are its body, one place for them: there is no note field
 beside it, and no Save button, since core body's editor saves at a
@@ -331,12 +353,12 @@ its folders are its layers. Its package sits at its own folder, its
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | the contact, its kinds and the client role's stages, its domain events and their evolve, its actions, its body's save and its rules; `./models` |
+| `shared/models/` | models | the contact, its kinds and the client role's stages, its domain events and their evolve, what its page's writes intend by it, its actions, its body's save and its rules; `./models` |
 | `server/ports/` | interfaces | `Contacts`, what its handlers need of storage |
 | `server/handlers/` | handlers | `add`, `update`, `archive` and `erase`, and the body's save, each handed its port |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Contacts` port over `contact.contact`, its reads of contacts, its body's reads, its rules compiled to its guards' SQL, and its folded contacts compared for replay equality |
 | `server/api/` | api | its slice, its writes bound to the pg driver, its importer, its body's mount and its analytical contract; `./api` |
-| `client/components/` | components | `Client`, a contact's client role |
+| `client/components/` | components | `Client`, a contact's client role, and `Archive`, the header's write |
 | `client/api/views/` | app | the `contacts` collection the shell mounts; `./app` |
 
 ## Lanterne

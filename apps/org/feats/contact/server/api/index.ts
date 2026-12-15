@@ -1,7 +1,7 @@
 // The feat's public writes, POST /api/contact/<op> once the server exists,
 // its reads, its import of contacts from another tool, and its slice, which the shell mounts.
 import { plural, type Slice } from '@cella/org-db'
-import { update } from './writes.ts'
+import { archive, update } from './writes.ts'
 import { contact, contacts, listing } from '../drivers/pg/contact.ts'
 import { stages, type Stage } from '../../shared/models/contact.ts'
 import { contacts as imported } from './imports.ts'
@@ -37,6 +37,7 @@ export const slice: Slice = {
       actions: {
         ...bodyActions,
         client: plural('contact:contact:update', (form, id) => ({ id: id ?? '', fields: { client: stage(form.get('client')) } }), update),
+        archive: plural('contact:contact:archive', (_form, id) => ({ id: id ?? '' }), archive),
       },
     },
   },

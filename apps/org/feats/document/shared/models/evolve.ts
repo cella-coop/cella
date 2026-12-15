@@ -14,6 +14,8 @@
 // evolve equal, row for row, as every e2e scenario folded holds its log
 // (`_e2e/fold.ts`).
 
+import type { Page } from './document.ts'
+
 // An entry of the log, as evolve reads it.
 export interface Entry {
   n: number
@@ -436,3 +438,40 @@ export function replay(entries: Iterable<Entry>, started?: (entry: Entry) => Rec
   return state
 }
 
+
+// What a write of a document's page would leave it, as the page shows at
+// once while the write is under way (immediate intent): the entry its
+// command would log, by `actor` on `day`, read as `event` reads it and
+// applied to the document shown by `evolve`, the same evolve replay
+// equality holds equal to the folds: Save version, the next version,
+// numbered after the latest, saved that day, named by the draft's hash as
+// the page read it, since the database computes a version's hash and
+// evolve holds none, and not adopted. A generated document's version,
+// refused by hand, is predicted by none, and so are an adoption, which
+// the motion adopting it carries out on the motion's page, an edit, which
+// the editor draws as it is typed, a comment and a create. The server's
+// guard still decides whether the write may be made.
+export function intended<T extends Page>(action: string, s: T, by: { actor: string; day: string; fields: Record<string, string | string[]> }): T | null {
+  if (action !== 'version' || s.generated) {
+    return null
+  }
+  // The document as evolve holds it: its versions, by their numbers, in
+  // no circle and with no snapshot, which saving the next reads none of.
+  const shown = empty()
+  shown.documents.set(s.id, { id: s.id, title: s.title, circle: '', embeds: [] })
+  for (const v of s.versions) {
+    shown.versions.set(v.id, { id: v.id, document: s.id, n: v.n, saved: v.saved, snapshot: '', frontier: null, vv: null, circle: '' })
+  }
+  const n = Math.max(0, ...s.versions.map((v) => v.n)) + 1
+  let saved: VersionRow | undefined
+  try {
+    const e = event({ n: 0, op: 'document:document:version', actor: by.actor, date: by.day, payload: { document: s.id, n, snapshot: '', frontier: null, vv: null } })!
+    saved = evolve(shown, e).versions.get(`${s.id}@${n}`)
+  } catch {
+    return null
+  }
+  if (!saved) {
+    return null
+  }
+  return { ...s, versions: [{ id: saved.id, n: saved.n, saved: saved.saved, hash: s.hash, adopted: false }, ...s.versions] }
+}

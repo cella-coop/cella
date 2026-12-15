@@ -257,13 +257,13 @@ export function read(repo) {
     const op = prop('op')
     const req = prop('request')
     const value = (p) => (ts.isShorthandPropertyAssignment(p) ? p.name : ts.isPropertyAssignment(p) ? p.initializer : null)
-    // An op chosen inline, `motion ? a : b`, names both of its literals; one
-    // a parameter carries names none here, as its callers name it.
-    let e = op && value(op)
-    while (e && (ts.isParenthesizedExpression(e) || ts.isSatisfiesExpression(e) || ts.isAsExpression(e))) {
-      e = e.expression
-    }
-    const literals = !e ? [] : ts.isConditionalExpression(e) ? [e.whenTrue, e.whenFalse].map((b) => checker.getTypeAtLocation(b)) : [checker.getTypeAtLocation(value(op))]
+    // An op chosen inline, `motion ? a : b`, or by a name its declaration
+    // so initializes, `const op = motion ? a : b`, names both of its
+    // literals; one a parameter carries names none here, as its callers
+    // name it.
+    const v = op && value(op)
+    const e = v && initial(v)
+    const literals = !e ? [] : ts.isConditionalExpression(e) ? [e.whenTrue, e.whenFalse].map((b) => checker.getTypeAtLocation(b)) : [checker.getTypeAtLocation(v)]
     const ops = literals.every((l) => l.isStringLiteral() && OP.test(l.value)) ? literals.map((l) => l.value) : []
     return req && value(req) && ops.length ? { ops, request: value(req) } : null
   }

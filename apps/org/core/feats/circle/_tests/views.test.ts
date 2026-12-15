@@ -1,10 +1,10 @@
 // A circle's view saved through its form, on a database holding only the
 // app's core: a spec its form sends that is no JSON object, unparseable,
-// a list or a string, is refused by `circle.viewed` in its own words,
-// never saved as an empty spec nor failing on the table's check, and
-// leaves no view; one that is an object is saved as it was sent, a call
-// of several saving each its guard lets stand. Run by
-// `cella test slice circle`.
+// a list or a string, is refused by circle's rule as its handler judges
+// it, the reason and fix `circle.viewed` gives too, never saved as an
+// empty spec nor failing on the table's check, and leaves no view; one
+// that is an object is saved as it was sent, a call of several saving
+// each its guard lets stand. Run by `cella test slice circle`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -44,14 +44,15 @@ after(async () => {
   await db.end()
 })
 
-test('a spec that is no JSON object is refused by the view guard in its words, and no view is saved', async () => {
+test('a spec that is no JSON object is refused by circle\'s rule in its words, and no view is saved', async () => {
   const specs = ['', '{"layout": "table"', '[{"layout": "table"}]', '"table"', '7', 'null']
   const out = await saveView(specs.map((spec) => forms.view(form(spec), 'web')), as)
   assert.deepEqual(out.applied, [])
   assert.equal(out.entry, null)
   assert.deepEqual(out.refused.map((r) => r.item), [0, 1, 2, 3, 4, 5])
   for (const r of out.refused) {
-    assert.match(r.reason, /^a view holds its spec, what its address says: save the view as it is open$/, specs[r.item])
+    assert.equal(r.reason, 'a view holds its spec, what its address says', specs[r.item])
+    assert.equal(r.fix, 'Save the view as it is open.', specs[r.item])
   }
   assert.equal(await views(), 0)
 })

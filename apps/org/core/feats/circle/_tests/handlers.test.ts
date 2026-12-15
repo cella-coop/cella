@@ -1,10 +1,10 @@
-// Circle's role and seat handlers, alone, on a database holding only the
-// app's core and this feat: a role's making and amending and a seat's
-// adding and removal, a person's and a role's, each load what the
-// command names, evolve it, judge it and append it, which the log
-// replays to by circle's evolve; and an append over a role or a seat
-// another write changed since its load is refused. Run by `cella test
-// slice circle`.
+// Circle's handlers, alone, on a database holding only the app's core and
+// this feat: a circle's creation, amendment and icon, its saved views, a
+// role's making and amending and a seat's adding and removal, a person's
+// and a role's, each load what the command names, evolve it, judge it
+// and append it, which the log replays to by circle's evolve; and an
+// append over a circle, a role or a seat another write changed since its
+// load is refused. Run by `cella test slice circle`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -12,6 +12,7 @@ import pg from 'pg'
 import { single, type Called, type Db, type Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
 import { replay, type Entry } from '../shared/models/index.ts'
+import * as circles from '../server/handlers/circle.ts'
 import * as roles from '../server/handlers/role.ts'
 import * as seats from '../server/handlers/seat.ts'
 import { postgres } from '../server/drivers/pg/circles.ts'
@@ -30,6 +31,10 @@ const addSeat = once(seats.addSeat)
 const removeSeat = once(seats.removeSeat)
 const seatRole = once(seats.seatRole)
 const unseatRole = once(seats.unseatRole)
+const create = once(circles.create)
+const amend = once(circles.amend)
+const icon = once(circles.icon)
+const saveView = once(circles.saveView)
 
 const reason = (out: { state: string; reason?: string }) => (out.state === 'refused' ? (out.reason ?? '') : out.state)
 const settledOf = <T>(out: { state: string; reason?: string; value?: T }): T => {
@@ -43,6 +48,11 @@ const meddled = (after: (tx: Db) => Promise<unknown>): Open => (tx) => {
   const port = postgres(tx)
   return {
     ...port,
+    circle: async (id, lock) => {
+      const loaded = await port.circle(id, lock)
+      await after(tx)
+      return loaded
+    },
     role: async (id) => {
       const loaded = await port.role(id)
       await after(tx)
@@ -134,4 +144,32 @@ test('the end of a seat another write ended since its load is refused', async ()
   const open = meddled((tx) => tx.query(`UPDATE circle.member SET until = '2026-10-27' WHERE id = $1`, [seat]))
   assert.match(reason(await removeSeat({ circle: 'hall', member: dana, role: null, motion: 'm-12' }, open)), new RegExp(`^seat ${seat} moved on since it was read`))
   assert.deepEqual(await table(`SELECT until FROM circle.member WHERE id = ${seat}`), [{ until: null }])
+})
+
+test('a circle created, amended, given an icon and a view writes what evolve leaves, which the log replays to', async () => {
+  settledOf(await create({ id: 'garden', name: 'Garden', purpose: 'Grows the greens', motion: 'm-13' }))
+  assert.deepEqual(settledOf(await amend({ circle: 'garden', name: 'Gardens', procedure: 'majority', motion: 'm-14' })), {
+    circle: 'garden',
+    was: { name: 'Garden', procedure: 'consent' },
+  })
+  settledOf(await icon({ circle: 'garden', icon: 'leaf' }))
+  const { view } = settledOf(await saveView({ circle: 'garden', collection: 'tasks', name: 'Due', spec: { sort: 'due' }, published: true }))
+  assert.equal(reason(await icon({ circle: 'nowhere', icon: 'leaf' })), 'no circle nowhere')
+
+  const s = replay(await logged())
+  assert.deepEqual(
+    await table(`SELECT id, name, assembly, purpose, procedure, icon FROM circle.circle WHERE id = 'garden'`),
+    [s.circles.get('garden')],
+  )
+  assert.deepEqual(
+    await table(`SELECT id, circle, collection, name, spec, published FROM circle.view WHERE circle = 'garden'`),
+    [s.views.get(view)],
+  )
+})
+
+test('an amendment of no circle is refused at its load, and of one another write changed since, at its append', async () => {
+  assert.equal(reason(await amend({ circle: 'nowhere', name: 'None', motion: 'm-15' })), 'no circle nowhere. Amend a circle there is.')
+  const open = meddled((tx) => tx.query(`UPDATE circle.circle SET purpose = 'Grows herbs' WHERE id = 'garden'`))
+  assert.match(reason(await amend({ circle: 'garden', name: 'Herb garden', motion: 'm-16' }, open)), /^the garden circle moved on since it was read/)
+  assert.deepEqual(await table(`SELECT name, purpose FROM circle.circle WHERE id = 'garden'`), [{ name: 'Gardens', purpose: 'Grows the greens' }])
 })

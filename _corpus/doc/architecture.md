@@ -1375,23 +1375,31 @@ write, load, evolve from none and append the person or first device the
 same way
 ([person's handlers](../../apps/org/core/feats/person/index.md#handlers)).
 With them, every feat above core but proposal loads, decides, evolves
-and appends, and of core's feats field, blob and person do; proposal's
-handlers, and core's circle's, still write their rows by SQL,
-proposal's evolve run only by replay equality's checks and the browser
-(L4).
+and appends, and of core's feats field, blob and person do, and circle,
+below; proposal's handlers still write its rows by SQL, its evolve
+run only by replay equality's checks and the browser (L4).
 
-Of core's feats, circle's roles and seats are built the same way: a
-role's making and amending load the role the command names, a seat's
-adding reserves its id from the seats' one sequence, and its removal,
-a person's or a role's, loads the seat running under the names it
-gives; each evolves what it loaded by circle's evolve, is judged by
-circle's rules and appended, a role's version its terms as loaded and
-a seat's its running, so an amendment over a role another changed since
-and the end of a seat another ended are refused. A role's cap is its
-guard's alone, which judges a tenure as the append inserts it, so two
-written at once wait on each other ([circle's
-handlers](../../apps/org/core/feats/circle/index.md#handlers)). The
-rest of circle's handlers still write by SQL.
+Of core's feats, circle is built the same way, every one of its
+handlers: a circle's creation, amendment and icon load the circle the
+command names, an arrangement the coop's layout under the root's lock,
+a group shown, an item hidden and a feature enabled their circle's row
+under the circle's lock, an install and a retire the coop's installs,
+a view's save its circle, a role's making and amending the role, a
+seat's adding reserves its id from the seats' one sequence, and its
+removal, a person's or a role's, loads the seat running under the names
+it gives; each evolves what it loaded by circle's evolve, is judged by
+circle's rules and appended, a circle's and a role's version their
+terms as loaded, an install's the feat's as loaded and a seat's its
+running, so an amendment over a circle or a role another changed since,
+an install another moved and the end of a seat another ended are
+refused. What circle's rules over several records judge stays its
+guards': a listing, a row or a view naming what is not there appends
+nothing, for the guard to refuse it in its words. A creation's copy of
+the default bundle is issued by SQL after its append, mandates evolve
+leaves out. A role's cap is its guard's alone, which judges a tenure as
+the append inserts it, so two written at once wait on each other
+([circle's
+handlers](../../apps/org/core/feats/circle/index.md#handlers)).
 
 ### Drivers
 
@@ -2672,12 +2680,12 @@ evolving and appending as expense's do, and so do core's field's, blob's
 and person's, the first of core's feats to, and returns' evolve makes its
 terms' adoption and its distributions' drafts, approvals and
 distributions, its handlers loading, evolving and appending as
-account's and payslip's do, and circle's evolve makes its roles' making
-and amending and its seats' adding and removal, its handlers loading,
-evolving and appending as expense's do; proposal's evolve and the rest
-of circle's are held so in every scenario too, a lifecycle's step
-moving each record whose lifecycle declares moves, their handlers
-still writing by SQL. L4 is done once
+account's and payslip's do, and circle's evolve makes every write of
+circle's, from a circle's creation to its saved views, its handlers
+loading, evolving and appending as expense's do; proposal's evolve is
+held so in every scenario too, a lifecycle's step moving each record
+whose lifecycle declares moves, its handlers still writing by SQL. L4
+is done once
 `cella fold` calls a slice's evolve, a later change; until then the
 folds stay the replay's engine. L5 is done for it: its commands and
 queries take and return arrays, each command declaring `atomic`
@@ -2801,9 +2809,12 @@ graft's store, and import's its record of a run, and transaction's its
 post, payment, correction and every graft's posting, and motion's its
 proposal, stance, message, close, adoption and end, and contact's its
 add, update, archive and erasure, and employment's its hire, and
-report's its save, and core's field's its define and fill, and core's blob's its store and attach, and core's person's its profile, erasure, enrolment and revocation and the person and first device a feat's write enters and enrols, and circle's a role's making and amending and a
-seat's adding and removal, a person's or a role's, the seat a graft
-makes inside an admission among them. Every other slice's
+report's its save, and core's field's its define and fill, and core's blob's its store and attach, and core's person's its profile, erasure, enrolment and revocation and the person and first device a feat's write enters and enrols, and circle's every write, a circle's creation,
+amendment and icon, its layout's arrangement, a circle's rows of it
+and its features, the coop's installs and retirements, a view's save,
+a role's making and amending and a seat's adding and removal, a
+person's or a role's, the seat a graft makes inside an admission among
+them. Every other slice's
 handlers and folds still write by SQL alone, its evolve held equal to
 them.
 

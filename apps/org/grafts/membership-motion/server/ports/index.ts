@@ -1,5 +1,6 @@
 import type { Db } from '@cella/org-db'
 import type { Propose } from '@cella/org-motion/models'
+import type { Replaced } from '../../shared/models/evolve.ts'
 import type { Founded } from '../../shared/models/founding.ts'
 
 // The circle that decides an employee's application, the coop's assembly,
@@ -50,9 +51,12 @@ export interface Motions {
   locks(motion: string): Promise<string[]>
   // What the motion carries out, once it has closed and passed.
   carrying(motion: string): Promise<Carrying[]>
-  // Keeps what a change of core's circles replaced, from the payload its
-  // entry logs.
-  keepReplaced(op: string, payload: unknown): Promise<void>
+  // What the motion's changes of core's circles replaced, as evolve holds
+  // it, by its key.
+  replaced(motion: string): Promise<Map<string, Replaced>>
+  // Writes the row evolve made: a change's row is kept once, its first,
+  // so it checks no version.
+  keep(row: Replaced): Promise<void>
   // The rows the founding carries in and their Refs.
   carried(): Promise<Pick<Founded, 'carried' | 'refs'>>
 }

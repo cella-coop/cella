@@ -671,6 +671,16 @@
       "reason": "b23a6a8439c0dde5"
     }
   },
+  "membership-motion:replaced": {
+    "1": {
+      "motion": "473287f8298dba71",
+      "n": "12886f9d00055adf",
+      "op": "473287f8298dba71",
+      "subject": "473287f8298dba71",
+      "was": "b23a6a8439c0dde5",
+      "what": "473287f8298dba71"
+    }
+  },
   "membership-project:crewed": {
     "1": {
       "lead": "f0da4c9ce1e9612a",

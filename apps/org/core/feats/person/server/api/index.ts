@@ -6,3 +6,4 @@ export { enrolDevice, enrolling, entering, forget, profile, revokeDevice } from 
 export { devices } from '../drivers/pg/device.ts'
 export { people, person } from '../drivers/pg/person.ts'
 export { slice } from './slice.ts'
+export { against } from '../drivers/pg/replay.ts'

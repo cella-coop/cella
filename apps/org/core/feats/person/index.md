@@ -1,6 +1,6 @@
 +++
 title = "Person"
-updated = 2026-12-14
+updated = 2026-12-15
 +++
 
 Everyone the coop knows, by the address they sign with, and their
@@ -280,6 +280,53 @@ the state before it (`server/drivers/pg/007-folds.sql`, [folds](../../../../../_
   label's commitment, an acceptance's `device` or a hire's `label`, on
   the entry's day, enrolled by no device.
 
+Its evolve (`shared/models/evolve.ts`: `events`, `evolve`, `carried`,
+`replay`) makes the people and their devices from their domain events
+as these folds do: a person entered by a feat's write, new to the
+scope, by their name's commitment and the email and phone it gave; a
+first device that write enrolled, on the entry's day, by no device; a
+profile setting the fields its entry names; a later device enrolled by
+the device its entry names, and a device revoked once, on the entry's
+day. What a feat's write brought of a person, the person it entered and
+the first device it enrolled, person's evolve reads by person's own keys
+(`Hosts`): the shell that replays reads them from the feat's payload,
+`entered`, `name`, `device` or `label`, and names the feats' ops, and
+its evolve names none of them. Every personal value is the commitment the
+log keeps, and evolve holds each commitment the fold applied, as
+`cella.commitment` holds it; an erasure of a class about a person takes
+those of its fields, their name and their devices' labels for
+`profile`, their email and phone for `contact`, after every item of its
+entry, as the notary carried it out. A person's and a device's owning
+circle is circle-person's to set, the assembly's by its default, and no
+graft evolves yet, so evolve leaves it out. It refuses a person or a
+device made twice, a device enrolled by one that is not there, a key of
+other than 32 bytes, a person left with no name and a revocation before
+its enrolment, as the tables' keys and checks refuse them; a profile of
+a person the scope does not know, and a revocation of a device revoked
+already, change nothing, as their folds match no row. It replays a log
+from the people and devices its founding carried, each event upcast
+from the version its entry was written at, as the notary stamped it
+(`$v`), to the latest before evolve sees it: `entered`, `profiled`,
+`enrolled`, `revoked` and `erased` are each at v1, fingerprinted in
+`apps/org/events.json`; person's own ops register theirs by
+`cella.lets_version` in `007-folds.sql`, an invitation, an acceptance,
+a hire and a person contact register `entered` and `enrolled` in their
+own feat's SQL, since their folds make them, and `erased`, which a
+replay makes from an erasure's `$erasure`, no op registers ([domain
+events over
+time](../../../../../_corpus/doc/architecture.md#domain-events-over-time)).
+Every e2e
+scenario folded holds it equal to `person.person` and `person.device`,
+row for row, every column but each one's circle, a personal value as the
+fold writes it and its commitments as the fold applied them ([replay
+equality](../../../../../_corpus/doc/architecture.md#replay-equality)).
+The handlers still write by SQL, their evolve held equal to them.
+`_tests/evolve.test.ts` (`cella test slice person`) folds a fixture log
+by the SQL folds and replays it by evolve, a revoked device and two
+erasures among its entries, and finds the same people, devices and
+commitments; it holds that evolve refuses what the tables' keys refuse,
+and that replay starts from what the founding carried.
+
 ## Handlers
 
 - `profile` (confluent): sets the person's given fields, name, email or
@@ -329,10 +376,10 @@ each file in its layer, and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | the person, their devices, the inbox's asks, its actions and its rules; `./models` |
+| `shared/models/` | models | the person, their devices, the inbox's asks, its actions, its rules and its evolve; `./models` |
 | `server/ports/` | interfaces | `People`, what its handlers need of storage |
 | `server/handlers/` | handlers | `profile`, `forget`, `enrolDevice`, `revokeDevice`, `entering` and `enrolling`, each a command a call of items, each handed the port |
-| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `People` port over `person.*`, its reads of `person.*` and its rules' guards |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `People` port over `person.*`, its reads of `person.*`, its rules' guards and its replay equality |
 | `server/api/` | api | its slice and analytical contract, each handler bound to the pg driver; `./api` |
 | `client/components/` | components | `Account`, `Devices` and `Profile`, and the devices' columns |
 | `client/api/views/` | app | the `people` collection and the Account settings the shell mounts; `./app` |

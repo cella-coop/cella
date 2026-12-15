@@ -80,3 +80,7 @@ SELECT cella.lets_version('contact:contact:add', 'added', 1);
 SELECT cella.lets_version('contact:contact:update', 'set', 1);
 SELECT cella.lets_version('contact:contact:archive', 'set', 1);
 SELECT cella.lets_version('contact:contact:erase', 'archived', 1);
+-- A person contact's entry enters a person new to the scope by core's
+-- person's `person.fold_contact`, so it makes core's person's `entered`
+-- too.
+SELECT cella.lets_version('contact:contact:add', 'entered', 1);

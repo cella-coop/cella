@@ -132,3 +132,13 @@ SELECT cella.lets_fold('membership:member:invite', 1, 'person.fold_entering(json
 SELECT cella.lets_fold('membership:member:accept', 1, 'person.fold_enrolling(jsonb)', 'person');
 SELECT cella.lets_fold('employment:worker:hire', 1, 'person.fold_hire(jsonb)', 'person');
 SELECT cella.lets_fold('contact:contact:add', 1, 'person.fold_contact(jsonb)', 'person');
+
+-- The version of each domain event person's commands make, which the
+-- notary stamps on each of their entries (architecture.md, "Domain
+-- events over time"). A forget makes none: its erasure is `erased`,
+-- which a replay makes from its `$erasure`. The feats whose writes enter
+-- a person or enrol a first device register `entered` and `enrolled`
+-- for their own ops, in their own SQL.
+SELECT cella.lets_version('person:person:profile', 'profiled', 1);
+SELECT cella.lets_version('person:device:enrol', 'enrolled', 1);
+SELECT cella.lets_version('person:device:revoke', 'revoked', 1);

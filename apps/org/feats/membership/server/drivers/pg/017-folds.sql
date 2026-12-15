@@ -137,3 +137,9 @@ SELECT cella.lets_version('membership:member:suspend', 'suspended', 1);
 SELECT cella.lets_version('membership:member:reinstate', 'reinstated', 1);
 SELECT cella.lets_version('membership:member:exclude', 'excluded', 1);
 SELECT cella.lets_version('membership:member:withdraw', 'withdrew', 1);
+-- An invitation's entry enters a person new to the scope by core's
+-- person's `person.fold_entering`, and an acceptance's enrols their first
+-- device by its `person.fold_enrolling`, so they make core's person's
+-- `entered` and `enrolled`.
+SELECT cella.lets_version('membership:member:invite', 'entered', 1);
+SELECT cella.lets_version('membership:member:accept', 'enrolled', 1);

@@ -441,6 +441,42 @@
       "n": "12886f9d00055adf"
     }
   },
+  "person:enrolled": {
+    "1": {
+      "device": "deb1155a26e67c05",
+      "n": "12886f9d00055adf",
+      "values": "10b92ec2d67e474c"
+    }
+  },
+  "person:entered": {
+    "1": {
+      "n": "12886f9d00055adf",
+      "person": "241dcb451ce66fb8",
+      "values": "10b92ec2d67e474c"
+    }
+  },
+  "person:erased": {
+    "1": {
+      "classes": "5444db1618399858",
+      "n": "12886f9d00055adf",
+      "subject": "473287f8298dba71"
+    }
+  },
+  "person:profiled": {
+    "1": {
+      "address": "473287f8298dba71",
+      "fields": "24299520d90bad96",
+      "n": "12886f9d00055adf",
+      "values": "10b92ec2d67e474c"
+    }
+  },
+  "person:revoked": {
+    "1": {
+      "date": "473287f8298dba71",
+      "key": "473287f8298dba71",
+      "n": "12886f9d00055adf"
+    }
+  },
   "project:added": {
     "1": {
       "due": "f0da4c9ce1e9612a",

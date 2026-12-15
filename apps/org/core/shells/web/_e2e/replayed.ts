@@ -1,7 +1,7 @@
 // Replay equality after every scenario (architecture.md, "Replay
 // equality"): `cella test e2e` runs this once it has folded a scenario's
 // log, `node replayed.ts <db> <fold>`, and fails the scenario where
-// expense's, bill's, membership's, proposal's, task's, invoice's, timesheet's, payslip's, contact's, document's, project's, employment's, motion's, account's, returns', transaction's, file's, import's, report's, field's or blob's state, evolved from
+// expense's, bill's, membership's, proposal's, task's, invoice's, timesheet's, payslip's, contact's, document's, project's, employment's, motion's, account's, returns', transaction's, file's, import's, report's, field's, blob's or person's state, evolved from
 // the log by its model, differs from the fold, row for row, naming
 // each difference. It fails it, too, where a settled entry of an op
 // the guard of enabling judges names no circle, or an applied item of a
@@ -40,9 +40,9 @@ if (uncircled.length > 0) {
   console.error(`${db}'s log holds writes naming no circle, of ops not registered the root's by design: ${uncircled.join(', ')}; each handler names its record's circle, read from the record`)
   process.exit(1)
 }
-const { expenses, bills, memberships, proposals, tasks, invoices, entries, months, runs, contacts, documents, projects, workers, motions, accounts, distributions, journal, files, imports, reports, fields, fills, blobs, attachments, differ } = await evolved(db, into)
+const { expenses, bills, memberships, proposals, tasks, invoices, entries, months, runs, contacts, documents, projects, workers, motions, accounts, distributions, journal, files, imports, reports, fields, fills, blobs, attachments, people, devices, differ } = await evolved(db, into)
 if (differ.length > 0) {
   console.error(`the state evolved from ${db}'s log differs from its fold ${into}:\n${differ.join('\n')}`)
   process.exit(1)
 }
-console.log(`replayed ${expenses} expenses, ${bills} bills, ${memberships} memberships, ${proposals} proposals, ${tasks} tasks, ${invoices} invoices, ${entries} timesheet entries, ${months} timesheet months, ${runs} payslip runs, ${contacts} contacts, ${documents} documents, ${projects} projects, ${workers} workers, ${motions} motions, ${accounts} accounts, ${distributions} distributions, ${journal} journal entries, ${files} files, ${imports} imports, ${reports} reports, ${fields} fields, ${fills} fills, ${blobs} blobs and ${attachments} attachments of ${db}'s log, equal to its fold row for row`)
+console.log(`replayed ${expenses} expenses, ${bills} bills, ${memberships} memberships, ${proposals} proposals, ${tasks} tasks, ${invoices} invoices, ${entries} timesheet entries, ${months} timesheet months, ${runs} payslip runs, ${contacts} contacts, ${documents} documents, ${projects} projects, ${workers} workers, ${motions} motions, ${accounts} accounts, ${distributions} distributions, ${journal} journal entries, ${files} files, ${imports} imports, ${reports} reports, ${fields} fields, ${fills} fills, ${blobs} blobs, ${attachments} attachments, ${people} people and ${devices} devices of ${db}'s log, equal to its fold row for row`)

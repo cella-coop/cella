@@ -1,0 +1,26 @@
+# Each member, a worker-member since the founding, each holding thirty
+# shares of 100 €.
+
+[[member]]
+address = "lucia@telar.example"
+role = "translator"
+status = "active"
+since = 2026-09-01
+shares = 30
+invited = 2026-09-01
+
+[[member]]
+address = "marc@telar.example"
+role = "localisation engineer"
+status = "active"
+since = 2026-09-01
+shares = 30
+invited = 2026-09-01
+
+[[member]]
+address = "aitana@telar.example"
+role = "project manager"
+status = "active"
+since = 2026-09-01
+shares = 30
+invited = 2026-09-01

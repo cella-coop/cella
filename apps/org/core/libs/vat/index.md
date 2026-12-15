@@ -26,6 +26,23 @@ the circles' and the register's
   mode. A document's
   VAT is the sum of its lines' VAT, so its VAT by rate adds up to it.
 
+## Rates
+
+Each jurisdiction's VAT rates, by its country's ISO 3166-1 code, are the
+library's (`rates`): its standard rate and its reduced ones, highest
+first, in percent as a form types them.
+
+| Country | Standard | Reduced | Law |
+|---|---|---|---|
+| `FR` | 20 | 10, 5.5, 2.1 | Code général des impôts, art. 278 to 281 nonies |
+| `ES` | 21 | 10, 4 | Ley 37/1992 del IVA, art. 90 and 91 |
+
+Spain's are the state's VAT, in the peninsula and the Balearic Islands;
+the Canary Islands, Ceuta and Melilla levy their own taxes in its place,
+and the library holds none of them. Both countries round a line's VAT
+to the cent, a half cent away from zero (in Spain by Ley 46/1998, art.
+11), which is the coop's rounding mode unless its record names another.
+
 ## TypeScript
 
 - `Line`: a line as a write's request holds it: its description, its
@@ -34,9 +51,13 @@ the circles' and the register's
   request holds integers only.
 - `Taxed`: the net at one rate and the tax on it, in cents, as a
   document's VAT by rate reads.
+- `rates` and `standard(country)`: each country's rates, and its
+  standard one, the build's country's where none is named, refusing a
+  country the library holds no rates for by its code.
 - `lines(form, rate)`: the lines a form types, each field repeated once
   per line in order (`description`, `quantity`, `unit_price` in euros,
-  `vat_rate` in percent, `rate` where it is left empty); a line without a
+  `vat_rate` in percent, `rate` where it is left empty, the build's
+  country's standard rate unless it names another); a line without a
   description is dropped, and no line at all is refused.
 - `priced(param)`: the SQL that reads the lines a write's request holds,
   passed as JSON in the parameter named, into rows numbered from 1 with

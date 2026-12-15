@@ -1,7 +1,8 @@
 // A legal form and its region supply default policies, and the coop sees
 // where it left them, end to end on a seeded Lanterne, through the
 // handlers: its founding motion took the SCOP SARL's defaults, which its
-// circle's page marks, and its statutes leave none; a policy taking a
+// circle's page marks, and its statutes leave none; Spain's
+// cooperativa de trabajo asociado is offered beside it; a policy taking a
 // default worded otherwise, or one taken already, is refused as it is
 // proposed; an ordinary assembly's motion ending one default and
 // replacing another with Lanterne's own marks each left, by its action,
@@ -94,10 +95,32 @@ test('Lanterne\'s policies show which are the SCOP SARL\'s defaults, and its sta
   assert.deepEqual(await all(`SELECT standing, count(*)::int AS n FROM policy.standing('ag', '2026-11-07') GROUP BY 1`), [{ standing: 'taken', n: 39 }])
   assert.deepEqual(await all(`SELECT * FROM policy.standing('coordination', '2026-11-07')`), [])
   assert.ok((await statutes()).plain.split('\n').includes('These statutes leave none of their legal form\'s defaults.'))
-  // Each default that states the law names it, and none is reviewed yet.
+  // Each default that states the law names it, form by form, and none is
+  // reviewed yet.
   assert.deepEqual(
-    await one(`SELECT count(*) FILTER (WHERE source IS NOT NULL)::int AS sourced, count(*) FILTER (WHERE reviewed IS NOT NULL)::int AS reviewed FROM policy.default`),
-    { sourced: 13, reviewed: 0 },
+    await all(`SELECT form, count(*)::int AS n, count(*) FILTER (WHERE source IS NOT NULL)::int AS sourced, count(*) FILTER (WHERE reviewed IS NOT NULL)::int AS reviewed FROM policy.default GROUP BY form ORDER BY form`),
+    [{ form: 'cta-es', n: 39, sourced: 10, reviewed: 0 }, { form: 'scop-sarl-fr', n: 39, sourced: 13, reviewed: 0 }],
+  )
+})
+
+test('Spain\'s cooperativa de trabajo asociado is offered beside it, its assembly\'s procedures and the funds\' floors Ley 27/1999\'s, and no work share', async () => {
+  assert.deepEqual(await all(`SELECT id, label, region FROM policy.form ORDER BY id`), [
+    { id: 'cta-es', label: 'Cooperativa de trabajo asociado', region: 'Spain' },
+    { id: 'scop-sarl-fr', label: 'SCOP SARL', region: 'France' },
+  ])
+  assert.deepEqual(
+    await all(`SELECT key, kind, source FROM policy.default WHERE form = 'cta-es' AND key IN ('ordinary', 'extraordinary', 'reserves', 'education-fund', 'work-share') ORDER BY n`),
+    [
+      { key: 'ordinary', kind: 'procedure', source: 'Ley 27/1999 art. 23 and 28.1' },
+      { key: 'extraordinary', kind: 'procedure', source: 'Ley 27/1999 art. 28.2' },
+      { key: 'reserves', kind: 'rule', source: 'Ley 27/1999 art. 55 and 58.1' },
+      { key: 'education-fund', kind: 'rule', source: 'Ley 27/1999 art. 56 and 58.1' },
+    ],
+  )
+  // The practice both forms share is worded alike, so it hashes alike.
+  assert.deepEqual(
+    await one(`SELECT count(*)::int AS n FROM policy.default e JOIN policy.default f ON f.form = 'scop-sarl-fr' AND f.key = e.key AND f.hash = e.hash WHERE e.form = 'cta-es' AND e.source IS NULL`),
+    { n: 29 },
   )
 })
 

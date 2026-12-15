@@ -1,6 +1,6 @@
 +++
 title = "Policy"
-updated = 2026-12-14
+updated = 2026-12-15
 +++
 
 The register of policies (`@cella/org-policy`): every binding sentence a
@@ -25,7 +25,9 @@ and graft reads it. What joins it to the circles is core's graft
   it, if any, the law it states, by its article (`source`), or none where
   it is cella's practice, and the day a coop lawyer reviewed it
   (`reviewed`), empty until one has. Each form's own migration offers its
-  defaults, `server/drivers/pg/002-scop-sarl-fr.sql` the SCOP SARL's.
+  defaults, `server/drivers/pg/002-scop-sarl-fr.sql` the SCOP SARL's
+  and `server/drivers/pg/004-cta-es.sql` the Spanish cooperativa de
+  trabajo asociado's.
 - `policy.policy`: a policy, named by the action that adopted it, its
   motion and its number there (`m-2026-013/1`); its circle, its kind
   (`mandate`, `right`, `rule` or `procedure`), the BLAKE3 of its wordings

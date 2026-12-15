@@ -1,6 +1,6 @@
 +++
 title = "Transaction"
-updated = 2026-12-14
+updated = 2026-12-15
 +++
 
 The journal: every movement of money in the coop, as balanced
@@ -39,37 +39,47 @@ this feat, and every graft that posts through it, names the role, and
 jurisdiction's chart, from the feat's jurisdiction data, refusing a role
 the data does not map. A handler reads the codes it posts to the same
 way, by `codes` in its api. The feat declares the roles and the data's
-shape in `shared/models/jurisdiction.ts`, and France fills it in
-`shared/models/jurisdictions/fr.ts`, the plan comptable général's codes. A
+shape in `shared/models/jurisdiction.ts`; France fills it in
+`shared/models/jurisdictions/fr.ts`, the plan comptable général's codes,
+and Spain in `shared/models/jurisdictions/es.ts`, the Plan General de
+Contabilidad's (Real Decreto 1514/2007), where `interest-due` and
+`work-share`, the members' interest and their cooperative return owed,
+are subaccounts of its `526` the data chooses, since the plan gives
+them none of their own. `capital-unpaid` and `capital-called` depart
+from the plan's reading too: the plan keeps capital not yet called in
+`1030` and capital called and unpaid in `5580` alone, while the journal
+holds the capital subscribed and called, not yet paid, apart from what
+the members owe of it, so the data gives the first `1030` and the second
+`5580`, their posting the same as France's. A
 country's file is its `Levels` (`@cella/org-models`), keyed by level:
 the country, by its ISO 3166-1 code, whole in the shape; a state or
 province, by its ISO 3166-2 code, and a locality, by its name after its
 state's or its country's code and a slash, each setting only what it
 changes of the level above. The registry merges the levels a coop's
-record names, the most specific winning. France's codes:
+record names, the most specific winning. France's codes and Spain's:
 
-| Role | What it is | France |
-|---|---|---|
-| `bank` | the bank, where money comes in and goes out | `512` |
-| `supplier` | what the coop owes its suppliers | `401` |
-| `customer` | what its customers owe it | `411` |
-| `sales` | what it earns by its services | `706` |
-| `vat-collected` | the VAT it charges, owed to the state | `44571` |
-| `vat-deductible` | the VAT it paid, owed back by the state | `44566` |
-| `staff` | what it owes its staff: pay, and expenses they paid | `421` |
-| `social` | what it owes the social security bodies | `431` |
-| `wages` | its staff's gross pay | `641` |
-| `social-charges` | the employer's social contributions | `645` |
-| `result` | the year's result | `120` |
-| `legal-reserve` | the legal reserve | `1061` |
-| `reserves` | the other reserves, the development fund among them | `1068` |
-| `work-share` | the work share owed to the staff | `424` |
-| `interest-due` | interest on capital owed to the members | `457` |
-| `capital` | share capital, which every capital account's code begins with | `101` |
-| `capital-unpaid` | capital subscribed and called, not yet paid | `1012` |
-| `capital-called` | what the members owe of the capital called | `4562` |
-| `capital-repayable` | what the coop owes a departed member of their capital | `4567` |
-| `member-current` | members' current accounts, their draws | `455` |
+| Role | What it is | France | Spain |
+|---|---|---|---|
+| `bank` | the bank, where money comes in and goes out | `512` | `572` |
+| `supplier` | what the coop owes its suppliers | `401` | `400` |
+| `customer` | what its customers owe it | `411` | `430` |
+| `sales` | what it earns by its services | `706` | `705` |
+| `vat-collected` | the VAT it charges, owed to the state | `44571` | `477` |
+| `vat-deductible` | the VAT it paid, owed back by the state | `44566` | `472` |
+| `staff` | what it owes its staff: pay, and expenses they paid | `421` | `465` |
+| `social` | what it owes the social security bodies | `431` | `476` |
+| `wages` | its staff's gross pay | `641` | `640` |
+| `social-charges` | the employer's social contributions | `645` | `642` |
+| `result` | the year's result | `120` | `129` |
+| `legal-reserve` | the legal reserve | `1061` | `112` |
+| `reserves` | the other reserves, the development fund among them | `1068` | `113` |
+| `work-share` | the work share owed to the staff | `424` | `5261` |
+| `interest-due` | interest on capital owed to the members | `457` | `5260` |
+| `capital` | share capital, which every capital account's code begins with | `101` | `10` |
+| `capital-unpaid` | capital subscribed and called, not yet paid | `1012` | `1030` |
+| `capital-called` | what the members owe of the capital called | `4562` | `5580` |
+| `capital-repayable` | what the coop owes a departed member of their capital | `4567` | `502` |
+| `member-current` | members' current accounts, their draws | `455` | `551` |
 
 ## Lifecycle
 
@@ -391,7 +401,7 @@ its folders are its layers. Its package sits at its own folder, its
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | the entry, its lines, a payment and a correction, its domain events and their evolve, its actions, its body's save, the account roles and the jurisdiction data's shape with France's codes, and its rules; `./models` |
+| `shared/models/` | models | the entry, its lines, a payment and a correction, its domain events and their evolve, its actions, its body's save, the account roles and the jurisdiction data's shape with France's codes and Spain's, and its rules; `./models` |
 | `server/ports/` | interfaces | `Entries`, what its handlers need of storage |
 | `server/handlers/` | handlers | `record`, `codes`, `post`, `pay`, `adjust` and a body's save, each handed its port |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Entries` port over `transaction.*`, its reads of the journal and of an entry's body, its rules compiled to its guards' SQL, and its folded journal compared for replay equality |

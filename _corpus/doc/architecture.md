@@ -1,6 +1,6 @@
 +++
 title = "Architecture"
-updated = 2026-12-14
+updated = 2026-12-15
 +++
 
 # Architecture
@@ -2210,7 +2210,11 @@ and no entry carries it, so a fold's database holds the one its build
 names. A database keeps the record it was made with, written in the run
 that makes its table, before any write could read it: a coop changes it
 by a rebuild, and `cella migrate` refuses a build naming another. Lanterne's is France, the euro and a
-calendar year.
+calendar year. A fixture coop may name its own record in its own
+`app.toml`, installing the build's feats: `cella db reset --seed` migrates
+its database under that file (`cella migrate --app`), so Telar's holds
+Spain, the euro and a calendar year, and the ledger's data for Spain
+([Telar](../../apps/org/fixtures/telar/index.md)).
 
 - *enforced* (`cella check registry`, `cella migrate`): a build names its
   jurisdiction, with a country and any state or province in ISO 3166's
@@ -2239,8 +2243,8 @@ pack folder holds a country.
 
 | | |
 |---|---|
-| Core | The jurisdiction record, its hierarchy, the currencies with their exponents, the rounding modes, and the VAT lib (`core/libs/vat`, which exists today, in euros). |
-| Each feat | Its models declare the shape, `models/jurisdiction.ts`, and each jurisdiction fills it, `models/jurisdictions/<code>.ts`: `transaction`'s `fr.ts` holds the codes its account roles post to, `capital/shared/models/jurisdictions/fr.ts` the interest ceiling, `payslip/…/fr.ts` the contributions ([on disk](#on-disk)). |
+| Core | The jurisdiction record, its hierarchy, the currencies with their exponents, the rounding modes, and the VAT lib (`core/libs/vat`), which holds each country's VAT rates, France's and Spain's today. |
+| Each feat | Its models declare the shape, `models/jurisdiction.ts`, and each jurisdiction fills it, `models/jurisdictions/<code>.ts`: `transaction`'s `fr.ts` holds the codes its account roles post to and its `es.ts` Spain's, `capital/shared/models/jurisdictions/fr.ts` the interest ceiling, `payslip/…/fr.ts` the contributions ([on disk](#on-disk)). |
 | A pack | `fr` is a registry view of what each installed feat holds for France, `cella registry --view FR`, not a folder. |
 | Ledger exports | SAF-T or FEC, and XBRL, live in the ledger's feats, keyed by jurisdiction. |
 | A national feature | Spain's Verifactu is a feat, its own records and their chain, tied to `invoice` by a `verifactu-invoice` plugin. Verifactu requires invoice, so the plugin runs in the invoice's transaction ([plugins](#plugins)). |
@@ -2289,7 +2293,9 @@ own data: `transaction` the roles an entry posts to, read by
 for members' capital, read by `account.code(role)`, for every graft that
 keeps or reads a capital account. France's are the plan comptable général's
 codes Lanterne has always posted to: `bank` is `512`, `supplier`
-`401`. A role the data leaves out is refused by name, never guessed.
+`401`. Spain's are the Plan General de Contabilidad's (Real Decreto
+1514/2007): `bank` is `572`, `supplier` `400`, and the members'
+capital sits under the capital social, `100`. A role the data leaves out is refused by name, never guessed.
 An entry keeps the codes it posted, and a write that opens an account
 under a role's code keeps that code in its payload, so a fold rebuilds
 what was written, whatever the build's data maps today.
@@ -2307,7 +2313,7 @@ build carries only what it uses.
 
 | | |
 |---|---|
-| Jurisdictions | The coop's jurisdiction record is a build input, in `app.toml` beside its feats, and the build holds only those jurisdictions' data. Lanterne's names France ([the jurisdiction record](#the-jurisdiction-record)), and the registry reads only France's files. |
+| Jurisdictions | The coop's jurisdiction record is a build input, in `app.toml` beside its feats, and the build holds only those jurisdictions' data. Lanterne's names France ([the jurisdiction record](#the-jurisdiction-record)), and the registry reads only France's files; Telar's, its fixture's own, names Spain, and its database holds only Spain's data. |
 | Languages | A person chooses from the set the coop offers, so messages are shaken to that set and loaded on demand. |
 | Formats | Never shaken: `Intl` has them all. |
 

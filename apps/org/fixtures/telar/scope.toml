@@ -1,0 +1,17 @@
+# The scope this database serves: Telar, a cooperativa de trabajo
+# asociado. `vat` is its Spanish VAT number, ES and its NIF, an F for a
+# cooperative; `seat` its registered seat. It names no SIREN and no trade
+# register, which are France's. `legal_form` is the form it chose, Spain's
+# (_corpus/doc/forms.md), whose defaults its founding motion takes;
+# `founding` is that motion. Every name, number and identifier is
+# invented.
+name = "Telar"
+legal_name = "Telar, S. Coop."
+form = "Worker cooperative (cooperativa de trabajo asociado)"
+legal_form = "cta-es"
+founding = "m-2026-001"
+address = "telar.example"
+vat = "ESF00000000"
+seat = "Calle de la Palma 18, 28004 Madrid, Spain"
+timezone = "Europe/Madrid"
+founded = 2026-09-01

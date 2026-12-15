@@ -11,7 +11,9 @@
 // longer makes; and it lists each plugin it builds in both registries,
 // its tie on the client and its effects on the server, and none whose
 // host it does not install, --check refusing a registry still naming one. It writes the feats the build carries, which migrate
-// holds the installs to, and --check refuses a stale list.
+// holds the installs to, and --check refuses a stale list. The tree's
+// own feats hold France's data and Spain's, each read under its record,
+// and Telar's app.toml makes a build of its own, its country Spain.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -19,7 +21,9 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { BARRELS, BASES, BUILT, CLIENT, DATA, RECORD, SERVER, judged, parse, read, registry } from '../registry.mjs'
+import { fileURLToPath } from 'node:url'
+import { BARRELS, BASES, BUILT, CLIENT, DATA, RECORD, SERVER, based, currencies, judged, jurisdictionData, parse, read, registry } from '../registry.mjs'
+import { rates } from '../../apps/org/core/libs/vat/ts/src/index.ts'
 
 const tool = new URL('../registry.mjs', import.meta.url).pathname
 
@@ -319,6 +323,7 @@ test('another app.toml makes its own record and base, which migrate and the libr
   for (const rel of BASES) {
     assert.match(readFileSync(join(repo, rel), 'utf8'), /^export const base = 'CAD'$/m)
     assert.match(readFileSync(join(repo, rel), 'utf8'), /^export const rounding = 'half-even'$/m)
+    assert.match(readFileSync(join(repo, rel), 'utf8'), /^export const country = 'CA'$/m)
   }
   assert.equal(spawnSync(process.execPath, [tool, '--check', '--app', other, repo], { encoding: 'utf8' }).status, 0)
 })
@@ -439,4 +444,34 @@ test('a slice\'s data is the levels the record names merged, the most specific w
     assert.equal(run.status, 1, text)
     assert.match(run.stderr, why, text)
   }
+})
+
+test('the tree\'s feats under Spain\'s record hold Spain\'s data, the journal\'s and the chart\'s, and France\'s under France\'s', () => {
+  const repo = fileURLToPath(new URL('../..', import.meta.url))
+  const app = parse(readFileSync(join(repo, 'apps/org/app.toml'), 'utf8'))
+  const spain = jurisdictionData(repo, { ...app, jurisdiction: { country: 'ES', currency: 'EUR', fiscal_year: '01-01' } })
+  assert.deepEqual(spain.errors, [])
+  assert.deepEqual(Object.keys(spain.data).sort(), ['account', 'transaction'])
+  assert.deepEqual(spain.data.account, { codes: { 'paid-capital': '100' } })
+  assert.equal(spain.data.transaction.codes.bank, '572')
+  assert.equal(spain.data.transaction.codes['vat-collected'], '477')
+  const france = jurisdictionData(repo, app)
+  assert.deepEqual(Object.keys(france.data.transaction.codes).sort(), Object.keys(spain.data.transaction.codes).sort())
+  assert.deepEqual(france.data, JSON.parse(readFileSync(join(repo, DATA), 'utf8')))
+  const view = spawnSync(process.execPath, [tool, '--view', 'ES', repo], { encoding: 'utf8' })
+  assert.equal(view.status, 0, view.stderr)
+  assert.deepEqual(Object.keys(JSON.parse(view.stdout)).sort(), ['account', 'transaction'])
+})
+
+test('Telar\'s app.toml makes a build of its own, refused nothing, its libraries\' country Spain, whose standard VAT rate a line left without one takes', () => {
+  const repo = fileURLToPath(new URL('../..', import.meta.url))
+  const shown = 'apps/org/fixtures/telar/app.toml'
+  const telar = parse(readFileSync(join(repo, shown), 'utf8'))
+  assert.equal(telar.coop, 'Telar')
+  assert.deepEqual(registry(read(repo), telar, shown).errors, [])
+  assert.deepEqual(judged(telar.jurisdiction, shown, currencies(repo)), [])
+  const lib = based(telar.jurisdiction.currency, telar.jurisdiction.rounding, shown, telar.jurisdiction.country)
+  assert.match(lib, /^export const country = 'ES'$/m)
+  assert.match(lib, /^export const base = 'EUR'$/m)
+  assert.equal(rates[telar.jurisdiction.country].standard, '21')
 })

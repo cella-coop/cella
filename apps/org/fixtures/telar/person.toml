@@ -1,0 +1,29 @@
+# Everyone Telar knows, by the address they sign with: its three founders,
+# each with one device.
+
+[[person]]
+address = "lucia@telar.example"
+name = "Lucía Romero"
+
+[[person]]
+address = "marc@telar.example"
+name = "Marc Puig"
+
+[[person]]
+address = "aitana@telar.example"
+name = "Aitana Ferrer"
+
+[[device]]
+address = "lucia@telar.example"
+label = "laptop"
+enrolled = 2026-09-01
+
+[[device]]
+address = "marc@telar.example"
+label = "laptop"
+enrolled = 2026-09-01
+
+[[device]]
+address = "aitana@telar.example"
+label = "phone"
+enrolled = 2026-09-01

@@ -1,12 +1,12 @@
 +++
 title = "Legal forms"
-updated = 2026-12-04
+updated = 2026-12-15
 +++
 
 # Legal forms
 
 A **legal form** is a kind of coop the law of a region knows, such as a
-SCOP SARL in France, and in cella a set of ready-made policies, its
+SCOP SARL in France or a cooperativa de trabajo asociado in Spain, and in cella a set of ready-made policies, its
 **default policies**: the rights the law gives, the procedures it asks,
 the rules with the law's floors, and the mandates and rights cella
 suggests where no law speaks. Cella offers the forms; a coop chooses
@@ -18,8 +18,10 @@ register keeps each form and its defaults (`policy.form`,
 reading, not settled law.** The sources below are its reading of loi
 n° 47-1775 of 10 September 1947, loi n° 78-763 of 19 July 1978, the Code
 de commerce and the GDPR, through the permission study of 1 November
-2026, with Légifrance and EUR-Lex only partly reachable from the box;
-each waits on a coop lawyer's review before the pilot. The register
+2026, with Légifrance and EUR-Lex only partly reachable from the box,
+and of Spain's Ley 27/1999 of 16 July, de Cooperativas, through the
+BOE's consolidated text; each waits on a coop lawyer's review before
+the pilot. The register
 says so of each default: `policy.default.reviewed` is the day a lawyer
 reviewed it, and is empty for every default today.
 
@@ -140,3 +142,42 @@ employee associates' 65 % of the votes and 51 % of the capital (loi n°
 of a departed associate's shares within five years (loi n° 47-1775 art.
 18; loi n° 78-763 art. 42). The capital's and the work share's terms are
 each coop's own rules, read by the account and returns feats.
+
+## Cooperativa de trabajo asociado, Spain
+
+`cta-es`, a sociedad cooperativa de trabajo asociado under Spain's state
+law of cooperatives, Ley 27/1999 (arts. 80 to 87 for its kind), which
+governs a coop working in more than one region, or in none with a law of
+its own (`core/feats/policy/server/drivers/pg/004-cta-es.sql`). Its id is
+the building lane's coinage. Its assembly, the asamblea general, is the
+circle `ag`, one member one vote (art. 26.1). Every default stating the
+law is unreviewed. It offers the SCOP SARL's defaults that are cella's
+practice, worded alike, and these apart:
+
+| Default | Kind | Says | Comes from |
+|---|---|---|---|
+| `ordinary` | procedure | the assembly: more than half of the votes cast, a quorum of half the members on its roll | Ley 27/1999 art. 23 and 28.1 |
+| `extraordinary` | procedure | the assembly that amends the statutes: two thirds of the votes cast, the same quorum | Ley 27/1999 art. 28.2 |
+| `admit-member` | mandate | the assembly admits members, by motion | cella |
+| `exclude-member` | mandate | the assembly excludes a member, by motion | cella |
+| `adopt-policy` | mandate, protected | the assembly adopts policies, the statutes' among them | Ley 27/1999 art. 21.2 |
+| `end-policy` | mandate, protected | the assembly ends policies | Ley 27/1999 art. 21.2 |
+| `approve-distribution` | mandate | the assembly approves the year's accounts and what its surplus goes to | Ley 27/1999 art. 21.2 |
+| `withdraw-membership` | right, protected | every member withdraws from the coop by their own action | Ley 27/1999 art. 17 |
+| `apply-membership` | right, protected | every employee employed a year applies to join, and the assembly must rule on it | cella |
+| `reserves` | rule | at least 20 % of each year's cooperative surplus goes to the compulsory reserve fund | Ley 27/1999 art. 55 and 58.1 |
+| `education-fund` | rule | at least 5 % of each year's cooperative surplus goes to the education and promotion fund | Ley 27/1999 art. 56 and 58.1 |
+
+Its quorum of half the members is the law's on an assembly's first
+call; on its second call the law asks a tenth of the members, or a
+hundred (art. 23). A motion has one call, so the default asks the first
+call's quorum of every assembly, stricter than the law by choice, and a
+coop that wants the second call's adopts its own procedure by motion.
+It has no work share: Spain's law sets no share of the surplus for the
+employees, and what returns to the members, the cooperative return, is
+each coop's statutes' (art. 58.4). The law gives admitting and excluding
+a member to the governing council, the consejo rector (art. 13 and 18),
+which no default seats, so the assembly holds both until one does. Not
+yet defaults: the cap on the interest capital earns, the legal rate plus
+six points (art. 48.2), and the repayment of a departed member's
+contributions (art. 51).

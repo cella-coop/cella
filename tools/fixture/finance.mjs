@@ -1,8 +1,12 @@
 // fixture check, finance: a mock coop's capital, surplus distributions, pay
-// and expenses are consistent. A capital account is a member's, under
-// 1013, and the journal credits it with their shares at the share's value,
+// and expenses are consistent, each account named by its role's code in
+// the fixture's jurisdiction, `codes`, the ledger's feats' data for it,
+// the journal's roles and the chart's merged (1013 and 4567 in France). A
+// capital account is a member's, under
+// paid-capital, and the journal credits it with their shares at the share's value,
 // the statutes' capital clause, a rule of the founding assembly's, or, once they left, holds nothing and their
-// repayments, due as the clauses say, add up to it, owed in 4567;
+// repayments, due as the clauses say, add up to it, owed in
+// capital-repayable;
 // the work share's terms divide all of it and govern each distribution;
 // a distribution honours a SCOP's floors (loi n° 78-763, art. 33) and its
 // terms' rate of interest on capital (loi n° 47-1775, art. 14); every
@@ -41,7 +45,9 @@ export function rules(read, feat) {
   return out
 }
 
-export function finance(read, fail) {
+export function finance(read, fail, codes) {
+  const paid = codes['paid-capital']
+  const repayable = codes['capital-repayable']
   const members = new Map((read('membership').member ?? []).map((m) => [m.address, m]))
   const workers = new Set((read('employment').worker ?? []).map((w) => w.address))
   const books = read('account')
@@ -65,10 +71,10 @@ export function finance(read, fail) {
     const m = members.get(a.holder)
     if (!m) {
       fail(`account ${a.code}: ${a.holder} is no member`)
-    } else if (a.parent !== '1013') {
-      fail(`account ${a.code}: a member's capital account sits under 1013`)
+    } else if (a.parent !== paid) {
+      fail(`account ${a.code}: a member's capital account sits under ${paid}`)
     } else if (m.status === 'exited') {
-      // A departed associate's capital moved to 4567 when they left, owed
+      // A departed associate's capital moved to capital-repayable when they left, owed
       // them as their repayments say
       const theirs = repayments.filter((r) => r.member === m.address)
       if (!a.frozen) {
@@ -93,8 +99,8 @@ export function finance(read, fail) {
     }
   }
   const owed = repayments.filter((r) => !r.paid).reduce((s, r) => s + r.amount, 0)
-  if (accounts.has('4567') && balance('4567') !== owed) {
-    fail(`account 4567: the journal owes departed associates ${balance('4567')}, not the ${owed} their repayments leave to pay`)
+  if (accounts.has(repayable) && balance(repayable) !== owed) {
+    fail(`account ${repayable}: the journal owes departed associates ${balance(repayable)}, not the ${owed} their repayments leave to pay`)
   }
   for (const a of read('graft.account-membership').allowance ?? []) {
     if (!members.has(a.member)) {
@@ -187,8 +193,8 @@ export function finance(read, fail) {
     const gross = due(p.month).reduce((s, g) => s + g, 0)
     const employer = due(p.month).reduce((s, g) => s + Math.round((g * pay.terms.employer) / 100), 0)
     const on = (account, side) => e.line.filter((l) => l.account === account).reduce((s, l) => s + (l[side] ?? 0), 0)
-    if (p.event === 'carried' && (on('641', 'debit') !== gross || on('645', 'debit') !== employer || on('512', 'credit') !== gross + employer || e.line.length !== 3)) {
-      fail(`run ${p.month}: ${p.entry} is not its payslips' gross ${gross} and charges ${employer}, paid from 512`)
+    if (p.event === 'carried' && (on(codes.wages, 'debit') !== gross || on(codes['social-charges'], 'debit') !== employer || on(codes.bank, 'credit') !== gross + employer || e.line.length !== 3)) {
+      fail(`run ${p.month}: ${p.entry} is not its payslips' gross ${gross} and charges ${employer}, paid from ${codes.bank}`)
     }
   }
 

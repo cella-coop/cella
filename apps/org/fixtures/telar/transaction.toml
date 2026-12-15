@@ -1,0 +1,74 @@
+# The journal, amounts in cents. Every entry balances, and each line names
+# its account by its code in Spain's chart, which the account-transaction
+# graft resolves.
+
+# Each member pays in their thirty shares of 100 €.
+[[entry]]
+id = "je-0001"
+date = 2026-09-01
+label = "Members' capital paid in at the founding"
+
+[[entry.line]]
+account = "572"
+debit = 900000
+
+[[entry.line]]
+account = "10001"
+credit = 300000
+
+[[entry.line]]
+account = "10002"
+credit = 300000
+
+[[entry.line]]
+account = "10003"
+credit = 300000
+
+# A translation sold at 1 000 € and Spain's standard VAT, 21 %.
+[[entry]]
+id = "je-0002"
+date = 2026-09-15
+label = "Translation of a federation's annual report"
+
+[[entry.line]]
+account = "430"
+debit = 121000
+
+[[entry.line]]
+account = "705"
+credit = 100000
+
+[[entry.line]]
+account = "477"
+credit = 21000
+
+[[entry]]
+id = "je-0003"
+date = 2026-09-30
+label = "The federation pays its report's translation"
+
+[[entry.line]]
+account = "572"
+debit = 121000
+
+[[entry.line]]
+account = "430"
+credit = 121000
+
+# A proofreader's bill, 500 € and 21 % VAT, owed until the coop pays it.
+[[entry]]
+id = "je-0004"
+date = 2026-10-05
+label = "Proofreading of the annual report"
+
+[[entry.line]]
+account = "623"
+debit = 50000
+
+[[entry.line]]
+account = "472"
+debit = 10500
+
+[[entry.line]]
+account = "400"
+credit = 60500

@@ -1,24 +1,96 @@
 import type { Db } from '@cella/org-db'
 import { sentences } from '@cella/org-policy/api'
-import type { Granted, Worded } from '../../../shared/models/index.ts'
-import type { Mandates } from '../../ports/index.ts'
+import { copied, type Copy, type Granted, type Mandate, type Table, type Worded } from '../../../shared/models/index.ts'
+import type { Loaded, Mandates } from '../../ports/index.ts'
 
-// The mandate and the mandates revoked, as `circle_policy.mandate_from` and
-// `circle_policy.mandate_ended` return them.
-async function granted(tx: Db, sql: string, policy: string): Promise<Granted> {
-  const { rows } = await tx.query<{ mandate: string | null; revoked: string[] | null }>(sql, [policy])
-  const row = rows[0]
+// The function that copies each kind of copy a rule makes, in the write
+// that adopts it; a right is the grant's own (`circle_policy.grant_from`).
+const from: Partial<Record<Table, string>> = {
+  disclosure: 'circle_policy.disclosure_from',
+  publication: 'circle_policy.publication_from',
+  particulars: 'circle_policy.particulars_from',
+  setting_value: 'circle_policy.setting_from',
+}
+
+const day = (c: string) => `to_char(${c}, 'YYYY-MM-DD')`
+
+// A policy's terms from the register, each value marked as written, the
+// greatest of a name marked twice, as `circle_policy.mandated` reads it;
+// and the mandates and copies it and the policy it replaces granted.
+async function load(tx: Db, policy: string): Promise<Loaded> {
+  const { rows } = await tx.query<{
+    circle: string
+    kind: string
+    marks: Record<string, string>
+    applies: string
+    ends: string | null
+    replaces: string | null
+    mandates: (Mandate & { id: string })[]
+    copies: Copy[]
+  }>(
+    `SELECT p.circle, p.kind, ${day('p.applies')} AS applies, ${day('p.ends')} AS ends, p.replaces,
+       coalesce((SELECT jsonb_object_agg(v.name, v.literal) FROM (SELECT name, max(literal) AS literal FROM policy.value
+                 WHERE policy = p.id GROUP BY name) v), '{}') AS marks,
+       coalesce((SELECT json_agg(json_build_object('id', m.id::text, 'policy', m.policy, 'issuer', m.issuer, 'grantee', m.grantee,
+                   'power', m.power, 'per', m.per, 'procedure', m.procedure, 'scope', m.scope, 'from', ${day('m."from"')},
+                   'until', ${day('m.until')}, 'revoked', ${day('m.revoked')}))
+                 FROM circle.mandate m WHERE m.policy IN (p.id, p.replaces)), '[]') AS mandates,
+       coalesce((SELECT json_agg(c) FROM (
+                   SELECT 'right' AS "table", policy, ${day('"from"')} AS "from", ${day('until')} AS until, ${day('revoked')} AS revoked FROM circle.right
+                   UNION ALL SELECT 'disclosure', policy, ${day('"from"')}, ${day('until')}, ${day('revoked')} FROM circle.disclosure
+                   UNION ALL SELECT 'publication', policy, ${day('"from"')}, ${day('until')}, ${day('revoked')} FROM circle.publication
+                   UNION ALL SELECT 'particulars', policy, ${day('"from"')}, ${day('until')}, ${day('revoked')} FROM circle.particulars
+                   UNION ALL SELECT 'setting_value', policy, ${day('"from"')}, ${day('until')}, ${day('revoked')} FROM circle.setting_value
+                 ) c WHERE c.policy IN (p.id, p.replaces)), '[]') AS copies
+     FROM policy.policy p WHERE p.id = $1`,
+    [policy],
+  )
+  const p = rows[0]
+  if (!p) {
+    throw new Error(`circle-policy: ${policy} is no policy the register holds`)
+  }
   return {
-    mandate: row?.mandate === null || row?.mandate === undefined ? null : Number(row.mandate),
-    revoked: (row?.revoked ?? []).map(Number),
+    terms: { circle: p.circle, kind: p.kind, marks: p.marks, until: p.ends, replaces: p.replaces },
+    applies: p.applies,
+    ends: p.ends,
+    state: {
+      mandates: new Map(p.mandates.map((m) => [Number(m.id), { ...m, id: Number(m.id) }])),
+      copies: new Map(p.copies.map((c) => [copied(c.table, c.policy), c])),
+    },
   }
 }
 
-// The Mandates port over the graft's functions, on the write's
-// transaction.
+const ids = (v: string[] | null | undefined): number[] => (v ?? []).map(Number)
+
+// The Mandates port over the register and the circles' writes, on the
+// write's transaction.
 export const postgres = (tx: Db): Mandates => ({
-  grant: (policy) => granted(tx, 'SELECT mandate, revoked FROM circle_policy.mandate_from($1)', policy),
-  revoke: (policy) => granted(tx, 'SELECT mandate, revoked FROM circle_policy.mandate_ended($1)', policy),
+  load: (policy) => load(tx, policy),
+
+  async grant(policy, replaces, applies, copies, grants) {
+    let revoked: number[] = []
+    if (replaces) {
+      const { rows } = await tx.query<{ revoked: string[] }>('SELECT revoked FROM circle.withdraw($1, $2::date)', [replaces, applies])
+      revoked = ids(rows[0]?.revoked)
+    }
+    for (const table of copies) {
+      const fn = from[table]
+      if (fn) {
+        await tx.query(`SELECT ${fn}($1)`, [policy])
+      }
+    }
+    if (!grants) {
+      return { mandate: null, revoked }
+    }
+    const { rows } = await tx.query<{ mandate: string | null }>('SELECT circle_policy.grant_from($1) AS mandate', [policy])
+    return { mandate: rows[0]?.mandate === null || rows[0]?.mandate === undefined ? null : Number(rows[0].mandate), revoked }
+  },
+
+  async revoke(policy, ends) {
+    const { rows } = await tx.query<{ mandate: string | null; revoked: string[] }>('SELECT mandate, revoked FROM circle.withdraw($1, $2::date)', [policy, ends])
+    const row = rows[0]
+    return { mandate: row?.mandate === null || row?.mandate === undefined ? null : Number(row.mandate), revoked: ids(row?.revoked) }
+  },
 })
 
 // A mandate's policy, a circle's copy of the default bundle its

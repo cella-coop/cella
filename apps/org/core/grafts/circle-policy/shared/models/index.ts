@@ -1,3 +1,5 @@
+export * from './evolve.ts'
+
 // What adopting or ending a policy did to the mandates: the mandate its
 // policy grants or ended, none for a policy of another kind, and every
 // mandate the write revoked, down the provenance tree from the one it

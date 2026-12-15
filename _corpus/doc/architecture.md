@@ -612,7 +612,11 @@ part of a joined feat's entry its fold reads, by the graft's own
 payload keys, and makes only its own state: a receipt's link, never the
 expense or the file, which the expense's and the file's evolves make
 from the same entry. Expense-file's, expense-project's and
-expense-transaction's are the first.
+expense-transaction's are the first. Core's circle-policy, the first
+core graft to, has no op of its own: it reads the part of a motion's
+adoption and end its folds read, the writes the motion feat extends
+with it, and makes what a policy grants and revokes, never the policy,
+which is the register's, nor the motion.
 
 ### One evolve, four places
 
@@ -1440,6 +1444,16 @@ linked the expense's event since the load
 [expense-project's](../../apps/org/grafts/expense-project/index.md#handlers)
 and [expense-transaction's
 handlers](../../apps/org/grafts/expense-transaction/index.md#handlers)).
+Core's circle-policy follows them, the first of core's grafts: its
+granting and revoking, inside the motion feat's adoption and end, load
+the policy's terms as the register holds them and what it and the
+policy it replaces granted; make what the terms grant through the
+circles' writes, which give a mandate its id, the replaced policy
+withdrawn first, each copy and the mandate or the right after, the
+graft holding no table of its own; and evolve what they loaded by
+`granted` or `revoked`, read with the ids those writes return
+([circle-policy's
+handlers](../../apps/org/core/grafts/circle-policy/index.md#handlers)).
 Every other graft still writes its rows by SQL.
 
 ### Drivers
@@ -2731,7 +2745,9 @@ adoptions and ends a passed motion's write carries, since policy
 registers no command of its own; and expense-file's, expense-project's
 and expense-transaction's evolves, the first of the grafts', make their
 live writes too, their handlers loading, evolving and appending as
-expense's do. L4 is done once
+expense's do, and so does core's circle-policy's, the first of core's
+grafts', its mandates and copies made from the adoptions and ends a
+motion's write carries. L4 is done once
 `cella fold` calls a slice's evolve, a later change; until then the
 folds stay the replay's engine. L5 is done for it: its commands and
 queries take and return arrays, each command declaring `atomic`
@@ -2793,7 +2809,18 @@ attach, comparing each with `expense_file.receipt`; the filings
 expense-project made, the last of an expense's winning, comparing each
 with `expense_project.rebill`; and the entries expense-transaction
 linked to an expense's approval and reimbursement, comparing each with
-`expense_transaction.posting`; every column but each one's circle. It replays tasks
+`expense_transaction.posting`; every column but each one's circle. It
+replays core's circle-policy too, from the mandates and copies the
+founding carried and each adoption and end a motion's write carries,
+handed each policy's terms from the action of the motion that carried
+it: the mandates a policy granted, comparing each with `circle.mandate`
+where a policy granted it, every column but its parent, cap and
+currency; and its rights, open books' values, publications,
+particulars and settings, comparing each with `circle.right`,
+`circle.disclosure`, `circle.publication`, `circle.particulars` and
+`circle.setting_value` by its policy and its days, every value the
+register types left out ([circle-policy's
+evolve](../../apps/org/core/grafts/circle-policy/index.md#evolve)). It replays tasks
 too, from the rows the founding carried, and compares each with
 `task.task`, every column but its body and its circle, its title as the
 fold writes it and its commitment as the fold applied it. It replays
@@ -2840,7 +2867,7 @@ quantity and amount as the fold writes them and their commitments as
 the fold applied them; and the journal, from the entries, lines and counter the founding carried and the postings a graft's writes carry, comparing `transaction.entry`, `transaction.line` and `transaction.journal` with what evolve holds, every column but an entry's receipt, which its fold reads from the log, body and circle, and every commitment the fold applied to a person's figure; and the files, from the files the founding carried and the stores an attaching graft's writes carry, comparing each with `file.file`, every column but its hash, which the database computes from its bytes, its circle and its body, its bytes by their md5, a personal file's name and bytes as the fold writes them and their commitments as the fold applied them; and the runs of each import, from the runs the founding carried and each import recorded, comparing each with `import.run`, every column but its body and circle, its lines at every depth; and the members' own reports, from the reports the founding carried and each save, comparing each with `report.report`, every column but its body and circle, its definition as JSON whose keys the fold orders; and core's fields and their fills, from the rows the founding carried and each define and fill, comparing `field.field` and `field.value` with what evolve holds, every column, a fill's value as JSON whose keys the fold orders; and core's blobs and attachments, from the rows the founding carried, each attach and each store a host's write hands `blob.fold_storing`, comparing `blob.blob` and `blob.attachment` with what evolve holds, every column but a blob's hash, its bytes by their md5, a personal blob's name and bytes as the fold writes them and their commitments as the fold applied them; and core's people and their devices, from the rows the founding carried, each profile, enrolment and revocation, and the person a feat's write enters and the first device it enrols, which its entry hands person's folds and person's evolve reads by person's own keys, comparing `person.person` and `person.device` with what evolve holds, every column but each one's circle, which circle-person's default sets, a personal value as the fold writes it and its commitments as the fold applied them, an erasure taking them from both; and core's circles, from the circles, roles, seats, layout, features, installs and views the founding carried, the members an admission seats and each show, hide, enable, icon, install, retire and save, comparing `circle.circle`, `circle.role`, `circle.member`, `circle.tenure`, `circle.feature_group`, `circle.feature`, `circle.known`, `circle.shown`, `circle.hidden`, `circle.enabled_feature`, `circle.installed_feat` and `circle.view` with what evolve holds, a view's spec as JSON whose keys the fold orders ([circle's folds](../../apps/org/core/feats/circle/index.md#folds)); and core's policy register, from the policies, wordings and values the founding carried and each adoption and end a passed motion's write hands the register, which policy's evolve reads by policy's own keys, an adoption's terms from the action of the motion that carried it, comparing `policy.policy`, `policy.wording` and `policy.value` with what evolve holds, every column, a hash as hex and a value as JSON. `cella test e2e`
 runs it after it folds each scenario (`_e2e/replayed.ts`), so every
 scenario folded fails where its log evolves to other expenses, bills,
-circles, roles, seats, layouts, features, installs, views, memberships, proposals, tasks, invoices, timesheets, payslip runs, contacts, documents, projects, workers, motions, accounts, distributions, journal entries, files, imports, reports, fields, fills, blobs, attachments, people, devices, policies, receipts, rebills or postings than it folds to, naming each difference; the
+circles, roles, seats, layouts, features, installs, views, memberships, proposals, tasks, invoices, timesheets, payslip runs, contacts, documents, projects, workers, motions, accounts, distributions, journal entries, files, imports, reports, fields, fills, blobs, attachments, people, devices, policies, receipts, rebills, postings, mandates or copies than it folds to, naming each difference; the
 fold and finance scenarios call it too, the year asserting it evolves
 expenses, and expense's slice test folds a fixture log by the SQL folds
 and replays it by evolve, and compares the two the same way.

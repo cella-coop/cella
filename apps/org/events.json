@@ -102,6 +102,25 @@
       "n": "12886f9d00055adf"
     }
   },
+  "circle-policy:granted": {
+    "1": {
+      "applies": "473287f8298dba71",
+      "mandate": "e1d644cc799fd39c",
+      "n": "12886f9d00055adf",
+      "policy": "473287f8298dba71",
+      "revoked": "84dc8cbe6b0e121d",
+      "terms": "db4188f4a501e3d9"
+    }
+  },
+  "circle-policy:revoked": {
+    "1": {
+      "ends": "473287f8298dba71",
+      "mandate": "e1d644cc799fd39c",
+      "n": "12886f9d00055adf",
+      "policy": "473287f8298dba71",
+      "revoked": "84dc8cbe6b0e121d"
+    }
+  },
   "circle:amended": {
     "1": {
       "circle": "473287f8298dba71",

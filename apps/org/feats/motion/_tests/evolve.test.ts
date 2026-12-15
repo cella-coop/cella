@@ -15,7 +15,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import { against } from '../server/drivers/pg/replay.ts'
-import { evolve, replay, type Entry } from '../shared/models/index.ts'
+import { evolve, replay, versions, type Entry } from '../shared/models/index.ts'
 
 const db = new pg.Client()
 const camille = 'camille@evolved.example'
@@ -24,7 +24,7 @@ const hex = (c: string) => ({ $commit: c.repeat(64) })
 const legal =
   'By the {label: evolved assembly}\'s procedure, {procedure: evolved}, a motion is decided by a {method: majority} of {share: 2/3} of the votes cast, with a quorum of {quorum: 1/2} of those on its roll, by {ballot: open} ballot'
 
-const entry = (n: number, op: string, payload: Record<string, unknown>, actor = camille, date = '2041-02-03'): Entry => ({ n, op, actor, date, payload })
+const entry = (n: number, op: string, payload: Record<string, unknown>, actor = camille, date = '2041-02-03'): Entry => ({ n, op, actor, date, payload, v: versions })
 const propose = (n: number, motion: string, procedure: string, ballot: string, actions: unknown[] = []) =>
   entry(n, 'motion:motion:propose', { motion, circle: 'ag', author: null, procedure, ballot, deadline: '2041-02-20', title: hex(String(n)), body: hex('a'), actions })
 const post = (n: number, motion: string, message: number, member: string, reply: number | null = null) =>

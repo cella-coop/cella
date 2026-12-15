@@ -1,6 +1,6 @@
 +++
 title = "Document"
-updated = 2026-12-14
+updated = 2026-12-15
 +++
 
 The coop's texts: statutes, internal rules, rate cards, policies and
@@ -480,7 +480,11 @@ database computes from its snapshot, it leaves out, holding the snapshot
 they are computed from, and so it leaves to the folds the refusals that
 read them: a snapshot hashing otherwise than its entry, an update
 digesting otherwise and a quote the version does not hold. It replays a
-log from the rows its founding carried, a generated document among
+log from the rows its founding carried, each event upcast from the
+version its entry was written at, as the notary stamped it (`$v`), to
+the latest before evolve sees it ([domain events over
+time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+a generated document among
 them, and every e2e scenario folded holds it equal to `document.*`,
 row for row, each commitment as the fold applied it
 ([replay equality](../../../../_corpus/doc/architecture.md#replay-equality)).

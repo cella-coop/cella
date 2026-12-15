@@ -57,3 +57,12 @@ SELECT cella.lets_fold('project:milestone:add', 1, 'project.fold_add(jsonb)', 'p
 SELECT cella.lets_fold('project:milestone:complete', 1, 'project.fold_complete(jsonb)', 'project');
 SELECT cella.lets_fold('project:project:budget', 1, 'project.fold_budget(jsonb)', 'project');
 SELECT cella.lets_fold('project:project:archive', 1, 'project.fold_archive(jsonb)', 'project');
+
+-- The version of each domain event project's commands make, which the
+-- notary stamps on each of their entries (architecture.md, "Domain
+-- events over time").
+SELECT cella.lets_version('project:project:create', 'created', 1);
+SELECT cella.lets_version('project:milestone:add', 'added', 1);
+SELECT cella.lets_version('project:milestone:complete', 'completed', 1);
+SELECT cella.lets_version('project:project:budget', 'budgeted', 1);
+SELECT cella.lets_version('project:project:archive', 'archived', 1);

@@ -57,7 +57,7 @@ test('a run is recorded as its importer on the day, its lines counted', async ()
 
 test('a record writes the run evolve makes from its entry, from none', async () => {
   const { rows } = await db.query<Entry>(
-    `SELECT n::int, op, actor, to_char(date, 'YYYY-MM-DD') AS date, form AS payload FROM cella.log WHERE op = 'import:run:record' ORDER BY n`,
+    `SELECT n::int, op, actor, to_char(date, 'YYYY-MM-DD') AS date, form AS payload, coalesce(form -> '$v', '{}') AS v FROM cella.log WHERE op = 'import:run:record' ORDER BY n`,
   )
   assert.deepEqual(await against(db, replay(rows)), [])
   assert.deepEqual([...replay(rows).keys()], ['im-0001'])

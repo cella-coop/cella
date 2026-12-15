@@ -75,3 +75,12 @@ SELECT cella.lets_fold('account:period:close', 1, 'account.fold_close(jsonb)', '
 SELECT cella.lets_fold('account:terms:adopt', 1, 'account.fold_adopt(jsonb)', 'account');
 SELECT cella.lets_fold('account:account:freeze', 1, 'account.fold_freeze(jsonb)', 'account');
 SELECT cella.lets_fold('account:own:freeze', 1, 'account.fold_freeze(jsonb)', 'account');
+
+-- The version of each domain event account's commands make, which the
+-- notary stamps on each of their entries (architecture.md, "Domain
+-- events over time").
+SELECT cella.lets_version('account:period:open', 'begun', 1);
+SELECT cella.lets_version('account:period:close', 'closed', 1);
+SELECT cella.lets_version('account:terms:adopt', 'adopted', 1);
+SELECT cella.lets_version('account:account:freeze', 'frozen', 1);
+SELECT cella.lets_version('account:own:freeze', 'frozen', 1);

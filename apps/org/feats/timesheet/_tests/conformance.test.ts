@@ -2,16 +2,18 @@
 // lists, from its rules or SQL's alone; each guard's WHENs are its rules,
 // compiled, token for token and in order; and over generated states, the
 // compiled SQL, run by Postgres, refuses and allows as `decide` does in
-// TypeScript, by the same rule (core db's suite). Run by `cella test
-// conformance timesheet`.
+// TypeScript, by the same rule (core db's suite); and a fixture log
+// holding each of its domain events at every version replays through its
+// upcaster chain into its evolve (core models' `replays`). Run by `cella
+// test conformance timesheet`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
-import { day } from '@cella/org-models'
+import { day, replays, type Written } from '@cella/org-models'
 import { disagreeing, seedOf, unheld, unlisted, vary } from '@cella/org-db'
-import { rules, type Approving, type Correcting, type Logging, type Submitting } from '../shared/models/index.ts'
+import { evolve, key, rules, upcasters, versions, type Approving, type Correcting, type Event, type Evolved, type Logging, type Submitting } from '../shared/models/index.ts'
 import { guards } from '../server/drivers/pg/rules.ts'
 
 const dir = new URL('../server/drivers/pg/', import.meta.url)
@@ -71,4 +73,24 @@ test('over generated states, the compiled SQL refuses and allows as decide does,
   for (const g of guards) {
     assert.deepEqual(await disagreeing(db, rules, g, states), [], g.fn)
   }
+})
+
+// Each domain event at every version, v1 for each today, on one entry
+// logged, corrected, and its member's month submitted, approved and
+// erased.
+const minutes = { $commit: 'a1'.repeat(32) }
+const corrected = { $commit: 'b2'.repeat(32) }
+const log: Written<Event>[] = [
+  { v: 1, event: { type: 'logged', n: 1, entry: 'en-1', circle: 'ci-1', member: sofia, day: '2026-11-02', minutes, billable: true, note: 'Design review' } },
+  { v: 1, event: { type: 'corrected', n: 2, entry: 'en-1', member: sofia, minutes: corrected } },
+  { v: 1, event: { type: 'submitted', n: 3, member: sofia, month: '2026-11', circle: 'ci-1', day: '2026-11-05' } },
+  { v: 1, event: { type: 'approved', n: 4, member: sofia, month: '2026-11', circle: 'ci-1', day: '2026-11-06', approver: hugo } },
+  { v: 1, event: { type: 'erased', n: 5, member: sofia } },
+]
+
+test('its fixture log replays through every upcaster chain into evolve', () => {
+  const fold = (events: readonly Event[]) => events.reduce((s, e) => evolve(s, e), { entries: new Map(), months: new Map() } as Evolved)
+  const sheets = replays({ versions, upcasters, fold }, log)
+  assert.equal(sheets.months.get(key({ member: sofia, month: '2026-11', circle: 'ci-1' }))?.approved, '2026-11-06')
+  assert.equal(sheets.entries.get('en-1')?.committed.length, 0)
 })

@@ -1,6 +1,6 @@
 +++
 title = "Invoice"
-updated = 2026-12-14
+updated = 2026-12-15
 +++
 
 What the coop bills: issue an invoice, send it, record what is paid
@@ -243,6 +243,9 @@ commitment; and an erasure of the invoice's `books` data takes their
 commitments. Its lines, payments and series, rows of their own, its
 body, which a body's save folds apart, and its circle, the assembly's,
 it leaves out. It replays a log from the invoices its founding carried,
+each event upcast from the version its entry was written at, as the
+notary stamped it (`$v`), to the latest before evolve sees it ([domain
+events over time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
 and every e2e scenario folded holds it equal to `invoice.invoice`, row
 for row, each commitment as the fold applied it
 ([replay equality](../../../../_corpus/doc/architecture.md#replay-equality)).

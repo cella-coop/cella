@@ -1,7 +1,7 @@
 import { refusal } from '@cella/org-db'
 import { day, decide } from '@cella/org-models'
 import type { actions } from '../../shared/models/actions.ts'
-import { event, evolve, shareKey, type Evolved, type Yearly } from '../../shared/models/evolve.ts'
+import { event, evolve, shareKey, versions, type Evolved, type Yearly } from '../../shared/models/evolve.ts'
 import { rules, type Distributing } from '../../shared/models/rules.ts'
 import type { By, Loaded, Returns } from '../ports/index.ts'
 
@@ -52,7 +52,7 @@ const judged = (d: Yearly, amount: number | null, by: By): Distributing => ({
 // a write they refuse is refused before anything is written, in the
 // rule's words. Its currency is the one the payload names, else `base`.
 export function decided(op: Action, s: Evolved, payload: Record<string, unknown>, id: string, base: string, by: By): Evolved {
-  const e = event({ n: 0, op, actor: by.actor, date: by.today, payload }, base)
+  const e = event({ n: 0, op, actor: by.actor, date: by.today, payload, v: versions }, base)
   if (!e) {
     throw new Error(`returns: ${op} is no event of a distribution`)
   }

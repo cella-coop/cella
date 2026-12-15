@@ -13,14 +13,14 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import { against } from '../server/drivers/pg/replay.ts'
-import { evolve, replay, type Entry } from '../shared/models/index.ts'
+import { evolve, replay, versions, type Entry } from '../shared/models/index.ts'
 
 const db = new pg.Client()
 const sacha = 'sacha@evolved.example'
 const ana = 'ana@evolved.example'
 const hex = (c: string) => ({ $commit: c.repeat(64) })
 
-const entry = (n: number, op: string, payload: Record<string, unknown>): Entry => ({ n, op, actor: sacha, date: '2041-02-03', payload })
+const entry = (n: number, op: string, payload: Record<string, unknown>): Entry => ({ n, op, actor: sacha, date: '2041-02-03', payload, v: versions })
 const add = (n: number, contact: string, values: Record<string, unknown>) =>
   entry(n, 'contact:contact:add', { contact, fields: Object.keys(values), values })
 const update = (n: number, contact: string, values: Record<string, unknown>) =>

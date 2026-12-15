@@ -291,7 +291,11 @@ lines that do not balance over two or more. An entry's receipt, which
 its fold reads from the log's row and no payload names, its body, which
 a body's save folds apart, and its circle, the assembly's, it leaves
 out. It replays a log from the entries, lines and counter its founding
-carried, and every e2e scenario folded holds it equal to
+carried, each event upcast from the version its entry was written at,
+as the notary stamped it (`$v`), to the latest before evolve sees it
+([domain events over
+time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+and every e2e scenario folded holds it equal to
 `transaction.entry`, `transaction.line` and `transaction.journal`, row
 for row, each commitment to a person's figure as the fold applied it
 ([replay equality](../../../../_corpus/doc/architecture.md#replay-equality)).

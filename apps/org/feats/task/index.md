@@ -1,6 +1,6 @@
 +++
 title = "Task"
-updated = 2026-12-14
+updated = 2026-12-15
 +++
 
 Assignable work items: the atomic unit of the coop's work. A task stands
@@ -256,7 +256,11 @@ event on one not. Its circle, which its entries name for the guards,
 the assembly's where a create makes it, its body, which a body's save folds
 apart, and its comments, mentions and reactions, rows of
 their own, it leaves out. It replays a log from the tasks its founding
-carried, and every e2e scenario folded holds it equal to `task.task`,
+carried, each event upcast from the version its entry was written at,
+as the notary stamped it (`$v`), to the latest before evolve sees it
+([domain events over
+time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+and every e2e scenario folded holds it equal to `task.task`,
 row for row ([replay
 equality](../../../../_corpus/doc/architecture.md#replay-equality)).
 Its handlers run it to make each create, move, completion and change

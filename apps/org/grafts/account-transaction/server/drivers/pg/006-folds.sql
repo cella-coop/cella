@@ -16,3 +16,9 @@ END
 $$;
 
 SELECT cella.lets_fold('account-transaction:entry:carry', 1, 'account_transaction.fold_carry(jsonb)', 'account-transaction');
+
+-- The version of each domain event of the feats it joins that its
+-- folds make of an entry, which the notary stamps on each entry of the op
+-- (architecture.md, "Domain events over time").
+SELECT cella.lets_version('account-transaction:entry:carry', 'opened', 1);
+SELECT cella.lets_version('account-transaction:entry:carry', 'posted', 1);

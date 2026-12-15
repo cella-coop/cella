@@ -72,7 +72,7 @@ const settledOf = <T>(out: Called<T>): T => {
 // a fold.
 async function logged(): Promise<Entry[]> {
   const { rows } = await db.query<Entry>(
-    `SELECT l.n::float8 AS n, l.op, l.actor, to_char(l.date, 'YYYY-MM-DD') AS date, i.item AS payload
+    `SELECT l.n::float8 AS n, l.op, l.actor, to_char(l.date, 'YYYY-MM-DD') AS date, i.item AS payload, coalesce(l.form -> '$v', '{}') AS v
      FROM cella.log l CROSS JOIN LATERAL cella.items(l.form) WITH ORDINALITY AS i(item, at)
      WHERE l.settled ORDER BY l.n, i.at`,
   )

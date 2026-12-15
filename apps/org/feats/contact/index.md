@@ -1,6 +1,6 @@
 +++
 title = "Contact"
-updated = 2026-12-14
+updated = 2026-12-15
 +++
 
 The organisations and people the coop deals with: its CRM. Companies
@@ -204,7 +204,11 @@ unjudged, and `breaks` says why one it leaves would be refused, in the
 triggers' words, which a handler judges before it appends. Its body,
 which a body's save folds apart, and its circle, the assembly's, it
 leaves out. It replays a log
-from the contacts its founding carried, and every e2e scenario folded
+from the contacts its founding carried, each event upcast from the
+version its entry was written at, as the notary stamped it (`$v`), to
+the latest before evolve sees it ([domain events over
+time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+and every e2e scenario folded
 holds it equal to `contact.contact`, row for row, each commitment as the
 fold applied it
 ([replay equality](../../../../_corpus/doc/architecture.md#replay-equality)).

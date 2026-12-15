@@ -5,14 +5,16 @@
 // its lifecycle's step, refusing a move from a status not its as the
 // trigger refuses it, and refuses a record whose figures do not make its
 // total and an event on a bill not there; replay starts from the bills
-// the founding carried, refusing one carried in an earlier shape. Run by
-// `cella test slice bill`.
+// the founding carried, refusing one carried in an earlier shape; and
+// replay runs each event through its upcasters from the version its entry
+// was written at, refusing an entry that holds none. Run by `cella test
+// slice bill`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import { base } from '@cella/org-db'
-import { evolve, replay as replayed, type Entry, type Evolved } from '../shared/models/index.ts'
+import { evolve, replay as replayed, versions, type Entry, type Evolved } from '../shared/models/index.ts'
 
 const db = new pg.Client()
 const replay = (entries: Entry[]) => replayed(entries, base)
@@ -21,7 +23,7 @@ const hugo = 'hugo@evolved.example'
 const ids = ['bi-9900', 'bi-9901', 'bi-9902']
 let circle = ''
 
-const entry = (n: number, op: string, payload: Record<string, unknown>, actor = sofia, date = '2041-02-01'): Entry => ({ n, op, actor, date, payload })
+const entry = (n: number, op: string, payload: Record<string, unknown>, actor = sofia, date = '2041-02-01'): Entry => ({ n, op, actor, date, payload, v: versions })
 const record = (n: number, bill: string, reference: string, merged = false, total = 180_00) =>
   entry(n, 'bill:bill:record', {
     bill, circle, supplier: 'Imprimerie du Parc', reference, issued: '2041-01-28', due: '2041-02-27', label: 'Paper stock', category: '606',
@@ -112,4 +114,16 @@ test('replay starts from the bills the founding carried, its amounts in minor un
   const { body: _, ...held } = row
   assert.deepEqual(state.get('bi-9905'), { ...held, net: 100_00, vat: 20_00, total: 120_00, status: 'approved', approved: '2041-02-02', approver: hugo })
   assert.throws(() => replay([founding({ ...row, net: '100.00' })]), /entry 1 carries bi-9905 with an amount of "100.00", not in minor units/)
+})
+
+test('replay runs each event through its upcasters from the version its entry was written at, and refuses an entry that holds none', () => {
+  // A chain where recorded has gone to v2, its one step from v1 writing
+  // the label in capitals: an entry written at v1 runs it, one at v2 does not.
+  const chain = { versions: { ...versions, recorded: 2 }, upcasters: { recorded: [(e: Readonly<Record<string, unknown>>) => ({ ...e, label: String(e.label).toUpperCase() })] } }
+  const at = (v: number) => ({ ...record(1, 'bi-9906', 'F-9906'), v: { recorded: v } })
+  assert.equal(replayed([at(1)], base, chain).get('bi-9906')?.label, 'PAPER STOCK')
+  assert.equal(replayed([at(2)], base, chain).get('bi-9906')?.label, 'Paper stock')
+  assert.equal(replay([at(1)]).get('bi-9906')?.label, 'Paper stock', 'bill\'s own chain: every event at v1')
+  assert.throws(() => replay([at(2)]), /recorded was written at version 2, but its latest is 1/)
+  assert.throws(() => replay([{ ...record(1, 'bi-9906', 'F-9906'), v: {} }]), /entry 1, bill:bill:record, holds no version of recorded/)
 })

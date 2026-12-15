@@ -319,7 +319,11 @@ no entry of this feat names and no evolve rebuilds, so it leaves them
 out, and with them a distribution's basis, which the terms governing
 its year make; and each record's body, which a body's save folds
 apart, and its circle, the assembly's. It replays a log from the rows
-its founding carried, and every e2e scenario folded holds it equal to
+its founding carried, each event upcast from the version its entry was
+written at, as the notary stamped it (`$v`), to the latest before
+evolve sees it ([domain events over
+time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+and every e2e scenario folded holds it equal to
 `returns.terms`, `returns.distribution`, `returns.share` and
 `returns.part`, row for row, each commitment as the fold applied it
 (`server/drivers/pg/replay.ts`, [replay

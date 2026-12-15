@@ -12,13 +12,13 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import { against } from '../server/drivers/pg/replay.ts'
-import { replay, type Entry } from '../shared/models/index.ts'
+import { replay, versions, type Entry } from '../shared/models/index.ts'
 
 const db = new pg.Client()
 const sacha = 'sacha@evolved.example'
 const ana = 'ana@evolved.example'
 
-const entry = (n: number, op: string, payload: Record<string, unknown>, actor = sacha): Entry => ({ n, op, actor, date: '2041-02-03', payload })
+const entry = (n: number, op: string, payload: Record<string, unknown>, actor = sacha): Entry => ({ n, op, actor, date: '2041-02-03', payload, v: versions })
 const settled = (line: number, label: string, n: number) => ({ line, label, op: 'project:project:create', state: 'settled', entry: n })
 const refused = (line: number, label: string) => ({ line, label, op: 'project:project:create', state: 'refused', reason: `a project ${label} exists already` })
 const record = (n: number, run: string, lines: Record<string, unknown>[], dry = false, actor = sacha) =>

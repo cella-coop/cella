@@ -12,7 +12,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import { base } from '@cella/org-db'
-import { replay as replayed, type Entry } from '../shared/models/expense.ts'
+import { replay as replayed, versions, type Entry } from '../shared/models/expense.ts'
 import { against } from '../server/drivers/pg/replay.ts'
 
 const db = new pg.Client()
@@ -23,7 +23,7 @@ const hugo = 'hugo@evolved.example'
 const ids = ['ex-9900', 'ex-9901', 'ex-9902']
 let circle = ''
 
-const entry = (n: number, op: string, payload: Record<string, unknown>, actor = sofia, date = '2041-02-01'): Entry => ({ n, op, actor, date, payload })
+const entry = (n: number, op: string, payload: Record<string, unknown>, actor = sofia, date = '2041-02-01'): Entry => ({ n, op, actor, date, payload, v: versions })
 const claim = (n: number, expense: string, member: string, receipt: string | null, amount = 180_00) =>
   entry(n, 'expense:expense:capture', {
     expense, circle, member, day: '2041-01-30', category: '6251', net: 150_00, vat: 30_00, amount,

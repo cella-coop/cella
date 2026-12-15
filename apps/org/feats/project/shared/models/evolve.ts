@@ -1,3 +1,5 @@
+import type { Upcasters, Versions } from '@cella/org-models'
+import { upcast } from '@cella/org-models'
 import type { Detail } from './project.ts'
 import { base, places } from '@cella/org-ui/models'
 
@@ -15,13 +17,16 @@ import { base, places } from '@cella/org-ui/models'
 // this evolve equal, project by project, as every e2e scenario folded
 // holds its log (`_e2e/fold.ts`).
 
-// An entry of the log, as evolve reads it.
+// An entry of the log, as evolve reads it: `v` the version of each
+// domain event its op makes, as the notary stamped it when it was
+// appended (`$v`).
 export interface Entry {
   n: number
   op: string
   actor: string
   date: string
   payload: Record<string, unknown>
+  v: Readonly<Record<string, number>>
 }
 
 // A milestone as `project.milestone` holds it, in its project's circle.
@@ -60,6 +65,26 @@ export type Event =
   | { type: 'budgeted'; n: number; project: string; amount: number; currency: string }
   | { type: 'iconed'; n: number; project: string; icon: string | null }
   | { type: 'archived'; n: number; project: string; day: string }
+
+// Each domain event's version, frozen once written (architecture.md,
+// "Domain events over time").
+export const versions = { created: 1, added: 1, completed: 1, budgeted: 1, iconed: 1, archived: 1 } as const satisfies Versions<Event>
+
+// Each domain event's steps from one version to the next, one pure
+// function each; none while every event is at v1.
+export const upcasters: Upcasters<Event> = Object.freeze({})
+
+// The version entry `entry`'s event of `type` was written at, as the
+// notary stamped it; refused where the entry holds none, as a log made
+// before the notary stamped versions does: until launch a log is
+// rebuilt, never upgraded.
+const written = (entry: Entry, type: Event['type']): number => {
+  const v = entry.v[type]
+  if (v === undefined) {
+    throw new Error(`project: entry ${entry.n}, ${entry.op}, holds no version of ${type}: the notary stamps each entry with the version of each event its op makes (cella.lets_version); rebuild the database with cella db reset`)
+  }
+  return v
+}
 
 const text = (v: unknown) => (v === null || v === undefined ? null : String(v))
 
@@ -230,7 +255,8 @@ export function carried(entry: Entry): Evolved[] {
 }
 
 // The projects a log's settled entries make, in order: from the rows its
-// founding carried, each event evolved on the project it names. `base`
+// founding carried, each event upcast from the version its entry was
+// written at to the latest and evolved on the project it names. `base`
 // is the coop's base currency, `cella.base()`.
 export function replay(entries: Iterable<Entry>, base: string): Map<string, Evolved> {
   const state = new Map<string, Evolved>()
@@ -238,8 +264,9 @@ export function replay(entries: Iterable<Entry>, base: string): Map<string, Evol
     for (const row of carried(entry)) {
       state.set(row.id, row)
     }
-    const e = event(entry, base)
-    if (e) {
+    const was = event(entry, base)
+    if (was) {
+      const e = upcast<Event>(versions, upcasters, was, written(entry, was.type))
       state.set(e.project, evolve(state.get(e.project) ?? null, e, base))
     }
   }
@@ -325,7 +352,7 @@ export function intended(action: string, s: Detail, by: { actor: string; day: st
   }
   let next: Evolved
   try {
-    const e = event({ n: 0, op: ops[action]!, actor: by.actor, date: by.day, payload: p }, s.currency)
+    const e = event({ n: 0, op: ops[action]!, actor: by.actor, date: by.day, payload: p, v: versions }, s.currency)
     next = evolve(shown, e!, s.currency)
   } catch {
     return null

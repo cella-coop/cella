@@ -79,3 +79,11 @@ SELECT cella.lets_fold('proposal:proposal:publish', 1, 'proposal.fold_publish(js
 SELECT cella.lets_fold('proposal:proposal:withdraw', 1, 'proposal.fold_withdraw(jsonb)', 'proposal');
 SELECT cella.lets_fold('proposal:author:add', 1, 'proposal.fold_author_add(jsonb)', 'proposal');
 SELECT cella.lets_fold('proposal:proposal:adopt', 1, 'proposal.fold_adopt(jsonb)', 'proposal');
+
+-- The version of each domain event proposal's commands make, which the
+-- notary stamps on each of their entries (architecture.md, "Domain
+-- events over time").
+SELECT cella.lets_version('proposal:proposal:draft', 'drafted', 1);
+SELECT cella.lets_version('proposal:proposal:publish', 'published', 1);
+SELECT cella.lets_version('proposal:proposal:withdraw', 'withdrawn', 1);
+SELECT cella.lets_version('proposal:proposal:adopt', 'adopted', 1);

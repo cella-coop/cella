@@ -3,7 +3,7 @@ import { decide } from '@cella/org-models'
 import { entering } from '@cella/org-person/api'
 import { actions } from '../../shared/models/actions.ts'
 import type { Add, Archive, Changed, Erase, Erased, Fields, Update } from '../../shared/models/contact.ts'
-import { breaks, event, step, type Evolved, type Personal } from '../../shared/models/evolve.ts'
+import { breaks, event, step, versions, type Evolved, type Personal } from '../../shared/models/evolve.ts'
 import { rules } from '../../shared/models/rules.ts'
 import type { By, Contacts, Open } from '../ports/index.ts'
 
@@ -61,6 +61,7 @@ const happened = (op: Action, contact: string, names: string[], fields: Fields &
         return [c, personals.has(c) ? pending(v) : (v ?? null)]
       })),
     },
+    v: versions,
   })!
 
 // Judges what evolve leaves, before anything is written: a contact

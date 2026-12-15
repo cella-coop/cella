@@ -497,9 +497,15 @@ its public models and its api.**
   refused; a new op or member is an expansion, which `cella public`
   records. A contract that must change contracts by hand, in a commit
   of its own.
-- *proposed* (`feat-check`): every domain event carries a version, and
-  every version ever written is frozen. A public one adds only that
-  other slices may depend on its latest shape.
+- *enforced* (`feat-check`; `events.test.mjs`): every domain event
+  carries a version, and every version ever written is frozen. A slice
+  declares each of its `Event`'s versions in its models, `versions`,
+  and each version's shape is fingerprinted member by member into the
+  committed `apps/org/events.json`; an event with no version, a version
+  whose shape changed and one not yet recorded are refused, and `cella
+  public` records a new one ([domain events over
+  time](#domain-events-over-time)). A public one adds only that other
+  slices may depend on its latest shape.
 - *enforced* (`cella migrate`; `installs.test.mjs`): a feat with
   entries in the log cannot be left out of the build, only retired.
   `cella migrate` refuses a database whose log, `cella.log`, holds an
@@ -508,8 +514,18 @@ its public models and its api.**
   retired alike, naming each feat and how many entries name it, so a
   coop that retired a feat keeps it in its `app.toml` and its log
   still replays.
-- *proposed* (`cella test`): conformance replays a fixture log through
-  every upcaster chain.
+- *enforced* (`cella test conformance`; `events.test.mjs`): conformance
+  replays a fixture log through every upcaster chain. A slice declaring
+  versions declares its `upcasters` beside them, and its conformance test
+  replays a fixture log holding each of its domain events at every
+  version, from 1 to its latest, through its chain into its evolve, by
+  `replays` from `@cella/org-models`, which fails where the log leaves an
+  event at some version out, a chain is broken or an old version no
+  longer folds; `feat-check` refuses a slice declaring versions with no
+  `upcasters`, or whose conformance test calls no `replays` ([domain
+  events over time](#domain-events-over-time)). A retired feat stays in
+  its `app.toml`, so its versions, upcasters and evolve are built and
+  its chain replayed as an installed feat's is.
 - *enforced* (`circle.enabling` at run time; `cella test e2e
   retired`): a feat is available, installed or retired, never erased.
   Retired, it is built read-only: its evolve and upcasters kept, its
@@ -705,6 +721,10 @@ state and some state passing. Where several guards of one slice judge
 one command, each names its own rules, and is held to those alone. A
 new driver passes the same suite.
 
+The same test replays the slice's fixture log through every upcaster
+chain into its evolve, by core models' `replays`, where its models
+declare versions ([domain events over time](#domain-events-over-time)).
+
 `cella check feats` refuses a slice whose SQL registers a guard and
 that holds no conformance test; it counts the gaps, and `node
 tools/guards.mjs` lists them, each `sqlOnly` and `tsOnly` rule and guard
@@ -823,16 +843,69 @@ one, by `fields` as a form posts it, is the write it always was
 Every domain event carries a version, and every version ever written is
 frozen, since the replay needs it.
 
-- **A new shape** is a new version, never an edit.
+- **A version** is declared beside the slice's `Event`, in the same
+  module of its `shared/models`: `versions`, one number for each `type`
+  its events take, `as const satisfies Versions<Event>` from
+  `@cella/org-models`, so the compiler refuses an event left out. Every
+  domain event is at v1 today.
+- **A new shape** is a new version, never an edit. `feat-check` reads
+  each slice's `Event` and `versions` by the compiler, each event's
+  shape written out as `cella check public` writes a request's, and
+  holds it to `apps/org/events.json`, which records every version's
+  fingerprint, member by member, keyed by `<slice>:<type>` and then by
+  version. A version whose shape is not the one recorded, an event with
+  no version, an event or a version recorded and no longer declared,
+  and one not yet recorded are each refused; `cella public` records a
+  new event or version, and refuses what changed or went as the check
+  does.
 - **Upcasters**, one pure function per step, v1 to v2, sit in the
-  slice's `shared/models`. Evolve only ever sees the latest shape, and
-  the replay runs old entries through the chain.
+  slice's `shared/models` beside its versions, as `upcasters`, typed
+  `Upcasters<Event>`, `Object.freeze({})` while every event is at v1;
+  `feat-check` refuses versions with no upcasters beside them.
+  `upcast` runs an event written at one version through each step to
+  the latest, refusing a chain with a step missing, so evolve only ever
+  sees the latest shape, and the replay runs old entries through the
+  chain.
+- **The log keeps each entry's versions.** A slice registers the version
+  of each domain event an op makes in `cella.event_version`, by
+  `cella.lets_version(op, event, version)` from its pg driver's SQL: a
+  feat for its own ops, a graft for an op of a feat it joins whose fold
+  makes another's event, as a posting makes the journal's. When an entry
+  is appended, the notary stamps its logged payload with `$v`, the
+  version of each event its op makes, `{event: version}`; the payload's
+  digest is under the entry's hash, so a version once written never
+  changes and `verify_log` holds it. `cella.items` leaves `$v` out of
+  what the folds and a replay read as the payload. A slice's `Entry`
+  reads it as `v`, and its `replay` runs every event through `upcast`
+  from the version its entry was written at before evolve, refusing an
+  entry that holds none, so production replays an old entry as
+  conformance would; an `erased` event, which the replay makes from an
+  erasure's `$erasure` marker and no command writes, is made at its
+  latest. `feat-check` refuses a slice declaring versions whose
+  `replay` calls no `upcast`; a registration of an op not the slice's
+  own or a joined feat's, of an event no slice it may name versions, at
+  a version `apps/org/events.json` does not record as that event's
+  latest, or twice; and a versioned event, but `erased`, no op
+  registers.
+- **Conformance** replays each slice's chain: its conformance test
+  holds a fixture log, each event the version it was written at
+  (`Written<Event>`), holding each of its domain events at every
+  version from 1 to its latest, and `replays` runs each through
+  `upcast` and folds them all by its evolve. It fails where the log
+  leaves an event at some version out or holds one its slice declares
+  no version of, where a chain is broken, and where the events, upcast,
+  no longer fold, naming the event; a new version adds its old shape to
+  the log, so the old one keeps folding. `feat-check` refuses a slice
+  declaring versions whose conformance test calls no `replays`.
 - **Public** adds only that other slices may depend on the latest shape,
   which is fingerprinted. An internal domain event may gain versions
   freely, and never changes an old one.
 - **A feat's states**: available, in the catalogue and not built;
   installed; retired, built read-only, its evolve and upcasters kept,
-  its commands refused and its queries still answering. A motion may
+  its commands refused and its queries still answering. A retired
+  feat stays in its coop's `app.toml`, so its versions, upcasters and
+  evolve are built and its chain replayed, and `cella migrate` refuses
+  a build lacking a feat its log holds an entry of. A motion may
   reinstate a retired feat.
 
 ### Lifecycles

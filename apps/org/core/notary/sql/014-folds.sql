@@ -77,14 +77,19 @@ GRANT SELECT ON cella.fold_head, cella.checkpoint TO PUBLIC;
 
 -- The applied items of an entry's logged payload, in the call's order: a
 -- call of several keeps them under `$call`, a refused one as
--- `{"$refused": …}`, which is left out; a call of one is its payload. What
--- the folds, the reference index and a replay read an entry by.
+-- `{"$refused": …}`, which is left out; a call of one is its payload, but
+-- the versions the notary stamped on it, `$v`, which describe the entry
+-- and are no item's. What the folds, the reference index and a replay
+-- read an entry by.
 CREATE FUNCTION cella.items(form jsonb) RETURNS SETOF jsonb
 LANGUAGE sql IMMUTABLE PARALLEL SAFE
 BEGIN ATOMIC
   SELECT c.item
   FROM pg_catalog.jsonb_array_elements(CASE WHEN pg_catalog.jsonb_typeof(form -> '$call') = 'array'
-                                            THEN form -> '$call' ELSE pg_catalog.jsonb_build_array(form) END)
+                                            THEN form -> '$call'
+                                            WHEN pg_catalog.jsonb_typeof(form) = 'object'
+                                            THEN pg_catalog.jsonb_build_array(form - '$v'::text)
+                                            ELSE pg_catalog.jsonb_build_array(form) END)
     WITH ORDINALITY AS c(item, at)
   WHERE NOT (pg_catalog.jsonb_typeof(c.item) = 'object' AND c.item ? '$refused')
   ORDER BY c.at;

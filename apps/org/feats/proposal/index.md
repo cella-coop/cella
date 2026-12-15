@@ -1,6 +1,6 @@
 +++
 title = "Proposal"
-updated = 2026-12-14
+updated = 2026-12-15
 +++
 
 An idea put to the coop, apart from any motion that decides it: drafted
@@ -62,8 +62,12 @@ lifecycle's step, keeping the motion that adopted it and the revision
 it adopted, and its title as the commitment the log keeps; its authors
 and revisions, rows of their own, and its body, which a body's save
 folds apart, it leaves out. It replays
-a log from the proposals its founding carried, and every e2e scenario
-folded holds it equal to `proposal.proposal`, row for row
+a log from the proposals its founding carried, each event upcast from
+the version its entry was written at, as the notary stamped it (`$v`),
+to the latest before evolve sees it ([domain events over
+time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+and every e2e scenario folded holds it equal to `proposal.proposal`, row
+for row
 ([replay equality](../../../../_corpus/doc/architecture.md#replay-equality)).
 `cella check feats` holds its states equal to `proposal.proposal`'s
 CHECK.

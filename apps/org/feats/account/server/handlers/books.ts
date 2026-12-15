@@ -1,6 +1,6 @@
 import { refusal } from '@cella/org-db'
 import { day, decide } from '@cella/org-models'
-import { empty, event, evolve, type Charted, type Evolved, type Kept } from '../../shared/models/evolve.ts'
+import { empty, event, evolve, versions, type Charted, type Evolved, type Kept } from '../../shared/models/evolve.ts'
 import { rules, type Perioded } from '../../shared/models/rules.ts'
 import type { By } from '../ports/index.ts'
 
@@ -22,7 +22,7 @@ export const loaded = (parts: { accounts?: Charted[]; periods?: Kept[] }): Evolv
 // the actor on the verdict date; the state as it was where the command
 // is no event of account's.
 export const evolved = (s: Evolved, op: string, payload: Record<string, unknown>, by: By): Evolved => {
-  const e = event({ n: 0, op, actor: by.actor, date: by.today, payload })
+  const e = event({ n: 0, op, actor: by.actor, date: by.today, payload, v: versions })
   return e ? evolve(s, e) : s
 }
 

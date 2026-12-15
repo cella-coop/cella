@@ -115,3 +115,14 @@ SELECT cella.lets_fold('account:account:draw', 1, 'account_membership_transactio
 SELECT cella.lets_fold('account:capital:repay', 1, 'account_membership_transaction.fold_repay(jsonb)', 'account-membership-transaction');
 SELECT cella.lets_fold('account:capital:withdraw', 1, 'account_membership_transaction.fold_withdraw(jsonb)', 'account-membership-transaction');
 SELECT cella.lets_fold('account:own:withdraw', 1, 'account_membership_transaction.fold_withdraw(jsonb)', 'account-membership-transaction');
+
+-- The version of each domain event of the feats it joins that its
+-- folds make of an entry, which the notary stamps on each entry of the op
+-- (architecture.md, "Domain events over time").
+SELECT cella.lets_version('account:capital:subscribe', 'held', 1);
+SELECT cella.lets_version('account:capital:subscribe', 'posted', 1);
+SELECT cella.lets_version('account:capital:pay', 'posted', 1);
+SELECT cella.lets_version('account:account:draw', 'posted', 1);
+SELECT cella.lets_version('account:capital:repay', 'posted', 1);
+SELECT cella.lets_version('account:capital:withdraw', 'posted', 1);
+SELECT cella.lets_version('account:own:withdraw', 'posted', 1);

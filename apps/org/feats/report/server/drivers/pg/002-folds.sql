@@ -16,3 +16,8 @@ BEGIN ATOMIC
 END;
 
 SELECT cella.lets_fold('report:report:save', 1, 'report.fold_save(jsonb)', 'report');
+
+-- The version of each domain event report's commands make, which the
+-- notary stamps on each of their entries (architecture.md, "Domain
+-- events over time").
+SELECT cella.lets_version('report:report:save', 'saved', 1);

@@ -3,17 +3,23 @@
 // compiled, token for token and in order; and over generated states, the
 // compiled SQL, run by Postgres, refuses and allows as `decide` does in
 // TypeScript, by the same rule (core db's suite). Several guards judge one
-// command here, so each is held to the rules it names. Run by
+// command here, so each is held to the rules it names; and a fixture log
+// holding each of its domain events at every version replays through its
+// upcaster chain into its evolve (core models' `replays`). Run by
 // `cella test conformance motion`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
-import { day } from '@cella/org-models'
+import { day, replays, type Written } from '@cella/org-models'
 import { disagreeing, seedOf, unheld, unlisted, vary, type Guard } from '@cella/org-db'
 import {
+  empty,
+  evolve,
   rules,
+  upcasters,
+  versions,
   type Adopting,
   type Authoring,
   type Balloting,
@@ -21,6 +27,8 @@ import {
   type Closing,
   type Deciding,
   type Ending,
+  type Event,
+  type Evolved,
   type Posting,
   type Proposing,
   type Rolled,
@@ -195,4 +203,46 @@ test('over generated states, the compiled SQL refuses and allows as decide does,
   for (const g of ruled) {
     assert.deepEqual(await disagreeing(db, rules, g as Guard<object>, states[g.fn]), [], g.fn)
   }
+})
+
+// Each domain event at every version, v1 for each today, on one motion:
+// proposed by sofia, with a message and a stance, closed, a policy of
+// its actions adopted, then sofia's profile and books data erased.
+const titleCommit = { $commit: 'a1'.repeat(32) }
+const bodyCommit = { $commit: 'b2'.repeat(32) }
+const messageCommit = { $commit: 'c3'.repeat(32) }
+const log: Written<Event>[] = [
+  {
+    v: 1,
+    event: {
+      type: 'proposed',
+      n: 1,
+      actor: sofia,
+      date: '2026-10-24',
+      p: {
+        motion: 'mo-1',
+        procedure: 'consent',
+        circle: 'assembly',
+        ballot: 'open',
+        deadline: '2026-11-01',
+        title: titleCommit,
+        body: bodyCommit,
+        author: null,
+        actions: [{ kind: 'policy', args: { kind: 'rule' } }],
+      },
+    },
+  },
+  { v: 1, event: { type: 'posted', n: 2, date: '2026-10-24', p: { motion: 'mo-1', message: 1, member: hugo, reply: null, body: messageCommit } } },
+  { v: 1, event: { type: 'voted', n: 3, date: '2026-10-24', p: { motion: 'mo-1', receipt: 1, member: sofia, stance: 'for' } } },
+  { v: 1, event: { type: 'closed', n: 4, date: '2026-10-25', p: { motion: 'mo-1', cutoff: 2 } } },
+  { v: 1, event: { type: 'adopted', n: 5, p: { policy: 'po-1', motion: 'mo-1', n: 1 } } },
+  { v: 1, event: { type: 'erased', n: 6, subject: sofia, classes: ['profile', 'books'] } },
+]
+
+test('its fixture log replays through every upcaster chain into evolve', () => {
+  const fold = (events: readonly Event[]): Evolved => events.reduce((s, e) => evolve(s, e), empty())
+  const state = replays({ versions, upcasters, fold }, log)
+  assert.equal(state.motions.get('mo-1')?.closed, '2026-10-25')
+  assert.equal(state.motions.get('mo-1')?.title.commitment, null)
+  assert.equal(state.votes.get(1)?.stance.value, 'redacted')
 })

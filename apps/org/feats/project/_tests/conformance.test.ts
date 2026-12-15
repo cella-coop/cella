@@ -1,16 +1,19 @@
 // Project's conformance: every guard it registers is one its pg driver
-// lists, from its rules or SQL's alone; each guard's WHENs are its rules,
-// compiled, token for token and in order; and over generated states, the
-// compiled SQL, run by Postgres, refuses and allows as `decide` does in
-// TypeScript, by the same rule (core db's suite). Run by `cella test
-// conformance project`.
+// lists, from its rules or SQL's alone; each guard's WHENs are its
+// rules, compiled, token for token and in order; and over generated
+// states, the compiled SQL, run by Postgres, refuses and allows as
+// `decide` does in TypeScript, by the same rule (core db's suite); and a
+// fixture log holding each of its domain events at every version replays
+// through its upcaster chain into its evolve (core models' `replays`).
+// Run by `cella test conformance project`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
-import { disagreeing, seedOf, unheld, unlisted, vary } from '@cella/org-db'
-import { rules, type Budgeting, type Posting, type Reacting, type Resolving } from '../shared/models/index.ts'
+import { replays, type Written } from '@cella/org-models'
+import { base, disagreeing, seedOf, unheld, unlisted, vary } from '@cella/org-db'
+import { evolve, rules, upcasters, versions, type Budgeting, type Event, type Evolved, type Posting, type Reacting, type Resolving } from '../shared/models/index.ts'
 import { guards } from '../server/drivers/pg/rules.ts'
 
 const dir = new URL('../server/drivers/pg/', import.meta.url)
@@ -71,4 +74,23 @@ test('over generated states, the compiled SQL refuses and allows as decide does,
   for (const g of guards) {
     assert.deepEqual(await disagreeing(db, rules, g, states), [], g.fn)
   }
+})
+
+// Each domain event at every version, v1 for each today, on a project
+// created, given a milestone, completed, budgeted, iconed and archived.
+const log: Written<Event>[] = [
+  { v: 1, event: { type: 'created', n: 1, project: 'relaunch', title: 'Website relaunch', circle: 'root', summary: 'Rebuild the public site', started: '2026-10-01', due: '2026-12-31' } },
+  { v: 1, event: { type: 'added', n: 2, project: 'relaunch', milestone: 1, title: 'Design review', due: '2026-10-15' } },
+  { v: 1, event: { type: 'completed', n: 3, project: 'relaunch', milestone: 1, day: '2026-10-16' } },
+  { v: 1, event: { type: 'budgeted', n: 4, project: 'relaunch', amount: 1500000, currency: 'EUR' } },
+  { v: 1, event: { type: 'iconed', n: 5, project: 'relaunch', icon: '🌐' } },
+  { v: 1, event: { type: 'archived', n: 6, project: 'relaunch', day: '2026-12-31' } },
+]
+
+test('its fixture log replays through every upcaster chain into evolve', () => {
+  const fold = (events: readonly Event[]) => events.reduce((m, e) => m.set(e.project, evolve(m.get(e.project) ?? null, e, base)), new Map<string, Evolved>())
+  const projects = replays({ versions, upcasters, fold }, log)
+  const project = projects.get('relaunch')
+  assert.equal(project?.archived, '2026-12-31')
+  assert.equal(project?.milestones[0]?.completed, '2026-10-16')
 })

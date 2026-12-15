@@ -6,16 +6,18 @@
 // SQL, the CHECK on its state and its trigger's moves, is written as the
 // lifecycle's, and proposal.proposal, as installed, judges every pair
 // of states as it does, and is named apart with its trigger dropped, a
-// refusal added or its CHECK dropped. Run by `cella test conformance
-// proposal`.
+// refusal added or its CHECK dropped; and a fixture log holding each of
+// its domain events at every version replays through its upcaster chain
+// into its evolve (core models' `replays`). Run by `cella test
+// conformance proposal`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
-import { day } from '@cella/org-models'
+import { day, replays, type Written } from '@cella/org-models'
 import { disagreeing, lifecycleDisagreeing, lifecycleUnheld, seedOf, unheld, unlisted, vary, type Installed } from '@cella/org-db'
-import { rules, status, type Commented, type Proposed } from '../shared/models/index.ts'
+import { evolve, rules, status, upcasters, versions, type Commented, type Event, type Evolved, type Proposed } from '../shared/models/index.ts'
 import { guards } from '../server/drivers/pg/rules.ts'
 
 const dir = new URL('../server/drivers/pg/', import.meta.url)
@@ -244,4 +246,25 @@ test('with its CHECK on the state dropped, proposal.proposal lets an undeclared 
   const named = await judged(`ALTER TABLE proposal.proposal DROP CONSTRAINT proposal_state_check`)
   assert.equal(named[0], 'proposal.state: 0 CHECKs over the status alone, not one')
   assert.ok(named.includes('proposal.state: a row undeclared is let stand, which the lifecycle does not declare'), named.join('\n'))
+})
+
+// Each domain event at every version, v1 for each today, on two
+// proposals: one drafted, published and adopted by a motion, then
+// erased, one drafted and withdrawn.
+const draftedTitle = { $commit: 'a1'.repeat(32) }
+const log: Written<Event>[] = [
+  { v: 1, event: { type: 'drafted', n: 1, proposal: 'p-1', circle: 'assembly', title: draftedTitle, joint: null, day: '2026-10-01' } },
+  { v: 1, event: { type: 'published', n: 2, proposal: 'p-1', day: '2026-10-02' } },
+  { v: 1, event: { type: 'adopted', n: 3, proposal: 'p-1', day: '2026-10-10', motion: 'mo-1', revision: 1 } },
+  { v: 1, event: { type: 'erased', n: 4, proposal: 'p-1' } },
+  { v: 1, event: { type: 'drafted', n: 5, proposal: 'p-2', circle: 'assembly', title: draftedTitle, joint: null, day: '2026-10-01' } },
+  { v: 1, event: { type: 'withdrawn', n: 6, proposal: 'p-2', day: '2026-10-05' } },
+]
+
+test('its fixture log replays through every upcaster chain into evolve', () => {
+  const fold = (events: readonly Event[]) => events.reduce((m, e) => m.set(e.proposal, evolve(m.get(e.proposal) ?? null, e)), new Map<string, Evolved>())
+  const proposals = replays({ versions, upcasters, fold }, log)
+  assert.equal(proposals.get('p-1')?.state, 'adopted')
+  assert.equal(proposals.get('p-1')?.title.commitment, null)
+  assert.equal(proposals.get('p-2')?.state, 'withdrawn')
 })

@@ -6,16 +6,18 @@
 // suite); and its lifecycle's SQL, the CHECK on its status and its
 // trigger's moves, is written as the lifecycle's, and membership.member,
 // as installed, judges every pair of statuses as it does, and is named
-// apart with its trigger dropped, a refusal added or its CHECK dropped.
-// Run by `cella test conformance membership`.
+// apart with its trigger dropped, a refusal added or its CHECK dropped;
+// and a fixture log holding each of its domain events at every version
+// replays through its upcaster chain into its evolve (core models'
+// `replays`). Run by `cella test conformance membership`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
-import { day } from '@cella/org-models'
+import { day, replays, type Written } from '@cella/org-models'
 import { disagreeing, lifecycleDisagreeing, lifecycleUnheld, seedOf, unheld, unlisted, vary, type Installed } from '@cella/org-db'
-import { rules, status, type Accepting, type Carrying, type Erasing, type Linking, type Membered } from '../shared/models/index.ts'
+import { evolve, rules, status, upcasters, versions, type Accepting, type Carrying, type Erasing, type Event, type Evolved, type Linking, type Membered } from '../shared/models/index.ts'
 import { guards } from '../server/drivers/pg/rules.ts'
 
 const dir = new URL('../server/drivers/pg/', import.meta.url)
@@ -239,4 +241,26 @@ test('with its CHECK on the status dropped, membership.member lets an undeclared
   const named = await judged(`ALTER TABLE membership.member DROP CONSTRAINT member_status_check`)
   assert.equal(named[0], 'member.status: 0 CHECKs over the status alone, not one')
   assert.ok(named.includes('member.status: a row undeclared is let stand, which the lifecycle does not declare'), named.join('\n'))
+})
+
+// Each domain event at every version, v1 for each today, on two
+// memberships: ana's invited, applied, admitted, suspended, reinstated
+// and excluded, bo's invited, admitted and withdrawn.
+const log: Written<Event>[] = [
+  { v: 1, event: { type: 'invited', n: 1, member: ana, day: '2026-01-01' } },
+  { v: 1, event: { type: 'applied', n: 2, member: ana, day: '2026-01-02' } },
+  { v: 1, event: { type: 'admitted', n: 3, member: ana, day: '2026-01-03', shares: 3 } },
+  { v: 1, event: { type: 'suspended', n: 4, member: ana, day: '2026-02-01' } },
+  { v: 1, event: { type: 'reinstated', n: 5, member: ana, day: '2026-02-15' } },
+  { v: 1, event: { type: 'excluded', n: 6, member: ana, day: '2026-03-01' } },
+  { v: 1, event: { type: 'invited', n: 7, member: bo, day: '2026-01-01' } },
+  { v: 1, event: { type: 'admitted', n: 8, member: bo, day: '2026-01-05', shares: 1 } },
+  { v: 1, event: { type: 'withdrew', n: 9, member: bo, day: '2026-04-01' } },
+]
+
+test('its fixture log replays through every upcaster chain into evolve', () => {
+  const fold = (events: readonly Event[]) => events.reduce((m, e) => m.set(e.member, evolve(m.get(e.member) ?? null, e)), new Map<string, Evolved>())
+  const members = replays({ versions, upcasters, fold }, log)
+  assert.equal(members.get(ana)?.exit, 'excluded')
+  assert.equal(members.get(bo)?.exit, 'withdrew')
 })

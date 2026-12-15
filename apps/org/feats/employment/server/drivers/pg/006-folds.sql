@@ -16,3 +16,8 @@ END
 $$;
 
 SELECT cella.lets_fold('employment:worker:hire', 1, 'employment.fold_hire(jsonb)', 'employment');
+
+-- The version of each domain event employment's commands make, which the
+-- notary stamps on each of their entries (architecture.md, "Domain
+-- events over time").
+SELECT cella.lets_version('employment:worker:hire', 'hired', 1);

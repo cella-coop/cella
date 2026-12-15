@@ -29,3 +29,8 @@ END
 $$;
 
 SELECT cella.lets_fold('membership:member:apply', 1, 'membership_motion.fold_apply(jsonb)', 'membership-motion');
+
+-- The version of each domain event of the feats it joins that its
+-- folds make of an entry, which the notary stamps on each entry of the op
+-- (architecture.md, "Domain events over time").
+SELECT cella.lets_version('membership:member:apply', 'proposed', 1);

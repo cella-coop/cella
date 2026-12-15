@@ -11,7 +11,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { evolve, replay, type Entry, type Evolved } from '../shared/models/index.ts'
+import { evolve, replay, versions, type Entry, type Evolved } from '../shared/models/index.ts'
 
 const db = new pg.Client()
 const sacha = 'sacha@evolved.example'
@@ -24,6 +24,7 @@ const entry = (n: number, verb: string, task: string, date: string, payload: Rec
   actor: sacha,
   date,
   payload: { task, ...payload },
+  v: versions,
 })
 const create = (n: number, task: string, date: string, c: string, status = 'next', priority = 'normal', due: string | null = null) =>
   entry(n, 'create', task, date, { created: date, title: title(c), priority, due, status })
@@ -40,7 +41,7 @@ const log = (): Entry[] => [
   create(4, 't-9904', '2041-03-02', 'a4', 'backlog', 'low'),
   entry(5, 'move', 't-9901', '2041-03-03', { status: 'active', completed: null }),
   entry(6, 'complete', 't-9901', '2041-03-04', { status: 'done', completed: '2041-03-04' }),
-  { n: 7, op: 'task:body:save', actor: sacha, date: '2041-03-04', payload: { task: 't-9902', circle: 'ag', snapshot: '', contributors: [sacha] } },
+  { n: 7, op: 'task:body:save', actor: sacha, date: '2041-03-04', payload: { task: 't-9902', circle: 'ag', snapshot: '', contributors: [sacha] }, v: versions },
   entry(8, 'complete', 't-9902', '2041-03-05', { status: 'done', completed: '2041-03-05' }),
   entry(9, 'complete', 't-9901', '2041-03-06', { status: 'done', completed: '2041-03-04' }),
   entry(10, 'set', 't-9901', '2041-03-06', { priority: 'urgent' }),
@@ -48,7 +49,7 @@ const log = (): Entry[] => [
   entry(12, 'set', 't-9902', '2041-03-07', { due: null }),
   entry(13, 'move', 't-9903', '2041-03-08', { status: 'review', completed: null }),
   entry(14, 'set', 't-9903', '2041-03-08', { due: '2041-05-01' }),
-  { n: 15, op: 'task:comment:post', actor: sacha, date: '2041-03-09', payload: { task: 't-9903', comment: 15, text: 'Ready', mentions: [] } },
+  { n: 15, op: 'task:comment:post', actor: sacha, date: '2041-03-09', payload: { task: 't-9903', comment: 15, text: 'Ready', mentions: [] }, v: versions },
 ]
 
 // Folds each entry by task's own folds, as `cella.fold_log` does, but a
@@ -111,8 +112,8 @@ test('replay starts from the tasks the founding carried, and an erasure of a tas
     circle: 'ag', id: 't-9907', title: title('c7'), status: 'active', priority: 'high', due: '2041-03-20', created: '2041-02-01',
     completed: null, body: null,
   }
-  const founding: Entry = { n: 1, op: 'membership-motion:scope:found', actor: sacha, date: '2041-03-01', payload: { carried: { tables: [{ table: 'task.task', rows: [row] }] } } }
-  const erasure: Entry = { n: 3, op: 'person:person:forget', actor: sacha, date: '2041-03-03', payload: { $erasure: { subject: 't-9907', erased: ['profile'] } } }
+  const founding: Entry = { n: 1, op: 'membership-motion:scope:found', actor: sacha, date: '2041-03-01', payload: { carried: { tables: [{ table: 'task.task', rows: [row] }] } }, v: versions }
+  const erasure: Entry = { n: 3, op: 'person:person:forget', actor: sacha, date: '2041-03-03', payload: { $erasure: { subject: 't-9907', erased: ['profile'] } }, v: versions }
   const state = replay([founding, entry(2, 'complete', 't-9907', '2041-03-02'), erasure])
   const { body: _, circle: __, ...held } = row
   assert.deepEqual(state.get('t-9907'), { ...held, title: { commitment: null, n: 1 }, status: 'done', completed: '2041-03-02' })

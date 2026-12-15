@@ -2,20 +2,22 @@
 // lists, from its rules or SQL's alone; each guard's WHENs are its
 // rules, compiled, token for token and in order; and over generated
 // states, the compiled SQL, run by Postgres, refuses and allows as
-// `decide` does in TypeScript, by the same rule (core db's suite); and its
-// lifecycle's SQL, the CHECK on its status and its trigger's moves, a
-// draft edited in place among them, is written as the lifecycle's, and
+// `decide` does in TypeScript, by the same rule (core db's suite); and
+// its lifecycle's SQL, the CHECK on its status and its trigger's moves,
+// a draft edited in place among them, is written as the lifecycle's, and
 // expense.expense, as installed, judges every pair of statuses as it
 // does, and is named apart with its trigger dropped, a refusal added or
-// its CHECK dropped. Run by `cella test conformance expense`.
+// its CHECK dropped; and a fixture log holding each of its domain events
+// at every version replays through its upcaster chain into its evolve
+// (core models' `replays`). Run by `cella test conformance expense`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
-import { day } from '@cella/org-models'
+import { day, replays, type Written as Logged } from '@cella/org-models'
 import { disagreeing, lifecycleDisagreeing, lifecycleUnheld, seedOf, unheld, unlisted, vary, type Installed } from '@cella/org-db'
-import { rules, status, statuses, type Written } from '../shared/models/index.ts'
+import { evolve, rules, status, statuses, upcasters, versions, type Event, type Evolved, type Written } from '../shared/models/index.ts'
 import { guards } from '../server/drivers/pg/rules.ts'
 
 const dir = new URL('../server/drivers/pg/', import.meta.url)
@@ -165,4 +167,62 @@ test('with its CHECK on the status dropped, expense.expense lets an undeclared s
   const named = await judged(`ALTER TABLE expense.expense DROP CONSTRAINT expense_status_check`)
   assert.equal(named[0], 'expense.status: 0 CHECKs over the status alone, not one')
   assert.ok(named.includes('expense.status: a row undeclared is let stand, which the lifecycle does not declare'), named.join('\n'))
+})
+
+// Each domain event at every version, v1 for each today, on two
+// expenses: one captured, submitted, approved and reimbursed, one
+// captured, submitted, refused and erased.
+const [claimant, decider] = people
+const label = { $commit: 'a1'.repeat(32) }
+const receipt = { $commit: 'c3'.repeat(32) }
+const log: Logged<Event>[] = [
+  {
+    v: 1,
+    event: {
+      type: 'captured',
+      n: 1,
+      expense: 'ex-0001',
+      circle: 'root',
+      member: claimant,
+      day: '2026-10-23',
+      category: '6251',
+      currency: 'EUR',
+      net: 15000,
+      vat: 3000,
+      amount: 18000,
+      label,
+      receipt: null,
+    },
+  },
+  { v: 1, event: { type: 'submitted', expense: 'ex-0001', day: '2026-10-24' } },
+  { v: 1, event: { type: 'approved', expense: 'ex-0001', day: '2026-10-25', decider } },
+  { v: 1, event: { type: 'reimbursed', expense: 'ex-0001', day: '2026-10-26' } },
+  {
+    v: 1,
+    event: {
+      type: 'captured',
+      n: 5,
+      expense: 'ex-0002',
+      circle: 'root',
+      member: decider,
+      day: '2026-10-23',
+      category: '606',
+      currency: 'EUR',
+      net: 5000,
+      vat: 1000,
+      amount: 6000,
+      label,
+      receipt,
+    },
+  },
+  { v: 1, event: { type: 'submitted', expense: 'ex-0002', day: '2026-10-24' } },
+  { v: 1, event: { type: 'refused', expense: 'ex-0002', day: '2026-10-25', decider: claimant } },
+  { v: 1, event: { type: 'erased', expense: 'ex-0002' } },
+]
+
+test('its fixture log replays through every upcaster chain into evolve', () => {
+  const fold = (events: readonly Event[]) => events.reduce((m, e) => m.set(e.expense, evolve(m.get(e.expense) ?? null, e)), new Map<string, Evolved>())
+  const expenses = replays({ versions, upcasters, fold }, log)
+  assert.equal(expenses.get('ex-0001')?.status, 'reimbursed')
+  assert.equal(expenses.get('ex-0002')?.label.commitment, null)
 })

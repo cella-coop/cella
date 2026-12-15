@@ -1,7 +1,7 @@
 import type { Moves } from '@cella/org-models'
 import { refusal } from '@cella/org-db'
 import type { actions } from '../../shared/models/actions.ts'
-import { event, evolve, type Evolved } from '../../shared/models/evolve.ts'
+import { event, evolve, versions, type Evolved } from '../../shared/models/evolve.ts'
 import { status } from '../../shared/models/status.ts'
 import type { By, Members } from '../ports/index.ts'
 
@@ -14,7 +14,7 @@ type Action = keyof typeof actions
 // The command read as the domain event its entry will be, by the actor
 // on the verdict date.
 export const happened = (op: Action, payload: { member: string } & Record<string, unknown>, by: By) =>
-  event({ n: 0, op, actor: by.actor, date: by.today, payload })!
+  event({ n: 0, op, actor: by.actor, date: by.today, payload, v: versions })!
 
 // A refusal naming no one, as the lifecycle trigger's do: a carried write
 // refused is forgone in the log with its reason.

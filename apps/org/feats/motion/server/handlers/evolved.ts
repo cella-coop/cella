@@ -1,6 +1,6 @@
 import { refusal } from '@cella/org-db'
 import { decide, type Declared } from '@cella/org-models'
-import { event, evolve, type Commitment, type Event, type Evolved, type MotionRow } from '../../shared/models/evolve.ts'
+import { event, evolve, versions, type Commitment, type Event, type Evolved, type MotionRow } from '../../shared/models/evolve.ts'
 import type { By } from '../ports/index.ts'
 
 // Each of motion's handlers is a load, a decide, an evolve and an append
@@ -15,7 +15,7 @@ export const pending: Commitment = { $commit: '' }
 // The command read as the domain event its entry will be, by the actor
 // on the verdict date.
 export const happened = (op: string, payload: Record<string, unknown>, by: By): Event =>
-  event({ n: 0, op, actor: by.actor, date: by.today, payload }) as Event
+  event({ n: 0, op, actor: by.actor, date: by.today, payload, v: versions }) as Event
 
 // The state evolve leaves of the event on what was loaded, its refusal a
 // write's, in evolve's words.

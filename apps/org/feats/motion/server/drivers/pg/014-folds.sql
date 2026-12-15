@@ -139,3 +139,12 @@ SELECT cella.lets_fold('motion:motion:vote', 1, 'motion.fold_vote(jsonb)', 'moti
 SELECT cella.lets_fold('motion:motion:close', 1, 'motion.fold_close(jsonb)', 'motion');
 SELECT cella.lets_fold('motion:policy:adopt', 1, 'motion.fold_adopt(jsonb)', 'motion');
 SELECT cella.lets_fold('motion:policy:end', 1, 'motion.fold_end(jsonb)', 'motion');
+
+-- The version of each domain event motion's commands make, which the
+-- notary stamps on each of their entries (architecture.md, "Domain
+-- events over time").
+SELECT cella.lets_version('motion:motion:propose', 'proposed', 1);
+SELECT cella.lets_version('motion:message:post', 'posted', 1);
+SELECT cella.lets_version('motion:motion:vote', 'voted', 1);
+SELECT cella.lets_version('motion:motion:close', 'closed', 1);
+SELECT cella.lets_version('motion:policy:adopt', 'adopted', 1);

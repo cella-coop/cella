@@ -16,3 +16,8 @@ BEGIN ATOMIC
 END;
 
 SELECT cella.lets_fold('import:run:record', 1, 'import.fold_record(jsonb)', 'import');
+
+-- The version of each domain event import's commands make, which the
+-- notary stamps on each of their entries (architecture.md, "Domain
+-- events over time").
+SELECT cella.lets_version('import:run:record', 'recorded', 1);

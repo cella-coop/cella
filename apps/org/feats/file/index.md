@@ -1,6 +1,6 @@
 +++
 title = "File"
-updated = 2026-12-14
+updated = 2026-12-15
 +++
 
 The files the coop keeps: its own papers, members' receipts and members'
@@ -202,8 +202,11 @@ bytes it is computed from, and so leaves to the fold the refusal of
 bytes hashing otherwise than their entry names; its circle, which no
 entry names and the fold leaves to its default, it leaves out too; and
 its body, which `file:body:save` folds apart, is the body's own and left
-out. It replays a log from the files its founding carried, and every
-e2e scenario folded holds it equal to `file.file`, row for row, each
+out. It replays a log from the files its founding carried, each event
+upcast from the version its entry was written at, as the notary
+stamped it (`$v`), to the latest before evolve sees it ([domain events
+over time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+and every e2e scenario folded holds it equal to `file.file`, row for row, each
 commitment as the fold applied it ([replay
 equality](../../../../_corpus/doc/architecture.md#replay-equality)).
 `_tests/evolve.test.ts` (`cella test slice file`) folds a

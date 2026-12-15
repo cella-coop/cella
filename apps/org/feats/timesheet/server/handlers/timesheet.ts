@@ -1,7 +1,7 @@
 import { atomic, call, personal, refusal, type Called, type Deps, type Write } from '@cella/org-db'
 import { day, decide } from '@cella/org-models'
 import { actions } from '../../shared/models/actions.ts'
-import { event, evolve, key, type Evolved, type Month } from '../../shared/models/evolve.ts'
+import { event, evolve, key, versions, type Evolved, type Month } from '../../shared/models/evolve.ts'
 import { rules } from '../../shared/models/rules.ts'
 import type { Approved, Correct, Corrected, Log, Logged, Period, Submitted } from '../../shared/models/timesheet.ts'
 import type { By, Open, Timesheets } from '../ports/index.ts'
@@ -25,7 +25,7 @@ const calling = <I, T>(op: Action, items: readonly I[], deps: Deps, o: Asked, sp
 // The command read as the domain event its entry will be, by the actor
 // on the verdict date.
 const happened = (op: Action, payload: Record<string, unknown>, by: By) =>
-  event({ n: 0, op, actor: by.actor, date: by.today, payload })!
+  event({ n: 0, op, actor: by.actor, date: by.today, payload, v: versions })!
 
 // Decides by timesheet's rules over what evolve leaves, so a write they
 // refuse is refused before anything is written, in the rule's words

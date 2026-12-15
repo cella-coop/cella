@@ -1,7 +1,7 @@
 import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
 import { decide } from '@cella/org-models'
 import { actions } from '../../shared/models/actions.ts'
-import { event, evolve, type Evolved } from '../../shared/models/evolve.ts'
+import { event, evolve, versions, type Evolved } from '../../shared/models/evolve.ts'
 import type { Add, Added, Archive, Archived, Budget, Budgeted, Complete, Completed, Create, Created, Icon, Iconed } from '../../shared/models/project.ts'
 import { rules } from '../../shared/models/rules.ts'
 import type { By, OpenProjects, Projects } from '../ports/index.ts'
@@ -25,7 +25,7 @@ const calling = <I, T>(op: Action, items: readonly I[], deps: Deps, o: Asked, sp
 // The command read as the domain event its entry will be, by the actor
 // on the verdict date, a budget in the currency its payload names.
 const happened = (op: Action, payload: Record<string, unknown>, by: By, base: string) =>
-  event({ n: 0, op, actor: by.actor, date: by.today, payload }, base)!
+  event({ n: 0, op, actor: by.actor, date: by.today, payload, v: versions }, base)!
 
 // A project's id from its title: lower case, unaccented, words joined by
 // hyphens.

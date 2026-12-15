@@ -1,6 +1,6 @@
 +++
 title = "Account"
-updated = 2026-12-14
+updated = 2026-12-15
 +++
 
 The coop's accounts and what its members own: the chart of accounts,
@@ -390,7 +390,11 @@ delay, repayments and interest, are read from core policy's register,
 which no entry of this feat names and no evolve rebuilds, so it leaves
 them out; and each record's body, which a body's save folds apart, and
 its circle, the assembly's. It replays a log from the rows its founding
-carried, and every e2e scenario folded holds it equal to
+carried, each event upcast from the version its entry was written at,
+as the notary stamped it (`$v`), to the latest before evolve sees it
+([domain events over
+time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+and every e2e scenario folded holds it equal to
 `account.account`, `account.period` and `account.terms`, row for row,
 each commitment as the fold applied it
 ([replay equality](../../../../_corpus/doc/architecture.md#replay-equality)).

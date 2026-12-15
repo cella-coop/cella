@@ -2,7 +2,7 @@ import { check, type Analytics, type Catalog } from '@cella/org-analytics'
 import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
 import { day, decide } from '@cella/org-models'
 import { actions } from '../../shared/models/actions.ts'
-import { breaks, event, step, type Evolved } from '../../shared/models/evolve.ts'
+import { breaks, event, step, versions, type Evolved } from '../../shared/models/evolve.ts'
 import { ordered, type Save, type Stored } from '../../shared/models/report.ts'
 import { rules, type Saving } from '../../shared/models/rules.ts'
 import type { Open } from '../ports/index.ts'
@@ -18,6 +18,7 @@ const happened = (input: Save, actor: string, today: string) =>
     actor,
     date: today,
     payload: { report: input.id, title: input.title, caption: input.caption, definition: input.definition },
+    v: versions,
   })!
 
 // A value's JSON type, as `json_typeof` names it; none for no value.

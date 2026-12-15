@@ -179,7 +179,7 @@ pub enum Command {
     },
 
     #[cfg(feature = "dev")]
-    /// Record an expansion of the public contracts in apps/org/public.json, refusing a public op or request member that went or changed
+    /// Record an expansion of the public contracts in apps/org/public.json, and a new domain event version in apps/org/events.json, refusing what went or changed
     Public,
 
     #[cfg(feature = "dev")]
@@ -491,7 +491,7 @@ pub enum Test {
         /// A feat or graft, such as transaction or membership-motion, or a library of the app's core with tests, such as circle
         name: Option<String>,
     },
-    /// Each ruled slice's conformance, or one's: its guards are its rules compiled, and over generated states TypeScript and SQL refuse and allow alike; needs the dev cluster
+    /// Each ruled slice's conformance, or one's: its guards are its rules compiled, over generated states TypeScript and SQL refuse and allow alike, and its fixture log replays through every upcaster chain; needs the dev cluster
     Conformance {
         /// A feat or graft whose guards are rules, such as expense
         name: Option<String>,

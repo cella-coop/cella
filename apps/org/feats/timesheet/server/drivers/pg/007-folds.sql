@@ -57,3 +57,11 @@ SELECT cella.lets_fold('timesheet:entry:log', 1, 'timesheet.fold_log(jsonb)', 't
 SELECT cella.lets_fold('timesheet:entry:correct', 1, 'timesheet.fold_correct(jsonb)', 'timesheet');
 SELECT cella.lets_fold('timesheet:period:submit', 1, 'timesheet.fold_submit(jsonb)', 'timesheet');
 SELECT cella.lets_fold('timesheet:period:approve', 1, 'timesheet.fold_approve(jsonb)', 'timesheet');
+
+-- The version of each domain event timesheet's commands make, which the
+-- notary stamps on each of their entries (architecture.md, "Domain
+-- events over time").
+SELECT cella.lets_version('timesheet:entry:log', 'logged', 1);
+SELECT cella.lets_version('timesheet:entry:correct', 'corrected', 1);
+SELECT cella.lets_version('timesheet:period:submit', 'submitted', 1);
+SELECT cella.lets_version('timesheet:period:approve', 'approved', 1);

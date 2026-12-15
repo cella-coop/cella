@@ -74,3 +74,10 @@ SELECT cella.lets_fold('invoice:invoice:issue', 1, 'invoice.fold_issue(jsonb)', 
 SELECT cella.lets_fold('invoice:invoice:send', 1, 'invoice.fold_send(jsonb)', 'invoice');
 SELECT cella.lets_fold('invoice:invoice:payment', 1, 'invoice.fold_payment(jsonb)', 'invoice');
 SELECT cella.lets_fold('invoice:invoice:void', 1, 'invoice.fold_void(jsonb)', 'invoice');
+
+-- The version of each domain event invoice's commands make, which the
+-- notary stamps on each of their entries (architecture.md, "Domain
+-- events over time").
+SELECT cella.lets_version('invoice:invoice:issue', 'issued', 1);
+SELECT cella.lets_version('invoice:invoice:send', 'sent', 1);
+SELECT cella.lets_version('invoice:invoice:void', 'voided', 1);

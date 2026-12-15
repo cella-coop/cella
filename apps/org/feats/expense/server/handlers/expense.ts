@@ -1,7 +1,7 @@
 import { atomic, call, personal, refusal, type Called, type Deps, type Write } from '@cella/org-db'
 import { day, decide, type Moves } from '@cella/org-models'
 import { actions } from '../../shared/models/actions.ts'
-import { event, evolve, type Act, type Acted, type Capture, type Captured, type Evolved } from '../../shared/models/expense.ts'
+import { event, evolve, versions, type Act, type Acted, type Capture, type Captured, type Evolved } from '../../shared/models/expense.ts'
 import { rules, type Written } from '../../shared/models/rules.ts'
 import { status } from '../../shared/models/status.ts'
 import type { By, Open } from '../ports/index.ts'
@@ -19,7 +19,7 @@ type Moving = Exclude<Action, 'expense:expense:capture' | 'expense:body:save'>
 // The command read as the domain event its entry will be, by the actor
 // on the verdict date. Its currency is the claim's own, never the base.
 const happened = (op: Action, payload: Record<string, unknown>, by: By) =>
-  event({ n: 0, op, actor: by.actor, date: by.today, payload }, '')
+  event({ n: 0, op, actor: by.actor, date: by.today, payload, v: versions }, '')
 
 // What expense's rules judge of an expense as evolve leaves it: the
 // payload names its own currency and its whole amount, as each handler's

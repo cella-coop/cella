@@ -1,3 +1,6 @@
+import type { Upcasters, Versions } from '@cella/org-models'
+import { upcast } from '@cella/org-models'
+
 // A file's state evolved from its domain events (architecture.md,
 // "Domain events over time"): a file stored under the id its entry names,
 // of its class and about its subject, with its type and size, uploaded by
@@ -16,13 +19,16 @@
 import { parts } from '@cella/org-blob/models'
 import type { Class } from './file.ts'
 
-// An entry of the log, as evolve reads it.
+// An entry of the log, as evolve reads it: `v` the version of each
+// domain event its op makes, as the notary stamped it when it was
+// appended (`$v`).
 export interface Entry {
   n: number
   op: string
   actor: string
   date: string
   payload: Record<string, unknown>
+  v: Readonly<Record<string, number>>
 }
 
 // A personal value as the log keeps it: its commitment, in hex.
@@ -62,6 +68,26 @@ export interface Evolved {
 export type Event =
   | { type: 'stored'; n: number; actor: string; date: string; p: Record<string, unknown> }
   | { type: 'erased'; n: number; subject: string; classes: string[] }
+
+// Each domain event's version, frozen once written (architecture.md,
+// "Domain events over time").
+export const versions = { stored: 1, erased: 1 } as const satisfies Versions<Event>
+
+// Each domain event's steps from one version to the next, one pure
+// function each; none while every event is at v1.
+export const upcasters: Upcasters<Event> = Object.freeze({})
+
+// The version entry `entry`'s event of `type` was written at, as the
+// notary stamped it; refused where the entry holds none, as a log made
+// before the notary stamped versions does: until launch a log is
+// rebuilt, never upgraded.
+const written = (entry: Entry, type: Event['type']): number => {
+  const v = entry.v[type]
+  if (v === undefined) {
+    throw new Error(`file: entry ${entry.n}, ${entry.op}, holds no version of ${type}: the notary stamps each entry with the version of each event its op makes (cella.lets_version); rebuild the database with cella db reset`)
+  }
+  return v
+}
 
 // What an attaching graft's entry stored, as its fold hands it to
 // `file.fold_storing`, or null for an entry that stores none.
@@ -207,15 +233,17 @@ export function erased(entry: Entry): { subject: string; classes: string[] }[] {
 }
 
 // The files a log's settled entries make, in order: from the files its
-// founding carried, each event evolved on the state before it, a file an
+// founding carried, each event upcast from the version its entry was
+// written at to the latest and evolved on the state before it, a file an
 // attaching graft's entry stores by the store `storing` reads from it. An
 // entry's erasures follow its event, as its folds are followed by them.
 export function replay(entries: Iterable<Entry>, storing?: Stores): Map<string, Evolved> {
   let state = new Map<string, Evolved>()
   for (const entry of entries) {
     state = carried(entry) ?? state
-    const e = event(entry, storing)
-    if (e) {
+    const was = event(entry, storing)
+    if (was) {
+      const e = upcast<Event>(versions, upcasters, was, written(entry, was.type))
       state = evolve(state, e)
     }
     for (const { subject, classes } of erased(entry)) {

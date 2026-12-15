@@ -16,7 +16,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import { against } from '../server/drivers/pg/replay.ts'
-import { evolve, held, opened, replay, type Entry, type Event } from '../shared/models/index.ts'
+import { evolve, held, opened, replay, versions, type Entry, type Event } from '../shared/models/index.ts'
 
 const db = new pg.Client()
 const sacha = 'sacha@evolved.example'
@@ -28,7 +28,7 @@ const rule =
   'paid in at most {account_instalments: 10 | less is stricter} monthly instalments; one who leaves is repaid from {account_delay: 12 | more is stricter} months ' +
   'after the exit, in {account_repayments: 3 | more is stricter} yearly repayments'
 
-const entry = (n: number, op: string, payload: Record<string, unknown>): Entry => ({ n, op, actor: sacha, date: day, payload })
+const entry = (n: number, op: string, payload: Record<string, unknown>): Entry => ({ n, op, actor: sacha, date: day, payload, v: versions })
 const carry = (n: number, accounts: { code: string; label: string }[]) => entry(n, 'account-transaction:entry:carry', { entry: `e-${n}`, accounts })
 const subscribe = (n: number, account: string, parent: string, member: string, label: unknown) =>
   entry(n, 'account:capital:subscribe', { member, account, parent, label, shares: 4 })

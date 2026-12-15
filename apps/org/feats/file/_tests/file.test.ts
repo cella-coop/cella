@@ -102,7 +102,7 @@ test('a file of the coop\'s own points at a blob named by the BLAKE3 of its byte
 
 test('an upload writes the file evolve makes from its entry, from none', async () => {
   const { rows } = await db.query<Entry>(
-    `SELECT n::int, op, actor, to_char(date, 'YYYY-MM-DD') AS date, form AS payload FROM cella.log WHERE op = 'file:file:upload' ORDER BY n`,
+    `SELECT n::int, op, actor, to_char(date, 'YYYY-MM-DD') AS date, form AS payload, coalesce(form -> '$v', '{}') AS v FROM cella.log WHERE op = 'file:file:upload' ORDER BY n`,
   )
   assert.deepEqual(await against(db, replay(rows)), [])
   assert.deepEqual([...replay(rows).keys()], ['fi-0001'])

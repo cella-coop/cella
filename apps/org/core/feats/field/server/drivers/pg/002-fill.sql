@@ -55,3 +55,9 @@ BEGIN ATOMIC
 END;
 
 SELECT cella.lets_fold('field:value:fill', 1, 'field.fold_fill(jsonb)', 'field');
+
+-- The version of each domain event field's commands make, which the
+-- notary stamps on each of their entries (architecture.md, "Domain
+-- events over time").
+SELECT cella.lets_version('field:field:define', 'defined', 1);
+SELECT cella.lets_version('field:value:fill', 'filled', 1);

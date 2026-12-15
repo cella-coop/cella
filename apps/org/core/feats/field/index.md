@@ -1,6 +1,6 @@
 +++
 title = "Field"
-updated = 2026-12-14
+updated = 2026-12-15
 +++
 
 Core's field store and field engine: custom fields on every record that
@@ -89,11 +89,7 @@ plugs no field socket, and, by `field.unfit(filled, record, circle)`,
 one the write did not make on that record in its circle, of a field not
 defined on the record's kind in its circle, or of a value not of its
 type. The handler reads the record's circle from its feat's holder
-(`cella.host`) and refuses a record there is not before it fills. Its
-handlers reach the database only through its port, `Fields`
-(`server/ports/`), whose one driver is Postgres's
-(`server/drivers/pg/fields.ts`), and its `./api` binds each write to
-it, so a caller never sees the port.
+(`cella.host`) and refuses a record there is not before it fills.
 
 Each command takes a list of items and answers `Called`: what applied,
 each refused item by its place with its reason and fix, and the entry
@@ -108,6 +104,45 @@ was. Their api functions are `define` and `fillValue`, the names
 `fillValue`, by the name a host feat serves on its page. Field is listed
 in `tools/calls.mjs`, so `feat-check` refuses a command of it whose
 function takes one item or answers one write's outcome.
+
+## Handlers
+
+A define and a fill each write by load, decide, evolve and append
+([handlers](../../../../../_corpus/doc/architecture.md#handlers)),
+inside the notary's transaction `write` opens
+(`server/handlers/field.ts`):
+
+- **A define** loads no field: a field is new. The load reserves its
+  number from `field.number` and reads the write's verdict date and the
+  field socket of the kind it names. It reads the command as the domain
+  event its entry will be (`event`), the field defined by the actor on
+  the verdict date, and evolves the field from none. What evolve leaves
+  breaking what `field.field` holds, a circle, a kind as a Ref names it,
+  a name of at most 80 characters and a type of core's, is refused
+  before anything is written, in `field.defines`' words (`breaks`), and
+  field's rules judge the rest (`decide`, `shared/models/rules.ts`): a
+  kind no socket plugs is refused in the rule's words. The append
+  inserts the field under the number the load reserved.
+- **A fill** loads the record's circle from its feat's holder
+  (`cella.host`), and refuses a record of a kind that takes no custom
+  fields, or none there is, before anything is filled. Inside it,
+  `filling` reserves the fill's number from `field.filled`, reads the
+  command as the domain event its entry will be, evolves the fill from
+  none and appends it; the field's key refuses a field there is not.
+
+The guards, `field.defines` and `field.fills`, still judge each write as
+the notary settles it, the authority: the type a kind's socket accepts
+and whether a fill fits its field, both `sqlOnly` in its rules, are
+theirs alone. Neither command loads a field or a fill before it, since
+each adds a row of its own id, so neither checks a version.
+
+The handlers reach the database only through one port, `Fields`
+(`server/ports/`), opened on the write's transaction: `claim` reserves
+a field's number with the verdict date and its kind's socket, `define`
+inserts the field evolve made, `host` reads a record's circle,
+`reserve` a fill's number, and `fill` inserts the fill evolve made. Its
+one driver is Postgres's (`server/drivers/pg/fields.ts`), and its
+`./api` binds each write to it, so a caller never sees the port.
 
 ## Reads
 
@@ -146,6 +181,27 @@ entry's actor and day, and `field.fold_fill(entry)` a fill, setting or
 clearing the value its entry names by `field.fold_filling(payload)`
 ([folds](../../../../../_corpus/doc/architecture.md#folds)).
 
+Its evolve (`shared/models/evolve.ts`: `event`, `evolve`, `carried`,
+`replay`) makes the fields and fills from their domain events as these
+folds do: a field defined under the id its entry names, by the entry's
+actor on its day, and each fill under the id its entry names, a value
+of null clearing its field on the record. A field never changes once
+defined and a fill is never changed, the next one replacing it, and no
+erasure takes from either, since neither holds a personal value. It
+refuses a define breaking what `field.field`'s checks hold, a field or
+a fill made twice, and a fill of a field no define made, as the table's
+checks and keys refuse them. It replays a log from the fields and fills
+its founding carried, a value carried as its text, each event upcast
+from the version its entry was written at, as the notary stamped it
+(`$v`), to the latest before evolve sees it: `defined` and `filled`
+are each at v1, registered by `cella.lets_version` in
+`002-fill.sql` and fingerprinted in `apps/org/events.json` ([domain
+events over
+time](../../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+and every e2e scenario folded holds it equal to `field.field` and `field.value`, row
+for row, every column ([replay
+equality](../../../../../_corpus/doc/architecture.md#replay-equality)).
+
 ## Schema
 
 `field` (`server/drivers/pg/`): `field.field`, numbered from `field.number`;
@@ -164,8 +220,15 @@ values, fitting and not; what `field.defines`, `field.fills` and
 `field.unfit` refuse, a define on a kind no socket plugs and one of a
 type its kind's socket does not accept among them; a value set, replaced and cleared; the app reads
 no field and no value but through `field.fields`; and how a define and
-a fill fold. `_tests/conformance.test.ts` holds the WHENs of
-`field.defines` and `field.fills` equal to its rules compiled.
+a fill fold. `_tests/evolve.test.ts` folds a fixture log by the SQL
+folds and replays it by evolve, and finds the same rows, a value set,
+replaced and cleared; it holds that evolve refuses what the table's
+checks and keys refuse, that a define breaking them is refused in
+`field.defines`' words, and that replay starts from what the founding
+carried. `_tests/conformance.test.ts` holds the WHENs of
+`field.defines` and `field.fills` equal to its rules compiled, and
+replays a fixture log holding each of its domain events at every
+version through its upcaster chain into evolve.
 
 ## Lanterne
 

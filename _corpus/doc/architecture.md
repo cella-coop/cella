@@ -1340,10 +1340,22 @@ its shares, approves it or distributes it, its rules judge it, and the
 append writes it only where its dates, surplus and shares are as loaded,
 the basis of the terms governing its year set by SQL, which evolve
 leaves out, and an approval's parts made by each basis's registered
-division, which its payload keeps. With them, every slice but proposal
-loads, decides, evolves and appends; proposal's handlers still write
-its rows by SQL, its evolve run only by replay equality's checks and
-the browser (L4).
+division, which its payload keeps.
+
+Core's field is built the same way, the first of core's feats: a define
+loads no field, the load reserving its number and reading its kind's
+field socket; evolve makes the field from none, what it leaves breaking
+what `field.field` holds is refused in its guard's words, its rules
+judge the rest, and the append inserts it. A fill loads the record's
+circle from its feat's holder, evolves its fill from none and appends
+it; the guards alone judge the types a socket accepts and whether a
+value fits its field
+([field's handlers](../../apps/org/core/feats/field/index.md#handlers)).
+With them, every feat above core but proposal loads, decides, evolves
+and appends, and of core's feats field does; proposal's handlers, and
+core's blob's, person's and circle's, still write their rows by SQL,
+proposal's evolve run only by replay equality's checks and the browser
+(L4).
 
 ### Drivers
 
@@ -2620,7 +2632,8 @@ equality](#replay-equality)); task's, project's, timesheet's, bill's,
 invoice's, payslip's, account's, file's, import's, transaction's,
 motion's, contact's, employment's, report's, document's and
 membership's evolves make their live writes too, their handlers loading,
-evolving and appending as expense's do, and returns' evolve makes its
+evolving and appending as expense's do, and so does core's field's, the
+first of core's feats to, and returns' evolve makes its
 terms' adoption and its distributions' drafts, approvals and
 distributions, its handlers loading, evolving and appending as
 account's and payslip's do; proposal's evolve is held so in every
@@ -2724,10 +2737,10 @@ shares and parts of a surplus, comparing each with `returns.terms`,
 column but each one's body and circle, the values terms copy from
 their rule and a distribution's basis, which they make, and a part's
 quantity and amount as the fold writes them and their commitments as
-the fold applied them; and the journal, from the entries, lines and counter the founding carried and the postings a graft's writes carry, comparing `transaction.entry`, `transaction.line` and `transaction.journal` with what evolve holds, every column but an entry's receipt, which its fold reads from the log, body and circle, and every commitment the fold applied to a person's figure; and the files, from the files the founding carried and the stores an attaching graft's writes carry, comparing each with `file.file`, every column but its hash, which the database computes from its bytes, its circle and its body, its bytes by their md5, a personal file's name and bytes as the fold writes them and their commitments as the fold applied them; and the runs of each import, from the runs the founding carried and each import recorded, comparing each with `import.run`, every column but its body and circle, its lines at every depth; and the members' own reports, from the reports the founding carried and each save, comparing each with `report.report`, every column but its body and circle, its definition as JSON whose keys the fold orders. `cella test e2e`
+the fold applied them; and the journal, from the entries, lines and counter the founding carried and the postings a graft's writes carry, comparing `transaction.entry`, `transaction.line` and `transaction.journal` with what evolve holds, every column but an entry's receipt, which its fold reads from the log, body and circle, and every commitment the fold applied to a person's figure; and the files, from the files the founding carried and the stores an attaching graft's writes carry, comparing each with `file.file`, every column but its hash, which the database computes from its bytes, its circle and its body, its bytes by their md5, a personal file's name and bytes as the fold writes them and their commitments as the fold applied them; and the runs of each import, from the runs the founding carried and each import recorded, comparing each with `import.run`, every column but its body and circle, its lines at every depth; and the members' own reports, from the reports the founding carried and each save, comparing each with `report.report`, every column but its body and circle, its definition as JSON whose keys the fold orders; and core's fields and their fills, from the rows the founding carried and each define and fill, comparing `field.field` and `field.value` with what evolve holds, every column, a fill's value as JSON whose keys the fold orders. `cella test e2e`
 runs it after it folds each scenario (`_e2e/replayed.ts`), so every
 scenario folded fails where its log evolves to other expenses, bills,
-memberships, proposals, tasks, invoices, timesheets, payslip runs, contacts, documents, projects, workers, motions, accounts, distributions, journal entries, files, imports or reports than it folds to, naming each difference; the
+memberships, proposals, tasks, invoices, timesheets, payslip runs, contacts, documents, projects, workers, motions, accounts, distributions, journal entries, files, imports, reports, fields or fills than it folds to, naming each difference; the
 fold and finance scenarios call it too, the year asserting it evolves
 expenses, and expense's slice test folds a fixture log by the SQL folds
 and replays it by evolve, and compares the two the same way.
@@ -2749,7 +2762,7 @@ graft's store, and import's its record of a run, and transaction's its
 post, payment, correction and every graft's posting, and motion's its
 proposal, stance, message, close, adoption and end, and contact's its
 add, update, archive and erasure, and employment's its hire, and
-report's its save. Every other slice's
+report's its save, and core's field's its define and fill. Every other slice's
 handlers and folds still write by SQL alone, its evolve held equal to
 them.
 

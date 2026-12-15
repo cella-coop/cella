@@ -228,6 +228,18 @@
       "expense": "473287f8298dba71"
     }
   },
+  "field:defined": {
+    "1": {
+      "field": "a22207e3f49acbe2",
+      "n": "12886f9d00055adf"
+    }
+  },
+  "field:filled": {
+    "1": {
+      "fill": "9cf379030cd9628d",
+      "n": "12886f9d00055adf"
+    }
+  },
   "file:erased": {
     "1": {
       "classes": "5444db1618399858",

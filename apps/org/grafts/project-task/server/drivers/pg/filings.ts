@@ -1,18 +1,30 @@
 import type { Db } from '@cella/org-db'
-import type { Filings, OpenFilings } from '../../ports/index.ts'
+import type { Filing } from '../../../shared/models/evolve.ts'
+import type { By, Filings, Held, OpenFilings } from '../../ports/index.ts'
 
-// The Filings port over `project_task.filing`, reading the task's circle
-// from `task.task`, on a write's transaction.
+// Who writes, as the write's transaction reads (`write` sets it; the
+// notary's `cella.actor()` names them only as it judges), and the
+// verdict date.
+const by = `current_setting('cella.actor') AS actor, to_char(cella.verdict_date(), 'YYYY-MM-DD') AS today`
+
+// The Filings port over `project_task.filing`, reading the task and its
+// circle from `task.task`, on a write's transaction.
 export const postgres: OpenFilings = (tx: Db): Filings => ({
-  async file(f) {
+  async load(task) {
+    const { rows } = await tx.query<{ t: Held | null; f: Filing | null } & By>(
+      `SELECT (SELECT row_to_json(r) FROM (SELECT t.circle, t.id FROM task.task t WHERE t.id = $1) r) AS t,
+         (SELECT row_to_json(r) FROM (SELECT f.task, f.project, f.milestone FROM project_task.filing f WHERE f.task = $1) r) AS f,
+         ${by}`,
+      [task],
+    )
+    const { t, f, actor, today } = rows[0]
+    return { task: t, filed: f, by: { actor, today } }
+  },
+  async append(next) {
     await tx.query(
       `INSERT INTO project_task.filing (task, project, milestone) VALUES ($1, $2, $3)
        ON CONFLICT (task) DO UPDATE SET project = excluded.project, milestone = excluded.milestone`,
-      [f.task, f.project, f.milestone ?? null],
+      [next.task, next.project, next.milestone],
     )
-  },
-  async circle(task) {
-    const { rows } = await tx.query<{ circle: string }>('SELECT circle FROM task.task WHERE id = $1', [task])
-    return rows[0]?.circle ?? null
   },
 })

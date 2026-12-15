@@ -650,6 +650,13 @@
       "reason": "b23a6a8439c0dde5"
     }
   },
+  "membership-task:assigned": {
+    "1": {
+      "member": "f0da4c9ce1e9612a",
+      "n": "12886f9d00055adf",
+      "task": "473287f8298dba71"
+    }
+  },
   "membership:admitted": {
     "1": {
       "day": "473287f8298dba71",
@@ -750,6 +757,19 @@
       "p": "6fc1506502453aea"
     }
   },
+  "payslip-timesheet:erased": {
+    "1": {
+      "member": "473287f8298dba71",
+      "n": "12886f9d00055adf"
+    }
+  },
+  "payslip-timesheet:timed": {
+    "1": {
+      "month": "473287f8298dba71",
+      "n": "12886f9d00055adf",
+      "payslips": "e1f6c8fff49d6b58"
+    }
+  },
   "payslip-transaction:accrued": {
     "1": {
       "entry": "473287f8298dba71",
@@ -844,6 +864,21 @@
       "policy": "a41d16b878452740",
       "values": "77749af59f66738f",
       "wording": "d60655ece9b7748b"
+    }
+  },
+  "project-task:filed": {
+    "1": {
+      "milestone": "e1d644cc799fd39c",
+      "n": "12886f9d00055adf",
+      "project": "473287f8298dba71",
+      "task": "473287f8298dba71"
+    }
+  },
+  "project-timesheet:booked": {
+    "1": {
+      "entry": "473287f8298dba71",
+      "n": "12886f9d00055adf",
+      "project": "473287f8298dba71"
     }
   },
   "project:added": {

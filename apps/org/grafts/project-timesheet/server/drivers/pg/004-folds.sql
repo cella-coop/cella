@@ -15,3 +15,9 @@ BEGIN ATOMIC
 END;
 
 SELECT cella.lets_fold('timesheet:entry:log', 1, 'project_timesheet.fold_log(jsonb)', 'project-timesheet');
+
+-- The version of its own domain event its fold makes of an entry,
+-- `booked`, which the notary stamps on each entry of the op and its
+-- evolve makes (architecture.md, "Domain events over time";
+-- shared/models/evolve.ts).
+SELECT cella.lets_version('timesheet:entry:log', 'booked', 1);

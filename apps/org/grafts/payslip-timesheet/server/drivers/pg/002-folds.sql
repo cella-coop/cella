@@ -15,3 +15,9 @@ END
 $$;
 
 SELECT cella.lets_fold('payslip:run:generate', 1, 'payslip_timesheet.fold_generate(jsonb)', 'payslip-timesheet');
+
+-- The version of its own domain event its fold makes of an entry,
+-- `timed`, which the notary stamps on each entry of the op and its
+-- evolve makes (architecture.md, "Domain events over time";
+-- shared/models/evolve.ts).
+SELECT cella.lets_version('payslip:run:generate', 'timed', 1);

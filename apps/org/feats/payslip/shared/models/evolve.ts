@@ -12,8 +12,8 @@ import type { Payslip, State } from './payslip.ts'
 // approved or paid already. Its circle, the assembly's where a
 // generation makes it, which its entries name for the guards alone, a
 // payslip's body, which a body's save folds apart, and its minutes,
-// whose commitment payslip-timesheet's fold applies and no graft
-// evolves yet, its evolve leaves out; so too the terms and the
+// whose commitment payslip-timesheet's fold applies and its evolve
+// makes, its evolve leaves out; so too the terms and the
 // salaries, which no action of the feat writes, the founding alone
 // carrying them. The folds stay the authority: its test holds a log
 // folded by them and replayed by this evolve equal, run by run, as

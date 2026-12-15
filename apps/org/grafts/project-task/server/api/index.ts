@@ -10,6 +10,7 @@ import { contract } from './contract.ts'
 
 export { fileTask, within } from './writes.ts'
 export { counts, filed, projectOf, tasks, tasksOf } from '../drivers/pg/filing.ts'
+export { against } from '../drivers/pg/replay.ts'
 
 // A place a form names: `project` or `project#milestone`.
 function placed(form: Form, task: string): File {

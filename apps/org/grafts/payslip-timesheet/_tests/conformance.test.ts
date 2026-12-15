@@ -1,14 +1,17 @@
 // Payslip-timesheet's conformance: every guard it registers is one its pg
 // driver lists, here its one, SQL's alone, which says why; and so no
 // rule judges a command no guard from rules runs (core db's suite). Run
-// by `cella test conformance payslip-timesheet`.
+// by `cella test conformance payslip-timesheet`. A fixture log holding each
+// of its domain events at every version replays through its upcaster
+// chain into its evolve (core models' `replays`).
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
+import { replays, type Written } from '@cella/org-models'
 import { unheld, unlisted } from '@cella/org-db'
-import { rules } from '../shared/models/index.ts'
+import { evolve, rules, upcasters, versions, type Event, type Timed } from '../shared/models/index.ts'
 import { guards } from '../server/drivers/pg/rules.ts'
 
 const dir = new URL('../server/drivers/pg/', import.meta.url)
@@ -35,4 +38,20 @@ test('every guard payslip-timesheet registers is listed, from rules or sqlOnly',
 
 test('each guard\'s WHENs are its rules, compiled, in order', () => {
   assert.deepEqual(unheld(sql, rules, guards), [])
+})
+
+// Payslip-timesheet's fixture log: each of its domain events at every
+// version, from 1 to its latest, as the log wrote it.
+const log: Written<Event>[] = [
+  { v: 1, event: { type: 'timed', n: 1, month: '2026-10', payslips: [{ member: 'lea@test.example', minutes: 'ab' }, { member: 'tom@test.example', minutes: 'cd' }] } },
+  { v: 1, event: { type: 'erased', n: 2, member: 'tom@test.example' } },
+]
+
+test('its fixture log replays through every upcaster chain into evolve', () => {
+  const fold = (events: readonly Event[]) => events.reduce((m, e) => evolve(m, e), new Map<string, Timed>())
+  const timed = replays({ versions, upcasters, fold }, log)
+  assert.deepEqual([...timed.values()], [
+    { month: '2026-10', member: 'lea@test.example', minutes: { commitment: 'ab', n: 1 } },
+    { month: '2026-10', member: 'tom@test.example', minutes: { commitment: null, n: 1 } },
+  ])
 })

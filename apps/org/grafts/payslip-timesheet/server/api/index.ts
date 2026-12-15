@@ -7,6 +7,8 @@ import type { Run } from '@cella/org-payslip/models'
 import * as generates from '../handlers/generate.ts'
 import { postgres } from '../drivers/pg/hours.ts'
 
+export { against } from '../drivers/pg/replay.ts'
+
 // The graft's write, its handler bound to the Hours port's pg driver, so
 // the shell and a test call it by name and never see the port
 // (architecture.md, "Ports and drivers").

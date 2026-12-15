@@ -12,5 +12,8 @@
     "@cella/org-actions": "workspace:*",
     "@cella/org-payslip": "workspace:*",
     "@cella/org-timesheet": "workspace:*"
+  },
+  "devDependencies": {
+    "@cella/org-sign": "workspace:*"
   }
 }

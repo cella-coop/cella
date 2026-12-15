@@ -27,3 +27,11 @@ END;
 
 SELECT cella.lets_fold('project-task:task:file', 1, 'project_task.fold_file(jsonb)', 'project-task');
 SELECT cella.lets_fold('task:task:create', 1, 'project_task.fold_create(jsonb)', 'project-task');
+
+-- The version of its own domain event its folds make of an entry,
+-- `filed`, which the notary stamps on each entry of the ops and its
+-- evolve makes (architecture.md, "Domain events over time";
+-- shared/models/evolve.ts): a filing's, and a task's creation, which
+-- files it where it names a project.
+SELECT cella.lets_version('project-task:task:file', 'filed', 1);
+SELECT cella.lets_version('task:task:create', 'filed', 1);

@@ -7,6 +7,7 @@ import { path, stages } from '../drivers/pg/path.ts'
 import type { Open } from '../../shared/models/path.ts'
 
 export { path, stages } from '../drivers/pg/path.ts'
+export { against } from '../drivers/pg/replay.ts'
 
 // The graft's write and its reaction, each handler bound to the
 // Candidacies port's pg driver, so the shell, a graft and a test call

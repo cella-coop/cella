@@ -2,15 +2,18 @@
 // driver lists, from its rules or SQL's alone; each guard's WHENs are its
 // rules, compiled, token for token and in order; and over generated
 // states, the compiled SQL, run by Postgres, refuses and allows as
-// `decide` does in TypeScript, by the same rule (core db's suite). Run by
-// `cella test conformance document-motion`.
+// `decide` does in TypeScript, by the same rule (core db's suite); and a
+// fixture log holding each of its domain events at every version replays
+// through its upcaster chain into its evolve (core models' `replays`). Run
+// by `cella test conformance document-motion`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
+import { replays, type Written } from '@cella/org-models'
 import { disagreeing, seedOf, unheld, unlisted, vary } from '@cella/org-db'
-import { rules, type Judged } from '../shared/models/index.ts'
+import { evolve, rules, upcasters, versions, type Event, type Judged, type Moved } from '../shared/models/index.ts'
 import { guards } from '../server/drivers/pg/rules.ts'
 
 const dir = new URL('../server/drivers/pg/', import.meta.url)
@@ -52,4 +55,18 @@ test('over generated states, the compiled SQL refuses and allows as decide does,
   for (const g of guards) {
     assert.deepEqual(await disagreeing(db, rules, g, states), [], g.fn)
   }
+})
+
+// Document-motion's fixture log: each of its domain events at every
+// version, from 1 to its latest, as the log wrote it; a proposal with no
+// action to adopt keeps nothing.
+const log: Written<Event>[] = [
+  { v: 1, event: { type: 'adopting', n: 1, motion: 'mo-1', adopts: [{ n: 2, version: 'rate-card-2027@2' }] } },
+  { v: 1, event: { type: 'adopting', n: 2, motion: 'mo-2', adopts: [] } },
+]
+
+test('its fixture log replays through every upcaster chain into evolve', () => {
+  const fold = (events: readonly Event[]) => events.reduce((m, e) => evolve(m, e), new Map<string, Moved>())
+  const adoptions = replays({ versions, upcasters, fold }, log)
+  assert.deepEqual([...adoptions.values()], [{ motion: 'mo-1', n: 2, version: 'rate-card-2027@2' }])
 })

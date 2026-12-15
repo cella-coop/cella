@@ -14,3 +14,9 @@ END
 $$;
 
 SELECT cella.lets_fold('employment-membership:candidacy:open', 1, 'employment_membership.fold_open(jsonb)', 'employment-membership');
+
+-- The version of its own domain event its fold makes of an entry,
+-- `opened`, which the notary stamps on each entry of the op and its
+-- evolve makes (architecture.md, "Domain events over time";
+-- shared/models/evolve.ts).
+SELECT cella.lets_version('employment-membership:candidacy:open', 'opened', 1);

@@ -323,7 +323,7 @@ test('Inès, no member, reads her own seats in Web, Care and Tools and the manda
 
 test('Inès marks the internal rules and the statutes read, her own reading and no one else\'s', async () => {
   const forLea = await shell.act(`/people/lea@lanterne.example`, 'read', { version: 'internal-rules@3' }, ines)
-  assert.match(forLea.reason ?? '', /the actor may mark only their own reading/)
+  assert.match(forLea.reason ?? '', /a member may mark only their own reading/)
   const read = await shell.act(`/people/${ines}`, 'read', { version: 'internal-rules@3' }, ines)
   assert.deepEqual([read.op, read.state], ['document-membership:version:read', 'settled'])
   assert.ok((await tab(ines, 'membership', ines)).includes('internal-rules@3, read 24 Oct 2026'))
@@ -366,11 +366,11 @@ test('Bastien, employed eight months, is refused applying and opening his own ca
   const early = await apply({ member: bastien, shares: 20, deadline: '2027-07-16', body: '' }, as(bastien))
   assert.match(reason(early), /the applicant was hired on 2026-11-02: an employee applies to join after a year's employment, from 2027-11-02/)
   const alone = await open({ worker: bastien, shares: 20 }, as(bastien))
-  assert.match(reason(alone), /the candidate has not applied to join today: a candidacy opens on an application/)
+  assert.match(reason(alone), /a candidacy opens on an application, the day it is made/)
   // The employer opens no candidacy: Camille, who hires, holds the right
   // to apply as an employee, for her own alone.
   const byCamille = await open({ worker: bastien, shares: 20 }, as(camille))
-  assert.match(reason(byCamille), /the actor may not open another worker's candidacy: only their own, on their application/)
+  assert.match(reason(byCamille), /a worker opens their own candidacy alone, on their application/)
   await assert.rejects(apply({ member: thomas, shares: 20, deadline: '2027-07-16', body: '' }, as(thomas)), /thomas@lanterne\.example is or was a member, or has applied already/)
   const { text } = await shell.page(`/people/${bastien}?tab=membership`, camille)
   assert.ok(!text.includes('Apply to join'), 'the application is offered on his own page alone')

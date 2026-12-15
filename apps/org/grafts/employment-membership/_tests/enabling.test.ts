@@ -1,7 +1,8 @@
 // employment-membership's candidacy judged by core's guard of enabling,
 // on a database holding the app's core, the employment and membership
-// feats and this graft: a worker of Web's opening their candidacy is
-// refused while Web enables no employment, naming the feature and Web,
+// feats and this graft: a worker of Web's, who applied to join that day
+// so the graft's own rules let the opening stand, opening their candidacy
+// is refused while Web enables no employment, naming the feature and Web,
 // membership needing no enabling, and settles once it enables it, its
 // entry naming the worker's circle. Run by `cella test slice
 // employment-membership`.
@@ -44,6 +45,7 @@ before(async () => {
      VALUES ('web', $1, 'Inès Haddad', 'junior developer', 'permanent', '2025-09-01', 2100, '2025-09-01')`,
     [actor],
   )
+  await db.query(`INSERT INTO membership.member (address, status, shares, invited, applied) VALUES ($1, 'invited', 0, '2026-10-24', '2026-10-24')`, [actor])
 })
 
 after(async () => {

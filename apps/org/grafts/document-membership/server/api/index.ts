@@ -6,6 +6,7 @@ import { texts } from '../drivers/pg/texts.ts'
 
 export { readVersion } from './writes.ts'
 export { texts } from '../drivers/pg/texts.ts'
+export { against } from '../drivers/pg/replay.ts'
 
 // On a member's page, the texts the coop adopted and whether they read
 // each, and marking one read, their own.

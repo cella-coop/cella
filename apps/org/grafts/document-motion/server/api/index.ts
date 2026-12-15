@@ -9,6 +9,7 @@ import { changed } from './writes.ts'
 
 export { asked, onMotion, onDocument, versions } from '../drivers/pg/adoption.ts'
 export { changed } from './writes.ts'
+export { against } from '../drivers/pg/replay.ts'
 
 export const slice: Slice = {
   name: 'document-motion',

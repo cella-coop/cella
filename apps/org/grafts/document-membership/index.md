@@ -1,6 +1,6 @@
 +++
 title = "document-membership"
-updated = 2026-12-14
+updated = 2026-12-16
 +++
 
 Who has read the coop's texts: a member marks a document's binding
@@ -69,11 +69,40 @@ A reading folds by `server/drivers/pg/002-folds.sql`
 version on the entry's day; one marked already keeps its first day, as
 its handler keeps it.
 
+Its evolve, `shared/models/evolve.ts`, makes the same readings from its
+own domain event, `read`, from the readings the founding carried, a
+member's first reading of a version keeping its day. Its op's entries
+carry the version of `read`, registered in `002-folds.sql` ([domain
+events over
+time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+and replay equality holds the evolve equal to the fold over every e2e
+scenario folded and in its slice test ([replay
+equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+
+## Handlers
+
+`read` loads, decides, evolves and appends, as expense's grafts'
+handlers do ([handlers](../../../../_corpus/doc/architecture.md#handlers)),
+in `server/handlers/read.ts`. It loads the version the command names,
+with its circle, the member's reading of it and who writes on the
+verdict date, a version not there refused there in the guard's words;
+reads the command as its domain event, `read`, by the actor on the
+verdict date, and evolves the reading loaded by it, one marked already
+keeping its first day; judges the reading evolve leaves by
+document-membership's rules, refusing in the rule's own words; and
+appends it, nothing where it was marked already. A reading is
+confluent, so the append checks no version. The guard judges the write
+again as the notary settles it, the authority.
+
 ## Tests
 
 `_tests/reading.test.ts` (`cella test slice document-membership`): the
 texts each member is to read, a new adoption asking a new reading, and
-the guard outside a write.
+the guard outside a write. `_tests/evolve.test.ts`: a fixture log folded
+by its fold and replayed by its evolve gives the same readings, row for
+row, from the readings the founding carried.
+`_tests/conformance.test.ts` replays a fixture log holding `read` at
+every version through its upcaster chain into its evolve.
 
 ## Code
 
@@ -83,11 +112,11 @@ and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | a reading, its labels and its rules |
+| `shared/models/` | models | a reading, its labels, its rules and its evolve |
 | `server/ports/` | interfaces | `Reading`, what its write needs of storage |
 | `server/handlers/` | handlers | `read`, taking a list, handed the port, and `reading`, one item's write |
-| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Reading` port (`reading.ts`), a version's circle and a reading kept; its reads of a member's texts; and its rules compiled to its guard's SQL |
-| `server/api/` | api | its slice and its write bound to the pg driver (`writes.ts`); `./api` |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Reading` port (`reading.ts`), a version's circle and its reading loaded and the reading appended; its reads of a member's texts; its rules compiled to its guard's SQL; and its replay equality, `against` |
+| `server/api/` | api | its slice, its write bound to the pg driver (`writes.ts`) and `against`; `./api` |
 | `client/components/` | components | `Texts` |
 | `client/api/views/` | app | its extension of the people collection, which the shell mounts; `./app` |
 

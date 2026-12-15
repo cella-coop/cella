@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./models": "./shared/models/index.ts",
     "./api": "./server/api/index.ts",
     "./app": "./client/api/views/index.ts"
   },

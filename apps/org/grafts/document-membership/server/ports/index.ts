@@ -1,14 +1,23 @@
 import type { Db } from '@cella/org-db'
+import type { Marked } from '../../shared/models/reading.ts'
+
+// Who writes, and the write's verdict date, as the notary reads them.
+export interface By {
+  actor: string
+  today: string
+}
 
 // What document-membership's write needs of storage, said by what the
 // graft does and never by how a system does it (architecture.md, "Ports
 // and drivers"). Its pg driver, `drivers/pg/reading.ts`, implements it.
 export interface Reading {
-  // The circle a version sits in, none where there is no such version.
-  circleOf(version: string): Promise<string | undefined>
-  // Marks a version read by a member on the verdict date, keeping the
-  // first day: the day it was first read.
-  read(version: string, member: string): Promise<string>
+  // Reads the circle of the version the command names, none where there
+  // is no such version, the member's reading of it as evolve holds it,
+  // null where they have not read it, and who writes on the verdict date.
+  load(version: string, member: string): Promise<{ circle: string | undefined; read: Marked | null; by: By }>
+  // Writes the reading evolve left, keeping one marked already: a
+  // reading is confluent, so it checks no version.
+  append(next: Marked): Promise<void>
 }
 
 // Opens the port on a write's transaction, so its statements run where

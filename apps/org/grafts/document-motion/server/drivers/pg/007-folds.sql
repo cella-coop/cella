@@ -19,3 +19,9 @@ END
 $$;
 
 SELECT cella.lets_fold('motion:motion:propose', 1, 'document_motion.fold_propose(jsonb)', 'document-motion');
+
+-- The version of its own domain event its evolve reads of a proposal,
+-- `adopting`, which the notary stamps on each entry of the op beside the
+-- motion feat's (architecture.md, "Domain events over time";
+-- shared/models/evolve.ts).
+SELECT cella.lets_version('motion:motion:propose', 'adopting', 1);

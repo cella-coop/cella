@@ -2,7 +2,7 @@ import { ensue, heard, lent, type Action, type Called, type Done, type Form, typ
 import { about, scope } from '@cella/org-log/api'
 import { using } from './db.ts'
 import { changed, watched } from './presence.ts'
-import { answered, proof, relay, type Ask } from './relay.ts'
+import { answered, keyed, proof, relay, Run, type Ask } from './relay.ts'
 import { reacting, registry } from './slices.ts'
 
 // What a write's post is answered with: what the device is to sign, or
@@ -92,11 +92,43 @@ export interface Poster {
 // its command once with every item, the member signing it once, and is
 // answered 200 where any item applied and 422 where none did, its
 // `called` naming each item by its place (architecture.md, "Plural
-// calls"); a write that takes one item at a time refuses it, a 400.
-export async function perform(who: Poster | null, write: Action, data: Fields | Plural, id?: string): Promise<Answer> {
+// calls"); a write that takes one item at a time refuses it, a 400. A
+// write posted under an idempotency key, `Once`, runs once for its
+// person: a repeat of the key with the same body starts no run and is
+// answered by the first's, the signature it waits on or its outcome, and
+// one with another body is refused 422 naming the key.
+export async function perform(who: Poster | null, write: Action, data: Fields | Plural, id?: string, once?: Once): Promise<Answer> {
   if (!who) {
     return failed(401, 'sign in first', write.op)
   }
+  const key = once ? keyed<Answer>(who.actor, once.key, once.body) : null
+  if (key && 'other' in key) {
+    return failed(422, `the Idempotency-Key ${once!.key} came with another command or body; post that one again, or this one under a new key`, write.op)
+  }
+  if (key && 'again' in key) {
+    const run = await key.again
+    return run ? step(run) : perform(who, write, data, id, once)
+  }
+  let begun: Run<Answer> | Answer | null = null
+  try {
+    begun = await begin(who, write, data, id)
+  } finally {
+    if (key) {
+      key.first(begun instanceof Run ? begun : null)
+    }
+  }
+  return begun instanceof Run ? step(begun) : begun!
+}
+
+// A command's idempotency key, as its post carries it, and the post's
+// body made plain, its path with it, which a repeat must match.
+export interface Once {
+  key: string
+  body: string
+}
+
+// Starts a write's run, or says why it cannot start.
+async function begin(who: Poster, write: Action, data: Fields | Plural, id?: string): Promise<Run<Answer> | Answer> {
   const plural = data instanceof Map ? null : data
   if (plural && !write.call) {
     return failed(400, `${write.op} takes one item at a time: post its fields, not items`, write.op)
@@ -132,10 +164,7 @@ export async function perform(who: Poster | null, write: Action, data: Fields | 
     }
     return { done, ...(called ? { called } : {}), status: done.state === 'refused' ? 422 : 200 }
   })
-  if (typeof started === 'string') {
-    return failed(429, started, write.op)
-  }
-  return step(started)
+  return typeof started === 'string' ? failed(429, started, write.op) : started
 }
 
 // A call's outcome as its client is answered it: the places of the items
@@ -183,8 +212,8 @@ export async function relayed(owner: string, id: string, text: string): Promise<
 
 // What a post is answered with: the signature the run asks for, or its
 // outcome.
-export async function step<R>(run: { next(): Promise<{ ask: Ask } | { result: R } | { error: unknown }> }): Promise<R | { sign: Ask }> {
-  const s = await run.next()
+export async function step<R>(run: { now(): Promise<{ ask: Ask } | { result: R } | { error: unknown }> }): Promise<R | { sign: Ask }> {
+  const s = await run.now()
   if ('ask' in s) {
     return { sign: s.ask }
   }

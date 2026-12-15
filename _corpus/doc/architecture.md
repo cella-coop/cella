@@ -1489,7 +1489,7 @@ slice makes goes through the kit's write path, `@cella/org-ui`'s
 | Never | A disabled page or form, or a spinner, while a write waits. |
 | Refused or failed | The element returns to its last confirmed value and says why, in the guard's words. |
 | Written again | The element posts one write at a time: a newer write supersedes any still waiting, which is never sent, so no stale request holds a slot of the server's; an answer to one superseded in flight is ignored. |
-| Retried | A command names the state it sets, never a delta from the one before, so sending it twice is the same as once; a send that got no answer is sent once more. |
+| Retried | A command names the state it sets, never a delta from the one before, so sending it twice is the same as once; a send that got no answer is sent once more, over REST under the same idempotency key ([rest](#rest)). |
 
 The kit shows the intended value at once where the element holds a
 value the write sets: a drawer's property and a setting. A form whose
@@ -2051,6 +2051,17 @@ answer is 422, each item refused by its place: e2 with its own reason
 and fix, e1 with the call's; a call declared `atomic: false` would
 apply e1 and answer 200 with the same shape ([plural
 calls](#plural-calls)).
+
+A command's post carries its idempotency key as the `Idempotency-Key`
+header, a text the client picks. A post repeating a key its person
+posted, while the shell keeps it, starts no run: it is answered what
+the first is answered now, the signature its run waits on or its
+outcome, so the log holds one entry however often a client retries.
+The same key with another body, or at another path, is refused 422
+naming the key, and a post with none runs each time. The key is its
+person's and never enters the log; the web shell keeps it beside the
+relay's runs, for a day
+([over HTTP](../../apps/org/core/shells/web/index.md#over-http)).
 
 ```
 core/shells/rest/       built per coop

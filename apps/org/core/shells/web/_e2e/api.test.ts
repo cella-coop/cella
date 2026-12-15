@@ -17,7 +17,10 @@
 // meeting's schedule, which no plural call serves, are refused 400. What is
 // no command, no JSON,
 // no session, or a permission several forms serve with none named, is
-// refused before anything runs. Every collection and item is read over
+// refused before anything runs. Thomas posts a task twice under one
+// Idempotency-Key, before and after its proof, answered by the one run,
+// and the log holds one entry; the key with another body is refused 422,
+// and Yusuf's same key is his own. Every collection and item is read over
 // HTTP as JSON at `GET /api/<collection>` and `/api/<collection>/<id>`:
 // Chloé and Yusuf, of two circles, each read their own payslips alone,
 // and the other's is a 404; the query string takes the page's address's
@@ -116,6 +119,39 @@ test('what is no command, no JSON, no session’s or names no form is refused be
   assert.equal(anyone.status, 401, 'no session, no command')
   const count = await one<{ n: number }>(`SELECT count(*)::int AS n FROM task.task WHERE title = 'x'`)
   assert.equal(count.n, 0, 'none of them wrote')
+})
+
+test('Thomas posts a task twice under one Idempotency-Key, before and after its proof: one run, one entry, the same outcome, and the key with another body is refused 422', async () => {
+  const before = await one<{ n: number }>('SELECT count(*)::int AS n FROM cella.log')
+  const body = { form: 'tasks.create', fields: { title: 'Posted under one key', priority: 'low' } }
+  const key = { 'idempotency-key': 'thomas-task-7f3c2a' }
+  const first = await shell.posted('task', 'create', body, thomas, key)
+  assert.equal(first.status, 202, JSON.stringify(first))
+  const again = await shell.posted('task', 'create', { fields: body.fields, form: body.form }, thomas, key)
+  assert.equal(again.status, 202, 'a repeat before the proof is asked for the same signature')
+  assert.equal(again.sign?.run, first.sign?.run, 'the first’s run, no second')
+  const proved = await shell.posted('task', 'create', { run: first.sign!.run, proof: await shell.prove(first.sign!, thomas) }, thomas)
+  assert.deepEqual([proved.status, proved.done?.state], [200, 'settled'], JSON.stringify(proved))
+  const after = await shell.posted('task', 'create', body, thomas, key)
+  assert.deepEqual([after.status, after.done?.entry], [200, proved.done?.entry], 'a repeat after the proof is answered the first’s outcome')
+  const logged = await one<{ n: number }>('SELECT count(*)::int AS n FROM cella.log')
+  assert.equal(logged.n, before.n + 1, 'one entry for every post')
+  const made = await one<{ n: number }>(`SELECT count(*)::int AS n FROM task.task WHERE title = 'Posted under one key'`)
+  assert.equal(made.n, 1, 'one task')
+
+  const other = await shell.posted('task', 'create', { ...body, fields: { ...body.fields, priority: 'high' } }, thomas, key)
+  assert.equal(other.status, 422)
+  assert.match(other.done?.reason ?? '', /the Idempotency-Key thomas-task-7f3c2a came with another command or body/)
+  const odd = await shell.posted('task', 'create', body, thomas, { 'idempotency-key': 'k'.repeat(256) })
+  assert.equal(odd.status, 400)
+  assert.match(odd.done?.reason ?? '', /an Idempotency-Key is 1 to 255 visible ASCII characters/)
+  assert.equal((await one<{ n: number }>('SELECT count(*)::int AS n FROM cella.log')).n, before.n + 1, 'neither wrote')
+
+  const yusufs = await shell.posted('task', 'create', body, yusuf, key)
+  assert.equal(yusufs.status, 202, 'a key is its person’s: Yusuf’s same key starts his own run')
+  assert.notEqual(yusufs.sign?.run, first.sign?.run)
+  const his = await shell.posted('task', 'create', { run: yusufs.sign!.run, proof: await shell.prove(yusufs.sign!, yusuf) }, yusuf)
+  assert.ok(his.done, JSON.stringify(his))
 })
 
 // A read over HTTP, signed in as `actor`, or with no session: the status

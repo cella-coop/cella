@@ -292,6 +292,25 @@ export class Shell {
     return { ...a, status: a.status ?? res.status }
   }
 
+  // One post to `POST /api/<feat>/<verb>`, its body as JSON, signed in as
+  // `actor`, `headers` beside the session's, as an `Idempotency-Key`:
+  // what it answered and its status, nothing signed.
+  async posted(feat: string, verb: string, body: object, actor: string, headers: Record<string, string> = {}): Promise<{ status: number; sign?: Ask; done?: Done; called?: Answered }> {
+    const s = await this.#session(actor)
+    const res = await fetch(`${this.#base}/api/${feat}/${verb}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', cookie: s.cookie, ...headers },
+      body: JSON.stringify(body),
+    })
+    return { status: res.status, ...((await res.json()) as { sign?: Ask; done?: Done; called?: Answered }) }
+  }
+
+  // The proof `actor`'s device signs for what a post asked of it.
+  async prove(ask: Ask, actor: string) {
+    const s = await this.#session(actor)
+    return signer(ask.scope, ask.actor, s.device)(ask.op, ask.request)
+  }
+
   // A command over HTTP, as a client with no page posts it: its body as
   // JSON to `POST /api/<feat>/<verb>`, signed in as `actor`, and each
   // signature the server asks for signed by their device and posted back
@@ -300,22 +319,13 @@ export class Shell {
   // `called` beside them.
   async api(feat: string, verb: string, body: object, actor: string): Promise<{ done: Done; called?: Answered; status: number; asked: number[] }> {
     const s = await this.#session(actor)
-    const post = async (b: object) => {
-      const res = await fetch(`${this.#base}/api/${feat}/${verb}`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', cookie: s.cookie },
-        body: JSON.stringify(b),
-      })
-      return { status: res.status, ...((await res.json()) as { sign?: Ask; done?: Done; called?: Answered }) }
-    }
     const asked: number[] = []
-    let result = await post(body)
+    let result = await this.posted(feat, verb, body, actor)
     while (result.sign) {
       const ask = result.sign
       asked.push(result.status)
       assert.equal(ask.device, s.device.key, 'the server asks the signed-in device to sign')
-      const proof = await signer(ask.scope, ask.actor, s.device)(ask.op, ask.request)
-      result = await post({ run: ask.run, proof })
+      result = await this.posted(feat, verb, { run: ask.run, proof: await this.prove(ask, actor) }, actor)
     }
     assert.ok(result.done, `${feat}/${verb}: ${JSON.stringify(result)}`)
     return { done: result.done, called: result.called, status: result.status, asked }

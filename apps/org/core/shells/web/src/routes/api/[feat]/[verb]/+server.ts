@@ -1,4 +1,4 @@
-import { called, fetched, reply } from '#lib/server/api.ts'
+import { called, fetched, plain, reply } from '#lib/server/api.ts'
 import { ask, item } from '#lib/server/calls.ts'
 import { commands, mounted } from '#lib/server/slices.ts'
 import { failed, owner, perform, relayed } from '#lib/server/write.ts'
@@ -9,7 +9,10 @@ import type { RequestHandler } from './$types'
 // The post that starts it, and each proof posted back to the run, is
 // answered with what to sign, 202, or the outcome; a plural command's
 // post of `items` runs them as one call. JSON alone is taken,
-// so no other site's page posts here as a form with a member's cookie.
+// so no other site's page posts here as a form with a member's cookie. A
+// command's post may carry an `Idempotency-Key`, which runs it once for
+// its person however often it is posted; a proof goes to its run by the
+// run's id, and takes none.
 export const POST: RequestHandler = async ({ params, request, locals }) => {
   const forms = commands(params.feat, params.verb)
   if (!forms.length) {
@@ -38,16 +41,21 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
   if ('run' in given) {
     return reply(await relayed(owner(who), given.run, JSON.stringify(given.proof)))
   }
+  const key = request.headers.get('idempotency-key')
+  if (key !== null && !/^[\x21-\x7e]{1,255}$/.test(key)) {
+    return reply(failed(400, 'an Idempotency-Key is 1 to 255 visible ASCII characters', op))
+  }
   const named = forms.map((f) => `${f.collection}.${f.write}`)
   const form = given.form ? forms[named.indexOf(given.form)] : forms.length === 1 ? forms[0] : undefined
   if (!form) {
     const which = given.form ? `${given.form} does not serve ${op}` : `${op} is served by more than one form`
     return reply(failed(400, `${which}: name one as form, ${named.join(', ')}`, op))
   }
+  const once = key === null ? undefined : { key, body: `${params.feat}/${params.verb} ${plain(body)}` }
   if ('items' in given) {
-    return reply(await perform(who, form.action, { items: given.items, atomic: given.atomic }))
+    return reply(await perform(who, form.action, { items: given.items, atomic: given.atomic }, undefined, once))
   }
-  return reply(await perform(who, form.action, given.fields, given.id))
+  return reply(await perform(who, form.action, given.fields, given.id, once))
 }
 
 // A read over HTTP at `/api/<a>/<b>`, which shares the command's shape and

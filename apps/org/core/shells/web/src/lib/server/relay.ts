@@ -37,10 +37,13 @@ const EACH = 3
 
 const runs = new Map<string, Run<unknown>>()
 
-class Run<R> {
+export class Run<R> {
   readonly id = randomBytes(16).toString('hex')
-  #steps: Step<R>[] = []
-  #waiting: ((s: Step<R>) => void) | undefined
+  // The step the run stands at: the signature it waits on, or its
+  // outcome; none while it works between them.
+  #at: Step<R> | undefined
+  // Each post waiting for the run's next step.
+  #watching: ((s: Step<R>) => void)[] = []
   #proof: { resolve: (p: Proof) => void; reject: (e: Error) => void } | undefined
   #timer: ReturnType<typeof setTimeout> | undefined
 
@@ -50,12 +53,11 @@ class Run<R> {
   ) {}
 
   #push(s: Step<R>) {
-    const w = this.#waiting
-    if (w) {
-      this.#waiting = undefined
+    this.#at = s
+    const watching = this.#watching
+    this.#watching = []
+    for (const w of watching) {
       w(s)
-    } else {
-      this.#steps.push(s)
     }
   }
 
@@ -70,15 +72,20 @@ class Run<R> {
   #give(p: Proof | Error) {
     clearTimeout(this.#timer)
     const proof = this.#proof
+    if (!proof) {
+      return
+    }
     this.#proof = undefined
+    this.#at = undefined
     if (p instanceof Error) {
-      proof?.reject(p)
+      proof.reject(p)
     } else {
-      proof?.resolve(p)
+      proof.resolve(p)
     }
   }
 
-  // Hands the run the proof its last ask waits for.
+  // Hands the run the proof its last ask waits for; a proof that comes
+  // again, once one has, is none of its.
   give(p: Proof) {
     this.#give(p)
   }
@@ -88,10 +95,17 @@ class Run<R> {
     this.#push(s)
   }
 
-  // The run's next step: a signature to ask for, or its outcome.
-  next(): Promise<Step<R>> {
-    const s = this.#steps.shift()
-    return s ? Promise.resolve(s) : new Promise((resolve) => (this.#waiting = resolve))
+  // Whether the run has come to its outcome.
+  get over(): boolean {
+    return !runs.has(this.id)
+  }
+
+  // The run's step now, a signature it waits on or its outcome, or, while
+  // it works between them, the next it comes to. Any post may ask, as
+  // often as it likes: none takes the step from another.
+  now(): Promise<Step<R>> {
+    const at = this.#at
+    return at ? Promise.resolve(at) : new Promise((resolve) => this.#watching.push(resolve))
   }
 }
 
@@ -136,5 +150,74 @@ export function proof(text: string): Proof | null {
     return ['device', 'salt', 'nonce', 'sig'].every((k) => typeof p[k] === 'string') ? (p as unknown as Proof) : null
   } catch {
     return null
+  }
+}
+
+// A command's idempotency key, kept beside the runs, in this process's
+// memory alone: the person's, never the log's. A key names its person's
+// first post of a command and the run that post started; a post
+// repeating it starts none and is answered by that run. A key is kept a
+// day from its post, and at most `KEYS` of everyone's at once, the
+// oldest whose run is over forgotten first; a post that started no run
+// keeps none.
+interface Kept {
+  body: string
+  at: number
+  run: Promise<Run<unknown> | null>
+  started?: Run<unknown>
+}
+
+// How long a key is kept.
+const DAY = 24 * 60 * 60 * 1000
+
+// How many keys the server keeps at once.
+const KEYS = 10_000
+
+const kept = new Map<string, Kept>()
+
+// Forgets each key past its day, and the oldest whose run is over while
+// more than `KEYS` are kept; the map holds keys in the order they came.
+function forget() {
+  const now = Date.now()
+  for (const [name, k] of kept) {
+    if (now - k.at < DAY) {
+      break
+    }
+    kept.delete(name)
+  }
+  for (const [name, k] of kept) {
+    if (kept.size < KEYS) {
+      break
+    }
+    if (k.started?.over) {
+      kept.delete(name)
+    }
+  }
+}
+
+// What a post of `body` under `actor`'s `key` is to do: `first`, the
+// key's first post, starts its run and hands it to `first`, or null where
+// it started none, which lets the key go; `again`, a repeat of the same
+// body, answers the run the first post started, once it has; `other`, the
+// key came with another body, is refused.
+export function keyed<R>(actor: string, key: string, body: string): { first: (run: Run<R> | null) => void } | { again: Promise<Run<R> | null> } | { other: true } {
+  forget()
+  const name = `${actor}\n${key}`
+  const known = kept.get(name)
+  if (known) {
+    return known.body === body ? { again: known.run as Promise<Run<R> | null> } : { other: true }
+  }
+  let begun!: (run: Run<unknown> | null) => void
+  const k: Kept = { body, at: Date.now(), run: new Promise((resolve) => (begun = resolve)) }
+  kept.set(name, k)
+  return {
+    first: (run) => {
+      if (run) {
+        k.started = run as Run<unknown>
+      } else if (kept.get(name) === k) {
+        kept.delete(name)
+      }
+      begun(run as Run<unknown> | null)
+    },
   }
 }

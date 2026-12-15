@@ -27,6 +27,22 @@ as the session's person, a request with no session answered 401
 - `POST /api/<feat>/<verb>`, every command, its body JSON, answered
   with what to sign or its outcome.
 
+A command's post takes an `Idempotency-Key` header, 1 to 255 visible
+ASCII characters, a 400 otherwise. A post repeating a key the same
+person posted answers what the first answers now and starts no second
+run: the signature its run waits on, 202, the same run's, or, once the
+proof has come, its outcome, so the log holds one entry; a repeat that
+comes while the run works between the two waits for its next step. The
+same key with another body, or posted to another command, is refused
+422 naming the key; a post without one runs each time. The proof
+posted back goes to its run by the run's id and takes no key. The shell
+keeps each key in its memory beside the relay's runs (`relay.ts`), the
+person's alone and never in the log: from the post that starts its run,
+for a day, and at most 10,000 of everyone's at once, the oldest whose
+run is over forgotten first. A post refused before its run starts, as
+one past the relay's caps, keeps none, so its retry runs; a restart of
+the server forgets every key.
+
 `cella test e2e api` reads and writes through each.
 
 ## Page loads

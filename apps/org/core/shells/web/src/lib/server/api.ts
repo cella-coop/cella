@@ -98,6 +98,18 @@ function read(v: Record<string, unknown>, path: (string | number)[]): { value: F
   return { value: fields }
 }
 
+// A JSON value as one text, each object's keys in order, so two bodies
+// that differ only in how their keys were ordered are the same text.
+export const plain = (v: unknown): string =>
+  Array.isArray(v)
+    ? `[${v.map(plain).join(',')}]`
+    : v && typeof v === 'object'
+      ? `{${Object.keys(v)
+          .sort()
+          .map((k) => `${JSON.stringify(k)}:${plain((v as Record<string, unknown>)[k])}`)
+          .join(',')}}`
+      : JSON.stringify(v)
+
 // An answer as the endpoint sends it: what to sign, 202, or the outcome
 // with its status, a Pending 202 as it is taken and not yet decided, and
 // a plural call's `called` beside it.

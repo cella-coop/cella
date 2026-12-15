@@ -11,6 +11,16 @@
 // group, Work, and its rows; More… opens Web's features page. `SHOTS`
 // names where its screenshots go. It
 // writes nothing to the log. Run by `cella test e2e sidebar`.
+//
+// It leaves no page before that page has hydrated (`hydrated`), after a
+// `goto` and after a choice in the selector alike, which posts its form
+// and loads a page of its own. A page's script imports the root layout's
+// and the root error page's code and only then mounts, and the mark is
+// set on mounting, so once it is set no import the page started is still
+// in flight. That holds in every browser; it matters in Firefox, which
+// rejects an import a navigation cuts off, and the page throws it
+// ("error loading dynamically imported module"), which `errors` holds:
+// a page left before it hydrated failed the scenario under load.
 // covers: all
 
 import { after, before, test } from 'node:test'
@@ -125,6 +135,7 @@ eachBrowser((name, launch) => {
           await page.goto(`${dev.base}/motions?view=list&n=1000`)
           await page.locator('main a[href^="/motions/"]').first().waitFor()
           await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+          await hydrated(page)
           const seen = await page.locator('main a[href^="/motions/"]').evaluateAll((as) => as.map((a) => decodeURIComponent(a.getAttribute('href')!.split('/')[2]!.split(/[?#]/)[0]!)))
           assert.ok(seen.length > 0 && seen.every((id) => motions.get(id) === assembly.id), `${at}: in the assembly, the assembly's motions alone, ${seen.length} of them`)
           assert.equal(await page.locator('main', { hasText: /hidden|in other circles/i }).count(), 0, `${at}: no word of how many another circle holds`)
@@ -165,6 +176,7 @@ eachBrowser((name, launch) => {
           await page.waitForFunction(() => !document.querySelector('.coop .trigger .names'))
           await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
           assert.equal(await named(), 'Lanterne', `${at}: the assembly's row puts her back in the assembly`)
+          await hydrated(page)
           await page.goto(`${dev.base}/tasks`)
           await trigger.waitFor()
           await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
@@ -174,6 +186,7 @@ eachBrowser((name, launch) => {
           await page.waitForFunction(() => document.querySelector('.coop .name')?.textContent?.includes('Brand'))
           await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
           assert.equal(new URL(page.url()).pathname, '/tasks', `${at}: the selector returns to the page she chose on`)
+          await hydrated(page)
           await context.addCookies([{ name: 'cella-lens', value: 'web', url: dev.base }])
           await page.goto(`${dev.base}/tasks`)
           await trigger.waitFor()

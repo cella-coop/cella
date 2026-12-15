@@ -98,8 +98,10 @@ test('over generated states, the compiled SQL refuses and allows as decide does,
 
 // Each domain event at every version, v1 for each today: a circle made,
 // amended and its layout arranged; a role made in it and amended; a
-// person seated in the role and unseated; and the role seated as a
-// member of the circle and unseated.
+// person seated in the role and unseated; the role seated as a
+// member of the circle and unseated; a group shown in it, an item hidden
+// and a feature enabled, its icon set and a view saved to it; and a feat
+// installed and retired.
 const log: Written<Event>[] = [
   { v: 1, event: { type: 'created', n: 1, circle: 'ops', name: 'Ops', purpose: 'Runs the place' } },
   { v: 1, event: { type: 'amended', n: 2, circle: 'ops', was: { name: 'Ops' }, name: 'Operations', purpose: null, procedure: null } },
@@ -110,6 +112,13 @@ const log: Written<Event>[] = [
   { v: 1, event: { type: 'unseated', n: 7, seat: 1, role: 'steward', day: '2041-02-04' } },
   { v: 1, event: { type: 'joined', n: 8, seat: 2, circle: 'ops', role: 'steward', day: '2041-02-04' } },
   { v: 1, event: { type: 'left', n: 9, seat: 2, day: '2041-02-05' } },
+  { v: 1, event: { type: 'shown', n: 10, circle: 'ops', group: 'books', shown: true, was: false } },
+  { v: 1, event: { type: 'hidden', n: 11, circle: 'ops', item: 'circle.circles', hidden: true, was: false } },
+  { v: 1, event: { type: 'enabled', n: 12, circle: 'ops', feature: 'bill', enabled: true, was: false } },
+  { v: 1, event: { type: 'iconed', n: 13, circle: 'ops', icon: 'rocket' } },
+  { v: 1, event: { type: 'viewed', n: 14, view: 'v-1', circle: 'ops', collection: 'tasks', name: 'Board', spec: { layout: 'board' }, published: false } },
+  { v: 1, event: { type: 'installed', n: 15, feats: ['bill'], was: [] } },
+  { v: 1, event: { type: 'retired', n: 16, feats: ['bill'], was: ['bill'], day: '2041-02-06' } },
 ]
 
 test('its fixture log replays through every upcaster chain into evolve', () => {
@@ -119,4 +128,8 @@ test('its fixture log replays through every upcaster chain into evolve', () => {
   assert.equal(state.tenures.get(1)?.until, '2041-02-04')
   assert.equal(state.members.get(2)?.until, '2041-02-05')
   assert.equal(state.features.get('circle.circles')?.group, 'books')
+  assert.deepEqual([state.shown.size, state.hidden.size, state.enabled.size], [1, 1, 1])
+  assert.equal(state.circles.get('ops')?.icon, 'rocket')
+  assert.equal(state.views.get('v-1')?.name, 'Board')
+  assert.equal(state.installs.get('bill')?.retired, '2041-02-06')
 })

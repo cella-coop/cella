@@ -1639,16 +1639,30 @@ at, as the notary stamped it (`$v`), to the latest before evolve sees
 it ([domain events over
 time](../../../../../_corpus/doc/architecture.md#domain-events-over-time)).
 Every event is at v1, its version registered for each of circle's ops
-by `cella.lets_version` in `011-folds.sql`. A circle is made by its creation and amended, each term
+by `cella.lets_version` beside its fold, in `011-folds.sql` to
+`017-retire.sql`. A circle is made by its creation and amended, each term
 its entry carries none of kept; a role is made and amended, a cap
 carried as none lifting it; a seat, a role's membership and an
 admitted member's tenure each begin on the entry's day, and a removal
 or an unseating ends one there, none where its entry names no seat;
 and an arrangement makes the layout the listing it carries, as
 `circle.listed` reads it, its groups by the ids it gives and the
-features it says were installed known. As the folds do, evolve refuses
-an amendment or an arrangement of what is not there, or that says it
-was other than it is. An admission is no op of circle's: evolve seats
+features it says were installed known, every circle's showing of a
+group it leaves out and hiding of an item it leaves out dropped. A
+circle's own rows follow its writes: a group shown or not, where the
+circle and the group are there; a menu item hidden or not, where the
+circle and the item are; a feature enabled or not, where the circle
+is; its icon set or cleared, none changed where the circle is not; and
+a view saved by the id its entry carries. An install installs the
+feats its entry names, reinstating a retired one, and a retire keeps
+each feat it names with the entry's day; the grafts a retire names
+retire with their feats as the build joins them, so evolve holds none
+of them. As the folds do, evolve refuses an amendment or an
+arrangement of what is not there, or that says it was other than it
+is; a show, a hide or an enable whose row was not what its entry says;
+an install or a retire whose feats installed and not retired before
+it are not those its entry says; and a view of a circle there is not,
+or by an id taken. An admission is no op of circle's: evolve seats
 from what one carries by circle's own keys, `seat`, `circle` and
 `member`, whatever entry the shell hands it (`Admits`), so circle
 names no other feat's op, and evolves it as a seat added in the
@@ -1657,15 +1671,16 @@ versions, since a feat registers versions for its own ops alone, so
 that seat is made at its latest, as an `erased` a replay makes from an
 erasure is. What a creation's copies of the default
 bundle issue, its mandates, and the grantees a circle or a role
-brings are left out, and a circle's icon, shown groups, hidden items,
-enabled features, installs and views are not evolved yet.
+brings are left out.
 
 Replay equality holds it to its folds
 ([replay equality](../../../../../_corpus/doc/architecture.md#replay-equality)):
 `against` (`server/drivers/pg/replay.ts`) compares what evolve holds
-with `circle.circle`, every column but its icon, `circle.role`,
-`circle.member`, `circle.tenure`, `circle.feature_group`,
-`circle.feature` and `circle.known`, row for row, naming each row on
+with `circle.circle`, `circle.role`, `circle.member`, `circle.tenure`,
+`circle.feature_group`, `circle.feature`, `circle.known`,
+`circle.shown`, `circle.hidden`, `circle.enabled_feature`,
+`circle.installed_feat` and `circle.view`, a view's spec as JSON whose
+keys the fold orders, row for row, naming each row on
 one side alone or unlike its other, in every e2e scenario folded and in
 circle's slice test, which folds a fixture log by the SQL folds and
 replays it by evolve. Its handlers still write by SQL. The registry of

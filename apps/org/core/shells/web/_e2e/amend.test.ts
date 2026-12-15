@@ -238,7 +238,7 @@ test('Web shows a group and hides a menu item by its own motion, one row an acti
   const out = await decided(motion, lea)
   assert.deepEqual(states(out), [['circle:circle:show', 'settled', ''], ['circle:circle:hide-item', 'settled', '']])
   assert.equal((await one<{ f: string }>(`SELECT circle.features('web') AS f`)).f, `Work: ${web.slice('Work: '.length)}; Payments: invoice.invoices, bill.bills, expense.expenses`)
-  const entry = await one<{ p: Record<string, unknown> }>(`SELECT cella.opened($1) AS p`, [out[0].entry])
+  const entry = await one<{ p: Record<string, unknown> }>(`SELECT cella.opened($1) - '$v' AS p`, [out[0].entry])
   assert.deepEqual({ ...entry.p, motion: undefined }, { circle: 'web', group: 'payments', shown: true, was: false, motion: undefined }, 'its entry carries the row and what it was')
   const back = settled(
     await propose({ circle: 'web', title: 'Hide Payments in Web', deadline: fortnight(), body: '', actions: [

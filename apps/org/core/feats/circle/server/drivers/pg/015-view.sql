@@ -75,3 +75,8 @@ BEGIN ATOMIC
 END;
 
 SELECT cella.lets_fold('circle:view:save', 1, 'circle.fold_view(jsonb)', 'circle');
+
+-- The version of each domain event these commands make, which the notary
+-- stamps on each of their entries (architecture.md, "Domain events over
+-- time").
+SELECT cella.lets_version('circle:view:save', 'viewed', 1);

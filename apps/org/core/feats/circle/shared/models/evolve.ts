@@ -10,8 +10,10 @@ import { upcast } from '@cella/org-models'
 // evolve equal, table by table, as every e2e scenario folded holds its
 // log (`_e2e/fold.ts`). What a circle's copies of the default bundle
 // make, its mandates, and the grantees a circle or a role brings, are
-// left out; a circle's icon, shown groups, hidden items, enabled
-// features, installs and views are its next change's.
+// left out. A circle's own rows follow its writes too: a group shown, a
+// menu item hidden and a feature enabled or not, its icon and its saved
+// views; and the coop's installs, each feat installed, retired and
+// reinstated, as `012-features.sql` to `017-retire.sql` fold them.
 
 // An entry of the log, as evolve reads it.
 export interface Entry {
@@ -25,13 +27,14 @@ export interface Entry {
   v: Readonly<Record<string, number>>
 }
 
-// A circle as `circle.circle` holds it, but its icon.
+// A circle as `circle.circle` holds it.
 export interface EvolvedCircle {
   id: string
   name: string
   assembly: boolean
   purpose: string
   procedure: string
+  icon: string | null
 }
 
 // A role as `circle.role` holds it.
@@ -78,9 +81,43 @@ export interface EvolvedFeature {
   position: number
 }
 
+// A group a circle shows, as `circle.shown` holds it.
+export interface EvolvedShown {
+  circle: string
+  group: string
+}
+
+// A menu item a circle hides, as `circle.hidden` holds it; a feature a
+// circle enables, as `circle.enabled_feature` holds it.
+export interface EvolvedItem {
+  circle: string
+  feat: string
+}
+
+// A feat the coop installed, as `circle.installed_feat` holds it: the
+// day it retired it, null while it is installed.
+export interface EvolvedInstall {
+  feat: string
+  retired: string | null
+}
+
+// A circle's saved view, as `circle.view` holds it, its spec the JSON
+// its entry carries.
+export interface EvolvedView {
+  id: string
+  circle: string
+  collection: string
+  name: string
+  spec: unknown
+  published: boolean
+}
+
 // What circle's evolve holds: its circles and roles by id, its
 // memberships and tenures by seat id, the layout's groups by id and menu
-// items by feat, and the features it knew when last arranged.
+// items by feat, the features it knew when last arranged; each circle's
+// shown groups, hidden items and enabled features by the circle and the
+// row's group or feat (`key`), the coop's installs by feat and the views
+// by id.
 export interface Evolved {
   circles: Map<string, EvolvedCircle>
   roles: Map<string, EvolvedRole>
@@ -89,11 +126,20 @@ export interface Evolved {
   groups: Map<string, EvolvedGroup>
   features: Map<string, EvolvedFeature>
   known: Set<string>
+  shown: Map<string, EvolvedShown>
+  hidden: Map<string, EvolvedItem>
+  enabled: Map<string, EvolvedItem>
+  installs: Map<string, EvolvedInstall>
+  views: Map<string, EvolvedView>
 }
 
+// The key of a circle's row of a group or a feat.
+export const key = (circle: string, of: string): string => `${circle}/${of}`
+
 // Circle's domain events, each an entry of one of its commands read as
-// its folds read it: a seat's day is the entry's date. `was` is what the
-// entry says the record was, which evolve refuses where it is not.
+// its folds read it: a seat's day and a retire's are the entry's date.
+// `was` is what the entry says the record was, which evolve refuses
+// where it is not.
 export type Event =
   | { type: 'created'; n: number; circle: string; name: string; purpose: string }
   | { type: 'amended'; n: number; circle: string; was: Record<string, unknown>; name: string | null; purpose: string | null; procedure: string | null }
@@ -104,11 +150,19 @@ export type Event =
   | { type: 'unseated'; n: number; seat: number; role: string | null; day: string }
   | { type: 'joined'; n: number; seat: number; circle: string; role: string; day: string }
   | { type: 'left'; n: number; seat: number; day: string }
+  | { type: 'shown'; n: number; circle: string; group: string; shown: boolean; was: boolean }
+  | { type: 'hidden'; n: number; circle: string; item: string; hidden: boolean; was: boolean }
+  | { type: 'enabled'; n: number; circle: string; feature: string; enabled: boolean; was: boolean }
+  | { type: 'iconed'; n: number; circle: string; icon: string | null }
+  | { type: 'viewed'; n: number; view: string; circle: string; collection: string; name: string; spec: unknown; published: boolean }
+  | { type: 'installed'; n: number; feats: string[]; was: string[] }
+  | { type: 'retired'; n: number; feats: string[]; was: string[]; day: string }
 
 // Each domain event's version, frozen once written (architecture.md,
 // "Domain events over time").
 export const versions = {
   created: 1, amended: 1, arranged: 1, made: 1, remade: 1, seated: 1, unseated: 1, joined: 1, left: 1,
+  shown: 1, hidden: 1, enabled: 1, iconed: 1, viewed: 1, installed: 1, retired: 1,
 } as const satisfies Versions<Event>
 
 // Each domain event's steps from one version to the next, one pure
@@ -138,7 +192,8 @@ const text = (v: unknown): string | null => (v === null || v === undefined ? nul
 const list = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : [])
 
 // The domain event an entry of the log is, or null for one that changes
-// none of circle's structure, roles, seats or layout.
+// none of circle's structure, roles, seats, layout, features, installs
+// or views.
 export function event(entry: Entry, admits: Admits = () => null): Event | null {
   const p = entry.payload
   const at = { n: entry.n }
@@ -174,6 +229,26 @@ export function event(entry: Entry, admits: Admits = () => null): Event | null {
       return { type: 'joined', ...at, seat: Number(p.seat), circle: String(p.circle), role: String(p.role), day: entry.date }
     case 'circle:role:unseat':
       return { type: 'left', ...at, seat: Number(p.seat), day: entry.date }
+    case 'circle:group:show':
+    case 'circle:circle:show':
+      return { type: 'shown', ...at, circle: String(p.circle), group: String(p.group), shown: p.shown === true, was: p.was === true }
+    case 'circle:item:hide':
+    case 'circle:circle:hide-item':
+      return { type: 'hidden', ...at, circle: String(p.circle), item: String(p.item), hidden: p.hidden === true, was: p.was === true }
+    case 'circle:feature:enable':
+    case 'circle:circle:enable':
+      return { type: 'enabled', ...at, circle: String(p.circle), feature: String(p.feature), enabled: p.enabled === true, was: p.was === true }
+    case 'circle:circle:icon':
+      return { type: 'iconed', ...at, circle: String(p.circle), icon: text(p.icon) }
+    case 'circle:view:save':
+      return {
+        type: 'viewed', ...at, view: String(p.view), circle: String(p.circle), collection: String(p.collection), name: String(p.name),
+        spec: p.spec, published: p.published === true,
+      }
+    case 'circle:circle:install':
+      return { type: 'installed', ...at, feats: list(p.feats), was: list(p.was) }
+    case 'circle:circle:retire':
+      return { type: 'retired', ...at, feats: list(p.feats), was: list(p.was), day: entry.date }
   }
   const a = admits(entry)
   if (a && a.seat !== null && a.seat !== undefined) {
@@ -230,14 +305,21 @@ const unlike = (was: Record<string, unknown>, held: Record<string, unknown>) =>
 // keeping each term it carries none of; a seat ended on the entry's day,
 // none where it names no seat there; and the layout made the listing an
 // arrangement carries, its groups by the ids it gives, from the layout it
-// says it was, knowing the features it says were installed. As the folds
-// do, it refuses an amendment or an arrangement of a record that is not
-// there, or that was not what its entry says.
+// says it was, knowing the features it says were installed, every
+// circle's showing of a group and hiding of an item it leaves out
+// dropped; a circle's row of a group shown, an item hidden or a feature
+// enabled set as its entry says, where what it names is there; its icon
+// set, where the circle is; a view saved by the id its entry carries; and
+// the feats an install names installed, a retired one reinstated, and
+// those a retire names retired on its day. As the folds do, it refuses
+// an amendment or an arrangement of a record that is not there, or that
+// was not what its entry says; a row, or the coop's installs, not what
+// its entry says it was; and a view of no circle, or by an id taken.
 export function evolve(s: Evolved, e: Event): Evolved {
   switch (e.type) {
     case 'created': {
       const circles = new Map(s.circles)
-      circles.set(e.circle, { id: e.circle, name: e.name, assembly: false, purpose: e.purpose, procedure: 'consent' })
+      circles.set(e.circle, { id: e.circle, name: e.name, assembly: false, purpose: e.purpose, procedure: 'consent', icon: null })
       return { ...s, circles }
     }
     case 'amended': {
@@ -265,11 +347,14 @@ export function evolve(s: Evolved, e: Event): Evolved {
       if (names.length !== e.groups.length) {
         throw new Error(`circle: the layout names ${names.length} groups and gives ${e.groups.length} ids`)
       }
+      const feats = new Set(items.map((i) => i.feat))
       return {
         ...s,
         groups: new Map(names.map((name, i) => [e.groups[i], { id: e.groups[i], name, position: i }])),
         features: new Map(items.map((i) => [i.feat, { feat: i.feat, group: e.groups[names.indexOf(i.group ?? '')], position: i.position }])),
         known: new Set(e.installed),
+        shown: new Map([...s.shown].filter(([, r]) => e.groups.includes(r.group))),
+        hidden: new Map([...s.hidden].filter(([, r]) => feats.has(r.feat))),
       }
     }
     case 'made': {
@@ -307,6 +392,79 @@ export function evolve(s: Evolved, e: Event): Evolved {
         ? { ...s, tenures: new Map(s.tenures).set(e.seat, { ...(held as EvolvedTenure), until: e.day }) }
         : { ...s, members: new Map(s.members).set(e.seat, { ...(held as EvolvedMember), until: e.day }) }
     }
+    case 'shown': {
+      const k = key(e.circle, e.group)
+      was(e.n, `${e.circle} showing ${e.group}`, s.shown.has(k), e.was)
+      const shown = new Map(s.shown)
+      if (!e.shown) {
+        shown.delete(k)
+      } else if (s.circles.has(e.circle) && s.groups.has(e.group)) {
+        shown.set(k, { circle: e.circle, group: e.group })
+      }
+      return { ...s, shown }
+    }
+    case 'hidden': {
+      const k = key(e.circle, e.item)
+      was(e.n, `${e.circle} hiding ${e.item}`, s.hidden.has(k), e.was)
+      const hidden = new Map(s.hidden)
+      if (!e.hidden) {
+        hidden.delete(k)
+      } else if (s.circles.has(e.circle) && s.features.has(e.item)) {
+        hidden.set(k, { circle: e.circle, feat: e.item })
+      }
+      return { ...s, hidden }
+    }
+    case 'enabled': {
+      const k = key(e.circle, e.feature)
+      was(e.n, `${e.circle} enabling ${e.feature}`, s.enabled.has(k), e.was)
+      const enabled = new Map(s.enabled)
+      if (!e.enabled) {
+        enabled.delete(k)
+      } else if (s.circles.has(e.circle)) {
+        enabled.set(k, { circle: e.circle, feat: e.feature })
+      }
+      return { ...s, enabled }
+    }
+    case 'iconed': {
+      const c = s.circles.get(e.circle)
+      return c ? { ...s, circles: new Map(s.circles).set(e.circle, { ...c, icon: e.icon }) } : s
+    }
+    case 'viewed': {
+      if (!s.circles.has(e.circle)) {
+        throw new Error(`circle: entry ${e.n} saves the view ${e.view} to ${e.circle}, which evolve has no circle of`)
+      }
+      if (s.views.has(e.view)) {
+        throw new Error(`circle: entry ${e.n} saves the view ${e.view}, which evolve has already`)
+      }
+      const { view, circle, collection, name, spec, published } = e
+      return { ...s, views: new Map(s.views).set(view, { id: view, circle, collection, name, spec, published }) }
+    }
+    case 'installed':
+    case 'retired': {
+      const live = [...s.installs.values()].filter((i) => i.retired === null).map((i) => i.feat).sort()
+      const said = [...e.was].sort()
+      if (live.join(',') !== said.join(',')) {
+        throw new Error(`circle: entry ${e.n} says the coop had ${said.join(', ') || 'none'} installed before it, where evolve has ${live.join(', ') || 'none'}`)
+      }
+      const installs = new Map(s.installs)
+      for (const feat of new Set(e.feats)) {
+        const held = installs.get(feat)
+        if (e.type === 'installed') {
+          installs.set(feat, { feat, retired: null })
+        } else if (held && held.retired === null) {
+          installs.set(feat, { feat, retired: e.day })
+        }
+      }
+      return { ...s, installs }
+    }
+  }
+}
+
+// Refuses an entry saying a circle's row, `what`, was other than evolve
+// holds it, as the folds do.
+function was(n: number, what: string, held: boolean, said: boolean): void {
+  if (held !== said) {
+    throw new Error(`circle: entry ${n} says that before it ${what} was ${said}, where evolve has the opposite`)
   }
 }
 
@@ -325,7 +483,7 @@ export function carried(entry: Entry): Evolved | null {
   const num = (v: unknown) => (v === null || v === undefined ? null : Number(v))
   return {
     circles: new Map(rows('circle.circle').map((r) => [String(r.id), {
-      id: String(r.id), name: String(r.name), assembly: Boolean(r.assembly), purpose: String(r.purpose), procedure: String(r.procedure),
+      id: String(r.id), name: String(r.name), assembly: Boolean(r.assembly), purpose: String(r.purpose), procedure: String(r.procedure), icon: text(r.icon),
     }])),
     roles: new Map(rows('circle.role').map((r) => [String(r.id), {
       id: String(r.id), circle: String(r.circle), name: String(r.name), duty: String(r.duty), holders: num(r.holders),
@@ -339,12 +497,21 @@ export function carried(entry: Entry): Evolved | null {
     groups: new Map(rows('circle.feature_group').map((r) => [String(r.id), { id: String(r.id), name: String(r.name), position: Number(r.position) }])),
     features: new Map(rows('circle.feature').map((r) => [String(r.feat), { feat: String(r.feat), group: String(r.group), position: Number(r.position) }])),
     known: new Set(rows('circle.known').map((r) => String(r.feat))),
+    shown: new Map(rows('circle.shown').map((r) => [key(String(r.circle), String(r.group)), { circle: String(r.circle), group: String(r.group) }])),
+    hidden: new Map(rows('circle.hidden').map((r) => [key(String(r.circle), String(r.feat)), { circle: String(r.circle), feat: String(r.feat) }])),
+    enabled: new Map(rows('circle.enabled_feature').map((r) => [key(String(r.circle), String(r.feat)), { circle: String(r.circle), feat: String(r.feat) }])),
+    installs: new Map(rows('circle.installed_feat').map((r) => [String(r.feat), { feat: String(r.feat), retired: text(r.retired) }])),
+    views: new Map(rows('circle.view').map((r) => [String(r.id), {
+      id: String(r.id), circle: String(r.circle), collection: String(r.collection), name: String(r.name),
+      spec: typeof r.spec === 'string' ? JSON.parse(r.spec) : r.spec, published: Boolean(r.published),
+    }])),
   }
 }
 
 // A state holding nothing.
 export const none = (): Evolved => ({
   circles: new Map(), roles: new Map(), members: new Map(), tenures: new Map(), groups: new Map(), features: new Map(), known: new Set(),
+  shown: new Map(), hidden: new Map(), enabled: new Map(), installs: new Map(), views: new Map(),
 })
 
 // The state a log's settled entries make, in order: from the state its

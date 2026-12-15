@@ -1380,6 +1380,19 @@ handlers, and core's circle's, still write their rows by SQL,
 proposal's evolve run only by replay equality's checks and the browser
 (L4).
 
+Of core's feats, circle's roles and seats are built the same way: a
+role's making and amending load the role the command names, a seat's
+adding reserves its id from the seats' one sequence, and its removal,
+a person's or a role's, loads the seat running under the names it
+gives; each evolves what it loaded by circle's evolve, is judged by
+circle's rules and appended, a role's version its terms as loaded and
+a seat's its running, so an amendment over a role another changed since
+and the end of a seat another ended are refused. A role's cap is its
+guard's alone, which judges a tenure as the append inserts it, so two
+written at once wait on each other ([circle's
+handlers](../../apps/org/core/feats/circle/index.md#handlers)). The
+rest of circle's handlers still write by SQL.
+
 ### Drivers
 
 The drivers are every adapter to the outside, each behind a port:
@@ -2659,9 +2672,12 @@ evolving and appending as expense's do, and so do core's field's, blob's
 and person's, the first of core's feats to, and returns' evolve makes its
 terms' adoption and its distributions' drafts, approvals and
 distributions, its handlers loading, evolving and appending as
-account's and payslip's do; proposal's and circle's evolves are held so
-in every scenario too, a lifecycle's step moving each record whose
-lifecycle declares moves, their handlers still writing by SQL. L4 is done once
+account's and payslip's do, and circle's evolve makes its roles' making
+and amending and its seats' adding and removal, its handlers loading,
+evolving and appending as expense's do; proposal's evolve and the rest
+of circle's are held so in every scenario too, a lifecycle's step
+moving each record whose lifecycle declares moves, their handlers
+still writing by SQL. L4 is done once
 `cella fold` calls a slice's evolve, a later change; until then the
 folds stay the replay's engine. L5 is done for it: its commands and
 queries take and return arrays, each command declaring `atomic`
@@ -2785,7 +2801,9 @@ graft's store, and import's its record of a run, and transaction's its
 post, payment, correction and every graft's posting, and motion's its
 proposal, stance, message, close, adoption and end, and contact's its
 add, update, archive and erasure, and employment's its hire, and
-report's its save, and core's field's its define and fill, and core's blob's its store and attach, and core's person's its profile, erasure, enrolment and revocation and the person and first device a feat's write enters and enrols. Every other slice's
+report's its save, and core's field's its define and fill, and core's blob's its store and attach, and core's person's its profile, erasure, enrolment and revocation and the person and first device a feat's write enters and enrols, and circle's a role's making and amending and a
+seat's adding and removal, a person's or a role's, the seat a graft
+makes inside an admission among them. Every other slice's
 handlers and folds still write by SQL alone, its evolve held equal to
 them.
 

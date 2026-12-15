@@ -1,8 +1,9 @@
-import type { Called, Deps, Write } from '@cella/org-db'
+import { refusal, type Called, type Deps, type Write } from '@cella/org-db'
 import type { actions } from '../../shared/models/actions.ts'
 import type { Duties, Make, Remade, Remake } from '../../shared/models/circle.ts'
 import type { Open } from '../ports/index.ts'
 import { calling } from './circle.ts'
+import { appending } from './evolving.ts'
 
 type Action = keyof typeof actions
 type Asked = { atomic?: boolean }
@@ -10,23 +11,33 @@ type Asked = { atomic?: boolean }
 // A write named for its verb in -ing, as `amending`, is the write itself,
 // which a graft may extend in its transaction, as membership-motion keeps
 // what a change its motion carried out replaced; the verb writes it, a
-// call of items (architecture.md, "Plural calls").
+// call of items (architecture.md, "Plural calls"). Each loads the role it
+// names, evolves it by the command's event, judges it and appends it
+// (`appending`).
 
 // Makes a role in a circle, or a `*` role every working circle has,
 // citing the motion that makes it: its id, which the motion's proposal
 // took from its name (`circle.role_key`), its name, duty and cap, holding
-// nothing until a motion grants it a mandate. An id a circle or a role
-// has taken since is refused (`circle.free`), never swapped for another.
-// Its entry carries all four.
-const making = (input: Make, open: Open): Write<{ role: string }> => ({
-  op: 'circle:role:make' satisfies Action,
-  request: input,
-  state: async (tx) => {
-    await open(tx).make(input)
-    return { role: input.id }
-  },
-  payload: (v) => ({ role: v.role, circle: input.circle, name: input.name, duty: input.duty, holders: input.holders, motion: input.motion }),
-})
+// nothing until a motion grants it a mandate. Evolved from none, its
+// append inserts it; an id a circle or a role has taken since is refused
+// (`circle.free`), never swapped for another. Its entry carries all four.
+const making = (input: Make, open: Open): Write<{ role: string }> => {
+  const payload = (role: string) => ({ role, circle: input.circle, name: input.name, duty: input.duty, holders: input.holders, motion: input.motion })
+  return {
+    op: 'circle:role:make' satisfies Action,
+    request: input,
+    state: async (tx) => {
+      const port = open(tx)
+      const { held, by } = await port.role(input.id)
+      if (held.roles.has(input.id)) {
+        throw refusal(`a role ${input.id} is there already, made since the motion gave the new role that id: propose the role again for another`)
+      }
+      await appending(port, 'circle:role:make', payload(input.id), held, by, `the ${input.id} role`)
+      return { role: input.id }
+    },
+    payload: (v) => payload(v.role),
+  }
+}
 
 // Makes a role an item, a call of them.
 export function makeRole(items: readonly Make[], deps: Deps, open: Open, o: Asked = {}): Promise<Called<{ role: string }>> {
@@ -37,17 +48,30 @@ const duties = ['name', 'duty', 'holders'] as const
 
 // Amends a role, citing the motion that changes it: its name, its duty or
 // its cap from the verdict date, a cap given as none lifting it; its id,
-// its circle, its tenures and its mandates stay. Its entry carries each
-// term it changed, a cap of none too, and what it was.
+// its circle, its tenures and its mandates stay. It loads the role, an
+// amendment of none refused there, and its append writes only where the
+// role's terms are still as loaded. Its entry carries each term it
+// changed, a cap of none too, and what it was.
 export function remaking(input: Remake, open: Open): Write<Remade> {
   const given: Duties = Object.fromEntries(
     duties.filter((t) => input[t] !== undefined && (input[t] !== null || t === 'holders')).map((t) => [t, input[t]]),
   )
+  const payload = (was: Duties) => ({ role: input.role, ...given, was, motion: input.motion })
   return {
     op: 'circle:role:amend' satisfies Action,
     request: input,
-    state: async (tx) => ({ role: input.role, was: await open(tx).remake(input.role, given) }),
-    payload: (v) => ({ role: v.role, ...given, was: v.was, motion: input.motion }),
+    state: async (tx) => {
+      const port = open(tx)
+      const { held, by } = await port.role(input.role)
+      const role = held.roles.get(input.role)
+      if (!role) {
+        throw refusal(`no role ${input.role}`, 'Amend a role there is.')
+      }
+      const was: Duties = Object.fromEntries(Object.keys(given).map((t) => [t, role[t as keyof Duties] ?? null]))
+      await appending(port, 'circle:role:amend', payload(was), held, by, `the ${input.role} role`)
+      return { role: input.role, was }
+    },
+    payload: (v) => payload(v.was),
   }
 }
 

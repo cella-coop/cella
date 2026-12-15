@@ -1095,7 +1095,7 @@ membership ([who may act](../../grafts/circle-person/index.md#who-may-act)).
   a tenure running that day, fixes it. The cap reads the role under its
   row's lock (`FOR NO KEY UPDATE`), taken before it counts, so two
   tenures of one role written at once, and a tenure and an amendment of
-  the role's cap (`role.amend` locks the same row), are judged one after
+  the role's cap (`role.amend`'s append updates the same row), are judged one after
   the other: the second waits for the first to commit or roll back, then
   counts what it committed. The circle feat's tests hold it from two
   sessions: two tenures of a role capped at one, written at once, of
@@ -1528,32 +1528,48 @@ A mandate's grant and revocation, `granting(tx, policy)` and
   the cited motion gives, and commits them with the motion and the
   circle's own copy of the bundle in force on the verdict date. The membership-motion graft
   carries it out as a passing motion's `circle` action.
+- `makeRole` and `amendRole` (ordered): load the role the command names,
+  read the command as the domain event its entry will be, by the actor
+  on the verdict date, evolve it by circle's evolve
+  (`shared/models/evolve.ts`), judge what evolve leaves by circle's
+  rules and append it. A making loads none and its append inserts the
+  role evolve made, an id a circle or a role has taken since refused
+  (`circle.free`); an amendment of no role is refused at the load, and
+  its entry's `was` is each term it changes as loaded. A role's version
+  is its name, duty and cap as loaded, so an amendment over a role
+  another changed since changes no row and is refused.
 - `addSeat` (ordered), and `seating`, its state alone, which a passing
-  close runs in its own transaction for each member it admits: inserts
-  a tenure of the role it names, or a membership of the circle where it
-  names none, from the verdict date, and commits its id, circle, member,
-  role and the motion it cites.
-- `removeSeat` (ordered): ends the person's tenure of the role in the
-  circle, or their membership of it where it names no role, on the
-  verdict date, and commits the same. The membership-motion graft
-  carries out the seats a passing motion gives and ends, as its
-  reaction to the close.
-- `seatRole` and `unseatRole` (ordered): insert a membership of the
-  circle whose member is the role, from the verdict date, and end it on
-  the verdict date, touching no tenure; each commits its id, circle,
-  role and the motion it cites. The membership-motion graft carries
-  them out as a passing motion's `seat-role` and `unseat-role` actions.
+  close runs in its own transaction for each member it admits: reserve
+  the seat's id from the seats' sequence, evolve a tenure of the role it
+  names, or a membership of the circle where it names none, from the
+  verdict date, and append it, and commit its id, circle, member, role
+  and the motion it cites. A role's cap is judged by its guard alone
+  as the append inserts the tenure (`circle.capped`), so two tenures
+  written at once wait on each other.
+- `removeSeat` (ordered): loads the person's tenure of the role in the
+  circle running on the verdict date, or their membership of it where
+  it names no role, evolves its end on that day and appends it, and
+  commits the same, a seat of none where none runs. A seat's version is
+  its running, so the end of one another write ended since is refused.
+  The membership-motion graft carries out the seats a passing motion
+  gives and ends, as its reaction to the close.
+- `seatRole` and `unseatRole` (ordered): reserve, or load, a membership
+  of the circle whose member is the role, evolve it from the verdict
+  date or its end on it, and append it, touching no tenure; each
+  commits its id, circle, role and the motion it cites. The
+  membership-motion graft carries them out as a passing motion's
+  `seat-role` and `unseat-role` actions.
 
 They reach the database only through the `Circles` port
 (`server/ports/`, [ports and
 drivers](../../../../../_corpus/doc/architecture.md#ports-and-drivers)),
 opened on the write's transaction: `create` a circle and read the
-bundle in force, `amend` its terms and `make` and `remake` a role,
-each returning what it was, `arrange` the layout, `show`, `hide` and
-`enable` a row and say what it was, `install` feats, set its `icon`,
-`keep` a view, `seat` and `unseat` a person, `seatRole` and
-`unseatRole` a role, and `hold` the
-circles a write is about to touch. Its pg driver,
+bundle in force, `amend` its terms, returning what each was, `arrange`
+the layout, `show`, `hide` and `enable` a row and say what it was,
+`install` feats, set its `icon`, `keep` a view, `role` and `seats` to
+load a role and the seats a write names, each as evolve holds it with
+the actor and the verdict date, `append` what evolve left of them, and
+`hold` the circles a write is about to touch. Its pg driver,
 `server/drivers/pg/circles.ts`, holds their SQL; the api binds each
 handler to it, so `seating(tx, input)` and `hold(db, circles)`, as
 the grafts call them inside their own transactions, take no port.

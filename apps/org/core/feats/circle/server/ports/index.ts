@@ -1,6 +1,6 @@
 import type { Db } from '@cella/org-db'
-import type { Arranged, Create, Created, Duties, Enable, Hide, Make, Saving, Show, Terms } from '../../shared/models/circle.ts'
-import type { Add, Added, Remove, Removed, RoleSeat } from '../../shared/models/seat.ts'
+import type { Arranged, Create, Created, Enable, Hide, Saving, Show, Terms } from '../../shared/models/circle.ts'
+import type { Evolved } from '../../shared/models/evolve.ts'
 
 // What circle's handlers need of storage, said by what the feat does and
 // never by how a system does it (architecture.md, "Ports and drivers").
@@ -39,21 +39,36 @@ export interface Circles {
   // Holds the circles named, in their ids' order, for a write about to
   // touch them.
   hold(circles: string[]): Promise<void>
-  // Makes a role, its id taken by no circle or role.
-  make(input: Make): Promise<void>
-  // Amends a role's given duties and returns what each was.
-  remake(role: string, given: Duties): Promise<Duties>
-  // Seats a person in a circle, in a role or as a member, from the
-  // verdict date.
-  seat(input: Add): Promise<Added>
-  // Ends a person's seat on the verdict date, a seat of none where none
-  // runs.
-  unseat(input: Remove): Promise<Removed>
-  // Seats a role in a circle from the verdict date.
-  seatRole(input: RoleSeat): Promise<Added>
-  // Ends a role's seat on the verdict date, a seat of none where none
-  // runs.
-  unseatRole(input: RoleSeat): Promise<Removed>
+  // Loads the role named as evolve holds it, none where there is none,
+  // with who writes and the verdict date.
+  role(id: string): Promise<{ held: Evolved; by: By }>
+  // Loads the seats running, none ended yet, under the names given,
+  // as evolve holds them, with who writes and the verdict date: a
+  // person's membership of the circle where it names no role, their
+  // tenure of the role where it does, and a role's membership where it
+  // names no person; and, where `fresh`, a new seat's id from the seats'
+  // sequence.
+  seats(named: Named, fresh: boolean): Promise<{ held: Evolved; seat: number | null; by: By }>
+  // Writes what evolve left of the roles, memberships and tenures `from`
+  // held: each new one inserted, a role whose terms it changed updated
+  // only where they are still as loaded, and a seat it ended ended only
+  // where it still runs. False where any changed no row.
+  append(next: Evolved, from: Evolved): Promise<boolean>
+}
+
+// Who writes, and the write's verdict date, as the notary reads them.
+export interface By {
+  actor: string
+  today: string
+}
+
+// The seats a write names: a person's, `member`, as a member of the
+// circle where `role` is null or in the role where it is not, or a
+// role's membership of the circle, `member` null.
+export interface Named {
+  circle: string
+  member: string | null
+  role: string | null
 }
 
 // Opens the port on the transaction a write hands its state, so its

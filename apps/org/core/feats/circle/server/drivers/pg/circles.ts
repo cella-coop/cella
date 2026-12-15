@@ -1,6 +1,12 @@
 import type { Db } from '@cella/org-db'
-import type { Duties, Terms } from '../../../shared/models/circle.ts'
-import type { Circles } from '../../ports/index.ts'
+import type { Terms } from '../../../shared/models/circle.ts'
+import { none, type EvolvedMember, type EvolvedRole, type EvolvedTenure } from '../../../shared/models/evolve.ts'
+import type { By, Circles } from '../../ports/index.ts'
+
+// Who writes, as the write's transaction reads (`write` sets it; the
+// notary's `cella.actor()` names them only as it judges), and the
+// verdict date.
+const by = `current_setting('cella.actor') AS actor, to_char(cella.verdict_date(), 'YYYY-MM-DD') AS today`
 
 // The Circles port over `circle.*`, each statement on the transaction it
 // is opened on, which `write` hands a handler's state.
@@ -120,72 +126,92 @@ export const postgres = (tx: Db): Circles => ({
     await tx.query(`SELECT id FROM circle.circle WHERE id = ANY ($1) ORDER BY id FOR NO KEY UPDATE`, [circles])
   },
 
-  async make(input) {
-    await tx.query('SELECT circle.free($1)', [input.id])
-    await tx.query(`INSERT INTO circle.role (id, circle, name, duty, holders) VALUES ($1, $2, $3, $4, $5)`, [
-      input.id,
-      input.circle,
-      input.name,
-      input.duty,
-      input.holders,
-    ])
+  async role(id) {
+    const { rows } = await tx.query<{ r: EvolvedRole | null } & By>(
+      `SELECT (SELECT row_to_json(r) FROM (SELECT id, circle, name, duty, holders FROM circle.role WHERE id = $1) r) AS r, ${by}`,
+      [id],
+    )
+    const { r, actor, today } = rows[0]
+    const held = none()
+    if (r) {
+      held.roles.set(r.id, r)
+    }
+    return { held, by: { actor, today } }
   },
 
-  async remake(role, given) {
-    const { rows } = await tx.query<Required<Duties>>(`SELECT name, duty, holders FROM circle.role WHERE id = $1 FOR UPDATE`, [role])
-    const was: Duties = Object.fromEntries(Object.keys(given).map((t) => [t, rows[0]?.[t as keyof Duties] ?? null]))
-    await tx.query(
-      `UPDATE circle.role SET name = coalesce($2, name), duty = coalesce($3, duty), holders = CASE WHEN $5 THEN $4::int ELSE holders END WHERE id = $1`,
-      [role, given.name ?? null, given.duty ?? null, given.holders ?? null, 'holders' in given],
+  // A person's seat is a membership or a tenure by the role it names; a
+  // role's, its membership. The oldest running first, the one a seat ends.
+  async seats(named, fresh) {
+    const where = named.member === null
+      ? `FROM circle.member s WHERE s.circle = $1::text AND s.role = $3::text AND s.person IS NULL AND $2::text IS NULL`
+      : named.role === null
+        ? `FROM circle.member s WHERE s.circle = $1::text AND s.person = $2::text AND s.role IS NULL AND $3::text IS NULL`
+        : `FROM circle.tenure s WHERE s.circle = $1::text AND s.holder = $2::text AND s.role = $3::text`
+    const columns = named.member !== null && named.role !== null
+      ? `s.id::float8 AS id, s.holder, s.role, s.circle`
+      : `s.id::float8 AS id, s.circle, s.person, s.role`
+    const { rows } = await tx.query<{ running: Record<string, unknown>[]; seat: number | null } & By>(
+      `SELECT coalesce((SELECT json_agg(r ORDER BY r.id) FROM (
+           SELECT ${columns}, to_char(s.since, 'YYYY-MM-DD') AS since, to_char(s.until, 'YYYY-MM-DD') AS until
+           ${where} AND s.until IS NULL) r), '[]') AS running,
+         CASE WHEN $4::boolean THEN nextval('circle.seat_id')::float8 END AS seat, ${by}`,
+      [named.circle, named.member, named.role, fresh],
     )
-    return was
+    const { running, seat, actor, today } = rows[0]
+    const held = none()
+    for (const r of running) {
+      if ('holder' in r) {
+        held.tenures.set(Number(r.id), r as unknown as EvolvedTenure)
+      } else {
+        held.members.set(Number(r.id), r as unknown as EvolvedMember)
+      }
+    }
+    return { held, seat: seat === null ? null : Number(seat), by: { actor, today } }
   },
 
-  async seat(input) {
-    const { rows } = await tx.query<{ id: string; since: string }>(
-      !input.role
-        ? `INSERT INTO circle.member (circle, person, since)
-           VALUES ($1, $2, cella.verdict_date())
-           RETURNING id, to_char(since, 'YYYY-MM-DD') AS since`
-        : `INSERT INTO circle.tenure (circle, holder, role, since)
-           VALUES ($1, $2, $3, cella.verdict_date())
-           RETURNING id, to_char(since, 'YYYY-MM-DD') AS since`,
-      !input.role ? [input.circle, input.member] : [input.circle, input.member, input.role],
-    )
-    return { seat: Number(rows[0].id), since: rows[0].since }
-  },
-
-  async unseat(input) {
-    const { rows } = await tx.query<{ id: string; until: string }>(
-      !input.role
-        ? `UPDATE circle.member SET until = cella.verdict_date()
-           WHERE circle = $1 AND person = $2 AND until IS NULL
-           RETURNING id, to_char(until, 'YYYY-MM-DD') AS until`
-        : `UPDATE circle.tenure SET until = cella.verdict_date()
-           WHERE circle = $1 AND holder = $2 AND role = $3 AND until IS NULL
-           RETURNING id, to_char(until, 'YYYY-MM-DD') AS until`,
-      !input.role ? [input.circle, input.member] : [input.circle, input.member, input.role],
-    )
-    return { seat: Number(rows[0]?.id ?? 0), until: rows[0]?.until ?? '' }
-  },
-
-  async seatRole(input) {
-    const { rows } = await tx.query<{ id: string; since: string }>(
-      `INSERT INTO circle.member (circle, role, since)
-       VALUES ($1, $2, cella.verdict_date())
-       RETURNING id, to_char(since, 'YYYY-MM-DD') AS since`,
-      [input.circle, input.role],
-    )
-    return { seat: Number(rows[0].id), since: rows[0].since }
-  },
-
-  async unseatRole(input) {
-    const { rows } = await tx.query<{ id: string; until: string }>(
-      `UPDATE circle.member SET until = cella.verdict_date()
-       WHERE circle = $1 AND role = $2 AND until IS NULL
-       RETURNING id, to_char(until, 'YYYY-MM-DD') AS until`,
-      [input.circle, input.role],
-    )
-    return { seat: Number(rows[0]?.id ?? 0), until: rows[0]?.until ?? '' }
+  // A role is made where its id is free (`circle.free`), and amended only
+  // where its terms are still as loaded; a seat inserted by the id its
+  // load reserved, and ended only where it still runs.
+  async append(next, from) {
+    for (const [id, r] of next.roles) {
+      const was = from.roles.get(id)
+      if (!was) {
+        await tx.query('SELECT circle.free($1)', [id])
+        await tx.query(`INSERT INTO circle.role (id, circle, name, duty, holders) VALUES ($1, $2, $3, $4, $5)`, [id, r.circle, r.name, r.duty, r.holders])
+      } else if (r.name !== was.name || r.duty !== was.duty || r.holders !== was.holders) {
+        const { rowCount } = await tx.query(
+          `UPDATE circle.role SET name = $2, duty = $3, holders = $4
+           WHERE id = $1 AND name = $5 AND duty = $6 AND holders IS NOT DISTINCT FROM $7::int`,
+          [id, r.name, r.duty, r.holders, was.name, was.duty, was.holders],
+        )
+        if (rowCount !== 1) {
+          return false
+        }
+      }
+    }
+    for (const [id, m] of next.members) {
+      const was = from.members.get(id)
+      if (!was) {
+        await tx.query(`INSERT INTO circle.member (id, circle, person, role, since) VALUES ($1, $2, $3, $4, $5)`, [id, m.circle, m.person, m.role, m.since])
+      } else if (m.until !== was.until && !(await ended(tx, 'circle.member', id, m.until))) {
+        return false
+      }
+    }
+    for (const [id, t] of next.tenures) {
+      const was = from.tenures.get(id)
+      if (!was) {
+        await tx.query(`INSERT INTO circle.tenure (id, holder, role, circle, since) VALUES ($1, $2, $3, $4, $5)`, [id, t.holder, t.role, t.circle, t.since])
+      } else if (t.until !== was.until && !(await ended(tx, 'circle.tenure', id, t.until))) {
+        return false
+      }
+    }
+    return true
   },
 })
+
+// Ends a seat of a table the append names, never a value, on its day,
+// only where it still runs.
+async function ended(tx: Db, table: 'circle.member' | 'circle.tenure', id: number, until: string | null): Promise<boolean> {
+  const { rowCount } = await tx.query(`UPDATE ${table} SET until = $2 WHERE id = $1 AND until IS NULL`, [id, until])
+  return rowCount === 1
+}

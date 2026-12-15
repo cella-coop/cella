@@ -15,7 +15,7 @@ import * as contactApi from '@cella/org-contact/api'
 import * as expenseApi from '@cella/org-expense/api'
 import * as timesheetApi from '@cella/org-timesheet/api'
 import * as personApi from '@cella/org-person/api'
-import { erase } from '@cella/org-membership/api'
+import { eraseMember } from '@cella/org-membership/api'
 import { type Deps, single } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
 
@@ -29,6 +29,9 @@ const update = single(contactApi.update)
 
 // Timesheet's command, called with one item, answering its write's outcome.
 const logTime = single(timesheetApi.logEntry)
+
+// Membership's commands, each called with one item, answering its write's outcome.
+const erase = single(eraseMember)
 
 // Expense's commands, each called with one item, answering its write's outcome.
 const capture = single(expenseApi.capture)

@@ -28,13 +28,17 @@ import assert from 'node:assert/strict'
 import pg from 'pg'
 import { propose } from '@cella/org-graft-membership-motion/api'
 import { vote } from '@cella/org-motion/api'
-import { accept, invite } from '@cella/org-membership/api'
-import type { Deps } from '@cella/org-db'
+import { acceptMember, inviteMember } from '@cella/org-membership/api'
+import { single, type Deps } from '@cella/org-db'
 import { fixture, random, sha256, signer } from '@cella/org-sign'
 import { reader, scope, sign } from './lanterne.ts'
 import { reacting } from '../src/lib/server/slices.ts'
 import { inBrowsers, serve, signIn } from './browser.ts'
 import { Shell, type Done } from './serve.ts'
+
+// Membership's commands, each called with one item, answering its write's outcome.
+const accept = single(acceptMember)
+const invite = single(inviteMember)
 
 const su = new pg.Client()
 const shell = new Shell(su)

@@ -1,7 +1,6 @@
-import type { Outcome } from '@cella/org-actions'
-import { write, type Deps } from '@cella/org-db'
-import { canonical } from '@cella/org-body/models'
-import type { actions } from '../../shared/models/actions.ts'
+import { atomic, call, type Called, type Deps, type Write } from '@cella/org-db'
+import { canonical, type LoroDoc } from '@cella/org-body/models'
+import { actions } from '../../shared/models/actions.ts'
 import type { Edit, Edited } from '../../shared/models/document.ts'
 import { evolved, found, generated, hex, judged } from './documents.ts'
 import { embedding, holding, reading, type Embeds } from './loro.ts'
@@ -9,17 +8,15 @@ import type { Open } from '../ports/index.ts'
 
 const op = 'document:document:edit' satisfies keyof typeof actions
 
-// Appends a Loro update to the document's log. Confluent: Loro merges
-// concurrent updates in any order, so no guard orders them, and the
-// append checks no version. The update must import onto the draft and
-// leave it a document of blocks, one with a canonical form; bytes that
-// are not, are a fault of the caller, thrown rather than logged. Then:
-// the document loaded, an edit of one not there refused, and of a
-// generated one refused by `document.handmade`'s rule; the update's
-// number reserved and the draft's embeds read in its turn on the
-// document; the edit evolved as its event and appended.
-export async function edit(input: Edit, deps: Deps, open: Open): Promise<Outcome<(typeof actions)[typeof op], Edited>> {
-  const { doc, seen } = await reading(open(deps.db), input.document)
+type Draft = { doc: LoroDoc; seen: string[] }
+
+// The draft an update imports onto, read before the write, or the draft
+// the call's update before it on the same document left, forked so each
+// write keeps its own: it must import and leave the draft a document of
+// blocks, one with a canonical form; bytes that are not, are a fault of
+// the caller, thrown rather than logged.
+const imported = async (input: Edit, deps: Deps, open: Open, before?: Draft): Promise<Draft> => {
+  const { doc, seen } = before ? { doc: before.doc.fork(), seen: before.seen } : await reading(open(deps.db), input.document)
   try {
     doc.import(input.update)
   } catch {
@@ -30,11 +27,21 @@ export async function edit(input: Edit, deps: Deps, open: Open): Promise<Outcome
   } catch (e) {
     throw new Error(`${input.document}: the edit leaves ${(e as Error).message}`)
   }
+  return { doc, seen }
+}
+
+// Appends a Loro update to the document's log. Confluent: Loro merges
+// concurrent updates in any order, so no guard orders them, and the
+// append checks no version. The document is loaded, an edit of one not
+// there refused, and of a generated one refused by `document.handmade`'s
+// rule; the update's number reserved and the draft's embeds read in its
+// turn on the document; the edit evolved as its event and appended.
+const editing = (input: Edit, read: Draft, actor: string, open: Open): Write<Edited> => {
   let appended = 0
   let update = ''
   let refs: Embeds = []
   let circle: string | undefined
-  return write(deps, {
+  return {
     op,
     request: input,
     state: async (tx) => {
@@ -46,10 +53,11 @@ export async function edit(input: Edit, deps: Deps, open: Open): Promise<Outcome
       update = hex(input.update)
       // The draft's embeds as the log will hold them: the document held
       // until this write commits, the updates committed since it was read
-      // merged in, so concurrent edits restate in turn, each the whole set.
-      refs = embedding(await documents.kinds(), input.document, canonical(await holding(documents, input.document, doc, seen)))
+      // merged in, the call's items before it among them, so concurrent
+      // edits restate in turn, each the whole set.
+      refs = embedding(await documents.kinds(), input.document, canonical(await holding(documents, input.document, read.doc, read.seen)))
       const { by } = loaded
-      const next = evolved(loaded.state, op, deps.actor, by, { document: input.document, receipt: by.receipt, appended, update, refs })
+      const next = evolved(loaded.state, op, actor, by, { document: input.document, receipt: by.receipt, appended, update, refs })
       const wrote = await documents.append(next, loaded)
       return { document: input.document, receipt: by.receipt, digest: wrote?.digest ?? '' }
     },
@@ -59,5 +67,19 @@ export async function edit(input: Edit, deps: Deps, open: Open): Promise<Outcome
     // document's circle, read from the document it loads, which the
     // guards read.
     payload: (v) => ({ ...v, appended, update, refs, circle }),
-  })
+  }
+}
+
+// Appends updates, a call of edits, whole or not: every update checked
+// before the call is signed, in order, each against the draft the one
+// before it on its document left.
+export async function edit(items: readonly Edit[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Edited>> {
+  const writes: Write<Edited>[] = []
+  const drafts = new Map<string, Draft>()
+  for (const i of items) {
+    const read = await imported(i, deps, open, drafts.get(i.document))
+    drafts.set(i.document, read)
+    writes.push(editing(i, read, deps.actor, open))
+  }
+  return call(deps, op, atomic(actions[op], o.atomic), writes)
 }

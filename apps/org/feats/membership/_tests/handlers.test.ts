@@ -5,13 +5,14 @@
 // the status loaded, and a member not there, are refused before the
 // append, in the trigger's and the guards' words; and an append over a
 // membership another write moved since its load is refused, so neither
-// a move nor a credit of shares is lost. Run by `cella test slice
-// membership`.
+// a move nor a credit of shares is lost. Each command takes a list: a call
+// suspending two, one suspended already, suspends the other as one
+// entry. Run by `cella test slice membership`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import type { Db, Deps } from '@cella/org-db'
+import type { Called, Db, Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
 import { admitting } from '../server/handlers/admit.ts'
 import { crediting } from '../server/handlers/credit.ts'
@@ -53,9 +54,10 @@ const counted = (after?: (tx: Db) => Promise<unknown>) => {
   return { open, seen }
 }
 
-const reason = (out: { state: string; reason?: string }) => {
-  assert.equal(out.state, 'refused')
-  return out.reason
+// A call of one's refusal.
+const reason = (out: Called<unknown>) => {
+  assert.equal(out.entry, null, 'the call is no entry')
+  return out.refused[0]?.reason
 }
 
 // Runs `body` in a transaction rolled back after it, as a graft's write
@@ -118,8 +120,9 @@ test('an admission, a credit and a suspension write what membership\'s evolve le
     assert.deepEqual((await postgres(db).load(nora)).member, { ...want, shares: 5 })
   })
   const { member: before, by } = await postgres(db).load(iris)
-  const out = await suspend({ member: iris, motion: 'm-handlers' }, as(camille), postgres)
-  assert.equal(out.state, 'settled', (out as { reason?: string }).reason)
+  const out = await suspend([{ member: iris, motion: 'm-handlers' }], as(camille), postgres)
+  assert.equal(out.refused.length, 0, out.refused[0]?.reason)
+  assert.ok(out.entry !== null, 'the call is an entry')
   assert.deepEqual((await postgres(db).load(iris)).member, evolve(before, happened('membership:member:suspend', { member: iris }, { ...by, actor: camille })))
 })
 
@@ -131,18 +134,27 @@ test('a move its lifecycle does not make, and a member not there, are refused be
   await inside(async () => {
     await assert.rejects(admitting(db, { member: 'no-one@handlers.example', shares: 2, motion: 'm-handlers' }, open), /^Error: the write names no member$/)
   })
-  assert.equal(reason(await suspend({ member: fabien, motion: 'm-handlers' }, as(camille), open)), 'the member is suspended already, since 2026-11-02')
-  assert.equal(reason(await suspend({ member: 'no-one@handlers.example', motion: 'm-handlers' }, as(camille), open)), 'the member named is not one of the coop\'s')
+  assert.equal(reason(await suspend([{ member: fabien, motion: 'm-handlers' }], as(camille), open)), 'the member is suspended already, since 2026-11-02')
+  assert.equal(reason(await suspend([{ member: 'no-one@handlers.example', motion: 'm-handlers' }], as(camille), open)), 'the member named is not one of the coop\'s')
   assert.equal(seen.appends, 0, 'no refused write reached the append')
 })
 
 test('an append over a membership another write moved since its load is refused, and a credit of shares is never lost', async () => {
   const { open } = counted((tx) => tx.query(`UPDATE membership.member SET status = 'exited', exited = cella.verdict_date(), exit = 'excluded' WHERE address = $1`, [hana]))
-  assert.equal(reason(await suspend({ member: hana, motion: 'm-handlers' }, as(camille), open)), 'the membership moved on since it was read')
+  assert.equal(reason(await suspend([{ member: hana, motion: 'm-handlers' }], as(camille), open)), 'the membership moved on since it was read')
   assert.equal((await postgres(db).load(hana)).member?.status, 'active', 'the refusal rolled back the write between, with its own')
   await inside(async () => {
     const credited = counted((tx) => tx.query('UPDATE membership.member SET shares = shares + 4 WHERE address = $1', [camille]))
     await assert.rejects(crediting(db, camille, 2, credited.open), /the membership moved on since it was read/)
     assert.equal((await postgres(db).load(camille)).member?.shares, 14, 'the credit made between stands')
   })
+})
+
+test('a call suspending two, one suspended already, suspends the other as one entry', async () => {
+  const { member: before, by } = await postgres(db).load(hana)
+  const out = await suspend([{ member: fabien, motion: 'm-handlers' }, { member: hana, motion: 'm-handlers' }], as(camille), postgres)
+  assert.deepEqual(out.applied, [{ member: hana, on: '2026-10-24' }])
+  assert.deepEqual(out.refused, [{ item: 0, reason: 'the member is suspended already, since 2026-11-02', fix: null }])
+  assert.ok(out.entry !== null, 'the call is one entry')
+  assert.deepEqual((await postgres(db).load(hana)).member, evolve(before, happened('membership:member:suspend', { member: hana }, { ...by, actor: camille })))
 })

@@ -1,17 +1,18 @@
-import { action, type Deps, type Slice } from '@cella/org-db'
+import { plural, type Called, type Deps, type Slice } from '@cella/org-db'
 import { b64 } from '@cella/org-body/models'
 import { comment, create, edit, version } from './writes.ts'
 import { document, documents, listing } from '../drivers/pg/document.ts'
-import type { Edit } from '../../shared/models/document.ts'
+import type { Edit, Edited } from '../../shared/models/document.ts'
 import { live, publish } from './live.ts'
 import { contract } from './contract.ts'
 
-// An edit, and once it settles, its update relayed to everyone with the
-// document open.
-async function relayed(input: Edit, deps: Deps) {
-  const out = await edit(input, deps)
-  if (out.state === 'settled') {
-    publish(input.document, out.value.receipt, input.update)
+// A call of edits, and once it settles, each update it applied relayed
+// to everyone with its document open.
+async function relayed(items: Edit[], deps: Deps, o: { atomic?: boolean } = {}): Promise<Called<Edited>> {
+  const out = await edit(items, deps, o)
+  if (out.entry !== null) {
+    const applied = items.filter((_, place) => !out.refused.some((r) => r.item === place))
+    applied.forEach((input, k) => publish(input.document, out.applied[k].receipt, input.update))
   }
   return out
 }
@@ -28,13 +29,13 @@ export const slice: Slice = {
   collections: {
     documents: {
       list: listing,
-      item: document,
+      item: async (db, id) => (await document(db, [id]))[0] ?? null,
       index: async (db) => (await documents(db)).map((d) => ({ id: d.id, title: d.title, sub: d.adopted ?? 'not adopted' })),
       actions: {
-        create: action('document:document:create', (form) => ({ title: form.get('title') }), create),
-        edit: action('document:document:edit', (form, id) => ({ document: id ?? '', update: b64.decode(form.get('update')) }), relayed),
-        version: action('document:document:version', (_, id) => ({ document: id ?? '' }), version),
-        comment: action(
+        create: plural('document:document:create', (form) => ({ title: form.get('title') }), create),
+        edit: plural('document:document:edit', (form, id) => ({ document: id ?? '', update: b64.decode(form.get('update')) }), relayed),
+        version: plural('document:document:version', (_, id) => ({ document: id ?? '' }), version),
+        comment: plural(
           'document:document:comment',
           // No quote, or an empty one, comments on the document as a whole.
           (form) => ({ version: form.get('version'), quote: form.get('quote') || null, text: form.get('text') }),

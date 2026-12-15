@@ -1,5 +1,9 @@
-import { csv, type Importer } from '@cella/org-db'
-import { invite } from './writes.ts'
+import { csv, single, type Importer } from '@cella/org-db'
+import { inviteMember } from './writes.ts'
+
+// An invitation called with one item, answering its write's outcome, as
+// an imported line's write does.
+const invite = single(inviteMember)
 
 // Members from another tool's list, a CSV with the columns `address` (or
 // `email`) and `name`: each invited, as the importing member, under their

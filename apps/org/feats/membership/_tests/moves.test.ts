@@ -12,7 +12,7 @@ import pg from 'pg'
 import type { Deps } from '@cella/org-db'
 import { write } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
-import { admitting, suspend } from '../server/api/index.ts'
+import { admitting, suspendMember } from '../server/api/index.ts'
 
 const db = new pg.Client()
 
@@ -108,8 +108,9 @@ test('a suspension that leaves its member reinstated is refused, and the handler
   })
   assert.equal(lax.state, 'refused')
   assert.match((lax as { reason?: string }).reason ?? '', /left them reinstated since 2025-04-01/)
-  const out = await suspend(request, as(camille))
-  assert.equal(out.state, 'settled', (out as { reason?: string }).reason)
+  const out = await suspendMember([request], as(camille))
+  assert.equal(out.refused.length, 0, out.refused[0]?.reason)
+  assert.ok(out.entry !== null, 'the call is an entry')
   assert.deepEqual(
     (await db.query(`SELECT status, to_char(suspended, 'YYYY-MM-DD') AS suspended, reinstated FROM membership.member WHERE address = $1`, [iris])).rows[0],
     { status: 'suspended', suspended: '2026-10-24', reinstated: null },

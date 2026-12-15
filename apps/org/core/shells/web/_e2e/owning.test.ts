@@ -12,7 +12,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import * as expenseApi from '@cella/org-expense/api'
-import { create } from '@cella/org-document/api'
+import * as documentApi from '@cella/org-document/api'
 import * as circleApi from '@cella/org-circle/api'
 import { type Deps, single } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
@@ -20,6 +20,9 @@ import { reader, sign } from './lanterne.ts'
 // Circle's layout command, called with one item, answering its
 // write's outcome.
 const enable = single(circleApi.enable)
+
+// Document's commands, each called with one item, answering its write's outcome.
+const create = single(documentApi.create)
 
 // Expense's commands, each called with one item, answering its write's outcome.
 const capture = single(expenseApi.capture)

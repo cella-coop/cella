@@ -1,9 +1,8 @@
-import type { Outcome } from '@cella/org-actions'
-import { refusal, write, type Deps, type Write } from '@cella/org-db'
+import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
 import { day } from '@cella/org-models'
 import { departures, inOrder } from '@cella/org-policy/api'
 import { canonical, edits, type Fragment } from '@cella/org-body/models'
-import type { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/actions.ts'
 import { fill } from '../../shared/models/generated.ts'
 import type { Frontier, Generate, Generated } from '../../shared/models/document.ts'
 import { evolved, found, generated, hex, judged } from './documents.ts'
@@ -100,6 +99,7 @@ export const generating = (input: Generate, author: string, open: Open): Write<G
   }
 }
 
-export async function generate(input: Generate, deps: Deps, open: Open): Promise<Outcome<(typeof actions)[typeof op], Generated>> {
-  return write(deps, generating(input, deps.actor, open))
+// Generates documents anew, a call of generations, whole or not.
+export async function generate(items: readonly Generate[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Generated>> {
+  return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => generating(i, deps.actor, open)))
 }

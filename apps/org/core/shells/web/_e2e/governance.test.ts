@@ -23,7 +23,7 @@ import pg from 'pg'
 import { circles, propose as proposeAlone, vote } from '@cella/org-motion/api'
 import type { circles as circleMotions } from '@cella/org-motion/models'
 import { close, propose, put } from '@cella/org-graft-membership-motion/api'
-import { accept, invite, link as link_ } from '@cella/org-membership/api'
+import { acceptMember, inviteMember, linkMember } from '@cella/org-membership/api'
 import * as timesheetApi from '@cella/org-timesheet/api'
 import { single, done, type Deps } from '@cella/org-db'
 import { fixture, random, sha256, signer } from '@cella/org-sign'
@@ -34,6 +34,11 @@ import { reacting } from '../src/lib/server/slices.ts'
 const approve = single(timesheetApi.approvePeriod)
 const log = single(timesheetApi.logEntry)
 const submit = single(timesheetApi.submitPeriod)
+
+// Membership's commands, each called with one item, answering its write's outcome.
+const accept = single(acceptMember)
+const invite = single(inviteMember)
+const link_ = single(linkMember)
 
 const su = new pg.Client()
 let app: pg.Client

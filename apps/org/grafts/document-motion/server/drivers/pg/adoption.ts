@@ -39,7 +39,7 @@ export async function onDocument(db: Db, document: string): Promise<OnDocument> 
 export async function onMotion(db: Db, motion: string): Promise<OnMotion> {
   const adopting: Adopting[] = []
   for (const a of await asked(db, { motion })) {
-    const v = await shown(db, a.version)
+    const [v] = await shown(db, [a.version])
     const { rows } = await db.query<{ title: string; current: string | null }>(
       `SELECT d.title, (SELECT version FROM document.adopted x WHERE x.document = d.id) AS current
        FROM document.document d WHERE d.id = $1`,

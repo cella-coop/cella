@@ -347,7 +347,8 @@ she is on no roll of the assembly's.
   its actor the member who closed it, judged by its guards: an
   admission, the membership feat's `admitting` with core's `seating`,
   a refused seat refusing it; a suspension, a reinstatement or an exclusion
-  (membership feat),
+  (the membership feat's `suspendMember`, `reinstateMember` and
+  `excludeMember`, each called with its one item),
   a circle created (core's `create`), a seat given or ended (core's
   `add` and `remove`), a role seated in a circle or unseated (core's
   `seatRole` and `unseatRole`), a policy

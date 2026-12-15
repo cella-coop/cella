@@ -1,8 +1,8 @@
-import { action, plural, type Slice } from '@cella/org-db'
+import { action, plural, single, type Slice } from '@cella/org-db'
 import { devices } from '@cella/org-person/api'
 import { attach, attached, attachments } from '@cella/org-blob/api'
 import { memberRef } from '../../shared/models/member.ts'
-import { accept, erase, invite, link, withdraw } from './writes.ts'
+import { acceptMember, eraseMember, inviteMember, linkMember, withdrawMember } from './writes.ts'
 import { first, invitation, links, member, memberships } from '../drivers/pg/member.ts'
 import { inbox } from '../drivers/pg/inbox.ts'
 import { judge, may } from '../drivers/pg/seat.ts'
@@ -38,7 +38,7 @@ export const slice: Slice = {
   ],
   queries: contract,
   imports: { members: importing },
-  joins: { op: 'membership:member:accept', invited: invitation, accept },
+  joins: { op: 'membership:member:accept', invited: invitation, accept: single(acceptMember) },
   // A member, by the Ref their records on file are tied to, read as the
   // viewer.
   records: { members: member },
@@ -61,14 +61,14 @@ export const slice: Slice = {
         }
       },
       actions: {
-        invite: action(
+        invite: plural(
           'membership:member:invite',
           (form) => ({ address: form.get('address').trim(), name: form.get('name').trim(), link: form.get('link') || undefined }),
-          invite,
+          inviteMember,
         ),
-        link: action('membership:member:link', (form, id) => ({ member: id ?? '', link: form.get('link') }), link),
-        withdraw: action('membership:member:withdraw', (_form, id) => ({ member: id ?? '' }), withdraw),
-        erase: action('membership:member:erase', (_form, id) => ({ member: id ?? '' }), erase),
+        link: plural('membership:member:link', (form, id) => ({ member: id ?? '', link: form.get('link') }), linkMember),
+        withdraw: plural('membership:member:withdraw', (_form, id) => ({ member: id ?? '' }), withdrawMember),
+        erase: plural('membership:member:erase', (_form, id) => ({ member: id ?? '' }), eraseMember),
         // A record of a member's own filed on their record, by core blob's
         // own command through the member's attachments socket.
         file: plural('blob:attachment:attach', (form, id) => attached(form, 'record', memberRef(id ?? '')), attach),

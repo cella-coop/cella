@@ -22,15 +22,21 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import { vote } from '@cella/org-motion/api'
-import { edit } from '@cella/org-document/api'
+import * as documentApi from '@cella/org-document/api'
 import { createDoc, edits } from '@cella/org-body/models'
-import { admit } from '@cella/org-membership/api'
+import { admitMember } from '@cella/org-membership/api'
 import { close } from '@cella/org-graft-membership-motion/api'
 import { addSeat } from '@cella/org-circle/api'
-import { done, type Deps } from '@cella/org-db'
+import { done, type Deps, single } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
 import { reader, scope, sign } from './lanterne.ts'
 import { reacting } from '../src/lib/server/slices.ts'
+
+// Membership's commands, each called with one item, answering its write's outcome.
+const admit = single(admitMember)
+
+// Document's commands, each called with one item, answering its write's outcome.
+const edit = single(documentApi.edit)
 
 const su = new pg.Client()
 let app: pg.Client

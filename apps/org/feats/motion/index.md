@@ -330,7 +330,10 @@ the entry's and the cutoff to the receipt it carries, and counts its roll (`moti
 `policy.adopt` on the action's terms as the folded motion holds them,
 from the day the entry says it applies, and the procedure it makes, and
 refuses a policy or a hash other than the entry's; an end runs
-`policy.end` and refuses a day other than the entry's. A proposal inserts the motion its
+`policy.end` and refuses a day other than the entry's; the notary stamps
+both with the register's events too, `registered` and `ended` at v1,
+which policy's evolve makes the register from
+([policy](../../core/feats/policy/index.md#folds)). A proposal inserts the motion its
 payload names by its procedure, on the entry's day, its proposer the
 entry's actor, its title and text as their commitments, and its actions
 in the order listed, then fixes its roll (`motion.fold_proposal`, by `motion.fix`, which membership-motion's

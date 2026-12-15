@@ -7,6 +7,7 @@
     "./api": "./server/api/index.ts"
   },
   "dependencies": {
-    "@cella/org-db": "workspace:*"
+    "@cella/org-db": "workspace:*",
+    "@cella/org-models": "workspace:*"
   }
 }

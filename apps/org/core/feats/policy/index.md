@@ -151,14 +151,48 @@ the motion feat's handlers call and its folds again
 (`server/drivers/pg/003-folds.sql`, [folds](../../../../../_corpus/doc/architecture.md#folds)); policy's own
 folds of `motion:policy:adopt` and `motion:policy:end` check, after
 them, that the register holds the policy the entry adopted with its
-hash, or ended on the day it says.
+hash, or ended on the day it says. Policy registers no command of its
+own: its state is a passed motion's to carry out.
+
+Its evolve (`shared/models/evolve.ts`: `event`, `evolve`, `carried`,
+`replay`) makes the register from its domain events as these folds
+leave it. `registered` is a policy an adopting motion's entry carries
+for policy: its circle, kind, wordings, hash, the day it was adopted,
+the entry's, the day it applies, the day it ends where its adoption
+sets one, the policy it replaces, its protecting procedure and the
+default it takes; its values are read from its legal wording as
+`policy.marks` and `policy.typed` read them, an amount by its
+currency's exponent, which the caller hands `replay`. A replacement
+ends the policy it replaces the day it applies. `ended` is a policy an
+ending motion's entry ends, on the day the entry says, by its action.
+Evolve reads what an entry carries by policy's own keys, through what
+the caller hands it (`Carries`), so it names no other feat's op: the
+shell reads an adoption's terms from the action of the motion that
+carried it, as the motion feat's evolve holds it, and an end's from its
+entry. It refuses a policy adopted twice, one ending on or before the
+day it applies, a replacement of no policy of its circle and kind in
+force that day or of one replaced already, and an end of a policy not
+in force on its day, as `policy.adopt` and `policy.end` refuse them. It
+replays a log from the policies, wordings and values its founding
+carried, each event upcast from the version its entry was written at
+to the latest: `registered` and `ended` are each at v1, registered by
+`cella.lets_version` in the motion feat's `014-folds.sql`, whose folds
+make them, and fingerprinted in `apps/org/events.json` ([domain events
+over
+time](../../../../../_corpus/doc/architecture.md#domain-events-over-time)).
+Every e2e scenario folded holds it equal to `policy.policy`,
+`policy.wording` and `policy.value`, row for row, every column, a hash
+as hex and a value as JSON ([replay
+equality](../../../../../_corpus/doc/architecture.md#replay-equality));
+`policy.form` and `policy.default` are its migrations', which no entry
+writes.
 
 ## TypeScript
 
 Its package, `@cella/org-policy`, sits at its own folder, beside this doc, and is laid out as every feat's is
 ([laid out](../../../../../_corpus/doc/architecture.md#laid-out)):
 its types, `Policy`, `Adopting`, `Default`, `Standing` and the rest,
-and `kinds` in `shared/models/`, its `.`; every statement it runs on the
+`kinds` and its evolve in `shared/models/`, its `.`; every statement it runs on the
 register in its pg driver, `server/drivers/pg/policy.ts`; and its
 `./api`, `server/api/`, those of them a motion's handler, a graft or
 the shell calls by name. It holds no handlers of its own: a motion's
@@ -192,12 +226,23 @@ write adopts and ends a policy in its transaction.
   circle left or never took, as its page lists them and the statutes
   read them.
 - `leftBy(db, motion)`: `policy.left_by`, as a motion's page lists them.
+- `against(db, state)`: each way the register a folded scope holds
+  differs from the one its log evolved to, as replay equality reads it.
 
 ## Tests
 
-A core has no slice tests of its own: every slice test migrates the
-app's core, and the motion feat's `_tests/policy.test.ts` tests the
-register beside the feat's guards; `tools/_tests/policy.test.mjs`, that
-a guard reading a wording is refused; the e2e scenario `policy`, an
-adoption on Lanterne; and `forms`, Lanterne's SCOP SARL defaults taken,
-left by motion and updated by cella.
+Every slice test migrates the app's core, and the motion feat's
+`_tests/policy.test.ts` tests the register beside the feat's guards;
+`tools/_tests/policy.test.mjs`, that a guard reading a wording is
+refused; the e2e scenario `policy`, an adoption on Lanterne; and
+`forms`, Lanterne's SCOP SARL defaults taken, left by motion and
+updated by cella. Its own, run by `cella test slice policy`:
+`_tests/evolve.test.ts` adopts, replaces and ends policies through
+`policy.adopt` and `policy.end`, as the motion feat's folds do,
+replays their entries by evolve and finds the same policies, wordings
+and values, row for row, a protected policy's replacement and an
+amount, a share, a day and a role among them; it holds that evolve
+refuses what `policy.adopt` and `policy.end` refuse, and that replay
+starts from what the founding carried. `_tests/conformance.test.ts`
+replays a fixture log holding each of its domain events at every
+version through its upcaster chain (`cella test conformance policy`).

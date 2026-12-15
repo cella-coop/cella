@@ -13,10 +13,13 @@ import { createStory } from './story.ts'
 export const { before, after, test, story } = createStory()
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { vote } from '@cella/org-motion/api'
+import * as motionApi from '@cella/org-motion/api'
 import { carried, close, propose } from '@cella/org-graft-membership-motion/api'
-import type { Deps } from '@cella/org-db'
+import { type Deps, single } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
+
+// Motion's commands, each called with one item, answering its write's outcome.
+const vote = single(motionApi.vote)
 
 const su = new pg.Client()
 let app: pg.Client

@@ -89,8 +89,8 @@ const writes: Record<string, { op: Permission; run: (a: Args, motion: string, de
   suspend: { op: 'membership:member:suspend', run: (a, motion, deps) => suspend({ member: String(a.member), motion }, deps) },
   reinstate: { op: 'membership:member:reinstate', run: (a, motion, deps) => reinstate({ member: String(a.member), motion }, deps) },
   exclude: { op: 'membership:member:exclude', run: (a, motion, deps) => exclude({ member: String(a.member), motion }, deps) },
-  policy: { op: 'motion:policy:adopt', run: (_, motion, deps, n) => circles.adopt({ motion, n }, deps) },
-  end: { op: 'motion:policy:end', run: (_, motion, deps, n) => circles.end({ motion, n }, deps) },
+  policy: { op: 'motion:policy:adopt', run: (_, motion, deps, n) => single(circles.adopt)({ motion, n }, deps) },
+  end: { op: 'motion:policy:end', run: (_, motion, deps, n) => single(circles.end)({ motion, n }, deps) },
   circle: {
     op: 'circle:circle:create',
     run: (a, motion, deps) => single(create)({ id: String(a.id), name: String(a.name), purpose: text(a.purpose) ?? '', motion }, deps),

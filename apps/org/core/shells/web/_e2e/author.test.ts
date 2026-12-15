@@ -60,7 +60,7 @@ test('Camille proposes to the assembly as the manager, a role she holds that day
   const { motion, author } = settled(await propose(proposal('The manager asks the assembly', 'manager'), as(camille)))
   assert.equal(author, 'manager')
   assert.equal(await authorOf(motion), 'manager')
-  const page = await read(as(camille).db, motion)
+  const [page] = await read(as(camille).db, [motion])
   assert.equal(page?.author, 'manager')
   assert.equal(page?.authorName, 'Manager')
   assert.ok((await authors(as(camille).db, camille)).some((a) => a.value === 'manager' && a.label === 'Manager'))
@@ -74,7 +74,7 @@ test('a proposal naming no author is the circle\'s', async () => {
   const { motion, author } = settled(await propose(proposal('The assembly asks itself'), as(julien)))
   assert.equal(author, 'ag')
   assert.equal(await authorOf(motion), 'ag')
-  assert.equal((await read(as(julien).db, motion))?.authorName, 'Assembly')
+  assert.equal((await read(as(julien).db, [motion]))[0]?.authorName, 'Assembly')
   assert.equal((await summaries(as(julien).db)).find((s) => s.id === motion)?.authorName, 'Assembly')
 })
 

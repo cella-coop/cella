@@ -11,8 +11,8 @@ export const { before, after, test, story } = createStory()
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import { issue } from '@cella/org-graft-invoice-transaction/api'
-import { pay, post } from '@cella/org-transaction/api'
-import { vote } from '@cella/org-motion/api'
+import * as transactionApi from '@cella/org-transaction/api'
+import * as motionApi from '@cella/org-motion/api'
 import { close } from '@cella/org-graft-membership-motion/api'
 import * as personApi from '@cella/org-person/api'
 import * as contactApi from '@cella/org-contact/api'
@@ -25,10 +25,14 @@ import { device, reader, scope, sign } from './lanterne.ts'
 const enrol = single(personApi.enrolDevice)
 const revoke = single(personApi.revokeDevice)
 
-// Contact's and document's commands, each called with one item, answering that write's outcome.
+// Contact's, document's, transaction's and motion's commands, each called
+// with one item, answering that write's outcome.
 const add = single(contactApi.add)
 const update = single(contactApi.update)
 const comment = single(documentApi.comment)
+const post = single(transactionApi.post)
+const pay = single(transactionApi.pay)
+const vote = single(motionApi.vote)
 
 const su = new pg.Client()
 let app: pg.Client

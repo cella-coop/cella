@@ -1,6 +1,5 @@
-import type { Outcome } from '@cella/org-actions'
-import { personal, refusal, write, type Deps, type Write } from '@cella/org-db'
-import type { actions } from '../../shared/models/actions.ts'
+import { atomic, call, personal, refusal, type Called, type Deps, type Write } from '@cella/org-db'
+import { actions } from '../../shared/models/actions.ts'
 import { posts } from '../../shared/models/rules.ts'
 import type { Post, Posted } from '../../shared/models/thread.ts'
 import type { Open } from '../ports/index.ts'
@@ -57,6 +56,7 @@ export function posting(input: Post, open: Open): Write<Posted> {
   }
 }
 
-export async function post(input: Post, deps: Deps, open: Open): Promise<Outcome<(typeof actions)[typeof op], Posted>> {
-  return write(deps, posting(input, open))
+// Posts messages, a call of them whole or not.
+export async function post(items: readonly Post[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Posted>> {
+  return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => posting(i, open)))
 }

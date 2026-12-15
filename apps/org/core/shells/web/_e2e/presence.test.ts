@@ -28,11 +28,14 @@ import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import pg from 'pg'
 import type { BrowserContext, Page, Request } from 'playwright-core'
-import type { Deps } from '@cella/org-db'
-import { vote } from '@cella/org-motion/api'
+import { type Deps, single } from '@cella/org-db'
+import * as motionApi from '@cella/org-motion/api'
 import { carried, close, propose } from '@cella/org-graft-membership-motion/api'
 import { browsers, inBrowsers, serve, signIn } from './browser.ts'
 import { reader, sign } from './lanterne.ts'
+
+// Motion's commands, each called with one item, answering its write's outcome.
+const vote = single(motionApi.vote)
 
 const su = new pg.Client()
 

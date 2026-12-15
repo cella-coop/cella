@@ -33,13 +33,16 @@ import type { Page } from 'playwright-core'
 import { add, draft, publish, revise, saveBody, withdraw } from '@cella/org-proposal/api'
 import { cast, consider, onMotion, onProposal } from '@cella/org-graft-motion-proposal/api'
 import { close, propose } from '@cella/org-graft-membership-motion/api'
-import { vote } from '@cella/org-motion/api'
+import * as motionApi from '@cella/org-motion/api'
 import { baseOf, createDoc, edits, outline, type LoroDoc } from '@cella/org-body/models'
-import { done, type Deps } from '@cella/org-db'
+import { done, type Deps, single } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
 import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 import { choose } from './controls.ts'
 import { reacting } from '../src/lib/server/slices.ts'
+
+// Motion's commands, each called with one item, answering its write's outcome.
+const vote = single(motionApi.vote)
 
 const shots = process.env.SHOTS ?? '.data/shots/proposals'
 let su = new pg.Client()

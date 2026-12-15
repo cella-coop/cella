@@ -1,7 +1,6 @@
-import type { Outcome } from '@cella/org-actions'
-import { personal, refusal, write, type Deps, type Write } from '@cella/org-db'
+import { atomic, call, personal, refusal, type Called, type Deps, type Write } from '@cella/org-db'
 import { day } from '@cella/org-models'
-import type { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/actions.ts'
 import { empty } from '../../shared/models/evolve.ts'
 import type { Propose, Proposed } from '../../shared/models/motion.ts'
 import { balloted, proposes } from '../../shared/models/rules.ts'
@@ -82,6 +81,8 @@ export function proposing(input: Propose, open: Open): Write<Proposed> {
   }
 }
 
-export async function propose(input: Propose, deps: Deps, open: Open): Promise<Outcome<(typeof actions)[typeof op], Proposed>> {
-  return write(deps, proposing(input, open))
+// Proposes motions, a call of them whole or not, each taking the next
+// number.
+export async function propose(items: readonly Propose[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Proposed>> {
+  return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => proposing(i, open)))
 }

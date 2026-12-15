@@ -13,7 +13,11 @@ import type { BodySave } from '../../shared/models/body.ts'
 // so the shell, a graft and a test call them by name and never see the
 // port (architecture.md, "Ports and drivers"). `record` and `codes` run
 // inside another write's transaction, as a graft that posts composes
-// them, and `posting`, `paying` and `adjusting` are the writes' specs.
+// them, and `posting`, `paying` and `adjusting` are the writes' specs,
+// one item's write each. Each command takes a list of items and answers
+// what applied and what was refused (architecture.md, "Plural calls"),
+// atomic as its label declares, or as its caller asks where the label
+// leaves it to them.
 
 export const record = (tx: Db, entry: Entry, corrects?: string) => recording.record(tx, entry, corrects, postgres)
 export const codes = <R extends Role>(db: Db, roles: readonly R[]) => recording.codes(db, roles, postgres)
@@ -23,7 +27,9 @@ export const posting = (input: Entry) => posts.posting(input, postgres)
 export const paying = (input: Pay) => payments.paying(input, postgres)
 export const adjusting = (input: Adjust) => corrections.adjusting(input, postgres)
 
-export const post = (input: Entry, deps: Deps) => posts.post(input, deps, postgres)
-export const pay = (input: Pay, deps: Deps) => payments.pay(input, deps, postgres)
-export const adjust = (input: Adjust, deps: Deps) => corrections.adjust(input, deps, postgres)
-export const saveBody = (input: BodySave, deps: Deps) => saving(input, deps, postgres)
+type Asked = { atomic?: boolean }
+
+export const post = (items: Entry[], deps: Deps, o: Asked = {}) => posts.post(items, deps, postgres, o)
+export const pay = (items: Pay[], deps: Deps, o: Asked = {}) => payments.pay(items, deps, postgres, o)
+export const adjust = (items: Adjust[], deps: Deps, o: Asked = {}) => corrections.adjust(items, deps, postgres, o)
+export const saveBody = (items: BodySave[], deps: Deps, o: Asked = {}) => saving(items, deps, postgres, o)

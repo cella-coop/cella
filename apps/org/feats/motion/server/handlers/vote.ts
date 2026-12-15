@@ -1,6 +1,5 @@
-import type { Outcome } from '@cella/org-actions'
-import { personal, refusal, write, type Deps, type Write } from '@cella/org-db'
-import type { actions } from '../../shared/models/actions.ts'
+import { atomic, call, personal, refusal, type Called, type Deps, type Write } from '@cella/org-db'
+import { actions } from '../../shared/models/actions.ts'
 import type { Cast, Vote } from '../../shared/models/motion.ts'
 import { ownStance, seals } from '../../shared/models/rules.ts'
 import type { Open } from '../ports/index.ts'
@@ -9,8 +8,7 @@ import { decided, evolved, happened, moved, opened, pending } from './evolved.ts
 const op = 'motion:motion:vote'
 
 // A member's stance, received now; their stance with the highest receipt
-// counts. Logged as a single-entry batch until batching arrives; on a
-// secret ballot the stance is personal, so the log keeps its commitment
+// counts. On a secret ballot the stance is personal, so the log keeps its commitment
 // and the vault the stance. The motion loaded, evolve gives the stance by
 // the write's receipt, `own_stance`'s and `seals`' rules judge it, and the
 // append writes it only where the motion is still open, its version. A
@@ -48,6 +46,7 @@ export function voting(input: Vote, open: Open): Write<Cast> {
   }
 }
 
-export async function vote(input: Vote, deps: Deps, open: Open): Promise<Outcome<(typeof actions)[typeof op], Cast>> {
-  return write(deps, voting(input, open))
+// Gives stances, a call of them, each standing alone.
+export async function vote(items: readonly Vote[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Cast>> {
+  return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => voting(i, open)))
 }

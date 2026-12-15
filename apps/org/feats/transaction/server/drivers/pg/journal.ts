@@ -16,21 +16,29 @@ export async function journal(db: Db): Promise<Journaled[]> {
   return rows.map((r) => ({ ...r, amount: whole(r.amount) }))
 }
 
-// An entry, its lines and the entries that correct it.
-export async function entry(db: Db, id: string): Promise<Detail | null> {
-  const found = await db.query<Journaled>(`SELECT ${listed} FROM transaction.entry e WHERE e.id = $1`, [id])
-  if (!found.rows[0]) {
-    return null
-  }
-  const lines = await db.query<Booked>(
-    `SELECT n::text AS id, n, account, side, cella.minor(amount) AS cents FROM transaction.line WHERE entry = $1 ORDER BY n`,
-    [id],
+// The entries of the ids asked, in their order, each with its lines and
+// the entries that correct it, one the reader cannot read or that is not
+// there left out: three queries, whatever the number of ids.
+export async function entry(db: Db, ids: readonly string[]): Promise<Detail[]> {
+  const found = await db.query<Journaled>(`SELECT ${listed} FROM transaction.entry e WHERE e.id = ANY($1::text[])`, [ids])
+  const lines = await db.query<Booked & { entry: string }>(
+    `SELECT entry, n::text AS id, n, account, side, cella.minor(amount) AS cents FROM transaction.line WHERE entry = ANY($1::text[]) ORDER BY entry, n`,
+    [ids],
   )
-  const corrected = await db.query<{ id: string }>(`SELECT id FROM transaction.entry WHERE corrects = $1 ORDER BY ${numbered('id')}`, [id])
-  return {
-    ...found.rows[0],
-    amount: whole(found.rows[0].amount),
-    lines: lines.rows.map((l) => ({ ...l, cents: whole(l.cents) })),
-    corrected: corrected.rows.map((r) => r.id),
-  }
+  const corrected = await db.query<{ id: string; corrects: string }>(
+    `SELECT id, corrects FROM transaction.entry WHERE corrects = ANY($1::text[]) ORDER BY ${numbered('id')}`,
+    [ids],
+  )
+  const by = new Map(found.rows.map((r) => [r.id, r]))
+  return ids.flatMap((id) => {
+    const e = by.get(id)
+    return e
+      ? [{
+          ...e,
+          amount: whole(e.amount),
+          lines: lines.rows.filter((l) => l.entry === id).map(({ entry: _, ...l }) => ({ ...l, cents: whole(l.cents) })),
+          corrected: corrected.rows.filter((r) => r.corrects === id).map((r) => r.id),
+        }]
+      : []
+  })
 }

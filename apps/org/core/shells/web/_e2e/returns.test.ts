@@ -30,14 +30,15 @@ import { federation } from '@cella/org-report/api'
 import { scoped } from '@cella/org-analytics/api'
 import { reading as analytics } from './port.ts'
 import { employ, employed, figures, owed } from '@cella/org-graft-account-membership-returns-transaction/api'
-import { vote } from '@cella/org-motion/api'
+import * as motionApi from '@cella/org-motion/api'
 import { close, propose } from '@cella/org-graft-membership-motion/api'
 import { done as made, type Deps, single } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
 
-// Account's commands, each called with one item, answering its write's outcome.
+// Account's and motion's commands, each called with one item, answering its write's outcome.
 const open = single(accountApi.openPeriod)
 const closePeriod = single(accountApi.closePeriod)
+const vote = single(motionApi.vote)
 
 const su = new pg.Client()
 let app: pg.Client

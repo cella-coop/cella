@@ -31,7 +31,8 @@ import { mkdirSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import type { BrowserContext, Page } from 'playwright-core'
-import { circles, vote } from '@cella/org-motion/api'
+import * as motionApi from '@cella/org-motion/api'
+import { circles } from '@cella/org-motion/api'
 import type { circles as circleMotions } from '@cella/org-motion/models'
 import { carried, close, propose } from '@cella/org-graft-membership-motion/api'
 import * as billApi from '@cella/org-bill/api'
@@ -40,6 +41,9 @@ import { type Deps, single } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
 import { inBrowsers, serve, signIn } from './browser.ts'
 import { choose } from './controls.ts'
+
+// Motion's commands, each called with one item, answering its write's outcome.
+const vote = single(motionApi.vote)
 
 // Bill's record, called with one item, answering its write's outcome.
 const record = single(billApi.record)

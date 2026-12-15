@@ -22,7 +22,7 @@ export const slice: Slice = {
   collections: {
     transactions: {
       list: listing,
-      item: withBody(entry),
+      item: withBody(async (db, id) => (await entry(db, [id]))[0] ?? null),
       index: async (db) => (await journal(db)).map((e) => ({ id: e.id, title: e.id, sub: e.label })),
       body: bodyMount,
       actions: {

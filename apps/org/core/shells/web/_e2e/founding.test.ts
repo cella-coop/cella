@@ -18,7 +18,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import * as personApi from '@cella/org-person/api'
-import { vote } from '@cella/org-motion/api'
+import * as motionApi from '@cella/org-motion/api'
 import { fixture, signer } from '@cella/org-sign'
 import { close, found, propose } from '@cella/org-graft-membership-motion/api'
 import { done, single, type Deps } from '@cella/org-db'
@@ -29,6 +29,9 @@ import { reader } from './lanterne.ts'
 
 // Person's commands, each called with one item, answering its write's outcome.
 const profile = single(personApi.profile)
+
+// Motion's commands, each called with one item, answering its write's outcome.
+const vote = single(motionApi.vote)
 
 const name = `${process.env.PGDATABASE ?? 'cella'}_founding`
 const scope = { address: 'atelier.example', name: 'Atelier', legal_name: 'Atelier SCOP SARL', legal_form: 'scop-sarl-fr', timezone: 'Europe/Paris' }

@@ -13,23 +13,31 @@ import type { Put } from '../../shared/models/circles.ts'
 
 // The feat's writes, each handler bound to the Motions port's pg driver,
 // so the shell, a graft and a test call them by name and never see the
-// port (architecture.md, "Ports and drivers").
+// port (architecture.md, "Ports and drivers"). `proposing`, `closing`,
+// `adopting` and `ending` are the writes' specs, one item's write each,
+// which a graft extends. Each command takes a list of items and answers
+// what applied and what was refused (architecture.md, "Plural calls"),
+// atomic as its label declares, a caller asking otherwise refused, and is
+// named by its op: its verb for a motion, its verb and entity for a
+// message and a policy.
 
 export const proposing = (input: Propose) => proposal.proposing(input, postgres)
 export const closing = (input: Close) => closure.closing(input, postgres)
 export const adopting = (input: Adopt) => policy.adopting(input, postgres)
 export const ending = (input: End) => policy.ending(input, postgres)
 
-export const propose = (input: Propose, deps: Deps) => proposal.propose(input, deps, postgres)
-export const vote = (input: Vote, deps: Deps) => stance.vote(input, deps, postgres)
-export const close = (input: Close, deps: Deps) => closure.close(input, deps, postgres)
-export const post = (input: Post, deps: Deps) => message.post(input, deps, postgres)
-export const adopt = (input: Adopt, deps: Deps) => policy.adopt(input, deps, postgres)
-export const end = (input: End, deps: Deps) => policy.end(input, deps, postgres)
+type Asked = { atomic?: boolean }
+
+export const propose = (items: Propose[], deps: Deps, o: Asked = {}) => proposal.propose(items, deps, postgres, o)
+export const vote = (items: Vote[], deps: Deps, o: Asked = {}) => stance.vote(items, deps, postgres, o)
+export const close = (items: Close[], deps: Deps, o: Asked = {}) => closure.close(items, deps, postgres, o)
+export const postMessage = (items: Post[], deps: Deps, o: Asked = {}) => message.post(items, deps, postgres, o)
+export const adoptPolicy = (items: Adopt[], deps: Deps, o: Asked = {}) => policy.adopt(items, deps, postgres, o)
+export const endPolicy = (items: End[], deps: Deps, o: Asked = {}) => policy.end(items, deps, postgres, o)
 
 // Circles' writes: an adoption or an end that grants or revokes the
 // mandate a mandate policy carries, and the proposal a motion about a
 // circle makes.
-export const adoptGranting = (input: Adopt, deps: Deps) => mandate.adopt(input, deps, postgres)
-export const endRevoking = (input: End, deps: Deps) => mandate.end(input, deps, postgres)
+export const adoptGranting = (items: Adopt[], deps: Deps, o: Asked = {}) => mandate.adopt(items, deps, postgres, o)
+export const endRevoking = (items: End[], deps: Deps, o: Asked = {}) => mandate.end(items, deps, postgres, o)
 export const putting = (input: Put, db: Db) => put.putting(input, db, postgres)

@@ -22,7 +22,7 @@ import { join } from 'node:path'
 import pg from 'pg'
 import * as personApi from '@cella/org-person/api'
 import { eraseMember } from '@cella/org-membership/api'
-import { vote } from '@cella/org-motion/api'
+import * as motionApi from '@cella/org-motion/api'
 import { carried, close, put } from '@cella/org-graft-membership-motion/api'
 import { single, type Deps } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
@@ -33,6 +33,9 @@ const profile = single(personApi.profile)
 
 // Membership's commands, each called with one item, answering its write's outcome.
 const erase = single(eraseMember)
+
+// Motion's commands, each called with one item, answering its write's outcome.
+const vote = single(motionApi.vote)
 
 const su = new pg.Client()
 let app: pg.Client

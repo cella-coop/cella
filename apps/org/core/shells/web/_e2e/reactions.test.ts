@@ -19,7 +19,7 @@ import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import pg from 'pg'
 import type { BrowserContext, Page } from 'playwright-core'
-import { vote } from '@cella/org-motion/api'
+import * as motionApi from '@cella/org-motion/api'
 import { carried, close } from '@cella/org-graft-membership-motion/api'
 import { reactComment } from '@cella/org-task/api'
 import { single, type Deps, type Done } from '@cella/org-db'
@@ -29,6 +29,9 @@ import { choose, chosen, review } from './controls.ts'
 
 // Task's reaction, toggled as a call of one, answering its write's outcome.
 const react = single(reactComment)
+
+// Motion's commands, each called with one item, answering its write's outcome.
+const vote = single(motionApi.vote)
 
 const su = new pg.Client()
 let app: pg.Client | undefined

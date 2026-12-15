@@ -29,14 +29,14 @@ import * as personApi from '@cella/org-person/api'
 import * as circleApi from '@cella/org-circle/api'
 import { acceptMember, eraseMember, inviteMember, linkMember, withdrawMember } from '@cella/org-membership/api'
 import { apply, close, propose } from '@cella/org-graft-membership-motion/api'
-import { post as message, vote } from '@cella/org-motion/api'
 import * as contactApi from '@cella/org-contact/api'
+import * as motionApi from '@cella/org-motion/api'
 import { link as bill_to } from '@cella/org-graft-contact-invoice/api'
 import { link as clientOf } from '@cella/org-graft-contact-project/api'
 import { link as charge } from '@cella/org-graft-invoice-project/api'
 import { annul, issue, payment } from '@cella/org-graft-invoice-transaction/api'
 import * as invoiceApi from '@cella/org-invoice/api'
-import { adjust, pay as paySupplier, post, saveBody as entryBody } from '@cella/org-transaction/api'
+import * as transactionApi from '@cella/org-transaction/api'
 import * as billApi from '@cella/org-bill/api'
 import { approve as approveBill, pay as payBill } from '@cella/org-graft-bill-transaction/api'
 import * as expenseApi from '@cella/org-expense/api'
@@ -147,11 +147,13 @@ const createDocument = single(documentApi.create)
 const edit = single(documentApi.edit)
 const version = single(documentApi.version)
 
-// Expense's commands, each called with one item, answering its write's outcome.
+// Expense's and motion's commands, each called with one item, answering its write's outcome.
 const captureAlone = single(expenseApi.capture)
 const refuse = single(expenseApi.refuse)
 const expenseBody = single(expenseApi.saveBody)
 const claim = single(expenseApi.submit)
+const message = single(motionApi.postMessage)
+const vote = single(motionApi.vote)
 // Account's commands, each called with one item, answering its write's outcome.
 const open = single(accountApi.openPeriod)
 const closePeriod = single(accountApi.closePeriod)
@@ -186,6 +188,12 @@ const saveBrief = single(projectApi.saveBody)
 const discussProject = single(projectApi.postComment)
 const settleProject = single(projectApi.resolveComment)
 const reactOnProject = single(projectApi.reactComment)
+
+// Transaction's commands, each called with one item, answering its write's outcome.
+const post = single(transactionApi.post)
+const adjust = single(transactionApi.adjust)
+const paySupplier = single(transactionApi.pay)
+const entryBody = single(transactionApi.saveBody)
 
 const db = process.env.PGDATABASE ?? 'cella'
 const su = new pg.Client({ database: db })

@@ -1,7 +1,7 @@
-import { action, type Slice } from '@cella/org-db'
+import { plural, type Slice } from '@cella/org-db'
 import { kinds as policyKinds } from '@cella/org-policy'
 import { defaults, register } from '@cella/org-policy/api'
-import { close, post, propose, vote } from './writes.ts'
+import { close, postMessage, propose, vote } from './writes.ts'
 import { authors, motion, motions, kinds, listing, procedures } from '../drivers/pg/motion.ts'
 import type { Stance } from '../../shared/models/motion.ts'
 import * as forms from './forms.ts'
@@ -37,17 +37,17 @@ export const slice: Slice = {
         protections: (await procedures(db)).map((p) => ({ value: p.id, label: p.label })),
         defaults: (await defaults(db)).map((d) => ({ value: d.id, label: `${d.form}: ${d.sentence}` })),
       }),
-      item: motion,
+      item: async (db, id) => (await motion(db, [id]))[0] ?? null,
       index: async (db) => (await motions(db)).map((d) => ({ id: d.id, title: d.title, sub: d.id })),
       actions: {
-        propose: action('motion:motion:propose', (form, _, deps) => forms.propose(form, deps.db), propose),
-        vote: action(
+        propose: plural('motion:motion:propose', (form, _, deps) => forms.propose(form, deps.db), propose),
+        vote: plural(
           'motion:motion:vote',
           (form, id, deps) => ({ motion: id ?? '', member: deps.actor, stance: form.get('stance') as Stance }),
           vote,
         ),
-        close: action('motion:motion:close', (_, id) => ({ motion: id ?? '' }), close),
-        post: action('motion:message:post', (form, id, deps) => forms.post(form, id ?? '', deps.actor), post),
+        close: plural('motion:motion:close', (_, id) => ({ motion: id ?? '' }), close),
+        post: plural('motion:message:post', (form, id, deps) => forms.post(form, id ?? '', deps.actor), postMessage),
       },
     },
   },

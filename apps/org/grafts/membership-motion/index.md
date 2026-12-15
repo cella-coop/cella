@@ -353,7 +353,7 @@ she is on no roll of the assembly's.
   `add` and `remove`), a role seated in a circle or unseated (core's
   `seatRole` and `unseatRole`), a policy
   adopted or ended, a mandate's with it (the motion feat's circles' `adopt` and
-  `end`, which extend the motion feat's), whose request names the
+  `end`, which extend the motion feat's, each called with one item), whose request names the
   motion's action, `n`, so the writes that react to an adoption, a rule's
   terms, read the policy it is. A refused one is rolled back to its
   savepoint and forgone, and leaves the motion passed and that action

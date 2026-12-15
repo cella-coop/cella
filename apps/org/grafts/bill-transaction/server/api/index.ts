@@ -8,6 +8,7 @@ import { contract } from './contract.ts'
 
 export { approve, pay } from './writes.ts'
 export { postings } from '../drivers/pg/posting.ts'
+export { against } from '../drivers/pg/replay.ts'
 
 // A bill's postings on its page, and its approval and payment replaced by
 // the writes that post them to the books in the same verdict.

@@ -1,6 +1,6 @@
 +++
 title = "invoice-transaction"
-updated = 2026-12-14
+updated = 2026-12-16
 +++
 
 An issued invoice, its payments and its void post balanced transactions,
@@ -78,18 +78,51 @@ posted again by the transaction feat's `transaction.fold_record`, and
 linked as the event it is, a payment's with its payment. A payment that
 merged posted nothing, and folds nothing.
 
+Its evolve, `shared/models/evolve.ts`, makes the same links from its own
+domain events, `billed`, `received` and `credited`, each the entry and the
+invoice its payload names, a payment's with its payment, from the links
+the founding carried; the entry itself is the transaction feat's
+evolve's to post from the same payload, and a merged payment links
+nothing. It refuses, as the fold does, an entry posted that keeps no
+posting, and an entry, an invoice's issue or void, or a payment linked
+twice. The invoice feat's three ops' entries carry the version of each,
+registered in `002-folds.sql` beside the journal's `posted` ([domain
+events over
+time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+and replay equality holds the evolve equal to the fold over every e2e
+scenario folded and in its slice test ([replay
+equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+
 ## Tests
 
 `_tests/folds.test.ts` (`cella test slice invoice-transaction`):
 an issue, a payment and a void fold the entries their payloads keep,
 each linked as its event, and a merged payment posts nothing.
+`_tests/evolve.test.ts`: a fixture log folded by its folds and replayed
+by its evolve gives the same links, row for row, from the links the
+founding carried; evolve refuses a void keeping no posting and an
+invoice issued twice. `_tests/conformance.test.ts` replays a fixture
+log holding `billed`, `received` and `credited` at every version through its
+upcaster chain into its evolve.
 
 ## Handlers
 
 `issue`, `payment` and `annul` (the void) wrap the invoice feat's write
-specs: the invoice's state, then the entry through the transaction feat's
-`record`, then the posting, then `cella.submit` once, the payload carrying the entry
-as the journal shows it (`logged`). A refusal by any guard
+specs: the invoice moved by the invoice feat's own handler, then the
+posting, then `cella.submit` once, the payload carrying the entry as the
+journal shows it (`logged`). The posting loads, evolves and appends, as
+expense's handlers do
+([handlers](../../../../_corpus/doc/architecture.md#handlers)), in
+`server/handlers/post.ts`: it loads the event's lines,
+`invoice_transaction.lines` or `.payment_lines`, the invoice's currency
+and its postings, with the verdict date, an event or a payment posted
+already refused there; records the entry in the invoice's currency
+through the transaction feat's published write, `record`; reads the
+command as its domain event, `billed`, `received` or `credited`, by the actor
+on the verdict date, and evolves the postings loaded by it; and appends
+the link only where no other write linked the event since the load. It
+declares no rule, so the guards alone judge the entry, as the notary
+settles it. A refusal by any guard
 or trigger rolls all of it back; the void of a paid invoice leaves no
 credit note behind.
 
@@ -101,11 +134,11 @@ and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | a posting as an invoice's page shows it, and its rules |
+| `shared/models/` | models | a posting as an invoice's page shows it, its rules, and its evolve; `./models` |
 | `server/ports/` | interfaces | `Books`, what its handlers need of storage |
 | `server/handlers/` | handlers | `issue`, `payment` and `annul`, handed the port |
-| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Books` port, an event's or a payment's lines, the invoice's currency and the posting that links its entry; its reads of an invoice's postings; and its rules compiled to its guards' SQL |
-| `server/api/` | api | its slice, its invoice importer, its writes bound to the pg driver (`writes.ts`) and its analytical contract; `./api` |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Books` port, an event's or a payment's lines, the invoice's currency and its postings loaded and the posting that links its entry appended; its reads of an invoice's postings; its rules compiled to its guards' SQL; and its replay equality, `against` |
+| `server/api/` | api | its slice, its invoice importer, its writes bound to the pg driver (`writes.ts`), its analytical contract and `against`; `./api` |
 | `client/components/` | components | `Books` |
 | `client/api/views/` | app | its extension of the invoices collection, which the shell mounts; `./app` |
 

@@ -58,6 +58,14 @@ import { against as rebillAgainst } from '@cella/org-graft-expense-project/api'
 import * as rebill from '@cella/org-graft-expense-project/models'
 import { against as postingAgainst } from '@cella/org-graft-expense-transaction/api'
 import * as expenseTransaction from '@cella/org-graft-expense-transaction/models'
+import { against as billPostingAgainst } from '@cella/org-graft-bill-transaction/api'
+import * as billTransaction from '@cella/org-graft-bill-transaction/models'
+import { against as invoicePostingAgainst } from '@cella/org-graft-invoice-transaction/api'
+import * as invoiceTransaction from '@cella/org-graft-invoice-transaction/models'
+import { against as payslipPostingAgainst } from '@cella/org-graft-payslip-transaction/api'
+import * as payslipTransaction from '@cella/org-graft-payslip-transaction/models'
+import { against as distributionPostingAgainst } from '@cella/org-graft-returns-transaction/api'
+import * as returnsTransaction from '@cella/org-graft-returns-transaction/models'
 import { against as mandateAgainst } from '@cella/org-graft-circle-policy/api'
 import * as circlePolicy from '@cella/org-graft-circle-policy/models'
 import { cella } from './cluster.ts'
@@ -155,10 +163,10 @@ const hosted: person.Hosts = (e) => {
 const admits: circle.Admits = (e) => (e.op === 'membership:member:admit' ? e.payload : null)
 
 // Replay equality (architecture.md, "Replay equality"): core's circles', expense's, bill's,
-// membership's, proposal's, task's, invoice's, timesheet's, payslip's, contact's, document's, project's, employment's, motion's, account's, returns', transaction's, file's, import's, report's, field's, blob's, person's and policy's state, and expense-file's, expense-project's, expense-transaction's and core's circle-policy's, the grafts', each evolved from `db`'s log by its
+// membership's, proposal's, task's, invoice's, timesheet's, payslip's, contact's, document's, project's, employment's, motion's, account's, returns', transaction's, file's, import's, report's, field's, blob's, person's and policy's state, and expense-file's, expense-project's, expense-transaction's, bill-transaction's, invoice-transaction's, payslip-transaction's, returns-transaction's and core's circle-policy's, the grafts', each evolved from `db`'s log by its
 // model and compared, row for row, with its fold, `into`, `<db>_fold` as
 // `folded` makes it unless named: how many circles, roles, seats, expenses, bills, memberships,
-// proposals, tasks, invoices, timesheet entries and months, payslip runs, contacts, documents, projects, workers, motions, accounts, distributions, journal entries, files, imports, reports, fields, fills, blobs, attachments, people, devices, policies, receipts, rebills, postings, mandates and copies it evolved, and each way the fold differs. A policy's terms, which circle-policy's evolve grants by, are the action of the motion that carried it, as motion's evolve holds it. A meeting's minutes, which document-meeting starts by `document.fold_creating`, document's evolve starts from the creation its minute entry carries; a membership's application, whose motion membership-motion proposes by `motion.fold_proposal`, motion's evolve proposes from the proposal its entry carries. A member's shares an extender
+// proposals, tasks, invoices, timesheet entries and months, payslip runs, contacts, documents, projects, workers, motions, accounts, distributions, journal entries, files, imports, reports, fields, fills, blobs, attachments, people, devices, policies, receipts, rebills, postings, the postings of bills, invoices, payslip runs and distributions, mandates and copies it evolved, and each way the fold differs. A policy's terms, which circle-policy's evolve grants by, are the action of the motion that carried it, as motion's evolve holds it. A meeting's minutes, which document-meeting starts by `document.fold_creating`, document's evolve starts from the creation its minute entry carries; a membership's application, whose motion membership-motion proposes by `motion.fold_proposal`, motion's evolve proposes from the proposal its entry carries. A member's shares an extender
 // credited, by employing a part of the work share, are its graft's to
 // evolve, which it does not yet, so theirs are left out. The accounts a
 // graft's write opens through account's folds, a carry's by
@@ -174,7 +182,7 @@ const admits: circle.Admits = (e) => (e.op === 'membership:member:admit' ? e.pay
 // A policy a passed motion's adoption registers and one its end ends,
 // which that write hands `policy.adopt` and `policy.end`, policy's
 // evolve makes from what the write carries for it (`registers`).
-export async function evolved(db: string, into = `${db}_fold`): Promise<{ circles: number; roles: number; seats: number; expenses: number; bills: number; memberships: number; proposals: number; tasks: number; invoices: number; entries: number; months: number; runs: number; contacts: number; documents: number; projects: number; workers: number; motions: number; accounts: number; distributions: number; journal: number; files: number; imports: number; reports: number; fields: number; fills: number; blobs: number; attachments: number; people: number; devices: number; policies: number; receipts: number; rebills: number; postings: number; mandates: number; copies: number; differ: string[] }> {
+export async function evolved(db: string, into = `${db}_fold`): Promise<{ circles: number; roles: number; seats: number; expenses: number; bills: number; memberships: number; proposals: number; tasks: number; invoices: number; entries: number; months: number; runs: number; contacts: number; documents: number; projects: number; workers: number; motions: number; accounts: number; distributions: number; journal: number; files: number; imports: number; reports: number; fields: number; fills: number; blobs: number; attachments: number; people: number; devices: number; policies: number; receipts: number; rebills: number; postings: number; billPostings: number; invoicePostings: number; payslipPostings: number; distributionPostings: number; mandates: number; copies: number; differ: string[] }> {
   const source = new pg.Client({ database: db })
   const fold = new pg.Client({ database: into })
   try {
@@ -232,6 +240,10 @@ export async function evolved(db: string, into = `${db}_fold`): Promise<{ circle
     const receipts = receipt.replay(log)
     const rebills = rebill.replay(log)
     const postings = expenseTransaction.replay(log)
+    const billPostings = billTransaction.replay(log)
+    const invoicePostings = invoiceTransaction.replay(log)
+    const payslipPostings = payslipTransaction.replay(log)
+    const distributionPostings = returnsTransaction.replay(log)
     const grants = circlePolicy.replay(log, (m, n) => {
       const a = motions.actions.get(motion.acted({ motion: m, n }))
       const args = a?.args ?? {}
@@ -269,9 +281,13 @@ export async function evolved(db: string, into = `${db}_fold`): Promise<{ circle
       ...(await receiptAgainst(fold, receipts)),
       ...(await rebillAgainst(fold, rebills)),
       ...(await postingAgainst(fold, postings)),
+      ...(await billPostingAgainst(fold, billPostings)),
+      ...(await invoicePostingAgainst(fold, invoicePostings)),
+      ...(await payslipPostingAgainst(fold, payslipPostings)),
+      ...(await distributionPostingAgainst(fold, distributionPostings)),
       ...(await mandateAgainst(fold, grants)),
     ]
-    return { circles: structure.circles.size, roles: structure.roles.size, seats: structure.members.size + structure.tenures.size, expenses: expenses.size, bills: bills.size, memberships: memberships.size, proposals: proposals.size, tasks: tasks.size, invoices: invoices.size, entries: timesheets.entries.size, months: timesheets.months.size, runs: runs.size, contacts: contacts.size, documents: documents.documents.size, projects: projects.size, workers: workers.size, motions: motions.motions.size, accounts: accounts.accounts.size, distributions: distributions.distributions.size, journal: journal.entries.size, files: files.size, imports: imports.size, reports: reports.size, fields: fields.fields.size, fills: fields.values.size, blobs: blobs.blobs.size, attachments: blobs.attachments.size, people: people.people.size, devices: people.devices.size, policies: policies.policies.size, receipts: receipts.size, rebills: rebills.size, postings: postings.size, mandates: grants.mandates.size, copies: grants.copies.size, differ }
+    return { circles: structure.circles.size, roles: structure.roles.size, seats: structure.members.size + structure.tenures.size, expenses: expenses.size, bills: bills.size, memberships: memberships.size, proposals: proposals.size, tasks: tasks.size, invoices: invoices.size, entries: timesheets.entries.size, months: timesheets.months.size, runs: runs.size, contacts: contacts.size, documents: documents.documents.size, projects: projects.size, workers: workers.size, motions: motions.motions.size, accounts: accounts.accounts.size, distributions: distributions.distributions.size, journal: journal.entries.size, files: files.size, imports: imports.size, reports: reports.size, fields: fields.fields.size, fills: fields.values.size, blobs: blobs.blobs.size, attachments: blobs.attachments.size, people: people.people.size, devices: people.devices.size, policies: policies.policies.size, receipts: receipts.size, rebills: rebills.size, postings: postings.size, billPostings: billPostings.size, invoicePostings: invoicePostings.size, payslipPostings: payslipPostings.size, distributionPostings: distributionPostings.size, mandates: grants.mandates.size, copies: grants.copies.size, differ }
   } finally {
     await Promise.allSettled([source.end(), fold.end()])
   }

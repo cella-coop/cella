@@ -1,24 +1,41 @@
 import type { Refused, Settled } from '@cella/org-actions'
-import { whole, write, type Db, type Deps, type Write } from '@cella/org-db'
+import { refusal, whole, write, type Db, type Deps, type Write } from '@cella/org-db'
 import { issuing, paying, voiding } from '@cella/org-invoice/api'
 import type { Issue, Issued, Paid, Payment, Void, Voided } from '@cella/org-invoice/models'
 import { logged, record } from '@cella/org-transaction/api'
 import type { Entry } from '@cella/org-transaction/models'
+import { event, evolve, versions, type Posts } from '../../shared/models/evolve.ts'
 import type { Books, Open } from '../ports/index.ts'
 
-type Event = 'issue' | 'payment' | 'void'
+const ops: Readonly<Record<Posts, string>> = { issue: 'invoice:invoice:issue', payment: 'invoice:invoice:payment', void: 'invoice:invoice:void' }
 
-// Posts what an invoice event puts in the books: the lines are
-// `invoice_transaction.lines` or `.payment_lines`, asked of the Books
-// port, recorded through the transaction feat in the invoice's currency
-// and linked in `posting`.
-async function posted(tx: Db, books: Books, invoice: string, event: Event, date: string, label: string, payment?: number) {
-  const rows = event === 'payment' ? await books.payment(payment ?? null) : await books.lines(invoice, event)
+// Posts what an invoice event puts in the books, once the invoice feat
+// has moved it: the event's lines, `invoice_transaction.lines` or
+// `.payment_lines`, the invoice's currency and its postings loaded, an
+// event it posted already refused there; the entry recorded through the
+// transaction feat's published write, in the invoice's currency; the
+// command read as its domain event, `billed`, `received` or `credited`, by the
+// actor on the verdict date, and evolved on the postings loaded; and
+// appended only where no other write linked the event since the load.
+// Invoice-transaction declares no rule: its guards,
+// `invoice_transaction.issued` and `voided`, judge it as the notary
+// settles it, the authority, and alone check that the entry's lines are
+// the event's.
+async function posted(tx: Db, books: Books, invoice: string, posts: Posts, date: string, label: string, payment?: number) {
+  const { lines: rows, currency, linked, by } = await books.load(invoice, posts, payment ?? null)
+  for (const l of linked.values()) {
+    if (posts === 'payment' ? l.payment === payment : l.event === posts) {
+      throw refusal(`${invoice}'s ${posts}${posts === 'payment' ? ` ${payment}` : ''} is posted already, by ${l.entry}`)
+    }
+  }
   const lines = rows.map((r) => ({ account: r.account, side: r.side, cents: whole(r.cents) }))
-  const currency = await books.currency(invoice)
   const posting = { date, label, lines, currency }
   const { entry } = await record(tx, posting)
-  await books.link(entry, invoice, event, payment ?? null)
+  const e = event({ n: 0, op: ops[posts], actor: by.actor, date: by.today, payload: { invoice, entry, payment, posting: logged(posting) }, v: versions })!
+  const next = evolve(linked, e).get(entry)!
+  if (!(await books.append(next))) {
+    throw refusal(`${invoice}'s ${posts} was posted since it was read`)
+  }
   return { entry, posting }
 }
 

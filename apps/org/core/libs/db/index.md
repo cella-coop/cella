@@ -89,7 +89,17 @@ semicolon, tab or bar its header holds most of.
 which every transport validates by before the call runs, as SvelteKit's
 remote functions take it: `texts(keys, most?)`, an object of exactly
 those texts, each at most `most` characters, 4096 unless it says, its
-issues naming each key that is missing, too long or not asked for.
+issues naming each key that is missing, too long or not asked for. A
+character is a Unicode code point, as JSON Schema's `maxLength` and
+Postgres count them, never a JavaScript string's UTF-16 unit, so an
+emoji is one: `within(text, most)` counts them, and every validator
+whose shape says a `maxLength` counts by it.
+A schema may declare its shape as JSON Schema (draft 2020-12) beside
+its `validate`, `jsonSchema`'s `input` and `output`, as the Standard
+JSON Schema has it, and `texts` does: an object of exactly those texts,
+each required and at most `most` characters. A transport describes a
+call by it, as the web shell's OpenAPI does; `shape(schema)` reads it,
+and throws for a schema that declares none.
 
 `src/query.ts` runs a query a slice writes in SQL, a view of its own
 schema that reads as its reader ([queries in

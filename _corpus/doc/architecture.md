@@ -1489,7 +1489,7 @@ slice makes goes through the kit's write path, `@cella/org-ui`'s
 | Never | A disabled page or form, or a spinner, while a write waits. |
 | Refused or failed | The element returns to its last confirmed value and says why, in the guard's words. |
 | Written again | The element posts one write at a time: a newer write supersedes any still waiting, which is never sent, so no stale request holds a slot of the server's; an answer to one superseded in flight is ignored. |
-| Retried | A command names the state it sets, never a delta from the one before, so sending it twice is the same as once; a send that got no answer is sent once more. |
+| Retried | A command names the state it sets, never a delta from the one before, so sending it twice is the same as once; a send that got no answer is sent once more, over REST under the same idempotency key ([rest](#rest)). |
 
 The kit shows the intended value at once where the element holds a
 value the write sets: a drawer's property and a setting. A form whose
@@ -2018,7 +2018,11 @@ page: { eyebrow: 'Motion', embed: { label: 'Motion', block: Card }, … }
 
 HTTP for other software: one path per call, described by OpenAPI. Each
 query is a `GET` path and each command a `POST`, both described in
-`openapi.json` from their shapes.
+`openapi.json` from their shapes. The web shell serves both under
+`/api/` as the session's person: every query a slice serves at `GET
+/api/<slice>/<query>`, its argument the query string, validated by the
+query's schema, and every command at `POST /api/<feat>/<verb>`
+([remote functions](#remote-functions)).
 
 | | |
 |---|---|
@@ -2047,6 +2051,39 @@ answer is 422, each item refused by its place: e2 with its own reason
 and fix, e1 with the call's; a call declared `atomic: false` would
 apply e1 and answer 200 with the same shape ([plural
 calls](#plural-calls)).
+
+A command's post carries its idempotency key as the `Idempotency-Key`
+header, a text the client picks. A post repeating a key its person
+posted, while the shell keeps it, starts no run: it is answered what
+the first is answered now, the signature its run waits on or its
+outcome, so the log holds one entry however often a client retries.
+The same key with another body, or at another path, is refused 422
+naming the key, and a post with none runs each time. The key is its
+person's and never enters the log; the web shell keeps it beside the
+relay's runs, for a day
+([over HTTP](../../apps/org/core/shells/web/index.md#over-http)).
+
+The web shell describes every call it serves at `GET
+/api/openapi.json`, an OpenAPI 3.1 document it generates from the slice
+registry as it starts, so no path is written by hand: each collection
+and its item, each query a slice serves and each command. A query's
+parameters and a command's body are the JSON Schema its Standard Schema
+declares beside its `validate` (`jsonSchema`, the Standard JSON
+Schema's), so no shape is written twice. A command's body is its
+fields by name and the record it is on, or, where it is plural, its
+`items` and `atomic`, or a run's proof, with the form that runs it
+named among those that do; its answers are what to sign, 202, its
+outcome, 200, and 422 where nothing applied, each refusal by its place
+with its reason and fix. A body or an argument the description takes
+is one the shell takes, and one it refuses the shell refuses, a 400
+naming what is wrong; a character is a code point to both, as JSON
+Schema counts it, so an emoji is one. The description names no command's own fields: a command reads
+them through its form, in its slice's code, and declares none as data,
+so naming them here would write each a second time. A value its form
+cannot read, as a status no task takes, is refused, a 400 naming it,
+before anything is signed; what the command refuses of what it read is
+its 422. The document's version is its fingerprint, a hash of what it
+describes, so a call's shape changing changes it.
 
 ```
 core/shells/rest/       built per coop
@@ -4606,6 +4643,26 @@ The argument is validated by the query's own schema
 before it runs (`fetched` in `#lib/server/api.ts`), a 400 naming what is
 wrong; a collection that is not, or an item that is missing or of another
 circle's, is a 404, as on a page.
+
+Every query a slice serves is read over HTTP too, at `GET
+/api/<slice>/<query>`, those its analytical contract publishes and those
+it writes in SQL alike: the call the `ask` remote function serves
+([queries in SQL](#queries-in-sql)), served from the slice registry, so
+no route is written for a query (`src/routes/api/[feat]/[verb]/+server.ts`,
+beside the item's and the command's). Its argument is the query string,
+each name a column the query's `by` holds, validated by the query's own
+schema, `texts` of those columns in `@cella/org-db`, before it reads: a
+name missing, too long or one the query does not take is a 400 naming
+each issue. It runs as the session's person through `using`, as `ask`
+does, and answers its rows as a JSON list; a request with no session is
+answered 401 by the server hook, and a query no installed slice serves
+is a 404. The path has an item's shape, `GET /api/<collection>/<id>`,
+and is told apart by its first name: a collection's names an item, any
+other a slice's query. The slice registry refuses, as the shell starts,
+a query of a slice named as a collection, which the path could not
+reach, and a query of a slice's part, `<slice>/<part>`, which no path of
+two names names, so each query has one path (`queries` in
+`#lib/server/slices.ts`).
 
 `cella check feats` enforces what it can see (`tools/ui-check.mjs`): of the
 tree's packages only the UI core holds CSS, the tokens it wears coming from

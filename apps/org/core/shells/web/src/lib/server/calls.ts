@@ -519,8 +519,12 @@ export const shell = {
 // analytics port as a report of its one view for the
 // reader of `db`: the rows of a scoped view whose circles they read it in
 // and their own, the cells of a counted view open books shares with them.
+// Its query string is held only past what a request's head carries, so
+// what bounds an argument is the query's own schema, each value counted
+// in characters as the description counts it, never its percent-encoded
+// length.
 export const ask = {
-  schema: texts(['slice', 'name', 'search']),
+  schema: texts(['slice', 'name', 'search'], 1 << 16),
   async run(db: Db, { slice, name, search }: { slice: string; name: string; search: string }) {
     const q = queried(slice, name)
     if (!q) {

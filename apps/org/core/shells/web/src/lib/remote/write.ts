@@ -1,7 +1,8 @@
 import { getRequestEvent, requested, type RemoteQueryFunction } from '$app/server'
 import type { Action } from '@cella/org-db'
 import { unbound } from '@cella/org-ui/models'
-import { failed, perform, type Answer, type Fields, type Plural, type Poster } from '#lib/server/write.ts'
+import type { Fields, Plural } from '#lib/server/called.ts'
+import { failed, perform, type Answer, type Poster } from '#lib/server/write.ts'
 
 // A write's address, as its page posts it: the collection, and the item
 // on an item's page, or the settings page; with the write's name and, for

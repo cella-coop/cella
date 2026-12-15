@@ -129,6 +129,9 @@ importers:
       '@cella/org-db':
         specifier: workspace:*
         version: link:../../libs/db/ts
+      '@cella/org-models':
+        specifier: workspace:*
+        version: link:../../libs/models/ts
 
   apps/org/core/grafts/circle-person:
     dependencies:
@@ -444,6 +447,9 @@ importers:
       '@cella/org-plugin-timesheet-employment':
         specifier: workspace:*
         version: link:../../../plugins/timesheet-employment/ts
+      '@cella/org-policy':
+        specifier: workspace:*
+        version: link:../../feats/policy
       '@cella/org-project':
         specifier: workspace:*
         version: link:../../../feats/project

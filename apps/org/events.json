@@ -619,6 +619,22 @@
       "n": "12886f9d00055adf"
     }
   },
+  "policy:ended": {
+    "1": {
+      "by": "473287f8298dba71",
+      "ends": "473287f8298dba71",
+      "n": "12886f9d00055adf",
+      "policy": "473287f8298dba71"
+    }
+  },
+  "policy:registered": {
+    "1": {
+      "n": "12886f9d00055adf",
+      "policy": "a41d16b878452740",
+      "values": "77749af59f66738f",
+      "wording": "d60655ece9b7748b"
+    }
+  },
   "project:added": {
     "1": {
       "due": "f0da4c9ce1e9612a",

@@ -148,3 +148,9 @@ SELECT cella.lets_version('motion:message:post', 'posted', 1);
 SELECT cella.lets_version('motion:motion:vote', 'voted', 1);
 SELECT cella.lets_version('motion:motion:close', 'closed', 1);
 SELECT cella.lets_version('motion:policy:adopt', 'adopted', 1);
+
+-- And core's policy register's, which an adoption and an end make by
+-- `policy.adopt` and `policy.end`: a policy registered and a policy
+-- ended (core/feats/policy's index.md, "Folds").
+SELECT cella.lets_version('motion:policy:adopt', 'registered', 1);
+SELECT cella.lets_version('motion:policy:end', 'ended', 1);

@@ -4,7 +4,12 @@
 // collection's index is read, which is held back here: "sofia" finds Sofia
 // Rossi, and Enter goes to her page. Something only the index holds, a
 // project, says it is searching rather than that nothing matches while
-// the index is read, and is found once it is. `SHOTS` names where its
+// the index is read, and is found once it is. It presses Jump to only
+// once the page has hydrated (`hydrated`, as every scenario does after its
+// `goto`): before, the button is server-rendered markup with no listener,
+// and a click opens nothing in whichever browser reaches it first. The
+// mark waits on nothing the held index answers, since the shell reads the
+// index lazily, so it holds in every browser. `SHOTS` names where its
 // screenshots go. Run by `cella test e2e jump`.
 // covers: project
 
@@ -12,7 +17,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import type { Route } from 'playwright-core'
-import { eachBrowser, serve, signIn } from './browser.ts'
+import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 
 const shots = process.env.SHOTS ?? '.data/shots/jump'
 const camille = 'camille@lanterne.example'
@@ -36,7 +41,7 @@ eachBrowser((name, launch) => {
       })
 
       await page.goto(`${base}/inbox`)
-      await page.waitForLoadState('domcontentloaded')
+      await hydrated(page)
       const menu = page.getByRole('dialog', { name: 'Jump to' })
       const field = menu.getByRole('combobox', { name: 'Jump to' })
       const results = menu.getByRole('listbox', { name: 'Results' })

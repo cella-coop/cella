@@ -1418,6 +1418,30 @@ the append inserts it, so two written at once wait on each other
 ([circle's
 handlers](../../apps/org/core/feats/circle/index.md#handlers)).
 
+Expense's grafts are built the same way, the first of the grafts. Each
+loads what the command names and the verdict date, a command on an
+expense not there refused there in its guard's words; reads the command
+as its own domain event, by the actor on the verdict date, and evolves
+the graft's state by it; judges what evolve leaves by the graft's rules,
+in the rule's words; and appends only the graft's own rows, changing a
+feat only by calling its published write. Expense-file's attach and its
+claim carrying a receipt load the expense and its receipts, store the
+receipt by file's `storing`, evolve the link by `receipted` and append
+it; expense-project's rebill loads the expense, its filing and the
+project, evolves the filing by `rebilled` and appends it; and
+expense-transaction's approval and reimbursement, once expense's own
+handler has moved the expense, load the event's lines, the expense's
+currency and its postings, record the entry by transaction's `record`,
+evolve the link by `charged` or `paid` and append it. A receipt and a
+filing are confluent, so their appends check no version, a filing the
+last one winning; a posting's append is refused where another write
+linked the expense's event since the load
+([expense-file's](../../apps/org/grafts/expense-file/index.md#handlers),
+[expense-project's](../../apps/org/grafts/expense-project/index.md#handlers)
+and [expense-transaction's
+handlers](../../apps/org/grafts/expense-transaction/index.md#handlers)).
+Every other graft still writes its rows by SQL.
+
 ### Drivers
 
 The drivers are every adapter to the outside, each behind a port:
@@ -2704,9 +2728,10 @@ held so in every scenario too, a lifecycle's step moving each record
 whose lifecycle declares moves, its handlers still writing by SQL; and
 core's policy's evolve is held so too, its register made from the
 adoptions and ends a passed motion's write carries, since policy
-registers no command of its own; and so are expense-file's,
-expense-project's and expense-transaction's, the first of the grafts'
-evolves, their handlers still writing by SQL. L4 is done once
+registers no command of its own; and expense-file's, expense-project's
+and expense-transaction's evolves, the first of the grafts', make their
+live writes too, their handlers loading, evolving and appending as
+expense's do. L4 is done once
 `cella fold` calls a slice's evolve, a later change; until then the
 folds stay the replay's engine. L5 is done for it: its commands and
 queries take and return arrays, each command declaring `atomic`
@@ -2842,7 +2867,9 @@ amendment and icon, its layout's arrangement, a circle's rows of it
 and its features, the coop's installs and retirements, a view's save,
 a role's making and amending and a seat's adding and removal, a
 person's or a role's, the seat a graft makes inside an admission among
-them. Every other slice's
+them, and expense-file's its receipts attached, expense-project's its
+filings and expense-transaction's the postings it links, the first of
+the grafts to. Every other slice's
 handlers and folds still write by SQL alone, its evolve held equal to
 them.
 

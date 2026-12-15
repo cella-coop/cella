@@ -1,33 +1,55 @@
 import type { Refused, Settled } from '@cella/org-actions'
-import { whole, write, type Db, type Deps, type Write } from '@cella/org-db'
+import { refusal, whole, write, type Db, type Deps, type Write } from '@cella/org-db'
 import { approving, reimbursing } from '@cella/org-expense/api'
 import type { Act, Acted } from '@cella/org-expense/models'
+import { day, decide } from '@cella/org-models'
 import { logged, record } from '@cella/org-transaction/api'
 import type { Entry } from '@cella/org-transaction/models'
+import { event, evolve, versions, type Posts } from '../../shared/models/evolve.ts'
+import { rules } from '../../shared/models/rules.ts'
 import type { Books, Open } from '../ports/index.ts'
 
-type Event = 'charge' | 'payment'
+type Op = 'expense:expense:approve' | 'expense:expense:reimburse'
 
-// Posts what an expense event puts in the books: the lines are
-// `expense_transaction.lines`, asked of the Books port, recorded through
-// the transaction feat in the expense's currency and linked in `posting`.
-// One of no amount posts nothing; a move of no expense the feat refuses
-// before anything is posted.
-async function posted(tx: Db, books: Books, v: Acted, event: Event): Promise<{ entry: string; posting: Entry } | null> {
+// Posts what an expense event puts in the books, once the expense feat
+// has moved it: the event's lines, `expense_transaction.lines`, the
+// expense's currency and its postings loaded, an event it posted already
+// refused there; the entry recorded through the transaction feat's
+// published write, in the expense's currency; the command read as its
+// domain event, `charged` or `paid`, by the actor on the verdict date,
+// and evolved on the postings loaded; judged by expense-transaction's
+// rules over the link evolve made, in the rule's words; and appended
+// only where no other write linked the event since the load. The guards,
+// `expense_transaction.charged` and `paid`, judge it again as the notary
+// settles it, the authority, and alone check that the entry's lines are
+// the event's. One of no amount posts nothing.
+async function posted(tx: Db, books: Books, op: Op, v: Acted, posts: Posts): Promise<{ entry: string; posting: Entry } | null> {
   if (!v.amount) {
     return null
   }
-  const rows = await books.lines(v.expense, event)
+  const { lines: rows, currency, linked, by } = await books.load(v.expense, posts)
+  for (const l of linked.values()) {
+    if (l.event === posts) {
+      throw refusal(`${v.expense}'s ${posts} is posted already, by ${l.entry}`)
+    }
+  }
   const lines = rows.map((r) => ({ account: r.account, side: r.side, cents: whole(r.cents) }))
-  const label = event === 'charge' ? `Expense ${v.expense}` : `Reimbursement of ${v.expense}`
-  const currency = await books.currency(v.expense)
+  const label = posts === 'charge' ? `Expense ${v.expense}` : `Reimbursement of ${v.expense}`
   const posting = { date: v.day, label, lines, currency }
   const { entry } = await record(tx, posting)
-  await books.link(entry, v.expense, event)
+  const e = event({ n: 0, op, actor: by.actor, date: by.today, payload: { expense: v.expense, entry, posting: logged(posting) }, v: versions })!
+  const next = evolve(linked, e).get(entry)!
+  const refused = decide(rules, op, { expense: v.expense, entry: next.entry, dated: day(posting.date), day: day(v.day) })
+  if (refused) {
+    throw refusal(refused.refuse.reason, refused.refuse.fix)
+  }
+  if (!(await books.append(next))) {
+    throw refusal(`${v.expense}'s ${posts} was posted since it was read`)
+  }
   return { entry, posting }
 }
 
-function posting(w: Write<Acted>, event: Event, open: Open): Write<Acted & { entry: string | null }> {
+function posting(w: Write<Acted>, posts: Posts, open: Open): Write<Acted & { entry: string | null }> {
   // The entry it posts, which its payload keeps for its fold.
   let kept: Entry | null = null
   return {
@@ -35,7 +57,7 @@ function posting(w: Write<Acted>, event: Event, open: Open): Write<Acted & { ent
     request: w.request,
     state: async (tx, proof) => {
       const value = await w.state(tx, proof)
-      const made = await posted(tx, open(tx), value, event)
+      const made = await posted(tx, open(tx), w.op as Op, value, posts)
       kept = made?.posting ?? null
       return { ...value, entry: made?.entry ?? null }
     },

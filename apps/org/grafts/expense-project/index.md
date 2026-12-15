@@ -57,13 +57,32 @@ and replay equality holds the evolve equal to the fold over every e2e
 scenario folded and in its slice test ([replay
 equality](../../../../_corpus/doc/architecture.md#replay-equality)).
 
+## Handlers
+
+`rebill` loads, decides, evolves and appends, as expense's handlers do
+([handlers](../../../../_corpus/doc/architecture.md#handlers)), in
+`server/handlers/rebill.ts`. It loads the expense the command names,
+its filing and the project it names, with the verdict date, an expense
+not there refused there; reads the command as its domain event,
+`rebilled`, by the actor on the verdict date, and evolves the filing
+loaded by it; judges the filing evolve leaves by expense-project's
+rules, refusing in the rule's own words, as an archived project does
+with "the project is archived"; and appends the filing, replacing any
+the expense was under. A filing is confluent, the last one winning, so
+the append checks no version. The guard judges the write again as the
+notary settles it, the authority.
+
 ## Tests
 
 `_tests/folds.test.ts` (`cella test slice expense-project`): an
 expense folds filed under its entry's project, the last filing winning.
 `_tests/evolve.test.ts`: a fixture log folded by its fold and replayed
 by its evolve gives the same filings, row for row, from the filings the
-founding carried. `_tests/conformance.test.ts` replays a fixture log
+founding carried. `_tests/rebill.test.ts`: a member files their own
+expense under a live project, a second filing replacing the first, and
+a filing of another member's expense, under no project or an archived
+one, or of an expense refused is refused in its rule's words, leaving
+nothing filed. `_tests/conformance.test.ts` replays a fixture log
 holding `rebilled` at every version through its upcaster chain into its
 evolve.
 
@@ -78,7 +97,7 @@ and no `src/`.
 | `shared/models/` | models | its actions, the project an expense is filed under and a project's spending, its rules, and its evolve |
 | `server/ports/` | interfaces | `Rebills`, what its handler needs of storage |
 | `server/handlers/` | handlers | `rebill`, handed the port |
-| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Rebills` port, the expense's circle and its filing; its reads of an expense's project and a project's spending; its rules compiled to its guards' SQL; and its replay equality, `against` |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Rebills` port, the expense, its filing and the project loaded and the filing appended; its reads of an expense's project and a project's spending; its rules compiled to its guards' SQL; and its replay equality, `against` |
 | `server/api/` | api | its slice, its write bound to the pg driver (`writes.ts`), its analytical contract and `against`; `./api` |
 | `client/components/` | components | `Project` and `Spent` |
 | `client/api/views/` | app | its extension of the expenses and projects collections, which the shell mounts; `./app` |

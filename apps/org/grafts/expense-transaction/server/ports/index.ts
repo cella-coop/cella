@@ -1,5 +1,6 @@
 import type { Db } from '@cella/org-db'
 import type { Line } from '@cella/org-transaction/models'
+import type { Link, Posts } from '../../shared/models/evolve.ts'
 
 // A line an expense event puts in the books, its cents as Postgres
 // returns them.
@@ -9,17 +10,24 @@ export interface Row {
   cents: string
 }
 
+// Who writes, and the write's verdict date, as the notary reads them.
+export interface By {
+  actor: string
+  today: string
+}
+
 // What expense-transaction's handlers need of storage, said by what the
 // graft does and never by how a system does it (architecture.md, "Ports
 // and drivers"). Its pg driver, `drivers/pg/books.ts`, implements it.
 export interface Books {
-  // The lines an expense's charge or reimbursement posts,
-  // `expense_transaction.lines`.
-  lines(expense: string, event: 'charge' | 'payment'): Promise<Row[]>
-  // The currency the expense was claimed in.
-  currency(expense: string): Promise<string>
-  // Links the entry recorded to the expense and the event it posts.
-  link(entry: string, expense: string, event: 'charge' | 'payment'): Promise<void>
+  // Reads what an expense's charge or reimbursement posts: its lines,
+  // `expense_transaction.lines`, the currency the expense was claimed in,
+  // and the entries its events posted as evolve holds them, by entry,
+  // with who writes and the verdict date.
+  load(expense: string, event: Posts): Promise<{ lines: Row[]; currency: string; linked: Map<string, Link>; by: By }>
+  // Writes the link evolve made, only where the expense's event has none
+  // still: false where another write linked it since the load.
+  append(next: Link): Promise<boolean>
 }
 
 // Opens the port on the transaction a write hands its state, so its

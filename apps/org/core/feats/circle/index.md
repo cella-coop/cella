@@ -1,6 +1,6 @@
 +++
 title = "Circle"
-updated = 2026-12-14
+updated = 2026-12-15
 +++
 
 Core's circles: the coop's structure and the authority that flows
@@ -1567,7 +1567,7 @@ each file in its layer, and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | the circle, its seats, its actions and its rules; `./models` |
+| `shared/models/` | models | the circle, its seats, its actions, its rules and its evolve; `./models` |
 | `server/ports/` | interfaces | `Circles`, what its handlers need of storage |
 | `server/handlers/` | handlers | the circle's, the role's, the seat's and the layout's writes, each a call of items, `seating` and `hold`, each handed the port |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Circles` port over `circle.*`, its reads of `circle.*` and its rules' guards |
@@ -1627,6 +1627,50 @@ The roles and the circles a scope begins with are the founding's, whose
 entry carries them with every other row it wrote, so a fold of
 Lanterne's log holds them from its first entry
 ([folds](../../../../../_corpus/doc/architecture.md#folds)).
+
+Circle's evolve (`shared/models/evolve.ts`) makes the same state from
+the same entries ([layers and
+state](../../../../../_corpus/doc/architecture.md#layers-and-state)):
+`event` reads each entry of the folds above as a domain event, `evolve`
+applies it to the state before it, and `replay` evolves a log in order
+from the circles, roles, seats and layout its founding carried
+(`carried`), each event upcast from the version its entry was written
+at, as the notary stamped it (`$v`), to the latest before evolve sees
+it ([domain events over
+time](../../../../../_corpus/doc/architecture.md#domain-events-over-time)).
+Every event is at v1, its version registered for each of circle's ops
+by `cella.lets_version` in `011-folds.sql`. A circle is made by its creation and amended, each term
+its entry carries none of kept; a role is made and amended, a cap
+carried as none lifting it; a seat, a role's membership and an
+admitted member's tenure each begin on the entry's day, and a removal
+or an unseating ends one there, none where its entry names no seat;
+and an arrangement makes the layout the listing it carries, as
+`circle.listed` reads it, its groups by the ids it gives and the
+features it says were installed known. As the folds do, evolve refuses
+an amendment or an arrangement of what is not there, or that says it
+was other than it is. An admission is no op of circle's: evolve seats
+from what one carries by circle's own keys, `seat`, `circle` and
+`member`, whatever entry the shell hands it (`Admits`), so circle
+names no other feat's op, and evolves it as a seat added in the
+`member` role. The admission's entry carries only its own slice's
+versions, since a feat registers versions for its own ops alone, so
+that seat is made at its latest, as an `erased` a replay makes from an
+erasure is. What a creation's copies of the default
+bundle issue, its mandates, and the grantees a circle or a role
+brings are left out, and a circle's icon, shown groups, hidden items,
+enabled features, installs and views are not evolved yet.
+
+Replay equality holds it to its folds
+([replay equality](../../../../../_corpus/doc/architecture.md#replay-equality)):
+`against` (`server/drivers/pg/replay.ts`) compares what evolve holds
+with `circle.circle`, every column but its icon, `circle.role`,
+`circle.member`, `circle.tenure`, `circle.feature_group`,
+`circle.feature` and `circle.known`, row for row, naming each row on
+one side alone or unlike its other, in every e2e scenario folded and in
+circle's slice test, which folds a fixture log by the SQL folds and
+replays it by evolve. Its handlers still write by SQL. The registry of
+ops the root's by design, `circle.rootward`, is written by migrations,
+never by an entry, so no evolve makes it.
 
 ## Invariants
 

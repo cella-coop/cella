@@ -343,7 +343,8 @@ BEGIN ATOMIC
 END;
 
 -- circle:circle:amend — the circle the write changed is one the cited
--- motion amends, to the terms its entry carries and the circle now has, on the
+-- motion amends, to the terms its entry carries, but the versions the
+-- notary stamped on it (`$v`), and the circle now has, on the
 -- terms `amend_terms` judges against what its entry says it was.
 CREATE FUNCTION membership_motion.amends(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
@@ -360,7 +361,7 @@ BEGIN ATOMIC
     ELSE membership_motion.amend_terms(c.id, p.terms, p.was)
   END
   FROM (SELECT payload ->> 'circle' AS circle, payload ->> 'motion' AS motion,
-               payload - ARRAY['circle', 'motion', 'was'] AS terms, payload -> 'was' AS was) p
+               payload - ARRAY['circle', 'motion', 'was', '$v'] AS terms, payload -> 'was' AS was) p
   LEFT JOIN circle.circle c ON c.id = p.circle
   LEFT JOIN motion.motion d ON d.id = p.motion;
 END;
@@ -753,7 +754,8 @@ BEGIN ATOMIC
 END;
 
 -- circle:role:amend — the role the write changed is one the cited motion
--- amends, to the terms its entry carries and the role now has, on the
+-- amends, to the terms its entry carries, but the versions the notary
+-- stamped on it (`$v`), and the role now has, on the
 -- terms `remake_terms` judges against what its entry says it was.
 CREATE FUNCTION membership_motion.remakes(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
@@ -770,7 +772,7 @@ BEGIN ATOMIC
     WHEN membership_motion.uncarried(p.motion) <> TRUE THEN membership_motion.remake_terms(r.id, p.terms, p.was)
   END
   FROM (SELECT payload ->> 'role' AS role, payload ->> 'motion' AS motion,
-               payload - ARRAY['role', 'motion', 'was'] AS terms, payload -> 'was' AS was) p
+               payload - ARRAY['role', 'motion', 'was', '$v'] AS terms, payload -> 'was' AS was) p
   LEFT JOIN circle.role r ON r.id = p.role
   LEFT JOIN motion.motion d ON d.id = p.motion;
 END;

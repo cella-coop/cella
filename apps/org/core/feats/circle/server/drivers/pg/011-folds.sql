@@ -193,6 +193,21 @@ SELECT cella.lets_fold('circle:seat:remove', 1, 'circle.fold_seat_remove(jsonb)'
 SELECT cella.lets_fold('circle:role:seat', 1, 'circle.fold_role_seat(jsonb)', 'circle');
 SELECT cella.lets_fold('circle:role:unseat', 1, 'circle.fold_role_unseat(jsonb)', 'circle');
 
+-- The version of each domain event these commands make, which the notary
+-- stamps on each of their entries (architecture.md, "Domain events over
+-- time"). An admission's seat is membership's entry, and circle's evolve
+-- makes it at its latest.
+SELECT cella.lets_version('circle:circle:create', 'created', 1);
+SELECT cella.lets_version('circle:circle:amend', 'amended', 1);
+SELECT cella.lets_version('circle:circle:arrange', 'arranged', 1);
+SELECT cella.lets_version('circle:feature:arrange', 'arranged', 1);
+SELECT cella.lets_version('circle:role:make', 'made', 1);
+SELECT cella.lets_version('circle:role:amend', 'remade', 1);
+SELECT cella.lets_version('circle:seat:add', 'seated', 1);
+SELECT cella.lets_version('circle:seat:remove', 'unseated', 1);
+SELECT cella.lets_version('circle:role:seat', 'joined', 1);
+SELECT cella.lets_version('circle:role:unseat', 'left', 1);
+
 -- membership:member:admit, as a carried motion admits: the member seated
 -- in the motion's circle as a member, by the seat id, circle and day its
 -- entry carries; an admission by no motion seats no one.

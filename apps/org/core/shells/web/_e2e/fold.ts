@@ -48,6 +48,8 @@ import { against as blobAgainst } from '@cella/org-blob/api'
 import * as blob from '@cella/org-blob/models'
 import { against as personAgainst } from '@cella/org-person/api'
 import * as person from '@cella/org-person/models'
+import { against as circleAgainst } from '@cella/org-circle/api'
+import * as circle from '@cella/org-circle/models'
 import { cella } from './cluster.ts'
 
 // Folds `db`'s log into `<db>_fold` and compares the folded slices; what
@@ -137,10 +139,15 @@ const hosted: person.Hosts = (e) => {
   return null
 }
 
-// Replay equality (architecture.md, "Replay equality"): expense's, bill's,
+// The members an admission seats in its motion's circle, which circle's
+// evolve seats from what the admission carries, as `circle.fold_admitting`
+// does.
+const admits: circle.Admits = (e) => (e.op === 'membership:member:admit' ? e.payload : null)
+
+// Replay equality (architecture.md, "Replay equality"): core's circles', expense's, bill's,
 // membership's, proposal's, task's, invoice's, timesheet's, payslip's, contact's, document's, project's, employment's, motion's, account's, returns', transaction's, file's, import's, report's, field's, blob's and person's state, each evolved from `db`'s log by its
 // model and compared, row for row, with its fold, `into`, `<db>_fold` as
-// `folded` makes it unless named: how many expenses, bills, memberships,
+// `folded` makes it unless named: how many circles, roles, seats, expenses, bills, memberships,
 // proposals, tasks, invoices, timesheet entries and months, payslip runs, contacts, documents, projects, workers, motions, accounts, distributions, journal entries, files, imports, reports, fields, fills, blobs, attachments, people and devices it evolved, and each way the fold differs. A meeting's minutes, which document-meeting starts by `document.fold_creating`, document's evolve starts from the creation its minute entry carries; a membership's application, whose motion membership-motion proposes by `motion.fold_proposal`, motion's evolve proposes from the proposal its entry carries. A member's shares an extender
 // credited, by employing a part of the work share, are its graft's to
 // evolve, and no graft evolves yet, so theirs are left out. The accounts a
@@ -154,13 +161,14 @@ const hosted: person.Hosts = (e) => {
 // its blob, as from an upload's (`blobbed`). A person a feat's write
 // enters and the first device it enrols, which that write hands person's
 // folds, person's evolve makes from what its entry carries (`hosted`).
-export async function evolved(db: string, into = `${db}_fold`): Promise<{ expenses: number; bills: number; memberships: number; proposals: number; tasks: number; invoices: number; entries: number; months: number; runs: number; contacts: number; documents: number; projects: number; workers: number; motions: number; accounts: number; distributions: number; journal: number; files: number; imports: number; reports: number; fields: number; fills: number; blobs: number; attachments: number; people: number; devices: number; differ: string[] }> {
+export async function evolved(db: string, into = `${db}_fold`): Promise<{ circles: number; roles: number; seats: number; expenses: number; bills: number; memberships: number; proposals: number; tasks: number; invoices: number; entries: number; months: number; runs: number; contacts: number; documents: number; projects: number; workers: number; motions: number; accounts: number; distributions: number; journal: number; files: number; imports: number; reports: number; fields: number; fills: number; blobs: number; attachments: number; people: number; devices: number; differ: string[] }> {
   const source = new pg.Client({ database: db })
   const fold = new pg.Client({ database: into })
   try {
     await source.connect()
     await fold.connect()
     const log = await logged(source)
+    const structure = circle.replay(log, admits)
     const expenses = replay(log, base)
     const bills = bill.replay(log, base)
     const memberships = membership.replay(log)
@@ -191,6 +199,7 @@ export async function evolved(db: string, into = `${db}_fold`): Promise<{ expens
     const people = person.replay(log, hosted)
     const credited = new Set(log.filter((e) => e.op === 'returns:part:employ').map((e) => String(e.payload.member)))
     const differ = [
+      ...(await circleAgainst(fold, structure)),
       ...(await against(fold, expenses)),
       ...(await billAgainst(fold, bills)),
       ...(await membershipAgainst(fold, memberships, credited)),
@@ -214,7 +223,7 @@ export async function evolved(db: string, into = `${db}_fold`): Promise<{ expens
       ...(await blobAgainst(fold, blobs)),
       ...(await personAgainst(fold, people)),
     ]
-    return { expenses: expenses.size, bills: bills.size, memberships: memberships.size, proposals: proposals.size, tasks: tasks.size, invoices: invoices.size, entries: timesheets.entries.size, months: timesheets.months.size, runs: runs.size, contacts: contacts.size, documents: documents.documents.size, projects: projects.size, workers: workers.size, motions: motions.motions.size, accounts: accounts.accounts.size, distributions: distributions.distributions.size, journal: journal.entries.size, files: files.size, imports: imports.size, reports: reports.size, fields: fields.fields.size, fills: fields.values.size, blobs: blobs.blobs.size, attachments: blobs.attachments.size, people: people.people.size, devices: people.devices.size, differ }
+    return { circles: structure.circles.size, roles: structure.roles.size, seats: structure.members.size + structure.tenures.size, expenses: expenses.size, bills: bills.size, memberships: memberships.size, proposals: proposals.size, tasks: tasks.size, invoices: invoices.size, entries: timesheets.entries.size, months: timesheets.months.size, runs: runs.size, contacts: contacts.size, documents: documents.documents.size, projects: projects.size, workers: workers.size, motions: motions.motions.size, accounts: accounts.accounts.size, distributions: distributions.distributions.size, journal: journal.entries.size, files: files.size, imports: imports.size, reports: reports.size, fields: fields.fields.size, fills: fields.values.size, blobs: blobs.blobs.size, attachments: blobs.attachments.size, people: people.people.size, devices: people.devices.size, differ }
   } finally {
     await Promise.allSettled([source.end(), fold.end()])
   }

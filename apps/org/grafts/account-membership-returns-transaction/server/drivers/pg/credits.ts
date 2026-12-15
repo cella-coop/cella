@@ -1,4 +1,5 @@
 import type { Db } from '@cella/org-db'
+import type { CreditMade } from '../../../shared/models/evolve.ts'
 import type { Credits, Open, Part } from '../../ports/index.ts'
 
 // The Credits port over `account_membership_returns_transaction.*` and
@@ -16,20 +17,28 @@ export const postgres: Open = (tx: Db): Credits => ({
     return rows[0]
   },
 
-  async credited(distribution, member) {
-    const { rows } = await tx.query('SELECT 1 FROM account_membership_returns_transaction.credit WHERE distribution = $1 AND member = $2', [distribution, member])
-    return rows.length > 0
+  // Who writes, as the write's transaction reads it (`write` sets it; the
+  // notary's `cella.actor()` names them only as it judges), and the
+  // verdict date.
+  async load(distribution, member) {
+    const { rows } = await tx.query<{ credits: CreditMade[]; actor: string; today: string }>(
+      `SELECT coalesce((SELECT json_agg(json_build_object('distribution', c.distribution, 'member', c.member, 'account', c.account, 'currency', c.currency,
+                                                'until', to_char(c.until, 'YYYY-MM-DD'), 'entry', c.entry, 'shares', NULL, 'amount', NULL))
+                         FROM account_membership_returns_transaction.credit c WHERE c.distribution = $1 AND c.member = $2), '[]') AS credits,
+              coalesce(current_setting('cella.actor', true), '') AS actor, to_char(cella.verdict_date(), 'YYYY-MM-DD') AS today`,
+      [distribution, member],
+    )
+    const r = rows[0]
+    return { theirs: new Map(r.credits.map((c) => [`${c.distribution} ${c.member}`, c])), by: { actor: r.actor, today: r.today } }
   },
 
-  // In the distribution's currency, which its parts are in.
-  async credit(c) {
-    const { rows } = await tx.query<{ currency: string }>(
+  async appendCredit(next, shares, cents) {
+    const { rowCount } = await tx.query(
       `INSERT INTO account_membership_returns_transaction.credit (distribution, member, account, shares, currency, amount, until, entry)
-       VALUES ($1, $2, $3, $4, coalesce((SELECT d.currency FROM returns.distribution d WHERE d.id = $1), cella.base()), cella.amount($5), $6, $7)
-       RETURNING currency`,
-      [c.distribution, c.member, c.account, c.shares, c.cents, c.until, c.entry],
+       VALUES ($1, $2, $3, $4, $5, cella.amount($6), $7::date, $8) ON CONFLICT DO NOTHING`,
+      [next.distribution, next.member, next.account, shares, next.currency, cents, next.until, next.entry],
     )
-    return rows[0].currency
+    return rowCount === 1
   },
 
   async employable(distribution) {

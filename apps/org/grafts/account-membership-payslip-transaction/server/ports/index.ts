@@ -1,4 +1,5 @@
 import type { Db } from '@cella/org-db'
+import type { Instalments, Planned } from '../../shared/models/evolve.ts'
 
 // What a subscription a member spreads owes, as the plan reads it: each
 // instalment in minor units, as Postgres returns it, null where nothing
@@ -11,6 +12,12 @@ export interface Owed {
   circle: string | null
 }
 
+// Who writes, as the write's transaction reads it, and the verdict date.
+export interface By {
+  actor: string
+  today: string
+}
+
 // What account-membership-payslip-transaction's handler needs of storage,
 // said by what the graft does and never by how a system does it
 // (architecture.md, "Ports and drivers"). Its pg driver,
@@ -19,9 +26,13 @@ export interface Plans {
   // What the member owes on their subscription, divided by the
   // instalments and rounded up to the cent.
   owed(member: string, instalments: number): Promise<Owed>
-  // Makes or replaces the member's plan from the verdict date on,
-  // counting the instalments their pay withheld before it.
-  spread(member: string, instalments: number, each: number, currency: string): Promise<void>
+  // The member's plan, what their pay withheld and paid in, as evolve
+  // holds them, each figure left out, and none of the commitments of the
+  // plans spread before, with who writes and the verdict date.
+  load(member: string): Promise<{ theirs: Instalments; by: By }>
+  // Makes or replaces the member's plan as evolve made it, each
+  // instalment so many cents.
+  appendPlan(next: Planned, each: number): Promise<void>
 }
 
 // Opens the port on the transaction a write hands its state, so its

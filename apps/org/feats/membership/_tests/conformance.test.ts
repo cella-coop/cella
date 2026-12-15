@@ -245,7 +245,7 @@ test('with its CHECK on the status dropped, membership.member lets an undeclared
 
 // Each domain event at every version, v1 for each today, on two
 // memberships: ana's invited, applied, admitted, suspended, reinstated
-// and excluded, bo's invited, admitted and withdrawn.
+// and excluded, bo's invited, admitted, credited shares and withdrawn.
 const log: Written<Event>[] = [
   { v: 1, event: { type: 'invited', n: 1, member: ana, day: '2026-01-01' } },
   { v: 1, event: { type: 'applied', n: 2, member: ana, day: '2026-01-02' } },
@@ -255,7 +255,8 @@ const log: Written<Event>[] = [
   { v: 1, event: { type: 'excluded', n: 6, member: ana, day: '2026-03-01' } },
   { v: 1, event: { type: 'invited', n: 7, member: bo, day: '2026-01-01' } },
   { v: 1, event: { type: 'admitted', n: 8, member: bo, day: '2026-01-05', shares: 1 } },
-  { v: 1, event: { type: 'withdrew', n: 9, member: bo, day: '2026-04-01' } },
+  { v: 1, event: { type: 'credited', n: 9, member: bo, day: '2026-03-01', holds: 4 } },
+  { v: 1, event: { type: 'withdrew', n: 10, member: bo, day: '2026-04-01' } },
 ]
 
 test('its fixture log replays through every upcaster chain into evolve', () => {
@@ -263,4 +264,5 @@ test('its fixture log replays through every upcaster chain into evolve', () => {
   const members = replays({ versions, upcasters, fold }, log)
   assert.equal(members.get(ana)?.exit, 'excluded')
   assert.equal(members.get(bo)?.exit, 'withdrew')
+  assert.equal(members.get(bo)?.shares, 4)
 })

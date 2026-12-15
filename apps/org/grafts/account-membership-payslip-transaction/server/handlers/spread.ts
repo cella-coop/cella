@@ -2,6 +2,7 @@ import type { Outcome } from '@cella/org-actions'
 import { whole, personal, refusal, write, type Deps } from '@cella/org-db'
 import type { actions } from '@cella/org-account/models'
 import type { Spread, Spreading } from '../../shared/models/plan.ts'
+import { event, evolve, versions } from '../../shared/models/evolve.ts'
 import type { Open } from '../ports/index.ts'
 
 const op = 'account:capital:spread' satisfies keyof typeof actions
@@ -17,7 +18,10 @@ const op = 'account:capital:spread' satisfies keyof typeof actions
 // It writes its own plan alone, so the payload names the circle of the
 // capital account the instalments pay into, their subscription's, read
 // from it, which the guards read. A member with no subscription is
-// refused before, in `spreads`' words.
+// refused before, in `spreads`' words. The member's plan and what their
+// pay withheld, loaded as evolve holds them, evolve by the command read
+// as its domain event, `spread`, by the actor on the verdict date, and
+// the plan evolve made is appended, replacing the one before.
 export async function spread(input: Spread, deps: Deps, open: Open): Promise<Outcome<(typeof actions)[typeof op], Spreading>> {
   return write(deps, {
     op,
@@ -31,7 +35,9 @@ export async function spread(input: Spread, deps: Deps, open: Open): Promise<Out
       }
       const each = whole(owed.each, true)
       if (each !== null && input.instalments > 0) {
-        await plans.spread(input.member, input.instalments, each, currency)
+        const { theirs, by } = await plans.load(input.member)
+        const e = event({ n: 0, op, actor: by.actor, date: by.today, payload: { member: input.member, instalments: input.instalments, currency }, v: versions }, currency)!
+        await plans.appendPlan(evolve(theirs, e, currency).plans.get(input.member)!, each)
       }
       return { member: input.member, instalments: input.instalments, currency, each: each ?? 0, circle }
     },

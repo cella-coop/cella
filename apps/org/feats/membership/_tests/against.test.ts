@@ -2,8 +2,7 @@
 // no database: `against`, given a fold's rows as a stand-in connection
 // answers them and a replay of its own, names each membership the two
 // hold unlike, one on one side alone or a column changed, and finds none
-// where they agree; the shares of a member an extender credited are left
-// out, and only theirs. Run by `cella test slice membership`.
+// where they agree. Run by `cella test slice membership`.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -49,11 +48,4 @@ test('a column changed on one membership is named with both its rows', async () 
   const differ = await against(folded(changed), replayed())
   assert.equal(differ.length, 1)
   assert.match(differ[0], new RegExp(`^${sofia}: evolved .*"status":"active".*, folded .*"status":"suspended"`))
-})
-
-test('shares an extender credited are left out for that member alone', async () => {
-  const changed = rows().map((r) => ({ ...r, shares: 3 }))
-  const differ = await against(folded(changed), replayed(), new Set([sofia]))
-  assert.equal(differ.length, 1)
-  assert.match(differ[0], new RegExp(`^${hugo}: evolved .*"shares":1.*, folded .*"shares":3`))
 })

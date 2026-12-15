@@ -1,6 +1,6 @@
 +++
 title = "account-membership-payslip-transaction"
-updated = 2026-12-14
+updated = 2026-12-16
 +++
 
 An associate's subscription paid in monthly instalments withheld from
@@ -112,6 +112,42 @@ what it withheld: each instalment its payload keeps of this graft's,
 withheld from its associate and paid in through their pay as `keeps`
 kept it, each figure as its commitment.
 
+Its evolve, `shared/models/evolve.ts`, makes the same rows from its own
+domain events, read by its own payload keys: `spread`, a plan's, from
+its entry's day, counting the instalments evolve holds withheld from the
+member before it; and `withheld`, a run's payment's, each instalment its
+`kept` names of this graft's, withheld in the currency of the
+associate's plan and paid in through their pay, that payment in being
+the row of `account_membership_transaction.paid` whose evolving
+`account-membership-transaction` leaves to this graft; from the rows the
+founding carried, the payments in through pay among them. A plan's
+instalment and what a month withheld and paid in it holds as the
+commitment the log keeps, as the fold applies it, and an erasure of the
+member's `books` data takes their commitments, as its fold does. It
+refuses, as the tables' keys do, an instalment withheld twice in a month
+and a payment in through pay recorded twice. The payment's entry is the
+transaction feat's to post, from the same entry. `account:capital:spread`'s
+entries carry the version of `spread` and `payslip:run:pay`'s that of
+`withheld`, registered in `004-folds.sql` ([domain events over
+time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+and replay equality holds the evolve equal to the fold over every e2e
+scenario folded and in its slice test, every column but each row's
+circle, a personal figure by the commitments the fold applied ([replay
+equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+
+## Handlers
+
+`spread` loads, decides, evolves and appends
+([handlers](../../../../_corpus/doc/architecture.md#handlers)): it loads
+the member's plan and what their pay withheld, as evolve holds them,
+with the actor and the verdict date; reads the command as its domain
+event, `spread`, and evolves them by it; and appends the plan evolve
+made, its instalment as the write knows it, replacing the one before.
+Its rules are judged by its guard as the notary settles the write, the
+authority, since it reads what the payload only commits to from the row
+the write appended. What a run's payment withholds is no command of
+this graft's: `keeps`, which the pay write calls, records it by SQL.
+
 ## Tests
 
 `_tests/instalments.test.ts` (`cella test slice
@@ -130,6 +166,13 @@ refused by the payment's guard; and with a second graft registered that
 adds its own lines to the payment, a run that pays both passes this
 graft's guard, and one missing an instalment is still refused.
 
+`_tests/evolve.test.ts`: a fixture log folded by its folds and replayed
+by its evolve gives the same plans, withholdings and payments in through
+pay, row for row, and the same commitments, from the rows the founding
+carried; evolve refuses an instalment withheld twice in a month.
+`_tests/conformance.test.ts` replays a fixture log holding each of its
+events at every version through its upcaster chain into its evolve.
+
 ## Reads
 
 A plan and what each run withheld read as the member's capital account does, for the member and capital's readers (`server/drivers/pg/002-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)).
@@ -142,11 +185,11 @@ and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | a plan, its instalments and what a payslip withheld, and its rules |
+| `shared/models/` | models | a plan, its instalments and what a payslip withheld, its rules, and its evolve; `./models` |
 | `server/ports/` | interfaces | `Plans`, what its handler needs of storage |
 | `server/handlers/` | handlers | `spread`, handed the port |
-| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Plans` port, what a subscription owes per instalment and the plan it makes or replaces; its reads of plans and withholdings; and its rules compiled to its guards' SQL |
-| `server/api/` | api | its slice and its write bound to the pg driver (`writes.ts`); `./api` |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Plans` port, what a subscription owes per instalment, the member's plan and withholdings as evolve holds them, and the plan it appends; its reads of plans and withholdings; its rules compiled to its guards' SQL; and its replay equality, `against` |
+| `server/api/` | api | its slice, its write bound to the pg driver (`writes.ts`) and `against`; `./api` |
 | `client/components/` | components | `Instalments` and `Withheld` |
 | `client/api/views/` | app | its extension of the people and payslips collections, which the shell mounts; `./app` |
 

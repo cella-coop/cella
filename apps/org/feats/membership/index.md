@@ -1,6 +1,6 @@
 +++
 title = "Membership"
-updated = 2026-12-15
+updated = 2026-12-16
 +++
 
 A person's membership, from invited to exited, with the shares they hold.
@@ -104,8 +104,11 @@ are listed in `motion.cites`, with their powers, by the `membership-motion` graf
   latest before evolve sees it ([domain events over
   time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
   and every e2e scenario folded holds
-  it equal to `membership.member`, row for row, but the shares an
-  extender credited, which are its graft's
+  it equal to `membership.member`, row for row, the shares an
+  extender credited among them: a graft's write that credits a member
+  hands it `credited`, what the member holds once it credits them, read
+  by the graft's own key, which evolve applies while they are active on
+  its entry's day, as `membership.fold_credit` does
   ([replay equality](../../../../_corpus/doc/architecture.md#replay-equality)). Its conformance test holds the
   CHECK and the trigger's moves to the lifecycle's SQL as written, and
   `membership.member` as installed to the lifecycle, every pair of
@@ -291,7 +294,7 @@ the notary settles it, the authority.
 - `withdraw` (ordered): the member leaves by their own right, signing it themselves: evolve sets the status `exited`, its day and `exit` `withdrew`; submits `{ member }`, citing no motion. Someone withdrawing another is refused by the guards, a member who left withdrawing again before evolve, and someone who is no member before the notary.
 - `suspend`, `exclude` (ordered): evolve sets the status and its day, a suspension clearing the day the last was lifted and an exclusion setting `exit` `excluded`; submit `{ member, motion }`. A member suspended or exited already, even that day, is refused before evolve, and an address no membership holds by `membership.ends`' words, `the member named is not one of the coop's`. `membership-motion` carries them out when the motion that asks them passes, and a refused one is forgone with its reason.
 - `reinstate` (ordered): evolve makes a suspended member active again, keeping the day of their suspension, so a day inside it reads as not active (`membership.active`); submits `{ member, motion }`. A member invited, active or exited is refused before evolve. `membership-motion` carries it out when the motion that asks it passes.
-- `crediting`, inside another write's transaction: loads the member, adds shares to what they hold and appends it, refusing a member not active on the verdict date (`membership.active`). It is no action of its own and no event of membership's evolve: the write that runs it and its guards decide how many, as `account-membership-returns-transaction`'s `employ` adds the shares an associate's part of the work share buys, and that graft's fold credits them (`membership.fold_credit`).
+- `crediting`, inside another write's transaction: loads the member, adds shares to what they hold and appends it, refusing a member not active on the verdict date (`membership.active`). It is no action of its own: the write that runs it and its guards decide how many, as `account-membership-returns-transaction`'s `employ` adds the shares an associate's part of the work share buys, that graft's fold credits them (`membership.fold_credit`), and membership's evolve applies them as `credited`, handed by that graft.
 - `erase` (ordered): a person who has left erases their own personal data by their right, signing it themselves: submits `{ member, erasure }`, citing no motion, the erasure of every class of their personal data, which the notary carries out as it settles: their name and contact details deleted from the vault and redacted, payroll, receipts and the books restricted until their clocks run out. Someone erasing another, or a member who has not left, is refused by the guards. It changes no membership, so it loads none.
 
 A command maps each item to the write its handler makes of one and runs

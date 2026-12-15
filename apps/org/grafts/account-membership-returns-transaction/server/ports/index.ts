@@ -1,4 +1,5 @@
 import type { Db } from '@cella/org-db'
+import type { Credits as Theirs, CreditMade } from '../../shared/models/evolve.ts'
 
 // A worker's part of a distribution as the credit reads it: the verdict
 // date and the split's year, the distribution's currency, the shares the
@@ -16,15 +17,10 @@ export interface Part {
   owed: string
 }
 
-// A part's credit as it is recorded, its amount in minor units.
-export interface Credit {
-  distribution: string
-  member: string
-  account: string
-  shares: number
-  cents: number
-  until: string
-  entry: string
+// Who writes, as the write's transaction reads it, and the verdict date.
+export interface By {
+  actor: string
+  today: string
 }
 
 // What account-membership-returns-transaction's handlers need of
@@ -34,11 +30,14 @@ export interface Credit {
 export interface Credits {
   // The member's part of the distribution, where it buys shares.
   part(distribution: string, member: string): Promise<Part | undefined>
-  // Whether the member was credited their part of the distribution.
-  credited(distribution: string, member: string): Promise<boolean>
-  // Records a part's credit, in the distribution's currency, which it
-  // returns.
-  credit(credit: Credit): Promise<string>
+  // The member's credit of the distribution as evolve holds it, its
+  // figures left out, none where they were not credited, with who writes
+  // and the verdict date.
+  load(distribution: string, member: string): Promise<{ theirs: Theirs; by: By }>
+  // Records the credit evolve made, so many shares worth so many cents,
+  // only where no other write credited the part: false where one did
+  // since the load.
+  appendCredit(next: CreditMade, shares: number, cents: number): Promise<boolean>
   // The members whose part of the distribution buys shares, in turn.
   employable(distribution: string): Promise<string[]>
 }

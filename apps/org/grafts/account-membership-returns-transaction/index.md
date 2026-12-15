@@ -1,6 +1,6 @@
 +++
 title = "account-membership-returns-transaction"
-updated = 2026-12-14
+updated = 2026-12-16
 +++
 
 The work share employed in the associates' capital: once a year's
@@ -121,6 +121,43 @@ plain; and what the member holds after it, as the register every member
 reads shows it, from which the shares it bought follow, an open question
 ([trust](../../../../_corpus/doc/trust.md#personal-data)).
 
+Its evolve, `shared/models/evolve.ts`, makes the same credits from its
+own domain event, `employed`, read by its own payload keys, in the
+currency its entry names, the coop's base where it names none, from the
+rows the founding carried. A credit's shares and amount it holds as the
+commitments the log keeps, as the fold applies them, and an erasure of
+the member's `books` data takes their commitments, as its fold does. It
+refuses, as the folds and the table's key do, a write that keeps no
+posting and a part credited twice. The entry is the transaction feat's
+evolve's to post and what the member holds the membership feat's to
+evolve, from the same entry: `crediting` reads, by this graft's keys,
+what the member holds once it credits them, which membership's evolve
+applies as its `credited`, as the fold calls `membership.fold_credit`.
+Its entries carry the version of `employed` and of membership's
+`credited` beside the journal's `posted`, registered in `005-folds.sql`
+([domain events over
+time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+and replay equality holds the evolve equal to the fold over every e2e
+scenario folded and in its slice test, every column but each credit's
+circle, its shares and amount by the commitments the fold applied
+([replay
+equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+
+## Handlers
+
+`employ` loads, decides, evolves and appends
+([handlers](../../../../_corpus/doc/architecture.md#handlers)): it loads
+the member's credit of the distribution as evolve holds it, with the
+actor and the verdict date, and their part; records the entry in the
+journal by the transaction feat's `record`, a published write; reads the
+command as its domain event, `employed`, and evolves the credit loaded by
+it; appends the credit evolve made, its shares and amount as the write
+knows them, refused where another write credited the part since the
+load; and adds the shares to what the member holds by the membership
+feat's `crediting`, a published write. Its rules are judged by its guard
+as the notary settles the write, the authority, since it reads what the
+payload only commits to from the row the write appended.
+
 ## Tests
 
 `_tests/credit.test.ts` (`cella test slice
@@ -135,6 +172,14 @@ the capital passes and over it is refused; a year no capital terms set a
 rate for is capped by the work share's terms', and one no terms govern
 pays none.
 
+`_tests/evolve.test.ts`: a fixture log folded by its folds and replayed
+by its evolve gives the same credits, row for row, and the same
+commitments, and membership's evolve, handed `crediting`, the same
+shares held, from the rows the founding carried; evolve refuses a write
+keeping no posting and a part credited twice.
+`_tests/conformance.test.ts` replays a fixture log holding each of its
+events at every version through its upcaster chain into its evolve.
+
 ## Reads
 
 A credit reads as the member's capital account does, for the member and capital's readers (`server/drivers/pg/002-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)). The year's return to the federation, `federation(distribution)` (`server/drivers/pg/003-return.sql`), runs as its owner: its counts and sums are the coop's, whole for every reader, and name no one, so it is declared `audience: shared by year` ([reading](../../../../_corpus/doc/architecture.md#reading)).
@@ -147,11 +192,11 @@ and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | a credit, a statement's employed shares and the year's figures, their tones, and its rules |
+| `shared/models/` | models | a credit, a statement's employed shares and the year's figures, their tones, its rules, and its evolve |
 | `server/ports/` | interfaces | `Credits`, what its handlers need of storage |
 | `server/handlers/` | handlers | `employ`, `employing`, the write as another composes it, and `credited`, the reaction to a distribution, each handed the port |
-| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Credits` port, a worker's part, whether it was credited, the credit recorded and who is employable; its reads of statements and figures; and its rules compiled to its guards' SQL |
-| `server/api/` | api | its slice, its writes bound to the pg driver (`writes.ts`) and its analytical contract; `./api` |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Credits` port, a worker's part, the member's credit as evolve holds it, the credit appended and who is employable; its reads of statements and figures; its rules compiled to its guards' SQL; and its replay equality, `against` |
+| `server/api/` | api | its slice, its writes bound to the pg driver (`writes.ts`), its analytical contract and `against`; `./api` |
 | `client/components/` | components | `Employed`, `Return` and `Statements` |
 | `client/api/views/` | app | its extension of the statements, distributions and people collections, which the shell mounts; `./app` |
 

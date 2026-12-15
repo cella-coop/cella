@@ -13,11 +13,11 @@ import { status } from './status.ts'
 // who stands so already (`017-folds.sql`). The folds stay the authority:
 // its test holds a log folded by them and replayed by this evolve equal,
 // membership by membership, as every e2e scenario folded holds its log
-// (`_e2e/fold.ts`). It reads membership's own commands alone: shares an
-// extender credits (`membership.fold_credit`, as returns:part:employ's
-// fold calls it) are its graft's, so a log holding such entries replays
-// equal only once that graft's evolve does its part, and the scenarios
-// leave those members' shares out until then.
+// (`_e2e/fold.ts`). Shares an extender credits (`membership.fold_credit`,
+// as returns:part:employ's fold calls it) it applies as `credited`, which
+// the graft that credits them hands it, read by that graft's own key: what
+// the member holds once it credits them, while they are active on its
+// entry's day, as the fold sets it.
 
 // An entry of the log, as evolve reads it: `v` the version of each
 // domain event its op makes, as the notary stamped it when it was
@@ -53,10 +53,11 @@ export type Event =
   | { type: 'applied'; n: number; member: string; day: string }
   | { type: 'admitted'; n: number; member: string; day: string; shares: number }
   | { type: 'suspended' | 'reinstated' | 'excluded' | 'withdrew'; n: number; member: string; day: string }
+  | { type: 'credited'; n: number; member: string; day: string; holds: number }
 
 // Each domain event's version, frozen once written (architecture.md,
 // "Domain events over time").
-export const versions = { invited: 1, applied: 1, admitted: 1, suspended: 1, reinstated: 1, excluded: 1, withdrew: 1 } as const satisfies Versions<Event>
+export const versions = { invited: 1, applied: 1, admitted: 1, suspended: 1, reinstated: 1, excluded: 1, withdrew: 1, credited: 1 } as const satisfies Versions<Event>
 
 // Each domain event's steps from one version to the next, one pure
 // function each; none while every event is at v1.
@@ -73,6 +74,11 @@ const written = (entry: Entry, type: Event['type']): number => {
   }
   return v
 }
+
+// The event of what a member holds once a graft's write credits them
+// shares, as its fold calls `membership.fold_credit(member, holds)` on the
+// entry's day.
+export const credited = (n: number, member: string, day: string, holds: number): Event => ({ type: 'credited', n, member, day, holds })
 
 // The domain event an entry of the log is, or null for one that changes
 // no membership: a link, an acceptance or an erasure.
@@ -99,6 +105,25 @@ export function event(entry: Entry): Event | null {
   }
 }
 
+// Whether the membership is active on `day`, as `membership.active` reads
+// it: admitted by then, and neither suspended nor gone that day.
+function active(s: Evolved, day: string): boolean {
+  if (s.since !== null && s.since > day) {
+    return false
+  }
+  const suspended = s.suspended !== null && s.suspended <= day
+  switch (s.status) {
+    case 'active':
+      return !(suspended && s.reinstated !== null && s.reinstated > day)
+    case 'suspended':
+      return s.suspended !== null && s.suspended > day
+    case 'exited':
+      return s.exited !== null && s.exited > day && !(suspended && (s.reinstated === null || s.reinstated > day))
+    default:
+      return false
+  }
+}
+
 const invited = (e: Event): Evolved => ({
   address: e.member,
   status: status.states[0].value,
@@ -116,7 +141,9 @@ const invited = (e: Event): Evolved => ({
 // from none, in its lifecycle's first status; an application from none,
 // invited and applied that day, or of one invited who has not applied
 // yet, and changing no other; any other event on a membership that is
-// there, by its lifecycle's step, but where its fold takes no row.
+// there, by its lifecycle's step, but where its fold takes no row; and a
+// credit, what the member holds once it credits them, only while they are
+// active on its day, as `membership.fold_credit` sets it.
 export function evolve(s: Evolved | null, e: Event): Evolved {
   if (e.type === 'invited') {
     if (s) {
@@ -144,6 +171,8 @@ export function evolve(s: Evolved | null, e: Event): Evolved {
       return s.status === 'exited' ? s : { ...status.step(s, 'membership:member:exclude', e.day), exit: 'excluded' }
     case 'withdrew':
       return s.status === 'exited' ? s : { ...status.step(s, 'membership:member:withdraw', e.day), exit: 'withdrew' }
+    case 'credited':
+      return active(s, e.day) ? { ...s, shares: e.holds } : s
   }
 }
 
@@ -171,13 +200,19 @@ export function carried(entry: Entry): Evolved[] {
 }
 
 // The memberships a log's settled entries make, in order: from the rows
-// its founding carried, each event upcast from the version its entry
-// was written at to the latest and evolved on the membership it names.
-export function replay(entries: Iterable<Entry>): Map<string, Evolved> {
+// its founding carried, the credits a graft's write hands it through
+// `membership.fold_credit`, as `grafted` reads them from its entry, then
+// the entry's own event, each upcast from the version its entry was
+// written at to the latest and evolved on the membership it names.
+export function replay(entries: Iterable<Entry>, grafted?: (entry: Entry) => Event[]): Map<string, Evolved> {
   const state = new Map<string, Evolved>()
   for (const entry of entries) {
     for (const row of carried(entry)) {
       state.set(row.address, row)
+    }
+    for (const was of grafted?.(entry) ?? []) {
+      const e = upcast<Event>(versions, upcasters, was, written(entry, was.type))
+      state.set(e.member, evolve(state.get(e.member) ?? null, e))
     }
     const was = event(entry)
     if (was) {

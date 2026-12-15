@@ -1,4 +1,48 @@
 {
+  "account-membership-payslip-transaction:erased": {
+    "1": {
+      "member": "473287f8298dba71",
+      "n": "12886f9d00055adf"
+    }
+  },
+  "account-membership-payslip-transaction:spread": {
+    "1": {
+      "currency": "473287f8298dba71",
+      "each": "1f7d22efe4bc35ce",
+      "instalments": "12886f9d00055adf",
+      "member": "473287f8298dba71",
+      "n": "12886f9d00055adf",
+      "since": "473287f8298dba71"
+    }
+  },
+  "account-membership-payslip-transaction:withheld": {
+    "1": {
+      "entry": "473287f8298dba71",
+      "month": "473287f8298dba71",
+      "n": "12886f9d00055adf",
+      "paid": "cda6ab2fd567bb33",
+      "withheld": "cda6ab2fd567bb33"
+    }
+  },
+  "account-membership-returns-transaction:employed": {
+    "1": {
+      "account": "473287f8298dba71",
+      "amount": "1f7d22efe4bc35ce",
+      "currency": "473287f8298dba71",
+      "distribution": "473287f8298dba71",
+      "entry": "473287f8298dba71",
+      "member": "473287f8298dba71",
+      "n": "12886f9d00055adf",
+      "shares": "1f7d22efe4bc35ce",
+      "until": "473287f8298dba71"
+    }
+  },
+  "account-membership-returns-transaction:erased": {
+    "1": {
+      "member": "473287f8298dba71",
+      "n": "12886f9d00055adf"
+    }
+  },
   "account-membership-transaction:drew": {
     "1": {
       "amount": "1f7d22efe4bc35ce",
@@ -617,6 +661,14 @@
   "membership:applied": {
     "1": {
       "day": "473287f8298dba71",
+      "member": "473287f8298dba71",
+      "n": "12886f9d00055adf"
+    }
+  },
+  "membership:credited": {
+    "1": {
+      "day": "473287f8298dba71",
+      "holds": "12886f9d00055adf",
       "member": "473287f8298dba71",
       "n": "12886f9d00055adf"
     }

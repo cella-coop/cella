@@ -204,7 +204,7 @@ test('a replay calling no upcast is refused, and one with none beside the versio
 
 test('a registration of another feat\'s op, of no versioned event, not of literals, or twice is refused', () => {
   const refusals = [
-    ["SELECT cella.lets_version('bill:bill:pay', 'done', 1);", /task registers the version of bill:bill:pay, not its own op: a slice registers/],
+    ["SELECT cella.lets_version('bill:bill:pay', 'done', 1);", /task registers the version of bill:bill:pay, not its own op nor one whose fold it registers: a slice registers/],
     ["SELECT cella.lets_version('task:task:make', 'made', 1);", /task registers made for task:task:make, which is no versioned event of task/],
     ["SELECT cella.lets_version('task:task:make', 'made', v);", /calls cella.lets_version with an argument that is no literal/],
     ["SELECT cella.lets_version('task:task:create', 'created', 1);", /task:task:create's created is registered twice/],
@@ -235,6 +235,42 @@ test('a graft registers the event its fold makes of an op of a feat it joins, at
   const errors = check(repo).errors.join('\n')
   assert.match(errors, /project-task registers the version of bill:bill:pay, not its own op nor one of a feat it joins/)
   assert.match(errors, /registers task:done at v3 for project:project:close, but apps\/org\/events.json records v1 as its latest/)
+})
+
+test('a graft registers its own event, on its own op and on one of a feat it joins', () => {
+  const { repo, write } = recorded()
+  write('apps/org/grafts/project-task/shared/models/evolve.ts', `export type Event = { type: 'linked'; task: string }
+export const versions = { linked: 1 } as const
+export const upcasters = {}
+declare function upcast(...a: unknown[]): unknown
+${REPLAY}`)
+  write('apps/org/grafts/project-task/_tests/conformance.test.ts', 'replays({ versions, upcasters, fold }, log)\n')
+  write('apps/org/grafts/project-task/server/drivers/pg/002-folds.sql', "SELECT cella.lets_version('project-task:task:link', 'linked', 1);\nSELECT cella.lets_version('task:task:create', 'linked', 1);\n")
+  assert.equal(run(repo).status, 0)
+  assert.deepEqual(check(repo).errors, [])
+  // One no slice it may name declares is still refused, naming the graft.
+  write('apps/org/grafts/project-task/server/drivers/pg/002-folds.sql', "SELECT cella.lets_version('project-task:task:link', 'linked', 1);\nSELECT cella.lets_version('task:task:create', 'moved', 1);\n")
+  assert.match(check(repo).errors.join('\n'), /project-task registers moved for task:task:create, which is no versioned event of project-task nor of a feat it joins/)
+})
+
+test('a slice registers its own event on another slice\'s op whose fold it registers, and that alone', () => {
+  const { repo, write } = recorded()
+  write('apps/org/core/grafts/circle-policy/shared/models/evolve.ts', `export type Event = { type: 'granted'; policy: string }
+export const versions = { granted: 1 } as const
+export const upcasters = {}
+declare function upcast(...a: unknown[]): unknown
+${REPLAY}`)
+  write('apps/org/core/grafts/circle-policy/_tests/conformance.test.ts', 'replays({ versions, upcasters, fold }, log)\n')
+  const folds = "SELECT cella.lets_fold('task:task:create', 1, 'circle_policy.fold_granting(jsonb)', 'circle-policy');\n"
+  write('apps/org/core/grafts/circle-policy/server/drivers/pg/003-folds.sql', `${folds}SELECT cella.lets_version('task:task:create', 'granted', 1);\n`)
+  assert.equal(run(repo).status, 0)
+  assert.deepEqual(check(repo).errors, [])
+  // Not on an op whose fold it does not register, nor another slice's
+  // event on one it does.
+  write('apps/org/core/grafts/circle-policy/server/drivers/pg/003-folds.sql', `${folds}SELECT cella.lets_version('task:task:done', 'granted', 1);\nSELECT cella.lets_version('task:task:create', 'done', 1);\n`)
+  const errors = check(repo).errors.join('\n')
+  assert.match(errors, /circle-policy registers the version of task:task:done, not its own op nor one of a feat it joins nor one whose fold it registers/)
+  assert.match(errors, /circle-policy registers done for task:task:create, which is no versioned event of circle-policy/)
 })
 
 test('a slice above core registers the core feat\'s event its fold makes of its own op, its own events first', () => {

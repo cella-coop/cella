@@ -47,3 +47,7 @@ SELECT cella.lets_version('expense-file:expense:attach', 'stored', 1);
 -- stores it by blob's, so it makes core's blob's `hosted` too.
 SELECT cella.lets_version('expense:expense:capture', 'hosted', 1);
 SELECT cella.lets_version('expense-file:expense:attach', 'hosted', 1);
+-- And its own, `receipted`, the receipt its fold links to the expense,
+-- which its evolve makes (shared/models/evolve.ts).
+SELECT cella.lets_version('expense:expense:capture', 'receipted', 1);
+SELECT cella.lets_version('expense-file:expense:attach', 'receipted', 1);

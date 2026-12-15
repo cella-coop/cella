@@ -1,6 +1,6 @@
 +++
 title = "circle-policy"
-updated = 2026-12-14
+updated = 2026-12-15
 +++
 
 Core's graft joining the circles to the policy register, two of org's
@@ -54,12 +54,14 @@ applies, whatever it is, its mandate with every mandate issued under it
 (`circle.withdraw`); then a disclosure rule's values are copied into
 open books (`circle_policy.disclosure_from`) and a publication's parts
 into the publication (`circle_policy.publication_from`) and the
-particulars' into `circle.particulars` (`circle_policy.particulars_from`),
+particulars' into `circle.particulars` (`circle_policy.particulars_from`)
+and a setting rule's into the circle's value (`circle_policy.setting_from`),
 each refused
 where its values are unsound or its days meet another's it does not
 replace (`circle.overlap_flaw`); and a mandate policy's values are
 issued as its mandate, by the circle that adopted it, under the mandate
-it holds for the power, or a right policy's given as its right. Values
+it holds for the power, or a right policy's given as its right
+(`circle_policy.grant_from`). Values
 that grant nothing are refused, saying what is wrong (SQLSTATE
 `09000`). It returns the mandate, or none for a right or a policy of
 another kind, and every mandate it revoked.
@@ -71,19 +73,46 @@ and returns the same.
 ## Handlers
 
 - `granting(tx, policy)` and `revoking(tx, policy)`, the state of a
-  write the motion feat extends: `circle_policy.mandate_from` and
-  `circle_policy.mandate_ended`, each returning the mandate, or none,
+  write the motion feat extends, each returning the mandate, or none,
   and every mandate it revoked, the one ended or replaced first, which
   the motion feat submits.
+
+Each loads, decides, evolves and appends, as expense's grafts' handlers
+do ([handlers](../../../../../_corpus/doc/architecture.md#handlers)), in
+`server/handlers/mandate.ts`. `granting` loads the policy's terms as the
+register holds them, its kind, circle, marks, days and the policy it
+replaces, and what that policy and this one granted, as evolve holds
+it; makes what its terms grant (`copies`) through the circles' writes,
+which give the mandate its id, in `circle_policy.mandate_from`'s order:
+the replaced policy withdrawn the day this one applies
+(`circle.withdraw`), then each copy, open books' values
+(`circle_policy.disclosure_from`), the publication
+(`circle_policy.publication_from`), the particulars
+(`circle_policy.particulars_from`) and a setting
+(`circle_policy.setting_from`), then the mandate or the right
+(`circle_policy.grant_from`); and reads the adoption, with the mandate
+and the revocations those writes return, as its domain event,
+`granted`, evolving what it loaded by it, which refuses in the write a
+policy granted already or a mandate its terms do not make. The graft
+holds no table, so the circles' writes are its append, as the
+transaction feat's `record` is expense-transaction's first step.
+`revoking` loads the policy's end day and what it granted, withdraws it
+(`circle.withdraw`), and reads the end as its domain event, `revoked`,
+evolving by it, which refuses a mandate other than the one the policy
+granted. Unsound values are refused by the circles' SQL as it copies
+them (SQLSTATE `09000`), and the guards judge the write again as the
+notary settles it, the authority.
 
 Its package, `@cella/org-graft-circle-policy`, sits at its own folder, beside this doc, and is laid out as
 every feat's is ([laid
 out](../../../../../_corpus/doc/architecture.md#laid-out)): its
 handlers reach the database only through its `Mandates` port,
-`server/ports/`, whose pg driver, `server/drivers/pg/mandate.ts`, calls
-the two functions and reads a mandate's policy for its page; its
-`./api` exports `granting` and `revoking` bound to that driver, so the
-motion feat calls them by name and never sees the port.
+`server/ports/`, whose pg driver, `server/drivers/pg/mandate.ts`, loads
+a policy's terms and what it granted, appends by the functions above
+and reads a mandate's policy for its page; its `./api` exports
+`granting` and `revoking` bound to that driver, so the motion feat
+calls them by name and never sees the port, and `against`, its replay
+equality (`server/drivers/pg/replay.ts`).
 
 ## Guards
 
@@ -124,7 +153,50 @@ the motion feat's own folds, run `circle_policy.mandate_from` or
 mandate's id pinned to the entry's (`circle.pin_mandate`), and refuse a
 mandate or a revocation other than the entry's. A right's, a
 disclosure's, a publication's and the particulars' ids are not in the entry, so they come
-from their sequences.
+from their sequences. Each event the folds make is registered at its
+version on the motion feat's op whose fold is the graft's
+(`cella.lets_version`): `granted` on `motion:policy:adopt`, `revoked`
+on `motion:policy:end`.
+
+## Evolve
+
+Circle-policy's evolve, `shared/models/evolve.ts`, makes what an
+adoption grants and an end revokes from its own domain events alone
+([one command](../../../../../_corpus/doc/architecture.md#one-command)):
+`granted`, read from a `motion:policy:adopt` entry by the graft's own
+keys, `policy`, `applies`, `mandate` and `revoked`, and `revoked`, from
+a `motion:policy:end` entry's `policy`, `ends`, `mandate` and
+`revoked`. A policy's terms, its kind, circle, marks, end and the
+policy it replaces, are the register's, which an adoption reads from
+the action of the motion that passed it; the replay is handed them by
+the shell, as circle's is handed an admission, since the graft names no
+motion. Granted, a mandate policy makes its mandate under the entry's
+id, issued by the circle that adopted it, to the grantee its marks
+name, for their power, per, procedure and scope, on the policy's days;
+a right policy its right; a rule each copy its marks make, open books'
+values, the publication, the particulars or a setting; and what the
+policy it replaces granted is revoked the day it applies, its copies by
+their policy and its mandates by the ids the entry lists. Revoked, what
+the policy granted is revoked the day it ends, the same way. Evolve
+leaves out a mandate's cap and currency, which the register types, its
+parent, which the circles' standing mandates give, and a copy's values,
+which the register types too; and a circle's copies of the default
+bundle, which circle's evolve leaves out as well.
+
+## Tests
+
+`_tests/mandate.test.ts` and `_tests/particulars.test.ts` (`cella test
+slice circle-policy`): a mandate's, a right's, a publication's and the
+particulars' values held sound, copied as their policy is adopted and
+revoked as it ends, and the guards over them. `_tests/evolve.test.ts`:
+a fixture log of adoptions and ends folded by the SQL folds and
+replayed by evolve gives the same mandates and copies, row for row,
+from those the founding carried; evolve refuses a policy granted twice.
+`_tests/conformance.test.ts` replays a fixture log holding `granted`
+and `revoked` at every version through its upcaster chain into its
+evolve. Replay equality holds circle-policy's mandates and copies equal
+to their folds in every e2e scenario folded ([replay
+equality](../../../../../_corpus/doc/architecture.md#replay-equality)).
 
 ## Shell
 

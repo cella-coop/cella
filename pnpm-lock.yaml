@@ -150,6 +150,9 @@ importers:
       '@cella/org-db':
         specifier: workspace:*
         version: link:../../libs/db/ts
+      '@cella/org-models':
+        specifier: workspace:*
+        version: link:../../libs/models/ts
       '@cella/org-policy':
         specifier: workspace:*
         version: link:../../feats/policy

@@ -54,3 +54,9 @@ $$;
 
 SELECT cella.lets_fold('motion:policy:adopt', 1, 'circle_policy.fold_granting(jsonb)', 'circle-policy');
 SELECT cella.lets_fold('motion:policy:end', 1, 'circle_policy.fold_revoking(jsonb)', 'circle-policy');
+
+-- The version of each domain event its folds make of the motion feat's
+-- entries, which the notary stamps on each (architecture.md, "Domain
+-- events over time"); its evolve reads them (shared/models/evolve.ts).
+SELECT cella.lets_version('motion:policy:adopt', 'granted', 1);
+SELECT cella.lets_version('motion:policy:end', 'revoked', 1);

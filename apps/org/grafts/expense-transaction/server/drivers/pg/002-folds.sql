@@ -39,3 +39,7 @@ SELECT cella.lets_fold('expense:expense:reimburse', 1, 'expense_transaction.fold
 -- (architecture.md, "Domain events over time").
 SELECT cella.lets_version('expense:expense:approve', 'posted', 1);
 SELECT cella.lets_version('expense:expense:reimburse', 'posted', 1);
+-- And its own, `charged` and `paid`, the entry its fold links to the
+-- expense's event, which its evolve makes (shared/models/evolve.ts).
+SELECT cella.lets_version('expense:expense:approve', 'charged', 1);
+SELECT cella.lets_version('expense:expense:reimburse', 'paid', 1);

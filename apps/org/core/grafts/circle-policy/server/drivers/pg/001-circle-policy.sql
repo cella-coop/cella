@@ -391,41 +391,22 @@ BEGIN
 END
 $$;
 
--- Revokes what the policy it replaces granted, the day it applies,
--- whatever it is (`circle.withdraw`), with every mandate issued under
--- that one's mandate; then copies a mandate policy's values into the
--- mandate they grant, with its issuer and the mandate it is issued under
--- (`circle.issue`), or a right policy's into the right (`circle.give`),
--- a disclosure rule's into open books (`circle_policy.disclosure_from`), a
--- publication's into its parts (`circle_policy.publication_from`), the
--- particulars' into theirs (`circle_policy.particulars_from`) and a
--- setting rule's into the circle's value (`circle_policy.setting_from`),
--- in the write
--- that adopts it. Returns the mandate, or null for a right or a policy of
--- another kind, and the mandates it revoked; values that grant nothing
--- are refused (SQLSTATE 09000).
-CREATE FUNCTION circle_policy.mandate_from(ref text) RETURNS TABLE (mandate bigint, revoked bigint[])
+-- Copies a mandate policy's values into the mandate they grant, with its
+-- issuer and the mandate it is issued under (`circle.issue`), or a right
+-- policy's into the right (`circle.give`), in the write that adopts it.
+-- Returns the mandate, or null for a right or a policy of another kind;
+-- values that grant nothing are refused (SQLSTATE 09000).
+CREATE FUNCTION circle_policy.grant_from(ref text) RETURNS bigint
 LANGUAGE plpgsql AS $$
 DECLARE
   k text;
   marked jsonb;
   wrong text;
   made bigint;
-  gone bigint[] := '{}';
 BEGIN
-  SELECT w.revoked INTO gone
-  FROM policy.policy p
-  CROSS JOIN LATERAL circle.withdraw(p.replaces, p.applies) w
-  WHERE p.id = ref AND p.replaces IS NOT NULL;
-  gone := coalesce(gone, '{}');
-  PERFORM circle_policy.disclosure_from(ref);
-  PERFORM circle_policy.publication_from(ref);
-  PERFORM circle_policy.particulars_from(ref);
-  PERFORM circle_policy.setting_from(ref);
   SELECT p.kind INTO k FROM policy.policy p WHERE p.id = ref AND p.kind IN ('mandate', 'right');
   IF k IS NULL THEN
-    RETURN QUERY SELECT NULL::bigint, gone;
-    RETURN;
+    RETURN NULL;
   END IF;
   marked := (SELECT jsonb_object_agg(v.name, v.literal) FROM policy.value v WHERE v.policy = ref);
   wrong := CASE k WHEN 'mandate' THEN circle_policy.mandate_flaw(marked) ELSE circle_policy.right_flaw(marked) END;
@@ -441,7 +422,37 @@ BEGIN
     PERFORM circle.give(ref, m."right", m.power, cella.amount(m."limit"), m."from", m.until, m.currency)
     FROM circle_policy.mandated(ref) m;
   END IF;
-  RETURN QUERY SELECT made, gone;
+  RETURN made;
+END
+$$;
+
+-- Revokes what the policy it replaces granted, the day it applies,
+-- whatever it is (`circle.withdraw`), with every mandate issued under
+-- that one's mandate; then copies a disclosure rule's values into open
+-- books (`circle_policy.disclosure_from`), a publication's into its
+-- parts (`circle_policy.publication_from`), the particulars' into theirs
+-- (`circle_policy.particulars_from`) and a setting rule's into the
+-- circle's value (`circle_policy.setting_from`), and a mandate or right
+-- policy's into what it grants (`circle_policy.grant_from`), in the
+-- write that adopts it, the order the graft's handler appends in.
+-- Returns the mandate, or null for a right or a policy of another kind,
+-- and the mandates it revoked; values that grant nothing are refused
+-- (SQLSTATE 09000).
+CREATE FUNCTION circle_policy.mandate_from(ref text) RETURNS TABLE (mandate bigint, revoked bigint[])
+LANGUAGE plpgsql AS $$
+DECLARE
+  gone bigint[] := '{}';
+BEGIN
+  SELECT w.revoked INTO gone
+  FROM policy.policy p
+  CROSS JOIN LATERAL circle.withdraw(p.replaces, p.applies) w
+  WHERE p.id = ref AND p.replaces IS NOT NULL;
+  gone := coalesce(gone, '{}');
+  PERFORM circle_policy.disclosure_from(ref);
+  PERFORM circle_policy.publication_from(ref);
+  PERFORM circle_policy.particulars_from(ref);
+  PERFORM circle_policy.setting_from(ref);
+  RETURN QUERY SELECT circle_policy.grant_from(ref), gone;
 END
 $$;
 

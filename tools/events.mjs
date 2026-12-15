@@ -25,7 +25,8 @@
 // a slice's `replay` upcasts each event from it. With --check it also
 // refuses a slice declaring `versions` whose module's `replay` calls
 // no `upcast`; a registration not of literals, of an op not the
-// registering slice's own (a graft's, or one of a feat it joins), of an
+// registering slice's own (a graft's, one of a feat it joins, or one
+// whose fold it registers, as `cella.lets_fold` names it), of an
 // event no slice it may name versions (its own, a joined feat's, or,
 // above core, a core feat's its fold makes, as an upload's stores core's
 // blob, where none of its own is so named), or at a version not the latest
@@ -238,7 +239,19 @@ export function registrations(repo, recorded, events) {
     const graft = root.endsWith('grafts')
     for (const slice of existsSync(join(repo, root)) ? readdirSync(join(repo, root)).sort() : []) {
       const dir = join(repo, root, slice, 'server/drivers/pg')
-      for (const f of existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.sql')).sort() : []) {
+      const sql = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.sql')).sort() : []
+      // The ops of another slice whose fold this one registers as its own,
+      // as core's circle-policy folds the motion feat's adoption, which the
+      // motion feat's write extends with it: their entries carry its events
+      // too.
+      const folded = new Set(
+        sql.flatMap((f) =>
+          [...readFileSync(join(dir, f), 'utf8').replace(/--[^\n]*/g, '').matchAll(/cella\.lets_fold\s*\(\s*'([^']+)'\s*,\s*\d+\s*,\s*'[^']*'\s*,\s*'([^']+)'\s*\)/g)]
+            .filter((m) => m[2] === slice)
+            .map((m) => m[1]),
+        ),
+      )
+      for (const f of sql) {
         const at = `${root}/${slice}/server/drivers/pg/${f}`
         const text = readFileSync(join(dir, f), 'utf8').replace(/--[^\n]*/g, '')
         for (const m of text.matchAll(/cella\.lets_version\s*\(([^)]*)\)/g)) {
@@ -250,18 +263,21 @@ export function registrations(repo, recorded, events) {
           const [, op, event, v] = lit
           const version = Number(v)
           const mine = graft ? [slice, ...slice.split('-')] : [slice]
-          if (!mine.includes(op.split(':')[0])) {
-            problems.push(`${at}: ${slice} registers the version of ${op}, not its own op${graft ? ' nor one of a feat it joins' : ''}: a slice registers the events its own folds make of an entry`)
+          const extended = !mine.includes(op.split(':')[0]) && folded.has(op)
+          if (!mine.includes(op.split(':')[0]) && !extended) {
+            problems.push(`${at}: ${slice} registers the version of ${op}, not its own op${graft ? ' nor one of a feat it joins' : ''} nor one whose fold it registers: a slice registers the events its own folds make of an entry`)
             continue
           }
-          // Its own events, or a joined feat's; failing those, a core
+          // Its own events, a graft's as a feat's, or a joined feat's;
+          // failing those, a core
           // feat's whose published fold its own calls, as an upload's
-          // stores core's blob, where it sits above core.
+          // stores core's blob, where it sits above core. On another
+          // slice's op whose fold it registers, its own alone.
           const versioned = (s) => latest(`${s}:${event}`) !== undefined || events[`${s}:${event}`]
-          const own = (graft ? slice.split('-') : [slice]).filter(versioned)
-          const owners = own.length || !above.has(root) ? own : core.filter(versioned)
+          const own = (graft && !extended ? [slice, ...slice.split('-')] : [slice]).filter(versioned)
+          const owners = own.length || extended || !above.has(root) ? own : core.filter(versioned)
           if (owners.length !== 1) {
-            problems.push(`${at}: ${slice} registers ${event} for ${op}, which ${owners.length ? `is an event of ${owners.join(' and ')} alike` : `is no versioned event of ${graft ? `a feat it joins` : slice}${above.has(root) ? ' nor of a core feat' : ''}`}: an entry's versions name one event of one slice each`)
+            problems.push(`${at}: ${slice} registers ${event} for ${op}, which ${owners.length ? `is an event of ${owners.join(' and ')} alike` : `is no versioned event of ${graft ? `${slice} nor of a feat it joins` : slice}${above.has(root) ? ' nor of a core feat' : ''}`}: an entry's versions name one event of one slice each`)
             continue
           }
           const key = `${owners[0]}:${event}`

@@ -1,6 +1,6 @@
 +++
 title = "Web shell"
-updated = 2026-12-15
+updated = 2026-12-16
 +++
 
 The web shell (`apps/org/core/shells/web`, `@cella/org`) is the org
@@ -119,7 +119,8 @@ drawn.
 
 On 2 Dec 2026, locally on the box, the built shell (`cella build`) on
 the dev cluster, at a load average of 9 to 12 on its sixteen cores; and
-on the demo, app.cella.coop, from the box. Times are in milliseconds:
+on the demo, then at app.cella.coop and now demo.cella.coop, from the
+box. Times are in milliseconds:
 
 | Route | Local: TTFB | paint | ready | Demo: TTFB | paint | ready |
 |---|---|---|---|---|---|---|

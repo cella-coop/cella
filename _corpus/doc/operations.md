@@ -1,6 +1,6 @@
 +++
 title = "Operations"
-updated = 2026-12-14
+updated = 2026-12-16
 +++
 
 # Operations
@@ -254,8 +254,10 @@ production to one that passed them all. Exposure is the graft architecture's: a 
 scope has not installed, or a circle has not enabled, is in the release
 and not in front of anyone.
 
-Lanterne's demo at app.cella.coop is released this way from the
+Lanterne's demo at demo.cella.coop is released this way from the
 workshop's flake, whose lock a commit moves (the operator, 19 Nov).
+app.cella.coop, the demo's first name, redirects permanently to
+demo.cella.coop, so old links keep working (the operator, 15 Dec).
 
 A host is proven live by its URL: `cella smoke <url>` asks a running
 one over HTTPS what a visitor sees, its demo's front, one visitor copy

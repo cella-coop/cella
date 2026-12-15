@@ -1,6 +1,6 @@
 +++
 title = "expense-file"
-updated = 2026-12-14
+updated = 2026-12-15
 +++
 
 The receipts on an expense: files of class `expense-receipt` about its
@@ -73,7 +73,11 @@ A claim carrying its receipt and a receipt attached fold by
 once the expense feat's fold has made the claim: the file its entry
 stored, by the file feat's fold of `storing`, as its handler stored it,
 its name and BLAKE3 as the commitments its payload keeps, then attached
-to the expense it names. A claim without one folds no receipt.
+to the expense it names. A claim without one folds no receipt. Both ops'
+entries carry the version of file's `stored` and of core's blob's
+`hosted`, registered in `002-folds.sql`, since its fold makes both
+([domain events over
+time](../../../../_corpus/doc/architecture.md#domain-events-over-time)).
 
 ## Tests
 

@@ -236,3 +236,21 @@ test('a graft registers the event its fold makes of an op of a feat it joins, at
   assert.match(errors, /project-task registers the version of bill:bill:pay, not its own op nor one of a feat it joins/)
   assert.match(errors, /registers task:done at v3 for project:project:close, but apps\/org\/events.json records v1 as its latest/)
 })
+
+test('a slice above core registers the core feat\'s event its fold makes of its own op, its own events first', () => {
+  const { repo, write } = recorded()
+  write('apps/org/core/feats/blob/shared/models/evolve.ts', `export type Event = { type: 'hosted' | 'done'; blob: string }
+export const versions = { hosted: 1, done: 1 } as const
+export const upcasters = {}
+declare function upcast(...a: unknown[]): unknown
+${REPLAY}`)
+  write('apps/org/core/feats/blob/_tests/conformance.test.ts', 'replays({ versions, upcasters, fold }, log)\n')
+  write('apps/org/core/feats/blob/server/drivers/pg/001-blob.sql', "SELECT cella.lets_version('blob:blob:keep', 'done', 1);\n")
+  write('apps/org/feats/task/server/drivers/pg/004-hosted.sql', "SELECT cella.lets_version('task:task:create', 'hosted', 1);\n")
+  assert.equal(run(repo).status, 0)
+  // task's own done stays task's, and blob's hosted is blob's.
+  assert.deepEqual(check(repo).errors, [])
+  // A core feat registers no other core feat's event.
+  write('apps/org/core/feats/person/server/drivers/pg/001-person.sql', "SELECT cella.lets_version('person:person:enter', 'hosted', 1);\n")
+  assert.match(check(repo).errors.join('\n'), /person registers hosted for person:person:enter, which is no versioned event of person: an entry's/)
+})

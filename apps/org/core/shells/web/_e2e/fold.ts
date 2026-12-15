@@ -44,6 +44,8 @@ import { against as reportAgainst } from '@cella/org-report/api'
 import * as report from '@cella/org-report/models'
 import { against as fieldAgainst } from '@cella/org-field/api'
 import * as field from '@cella/org-field/models'
+import { against as blobAgainst } from '@cella/org-blob/api'
+import * as blob from '@cella/org-blob/models'
 import { cella } from './cluster.ts'
 
 // Folds `db`'s log into `<db>_fold` and compares the folded slices; what
@@ -101,11 +103,16 @@ const storing = new Set(['expense-file:expense:attach'])
 const stored: file.Stores = (e) =>
   storing.has(e.op) || (e.op === 'expense:expense:capture' && typeof e.payload.file === 'string') ? e.payload : null
 
+// The writes a host folds that store a blob, each calling
+// `blob.fold_storing` with its whole payload, through file's: an upload,
+// and every write storing a file.
+const blobbed: blob.Stores = (e) => (e.op === 'file:file:upload' ? e.payload : stored(e))
+
 // Replay equality (architecture.md, "Replay equality"): expense's, bill's,
-// membership's, proposal's, task's, invoice's, timesheet's, payslip's, contact's, document's, project's, employment's, motion's, account's, returns', transaction's, file's, import's, report's and field's state, each evolved from `db`'s log by its
+// membership's, proposal's, task's, invoice's, timesheet's, payslip's, contact's, document's, project's, employment's, motion's, account's, returns', transaction's, file's, import's, report's, field's and blob's state, each evolved from `db`'s log by its
 // model and compared, row for row, with its fold, `into`, `<db>_fold` as
 // `folded` makes it unless named: how many expenses, bills, memberships,
-// proposals, tasks, invoices, timesheet entries and months, payslip runs, contacts, documents, projects, workers, motions, accounts, distributions, journal entries, files, imports, reports, fields and fills it evolved, and each way the fold differs. A meeting's minutes, which document-meeting starts by `document.fold_creating`, document's evolve starts from the creation its minute entry carries; a membership's application, whose motion membership-motion proposes by `motion.fold_proposal`, motion's evolve proposes from the proposal its entry carries. A member's shares an extender
+// proposals, tasks, invoices, timesheet entries and months, payslip runs, contacts, documents, projects, workers, motions, accounts, distributions, journal entries, files, imports, reports, fields, fills, blobs and attachments it evolved, and each way the fold differs. A meeting's minutes, which document-meeting starts by `document.fold_creating`, document's evolve starts from the creation its minute entry carries; a membership's application, whose motion membership-motion proposes by `motion.fold_proposal`, motion's evolve proposes from the proposal its entry carries. A member's shares an extender
 // credited, by employing a part of the work share, are its graft's to
 // evolve, and no graft evolves yet, so theirs are left out. The accounts a
 // graft's write opens through account's folds, a carry's by
@@ -114,8 +121,9 @@ const stored: file.Stores = (e) =>
 // calls them. An entry a graft's write posts by `transaction.fold_record`,
 // transaction's evolve posts from the posting its entry carries (`posted`).
 // A file an attaching graft's write stores by `file.fold_storing`, file's
-// evolve stores from the store its entry carries (`stored`).
-export async function evolved(db: string, into = `${db}_fold`): Promise<{ expenses: number; bills: number; memberships: number; proposals: number; tasks: number; invoices: number; entries: number; months: number; runs: number; contacts: number; documents: number; projects: number; workers: number; motions: number; accounts: number; distributions: number; journal: number; files: number; imports: number; reports: number; fields: number; fills: number; differ: string[] }> {
+// evolve stores from the store its entry carries (`stored`), and blob's
+// its blob, as from an upload's (`blobbed`).
+export async function evolved(db: string, into = `${db}_fold`): Promise<{ expenses: number; bills: number; memberships: number; proposals: number; tasks: number; invoices: number; entries: number; months: number; runs: number; contacts: number; documents: number; projects: number; workers: number; motions: number; accounts: number; distributions: number; journal: number; files: number; imports: number; reports: number; fields: number; fills: number; blobs: number; attachments: number; differ: string[] }> {
   const source = new pg.Client({ database: db })
   const fold = new pg.Client({ database: into })
   try {
@@ -148,6 +156,7 @@ export async function evolved(db: string, into = `${db}_fold`): Promise<{ expens
     const imports = imported.replay(log)
     const reports = report.replay(log)
     const fields = field.replay(log)
+    const blobs = blob.replay(log, blobbed)
     const credited = new Set(log.filter((e) => e.op === 'returns:part:employ').map((e) => String(e.payload.member)))
     const differ = [
       ...(await against(fold, expenses)),
@@ -170,8 +179,9 @@ export async function evolved(db: string, into = `${db}_fold`): Promise<{ expens
       ...(await importAgainst(fold, imports)),
       ...(await reportAgainst(fold, reports)),
       ...(await fieldAgainst(fold, fields)),
+      ...(await blobAgainst(fold, blobs)),
     ]
-    return { expenses: expenses.size, bills: bills.size, memberships: memberships.size, proposals: proposals.size, tasks: tasks.size, invoices: invoices.size, entries: timesheets.entries.size, months: timesheets.months.size, runs: runs.size, contacts: contacts.size, documents: documents.documents.size, projects: projects.size, workers: workers.size, motions: motions.motions.size, accounts: accounts.accounts.size, distributions: distributions.distributions.size, journal: journal.entries.size, files: files.size, imports: imports.size, reports: reports.size, fields: fields.fields.size, fills: fields.values.size, differ }
+    return { expenses: expenses.size, bills: bills.size, memberships: memberships.size, proposals: proposals.size, tasks: tasks.size, invoices: invoices.size, entries: timesheets.entries.size, months: timesheets.months.size, runs: runs.size, contacts: contacts.size, documents: documents.documents.size, projects: projects.size, workers: workers.size, motions: motions.motions.size, accounts: accounts.accounts.size, distributions: distributions.distributions.size, journal: journal.entries.size, files: files.size, imports: imports.size, reports: reports.size, fields: fields.fields.size, fills: fields.values.size, blobs: blobs.blobs.size, attachments: blobs.attachments.size, differ }
   } finally {
     await Promise.allSettled([source.end(), fold.end()])
   }

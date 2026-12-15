@@ -870,7 +870,13 @@ frozen, since the replay needs it.
   of each domain event an op makes in `cella.event_version`, by
   `cella.lets_version(op, event, version)` from its pg driver's SQL: a
   feat for its own ops, a graft for an op of a feat it joins whose fold
-  makes another's event, as a posting makes the journal's. When an entry
+  makes another's event, as a posting makes the journal's, and a feat or
+  a graft for an op of its own whose fold makes a core feat's event by
+  calling that feat's published fold, as an upload's makes blob's
+  `hosted`. An entry's versions name each event once, so a core feat's
+  event made on a host's entry is named apart from the host's own, and
+  the check reads an event the host's own slices declare as theirs
+  first. When an entry
   is appended, the notary stamps its logged payload with `$v`, the
   version of each event its op makes, `{event: version}`; the payload's
   digest is under the entry's hash, so a version once written never
@@ -1351,9 +1357,17 @@ circle from its feat's holder, evolves its fill from none and appends
 it; the guards alone judge the types a socket accepts and whether a
 value fits its field
 ([field's handlers](../../apps/org/core/feats/field/index.md#handlers)).
+Core's blob is built so too: a store loads its number, its BLAKE3
+and the verdict date, evolves the blob from none, refuses what breaks
+`blob.blob` in words that say what would fix it, and appends it; an
+attach loads the record's circle from its feat's holder and its
+kind's socket, evolves the blob and its attachment from none, decides
+by blob's rules and appends both, the guard alone judging that the
+blob was uploaded by this write as the record's
+([blob's handlers](../../apps/org/core/feats/blob/index.md#handlers)).
 With them, every feat above core but proposal loads, decides, evolves
-and appends, and of core's feats field does; proposal's handlers, and
-core's blob's, person's and circle's, still write their rows by SQL,
+and appends, and of core's feats field and blob do; proposal's handlers, and
+core's person's and circle's, still write their rows by SQL,
 proposal's evolve run only by replay equality's checks and the browser
 (L4).
 
@@ -2632,7 +2646,7 @@ equality](#replay-equality)); task's, project's, timesheet's, bill's,
 invoice's, payslip's, account's, file's, import's, transaction's,
 motion's, contact's, employment's, report's, document's and
 membership's evolves make their live writes too, their handlers loading,
-evolving and appending as expense's do, and so does core's field's, the
+evolving and appending as expense's do, and so do core's field's and blob's, the
 first of core's feats to, and returns' evolve makes its
 terms' adoption and its distributions' drafts, approvals and
 distributions, its handlers loading, evolving and appending as
@@ -2737,10 +2751,10 @@ shares and parts of a surplus, comparing each with `returns.terms`,
 column but each one's body and circle, the values terms copy from
 their rule and a distribution's basis, which they make, and a part's
 quantity and amount as the fold writes them and their commitments as
-the fold applied them; and the journal, from the entries, lines and counter the founding carried and the postings a graft's writes carry, comparing `transaction.entry`, `transaction.line` and `transaction.journal` with what evolve holds, every column but an entry's receipt, which its fold reads from the log, body and circle, and every commitment the fold applied to a person's figure; and the files, from the files the founding carried and the stores an attaching graft's writes carry, comparing each with `file.file`, every column but its hash, which the database computes from its bytes, its circle and its body, its bytes by their md5, a personal file's name and bytes as the fold writes them and their commitments as the fold applied them; and the runs of each import, from the runs the founding carried and each import recorded, comparing each with `import.run`, every column but its body and circle, its lines at every depth; and the members' own reports, from the reports the founding carried and each save, comparing each with `report.report`, every column but its body and circle, its definition as JSON whose keys the fold orders; and core's fields and their fills, from the rows the founding carried and each define and fill, comparing `field.field` and `field.value` with what evolve holds, every column, a fill's value as JSON whose keys the fold orders. `cella test e2e`
+the fold applied them; and the journal, from the entries, lines and counter the founding carried and the postings a graft's writes carry, comparing `transaction.entry`, `transaction.line` and `transaction.journal` with what evolve holds, every column but an entry's receipt, which its fold reads from the log, body and circle, and every commitment the fold applied to a person's figure; and the files, from the files the founding carried and the stores an attaching graft's writes carry, comparing each with `file.file`, every column but its hash, which the database computes from its bytes, its circle and its body, its bytes by their md5, a personal file's name and bytes as the fold writes them and their commitments as the fold applied them; and the runs of each import, from the runs the founding carried and each import recorded, comparing each with `import.run`, every column but its body and circle, its lines at every depth; and the members' own reports, from the reports the founding carried and each save, comparing each with `report.report`, every column but its body and circle, its definition as JSON whose keys the fold orders; and core's fields and their fills, from the rows the founding carried and each define and fill, comparing `field.field` and `field.value` with what evolve holds, every column, a fill's value as JSON whose keys the fold orders; and core's blobs and attachments, from the rows the founding carried, each attach and each store a host's write hands `blob.fold_storing`, comparing `blob.blob` and `blob.attachment` with what evolve holds, every column but a blob's hash, its bytes by their md5, a personal blob's name and bytes as the fold writes them and their commitments as the fold applied them. `cella test e2e`
 runs it after it folds each scenario (`_e2e/replayed.ts`), so every
 scenario folded fails where its log evolves to other expenses, bills,
-memberships, proposals, tasks, invoices, timesheets, payslip runs, contacts, documents, projects, workers, motions, accounts, distributions, journal entries, files, imports, reports, fields or fills than it folds to, naming each difference; the
+memberships, proposals, tasks, invoices, timesheets, payslip runs, contacts, documents, projects, workers, motions, accounts, distributions, journal entries, files, imports, reports, fields, fills, blobs or attachments than it folds to, naming each difference; the
 fold and finance scenarios call it too, the year asserting it evolves
 expenses, and expense's slice test folds a fixture log by the SQL folds
 and replays it by evolve, and compares the two the same way.
@@ -2762,7 +2776,7 @@ graft's store, and import's its record of a run, and transaction's its
 post, payment, correction and every graft's posting, and motion's its
 proposal, stance, message, close, adoption and end, and contact's its
 add, update, archive and erasure, and employment's its hire, and
-report's its save, and core's field's its define and fill. Every other slice's
+report's its save, and core's field's its define and fill, and core's blob's its store and attach. Every other slice's
 handlers and folds still write by SQL alone, its evolve held equal to
 them.
 

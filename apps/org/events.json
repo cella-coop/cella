@@ -82,6 +82,26 @@
       "vat": "e1d644cc799fd39c"
     }
   },
+  "blob:attached": {
+    "1": {
+      "attachment": "171c8c2ba658e31c",
+      "blob": "3187866380a76824",
+      "n": "12886f9d00055adf"
+    }
+  },
+  "blob:erased": {
+    "1": {
+      "classes": "5444db1618399858",
+      "n": "12886f9d00055adf",
+      "subject": "473287f8298dba71"
+    }
+  },
+  "blob:hosted": {
+    "1": {
+      "blob": "3187866380a76824",
+      "n": "12886f9d00055adf"
+    }
+  },
   "contact:added": {
     "1": {
       "contact": "473287f8298dba71",

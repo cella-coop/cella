@@ -86,7 +86,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { checkSql, placed, schemaName, undeclared, unowned, unpriced, unread, definers, executes, unshared } from './sql-check.mjs'
+import { checkSql, placed, schemaName, undeclared, unowned, unpriced, unread, definers, executes, joined, unshared } from './sql-check.mjs'
 import { agree, covered, declared, embodied, granted, mandates, unfolded, unfollowed, whole } from './powers.mjs'
 import { checkUi, mutable } from './ui-check.mjs'
 import { checkTabs } from './tabs.mjs'
@@ -1072,6 +1072,9 @@ for (const dir of [...byName.values()].filter((d) => place(d)?.kind === 'plugin'
 // How many actions there are, every one of which folds.
 let actionCount = 0
 let statusCount = 0
+// How many grafts still read a joined feat's tables, and how many tables.
+let joinedCount = 0
+let joinedGrafts = 0
 
 if (sql) {
   const known = new Set(['cella'])
@@ -1091,6 +1094,14 @@ if (sql) {
   }
   const found = { powers: [], guards: [], cites: [], stances: [], personal: [], impersonal: [], columns: [], foreign: [], follows: [] }
   errors.push(...placed(repo, apps), ...await checkSql(repo, apps, known, found), ...undeclared(found), ...unowned(found), ...unpriced(found), ...unread(found), ...definers(found), ...executes(found), ...unshared(found))
+  // A graft reads a feat it joins only through its published queries, and
+  // a guard through its guard query, but the tables tools/joined.mjs
+  // lists, the checked tree's own, a list that only shrinks.
+  const joinedFile = join(repo, 'tools/joined.mjs')
+  const reading = existsSync(joinedFile) ? (await import(pathToFileURL(resolve(joinedFile)).href)).pending : new Map()
+  errors.push(...joined(found, reading))
+  joinedCount = [...reading.values()].reduce((n, t) => n + t.length, 0)
+  joinedGrafts = reading.size
   // A reason the log keeps names no person (architecture.md, "Guards").
   errors.push(...await personal(repo, apps))
   // What a feat's, a graft's, a core library's or the shell's TypeScript
@@ -1219,4 +1230,4 @@ if (errors.length) {
   process.exit(1)
 }
 const folded = sql ? `, all ${actionCount} actions fold, all ${statusCount} statuses match their CHECK` : ''
-console.log(`feat check: ${dirs.length} packages, ${edges.length} edges, ${nodes.length} nodes, all on the tree, ${shared.length + sites.length} outside it${folded}, ${guarded.ruled.length} slices' guards from rules with ${gapCount} gaps listed and ${guarded.pending.length} pending (node tools/guards.mjs)${sql ? `, ${PLURAL.length} slices' calls plural, ${eventCount} domain events versioned` : ''}`)
+console.log(`feat check: ${dirs.length} packages, ${edges.length} edges, ${nodes.length} nodes, all on the tree, ${shared.length + sites.length} outside it${folded}, ${guarded.ruled.length} slices' guards from rules with ${gapCount} gaps listed and ${guarded.pending.length} pending (node tools/guards.mjs)${sql ? `, ${PLURAL.length} slices' calls plural, ${eventCount} domain events versioned, ${joinedGrafts} grafts reading ${joinedCount} of their feats' tables pending (tools/joined.mjs)` : ''}`)

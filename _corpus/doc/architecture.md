@@ -1,6 +1,6 @@
 +++
 title = "Architecture"
-updated = 2026-12-15
+updated = 2026-12-16
 +++
 
 # Architecture
@@ -304,10 +304,12 @@ feats.**
   circle it changes or binds; a link binding a record that moves
   circle stands, each read judged again as its reader
   ([permissions](#permissions)).
-- *accepted* (`sql-check`): a graft's SQL reads a feat it joins only
-  through that feat's published queries, never its tables, and a guard
-  that must judge the whole through the feat's guard query, which only
-  `cella_guards` may call ([permissions](#permissions)).
+- *enforced* (`sql-check`, `tools/joined.mjs`): a graft's SQL reads a
+  feat it joins only through that feat's published queries, never its
+  tables, and a guard that must judge the whole through the feat's
+  guard query, which only `cella_guards` may read, but the tables
+  `tools/joined.mjs` lists, a list that only shrinks
+  ([permissions](#permissions)).
 - *enforced* (`feat-check`): core grafts join core feats ([core
   grafts](#core-grafts)).
 - *enforced* (`cella check registry`, the shell's registry as it
@@ -2008,12 +2010,27 @@ policies and powers, in its own circle.
 | Its reads | A graft's SQL reads a feat it joins only through that feat's published queries, the views the feat declares among its calls, each reading as its reader ([queries in SQL](#queries-in-sql)), never its tables, so a graft's query reads each end as its reader does. |
 | Its guards | A guard that must judge the whole, past what any reader reads, reads the feat's guard query: an unfiltered view the feat publishes beside its published queries, which its migration grants to `cella_guards` alone. |
 
-Each is *accepted*: ruled on 15 Dec and not yet built. `sql-check`
-will refuse a graft's SQL that reads a table of a feat it joins, but
-through its published or guard queries, and a guard query granted to
-any role but `cella_guards` ([layers and state](#layers-and-state)).
-Until it does, a graft's SQL reads its feats' tables as [I.
-Sealing](#i-sealing) allows, under their row-level policies.
+A query, a command and a move are *accepted*: ruled on 15 Dec and not
+yet built. A graft's reads and its guards' are *enforced*: `sql-check`
+(`joined`) refuses every relation a graft's SQL names of a feat it
+joins, in a view, a policy or a function's body, that is neither a
+query the feat declares in its server api (`view: '<feat>.<view>'`) nor
+its guard query, naming the queries the feat declares. A guard query is
+a view in the feat's own schema commented `'guard query: <what it
+reads>'`; it reads as its owner, past every row-level policy, one
+made `WITH (security_invoker = true)` refused, so a graft reads it only
+in the body of a function it registers as a guard;
+a guard query `cella_guards` is granted no SELECT on, by its name or by a
+schema's all made after it, or one revoked since, is refused, and so is
+a grant of it to any other role. No feat publishes one yet. A
+graft that reads a feat's tables today is listed in `tools/joined.mjs`
+with the tables it reads, a list that only shrinks as the read path
+moves it ([layers and state](#layers-and-state)): a listed table it no
+longer reads is refused there. Until it leaves the list, a graft reads
+those tables as [I. Sealing](#i-sealing) allows, under their row-level
+policies. A core graft names the tables of the core feats it joins to
+put them under the circles' row-level policies ([core
+grafts](#core-grafts)), and the rule is a graft's of feats.
 
 ### Order
 
@@ -2797,9 +2814,12 @@ built](#the-builder-built)). They are done for task, invoice, proposal,
 timesheet, membership, payslip, contact, account, document, employment,
 import, file, project, motion, report, returns, transaction and meeting
 too, each held the same way: every feat's code sits in its layers at its
-own folder, its SQL in its pg driver. L7 is done for no graft yet:
-every graft still reads its feats' tables, as [I. Sealing](#i-sealing)
-allows today.
+own folder, its SQL in its pg driver. L7 is held by
+`sql-check` and done for two grafts, employment-project-timesheet and
+membership-payslip, which read no table of a feat they join: the other
+forty still read 126 of their feats' tables, each listed beside its
+graft in `tools/joined.mjs`, a list that only shrinks
+([permissions](#permissions)).
 
 #### Replay equality
 
@@ -3745,8 +3765,9 @@ the reader ([trust](trust.md#current-limits)).
 A graft reads the feats it joins only through their published queries,
 which read as their reader, never their tables, and a guard that must
 judge the whole reads a feat's guard query, which only `cella_guards`
-may call (*accepted*, [permissions](#permissions)), so a graft's query
-shows each end only to whoever reads it.
+may read (*enforced*, but the tables `tools/joined.mjs` lists,
+[permissions](#permissions)), so a graft's query shows each end only
+to whoever reads it.
 
 ## Guards
 

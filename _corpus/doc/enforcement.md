@@ -178,6 +178,8 @@ moves to [the rules](#the-rules) in the commit that builds its check.
 | Every agent has an operator: a person, a role or a circle | [I. Sealing](architecture.md#i-sealing), [agents](architecture.md#agents) | proposed | the registry |
 | A human-only command refuses an agent, with a reason | [I. Sealing](architecture.md#i-sealing), [human-only commands](architecture.md#human-only-commands) | proposed | the notary |
 | An agent's log entry names its operator | [I. Sealing](architecture.md#i-sealing) | proposed | no tool yet |
+| A graft reads a feat it joins only through its published queries, never its tables, and a guard that must judge the whole through the feat's guard query, granted to `cella_guards` alone | [I. Sealing](architecture.md#i-sealing), [permissions](architecture.md#permissions) | accepted | sc, each graft that reads a feat's table today listed pending |
+| A graft's query shows a link to a reader of one of its ends, an end they cannot read as Restricted; its command needs power over every circle it changes or binds | [II. Grafting](architecture.md#ii-grafting), [permissions](architecture.md#permissions) | accepted | no tool yet |
 | A plugin along a requirement edge runs in the same transaction as the write that triggered it | [II. Grafting](architecture.md#ii-grafting), [posting](architecture.md#posting) | proposed | the registry; today every effect runs after the write commits |
 | A motion decided at an event is refused where the event is below its circle's quorum | [II. Grafting](architecture.md#ii-grafting) | proposed | sc |
 | A plugin that needs memory is promoted to a graft, in its own commit | [II. Grafting](architecture.md#ii-grafting) | proposed | review |

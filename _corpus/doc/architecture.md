@@ -298,6 +298,16 @@ feats.**
   grafts among them, found by name, never one of equal or higher order
   ([graft order](#graft-order)); of them it imports only their
   contract, never a slice's `./app`.
+- *accepted*: a graft's permissions come from the records it links. A
+  query needs read access on every end it shows, an end its reader
+  cannot read shown as Restricted; a command needs power over every
+  circle it changes or binds; a link binding a record that moves
+  circle stands, each read judged again as its reader
+  ([permissions](#permissions)).
+- *accepted* (`sql-check`): a graft's SQL reads a feat it joins only
+  through that feat's published queries, never its tables, and a guard
+  that must judge the whole through the feat's guard query, which only
+  `cella_guards` may call ([permissions](#permissions)).
 - *enforced* (`feat-check`): core grafts join core feats ([core
   grafts](#core-grafts)).
 - *enforced* (`cella check registry`, the shell's registry as it
@@ -1983,6 +1993,28 @@ calling it through a socket ([open](#open), decided by default).
 export const plugs = [plug(receipts, Receipts)]
 ```
 
+### Permissions
+
+A graft's permissions come from the records it links. A link grants
+nothing of its own: who may read it and who may make it follow from
+the records at its ends, each judged by its own feat's row-level
+policies and powers, in its own circle.
+
+| | |
+|---|---|
+| A query | Needs read access on every end it shows. A link shows to whoever reads one of its ends; an end they cannot read shows as Restricted, by its role alone, as a Ref resolves ([references](#references)). |
+| A command | Needs power over every circle it changes or binds: the circle of each record it writes and of each record its link binds, each by the power its feat names. |
+| A move | A link binding a record that moves to another circle stands. Nothing is copied or moved with it: each read of it is judged again as its reader, against the circle the record holds now. |
+| Its reads | A graft's SQL reads a feat it joins only through that feat's published queries, the views the feat declares among its calls, each reading as its reader ([queries in SQL](#queries-in-sql)), never its tables, so a graft's query reads each end as its reader does. |
+| Its guards | A guard that must judge the whole, past what any reader reads, reads the feat's guard query: an unfiltered view the feat publishes beside its published queries, which its migration grants to `cella_guards` alone. |
+
+Each is *accepted*: ruled on 15 Dec and not yet built. `sql-check`
+will refuse a graft's SQL that reads a table of a feat it joins, but
+through its published or guard queries, and a guard query granted to
+any role but `cella_guards` ([layers and state](#layers-and-state)).
+Until it does, a graft's SQL reads its feats' tables as [I.
+Sealing](#i-sealing) allows, under their row-level policies.
+
 ### Order
 
 Grafts compose upward: pairs, triples and the quad, each using only
@@ -2719,6 +2751,7 @@ must match the database. Then feat by feat.
 | L4. Evolve | today's SQL folds into evolve in `shared/models` | replay equality |
 | L5. Plural calls | every command and query takes and returns arrays | calls take and return arrays |
 | L6. Shells | the shells generate each transport from the api, and hand-written routes go | `ui-check` refuses a route's own load |
+| L7. Read path | a graft's reads of the feats it joins move to their published queries, and its guards' to their guard queries ([permissions](#permissions)) | `sql-check` refuses a graft's read of a joined feat's table |
 
 L1 to L3 are done for expense: its package is laid out ([laid
 out](#laid-out)), its SQL behind its ports ([ports and drivers, laid
@@ -2764,7 +2797,9 @@ built](#the-builder-built)). They are done for task, invoice, proposal,
 timesheet, membership, payslip, contact, account, document, employment,
 import, file, project, motion, report, returns, transaction and meeting
 too, each held the same way: every feat's code sits in its layers at its
-own folder, its SQL in its pg driver.
+own folder, its SQL in its pg driver. L7 is done for no graft yet:
+every graft still reads its feats' tables, as [I. Sealing](#i-sealing)
+allows today.
 
 #### Replay equality
 
@@ -3296,6 +3331,12 @@ title and, quiet, what it is to this one, its role's words; a list
 longer than seven shows its first five. A record nothing links to shows
 no Linked from ([panels](../../apps/org/core/libs/ui/index.md#panels)).
 
+A graft's link resolves as a Ref does (*accepted*,
+[permissions](#permissions)): it shows to whoever reads one of its
+ends, and an end they cannot read shows as Restricted, by its role
+alone. A link whose record moves to another circle stands, and each
+read of it is judged again as its reader.
+
 ## What may depend on what
 
 | A package in | may depend on |
@@ -3700,6 +3741,12 @@ its `keys` give the keys its `fn` answers true for, as
 `account_transaction.holds` reads `held` so they cannot differ; SQL built
 at run time; and a server that reads past the port, since the host sets
 the reader ([trust](trust.md#current-limits)).
+
+A graft reads the feats it joins only through their published queries,
+which read as their reader, never their tables, and a guard that must
+judge the whole reads a feat's guard query, which only `cella_guards`
+may call (*accepted*, [permissions](#permissions)), so a graft's query
+shows each end only to whoever reads it.
 
 ## Guards
 

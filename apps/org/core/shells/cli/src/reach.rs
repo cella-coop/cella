@@ -1740,6 +1740,8 @@ mod tests {
             ("sidebar", "its covers line says all"),
             // Every main page, and one write of each kind.
             ("shell", "its covers line says all"),
+            // The description of every call the slices serve over HTTP.
+            ("openapi", "its covers line says all"),
             // Each names a collection through a function of its own, by a
             // value no literal spells.
             ("circle-views", "passes the shell's source a value"),

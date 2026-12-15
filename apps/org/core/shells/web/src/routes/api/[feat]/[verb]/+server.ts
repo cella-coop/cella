@@ -1,4 +1,5 @@
-import { called, fetched, plain, reply } from '#lib/server/api.ts'
+import { fetched, plain, reply } from '#lib/server/api.ts'
+import { KEY, taken } from '#lib/server/called.ts'
 import { ask, item } from '#lib/server/calls.ts'
 import { commands, mounted } from '#lib/server/slices.ts'
 import { failed, owner, perform, relayed } from '#lib/server/write.ts'
@@ -28,29 +29,23 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
   } catch {
     return reply(failed(400, 'the body is no JSON', op))
   }
-  const checked = called['~standard'].validate(body)
-  if ('issues' in checked) {
-    return reply(failed(400, checked.issues.map((i) => i.message).join('; '), op))
+  const took = taken(forms, body)
+  if ('reason' in took) {
+    return reply(failed(400, took.reason, op))
   }
   const s = locals.session
   if (!s) {
     return reply(failed(401, 'sign in first', op))
   }
   const who = { actor: s.actor, device: s.device }
-  const given = checked.value
-  if ('run' in given) {
-    return reply(await relayed(owner(who), given.run, JSON.stringify(given.proof)))
+  if ('run' in took) {
+    return reply(await relayed(owner(who), took.run, JSON.stringify(took.proof)))
   }
   const key = request.headers.get('idempotency-key')
-  if (key !== null && !/^[\x21-\x7e]{1,255}$/.test(key)) {
+  if (key !== null && !KEY.test(key)) {
     return reply(failed(400, 'an Idempotency-Key is 1 to 255 visible ASCII characters', op))
   }
-  const named = forms.map((f) => `${f.collection}.${f.write}`)
-  const form = given.form ? forms[named.indexOf(given.form)] : forms.length === 1 ? forms[0] : undefined
-  if (!form) {
-    const which = given.form ? `${given.form} does not serve ${op}` : `${op} is served by more than one form`
-    return reply(failed(400, `${which}: name one as form, ${named.join(', ')}`, op))
-  }
+  const { form, given } = took
   const once = key === null ? undefined : { key, body: `${params.feat}/${params.verb} ${plain(body)}` }
   if ('items' in given) {
     return reply(await perform(who, form.action, { items: given.items, atomic: given.atomic }, undefined, once))

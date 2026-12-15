@@ -1,5 +1,6 @@
 import { ensue, heard, lent, type Action, type Called, type Done, type Form, type Refusal, type Upload } from '@cella/org-db'
 import { about, scope } from '@cella/org-log/api'
+import type { Fields, Plural } from './called.ts'
 import { using } from './db.ts'
 import { changed, watched } from './presence.ts'
 import { answered, keyed, proof, relay, Run, type Ask } from './relay.ts'
@@ -22,23 +23,11 @@ export interface Answered {
   entry: number | null
 }
 
-// A plural call a client posts: each item's fields and the record it is
-// on, and whether it stands or falls together, where its command leaves
-// that to the caller.
-export interface Plural {
-  items: { fields: Fields; id?: string }[]
-  atomic?: boolean
-}
-
 // A write that never reached a verdict, said as its answer.
 export const failed = (status: number, reason: string, op: Done['op'] = 'none:none:none'): Answer => ({
   done: { op, state: 'failed', reason, then: [] },
   status,
 })
-
-// What a write posts: each field's values in order, as text or a file, by
-// the name the page gave it.
-export type Fields = Map<string, (string | File)[]>
 
 // A form's fields as text, and the files it carries read whole; a file
 // input left empty carries no file.

@@ -38,9 +38,13 @@ export function malformed(q: Query, schema: string): string | null {
   return bad === undefined ? null : `${bad} is not a plain column name`
 }
 
-// The query's argument, validated by its schema, the texts `by` names.
+// The schema of a query's argument: the texts `by` names, each matched
+// by equality.
+export const argument = (q: Query) => texts(q.by)
+
+// The query's argument, validated by its schema.
 export function argued(q: Query, arg: unknown): Record<string, string> {
-  const checked = texts(q.by)['~standard'].validate(arg)
+  const checked = argument(q)['~standard'].validate(arg)
   if ('issues' in checked) {
     throw new Unfit(checked.issues.map((i) => i.message).join('; '))
   }

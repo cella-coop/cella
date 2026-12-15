@@ -2063,6 +2063,28 @@ person's and never enters the log; the web shell keeps it beside the
 relay's runs, for a day
 ([over HTTP](../../apps/org/core/shells/web/index.md#over-http)).
 
+The web shell describes every call it serves at `GET
+/api/openapi.json`, an OpenAPI 3.1 document it generates from the slice
+registry as it starts, so no path is written by hand: each collection
+and its item, each query a slice serves and each command. A query's
+parameters and a command's body are the JSON Schema its Standard Schema
+declares beside its `validate` (`jsonSchema`, the Standard JSON
+Schema's), so no shape is written twice. A command's body is its
+fields by name and the record it is on, or, where it is plural, its
+`items` and `atomic`, or a run's proof, with the form that runs it
+named among those that do; its answers are what to sign, 202, its
+outcome, 200, and 422 where nothing applied, each refusal by its place
+with its reason and fix. A body or an argument the description takes
+is one the shell takes, and one it refuses the shell refuses, a 400
+naming what is wrong; a character is a code point to both, as JSON
+Schema counts it, so an emoji is one. The description names no command's own fields: a command reads
+them through its form, in its slice's code, and declares none as data,
+so naming them here would write each a second time. A value its form
+cannot read, as a status no task takes, is refused, a 400 naming it,
+before anything is signed; what the command refuses of what it read is
+its 422. The document's version is its fingerprint, a hash of what it
+describes, so a call's shape changing changes it.
+
 ```
 core/shells/rest/       built per coop
 ├── routes.ts           generated: /<slice>/<call>

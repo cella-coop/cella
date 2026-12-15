@@ -25,7 +25,8 @@ as the session's person, a request with no session answered 401
   a 404 for a query no installed slice serves; a first name that is a
   collection's names an item, any other a slice;
 - `POST /api/<feat>/<verb>`, every command, its body JSON, answered
-  with what to sign or its outcome.
+  with what to sign or its outcome;
+- `GET /api/openapi.json`, every one of them described as OpenAPI 3.1.
 
 A command's post takes an `Idempotency-Key` header, 1 to 255 visible
 ASCII characters, a 400 otherwise. A post repeating a key the same
@@ -43,7 +44,59 @@ run is over forgotten first. A post refused before its run starts, as
 one past the relay's caps, keeps none, so its retry runs; a restart of
 the server forgets every key.
 
-`cella test e2e api` reads and writes through each.
+The description is generated from the slice registry once, as the
+server starts (`#lib/server/openapi.ts`): a path per collection,
+`/api/<collection>`, and its item, `/api/<collection>/{id}`, the query
+string what the page's address takes; a path per query,
+`/api/<slice>/<query>`, each column its `by` holds a required query
+parameter, its rows a list of objects of its columns; and a path per
+command, `/api/<feat>/<verb>`, beside the query at the same path where
+there is one. A command's body is what the shell takes of it (`taken`
+in `#lib/server/called.ts`, which the route checks it by): its fields
+by name, each a text or a list of texts, and the record it is on,
+either left out by a command whose form reads none; in their place,
+where the command is plural and never where it is not, `items`, each
+its fields and its record, and `atomic`; or a run's proof. Its `form`
+is one of those the description lists: the one form that runs it,
+which the post may leave out, or, where more than one does, the one it
+names. A body that fits none of these is a 400 naming what is wrong
+and matches no alternative of the description's `oneOf`; one that fits
+matches exactly one. The command's own fields are not named: its
+slice's form reader reads them in code and declares none as data, so
+each command's description says so rather than naming them a second
+time; a value the reader cannot read, as a status no task takes, is a
+400 naming it before the device signs, and what the command refuses of
+what it read is its 422. Each parameter and body is
+the JSON Schema its call's Standard Schema declares beside its
+`validate`, so no shape is written twice, and each answer the shape the
+shell sends: what to sign, 202, the outcome, 200, and 422 where a call
+applied nothing, each refused item by its place with its reason and
+fix, and 400, 401, 404 and 415 as above. A call whose schema declares
+no JSON Schema stops the server as it starts. The session's cookie is
+the document's security scheme, and the document is read signed in, as
+every path under `/api/` is. Its `info.version` is a fingerprint, a
+hash of the paths it describes, so a call's shape changing changes it.
+
+`cella test e2e api` reads and writes through each, and `cella test e2e
+openapi` reads the description, as every slice's diff reaches it: every
+collection, query and command the registry serves
+is in it, each query's parameters its columns and each command's body
+plural where its command is, the document holding to OpenAPI 3.1's
+structure, and a query's argument changing changes the document and its
+version. For every served command it holds the description and the
+shell to agree, body by body: each of a set of bodies, among them the
+empty object and each part well made, missing, of the wrong type or not
+asked for, is taken by exactly one alternative of the command's
+description where `taken` takes it, and by none where it refuses it. A
+character is a code point to both, as JSON Schema counts it, so a
+query's argument or a command's field of emoji at its `maxLength` is
+taken by the description and the shell alike, and one past it by
+neither. A query's argument travels in its query string, in the request's
+head, which the server takes up to 16 KB with its headers, as Node does,
+answering 431 past it: what bounds an argument is its query's schema,
+never the length of its query string percent-encoded (`ask`'s, in
+`#lib/server/calls.ts`), so an argument the description takes is taken
+wherever its query string fits that head.
 
 ## Page loads
 

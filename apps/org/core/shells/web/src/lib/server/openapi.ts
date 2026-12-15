@@ -1,0 +1,166 @@
+import { createHash } from 'node:crypto'
+import { argument, shape, type Query, type Schema, type Shape } from '@cella/org-db'
+import { called, KEY } from './called.ts'
+import type { Command } from './slices.ts'
+
+// What the shell serves over HTTP, as the slice registry mounts it
+// (`served` in `slices.ts`), and the schema of an item's read, whose `id`
+// an item's path takes.
+export interface Serving {
+  collections: string[]
+  queries: Map<string, Query>
+  commands: Map<string, Command[]>
+  item: Schema<{ id: string }>
+}
+
+// A command's body as JSON Schema: an object of its properties.
+type Body = Shape & { properties: Record<string, Shape>; required?: string[] }
+
+// The JSON Schema of the shapes the shell answers with, as `reply` and
+// `fetched` send them (`api.ts`), each declared once here and named by
+// every path that answers it.
+const said = { type: 'string' }
+const components: Record<string, Shape> = {
+  Done: {
+    type: 'object',
+    description: 'what one write did: its op, its outcome, and the writes that followed it',
+    properties: {
+      op: said,
+      state: { enum: ['settled', 'pending', 'refused', 'failed'] },
+      entry: { type: 'integer' },
+      verdict: { type: 'integer' },
+      receipt: { type: 'integer' },
+      reason: said,
+      forgone: { type: 'boolean' },
+      then: { type: 'array', items: { $ref: '#/components/schemas/Done' } },
+      after: { type: 'array', items: { $ref: '#/components/schemas/Done' } },
+      spent: { type: 'array', items: said },
+    },
+    required: ['op', 'state', 'then'],
+  },
+  Answered: {
+    type: 'object',
+    description: 'what a plural call did: each item that applied by its place, each refused one by its place with its reason and fix, and the entry that logged the call',
+    properties: {
+      applied: { type: 'array', items: { type: 'integer' } },
+      refused: {
+        type: 'array',
+        items: { type: 'object', properties: { item: { type: 'integer' }, reason: said, fix: { type: ['string', 'null'] } }, required: ['item', 'reason', 'fix'] },
+      },
+      entry: { type: ['integer', 'null'] },
+    },
+    required: ['applied', 'refused', 'entry'],
+  },
+  Outcome: {
+    type: 'object',
+    properties: { done: { $ref: '#/components/schemas/Done' }, called: { $ref: '#/components/schemas/Answered' } },
+  },
+  Sign: {
+    type: 'object',
+    description: 'what the device signs, posted back as the run’s proof',
+    properties: {
+      sign: {
+        type: 'object',
+        properties: { run: said, op: said, request: {}, scope: said, actor: said, device: said },
+        required: ['run', 'op', 'request', 'scope', 'actor', 'device'],
+      },
+    },
+    required: ['sign'],
+  },
+  Reason: { type: 'object', properties: { reason: said }, required: ['reason'] },
+}
+
+const json = (schema: Shape, description: string) => ({ description, content: { 'application/json': { schema } } })
+const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` })
+const reason = (description: string) => json(ref('Reason'), description)
+const outcome = (description: string) => json(ref('Outcome'), description)
+
+// A read's answers beside its 200: what its argument's schema refuses,
+// no session, and what is not there or not the reader's.
+const read = {
+  '400': reason('the argument its schema refuses, each issue named'),
+  '401': { description: 'no session: sign in first' },
+  '404': reason('nothing of that name, or not the reader’s'),
+}
+
+// An operation's id, a plain name from the words that address it.
+const id = (...words: string[]) => words.join('_').replace(/[^A-Za-z0-9_]/g, '_')
+
+// The OpenAPI 3.1 document of every call `s` serves, each parameter and
+// body the JSON Schema its call's Standard Schema declares (`shape`), so
+// no shape is written twice; its version a fingerprint of its paths and
+// shapes, so a call's shape changing changes it. `cookie` is the
+// session's, which every path is read or posted under.
+export function openapi(s: Serving, cookie: string) {
+  const paths: Record<string, Record<string, unknown>> = {}
+  const at = (path: string) => (paths[path] ??= {})
+  const identity = (shape(s.item) as { properties: Record<string, Shape> }).properties.id
+  for (const name of [...s.collections].sort()) {
+    at(`/api/${name}`).get = {
+      operationId: id('list', name),
+      summary: `${name}: its rows a page at a time, with its counts, its values and its about`,
+      description: 'The query string is what the collection’s page address takes: its view, its filter and its page.',
+      responses: { '200': json({ type: 'object' }, `${name}’s rows`), ...read },
+    }
+    at(`/api/${name}/{id}`).get = {
+      operationId: id('read', name),
+      summary: `one of ${name}, with each extension’s data on it`,
+      parameters: [{ name: 'id', in: 'path', required: true, schema: identity }],
+      responses: { '200': json({ type: 'object' }, 'the item'), ...read },
+    }
+  }
+  for (const [path, q] of [...s.queries].sort(([a], [b]) => a.localeCompare(b))) {
+    const arg = shape(argument(q)) as { properties: Record<string, Shape>; required: string[] }
+    at(`/api/${path}`).get = {
+      operationId: id('ask', path),
+      summary: `the query ${path}${q.published ? ', published in its slice’s analytical contract' : ''}`,
+      parameters: Object.entries(arg.properties).map(([name, schema]) => ({ name, in: 'query', required: arg.required.includes(name), schema })),
+      responses: {
+        '200': json({ type: 'array', items: { type: 'object', properties: Object.fromEntries(q.columns.map((c) => [c, {}])), required: [...q.columns] } }, 'its rows, in its order'),
+        ...read,
+      },
+    }
+  }
+  // A command's body, from `called`'s own, narrowed as `taken` narrows
+  // it: its one item, its items where the form that runs it is plural, or
+  // a run's proof, its form one of those that run it, named where there
+  // are several. Its fields are a map of texts by name, never its own
+  // fields named: no command declares them as data, which its form
+  // reader reads in code.
+  const [single, many, proof] = (shape(called) as { oneOf: [Body, Body, Shape] }).oneOf
+  const schemas = { ...components, Proof: proof }
+  for (const [path, forms] of [...s.commands].sort(([a], [b]) => a.localeCompare(b))) {
+    const op = forms[0]!.action.op
+    const named = forms.map((f) => `${f.collection}.${f.write}`)
+    const plural = forms.filter((f) => f.action.call).map((f) => `${f.collection}.${f.write}`)
+    const formed = (body: Body, names: string[]): Body => ({
+      ...body,
+      properties: { ...body.properties, form: { type: 'string', enum: names, description: 'the form that runs it' } },
+      ...(forms.length > 1 ? { required: [...(body.required ?? []), 'form'] } : {}),
+    })
+    at(`/api/${path}`).post = {
+      operationId: id('post', path),
+      summary: `the command ${op}`,
+      description: `Run as the session’s person, signed by their device: answered with what to sign, 202, until the proof posted back settles it.${forms.length > 1 ? ` More than one form runs it, so the post names one as form: ${named.join(', ')}.` : ''} Its fields are those its form reads, by the names the form gives them; no command declares them as data, so this document names none. A value its form cannot read is a 400 naming it, before anything is signed; what the command refuses of what it read is its 422.`,
+      parameters: [{ name: 'Idempotency-Key', in: 'header', required: false, schema: { type: 'string', pattern: KEY.source }, description: 'runs the command once for its person however often it is posted' }],
+      requestBody: { required: true, content: { 'application/json': { schema: { oneOf: [formed(single, named), ...(plural.length ? [formed(many, plural)] : []), ref('Proof')] } } } },
+      responses: {
+        '200': outcome('settled, or a plural call of which any item applied'),
+        '202': json({ oneOf: [ref('Sign'), ref('Outcome')] }, 'what to sign, or taken and pending'),
+        '400': outcome('a body the shell does not take: one its schema refuses, a form not named or not its own, or items where it takes one at a time; or a value its form cannot read'),
+        '401': outcome('no session: sign in first'),
+        '404': outcome('no command served at this path'),
+        '415': outcome('a body not posted as application/json'),
+        '422': outcome('refused, each refused item by its place with its reason and fix where it is plural; or its key posted with another body'),
+      },
+    }
+  }
+  const version = createHash('sha256').update(JSON.stringify({ paths, schemas })).digest('hex').slice(0, 12)
+  return {
+    openapi: '3.1.1',
+    info: { title: 'Cella', version, description: 'Every call this scope serves, as the session’s person. Public contracts only expand, so the version is a fingerprint, never a number.' },
+    paths,
+    components: { schemas, securitySchemes: { session: { type: 'apiKey', in: 'cookie', name: cookie } } },
+    security: [{ session: [] }],
+  }
+}

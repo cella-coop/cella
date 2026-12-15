@@ -272,3 +272,8 @@ for (const s of slices) {
 }
 
 export const queried = (slice: string, name: string) => queries.get(`${slice}/${name}`)
+
+// Every call the shell serves over HTTP, which its description lists
+// (`openapi.ts`): each collection by its name, each query by
+// `<slice>/<query>` and each command's forms by `<feat>/<verb>`.
+export const served = () => ({ collections: [...collections.keys()], queries: new Map(queries), commands: new Map(commanded) })

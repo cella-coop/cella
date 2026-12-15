@@ -229,6 +229,13 @@ test('a query no slice serves is a 404, an argument its schema refuses a 400 nam
   assert.match(String(missing.body.reason), /project is a text/)
   const long = await get(`/api/project-task/tasks?project=${'x'.repeat(5000)}`, ines)
   assert.equal(long.status, 400, 'an argument past what a text holds')
+  // A character is a code point, as the description's maxLength counts
+  // it: 3800 characters, 4100 UTF-16 units, are read, and 4097 are not.
+  const astral = await get(`/api/project-task/tasks?project=${encodeURIComponent('x'.repeat(3500) + '😀'.repeat(300))}`, ines)
+  assert.deepEqual([astral.status, astral.body], [200, []], 'an emoji is one character: read, and no project’s')
+  const past = await get(`/api/project-task/tasks?project=${encodeURIComponent('x'.repeat(4000) + '😀'.repeat(97))}`, ines)
+  assert.equal(past.status, 400, '4097 characters are past what a text holds')
+  assert.match(String(past.body.reason), /project is at most 4096 characters/, 'by the query’s own schema, never by the encoded query string’s length')
   assert.equal((await fetch(`${shell.base}/api/account/chart`, { headers: { accept: 'application/json' } })).status, 401, 'no session, no read')
 })
 

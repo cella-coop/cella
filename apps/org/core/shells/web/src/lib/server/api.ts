@@ -1,5 +1,5 @@
 import type { Cookies } from '@sveltejs/kit'
-import type { Db, Schema } from '@cella/org-db'
+import { Unfit, type Db, type Schema } from '@cella/org-db'
 import type { Proof } from '@cella/org-sign'
 import { Missing, type Reader } from './calls.ts'
 import { using } from './db.ts'
@@ -112,7 +112,8 @@ export function reply(a: Answer): Response {
 // the query's own schema, a 400 naming what is wrong, then run as the
 // session's person through `using`, as a page's read is, so the row-level
 // policies decide what it reads; what is missing or not the reader's is a
-// 404, as on a page. The answer is the query's, as JSON.
+// 404, as on a page, and an argument a slice's query refuses as it runs,
+// its own schema's, a 400. The answer is the query's, as JSON.
 export async function fetched<A>(
   call: { schema: Schema<A>; run(db: Db, arg: A, who: Reader): Promise<unknown> },
   arg: unknown,
@@ -129,6 +130,9 @@ export async function fetched<A>(
   } catch (e) {
     if (e instanceof Missing) {
       return Response.json({ reason: e.message }, { status: 404 })
+    }
+    if (e instanceof Unfit) {
+      return Response.json({ reason: e.message }, { status: 400 })
     }
     throw e
   }

@@ -252,11 +252,18 @@ export const joining: Joining | undefined = joins[0]?.joins
 
 // The queries the slices write in SQL, by slice and name, each a view of
 // its slice's own schema, its names plain (`malformed`), refused as the
-// shell starts otherwise.
+// shell starts otherwise; and refused where `GET /api/<slice>/<query>`
+// could not reach it: a query of a slice named as a collection, whose
+// path names an item, or of a slice's part, which no path of two names
+// names.
 const queries = new Map<string, Query>()
 for (const s of slices) {
   for (const [name, q] of Object.entries(s.queries ?? {})) {
-    const wrong = malformed(q, s.name.split('/')[0].replaceAll('-', '_'))
+    const wrong = s.name.includes('/')
+      ? `a part of a slice serves no query, since no path /api/<slice>/<query> names it: declare it on ${s.name.split('/')[0]}`
+      : collections.has(s.name)
+        ? `${s.name} is a collection's name too, so /api/${s.name}/${name} names one of its items: name the slice or the collection apart`
+        : malformed(q, s.name.replaceAll('-', '_'))
     if (wrong) {
       throw new Error(`${s.name}'s query ${name}: ${wrong}`)
     }

@@ -1,6 +1,6 @@
 import { called, fetched, reply } from '#lib/server/api.ts'
-import { item } from '#lib/server/calls.ts'
-import { commands } from '#lib/server/slices.ts'
+import { ask, item } from '#lib/server/calls.ts'
+import { commands, mounted } from '#lib/server/slices.ts'
 import { failed, owner, perform, relayed } from '#lib/server/write.ts'
 import type { RequestHandler } from './$types'
 
@@ -50,9 +50,13 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
   return reply(await perform(who, form.action, given.fields, given.id))
 }
 
-// An item over HTTP, at `/api/<collection>/<id>`, which shares the
-// command's shape and differs by method: the query the item's page reads,
-// each extension's data on it, as JSON, the query string what the page's
-// address takes.
+// A read over HTTP at `/api/<a>/<b>`, which shares the command's shape and
+// differs by method, told apart by its first name: a collection's names an
+// item, the query the item's page reads, each extension's data on it; any
+// other a slice's query, `ask`, which the slice registry serves at no path
+// a collection's item takes. Either is JSON, the query string what the
+// page's address takes or the query's argument.
 export const GET: RequestHandler = ({ params, url, locals, cookies }) =>
-  fetched(item, { name: params.feat, id: params.verb, search: url.search }, locals, cookies)
+  mounted(params.feat)
+    ? fetched(item, { name: params.feat, id: params.verb, search: url.search }, locals, cookies)
+    : fetched(ask, { slice: params.feat, name: params.verb, search: url.search }, locals, cookies)

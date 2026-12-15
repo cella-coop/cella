@@ -21,12 +21,18 @@
 // HTTP as JSON at `GET /api/<collection>` and `/api/<collection>/<id>`:
 // Chloé and Yusuf, of two circles, each read their own payslips alone,
 // and the other's is a 404; the query string takes the page's address's
-// layout and filter. Run by `cella test e2e api`.
-// covers: expense meeting motion payslip project task
+// layout and filter. Every query a slice serves is read at `GET
+// /api/<slice>/<query>`, its argument the query string: the chart of
+// accounts and a project's milestones, both published, and a project's
+// tasks, a graft's query in SQL, read as the row-level policies allow; a
+// query no slice serves is a 404 and an argument its schema refuses a
+// 400. Run by `cella test e2e api`.
+// covers: account expense meeting motion payslip project project-task task
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
+import { reading, type Reading } from './port.ts'
 import { Shell } from './serve.ts'
 
 const su = new pg.Client()
@@ -36,6 +42,7 @@ const thomas = 'thomas@lanterne.example'
 const yusuf = 'yusuf@lanterne.example'
 const chloe = 'chloe@lanterne.example'
 const camille = 'camille@lanterne.example'
+const ines = 'ines@lanterne.example'
 
 const one = async <R>(sql: string, values: unknown[] = []) => (await su.query(sql, values)).rows[0] as R
 
@@ -43,13 +50,19 @@ const one = async <R>(sql: string, values: unknown[] = []) => (await su.query(sq
 const raw = (path: string, body: string, headers: Record<string, string>) =>
   fetch(`${shell.base}${path}`, { method: 'POST', body, headers })
 
+// The analytics shell the published queries read through, as the server
+// holds one.
+let analytics: Reading | undefined
+
 before(async () => {
   await su.connect()
-  await shell.start('2026-10-24')
+  analytics = await reading(su, 30, '2026-10-24')
+  await shell.start('2026-10-24', analytics.env)
 })
 
 after(async () => {
   await shell.stop()
+  analytics?.stop()
   await su.end()
 })
 
@@ -145,6 +158,42 @@ test('a collection’s query string takes what its page’s address takes, and w
   const long = await get(`/api/expenses?q=${'x'.repeat(5000)}`, chloe)
   assert.equal(long.status, 400)
   assert.match(String(long.body.reason), /search is at most 4096 characters/)
+})
+
+test('every query a slice serves is a GET path: Chloé reads the chart of accounts and Yusuf Web’s milestones, both published, and Inès a project’s tasks, a graft’s query in SQL, each as JSON as her reading allows', async () => {
+  const rows = (body: unknown) => body as unknown as Record<string, unknown>[]
+  const chart = await get('/api/account/chart', chloe)
+  assert.equal(chart.status, 200, JSON.stringify(chart.body))
+  assert.ok(Array.isArray(chart.body) && rows(chart.body).length > 0, 'the chart’s rows, a list')
+  assert.ok(rows(chart.body).every((r) => typeof r.code === 'string' && typeof r.label === 'string'), 'each with its code and its label')
+  const milestones = await get('/api/project/milestones', yusuf)
+  assert.equal(milestones.status, 200, JSON.stringify(milestones.body))
+  assert.deepEqual(
+    rows(milestones.body).filter((m) => m.project === 'halles-shop').map((m) => m.title).sort(),
+    ['Build', 'Care and handover', 'Design', 'Launch'],
+    'the shop’s four milestones, Web’s project',
+  )
+  const tasks = await get('/api/project-task/tasks?project=halles-shop', ines)
+  assert.equal(tasks.status, 200, JSON.stringify(tasks.body))
+  assert.ok(rows(tasks.body).some((t) => t.id === 't-6'), 'Inès, in Web, reads the tasks of Web’s shop')
+  assert.deepEqual((await get('/api/project-task/tasks?project=nuvola-retainer', ines)).body, [], 'and none of Marketing’s retainer')
+})
+
+test('a query no slice serves is a 404, an argument its schema refuses a 400 naming each issue, and a read with no session a 401', async () => {
+  const none = await get('/api/account/nothing', chloe)
+  assert.equal(none.status, 404)
+  assert.match(String(none.body.reason), /account has no query nothing/)
+  const nowhere = await get('/api/nowhere/chart', chloe)
+  assert.equal(nowhere.status, 404, 'nor a slice no one installed')
+  const taken = await get('/api/account/chart?circle=web', chloe)
+  assert.equal(taken.status, 400)
+  assert.match(String(taken.body.reason), /circle is not asked for/)
+  const missing = await get('/api/project-task/tasks', ines)
+  assert.equal(missing.status, 400)
+  assert.match(String(missing.body.reason), /project is a text/)
+  const long = await get(`/api/project-task/tasks?project=${'x'.repeat(5000)}`, ines)
+  assert.equal(long.status, 400, 'an argument past what a text holds')
+  assert.equal((await fetch(`${shell.base}/api/account/chart`, { headers: { accept: 'application/json' } })).status, 401, 'no session, no read')
 })
 
 const status = async (ids: string[]) =>

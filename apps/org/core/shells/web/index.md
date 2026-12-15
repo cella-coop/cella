@@ -1,6 +1,6 @@
 +++
 title = "Web shell"
-updated = 2026-12-13
+updated = 2026-12-15
 +++
 
 The web shell (`apps/org/core/shells/web`, `@cella/org`) is the org
@@ -9,6 +9,25 @@ every page, the routes, and the remote functions through which every
 page reads and writes ([web](../../../../../_corpus/doc/architecture.md#web),
 [remote functions](../../../../../_corpus/doc/architecture.md#remote-functions)).
 Its end-to-end scenarios are in `_e2e/` ([tests](../../../../../_corpus/doc/architecture.md#tests)).
+
+## Over HTTP
+
+A client with no page reaches the same calls under `/api/`, as JSON and
+as the session's person, a request with no session answered 401
+([remote functions](../../../../../_corpus/doc/architecture.md#remote-functions)):
+
+- `GET /api/<collection>` and `GET /api/<collection>/<id>`, a
+  collection's rows and an item, the query string what the page's
+  address takes;
+- `GET /api/<slice>/<query>`, every query a slice serves, published in
+  its analytical contract or written in SQL, its argument the query
+  string, validated by the query's schema, a 400 naming each issue and
+  a 404 for a query no installed slice serves; a first name that is a
+  collection's names an item, any other a slice;
+- `POST /api/<feat>/<verb>`, every command, its body JSON, answered
+  with what to sign or its outcome.
+
+`cella test e2e api` reads and writes through each.
 
 ## Page loads
 

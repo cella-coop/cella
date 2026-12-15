@@ -1,4 +1,66 @@
 {
+  "account-membership-transaction:drew": {
+    "1": {
+      "amount": "1f7d22efe4bc35ce",
+      "currency": "473287f8298dba71",
+      "entry": "473287f8298dba71",
+      "member": "473287f8298dba71",
+      "n": "12886f9d00055adf"
+    }
+  },
+  "account-membership-transaction:erased": {
+    "1": {
+      "member": "473287f8298dba71",
+      "n": "12886f9d00055adf"
+    }
+  },
+  "account-membership-transaction:paid": {
+    "1": {
+      "amount": "1f7d22efe4bc35ce",
+      "currency": "473287f8298dba71",
+      "entry": "473287f8298dba71",
+      "member": "473287f8298dba71",
+      "n": "12886f9d00055adf"
+    }
+  },
+  "account-membership-transaction:repaid": {
+    "1": {
+      "date": "473287f8298dba71",
+      "entry": "473287f8298dba71",
+      "member": "473287f8298dba71",
+      "n": "12886f9d00055adf",
+      "repayment": "12886f9d00055adf"
+    }
+  },
+  "account-membership-transaction:subscribed": {
+    "1": {
+      "account": "473287f8298dba71",
+      "amount": "12886f9d00055adf",
+      "currency": "473287f8298dba71",
+      "entry": "473287f8298dba71",
+      "member": "473287f8298dba71",
+      "n": "12886f9d00055adf",
+      "shares": "12886f9d00055adf"
+    }
+  },
+  "account-membership-transaction:withdrawn": {
+    "1": {
+      "cancelled": "1f7d22efe4bc35ce",
+      "currency": "473287f8298dba71",
+      "entry": "473287f8298dba71",
+      "member": "473287f8298dba71",
+      "n": "12886f9d00055adf",
+      "repayments": "70bcd1f35e2dceed"
+    }
+  },
+  "account-transaction:carried": {
+    "1": {
+      "date": "473287f8298dba71",
+      "entry": "473287f8298dba71",
+      "n": "12886f9d00055adf",
+      "opened": "5444db1618399858"
+    }
+  },
   "account:adopted": {
     "1": {
       "adopted": "473287f8298dba71",

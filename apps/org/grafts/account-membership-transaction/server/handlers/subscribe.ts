@@ -1,10 +1,11 @@
 import type { Outcome } from '@cella/org-actions'
-import { whole, done, personal, write, type Deps, type Done, type Write } from '@cella/org-db'
+import { whole, done, personal, refusal, write, type Deps, type Done, type Write } from '@cella/org-db'
 import type { actions } from '@cella/org-account/models'
 import { holding } from '@cella/org-account/api'
 import { codes, logged, record } from '@cella/org-transaction/api'
 import type { Entry } from '@cella/org-transaction/models'
 import type { Subscribe, Subscribed } from '../../shared/models/capital.ts'
+import { event, evolve, versions } from '../../shared/models/evolve.ts'
 import type { Open } from '../ports/index.ts'
 
 const op = 'account:capital:subscribe' satisfies keyof typeof actions
@@ -16,7 +17,11 @@ const op = 'account:capital:subscribe' satisfies keyof typeof actions
 // `account_membership_transaction.subscribes` decides: they are active,
 // their shares sound by `account.subscribe_flaw`, at least the statutes'
 // minimum and their month open, and the entry is exactly the
-// subscription.
+// subscription. Once the entry is recorded, the member's rows loaded as
+// evolve holds them evolve by the command read as its domain event,
+// `subscribed`, by the actor on the verdict date, and the subscription
+// evolve made is appended, refused where another write subscribed them
+// since the load.
 export function subscribing(input: Subscribe, open: Open): Write<Subscribed> {
   // The entry it posts, the account's label and the parent it sits
   // under, the code paid-capital had when it was written, which its
@@ -51,7 +56,13 @@ export function subscribing(input: Subscribe, open: Open): Write<Subscribed> {
         currency: m.currency,
       }
       const { entry } = await record(tx, posting)
-      await holdings.appendSubscription(input.member, account, m.shares, entry, cents, m.currency)
+      const { theirs, by } = await holdings.load(input.member)
+      const payload = { member: input.member, account, shares: m.shares, entry, currency: m.currency, amount: cents, posting: logged(posting) }
+      const e = event({ n: 0, op, actor: by.actor, date: by.today, payload, v: versions }, m.currency)!
+      const next = evolve(theirs, e).subscriptions.get(input.member)!
+      if (!(await holdings.appendSubscription(next))) {
+        throw refusal('the member subscribed since it was read')
+      }
       return { member: input.member, account, shares: m.shares, currency: m.currency, amount: cents, entry }
     },
     payload: (v) => ({

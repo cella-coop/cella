@@ -9,6 +9,7 @@ import { contract } from './contract.ts'
 
 export { agrees, balances, entries, ledger } from '../drivers/pg/balance.ts'
 export { carryEntry } from './writes.ts'
+export { against } from '../drivers/pg/replay.ts'
 
 export const slice: Slice = {
   name: 'account-transaction',

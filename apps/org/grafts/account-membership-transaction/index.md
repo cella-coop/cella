@@ -1,6 +1,6 @@
 +++
 title = "account-membership-transaction"
-updated = 2026-12-14
+updated = 2026-12-16
 +++
 
 Members' capital in the books: what a member subscribes on joining and
@@ -222,6 +222,52 @@ repayments as drawn up, each logged as given, as its repayment is, which
 must fall due as the terms governing the day the member exited draw them
 up.
 
+Its evolve, `shared/models/evolve.ts`, makes the same rows from its own
+domain events, read by its own payload keys: `subscribed`, a
+subscription's; `paid`, a payment in's from the bank; `drew`, a draw's;
+`repaid`, a repayment's, paid on its entry's day; and `withdrawn`, a
+withdrawal's, by either command, drawing up its repayments as its entry
+keeps them; from the rows the founding carried. A payment in's and a
+draw's amount and what a withdrawal cancelled it holds as the commitment
+the log keeps, as the fold applies it, and an erasure of the member's
+`books` data takes their commitments, as its fold does. It refuses, as
+the folds and the table's keys do, a write that keeps no posting, a
+member subscribed or withdrawn twice, an entry recorded twice, and a
+repayment no withdrawal drew up or one paid already. The capital
+account is the account feat's evolve's to open and the entry the
+transaction feat's to post, from the same entry: `holding` reads, by
+this graft's keys, the account a subscription opens, and `posting` the
+entry each write posts. That a withdrawal's repayments fall due as the
+terms governing the exit draw them up its fold alone checks, the terms
+being account's and policy's. A payment withheld from pay, which
+`account-membership-payslip-transaction` records by `pay_in`, is that
+graft's to evolve, and left out. Each of its commands' entries carries
+the version of its event, registered in `006-folds.sql` beside
+account's `held` and the journal's `posted` ([domain events over
+time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+and replay equality holds the evolve equal to the fold over every e2e
+scenario folded and in its slice test, every column but each row's
+circle, a personal amount by the commitments the fold applied ([replay
+equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+
+## Handlers
+
+Each command loads, decides, evolves and appends
+([handlers](../../../../_corpus/doc/architecture.md#handlers)): it loads
+the member's rows its event changes, as evolve holds them, with what
+the write reads and the verdict date; opens a subscription's capital
+account by the account feat's `holding` and records the entry in the
+journal by the transaction feat's `record`, each a published write;
+reads the command as its domain event, by the actor on the verdict
+date, and evolves the rows loaded by it; and appends the rows evolve
+made, a payment in's and a draw's amount as the write knows it, refused
+where another write appended them since the load: a subscription or a
+withdrawal of the member's, a draw's or a payment's entry, or a
+repayment paid. Its rules are judged by its guards as the notary
+settles the write, the authority, since each reads what the payload
+only commits to from the row the write appended, and the member's
+capital in the books, the journal's.
+
 ## Tests
 
 `_tests/capital.test.ts` (`cella test slice account-membership-transaction`):
@@ -251,6 +297,16 @@ with no subscription is refused before any payload; their withdrawal is
 refused by `withdraws`, naming the circles; and with every account in
 one circle it names that circle, one naming another refused.
 
+`_tests/evolve.test.ts` (`cella test slice
+account-membership-transaction`): a fixture log folded by its folds
+and replayed by its evolve gives the same subscriptions, payments in,
+draws, repayments and withdrawals, row for row, and the same
+commitments, from the rows the founding carried; evolve refuses a write
+keeping no posting, a member subscribed twice and a repayment no
+withdrawal drew up. `_tests/conformance.test.ts` replays a fixture log
+holding each of its events at every version through its upcaster chain
+into its evolve.
+
 ## Reads
 
 Subscriptions, payments in, draws, withdrawals and repayments read as the member's capital account does, for the member and capital's readers (`server/drivers/pg/003-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)); `drawn`, `called` and `owed` read as their reader.
@@ -263,11 +319,11 @@ and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | a draw, a payment, a repayment, a subscription and a withdrawal, a repayment's tone, and its rules |
+| `shared/models/` | models | a draw, a payment, a repayment, a subscription and a withdrawal, a repayment's tone, its rules, and its evolve; `./models` |
 | `server/ports/` | interfaces | `Holdings`, what its handlers need of storage |
 | `server/handlers/` | handlers | `draw`, `pay`, `repay`, `subscribe`, `withdraw` and `withdrawOwn`; `paying`, `subscribing` and `withdrawing`, the writes as another composes them; and the reactions `subscribed`, `withdrawn` and `withdrawnOwn`, each handed the port |
-| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Holdings` port, each write's load and append; its reads of a member's account, their capital and the repayment that comes next; and its rules compiled to its guards' SQL |
-| `server/api/` | api | its slice, its writes bound to the pg driver (`writes.ts`) and its analytical contract; `./api` |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Holdings` port, each write's load and append; its reads of a member's account, their capital and the repayment that comes next; its rules compiled to its guards' SQL; and its replay equality, `against` |
+| `server/api/` | api | its slice, its writes bound to the pg driver (`writes.ts`), its analytical contract and `against`; `./api` |
 | `client/components/` | components | `Draws` and `Paid` |
 | `client/api/views/` | app | its extension of the people collection, which the shell mounts; `./app` |
 

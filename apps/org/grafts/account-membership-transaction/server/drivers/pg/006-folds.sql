@@ -126,3 +126,12 @@ SELECT cella.lets_version('account:account:draw', 'posted', 1);
 SELECT cella.lets_version('account:capital:repay', 'posted', 1);
 SELECT cella.lets_version('account:capital:withdraw', 'posted', 1);
 SELECT cella.lets_version('account:own:withdraw', 'posted', 1);
+-- And its own, which its evolve makes (shared/models/evolve.ts): a
+-- subscription's `subscribed`, a payment in's `paid`, a draw's `drew`, a
+-- repayment's `repaid` and a withdrawal's `withdrawn`.
+SELECT cella.lets_version('account:capital:subscribe', 'subscribed', 1);
+SELECT cella.lets_version('account:capital:pay', 'paid', 1);
+SELECT cella.lets_version('account:account:draw', 'drew', 1);
+SELECT cella.lets_version('account:capital:repay', 'repaid', 1);
+SELECT cella.lets_version('account:capital:withdraw', 'withdrawn', 1);
+SELECT cella.lets_version('account:own:withdraw', 'withdrawn', 1);

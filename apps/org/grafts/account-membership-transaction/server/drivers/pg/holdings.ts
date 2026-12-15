@@ -1,10 +1,48 @@
 import type { Db } from '@cella/org-db'
 import type { Line } from '@cella/org-transaction/models'
-import type { Drawing, Holdings, Leaving, Open, Paying, Repaying, Subscribing } from '../../ports/index.ts'
+import type { DrawMade, PaidIn, RepaymentDue, Subscription, Withdrawal } from '../../../shared/models/evolve.ts'
+import type { By, Drawing, Holdings, Leaving, Open, Paying, Repaying, Subscribing } from '../../ports/index.ts'
+
+// The member's rows as evolve holds them, each personal amount left out,
+// which the write knows, and its commitment, which the log keeps.
+type Rows = { subscriptions: Subscription[]; paid: PaidIn[]; draws: DrawMade[]; repayments: RepaymentDue[]; withdrawals: Withdrawal[] } & By
 
 // The Holdings port over `account_membership_transaction.*` and the
 // capital accounts it posts to.
 export const postgres: Open = (tx: Db): Holdings => ({
+  // Who writes, as the write's transaction reads it (`write` sets it; the
+  // notary's `cella.actor()` names them only as it judges), and the
+  // verdict date.
+  async load(member) {
+    const { rows } = await tx.query<Rows>(
+      `SELECT coalesce((SELECT json_agg(json_build_object('member', s.member, 'account', s.account, 'shares', s.shares, 'entry', s.entry, 'currency', s.currency,
+                                                'amount', cella.minor(s.amount)::float8, 'cancelled', NULL))
+                         FROM account_membership_transaction.subscription s WHERE s.member = $1), '[]') AS subscriptions,
+              coalesce((SELECT json_agg(json_build_object('entry', p.entry, 'member', p.member, 'currency', p.currency, 'via', p.via, 'committed', NULL))
+                         FROM account_membership_transaction.paid p WHERE p.member = $1), '[]') AS paid,
+              coalesce((SELECT json_agg(json_build_object('entry', d.entry, 'member', d.member, 'currency', d.currency, 'committed', NULL))
+                         FROM account_membership_transaction.draw d WHERE d.member = $1), '[]') AS draws,
+              coalesce((SELECT json_agg(json_build_object('member', r.member, 'n', r.n, 'due', to_char(r.due, 'YYYY-MM-DD'), 'currency', r.currency,
+                                                'amount', cella.minor(r.amount)::float8, 'entry', r.entry, 'paid', to_char(r.paid, 'YYYY-MM-DD')) ORDER BY r.n)
+                         FROM account_membership_transaction.repayment r WHERE r.member = $1), '[]') AS repayments,
+              coalesce((SELECT json_agg(json_build_object('member', w.member, 'entry', w.entry))
+                         FROM account_membership_transaction.withdrawal w WHERE w.member = $1), '[]') AS withdrawals,
+              coalesce(current_setting('cella.actor', true), '') AS actor, to_char(cella.verdict_date(), 'YYYY-MM-DD') AS today`,
+      [member],
+    )
+    const r = rows[0]
+    return {
+      theirs: {
+        subscriptions: new Map(r.subscriptions.map((x) => [x.member, x])),
+        paid: new Map(r.paid.map((x) => [`${x.entry} ${x.member}`, x])),
+        draws: new Map(r.draws.map((x) => [x.entry, x])),
+        repayments: new Map(r.repayments.map((x) => [`${x.member} ${x.n}`, x])),
+        withdrawals: new Map(r.withdrawals.map((x) => [x.member, x])),
+      },
+      by: { actor: r.actor, today: r.today },
+    }
+  },
+
   async loadDraw(member) {
     // In the currency of the member's allowance, the coop's base where
     // none is granted; the circle of the capital account their
@@ -20,13 +58,12 @@ export const postgres: Open = (tx: Db): Holdings => ({
     return rows[0]
   },
 
-  async appendDraw(entry, member, currency, cents) {
-    await tx.query(`INSERT INTO account_membership_transaction.draw (entry, member, currency, amount) VALUES ($1, $2, $3, cella.amount($4))`, [
-      entry,
-      member,
-      currency,
-      cents,
-    ])
+  async appendDraw(next, cents) {
+    const { rowCount } = await tx.query(
+      `INSERT INTO account_membership_transaction.draw (entry, member, currency, amount) VALUES ($1, $2, $3, cella.amount($4)) ON CONFLICT DO NOTHING`,
+      [next.entry, next.member, next.currency, cents],
+    )
+    return rowCount === 1
   },
 
   async loadPay(member) {
@@ -48,11 +85,12 @@ export const postgres: Open = (tx: Db): Holdings => ({
     return rows
   },
 
-  async appendPaid(entry, member, cents, currency) {
-    await tx.query(
-      `INSERT INTO account_membership_transaction.paid (entry, member, currency, amount, via) VALUES ($1, $2, $4, cella.amount($3), 'bank')`,
-      [entry, member, cents, currency],
+  async appendPaid(next, cents) {
+    const { rowCount } = await tx.query(
+      `INSERT INTO account_membership_transaction.paid (entry, member, currency, amount, via) VALUES ($1, $2, $3, cella.amount($4), $5) ON CONFLICT DO NOTHING`,
+      [next.entry, next.member, next.currency, cents, next.via],
     )
+    return rowCount === 1
   },
 
   async loadRepay(member, n) {
@@ -69,8 +107,12 @@ export const postgres: Open = (tx: Db): Holdings => ({
     return rows[0]
   },
 
-  async appendRepaid(member, n, entry) {
-    await tx.query('UPDATE account_membership_transaction.repayment SET entry = $3, paid = cella.verdict_date() WHERE member = $1 AND n = $2', [member, n, entry])
+  async appendRepaid(next) {
+    const { rowCount } = await tx.query(
+      'UPDATE account_membership_transaction.repayment SET entry = $3, paid = $4::date WHERE member = $1 AND n = $2 AND paid IS NULL',
+      [next.member, next.n, next.entry, next.paid],
+    )
+    return rowCount === 1
   },
 
   async loadSubscribe(member) {
@@ -89,12 +131,13 @@ export const postgres: Open = (tx: Db): Holdings => ({
 
   // In the currency of the capital terms governing the day, which price
   // the shares.
-  async appendSubscription(member, account, shares, entry, cents, currency) {
-    await tx.query(
+  async appendSubscription(next) {
+    const { rowCount } = await tx.query(
       `INSERT INTO account_membership_transaction.subscription (member, account, shares, entry, currency, amount)
-       VALUES ($1, $2, $3, $4, $6, cella.amount($5))`,
-      [member, account, shares, entry, cents, currency],
+       VALUES ($1, $2, $3, $4, $5, cella.amount($6)) ON CONFLICT DO NOTHING`,
+      [next.member, next.account, next.shares, next.entry, next.currency, next.amount],
     )
+    return rowCount === 1
   },
 
   async loadHeld(member) {
@@ -123,34 +166,35 @@ export const postgres: Open = (tx: Db): Holdings => ({
     return rows[0]
   },
 
-  async appendCancelled(member, cents) {
-    await tx.query('UPDATE account_membership_transaction.subscription SET cancelled = cella.amount($2) WHERE member = $1', [member, cents])
-  },
-
-  async appendRepayments(member, owed, currency) {
-    const made = await tx.query(
-      `INSERT INTO account_membership_transaction.repayment (member, n, due, currency, amount)
-       SELECT $1, r.n, r.due, $3, cella.amount((cella.allocate(cella.amount($2), array_fill(1::bigint, ARRAY[t.repayments])))[r.n])
+  async loadRepayments(member, owed) {
+    const { rows } = await tx.query<{ n: number; due: string; cents: string }>(
+      `SELECT r.n, to_char(r.due, 'YYYY-MM-DD') AS due, (cella.allocate(cella.amount($2), array_fill(1::bigint, ARRAY[t.repayments])))[r.n] AS cents
        FROM membership.member m
        CROSS JOIN LATERAL account.repayments(account.capital_for(m.exited), m.exited) r
        JOIN account.terms t ON t.id = account.capital_for(m.exited)
-       WHERE m.address = $1`,
-      [member, owed, currency],
-    )
-    return made.rowCount ?? 0
-  },
-
-  async appendWithdrawal(member, entry) {
-    await tx.query('INSERT INTO account_membership_transaction.withdrawal (member, entry) VALUES ($1, $2)', [member, entry])
-  },
-
-  async loadRepayments(member) {
-    const { rows } = await tx.query<{ n: number; due: string; cents: string }>(
-      `SELECT n, to_char(due, 'YYYY-MM-DD') AS due, cella.minor(amount) AS cents
-       FROM account_membership_transaction.repayment WHERE member = $1 ORDER BY n`,
-      [member],
+       WHERE m.address = $1
+       ORDER BY r.n`,
+      [member, owed],
     )
     return rows
+  },
+
+  async appendWithdrawal(next, cancelled, repayments) {
+    const { rowCount } = await tx.query('INSERT INTO account_membership_transaction.withdrawal (member, entry) VALUES ($1, $2) ON CONFLICT DO NOTHING', [next.member, next.entry])
+    if (rowCount !== 1) {
+      return false
+    }
+    if (cancelled > 0) {
+      await tx.query('UPDATE account_membership_transaction.subscription SET cancelled = cella.amount($2) WHERE member = $1', [next.member, cancelled])
+    }
+    if (repayments.length > 0) {
+      await tx.query(
+        `INSERT INTO account_membership_transaction.repayment (member, n, due, currency, amount)
+         SELECT r.member, r.n, r.due, r.currency, cella.amount(r.amount) FROM jsonb_to_recordset($1) AS r (member text, n integer, due date, currency text, amount bigint)`,
+        [JSON.stringify(repayments)],
+      )
+    }
+    return true
   },
 
   async holds(member) {

@@ -4,6 +4,7 @@ import type { actions } from '@cella/org-account/models'
 import { logged, record } from '@cella/org-transaction/api'
 import type { Entry } from '@cella/org-transaction/models'
 import type { Paid, Pay } from '../../shared/models/capital.ts'
+import { event, evolve, versions } from '../../shared/models/evolve.ts'
 import type { Open } from '../ports/index.ts'
 
 const op = 'account:capital:pay' satisfies keyof typeof actions
@@ -14,7 +15,11 @@ const op = 'account:capital:pay' satisfies keyof typeof actions
 // decides: never more than they owe, and nothing else in the entry.
 // The payload names the circle of the capital account it credits, their
 // subscription's, read from it, which the guards read; a member with no
-// subscription to pay is refused before, in `pays`' words.
+// subscription to pay is refused before, in `pays`' words. Once the
+// entry is recorded, the member's rows loaded as evolve holds them evolve
+// by the command read as its domain event, `paid`, by the actor on the
+// verdict date, and the payment evolve made is appended, refused where
+// another write recorded it since the load.
 export function paying(input: Pay, open: Open): Write<Paid> {
   // The entry it posts, which its payload keeps for its fold.
   let posting: Entry | null = null
@@ -35,7 +40,12 @@ export function paying(input: Pay, open: Open): Write<Paid> {
         currency,
       }
       const { entry } = await record(tx, posting)
-      await holdings.appendPaid(entry, input.member, input.cents, currency)
+      const { theirs, by } = await holdings.load(input.member)
+      const e = event({ n: 0, op, actor: by.actor, date: by.today, payload: { member: input.member, entry, currency, posting: logged(posting) }, v: versions }, currency)!
+      const next = evolve(theirs, e).paid.get(`${entry} ${input.member}`)!
+      if (!(await holdings.appendPaid(next, input.cents))) {
+        throw refusal(`${entry} was recorded as a payment in since it was read`)
+      }
       return { member: input.member, currency, amount: input.cents, entry, circle }
     },
     // The amount is the member's capital: the log keeps its commitment,

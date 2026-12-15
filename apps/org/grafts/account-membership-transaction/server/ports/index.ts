@@ -1,8 +1,25 @@
 import type { Db } from '@cella/org-db'
 import type { Line } from '@cella/org-transaction/models'
+import type { DrawMade, PaidIn, RepaymentDue, Subscription, Withdrawal } from '../../shared/models/evolve.ts'
 
 // Each amount below is in minor units as Postgres returns it, a string;
 // each day is the verdict date, `YYYY-MM-DD`.
+
+// Who writes, as the write's transaction reads it, and the verdict date.
+export interface By {
+  actor: string
+  today: string
+}
+
+// The member's rows as evolve holds them, keyed as it keys them, which a
+// write loads to evolve by its event.
+export interface Theirs {
+  subscriptions: Map<string, Subscription>
+  paid: Map<string, PaidIn>
+  draws: Map<string, DrawMade>
+  repayments: Map<string, RepaymentDue>
+  withdrawals: Map<string, Withdrawal>
+}
 
 // What a draw reads: the day, the currency of the member's allowance, the
 // coop's base where none is granted, and the circle of the capital
@@ -64,42 +81,46 @@ export interface Leaving {
 // (architecture.md, "Ports and drivers"). Its pg driver,
 // `drivers/pg/holdings.ts`, implements it.
 export interface Holdings {
+  // The member's rows as evolve holds them, with who writes and the
+  // verdict date.
+  load(member: string): Promise<{ theirs: Theirs; by: By }>
   // Reads what a draw on the member's account needs.
   loadDraw(member: string): Promise<Drawing>
-  // Records the member's draw, posted as the entry.
-  appendDraw(entry: string, member: string, currency: string, cents: number): Promise<void>
+  // Records the member's draw evolve made, so many cents, only where no
+  // other write recorded its entry: false where one did since the load.
+  appendDraw(next: DrawMade, cents: number): Promise<boolean>
   // Reads what a payment on the member's subscription needs.
   loadPay(member: string): Promise<Paying>
   // The lines that pay so much in on a subscription's capital account,
   // by `account_membership_transaction.paying`.
   payLines(account: string, cents: number): Promise<{ account: string; side: Line['side']; cents: string }[]>
-  // Records the member's payment from the bank, posted as the entry.
-  appendPaid(entry: string, member: string, cents: number, currency: string): Promise<void>
+  // Records the member's payment from the bank evolve made, so many
+  // cents, only where no other write recorded it: false where one did.
+  appendPaid(next: PaidIn, cents: number): Promise<boolean>
   // Reads what the member's repayment `n` needs.
   loadRepay(member: string, n: number): Promise<Repaying>
-  // Marks the member's repayment `n` paid on the verdict date by the entry.
-  appendRepaid(member: string, n: number, entry: string): Promise<void>
+  // Marks the member's repayment paid as evolve made it, only where it is
+  // unpaid still: false where another write paid it since the load.
+  appendRepaid(next: RepaymentDue): Promise<boolean>
   // Reads what the member's subscription needs, undefined where they are
   // no member.
   loadSubscribe(member: string): Promise<Subscribing | undefined>
-  // Records the member's subscription of their shares in the account,
-  // posted as the entry.
-  appendSubscription(member: string, account: string, shares: number, entry: string, cents: number, currency: string): Promise<void>
+  // Records the member's subscription evolve made, only where they have
+  // none: false where another write subscribed them since the load.
+  appendSubscription(next: Subscription): Promise<boolean>
   // The member's capital accounts holding more than nothing, by code,
   // with what each holds.
   loadHeld(member: string): Promise<{ account: string; cents: string }[]>
   // Reads what the member's withdrawal needs beside what they hold.
   loadLeave(member: string): Promise<Leaving>
-  // Records what the withdrawal cancelled of the member's subscription.
-  appendCancelled(member: string, cents: number): Promise<void>
-  // Draws up the member's repayments of what is owed them as the clauses
-  // governing the day they exited say, divided evenly to the cent, and
-  // returns how many.
-  appendRepayments(member: string, owed: number, currency: string): Promise<number>
-  // Records the member's withdrawal, posted as the entry.
-  appendWithdrawal(member: string, entry: string): Promise<void>
-  // The member's repayments as drawn up, in order.
-  loadRepayments(member: string): Promise<{ n: number; due: string; cents: string }[]>
+  // The member's repayments of what is owed them as the clauses governing
+  // the day they exited draw them up, divided evenly to the cent, in
+  // order; none where no terms govern it.
+  loadRepayments(member: string, owed: number): Promise<{ n: number; due: string; cents: string }[]>
+  // Records the withdrawal evolve made, so many cents cancelled of the
+  // member's subscription where it cancelled any, and its repayments, only
+  // where no other write withdrew them: false where one did since the load.
+  appendWithdrawal(next: Withdrawal, cancelled: number, repayments: RepaymentDue[]): Promise<boolean>
   // Whether the associate holds or owes capital to withdraw.
   holds(member: string): Promise<boolean>
 }

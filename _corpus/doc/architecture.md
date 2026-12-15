@@ -676,7 +676,15 @@ expense-transaction's are the first; bill-transaction's,
 invoice-transaction's, payslip-transaction's and returns-transaction's
 follow them, each making only the link from an entry it posted to the
 bill, invoice, run or distribution, never the entry, which is the
-journal's. Core's circle-policy, the first
+journal's. Account-membership-transaction's makes a member's capital,
+their subscription, payments in from the bank, draws, repayments and
+withdrawal, never the capital account or the entry, which the
+account's and the journal's evolves make from the same entry, read by
+the graft's own keys (`holding` and `posting`). Account-transaction's
+holds no table of its own: it makes the carries, each entry carried
+over with the accounts it opened, and hands the account's and the
+journal's evolves the part of a carry they make (`opening` and
+`posting`). Core's circle-policy, the first
 core graft to, has no op of its own: it reads the part of a motion's
 adoption and end its folds read, the writes the motion feat extends
 with it, and makes what a policy grants and revokes, never the policy,
@@ -1540,6 +1548,22 @@ appends it, refused where another write linked the event since the load
 [payslip-transaction's](../../apps/org/grafts/payslip-transaction/index.md#handlers)
 and [returns-transaction's
 handlers](../../apps/org/grafts/returns-transaction/index.md#handlers)).
+Account-membership-transaction's subscription, payment in, draw,
+repayment and withdrawal each load the member's capital rows as evolve
+holds them and the verdict date, open the capital account by account's
+`holding` where it subscribes and record the entry by transaction's
+`record`, evolve the rows by its own event and append what evolve made,
+refused where another write appended them since the load; their rules
+stay the guards', which read the amount the payload only commits to
+from the row the write appended
+([account-membership-transaction's
+handlers](../../apps/org/grafts/account-membership-transaction/index.md#handlers)).
+Account-transaction's carry opens its accounts by account's `opening`
+and records its entry by `record`, evolves the carry by `carried` and
+judges what evolve made by its rules, against the entry the journal
+holds; it appends nothing, holding no table
+([account-transaction's
+handlers](../../apps/org/grafts/account-transaction/index.md#handlers)).
 Every other graft still writes its rows by SQL.
 
 ### Drivers
@@ -3003,8 +3027,9 @@ core's policy's evolve is held so too, its register made from the
 adoptions and ends a passed motion's write carries, since policy
 registers no command of its own; and expense-file's, expense-project's
 and expense-transaction's evolves, the first of the grafts', and
-bill-transaction's, invoice-transaction's, payslip-transaction's and
-returns-transaction's make their live writes too, their handlers loading, evolving and appending as
+bill-transaction's, invoice-transaction's, payslip-transaction's,
+returns-transaction's, account-transaction's and
+account-membership-transaction's make their live writes too, their handlers loading, evolving and appending as
 expense's do, and so does core's circle-policy's, the first of core's
 grafts', its mandates and copies made from the adoptions and ends a
 motion's write carries. L4 is done once
@@ -3080,6 +3105,16 @@ issue, payments and void, payslip-transaction to a run's accrual and
 payment and returns-transaction to a distribution, comparing each with
 `bill_transaction.posting`, `invoice_transaction.posting`,
 `payslip_transaction.posting` and `returns_transaction.distribution`;
+and a member's capital account-membership-transaction made, by a
+subscription, a payment in from the bank, a draw, a repayment and a
+withdrawal, comparing each with
+`account_membership_transaction.subscription`, `paid` where it came
+from the bank, `draw`, `repayment` and `withdrawal`, a payment in's or a
+draw's amount and a subscription's cancelled part by the commitments the
+fold applied, a payment withheld from pay left out as
+account-membership-payslip-transaction's to evolve; and the carries
+account-transaction made, each entry carried over in the journal on its
+date and each account it opened in the chart, of its class's kind;
 every column but each one's circle. It
 replays core's circle-policy too, from the mandates and copies the
 founding carried and each adoption and end a motion's write carries,
@@ -3138,7 +3173,7 @@ quantity and amount as the fold writes them and their commitments as
 the fold applied them; and the journal, from the entries, lines and counter the founding carried and the postings a graft's writes carry, comparing `transaction.entry`, `transaction.line` and `transaction.journal` with what evolve holds, every column but an entry's receipt, which its fold reads from the log, body and circle, and every commitment the fold applied to a person's figure; and the files, from the files the founding carried and the stores an attaching graft's writes carry, comparing each with `file.file`, every column but its hash, which the database computes from its bytes, its circle and its body, its bytes by their md5, a personal file's name and bytes as the fold writes them and their commitments as the fold applied them; and the runs of each import, from the runs the founding carried and each import recorded, comparing each with `import.run`, every column but its body and circle, its lines at every depth; and the members' own reports, from the reports the founding carried and each save, comparing each with `report.report`, every column but its body and circle, its definition as JSON whose keys the fold orders; and core's fields and their fills, from the rows the founding carried and each define and fill, comparing `field.field` and `field.value` with what evolve holds, every column, a fill's value as JSON whose keys the fold orders; and core's blobs and attachments, from the rows the founding carried, each attach and each store a host's write hands `blob.fold_storing`, comparing `blob.blob` and `blob.attachment` with what evolve holds, every column but a blob's hash, its bytes by their md5, a personal blob's name and bytes as the fold writes them and their commitments as the fold applied them; and core's people and their devices, from the rows the founding carried, each profile, enrolment and revocation, and the person a feat's write enters and the first device it enrols, which its entry hands person's folds and person's evolve reads by person's own keys, comparing `person.person` and `person.device` with what evolve holds, every column but each one's circle, which circle-person's default sets, a personal value as the fold writes it and its commitments as the fold applied them, an erasure taking them from both; and core's circles, from the circles, roles, seats, layout, features, installs and views the founding carried, the members an admission seats and each show, hide, enable, icon, install, retire and save, comparing `circle.circle`, `circle.role`, `circle.member`, `circle.tenure`, `circle.feature_group`, `circle.feature`, `circle.known`, `circle.shown`, `circle.hidden`, `circle.enabled_feature`, `circle.installed_feat` and `circle.view` with what evolve holds, a view's spec as JSON whose keys the fold orders ([circle's folds](../../apps/org/core/feats/circle/index.md#folds)); and core's policy register, from the policies, wordings and values the founding carried and each adoption and end a passed motion's write hands the register, which policy's evolve reads by policy's own keys, an adoption's terms from the action of the motion that carried it, comparing `policy.policy`, `policy.wording` and `policy.value` with what evolve holds, every column, a hash as hex and a value as JSON. `cella test e2e`
 runs it after it folds each scenario (`_e2e/replayed.ts`), so every
 scenario folded fails where its log evolves to other expenses, bills,
-circles, roles, seats, layouts, features, installs, views, memberships, proposals, tasks, invoices, timesheets, payslip runs, contacts, documents, projects, workers, motions, accounts, distributions, journal entries, files, imports, reports, fields, fills, blobs, attachments, people, devices, policies, receipts, rebills, postings, mandates, copies or a finance graft's links from an entry to what it posted than it folds to, naming each difference; the
+circles, roles, seats, layouts, features, installs, views, memberships, proposals, tasks, invoices, timesheets, payslip runs, contacts, documents, projects, workers, motions, accounts, distributions, journal entries, files, imports, reports, fields, fills, blobs, attachments, people, devices, policies, receipts, rebills, postings, mandates, copies, a finance graft's links from an entry to what it posted, a member's capital or the carries than it folds to, naming each difference; the
 fold and finance scenarios call it too, the year asserting it evolves
 expenses, and expense's slice test folds a fixture log by the SQL folds
 and replays it by evolve, and compares the two the same way.
@@ -3168,7 +3203,10 @@ person's or a role's, the seat a graft makes inside an admission among
 them, and expense-file's its receipts attached, expense-project's its
 filings and expense-transaction's the postings it links, the first of
 the grafts to, and bill-transaction's, invoice-transaction's,
-payslip-transaction's and returns-transaction's the postings they link. Every other slice's
+payslip-transaction's and returns-transaction's the postings they link,
+account-membership-transaction's a member's subscription, payments in,
+draws, repayments and withdrawal, and account-transaction's its
+carries. Every other slice's
 handlers and folds still write by SQL alone, its evolve held equal to
 them.
 

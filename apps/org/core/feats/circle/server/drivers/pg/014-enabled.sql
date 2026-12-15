@@ -249,3 +249,9 @@ $$;
 
 SELECT cella.lets_fold('circle:feature:enable', 1, 'circle.fold_enable(jsonb)', 'circle');
 SELECT cella.lets_fold('circle:circle:enable', 1, 'circle.fold_enable(jsonb)', 'circle');
+
+-- The version of each domain event these commands make, which the notary
+-- stamps on each of their entries (architecture.md, "Domain events over
+-- time").
+SELECT cella.lets_version('circle:feature:enable', 'enabled', 1);
+SELECT cella.lets_version('circle:circle:enable', 'enabled', 1);

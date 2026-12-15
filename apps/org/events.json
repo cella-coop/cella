@@ -102,6 +102,148 @@
       "n": "12886f9d00055adf"
     }
   },
+  "circle:amended": {
+    "1": {
+      "circle": "473287f8298dba71",
+      "n": "12886f9d00055adf",
+      "name": "f0da4c9ce1e9612a",
+      "procedure": "f0da4c9ce1e9612a",
+      "purpose": "f0da4c9ce1e9612a",
+      "was": "6fc1506502453aea"
+    }
+  },
+  "circle:arranged": {
+    "1": {
+      "circle": "473287f8298dba71",
+      "features": "473287f8298dba71",
+      "groups": "5444db1618399858",
+      "installed": "5444db1618399858",
+      "n": "12886f9d00055adf",
+      "was": "473287f8298dba71"
+    }
+  },
+  "circle:created": {
+    "1": {
+      "circle": "473287f8298dba71",
+      "n": "12886f9d00055adf",
+      "name": "473287f8298dba71",
+      "purpose": "473287f8298dba71"
+    }
+  },
+  "circle:enabled": {
+    "1": {
+      "circle": "473287f8298dba71",
+      "enabled": "de0ccd64d1e92e22",
+      "feature": "473287f8298dba71",
+      "n": "12886f9d00055adf",
+      "was": "de0ccd64d1e92e22"
+    }
+  },
+  "circle:hidden": {
+    "1": {
+      "circle": "473287f8298dba71",
+      "hidden": "de0ccd64d1e92e22",
+      "item": "473287f8298dba71",
+      "n": "12886f9d00055adf",
+      "was": "de0ccd64d1e92e22"
+    }
+  },
+  "circle:iconed": {
+    "1": {
+      "circle": "473287f8298dba71",
+      "icon": "f0da4c9ce1e9612a",
+      "n": "12886f9d00055adf"
+    }
+  },
+  "circle:installed": {
+    "1": {
+      "feats": "5444db1618399858",
+      "n": "12886f9d00055adf",
+      "was": "5444db1618399858"
+    }
+  },
+  "circle:joined": {
+    "1": {
+      "circle": "473287f8298dba71",
+      "day": "473287f8298dba71",
+      "n": "12886f9d00055adf",
+      "role": "473287f8298dba71",
+      "seat": "12886f9d00055adf"
+    }
+  },
+  "circle:left": {
+    "1": {
+      "day": "473287f8298dba71",
+      "n": "12886f9d00055adf",
+      "seat": "12886f9d00055adf"
+    }
+  },
+  "circle:made": {
+    "1": {
+      "circle": "473287f8298dba71",
+      "duty": "473287f8298dba71",
+      "holders": "e1d644cc799fd39c",
+      "n": "12886f9d00055adf",
+      "name": "473287f8298dba71",
+      "role": "473287f8298dba71"
+    }
+  },
+  "circle:remade": {
+    "1": {
+      "duty": "f0da4c9ce1e9612a",
+      "holders?": "4bc5951cd750274b",
+      "n": "12886f9d00055adf",
+      "name": "f0da4c9ce1e9612a",
+      "role": "473287f8298dba71",
+      "was": "6fc1506502453aea"
+    }
+  },
+  "circle:retired": {
+    "1": {
+      "day": "473287f8298dba71",
+      "feats": "5444db1618399858",
+      "n": "12886f9d00055adf",
+      "was": "5444db1618399858"
+    }
+  },
+  "circle:seated": {
+    "1": {
+      "circle": "473287f8298dba71",
+      "day": "473287f8298dba71",
+      "member": "473287f8298dba71",
+      "n": "12886f9d00055adf",
+      "role": "f0da4c9ce1e9612a",
+      "seat": "12886f9d00055adf"
+    }
+  },
+  "circle:shown": {
+    "1": {
+      "circle": "473287f8298dba71",
+      "group": "473287f8298dba71",
+      "n": "12886f9d00055adf",
+      "shown": "de0ccd64d1e92e22",
+      "was": "de0ccd64d1e92e22"
+    }
+  },
+  "circle:unseated": {
+    "1": {
+      "day": "473287f8298dba71",
+      "n": "12886f9d00055adf",
+      "role": "f0da4c9ce1e9612a",
+      "seat": "12886f9d00055adf"
+    }
+  },
+  "circle:viewed": {
+    "1": {
+      "circle": "473287f8298dba71",
+      "collection": "473287f8298dba71",
+      "n": "12886f9d00055adf",
+      "name": "473287f8298dba71",
+      "published": "de0ccd64d1e92e22",
+      "spec": "b23a6a8439c0dde5",
+      "view": "473287f8298dba71"
+    }
+  },
   "contact:added": {
     "1": {
       "contact": "473287f8298dba71",

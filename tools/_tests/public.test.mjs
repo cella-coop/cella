@@ -108,6 +108,14 @@ test('a write builder choosing its op inline between two literals names both, an
   assert.deepEqual((await fingerprint(repo)).problems.map((p) => p.split(',')[0]).sort(), ['task:task:assign is reached by others (report-task runs it)', 'task:task:close is reached by others (report-task runs it)'])
 })
 
+test('a write builder choosing its op by a const it initializes so names both, and a parameter none', async () => {
+  const { repo, write } = tree({ marks: "'task:task:create'" })
+  const file = join(repo, 'apps/org/feats/task/server/api/index.ts')
+  write('apps/org/feats/task/server/api/index.ts', readFileSync(file, 'utf8') + "export const choosing = (moved: boolean) => { const op = (moved ? 'task:task:close' : 'task:task:assign') satisfies string; return { op, request: { task: 't', moved } } }\nexport const passing = (op: 'task:task:done' | 'task:task:drop') => ({ op, request: { task: 't' } })\n")
+  write('apps/org/grafts/report-task/server/api/index.ts', "import { choosing, passing } from '../../../../feats/task/server/api/index.ts'\nexport const later = () => [choosing(true), passing('task:task:done')]\n")
+  assert.deepEqual((await fingerprint(repo)).problems.map((p) => p.split(',')[0]).sort(), ['task:task:assign is reached by others (report-task runs it)', 'task:task:close is reached by others (report-task runs it)'])
+})
+
 test('an optional tuple element fingerprints apart from one that may be undefined', async () => {
   const a = (await prints({ fresh: 'title: [string?]; due?: string' }))
   const b = (await prints({ fresh: 'title: [string | undefined]; due?: string' }))

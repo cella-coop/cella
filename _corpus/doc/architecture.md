@@ -1375,10 +1375,31 @@ write, load, evolve from none and append the person or first device the
 same way
 ([person's handlers](../../apps/org/core/feats/person/index.md#handlers)).
 With them, every feat above core but proposal loads, decides, evolves
-and appends, and of core's feats field, blob and person do; proposal's
-handlers, and core's circle's, still write their rows by SQL,
-proposal's evolve run only by replay equality's checks and the browser
-(L4).
+and appends, and of core's feats field, blob and person do, and circle,
+below; proposal's handlers still write its rows by SQL, its evolve
+run only by replay equality's checks and the browser (L4).
+
+Of core's feats, circle is built the same way, every one of its
+handlers: a circle's creation, amendment and icon load the circle the
+command names, an arrangement the coop's layout under the root's lock,
+a group shown, an item hidden and a feature enabled their circle's row
+under the circle's lock, an install and a retire the coop's installs,
+a view's save its circle, a role's making and amending the role, a
+seat's adding reserves its id from the seats' one sequence, and its
+removal, a person's or a role's, loads the seat running under the names
+it gives; each evolves what it loaded by circle's evolve, is judged by
+circle's rules and appended, a circle's and a role's version their
+terms as loaded, an install's the feat's as loaded and a seat's its
+running, so an amendment over a circle or a role another changed since,
+an install another moved and the end of a seat another ended are
+refused. What circle's rules over several records judge stays its
+guards': a listing, a row or a view naming what is not there appends
+nothing, for the guard to refuse it in its words. A creation's copy of
+the default bundle is issued by SQL after its append, mandates evolve
+leaves out. A role's cap is its guard's alone, which judges a tenure as
+the append inserts it, so two written at once wait on each other
+([circle's
+handlers](../../apps/org/core/feats/circle/index.md#handlers)).
 
 ### Drivers
 
@@ -2659,9 +2680,12 @@ evolving and appending as expense's do, and so do core's field's, blob's
 and person's, the first of core's feats to, and returns' evolve makes its
 terms' adoption and its distributions' drafts, approvals and
 distributions, its handlers loading, evolving and appending as
-account's and payslip's do; proposal's evolve is held so in every
-scenario too, a lifecycle's step moving each record whose lifecycle
-declares moves, its handlers still writing by SQL. L4 is done once
+account's and payslip's do, and circle's evolve makes every write of
+circle's, from a circle's creation to its saved views, its handlers
+loading, evolving and appending as expense's do; proposal's evolve is
+held so in every scenario too, a lifecycle's step moving each record
+whose lifecycle declares moves, its handlers still writing by SQL. L4
+is done once
 `cella fold` calls a slice's evolve, a later change; until then the
 folds stay the replay's engine. L5 is done for it: its commands and
 queries take and return arrays, each command declaring `atomic`
@@ -2760,10 +2784,10 @@ shares and parts of a surplus, comparing each with `returns.terms`,
 column but each one's body and circle, the values terms copy from
 their rule and a distribution's basis, which they make, and a part's
 quantity and amount as the fold writes them and their commitments as
-the fold applied them; and the journal, from the entries, lines and counter the founding carried and the postings a graft's writes carry, comparing `transaction.entry`, `transaction.line` and `transaction.journal` with what evolve holds, every column but an entry's receipt, which its fold reads from the log, body and circle, and every commitment the fold applied to a person's figure; and the files, from the files the founding carried and the stores an attaching graft's writes carry, comparing each with `file.file`, every column but its hash, which the database computes from its bytes, its circle and its body, its bytes by their md5, a personal file's name and bytes as the fold writes them and their commitments as the fold applied them; and the runs of each import, from the runs the founding carried and each import recorded, comparing each with `import.run`, every column but its body and circle, its lines at every depth; and the members' own reports, from the reports the founding carried and each save, comparing each with `report.report`, every column but its body and circle, its definition as JSON whose keys the fold orders; and core's fields and their fills, from the rows the founding carried and each define and fill, comparing `field.field` and `field.value` with what evolve holds, every column, a fill's value as JSON whose keys the fold orders; and core's blobs and attachments, from the rows the founding carried, each attach and each store a host's write hands `blob.fold_storing`, comparing `blob.blob` and `blob.attachment` with what evolve holds, every column but a blob's hash, its bytes by their md5, a personal blob's name and bytes as the fold writes them and their commitments as the fold applied them; and core's people and their devices, from the rows the founding carried, each profile, enrolment and revocation, and the person a feat's write enters and the first device it enrols, which its entry hands person's folds and person's evolve reads by person's own keys, comparing `person.person` and `person.device` with what evolve holds, every column but each one's circle, which circle-person's default sets, a personal value as the fold writes it and its commitments as the fold applied them, an erasure taking them from both. `cella test e2e`
+the fold applied them; and the journal, from the entries, lines and counter the founding carried and the postings a graft's writes carry, comparing `transaction.entry`, `transaction.line` and `transaction.journal` with what evolve holds, every column but an entry's receipt, which its fold reads from the log, body and circle, and every commitment the fold applied to a person's figure; and the files, from the files the founding carried and the stores an attaching graft's writes carry, comparing each with `file.file`, every column but its hash, which the database computes from its bytes, its circle and its body, its bytes by their md5, a personal file's name and bytes as the fold writes them and their commitments as the fold applied them; and the runs of each import, from the runs the founding carried and each import recorded, comparing each with `import.run`, every column but its body and circle, its lines at every depth; and the members' own reports, from the reports the founding carried and each save, comparing each with `report.report`, every column but its body and circle, its definition as JSON whose keys the fold orders; and core's fields and their fills, from the rows the founding carried and each define and fill, comparing `field.field` and `field.value` with what evolve holds, every column, a fill's value as JSON whose keys the fold orders; and core's blobs and attachments, from the rows the founding carried, each attach and each store a host's write hands `blob.fold_storing`, comparing `blob.blob` and `blob.attachment` with what evolve holds, every column but a blob's hash, its bytes by their md5, a personal blob's name and bytes as the fold writes them and their commitments as the fold applied them; and core's people and their devices, from the rows the founding carried, each profile, enrolment and revocation, and the person a feat's write enters and the first device it enrols, which its entry hands person's folds and person's evolve reads by person's own keys, comparing `person.person` and `person.device` with what evolve holds, every column but each one's circle, which circle-person's default sets, a personal value as the fold writes it and its commitments as the fold applied them, an erasure taking them from both; and core's circles, from the circles, roles, seats, layout, features, installs and views the founding carried, the members an admission seats and each show, hide, enable, icon, install, retire and save, comparing `circle.circle`, `circle.role`, `circle.member`, `circle.tenure`, `circle.feature_group`, `circle.feature`, `circle.known`, `circle.shown`, `circle.hidden`, `circle.enabled_feature`, `circle.installed_feat` and `circle.view` with what evolve holds, a view's spec as JSON whose keys the fold orders ([circle's folds](../../apps/org/core/feats/circle/index.md#folds)). `cella test e2e`
 runs it after it folds each scenario (`_e2e/replayed.ts`), so every
 scenario folded fails where its log evolves to other expenses, bills,
-memberships, proposals, tasks, invoices, timesheets, payslip runs, contacts, documents, projects, workers, motions, accounts, distributions, journal entries, files, imports, reports, fields, fills, blobs, attachments, people or devices than it folds to, naming each difference; the
+circles, roles, seats, layouts, features, installs, views, memberships, proposals, tasks, invoices, timesheets, payslip runs, contacts, documents, projects, workers, motions, accounts, distributions, journal entries, files, imports, reports, fields, fills, blobs, attachments, people or devices than it folds to, naming each difference; the
 fold and finance scenarios call it too, the year asserting it evolves
 expenses, and expense's slice test folds a fixture log by the SQL folds
 and replays it by evolve, and compares the two the same way.
@@ -2785,7 +2809,12 @@ graft's store, and import's its record of a run, and transaction's its
 post, payment, correction and every graft's posting, and motion's its
 proposal, stance, message, close, adoption and end, and contact's its
 add, update, archive and erasure, and employment's its hire, and
-report's its save, and core's field's its define and fill, and core's blob's its store and attach, and core's person's its profile, erasure, enrolment and revocation and the person and first device a feat's write enters and enrols. Every other slice's
+report's its save, and core's field's its define and fill, and core's blob's its store and attach, and core's person's its profile, erasure, enrolment and revocation and the person and first device a feat's write enters and enrols, and circle's every write, a circle's creation,
+amendment and icon, its layout's arrangement, a circle's rows of it
+and its features, the coop's installs and retirements, a view's save,
+a role's making and amending and a seat's adding and removal, a
+person's or a role's, the seat a graft makes inside an admission among
+them. Every other slice's
 handlers and folds still write by SQL alone, its evolve held equal to
 them.
 

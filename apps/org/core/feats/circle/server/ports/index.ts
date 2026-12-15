@@ -1,59 +1,84 @@
 import type { Db } from '@cella/org-db'
-import type { Arranged, Create, Created, Duties, Enable, Hide, Make, Saving, Show, Terms } from '../../shared/models/circle.ts'
-import type { Add, Added, Remove, Removed, RoleSeat } from '../../shared/models/seat.ts'
+import type { Created } from '../../shared/models/circle.ts'
+import type { Evolved } from '../../shared/models/evolve.ts'
 
 // What circle's handlers need of storage, said by what the feat does and
 // never by how a system does it (architecture.md, "Ports and drivers").
-// Its pg driver, `drivers/pg/circles.ts`, implements it.
+// Each load returns what the command names as evolve holds it, with who
+// writes and the verdict date, and `append` writes what evolve left of
+// it. Its pg driver, `drivers/pg/circles.ts`, implements it.
 export interface Circles {
-  // Creates a circle, issues it its own copy of the default bundle in
-  // force on the verdict date, and returns the bundle and each copy with
-  // the template it was copied from.
-  create(input: Create): Promise<Omit<Created, 'circle'>>
-  // Amends a circle's given terms and returns what each was.
-  amend(circle: string, given: Terms): Promise<Terms>
-  // Arranges the coop's layout at its root by a listing, laying nothing
-  // where the root is none or the listing is flawed, and returns the ids
-  // of its groups, the layout it replaced and the features installed and
-  // waiting as it was arranged.
-  arrange(circle: string, features: string): Promise<Omit<Arranged, 'circle'>>
-  // Shows a group in a circle, or stops, and returns whether it showed.
-  show(input: Show): Promise<boolean>
-  // Hides a menu item in a circle, or stops, and returns whether it hid.
-  hide(input: Hide): Promise<boolean>
-  // Enables a feature in a circle, or stops, and returns whether it was.
-  enable(input: Enable): Promise<boolean>
-  // Installs the feats the names name not installed yet, and returns
-  // them and those installed before.
-  install(names: string): Promise<{ feats: string[]; was: string[] }>
-  // Retires the feats the names name installed and not retired, kept
-  // with the verdict date, and returns them, the grafts joining them and
-  // those installed and not retired before.
-  retire(names: string): Promise<{ feats: string[]; grafts: string[]; was: string[] }>
-  // Sets or clears a circle's icon, and returns whether there is such a
-  // circle.
-  icon(circle: string, icon: string | null): Promise<boolean>
-  // Keeps a view of a collection under its id; a spec that is no object
-  // is kept as none.
-  keep(view: string, input: Saving): Promise<void>
+  // Loads the circle named, none where there is none, held against every
+  // other write of it where `lock`.
+  circle(id: string, lock: boolean): Promise<{ held: Evolved; by: By }>
+  // Issues a circle just made its own copy of the default bundle in force
+  // on the verdict date, and returns the bundle and each copy with the
+  // template it was copied from.
+  furnish(id: string): Promise<Omit<Created, 'circle'>>
+  // Loads the coop's layout to arrange at the root `circle`, held against
+  // every other arrangement: the root, the layout's groups, menu items
+  // and the features it knows, and every circle's shown groups and
+  // hidden items; with the layout as spelt, the features installed and
+  // those waiting, what is wrong with the listing, and the ids its groups
+  // keep where nothing is. Null where the circle is no root.
+  layout(circle: string, features: string): Promise<Laid | null>
+  // Loads a circle's row of a group shown, a menu item hidden or a
+  // feature enabled, held against every other write of the circle's rows,
+  // with the circle and the group or the item it names, each held against
+  // an arrangement dropping it.
+  row(table: Row, circle: string, of: string): Promise<{ held: Evolved; by: By }>
+  // Loads the coop's installs, with the feats the names name and the
+  // grafts joining those of them installed and not retired.
+  installs(names: string): Promise<{ held: Evolved; named: string[]; grafts: string[]; by: By }>
   // Holds the circles named, in their ids' order, for a write about to
   // touch them.
   hold(circles: string[]): Promise<void>
-  // Makes a role, its id taken by no circle or role.
-  make(input: Make): Promise<void>
-  // Amends a role's given duties and returns what each was.
-  remake(role: string, given: Duties): Promise<Duties>
-  // Seats a person in a circle, in a role or as a member, from the
-  // verdict date.
-  seat(input: Add): Promise<Added>
-  // Ends a person's seat on the verdict date, a seat of none where none
-  // runs.
-  unseat(input: Remove): Promise<Removed>
-  // Seats a role in a circle from the verdict date.
-  seatRole(input: RoleSeat): Promise<Added>
-  // Ends a role's seat on the verdict date, a seat of none where none
-  // runs.
-  unseatRole(input: RoleSeat): Promise<Removed>
+  // Loads the role named, none where there is none.
+  role(id: string): Promise<{ held: Evolved; by: By }>
+  // Loads the seats running, none ended yet, under the names given: a
+  // person's membership of the circle where it names no role, their
+  // tenure of the role where it does, and a role's membership where it
+  // names no person; and, where `fresh`, a new seat's id from the seats'
+  // sequence.
+  seats(named: Named, fresh: boolean): Promise<{ held: Evolved; seat: number | null; by: By }>
+  // Writes what evolve left of what `from` held: a circle, a role, a seat
+  // or a view it made inserted; a circle's or a role's terms changed only
+  // where they are still as loaded, and its icon; a seat it ended ended
+  // only where it still runs; the layout it arranged laid; a circle's row
+  // set or cleared; and a feat installed, retired or reinstated only where
+  // the coop's install of it is still as loaded. False where any changed
+  // no row.
+  append(next: Evolved, from: Evolved): Promise<boolean>
+}
+
+// Who writes, and the write's verdict date, as the notary reads them.
+export interface By {
+  actor: string
+  today: string
+}
+
+// The layout an arrangement loads, as `layout` returns it.
+export interface Laid {
+  held: Evolved
+  by: By
+  was: string
+  installed: string[]
+  waiting: string[]
+  flaw: string | null
+  groups: string[]
+}
+
+// A circle's rows of the layout and its features: the groups it shows,
+// the menu items it hides and the features it enables.
+export type Row = 'shown' | 'hidden' | 'enabled'
+
+// The seats a write names: a person's, `member`, as a member of the
+// circle where `role` is null or in the role where it is not, or a
+// role's membership of the circle, `member` null.
+export interface Named {
+  circle: string
+  member: string | null
+  role: string | null
 }
 
 // Opens the port on the transaction a write hands its state, so its

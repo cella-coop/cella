@@ -1,6 +1,6 @@
 +++
 title = "Circle"
-updated = 2026-12-14
+updated = 2026-12-15
 +++
 
 Core's circles: the coop's structure and the authority that flows
@@ -1095,7 +1095,7 @@ membership ([who may act](../../grafts/circle-person/index.md#who-may-act)).
   a tenure running that day, fixes it. The cap reads the role under its
   row's lock (`FOR NO KEY UPDATE`), taken before it counts, so two
   tenures of one role written at once, and a tenure and an amendment of
-  the role's cap (`role.amend` locks the same row), are judged one after
+  the role's cap (`role.amend`'s append updates the same row), are judged one after
   the other: the second waits for the first to commit or roll back, then
   counts what it committed. The circle feat's tests hold it from two
   sessions: two tenures of a role capped at one, written at once, of
@@ -1507,6 +1507,18 @@ A mandate's grant and revocation, `granting(tx, policy)` and
 `revoking(tx, policy)`, are circle-policy's
 ([its doc](../../grafts/circle-policy/index.md#handlers)).
 
+Every handler loads, decides, evolves and appends
+([handlers](../../../../../_corpus/doc/architecture.md#handlers)): it
+loads what the command names through the port, as evolve holds it, with
+the actor and the verdict date, reads the command as the domain event
+its entry will be, evolves what it loaded by circle's evolve
+(`shared/models/evolve.ts`), judges it by circle's rules, on the payload
+and the state evolve leaves, and appends it (`appending`,
+`server/handlers/evolving.ts`). A rule's refusal comes before evolve's,
+in the rule's reason and fix. The guards still judge each write as the
+notary settles it: what the rules over several records say, a role's
+cap and a motion's carrying it are theirs alone.
+
 - `amend`, `arrange`, `show`, `hideItem`, `enable` and `amendRole` each
   write the write its builder in -ing makes (`amending`, `arranging`,
   `showing`, `hiding`, `enabling`, `remaking`), which a graft may
@@ -1524,38 +1536,83 @@ A mandate's grant and revocation, `granting(tx, policy)` and
   names, the motion's where each cites one, the holder's at once where
   none does, and `arrangeFeature`, `showGroup` and `enableFeature` are
   the same functions by the holder's ops' names.
-- `create` (ordered): inserts the circle, by the id, name and purpose
-  the cited motion gives, and commits them with the motion and the
-  circle's own copy of the bundle in force on the verdict date. The membership-motion graft
-  carries it out as a passing motion's `circle` action.
+- `create` (ordered): loads the circle the cited motion names, an id a
+  circle holds refused there, evolves it by the id, name and purpose
+  the motion gives and appends it, then issues it its own copy of the
+  bundle in force on the verdict date (`circle.furnish`), mandates,
+  which evolve leaves out; it commits them with the motion. The
+  membership-motion graft carries it out as a passing motion's `circle`
+  action.
+- `amend` (ordered): loads the circle under its lock, an amendment of
+  none refused there; its entry's `was` is each term it changes as
+  loaded, and a circle's version is its name, purpose and procedure as
+  loaded, so an amendment over a circle another changed since changes
+  no row and is refused.
+- `arrange` (ordered): loads the coop's layout under the root's lock,
+  every circle's shown groups and hidden items with it, and the ids
+  its groups keep (`circle.grouped`); evolves it into the listing and
+  appends it, laid as `circle.lay` lays it, what it drops of every
+  circle's rows dropped with it. A listing `circle.listing_flaw`
+  refuses, or a circle that is no root, appends nothing, for the guard
+  to refuse it in its words.
+- `show`, `hideItem` and `enable` (ordered on their row): load the
+  circle's row under the circle's lock, the group or the menu item it
+  names held against an arrangement dropping it, its entry's `was`
+  the row as loaded; evolve it, judge it and append it. Where the
+  circle, the group or the item is none, each appends nothing, for the
+  guard to refuse it in its words (`circle.row_flaw`,
+  `circle.item_flaw`, `circle.enable_flaw`).
+- `install` and `retire` (ordered): load the coop's installs, with the
+  feats the names name and, for a retire, the grafts joining those
+  installed (`circle.named`, `circle.joints`); evolve the feats
+  installed, a retired one reinstated, or retired on the verdict date,
+  and append each only where its install is still as loaded. Their
+  guards judge the names and that the motion carries them.
+- `icon`: loads the circle, one there is not refused there, and
+  appends its icon, the last write winning.
+- `saveView`: loads the circle and appends the view evolve made, by an
+  id of its own; a spec that is no object is refused by circle's rule
+  before it, and a view to a circle there is not appends nothing, for
+  `circle.viewed` to refuse in its words.
+- `makeRole` and `amendRole` (ordered): load the role the command
+  names. A making loads none and its append inserts the role evolve
+  made, an id a circle or a role has taken since refused
+  (`circle.free`); an amendment of no role is refused at the load, and
+  its entry's `was` is each term it changes as loaded. A role's version
+  is its name, duty and cap as loaded, so an amendment over a role
+  another changed since changes no row and is refused.
 - `addSeat` (ordered), and `seating`, its state alone, which a passing
-  close runs in its own transaction for each member it admits: inserts
-  a tenure of the role it names, or a membership of the circle where it
-  names none, from the verdict date, and commits its id, circle, member,
-  role and the motion it cites.
-- `removeSeat` (ordered): ends the person's tenure of the role in the
-  circle, or their membership of it where it names no role, on the
-  verdict date, and commits the same. The membership-motion graft
-  carries out the seats a passing motion gives and ends, as its
-  reaction to the close.
-- `seatRole` and `unseatRole` (ordered): insert a membership of the
-  circle whose member is the role, from the verdict date, and end it on
-  the verdict date, touching no tenure; each commits its id, circle,
-  role and the motion it cites. The membership-motion graft carries
-  them out as a passing motion's `seat-role` and `unseat-role` actions.
+  close runs in its own transaction for each member it admits: reserve
+  the seat's id from the seats' sequence, evolve a tenure of the role it
+  names, or a membership of the circle where it names none, from the
+  verdict date, and append it, and commit its id, circle, member, role
+  and the motion it cites. A role's cap is judged by its guard alone
+  as the append inserts the tenure (`circle.capped`), so two tenures
+  written at once wait on each other.
+- `removeSeat` (ordered): loads the person's tenure of the role in the
+  circle running on the verdict date, or their membership of it where
+  it names no role, evolves its end on that day and appends it, and
+  commits the same, a seat of none where none runs. A seat's version is
+  its running, so the end of one another write ended since is refused.
+  The membership-motion graft carries out the seats a passing motion
+  gives and ends, as its reaction to the close.
+- `seatRole` and `unseatRole` (ordered): reserve, or load, a membership
+  of the circle whose member is the role, evolve it from the verdict
+  date or its end on it, and append it, touching no tenure; each
+  commits its id, circle, role and the motion it cites. The
+  membership-motion graft carries them out as a passing motion's
+  `seat-role` and `unseat-role` actions.
 
 They reach the database only through the `Circles` port
 (`server/ports/`, [ports and
 drivers](../../../../../_corpus/doc/architecture.md#ports-and-drivers)),
-opened on the write's transaction: `create` a circle and read the
-bundle in force, `amend` its terms and `make` and `remake` a role,
-each returning what it was, `arrange` the layout, `show`, `hide` and
-`enable` a row and say what it was, `install` feats, set its `icon`,
-`keep` a view, `seat` and `unseat` a person, `seatRole` and
-`unseatRole` a role, and `hold` the
-circles a write is about to touch. Its pg driver,
-`server/drivers/pg/circles.ts`, holds their SQL; the api binds each
-handler to it, so `seating(tx, input)` and `hold(db, circles)`, as
+opened on the write's transaction: `circle`, `layout`, `row`,
+`installs`, `role` and `seats` load what a write names, each as evolve
+holds it with the actor and the verdict date; `append` writes what
+evolve left of it; `furnish` issues a circle made its copy of the
+bundle; and `hold` holds the circles a write is about to touch. Its pg
+driver, `server/drivers/pg/circles.ts`, holds their SQL; the api binds
+each handler to it, so `seating(tx, input)` and `hold(db, circles)`, as
 the grafts call them inside their own transactions, take no port.
 
 ## Code
@@ -1567,7 +1624,7 @@ each file in its layer, and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | the circle, its seats, its actions and its rules; `./models` |
+| `shared/models/` | models | the circle, its seats, its actions, its rules and its evolve; `./models` |
 | `server/ports/` | interfaces | `Circles`, what its handlers need of storage |
 | `server/handlers/` | handlers | the circle's, the role's, the seat's and the layout's writes, each a call of items, `seating` and `hold`, each handed the port |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Circles` port over `circle.*`, its reads of `circle.*` and its rules' guards |
@@ -1627,6 +1684,66 @@ The roles and the circles a scope begins with are the founding's, whose
 entry carries them with every other row it wrote, so a fold of
 Lanterne's log holds them from its first entry
 ([folds](../../../../../_corpus/doc/architecture.md#folds)).
+
+Circle's evolve (`shared/models/evolve.ts`) makes the same state from
+the same entries ([layers and
+state](../../../../../_corpus/doc/architecture.md#layers-and-state)):
+`event` reads each entry of the folds above as a domain event, `evolve`
+applies it to the state before it, and `replay` evolves a log in order
+from the circles, roles, seats and layout its founding carried
+(`carried`), each event upcast from the version its entry was written
+at, as the notary stamped it (`$v`), to the latest before evolve sees
+it ([domain events over
+time](../../../../../_corpus/doc/architecture.md#domain-events-over-time)).
+Every event is at v1, its version registered for each of circle's ops
+by `cella.lets_version` beside its fold, in `011-folds.sql` to
+`017-retire.sql`. A circle is made by its creation and amended, each term
+its entry carries none of kept; a role is made and amended, a cap
+carried as none lifting it; a seat, a role's membership and an
+admitted member's tenure each begin on the entry's day, and a removal
+or an unseating ends one there, none where its entry names no seat;
+and an arrangement makes the layout the listing it carries, as
+`circle.listed` reads it, its groups by the ids it gives and the
+features it says were installed known, every circle's showing of a
+group it leaves out and hiding of an item it leaves out dropped. A
+circle's own rows follow its writes: a group shown or not, where the
+circle and the group are there; a menu item hidden or not, where the
+circle and the item are; a feature enabled or not, where the circle
+is; its icon set or cleared, none changed where the circle is not; and
+a view saved by the id its entry carries. An install installs the
+feats its entry names, reinstating a retired one, and a retire keeps
+each feat it names with the entry's day; the grafts a retire names
+retire with their feats as the build joins them, so evolve holds none
+of them. As the folds do, evolve refuses an amendment or an
+arrangement of what is not there, or that says it was other than it
+is; a show, a hide or an enable whose row was not what its entry says;
+an install or a retire whose feats installed and not retired before
+it are not those its entry says; and a view of a circle there is not,
+or by an id taken. An admission is no op of circle's: evolve seats
+from what one carries by circle's own keys, `seat`, `circle` and
+`member`, whatever entry the shell hands it (`Admits`), so circle
+names no other feat's op, and evolves it as a seat added in the
+`member` role. The admission's entry carries only its own slice's
+versions, since a feat registers versions for its own ops alone, so
+that seat is made at its latest, as an `erased` a replay makes from an
+erasure is. What a creation's copies of the default
+bundle issue, its mandates, and the grantees a circle or a role
+brings are left out.
+
+Replay equality holds it to its folds
+([replay equality](../../../../../_corpus/doc/architecture.md#replay-equality)):
+`against` (`server/drivers/pg/replay.ts`) compares what evolve holds
+with `circle.circle`, `circle.role`, `circle.member`, `circle.tenure`,
+`circle.feature_group`, `circle.feature`, `circle.known`,
+`circle.shown`, `circle.hidden`, `circle.enabled_feature`,
+`circle.installed_feat` and `circle.view`, a view's spec as JSON whose
+keys the fold orders, row for row, naming each row on
+one side alone or unlike its other, in every e2e scenario folded and in
+circle's slice test, which folds a fixture log by the SQL folds and
+replays it by evolve. Every handler writes by it ([handlers](#handlers)),
+its append what evolve leaves. The registry of
+ops the root's by design, `circle.rootward`, is written by migrations,
+never by an entry, so no evolve makes it.
 
 ## Invariants
 

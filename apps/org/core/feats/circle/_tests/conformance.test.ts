@@ -2,15 +2,18 @@
 // lists, from its rules or SQL's alone; each guard's WHENs are its rules,
 // compiled, token for token and in order; and over generated states, the
 // compiled SQL, run by Postgres, refuses and allows as `decide` does in
-// TypeScript, by the same rule (core db's suite). Run by `cella test
-// conformance circle`.
+// TypeScript, by the same rule (core db's suite); and a fixture log
+// holding each of its domain events at every version replays through its
+// upcaster chain into its evolve (core models' `replays`). Run by `cella
+// test conformance circle`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
 import { disagreeing, seedOf, unheld, unlisted, vary } from '@cella/org-db'
-import { rules, type Enabling, type Hiding, type Installing, type Retiring, type Showing, type Viewing } from '../shared/models/index.ts'
+import { replays, type Written } from '@cella/org-models'
+import { evolve, none, rules, upcasters, versions, type Enabling, type Event, type Hiding, type Installing, type Retiring, type Showing, type Viewing } from '../shared/models/index.ts'
 import { guards } from '../server/drivers/pg/rules.ts'
 
 const dir = new URL('../server/drivers/pg/', import.meta.url)
@@ -91,4 +94,42 @@ test('over generated states, the compiled SQL refuses and allows as decide does,
   for (const g of guards) {
     assert.deepEqual(await disagreeing(db, rules, g, states), [], g.fn)
   }
+})
+
+// Each domain event at every version, v1 for each today: a circle made,
+// amended and its layout arranged; a role made in it and amended; a
+// person seated in the role and unseated; the role seated as a
+// member of the circle and unseated; a group shown in it, an item hidden
+// and a feature enabled, its icon set and a view saved to it; and a feat
+// installed and retired.
+const log: Written<Event>[] = [
+  { v: 1, event: { type: 'created', n: 1, circle: 'ops', name: 'Ops', purpose: 'Runs the place' } },
+  { v: 1, event: { type: 'amended', n: 2, circle: 'ops', was: { name: 'Ops' }, name: 'Operations', purpose: null, procedure: null } },
+  { v: 1, event: { type: 'arranged', n: 3, circle: 'ops', was: '', features: 'Books: circle.circles', groups: ['books'], installed: ['circle.circles'] } },
+  { v: 1, event: { type: 'made', n: 4, role: 'steward', circle: 'ops', name: 'Steward', duty: 'Keeps the keys', holders: 2 } },
+  { v: 1, event: { type: 'remade', n: 5, role: 'steward', was: { holders: 2 }, name: null, duty: null, holders: null } },
+  { v: 1, event: { type: 'seated', n: 6, seat: 1, circle: 'ops', member: 'sofia@lanterne.example', role: 'steward', day: '2041-02-03' } },
+  { v: 1, event: { type: 'unseated', n: 7, seat: 1, role: 'steward', day: '2041-02-04' } },
+  { v: 1, event: { type: 'joined', n: 8, seat: 2, circle: 'ops', role: 'steward', day: '2041-02-04' } },
+  { v: 1, event: { type: 'left', n: 9, seat: 2, day: '2041-02-05' } },
+  { v: 1, event: { type: 'shown', n: 10, circle: 'ops', group: 'books', shown: true, was: false } },
+  { v: 1, event: { type: 'hidden', n: 11, circle: 'ops', item: 'circle.circles', hidden: true, was: false } },
+  { v: 1, event: { type: 'enabled', n: 12, circle: 'ops', feature: 'bill', enabled: true, was: false } },
+  { v: 1, event: { type: 'iconed', n: 13, circle: 'ops', icon: 'rocket' } },
+  { v: 1, event: { type: 'viewed', n: 14, view: 'v-1', circle: 'ops', collection: 'tasks', name: 'Board', spec: { layout: 'board' }, published: false } },
+  { v: 1, event: { type: 'installed', n: 15, feats: ['bill'], was: [] } },
+  { v: 1, event: { type: 'retired', n: 16, feats: ['bill'], was: ['bill'], day: '2041-02-06' } },
+]
+
+test('its fixture log replays through every upcaster chain into evolve', () => {
+  const state = replays({ versions, upcasters, fold: (events: readonly Event[]) => events.reduce(evolve, none()) }, log)
+  assert.equal(state.circles.get('ops')?.name, 'Operations')
+  assert.equal(state.roles.get('steward')?.holders, null)
+  assert.equal(state.tenures.get(1)?.until, '2041-02-04')
+  assert.equal(state.members.get(2)?.until, '2041-02-05')
+  assert.equal(state.features.get('circle.circles')?.group, 'books')
+  assert.deepEqual([state.shown.size, state.hidden.size, state.enabled.size], [1, 1, 1])
+  assert.equal(state.circles.get('ops')?.icon, 'rocket')
+  assert.equal(state.views.get('v-1')?.name, 'Board')
+  assert.equal(state.installs.get('bill')?.retired, '2041-02-06')
 })

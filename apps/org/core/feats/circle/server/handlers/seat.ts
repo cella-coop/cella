@@ -1,18 +1,54 @@
 import type { Called, Db, Deps, Write } from '@cella/org-db'
 import type { actions } from '../../shared/models/actions.ts'
 import type { Add, Added, Remove, Removed, RoleSeat } from '../../shared/models/seat.ts'
-import type { Open } from '../ports/index.ts'
+import type { Named, Open } from '../ports/index.ts'
 import { calling } from './circle.ts'
+import { appending } from './evolving.ts'
 
 type Action = keyof typeof actions
 type Asked = { atomic?: boolean }
 
+// Each seat's write loads the seat it names, or reserves a new one's id
+// from the seats' sequence, evolves it by the command's event, judges it
+// and appends it (`appending`): a seat added from the verdict date, a
+// running one ended on it. A role's cap is its guard's alone
+// (`circle.capped`), which judges a tenure as the append inserts it.
+
+// Adds a seat from the verdict date, by the id its load reserved, its
+// entry's payload the command's with that id.
+async function added(tx: Db, open: Open, op: Action, named: Named, motion: string): Promise<Added> {
+  const port = open(tx)
+  const { held, seat, by } = await port.seats(named, true)
+  const payload = named.member === null
+    ? { seat, circle: named.circle, role: named.role, motion }
+    : { seat, circle: named.circle, member: named.member, role: named.role, motion }
+  await appending(port, op, payload, held, by, `seat ${seat}`)
+  return { seat: Number(seat), since: by.today }
+}
+
+// Ends the oldest seat running under the names given on the verdict
+// date, a seat of none where none runs, which ends nothing.
+async function ended(tx: Db, open: Open, op: Action, named: Named, motion: string): Promise<Removed> {
+  const port = open(tx)
+  const { held, by } = await port.seats(named, false)
+  const seat = [...held.members.keys(), ...held.tenures.keys()].sort((a, b) => a - b)[0] ?? 0
+  if (!seat) {
+    return { seat: 0, until: '' }
+  }
+  const payload = named.member === null
+    ? { seat, circle: named.circle, role: named.role, motion }
+    : { seat, circle: named.circle, member: named.member, role: named.role, motion }
+  await appending(port, op, payload, held, by, `seat ${seat}`)
+  return { seat, until: by.today }
+}
+
 // Seats a person in a circle from the verdict date: a tenure of the role
 // it names, or a membership of the circle where it names none. A graft
 // that seats as part of another write, as the close of a motion that
-// admits, runs this inside that write's transaction.
+// admits, runs this inside that write's transaction, its entry the
+// graft's.
 export async function seating(tx: Db, input: Add, open: Open): Promise<Added> {
-  return open(tx).seat(input)
+  return added(tx, open, 'circle:seat:add', { circle: input.circle, member: input.member, role: input.role || null }, input.motion)
 }
 
 // The seat as a write of its own, ordered and decided: the guards on the
@@ -37,7 +73,7 @@ export function addSeat(items: readonly Add[], deps: Deps, open: Open, o: Asked 
 const removing = (input: Remove, open: Open): Write<Removed> => ({
   op: 'circle:seat:remove' satisfies Action,
   request: input,
-  state: (tx) => open(tx).unseat(input),
+  state: (tx) => ended(tx, open, 'circle:seat:remove', { circle: input.circle, member: input.member, role: input.role || null }, input.motion),
   payload: (v) => ({ seat: v.seat, circle: input.circle, member: input.member, role: input.role, motion: input.motion }),
 })
 
@@ -54,7 +90,7 @@ export function removeSeat(items: readonly Remove[], deps: Deps, open: Open, o: 
 const roleSeating = (input: RoleSeat, open: Open): Write<Added> => ({
   op: 'circle:role:seat' satisfies Action,
   request: input,
-  state: (tx) => open(tx).seatRole(input),
+  state: (tx) => added(tx, open, 'circle:role:seat', { circle: input.circle, member: null, role: input.role }, input.motion),
   payload: (v) => ({ seat: v.seat, circle: input.circle, role: input.role, motion: input.motion }),
 })
 
@@ -68,7 +104,7 @@ export function seatRole(items: readonly RoleSeat[], deps: Deps, open: Open, o: 
 const roleUnseating = (input: RoleSeat, open: Open): Write<Removed> => ({
   op: 'circle:role:unseat' satisfies Action,
   request: input,
-  state: (tx) => open(tx).unseatRole(input),
+  state: (tx) => ended(tx, open, 'circle:role:unseat', { circle: input.circle, member: null, role: input.role }, input.motion),
   payload: (v) => ({ seat: v.seat, circle: input.circle, role: input.role, motion: input.motion }),
 })
 

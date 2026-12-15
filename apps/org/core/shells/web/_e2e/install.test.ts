@@ -125,7 +125,7 @@ test('the assembly installs a category by motion, and a write the motion does no
   const { motion } = settled(await installing('finance')) as { motion: string }
   assert.deepEqual(states(await decided(motion)), [['circle:circle:install', 'settled', '']])
   const entry = await one<{ p: { names: string; feats: string[]; was: string[]; motion: string } }>(
-    `SELECT cella.opened(n) AS p FROM cella.log WHERE op = 'circle:circle:install' ORDER BY n DESC LIMIT 1`,
+    `SELECT cella.opened(n) - '$v' AS p FROM cella.log WHERE op = 'circle:circle:install' ORDER BY n DESC LIMIT 1`,
   )
   assert.deepEqual(entry.p, { names: 'finance', feats: ['returns'], was, motion }, 'its entry names the feats it installed and those installed before it')
   assert.deepEqual(await feats('circle.available()'), ['report'], 'returns is installed, report still available')
@@ -196,7 +196,7 @@ test('a retire is refused at its proposal, naming what would fix it, and the ass
   const { motion } = settled(await retiring('task')) as { motion: string }
   assert.deepEqual(states(await decided(motion)), [['circle:circle:retire', 'settled', '']])
   const entry = await one<{ p: { names: string; feats: string[]; grafts: string[]; was: string[]; motion: string } }>(
-    `SELECT cella.opened(n) AS p FROM cella.log WHERE op = 'circle:circle:retire' ORDER BY n DESC LIMIT 1`,
+    `SELECT cella.opened(n) - '$v' AS p FROM cella.log WHERE op = 'circle:circle:retire' ORDER BY n DESC LIMIT 1`,
   )
   assert.deepEqual(
     entry.p,

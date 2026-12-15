@@ -32,3 +32,6 @@ SELECT cella.lets_fold('file:file:upload', 1, 'file.fold_upload(jsonb)', 'file')
 -- notary stamps on each of their entries (architecture.md, "Domain
 -- events over time").
 SELECT cella.lets_version('file:file:upload', 'stored', 1);
+-- An upload's fold stores its blob by blob's `blob.fold_storing`, so it
+-- makes core's blob's `hosted` too.
+SELECT cella.lets_version('file:file:upload', 'hosted', 1);

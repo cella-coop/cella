@@ -12,6 +12,7 @@ import type { Attach } from '../../shared/models/socket.ts'
 
 export { committed, request } from '../handlers/store.ts'
 export { attachments, content, held } from '../drivers/pg/blobs.ts'
+export { against } from '../drivers/pg/replay.ts'
 
 export const storing = (tx: Db, input: Store, actor: string) => stores.storing(tx, input, actor, postgres)
 export const attaching = (tx: Db, record: string, circle: string, input: Store, actor: string) =>

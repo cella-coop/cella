@@ -1,6 +1,6 @@
 +++
 title = "Person"
-updated = 2026-12-14
+updated = 2026-12-15
 +++
 
 Everyone the coop knows, by the address they sign with, and their
@@ -280,26 +280,108 @@ the state before it (`server/drivers/pg/007-folds.sql`, [folds](../../../../../_
   label's commitment, an acceptance's `device` or a hire's `label`, on
   the entry's day, enrolled by no device.
 
+Its evolve (`shared/models/evolve.ts`: `events`, `evolve`, `carried`,
+`replay`) makes the people and their devices from their domain events
+as these folds do: a person entered by a feat's write, new to the
+scope, by their name's commitment and the email and phone it gave; a
+first device that write enrolled, on the entry's day, by no device; a
+profile setting the fields its entry names; a later device enrolled by
+the device its entry names, and a device revoked once, on the entry's
+day. What a feat's write brought of a person, the person it entered and
+the first device it enrolled, person's evolve reads by person's own keys
+(`Hosts`): the shell that replays reads them from the feat's payload,
+`entered`, `name`, `device` or `label`, and names the feats' ops, and
+its evolve names none of them. Every personal value is the commitment the
+log keeps, and evolve holds each commitment the fold applied, as
+`cella.commitment` holds it; an erasure of a class about a person takes
+those of its fields, their name and their devices' labels for
+`profile`, their email and phone for `contact`, after every item of its
+entry, as the notary carried it out. A person's and a device's owning
+circle is circle-person's to set, the assembly's by its default, and no
+graft evolves yet, so evolve leaves it out. It refuses a person or a
+device made twice, a device enrolled by one that is not there, a key of
+other than 32 bytes, a person left with no name and a revocation before
+its enrolment, as the tables' keys and checks refuse them; a profile of
+a person the scope does not know, and a revocation of a device revoked
+already, change nothing, as their folds match no row. It replays a log
+from the people and devices its founding carried, each event upcast
+from the version its entry was written at, as the notary stamped it
+(`$v`), to the latest before evolve sees it: `entered`, `profiled`,
+`enrolled`, `revoked` and `erased` are each at v1, fingerprinted in
+`apps/org/events.json`; person's own ops register theirs by
+`cella.lets_version` in `007-folds.sql`, an invitation, an acceptance,
+a hire and a person contact register `entered` and `enrolled` in their
+own feat's SQL, since their folds make them, and `erased`, which a
+replay makes from an erasure's `$erasure`, no op registers ([domain
+events over
+time](../../../../../_corpus/doc/architecture.md#domain-events-over-time)).
+Every e2e
+scenario folded holds it equal to `person.person` and `person.device`,
+row for row, every column but each one's circle, a personal value as the
+fold writes it and its commitments as the fold applied them ([replay
+equality](../../../../../_corpus/doc/architecture.md#replay-equality)).
+Its handlers make their live writes by it too ([handlers](#handlers)),
+held equal to the folds the same way.
+`_tests/evolve.test.ts` (`cella test slice person`) folds a fixture log
+by the SQL folds and replays it by evolve, a revoked device and two
+erasures among its entries, and finds the same people, devices and
+commitments; it holds that evolve refuses what the tables' keys refuse,
+and that replay starts from what the founding carried.
+
 ## Handlers
 
-- `profile` (confluent): sets the person's given fields, name, email or
-  phone, and submits `{ person, fields, values }`, each value marked
-  personal, so the log keeps a commitment to it.
-- `forget` (ordered): submits `{ person, erasure }`, the erasure of the
-  person's own contact details.
-- `enrolDevice` (ordered): inserts the device on the verdict date, enrolled by
-  the device that signed the write; submits `{ address, key, label, by,
-  enrolled }`, the label as its commitment and `by` the signing device.
-- `revokeDevice` (ordered): sets the device's `revoked` to the verdict date.
+Each handler is a load, a decide, an evolve and an append
+([handlers](../../../../../_corpus/doc/architecture.md#handlers)), as
+expense's are; the guards and the keyring still judge the write as the
+notary settles it, the authority. It loads the person or the devices
+the command names and the verdict date, refuses in its guard's words
+what the guard would refuse, reads the command as the domain event its
+entry will be, each personal value a commitment the notary makes as it
+settles, evolves it on what it loaded by person's evolve, decides by
+person's rules over what evolve left, and appends it, each personal
+value written as the command gives it and the log keeping its
+commitment.
+
+- `profile` (confluent): loads the person; one the coop does not know,
+  or another than the actor, is refused as `person.own_profile` refuses
+  them. Evolve sets the given fields, name, email or phone, a name taken
+  away refused, and the append sets them; it submits `{ person, fields,
+  values }`, each value marked personal, so the log keeps a commitment
+  to it.
+- `forget` (ordered): loads the person; another's details are refused
+  as `person.forgets` refuses them. Evolve erases their contact details,
+  their email and phone, from what it loaded, and the append writes
+  nothing of its own: it submits `{ person, erasure }`, the erasure of
+  the person's own contact details, which the notary carries out as it
+  settles.
+- `enrolDevice` (ordered): loads the device the key names and the one
+  that signed; a device for another address is refused as
+  `person.enrols` refuses it, a key of other than 32 bytes in hex before
+  anything is written, and a key enrolled already as the guard refuses
+  it, but one this person enrolled from the same device on the same
+  day, a retry, which writes nothing and answers no day. Evolve enrols
+  the device on the verdict date, by the device that signed, and the
+  append inserts it; it submits `{ address, key, label, by, enrolled }`,
+  the label as its commitment and `by` the signing device. Enrolment
+  stays ordered against revocation, so a stolen key enrols no device
+  that outlives its revocation.
+- `revokeDevice` (ordered): loads the device; none, another person's or
+  one revoked before today is refused as `person.revokes` refuses it,
+  and one revoked today already is a retry, which writes nothing and
+  answers no day. Evolve revokes it on the verdict date, and the append
+  sets its `revoked` only where it is still current.
 - `entering`, no write of its own: what an invitation, a hire or a
   person contact runs in its transaction to bring a person in, with the
   email and phone a contact gives, telling the feat whether the person
-  is new, so its payload commits to what it gave only then.
+  is new, so its payload commits to what it gave only then. It loads
+  the person; someone known already keeps their name and details, and
+  someone new is evolved from none and inserted.
 - `enrolling`, no write of its own: what a hire or an invitation taken up
   runs in its transaction to enrol the person's first device, on the
-  verdict date and by no device, refusing a key enrolled already. A
-  child changes the person's rows only through `entering` and
-  `enrolling`.
+  verdict date and by no device. It loads the device, refusing a key
+  enrolled already and one of other than 32 bytes in hex, evolves it
+  from none and inserts it. A child changes the person's rows only
+  through `entering` and `enrolling`.
 
 Each command's function takes a list of items and maps its builder
 over them, one write an item, which core's db runs as one call
@@ -310,10 +392,11 @@ named for its op as `tools/calls.mjs` names it: `profile`, `forget`,
 They reach the database only through the `People` port
 (`server/ports/`, [ports and
 drivers](../../../../../_corpus/doc/architecture.md#ports-and-drivers)),
-opened on the write's transaction: `profile` a person's given fields,
-`enter` a person and say whether they are new, `enrol` a device by
-the device that signed or none, say whether a key is `enrolled`
-already, and `revoke` a device. Its pg driver,
+opened on the write's transaction: `load` the person and the devices a
+command names, as evolve holds them, with the verdict date, then
+`profile` a person's given fields, `enter` a person new to the scope,
+`enrol` a device and `revoke` one, each as evolve left it, and each
+saying whether it changed a row. Its pg driver,
 `server/drivers/pg/people.ts`, holds their SQL; the api binds each
 handler to it, so `entering(tx, input)` and `enrolling(tx, input)`, as
 a child calls them inside its own transaction, take no port.
@@ -329,10 +412,10 @@ each file in its layer, and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | the person, their devices, the inbox's asks, its actions and its rules; `./models` |
+| `shared/models/` | models | the person, their devices, the inbox's asks, its actions, its rules and its evolve; `./models` |
 | `server/ports/` | interfaces | `People`, what its handlers need of storage |
 | `server/handlers/` | handlers | `profile`, `forget`, `enrolDevice`, `revokeDevice`, `entering` and `enrolling`, each a command a call of items, each handed the port |
-| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `People` port over `person.*`, its reads of `person.*` and its rules' guards |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `People` port over `person.*`, its reads of `person.*`, its rules' guards and its replay equality |
 | `server/api/` | api | its slice and analytical contract, each handler bound to the pg driver; `./api` |
 | `client/components/` | components | `Account`, `Devices` and `Profile`, and the devices' columns |
 | `client/api/views/` | app | the `people` collection and the Account settings the shell mounts; `./app` |

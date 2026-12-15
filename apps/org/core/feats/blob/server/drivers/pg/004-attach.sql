@@ -75,3 +75,9 @@ BEGIN ATOMIC
 END;
 
 SELECT cella.lets_fold('blob:attachment:attach', 1, 'blob.fold_attach(jsonb)', 'blob');
+
+-- The version of the domain event blob's own command makes, which the
+-- notary stamps on each of its entries (architecture.md, "Domain events
+-- over time"); a blob a host's write stores, `hosted`, the host's slice
+-- registers for its op, since its fold makes it.
+SELECT cella.lets_version('blob:attachment:attach', 'attached', 1);

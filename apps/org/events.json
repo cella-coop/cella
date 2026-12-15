@@ -82,6 +82,26 @@
       "vat": "e1d644cc799fd39c"
     }
   },
+  "blob:attached": {
+    "1": {
+      "attachment": "171c8c2ba658e31c",
+      "blob": "3187866380a76824",
+      "n": "12886f9d00055adf"
+    }
+  },
+  "blob:erased": {
+    "1": {
+      "classes": "5444db1618399858",
+      "n": "12886f9d00055adf",
+      "subject": "473287f8298dba71"
+    }
+  },
+  "blob:hosted": {
+    "1": {
+      "blob": "3187866380a76824",
+      "n": "12886f9d00055adf"
+    }
+  },
   "contact:added": {
     "1": {
       "contact": "473287f8298dba71",
@@ -226,6 +246,18 @@
     "1": {
       "day": "473287f8298dba71",
       "expense": "473287f8298dba71"
+    }
+  },
+  "field:defined": {
+    "1": {
+      "field": "a22207e3f49acbe2",
+      "n": "12886f9d00055adf"
+    }
+  },
+  "field:filled": {
+    "1": {
+      "fill": "9cf379030cd9628d",
+      "n": "12886f9d00055adf"
     }
   },
   "file:erased": {
@@ -406,6 +438,42 @@
     "1": {
       "day": "473287f8298dba71",
       "month": "473287f8298dba71",
+      "n": "12886f9d00055adf"
+    }
+  },
+  "person:enrolled": {
+    "1": {
+      "device": "deb1155a26e67c05",
+      "n": "12886f9d00055adf",
+      "values": "10b92ec2d67e474c"
+    }
+  },
+  "person:entered": {
+    "1": {
+      "n": "12886f9d00055adf",
+      "person": "241dcb451ce66fb8",
+      "values": "10b92ec2d67e474c"
+    }
+  },
+  "person:erased": {
+    "1": {
+      "classes": "5444db1618399858",
+      "n": "12886f9d00055adf",
+      "subject": "473287f8298dba71"
+    }
+  },
+  "person:profiled": {
+    "1": {
+      "address": "473287f8298dba71",
+      "fields": "24299520d90bad96",
+      "n": "12886f9d00055adf",
+      "values": "10b92ec2d67e474c"
+    }
+  },
+  "person:revoked": {
+    "1": {
+      "date": "473287f8298dba71",
+      "key": "473287f8298dba71",
       "n": "12886f9d00055adf"
     }
   },

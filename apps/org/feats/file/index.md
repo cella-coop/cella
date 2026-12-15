@@ -183,7 +183,10 @@ graft's fold calls as its handler calls `storing`: a personal file's
 blob in its class's part, its name and bytes as the commitments its
 entry keeps, the bytes' to their BLAKE3, written as erasure leaves them,
 its name `redacted` and its bytes null, since a folded scope opens no
-commitment.
+commitment. An upload's entry carries the version of file's `stored` and of core's
+blob's `hosted`, both registered in `004-folds.sql`, since its fold
+makes both ([domain events over
+time](../../../../_corpus/doc/architecture.md#domain-events-over-time)).
 
 Its evolve (`shared/models/evolve.ts`) makes the files from
 their domain events as these folds do: a file stored under the id its

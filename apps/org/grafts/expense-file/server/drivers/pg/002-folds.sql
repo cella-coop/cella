@@ -43,3 +43,7 @@ SELECT cella.lets_fold('expense-file:expense:attach', 1, 'expense_file.fold_atta
 -- (architecture.md, "Domain events over time").
 SELECT cella.lets_version('expense:expense:capture', 'stored', 1);
 SELECT cella.lets_version('expense-file:expense:attach', 'stored', 1);
+-- A receipt's fold stores its blob by file's `file.fold_storing`, which
+-- stores it by blob's, so it makes core's blob's `hosted` too.
+SELECT cella.lets_version('expense:expense:capture', 'hosted', 1);
+SELECT cella.lets_version('expense-file:expense:attach', 'hosted', 1);

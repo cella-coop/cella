@@ -100,6 +100,9 @@ test('blob.stored says why a blob is not the one a write stored', async () => {
 
 test('as the app role, no blob or attachment is read directly, only through blob.held, blob.content and blob.attachments', async () => {
   await app.connect()
+  // A worker's kind plugs the attachments socket, as employment's SQL
+  // plugs it, which blob's rules read before an attach writes.
+  await db.query(`INSERT INTO blob.socket (kind, class, owner) VALUES ('workers', 'payroll', 'employment')`)
   const attached = await attaching(db, 'workers/ines@lanterne.coop', 'ci-0001', { class: 'payroll', subject: sofia, name: 'contrat.pdf', type: 'application/pdf', bytes: abc }, camille)
   await assert.rejects(app.query('SELECT * FROM blob.blob'), /permission denied for table blob/)
   await assert.rejects(app.query('SELECT * FROM blob.attachment'), /permission denied for table attachment/)

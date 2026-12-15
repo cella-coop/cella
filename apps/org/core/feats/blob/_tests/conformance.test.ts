@@ -1,15 +1,18 @@
 // Blob's conformance: its one guard is one its driver lists, from rules;
-// its WHENs are its rules, compiled, token for token and in order; and
-// over generated states, the compiled SQL, run by Postgres, refuses and
+// its WHENs are its rules, compiled, token for token and in order; over
+// generated states, the compiled SQL, run by Postgres, refuses and
 // allows as `decide` does in TypeScript, by the same rule (core db's
-// suite). Run by `cella test conformance blob`.
+// suite); and a fixture log holding each of its domain events at every
+// version replays through its upcaster chain into its evolve (core
+// models' `replays`). Run by `cella test conformance blob`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
 import { disagreeing, seedOf, unheld, unlisted, vary } from '@cella/org-db'
-import { rules, type Attaching } from '../shared/models/index.ts'
+import { replays, type Written } from '@cella/org-models'
+import { evolve, rules, upcasters, versions, type Attaching, type BlobRow, type Event, type Evolved } from '../shared/models/index.ts'
 import { guards } from '../server/drivers/pg/rules.ts'
 
 const dir = new URL('../server/drivers/pg/', import.meta.url)
@@ -53,4 +56,26 @@ test('over generated states, the compiled SQL refuses and allows as decide does,
   for (const g of guards) {
     assert.deepEqual(await disagreeing(db, rules, g, states), [], g.fn)
   }
+})
+
+// Each domain event at every version, v1 for each today: the coop's own
+// statutes a host's write stored, Sacha's profile attached to their
+// member record, and Sacha's profile erased.
+const statutes: BlobRow = { id: 'bl-0001', class: 'none', subject: null, name: 'statutes.txt', type: 'text/plain', size: 3, bytes: '616263', uploader: 'camille@lanterne.example', uploaded: '2041-02-03' }
+const profile: BlobRow = {
+  id: 'bl-0002', class: 'profile', subject: 'sacha@lanterne.example', name: { commitment: 'a'.repeat(64), n: 2 }, type: 'application/pdf', size: 3,
+  bytes: { commitment: 'b'.repeat(64), n: 2 }, uploader: 'camille@lanterne.example', uploaded: '2041-02-03',
+}
+const log: Written<Event>[] = [
+  { v: 1, event: { type: 'hosted', n: 1, blob: statutes } },
+  { v: 1, event: { type: 'attached', n: 2, blob: profile, attachment: { id: 'at-0001', circle: 'ci-0001', record: 'members/sacha@lanterne.example', blob: 'bl-0002' } } },
+  { v: 1, event: { type: 'erased', n: 3, subject: 'sacha@lanterne.example', classes: ['profile'] } },
+]
+
+test('its fixture log replays through every upcaster chain into evolve', () => {
+  const fold = (events: readonly Event[]) => events.reduce<Evolved>((s, e) => evolve(s, e), { blobs: new Map(), attachments: new Map() })
+  const state = replays({ versions, upcasters, fold }, log)
+  assert.deepEqual(state.blobs.get('bl-0001'), statutes)
+  assert.deepEqual(state.attachments.get('at-0001')?.blob, 'bl-0002')
+  assert.deepEqual([state.blobs.get('bl-0002')?.name, state.blobs.get('bl-0002')?.bytes], [{ commitment: null, n: 2 }, { commitment: null, n: 2 }])
 })

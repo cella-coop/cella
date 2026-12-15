@@ -1,18 +1,57 @@
-import { atomic, call, personal, type Called, type Deps, type Write } from '@cella/org-db'
+import { atomic, call, personal, refusal, type Called, type Deps, type Write } from '@cella/org-db'
+import { day } from '@cella/org-models'
 import { actions } from '../../shared/models/actions.ts'
 import type { Enrol, Enrolled } from '../../shared/models/device.ts'
 import type { Open } from '../ports/index.ts'
+import { decided, evolved, keyed, pending, short } from './evolved.ts'
 
 const op = 'person:device:enrol' satisfies keyof typeof actions
 
 // Enrols a device under the person's address on the verdict date, naming
-// the device that signed. The keyring has already checked that the signer
-// is a current device of the actor; `person.enrols` that the address is the
-// actor's and the row this write's.
-const enrolment = (input: Enrol, open: Open): Write<Enrolled> => ({
+// the device that signed. Load: the device the key names, the one that
+// signed and the verdict date. Decide: a device for another address
+// refused in `person.enrols`' words, a key that is not 32 bytes in hex
+// before anything is written, and a key enrolled already as the guard
+// refuses it, but one the actor enrolled from this device today, a retry,
+// which writes nothing and answers no day; the enrolment read as the event
+// its entry will be, evolved and judged by person's rules. Append: the
+// device inserted. The keyring checks that the signer is a current device
+// of the actor as the notary settles it.
+const enrolment = (input: Enrol, actor: string, open: Open): Write<Enrolled> => ({
   op,
   request: input,
-  state: async (tx, proof) => ({ ...input, by: proof.device, enrolled: await open(tx).enrol(input, proof.device) }),
+  state: async (tx, proof) => {
+    if (input.address !== actor) {
+      throw refusal('the actor may not enrol a device for another person: only for themselves')
+    }
+    const key = keyed(input.key)
+    const by = String(proof.device ?? '').toLowerCase()
+    const people = open(tx)
+    const { state, today } = await people.load({ devices: [key, by] })
+    const was = state.devices.get(key)
+    if (was) {
+      if (was.address === actor && was.enrolled_by === by && was.enrolled === today) {
+        return { ...input, key, by, enrolled: '' }
+      }
+      throw refusal(`device ${short(key)} was not enrolled by this write`)
+    }
+    const payload = { address: input.address, key, label: pending(input.label), by, enrolled: today }
+    const next = evolved(state, { op, actor, date: today, payload }).devices.get(key)!
+    decided(op, {
+      address: input.address,
+      key: next.key,
+      holder: next.address,
+      enrolled: day(next.enrolled),
+      enrolledBy: next.enrolled_by,
+      actor,
+      device: by,
+      today: day(today),
+    })
+    if (!(await people.enrol(next, input.label))) {
+      throw refusal(`device ${short(key)} was not enrolled by this write`)
+    }
+    return { ...input, key, by, enrolled: next.enrolled }
+  },
   // The label is the person's own wording, personal data: the log
   // commits to it, and to the device that signed the enrolment.
   payload: (v) => ({ address: v.address, key: v.key, label: personal('person.device.label', v.address, v.label), by: v.by, enrolled: v.enrolled }),
@@ -20,5 +59,5 @@ const enrolment = (input: Enrol, open: Open): Write<Enrolled> => ({
 
 // Enrols devices, a call of them, each its own.
 export function enrolDevice(items: readonly Enrol[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Enrolled>> {
-  return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => enrolment(i, open)))
+  return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => enrolment(i, deps.actor, open)))
 }

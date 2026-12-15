@@ -167,7 +167,9 @@ label, and to the person's name where the hire enters them new.
 [folds](../../../../_corpus/doc/architecture.md#folds)) inserts the worker and their contract as
 the entry carries them, their name as its commitment, hired on the
 entry's day; core's person folds the person it enters and the device
-it enrols.
+it enrols, so a hire's entry carries the version of core's person's
+`entered` and `enrolled` beside its own `hired`, all three registered
+in `006-folds.sql`.
 
 Its evolve (`shared/models/evolve.ts`) makes a worker from its
 domain events as its fold does: hired under the address its entry

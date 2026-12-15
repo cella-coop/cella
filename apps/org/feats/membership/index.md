@@ -232,7 +232,10 @@ writes for an extender that credits shares folds by
 `membership.fold_credit`, which its fold calls: what the member holds
 once it credits them, the register's figure its entry keeps, while they
 are active, since the shares it credits are theirs and logged as their
-commitment.
+commitment. Core's person folds the person an invitation enters and the
+first device an acceptance enrols, so their entries carry the version
+of core's person's `entered` and `enrolled`, registered in
+`017-folds.sql` beside membership's own.
 
 ## Handlers
 

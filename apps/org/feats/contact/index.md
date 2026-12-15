@@ -180,7 +180,9 @@ assembly's, unless the write that makes it names another.
 Each action folds by `server/drivers/pg/005-folds.sql` ([folds](../../../../_corpus/doc/architecture.md#folds)):
 an add, the contact under the id its entry names, a person contact by
 the address its `values` name, whom core person's fold enters after it
-by the commitments its `entered` carries (`person.fold_contact`), an
+by the commitments its `entered` carries (`person.fold_contact`), so an
+add's entry carries the version of core's person's `entered` beside
+its own `added`, both registered in `005-folds.sql`; an
 update and an archive, its fields, each set to the value its entry
 keeps of the fields it names and every other left as it was, a
 personal one as its commitment, written `redacted`, as JSON in the

@@ -21,3 +21,8 @@ SELECT cella.lets_fold('employment:worker:hire', 1, 'employment.fold_hire(jsonb)
 -- notary stamps on each of their entries (architecture.md, "Domain
 -- events over time").
 SELECT cella.lets_version('employment:worker:hire', 'hired', 1);
+-- A hire's entry enters a person new to the scope and enrols their first
+-- device by core's person's `person.fold_hire`, so it makes core's
+-- person's `entered` and `enrolled` too.
+SELECT cella.lets_version('employment:worker:hire', 'entered', 1);
+SELECT cella.lets_version('employment:worker:hire', 'enrolled', 1);

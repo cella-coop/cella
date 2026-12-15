@@ -1,18 +1,41 @@
 import type { Db } from '@cella/org-db'
-import type { Class, Store } from '../../shared/models/blob.ts'
+import type { Class } from '../../shared/models/blob.ts'
+import type { AttachmentRow, BlobRow } from '../../shared/models/evolve.ts'
+
+// What a store needs before evolve makes its blob: its number, reserved,
+// the BLAKE3 of its bytes, in hex, which the database computes, and the
+// write's verdict date.
+export interface Claim {
+  blob: string
+  hash: string
+  today: string
+}
+
+// What an attach needs before evolve makes its attachment: its number,
+// reserved, and the kind of the record it names if an attachments socket
+// plugs it, null where none does.
+export interface Reserved {
+  attachment: string
+  socket: string | null
+}
 
 // What blob's writes need of storage, said by what the feat does and
 // never by how a system does it (architecture.md, "Ports and drivers").
 // Its one driver, Postgres's, `drivers/pg/blobs.ts`, keeps the bytes in
 // `blob.blob`; an object store would be another driver of it.
 export interface Blobs {
-  // Stores a blob uploaded by the actor on the verdict date, and returns
-  // its id and the BLAKE3 of its bytes, in hex, which the database
-  // computes.
-  store(input: Store, actor: string): Promise<{ id: string; hash: string }>
-  // Ties a blob to a record, by its Ref, in the record's circle, and
-  // returns the attachment's id.
-  attach(blob: string, record: string, circle: string): Promise<string>
+  // Reserves a blob's number, with the BLAKE3 of its bytes and the
+  // verdict date.
+  claim(bytes: Uint8Array): Promise<Claim>
+  // Inserts the blob evolve made, with the name and bytes it was given,
+  // which a personal blob's row holds as their commitments. False where it
+  // changed no row.
+  store(next: BlobRow, given: { name: string; bytes: Uint8Array }): Promise<boolean>
+  // Reserves an attachment's number, with the attachments socket of the
+  // record's kind.
+  reserve(record: string): Promise<Reserved>
+  // Inserts the attachment evolve made. False where it changed no row.
+  attach(next: AttachmentRow): Promise<boolean>
   // What the feat keeping a record, by its Ref, says of attaching to it:
   // its owning circle, the class its attachments ride on and the person
   // it concerns, none for the coop's own; null for a record of a kind

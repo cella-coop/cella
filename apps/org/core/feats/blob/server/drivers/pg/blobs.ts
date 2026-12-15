@@ -1,32 +1,47 @@
 import type { Db } from '@cella/org-db'
 import type { Attachment, Class, Held } from '../../../shared/models/blob.ts'
-import type { Blobs, Open } from '../../ports/index.ts'
+import type { Blobs, Claim, Open, Reserved } from '../../ports/index.ts'
 
 // The Blobs port over `blob.blob` and `blob.attachment`, on a write's
 // transaction. The app reads neither table, so the id and the BLAKE3 are
 // taken before the row is written, the BLAKE3 by the database, as the
 // column generated from the bytes computes it.
 export const postgres: Open = (tx: Db): Blobs => ({
-  async store(input, actor) {
-    const bytes = Buffer.from(input.bytes)
-    const { rows } = await tx.query<{ id: string; hash: string }>(
-      `SELECT 'bl-' || to_char(nextval('blob.number'), 'FM9999999999999990000') AS id, encode(cella.digest($1::bytea), 'hex') AS hash`,
-      [bytes],
-    )
-    await tx.query(
-      `INSERT INTO blob.blob (id, class, subject, name, type, size, bytes, uploader, uploaded)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, cella.verdict_date())`,
-      [rows[0].id, input.class, input.subject, input.name, input.type, bytes.length, bytes, actor],
+  async claim(bytes) {
+    const { rows } = await tx.query<Claim>(
+      `SELECT 'bl-' || to_char(nextval('blob.number'), 'FM9999999999999990000') AS blob, encode(cella.digest($1::bytea), 'hex') AS hash,
+         to_char(cella.verdict_date(), 'YYYY-MM-DD') AS today`,
+      [Buffer.from(bytes)],
     )
     return rows[0]
   },
 
-  async attach(blob, record, circle) {
-    const { rows } = await tx.query<{ id: string }>(
-      `SELECT 'at-' || to_char(nextval('blob.attached'), 'FM9999999999999990000') AS id`,
+  async store(next, given) {
+    const { rowCount } = await tx.query(
+      `INSERT INTO blob.blob (id, class, subject, name, type, size, bytes, uploader, uploaded)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+      [next.id, next.class, next.subject, given.name, next.type, next.size, Buffer.from(given.bytes), next.uploader, next.uploaded],
     )
-    await tx.query('INSERT INTO blob.attachment (id, circle, record, blob) VALUES ($1, $2, $3, $4)', [rows[0].id, circle, record, blob])
-    return rows[0].id
+    return rowCount === 1
+  },
+
+  async reserve(record) {
+    const { rows } = await tx.query<Reserved>(
+      `SELECT 'at-' || to_char(nextval('blob.attached'), 'FM9999999999999990000') AS attachment,
+         (SELECT s.kind FROM blob.socket s WHERE s.kind = split_part($1, '/', 1)) AS socket`,
+      [record],
+    )
+    return rows[0]
+  },
+
+  async attach(next) {
+    const { rowCount } = await tx.query('INSERT INTO blob.attachment (id, circle, record, blob) VALUES ($1, $2, $3, $4)', [
+      next.id,
+      next.circle,
+      next.record,
+      next.blob,
+    ])
+    return rowCount === 1
   },
 
   async host(record) {

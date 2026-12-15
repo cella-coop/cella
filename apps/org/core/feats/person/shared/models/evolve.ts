@@ -1,0 +1,419 @@
+import type { Upcasters, Versions } from '@cella/org-models'
+import { upcast } from '@cella/org-models'
+
+// Person's state evolved from its domain events (architecture.md, "Replay
+// equality"): the people the coop knows, by address, and their devices,
+// by key, as person's folds make them (`007-folds.sql`). A person enters
+// by a feat's write, an invitation, a hire or a person contact, which
+// `entering` ran; a first device comes with a hire or an invitation taken
+// up, which `enrolling` ran; a profile sets the fields its entry names; a
+// later device is enrolled by one of its person's own, and a device is
+// revoked once. What a feat's write brought of a person evolve reads by
+// person's own keys (`Hosts`): the shell that replays names the feats'
+// ops, and person names none of them. Every personal value, a name, an
+// email, a phone and a device's label, is the commitment the log keeps,
+// each one the fold applied kept as `cella.commitment` keeps it, and an
+// erasure of a class about a person takes those of its fields, as the
+// notary carried it out (`cella.fold_erasures`). A person's and a
+// device's owning circle is circle-person's to set, the assembly's by its
+// default, and no graft evolves yet, so evolve leaves it out. The folds
+// stay the authority: its test holds a log folded by them and replayed by
+// this evolve equal, row for row, as every e2e scenario folded holds its
+// log (`_e2e/fold.ts`).
+
+// An entry of the log, as evolve reads it.
+export interface Entry {
+  n: number
+  op: string
+  actor: string
+  date: string
+  payload: Record<string, unknown>
+}
+
+// An entry of the log, as replay reads it: `v` the version of each
+// domain event its op makes, as the notary stamped it when it was
+// appended (`$v`).
+export interface Logged extends Entry {
+  v: Readonly<Record<string, number>>
+}
+
+// A personal value as a column holds it: the commitment the entry `n`
+// that wrote it kept, in hex, null once an erasure took it.
+export interface Committed {
+  commitment: string | null
+  n: number
+}
+
+// A person as `person.person` holds them, but their circle.
+export interface PersonRow {
+  address: string
+  name: Committed
+  email: Committed | null
+  phone: Committed | null
+}
+
+// A device as `person.device` holds it, but its circle: its key and the
+// key that enrolled it in hex, its days as `YYYY-MM-DD`.
+export interface DeviceRow {
+  key: string
+  address: string
+  label: Committed
+  enrolled: string
+  enrolled_by: string | null
+  revoked: string | null
+}
+
+// A commitment the fold applied to a personal value of person's, as
+// `cella.commitment` keeps it: its field, its subject, the entry that
+// kept it and the commitment, in hex.
+export interface Commitment {
+  field: string
+  subject: string
+  n: number
+  commitment: string
+}
+
+// Person's state: its people by address, their devices by key, and the
+// commitments to their personal values, each by `commitmentKey`.
+export interface Evolved {
+  people: Map<string, PersonRow>
+  devices: Map<string, DeviceRow>
+  commitments: Map<string, Commitment>
+}
+
+// The fields of a profile, in a fixed order.
+const columns = ['name', 'email', 'phone'] as const
+type Column = (typeof columns)[number]
+
+// What a feat's write brought of a person, read by person's own keys: the
+// person it entered, new to the scope, by their address and the
+// commitments to their name and the email and phone it gave; and the
+// first device it enrolled, by its key and its label's commitment. The
+// shell that replays reads them from the feat's payload.
+export interface Hosted {
+  entered?: { address: string; name: unknown; email?: unknown; phone?: unknown } | null
+  enrolled?: { address: string; key: string; label: unknown } | null
+}
+export type Hosts = (entry: Entry) => Hosted | null
+
+// Person's domain events: a person entered by a feat's write; a profile's
+// fields set; a device enrolled, a first one by a feat's write or a later
+// one by person's own; a device revoked; an erasure of a person's classes.
+export type Event =
+  | { type: 'entered'; n: number; person: PersonRow; values: Commitment[] }
+  | { type: 'profiled'; n: number; address: string; fields: Partial<Record<Column, Committed | null>>; values: Commitment[] }
+  | { type: 'enrolled'; n: number; device: DeviceRow; values: Commitment[] }
+  | { type: 'revoked'; n: number; key: string; date: string }
+  | { type: 'erased'; n: number; subject: string; classes: string[] }
+
+// Each domain event's version, frozen once written (architecture.md,
+// "Domain events over time").
+export const versions = { entered: 1, profiled: 1, enrolled: 1, revoked: 1, erased: 1 } as const satisfies Versions<Event>
+
+// Each domain event's steps from one version to the next, one pure
+// function each; none while every event is at v1.
+export const upcasters: Upcasters<Event> = Object.freeze({})
+
+// The version entry `entry`'s event of `type` was written at, as the
+// notary stamped it; refused where the entry holds none, as a log made
+// before the notary stamped versions does: until launch a log is
+// rebuilt, never upgraded.
+const written = (entry: Logged, type: Event['type']): number => {
+  const v = entry.v[type]
+  if (v === undefined) {
+    throw new Error(`person: entry ${entry.n}, ${entry.op}, holds no version of ${type}: the notary stamps each entry with the version of each event its op makes (cella.lets_version); rebuild the database with cella db reset`)
+  }
+  return v
+}
+
+// The fields of each class an erasure takes, of person's own, as
+// `004-personal.sql` registers them.
+const classes: Record<string, string[]> = {
+  profile: ['person.person.name', 'person.device.label'],
+  contact: ['person.person.email', 'person.person.phone'],
+}
+
+// Every field of person's the fold commits to.
+export const fields = Object.values(classes).flat()
+
+// A commitment's key, as replay equality compares it.
+export const commitmentKey = (c: Commitment) => `${c.field} ${c.subject} ${c.n} ${c.commitment}`
+
+// A personal value of entry `n` as `cella.commits` reads it: its
+// commitment, and the commitment the fold applies; none where the log
+// keeps null; refused where it keeps it plain.
+function commits(field: string, subject: string, n: number, logged: unknown): { value: Committed | null; applied: Commitment[] } {
+  if (logged === null || logged === undefined) {
+    return { value: null, applied: [] }
+  }
+  const c = (logged as { $commit?: unknown }).$commit
+  if (typeof logged !== 'object' || typeof c !== 'string') {
+    throw new Error(`person: entry ${n} keeps the ${field} of ${subject} as ${JSON.stringify(logged)}, not as its commitment`)
+  }
+  const commitment = c.toLowerCase()
+  return { value: { commitment, n }, applied: [{ field, subject, n, commitment }] }
+}
+
+// A value the fold writes to a column that takes no null.
+function required<T>(v: T | null, n: number, what: string): T {
+  if (v === null) {
+    throw new Error(`person: entry ${n} names no ${what}`)
+  }
+  return v
+}
+
+// A key in hex, lower case, as `decode(…, 'hex')` reads it; the `\x…` a
+// founding carries a key as reads the same.
+const hex = (v: unknown, n: number, what: string): string => {
+  const h = String(v ?? '').replace(/^\\x/, '').toLowerCase()
+  if (!/^([0-9a-f]{2})*$/.test(h) || h === '') {
+    throw new Error(`person: entry ${n} names no ${what} in hex`)
+  }
+  return h
+}
+
+// A person a feat's write entered, as `person.fold_entering` and
+// `person.fold_contact` insert them.
+function entering(n: number, e: NonNullable<Hosted['entered']>): Event {
+  const name = commits('person.person.name', e.address, n, e.name)
+  const email = commits('person.person.email', e.address, n, e.email)
+  const phone = commits('person.person.phone', e.address, n, e.phone)
+  return {
+    type: 'entered',
+    n,
+    person: { address: e.address, name: required(name.value, n, `name for ${e.address}`), email: email.value, phone: phone.value },
+    values: [...name.applied, ...email.applied, ...phone.applied],
+  }
+}
+
+// A device enrolled on the entry's day, by the device `by` or none, as
+// `person.fold_enrol` and `person.fold_enrolling` insert it.
+function enrolling(n: number, date: string, address: string, key: unknown, label: unknown, by: string | null): Event {
+  const l = commits('person.device.label', address, n, label)
+  return {
+    type: 'enrolled',
+    n,
+    device: { key: hex(key, n, 'device key'), address, label: required(l.value, n, `label for a device of ${address}`), enrolled: date, enrolled_by: by, revoked: null },
+    values: l.applied,
+  }
+}
+
+// The domain events an entry of the log is, in the order its folds apply
+// them: person's own, or a feat's write `hosts` reads, its person entered
+// before its first device is enrolled; none for an entry that writes no
+// person.
+export function events(entry: Entry, hosts: Hosts = () => null): Event[] {
+  const { n, op, date, payload: p } = entry
+  switch (op) {
+    case 'person:device:enrol':
+      return p.enrolled ? [enrolling(n, date, String(p.address), p.key, p.label, hex(p.by, n, 'enrolling device'))] : []
+    case 'person:device:revoke':
+      return p.revoked ? [{ type: 'revoked', n, key: hex(p.key, n, 'device key'), date }] : []
+    case 'person:person:profile': {
+      const address = String(p.person)
+      const named = new Set((p.fields as string[] | undefined) ?? [])
+      const values = (p.values as Record<string, unknown> | undefined) ?? {}
+      const set: Partial<Record<Column, Committed | null>> = {}
+      const applied: Commitment[] = []
+      for (const c of columns.filter((c) => named.has(c))) {
+        const v = commits(`person.person.${c}`, address, n, values[c])
+        set[c] = v.value
+        applied.push(...v.applied)
+      }
+      return [{ type: 'profiled', n, address, fields: set, values: applied }]
+    }
+    case 'person:person:forget':
+      return []
+  }
+  const hosted = hosts(entry)
+  const made: Event[] = []
+  if (hosted?.entered) {
+    made.push(entering(n, hosted.entered))
+  }
+  if (hosted?.enrolled) {
+    made.push(enrolling(n, date, hosted.enrolled.address, hosted.enrolled.key, hosted.enrolled.label, null))
+  }
+  return made
+}
+
+const applying = (s: Map<string, Commitment>, values: Commitment[]) => {
+  const next = new Map(s)
+  for (const c of values) {
+    next.set(commitmentKey(c), c)
+  }
+  return next
+}
+
+const taken = (c: Committed | null): Committed | null => (c ? { ...c, commitment: null } : null)
+
+// The state after an event, from the one before it, refusing what
+// `person.person` and `person.device` refuse: a person or a device made
+// twice, a device enrolled by none there is, a profile leaving a person
+// no name, a key of other than 32 bytes and a revocation before its
+// enrolment. A profile of a person the scope does not know, and a
+// revocation of a device revoked already or none there is, change
+// nothing, as their folds' updates match no row; a profile then applies
+// no commitment either.
+export function evolve(s: Evolved, e: Event): Evolved {
+  switch (e.type) {
+    case 'entered': {
+      if (s.people.has(e.person.address)) {
+        throw new Error(`person: entry ${e.n} enters ${e.person.address}, who is already there`)
+      }
+      return { ...s, people: new Map(s.people).set(e.person.address, e.person), commitments: applying(s.commitments, e.values) }
+    }
+    case 'profiled': {
+      const was = s.people.get(e.address)
+      if (!was) {
+        return s
+      }
+      const now = { ...was, ...e.fields }
+      required(now.name, e.n, `name for ${e.address}`)
+      return { ...s, people: new Map(s.people).set(e.address, now as PersonRow), commitments: applying(s.commitments, e.values) }
+    }
+    case 'enrolled': {
+      const d = e.device
+      if (d.key.length !== 64) {
+        throw new Error(`person: entry ${e.n} enrols a key of ${d.key.length / 2} bytes, not 32`)
+      }
+      if (s.devices.has(d.key)) {
+        throw new Error(`person: entry ${e.n} enrols device ${d.key.slice(0, 16)}, which is already there`)
+      }
+      if (d.enrolled_by !== null && !s.devices.has(d.enrolled_by)) {
+        throw new Error(`person: entry ${e.n} enrols device ${d.key.slice(0, 16)} by device ${d.enrolled_by.slice(0, 16)}, which is not there`)
+      }
+      return { ...s, devices: new Map(s.devices).set(d.key, d), commitments: applying(s.commitments, e.values) }
+    }
+    case 'revoked': {
+      const d = s.devices.get(e.key)
+      if (!d || d.revoked !== null) {
+        return s
+      }
+      if (e.date < d.enrolled) {
+        throw new Error(`person: entry ${e.n} revokes device ${e.key.slice(0, 16)} on ${e.date}, before its enrolment on ${d.enrolled}`)
+      }
+      return { ...s, devices: new Map(s.devices).set(e.key, { ...d, revoked: e.date }) }
+    }
+    case 'erased': {
+      const erased = new Set(e.classes.flatMap((c) => classes[c] ?? []))
+      if (erased.size === 0) {
+        return s
+      }
+      const commitments = new Map([...s.commitments].filter(([, c]) => !(c.subject === e.subject && erased.has(c.field))))
+      const people = new Map(s.people)
+      const p = people.get(e.subject)
+      if (p) {
+        people.set(e.subject, {
+          ...p,
+          name: erased.has('person.person.name') ? (taken(p.name) as Committed) : p.name,
+          email: erased.has('person.person.email') ? taken(p.email) : p.email,
+          phone: erased.has('person.person.phone') ? taken(p.phone) : p.phone,
+        })
+      }
+      const devices = new Map(s.devices)
+      if (erased.has('person.device.label')) {
+        for (const [key, d] of devices) {
+          if (d.address === e.subject) {
+            devices.set(key, { ...d, label: taken(d.label) as Committed })
+          }
+        }
+      }
+      return { people, devices, commitments }
+    }
+  }
+}
+
+// The people and devices the log's founding, its first entry, carries,
+// as `cella.fold_carried` writes them, each personal value the commitment
+// the founding keeps; null for any other entry.
+export function carried(entry: Entry): Evolved | null {
+  if (entry.n !== 1) {
+    return null
+  }
+  const tables = (entry.payload.carried as { tables?: { table: string; rows: Record<string, unknown>[] }[] } | undefined)?.tables
+  if (!tables) {
+    return null
+  }
+  const rows = (table: string) => tables.find((t) => t.table === table)?.rows ?? []
+  const n = entry.n
+  const state: Evolved = { people: new Map(), devices: new Map(), commitments: new Map() }
+  const commit = (field: string, subject: string, logged: unknown) => {
+    const c = commits(field, subject, n, logged)
+    for (const a of c.applied) {
+      state.commitments.set(commitmentKey(a), a)
+    }
+    return c.value
+  }
+  for (const r of rows('person.person')) {
+    const address = String(r.address)
+    state.people.set(address, {
+      address,
+      name: required(commit('person.person.name', address, r.name), n, `name for ${address}`),
+      email: commit('person.person.email', address, r.email),
+      phone: commit('person.person.phone', address, r.phone),
+    })
+  }
+  for (const r of rows('person.device')) {
+    const key = hex(r.key, n, 'device key')
+    const address = String(r.address)
+    state.devices.set(key, {
+      key,
+      address,
+      label: required(commit('person.device.label', address, r.label), n, `label for a device of ${address}`),
+      enrolled: String(r.enrolled),
+      enrolled_by: r.enrolled_by === null || r.enrolled_by === undefined ? null : hex(r.enrolled_by, n, 'enrolling device'),
+      revoked: r.revoked === null || r.revoked === undefined ? null : String(r.revoked),
+    })
+  }
+  return state
+}
+
+// The classes of each subject entry `entry` erased, each `$erasure` its
+// payload keeps, as `cella.fold_erasures` reads them.
+export function erased(entry: Entry): { subject: string; classes: string[] }[] {
+  const found: { subject: string; classes: string[] }[] = []
+  const walk = (v: unknown): void => {
+    if (Array.isArray(v)) {
+      v.forEach(walk)
+    } else if (v && typeof v === 'object') {
+      for (const [k, w] of Object.entries(v)) {
+        const e = w as { subject?: string; erased?: string[] }
+        if (k === '$erasure' && e.subject && e.erased?.length) {
+          found.push({ subject: e.subject, classes: e.erased })
+        }
+        walk(w)
+      }
+    }
+  }
+  walk(entry.payload)
+  return found
+}
+
+// The people and devices a log's settled entries make, in order: from
+// those its founding carried, each event upcast from the version its
+// entry was written at to the latest and evolved on the state before it,
+// a feat's write read by `hosts`. An entry's erasures follow every item
+// of it, as `cella.fold_log` erases once an entry's folds are in, each
+// made at its latest.
+export function replay(entries: Iterable<Logged>, hosts?: Hosts): Evolved {
+  let state: Evolved = { people: new Map(), devices: new Map(), commitments: new Map() }
+  let pending: { n: number; subject: string; classes: string[] }[] = []
+  const erase = () => {
+    for (const { n, subject, classes } of pending) {
+      state = evolve(state, { type: 'erased', n, subject, classes })
+    }
+    pending = []
+  }
+  for (const entry of entries) {
+    if (pending.length > 0 && pending[0].n !== entry.n) {
+      erase()
+    }
+    state = carried(entry) ?? state
+    for (const e of events(entry, hosts)) {
+      state = evolve(state, upcast<Event>(versions, upcasters, e, written(entry, e.type)))
+    }
+    pending.push(...erased(entry).map((x) => ({ n: entry.n, ...x })))
+  }
+  erase()
+  return state
+}

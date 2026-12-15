@@ -2,7 +2,7 @@ import type { Db, Deps } from '@cella/org-db'
 import * as handlers from '../handlers/index.ts'
 import { postgres } from '../drivers/pg/people.ts'
 import type { Enrol, Revoke } from '../../shared/models/device.ts'
-import type { Enter, Profile } from '../../shared/models/person.ts'
+import type { Enter, Forget, Profile } from '../../shared/models/person.ts'
 
 // The feat's writes, each handler bound to the People port's pg driver,
 // so the shell, a child and a test call them by name and never see the
@@ -17,4 +17,4 @@ export const enrolDevice = (items: Enrol[], deps: Deps, o: Asked = {}) => handle
 export const revokeDevice = (items: Revoke[], deps: Deps, o: Asked = {}) => handlers.revokeDevice(items, deps, postgres, o)
 export const entering = (tx: Db, input: Enter) => handlers.entering(tx, input, postgres)
 export const enrolling = (tx: Db, input: Enrol) => handlers.enrolling(tx, input, postgres)
-export { forget } from '../handlers/index.ts'
+export const forget = (items: Forget[], deps: Deps, o: Asked = {}) => handlers.forget(items, deps, postgres, o)

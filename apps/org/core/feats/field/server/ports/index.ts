@@ -1,21 +1,33 @@
 import type { Db } from '@cella/org-db'
-import type { Define, Fill } from '../../shared/models/field.ts'
+import type { FieldRow, ValueRow } from '../../shared/models/evolve.ts'
+
+// What a define needs before evolve makes its field: its number,
+// reserved, the write's verdict date, and the kind it names if a field
+// socket plugs it, null where none does.
+export interface Claim {
+  field: string
+  today: string
+  socket: string | null
+}
 
 // What field's handlers need of storage, said by what the feat does and
 // never by how a system does it (architecture.md, "Ports and drivers").
 // Its pg driver, `drivers/pg/fields.ts`, implements it.
 export interface Fields {
-  // Defines a field on a kind of a circle's records by the actor on the
-  // verdict date, and returns its id; a define the table would refuse is
-  // kept as no row.
-  define(input: Define, actor: string): Promise<string>
+  // Reserves a field's number, with the verdict date and the field socket
+  // of the kind a define names.
+  claim(kind: string): Promise<Claim>
+  // Inserts the field evolve made. False where it changed no row.
+  define(next: FieldRow): Promise<boolean>
   // The owning circle of a record, by its Ref, as its feat finds it for
   // a fill; null for a record of a kind that takes no custom fields, or
   // none there is.
   host(record: string): Promise<string | null>
-  // Fills a field on a record, by its Ref, in the record's circle, a
-  // value of null clearing it, and returns the value's id.
-  fill(input: Fill & { circle: string }): Promise<string>
+  // Reserves a fill's number.
+  reserve(): Promise<string>
+  // Inserts the fill evolve made, a value of null clearing its field on
+  // the record. False where it changed no row.
+  fill(next: ValueRow): Promise<boolean>
 }
 
 // Opens the port on the transaction a write hands its state, so its

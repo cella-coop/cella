@@ -1,6 +1,6 @@
 +++
 title = "Blob"
-updated = 2026-12-14
+updated = 2026-12-15
 +++
 
 Core's store of uploaded bytes, and every record's attachments. A blob
@@ -119,6 +119,51 @@ the columns its rules read, and `_tests/conformance.test.ts` (`cella
 test conformance blob`) holds its `WHEN`s equal to its rules compiled,
 refusing and allowing as `decide` does over generated states.
 
+## Handlers
+
+A store and an attach each write by load, decide, evolve and append
+([handlers](../../../../../_corpus/doc/architecture.md#handlers)),
+inside the notary's transaction the command calling them opens
+(`server/handlers/store.ts`):
+
+- **A store**, `storing`, loads no blob: a blob is new. The load
+  refuses bytes larger than 10 MiB before they are hashed, then
+  reserves the blob's number from `blob.number`, has the database
+  compute the BLAKE3 of its bytes and reads the write's verdict date. It
+  reads the store as the event a host's entry carries (`event`), the
+  coop's own blob with its name and bytes, a personal one with both as
+  the commitments the notary makes, and evolves the blob from none. What
+  evolve leaves, with the name it was given, breaking what `blob.blob`
+  holds, a name, a media type, a size of at most 10 MiB, a subject for
+  a personal class and none for the coop's own, is refused before
+  anything is stored, in words that say what would fix it (`breaks`).
+  The append inserts the blob with the name and bytes it was given.
+- **An attach**, `blob:attachment:attach`, loads the record's circle,
+  class and subject from its feat's holder (`cella.host`), and refuses
+  a record of a kind that takes no attachments, or none there is,
+  before anything is stored. Inside it, `attaching` loads as a store
+  does, and reserves the attachment's number from `blob.attached` with
+  the attachments socket of the record's kind. It reads the attach as
+  the event its entry will be, evolves the blob and its attachment from
+  none, judges the blob as a store does and decides the attach by blob's
+  rules (`decide`, `shared/models/rules.ts`); the coop's own blob, whose
+  bytes an attach's entry does not keep, is refused so, as its fold
+  would refuse it. The append inserts the blob, then the attachment.
+
+The guard, `blob.attaches`, still judges each attach as the notary
+settles it, the authority: whether the blob was uploaded by this write,
+of the class the record's kind takes and about the person it concerns,
+`sqlOnly` in its rules, is its alone. Neither write loads a blob or an
+attachment before it, since each adds rows of its own ids, so neither
+checks a version.
+
+The handlers reach the database only through one port, `Blobs`
+(`server/ports/`), opened on the write's transaction: `claim` reserves
+a blob's number with its BLAKE3 and the verdict date, `store` inserts
+the blob evolve made, `reserve` an attachment's number with its
+record's socket, `attach` inserts the attachment evolve made, and
+`host` reads what a record's feat says of attaching to it.
+
 ## Reads
 
 A blob and an attachment are read behind the read of the record that
@@ -188,6 +233,39 @@ the same way, then ties it to its record. `blob:attachment:attach` folds
 by `blob.fold_attach`, which calls `fold_attaching`; a command storing a
 blob calls `fold_storing` from its own fold.
 
+Its evolve (`shared/models/evolve.ts`: `event`, `evolve`, `carried`,
+`replay`) makes the blobs and attachments from their domain events as
+these folds do: a blob stored under the id its entry names, by the
+entry's actor on its day, of its class and about its subject, with its
+type and size, the coop's own with its name and the bytes its entry
+keeps, a personal one with its name and bytes as the commitments the
+log keeps, an erasure of its class about its subject taking them; and
+an attach's blob, tied to the record its entry names in that record's
+circle, under the attachment's id. A blob a host's write stores, blob's
+evolve reads from what that write hands `blob.fold_storing`, by blob's
+own keys (`Stores`): the shell that replays names the host's ops, and
+blob names none of them. Its hash, which the database computes from its
+bytes, evolve leaves out, holding the bytes it is computed from. It
+refuses a blob breaking what `blob.blob`'s checks hold, the coop's own
+without its bytes among them, and a blob or an attachment made twice,
+as the table's checks, its keys and the fold refuse them. It replays a
+log from the blobs and attachments its founding carried, each event
+upcast from the version its entry was written at, as the notary stamped
+it (`$v`), to the latest before evolve sees it, an erasure made at its
+latest. Its domain events are each at v1, fingerprinted in
+`apps/org/events.json`: `attached`, registered by `cella.lets_version`
+in `004-attach.sql`; `hosted`, a blob a host's write stored, registered
+by the host's slice for its op, since its fold makes it, file for an
+upload and expense-file for a receipt, under its own name so that it
+stands apart from file's `stored` on the same entry; and `erased`
+([domain events over
+time](../../../../../_corpus/doc/architecture.md#domain-events-over-time)).
+Every e2e scenario folded holds it equal to `blob.blob` and `blob.attachment`, row
+for row, every column but a blob's hash, its bytes by their md5, a
+personal blob's name and bytes as the fold writes them and their
+commitments as the fold applied them ([replay
+equality](../../../../../_corpus/doc/architecture.md#replay-equality)).
+
 ## Schema
 
 `blob` (`server/drivers/pg/`): `blob.blob`, partitioned by class, numbered from
@@ -206,8 +284,15 @@ BLAKE3's reference vector for its bytes; it never changes and holds
 what its size says, at most 10 MiB; each class sits in its own part;
 what `blob.stored` refuses; the app reads no blob but through
 `blob.held`, `blob.content` and `blob.attachments`; and how a stored
-blob and an attachment fold. `_tests/conformance.test.ts` (`cella
-test conformance blob`): its guard's `WHEN`s are its rules. The e2e
+blob and an attachment fold. `_tests/evolve.test.ts` folds a fixture
+log by the SQL folds and replays it by evolve, and finds the same blobs,
+attachments and commitments, a host's stores and an erasure among them;
+it holds that evolve refuses what the table's checks and keys refuse,
+that a blob breaking them is refused before it is stored, and that
+replay starts from what the founding carried. `_tests/conformance.test.ts` (`cella
+test conformance blob`): its guard's `WHEN`s are its rules, and a
+fixture log holding each of its domain events at every version replays
+through its upcaster chain into evolve. The e2e
 attachments scenario (`cella test e2e attachments`): whoever hires
 attaches to a worker and one who does not may not; a member files on
 their own record and not on another's.

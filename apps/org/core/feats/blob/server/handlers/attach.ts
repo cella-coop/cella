@@ -19,8 +19,9 @@ type Attaching = Write<Attached> & { op: typeof op }
 // the file's bytes in base64, so their signature covers the content; the
 // log commits to its name and BLAKE3, never its bytes. Circle-person's
 // guard judges the power the record's feat names, and `blob.attaches` the
-// rest. A record of a kind that takes no attachments, or none there is, is
-// refused before anything is stored.
+// rest. Load: the record's circle, class and subject; a record of a kind
+// that takes no attachments, or none there is, is refused before anything
+// is stored. Decide, evolve and append: `attaching`.
 const attachment = (input: Attach, deps: Deps, open: Open): Attaching => {
   let stored: Attached | null = null
   return {

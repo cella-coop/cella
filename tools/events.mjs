@@ -254,14 +254,15 @@ export function registrations(repo, recorded, events) {
             problems.push(`${at}: ${slice} registers the version of ${op}, not its own op${graft ? ' nor one of a feat it joins' : ''}: a slice registers the events its own folds make of an entry`)
             continue
           }
-          // Its own events, or a joined feat's; failing those, a core
+          // Its own events, a graft's as a feat's, or a joined feat's;
+          // failing those, a core
           // feat's whose published fold its own calls, as an upload's
           // stores core's blob, where it sits above core.
           const versioned = (s) => latest(`${s}:${event}`) !== undefined || events[`${s}:${event}`]
-          const own = (graft ? slice.split('-') : [slice]).filter(versioned)
+          const own = (graft ? [slice, ...slice.split('-')] : [slice]).filter(versioned)
           const owners = own.length || !above.has(root) ? own : core.filter(versioned)
           if (owners.length !== 1) {
-            problems.push(`${at}: ${slice} registers ${event} for ${op}, which ${owners.length ? `is an event of ${owners.join(' and ')} alike` : `is no versioned event of ${graft ? `a feat it joins` : slice}${above.has(root) ? ' nor of a core feat' : ''}`}: an entry's versions name one event of one slice each`)
+            problems.push(`${at}: ${slice} registers ${event} for ${op}, which ${owners.length ? `is an event of ${owners.join(' and ')} alike` : `is no versioned event of ${graft ? `${slice} nor of a feat it joins` : slice}${above.has(root) ? ' nor of a core feat' : ''}`}: an entry's versions name one event of one slice each`)
             continue
           }
           const key = `${owners[0]}:${event}`

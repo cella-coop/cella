@@ -8,6 +8,7 @@ import { contract } from './contract.ts'
 
 export { rebill } from './writes.ts'
 export { filed, projects, spent } from '../drivers/pg/rebill.ts'
+export { against } from '../drivers/pg/replay.ts'
 
 export const slice: Slice = {
   name: 'expense-project',

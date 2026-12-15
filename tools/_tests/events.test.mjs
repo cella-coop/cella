@@ -237,6 +237,22 @@ test('a graft registers the event its fold makes of an op of a feat it joins, at
   assert.match(errors, /registers task:done at v3 for project:project:close, but apps\/org\/events.json records v1 as its latest/)
 })
 
+test('a graft registers its own event, on its own op and on one of a feat it joins', () => {
+  const { repo, write } = recorded()
+  write('apps/org/grafts/project-task/shared/models/evolve.ts', `export type Event = { type: 'linked'; task: string }
+export const versions = { linked: 1 } as const
+export const upcasters = {}
+declare function upcast(...a: unknown[]): unknown
+${REPLAY}`)
+  write('apps/org/grafts/project-task/_tests/conformance.test.ts', 'replays({ versions, upcasters, fold }, log)\n')
+  write('apps/org/grafts/project-task/server/drivers/pg/002-folds.sql', "SELECT cella.lets_version('project-task:task:link', 'linked', 1);\nSELECT cella.lets_version('task:task:create', 'linked', 1);\n")
+  assert.equal(run(repo).status, 0)
+  assert.deepEqual(check(repo).errors, [])
+  // One no slice it may name declares is still refused, naming the graft.
+  write('apps/org/grafts/project-task/server/drivers/pg/002-folds.sql', "SELECT cella.lets_version('project-task:task:link', 'linked', 1);\nSELECT cella.lets_version('task:task:create', 'moved', 1);\n")
+  assert.match(check(repo).errors.join('\n'), /project-task registers moved for task:task:create, which is no versioned event of project-task nor of a feat it joins/)
+})
+
 test('a slice above core registers the core feat\'s event its fold makes of its own op, its own events first', () => {
   const { repo, write } = recorded()
   write('apps/org/core/feats/blob/shared/models/evolve.ts', `export type Event = { type: 'hosted' | 'done'; blob: string }

@@ -1,6 +1,6 @@
 +++
 title = "expense-project"
-updated = 2026-12-14
+updated = 2026-12-15
 +++
 
 The project an expense was spent for, to bill on to its client; an
@@ -48,10 +48,24 @@ A filing folds by `server/drivers/pg/002-folds.sql`
 its entry names under its project, replacing any it was under, as its
 payload, the expense and the project, keeps them.
 
+Its evolve, `shared/models/evolve.ts`, makes the same filings from its
+own domain event, `rebilled`, from the filings the founding carried, the
+last of an expense's winning. Its op's entries carry the version of
+`rebilled`, registered in `002-folds.sql` ([domain events over
+time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+and replay equality holds the evolve equal to the fold over every e2e
+scenario folded and in its slice test ([replay
+equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+
 ## Tests
 
 `_tests/folds.test.ts` (`cella test slice expense-project`): an
 expense folds filed under its entry's project, the last filing winning.
+`_tests/evolve.test.ts`: a fixture log folded by its fold and replayed
+by its evolve gives the same filings, row for row, from the filings the
+founding carried. `_tests/conformance.test.ts` replays a fixture log
+holding `rebilled` at every version through its upcaster chain into its
+evolve.
 
 ## Code
 
@@ -61,11 +75,11 @@ and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | its actions, the project an expense is filed under and a project's spending, and its rules |
+| `shared/models/` | models | its actions, the project an expense is filed under and a project's spending, its rules, and its evolve |
 | `server/ports/` | interfaces | `Rebills`, what its handler needs of storage |
 | `server/handlers/` | handlers | `rebill`, handed the port |
-| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Rebills` port, the expense's circle and its filing; its reads of an expense's project and a project's spending; and its rules compiled to its guards' SQL |
-| `server/api/` | api | its slice, its write bound to the pg driver (`writes.ts`) and its analytical contract; `./api` |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Rebills` port, the expense's circle and its filing; its reads of an expense's project and a project's spending; its rules compiled to its guards' SQL; and its replay equality, `against` |
+| `server/api/` | api | its slice, its write bound to the pg driver (`writes.ts`), its analytical contract and `against`; `./api` |
 | `client/components/` | components | `Project` and `Spent` |
 | `client/api/views/` | app | its extension of the expenses and projects collections, which the shell mounts; `./app` |
 

@@ -343,6 +343,34 @@
       "worker": "473287f8298dba71"
     }
   },
+  "expense-file:receipted": {
+    "1": {
+      "expense": "473287f8298dba71",
+      "file": "473287f8298dba71",
+      "n": "12886f9d00055adf"
+    }
+  },
+  "expense-project:rebilled": {
+    "1": {
+      "expense": "473287f8298dba71",
+      "n": "12886f9d00055adf",
+      "project": "473287f8298dba71"
+    }
+  },
+  "expense-transaction:charged": {
+    "1": {
+      "entry": "473287f8298dba71",
+      "expense": "473287f8298dba71",
+      "n": "12886f9d00055adf"
+    }
+  },
+  "expense-transaction:paid": {
+    "1": {
+      "entry": "473287f8298dba71",
+      "expense": "473287f8298dba71",
+      "n": "12886f9d00055adf"
+    }
+  },
   "expense:approved": {
     "1": {
       "day": "473287f8298dba71",

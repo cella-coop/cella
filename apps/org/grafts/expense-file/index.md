@@ -79,6 +79,18 @@ entries carry the version of file's `stored` and of core's blob's
 ([domain events over
 time](../../../../_corpus/doc/architecture.md#domain-events-over-time)).
 
+Its evolve, `shared/models/evolve.ts`, makes the same links from its own
+domain event, `receipted`: a claim carrying its receipt, or a receipt
+attached, links the file its payload names to the expense it names, read
+by expense-file's own keys, from the links the founding carried. The
+expense is the expense feat's evolve's to make, and the file the file
+feat's, from the same entry. It refuses, as the fold does, a file
+attached twice. Both ops' entries carry the version of `receipted`,
+registered in `002-folds.sql` beside the others, and replay equality
+holds the evolve equal to the fold over every e2e scenario folded and in
+its slice test ([replay
+equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+
 ## Tests
 
 `_tests/expense-file.test.ts` (`cella test slice expense-file`): a
@@ -87,6 +99,11 @@ and one attached later; a receipt refused on someone else's expense and on
 one reimbursed, leaving no file. `_tests/folds.test.ts`: a claim's
 receipt and one attached later fold stored, their name and bytes as
 erasure leaves them, and attached; a claim without one attaches nothing.
+`_tests/evolve.test.ts`: a fixture log folded by its folds and replayed
+by its evolve gives the same receipts, row for row, from the links the
+founding carried; evolve refuses a file attached twice.
+`_tests/conformance.test.ts` replays a fixture log holding `receipted`
+at every version through its upcaster chain into its evolve.
 
 ## Code
 
@@ -96,11 +113,11 @@ and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | its actions, a claim with its receipt and a receipt attached, and its rules |
+| `shared/models/` | models | its actions, a claim with its receipt and a receipt attached, its rules, and its evolve |
 | `server/ports/` | interfaces | `Receipts`, what its handlers need of storage |
 | `server/handlers/` | handlers | `capture` and `attach`, handed the port |
-| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Receipts` port, the expense's circle and the receipt attached; its reads of an expense's receipts and whether a power opens one; and its rules compiled to its guards' SQL |
-| `server/api/` | api | its slice and its writes bound to the pg driver (`writes.ts`); `./api` |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Receipts` port, the expense's circle and the receipt attached; its reads of an expense's receipts and whether a power opens one; its rules compiled to its guards' SQL; and its replay equality, `against` |
+| `server/api/` | api | its slice, its writes bound to the pg driver (`writes.ts`) and `against`; `./api` |
 | `client/components/` | components | `Capture` and `Receipts` |
 | `client/api/views/` | app | its extension of the expenses collection, which the shell mounts; `./app` |
 

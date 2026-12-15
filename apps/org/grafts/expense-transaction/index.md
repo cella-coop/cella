@@ -1,6 +1,6 @@
 +++
 title = "expense-transaction"
-updated = 2026-12-14
+updated = 2026-12-15
 +++
 
 An expense's approval and its reimbursement post balanced entries, in the
@@ -62,6 +62,20 @@ expense feat's fold has moved the expense: the entry each posted, as its
 payload keeps it, its date, its label and its lines (`logged`), linked
 as the event it is.
 
+Its evolve, `shared/models/evolve.ts`, makes the same links from its own
+domain events, `charged`, an approval's, and `paid`, a reimbursement's,
+each the entry and the expense its payload names, from the links the
+founding carried; the entry itself is the transaction feat's evolve's to
+post from the same payload. It refuses, as the fold does, an approval or
+a reimbursement whose entry keeps no posting, and an entry or an
+expense's event linked twice. The expense feat's two ops' entries carry
+the version of each, registered in `002-folds.sql` beside the journal's
+`posted` ([domain events over
+time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+and replay equality holds the evolve equal to the fold over every e2e
+scenario folded and in its slice test ([replay
+equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+
 ## Handlers
 
 `approve` and `reimburse` wrap the expense feat's specs: the expense's
@@ -74,6 +88,12 @@ posted, for its fold.
 `_tests/folds.test.ts` (`cella test slice expense-transaction`): a
 charge and a payment fold the entries their payloads keep, each linked
 as its event, and one that keeps none is refused.
+`_tests/evolve.test.ts`: a fixture log folded by its folds and replayed
+by its evolve gives the same links, row for row, from the links the
+founding carried; evolve refuses an approval keeping no posting and an
+expense charged twice. `_tests/conformance.test.ts` replays a fixture
+log holding `charged` and `paid` at every version through its upcaster
+chain into its evolve.
 
 ## Code
 
@@ -83,11 +103,11 @@ and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | a posting as an expense's page shows it, and its rules |
+| `shared/models/` | models | a posting as an expense's page shows it, its rules, and its evolve; `./models` |
 | `server/ports/` | interfaces | `Books`, what its handlers need of storage |
 | `server/handlers/` | handlers | `approve` and `reimburse`, handed the port |
-| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Books` port, an event's lines, the expense's currency and the posting that links its entry; its reads of an expense's postings; and its rules compiled to its guards' SQL |
-| `server/api/` | api | its slice, its writes bound to the pg driver (`writes.ts`) and its analytical contract; `./api` |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Books` port, an event's lines, the expense's currency and the posting that links its entry; its reads of an expense's postings; its rules compiled to its guards' SQL; and its replay equality, `against` |
+| `server/api/` | api | its slice, its writes bound to the pg driver (`writes.ts`), its analytical contract and `against`; `./api` |
 | `client/components/` | components | `Books` |
 | `client/api/views/` | app | its extension of the expenses collection, which the shell mounts; `./app` |
 

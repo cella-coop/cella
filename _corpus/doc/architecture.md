@@ -606,6 +606,14 @@ and its evolve applies only the domain events that write carries for
 it, `registered` and `ended`, read by policy's own keys
 ([replay equality](#replay-equality)).
 
+A graft evolves as a feat does, from its own domain events alone. Its
+evolve, `shared/models/evolve.ts`, reads its own ops' entries and the
+part of a joined feat's entry its fold reads, by the graft's own
+payload keys, and makes only its own state: a receipt's link, never the
+expense or the file, which the expense's and the file's evolves make
+from the same entry. Expense-file's, expense-project's and
+expense-transaction's are the first.
+
 ### One evolve, four places
 
 The same evolve serves every place that needs the next state:
@@ -877,7 +885,9 @@ frozen, since the replay needs it.
   of each domain event an op makes in `cella.event_version`, by
   `cella.lets_version(op, event, version)` from its pg driver's SQL: a
   feat for its own ops, a graft for an op of a feat it joins whose fold
-  makes another's event, as a posting makes the journal's, and a feat or
+  makes another's event, as a posting makes the journal's, a graft for
+  its own events, on its own ops and on a joined feat's whose entry its
+  fold reads, as expense-transaction's `charged` on an approval, and a feat or
   a graft for an op of its own whose fold makes a core feat's event by
   calling that feat's published fold, as an upload's makes blob's
   `hosted`. An entry's versions name each event once, so a core feat's
@@ -2694,7 +2704,9 @@ held so in every scenario too, a lifecycle's step moving each record
 whose lifecycle declares moves, its handlers still writing by SQL; and
 core's policy's evolve is held so too, its register made from the
 adoptions and ends a passed motion's write carries, since policy
-registers no command of its own. L4 is done once
+registers no command of its own; and so are expense-file's,
+expense-project's and expense-transaction's, the first of the grafts'
+evolves, their handlers still writing by SQL. L4 is done once
 `cella fold` calls a slice's evolve, a later change; until then the
 folds stay the replay's engine. L5 is done for it: its commands and
 queries take and return arrays, each command declaring `atomic`
@@ -2749,7 +2761,14 @@ as the fold writes them and their commitments as the fold applied
 them, and a
 member's shares only where no extender credited them: shares
 `returns:part:employ` credits (its fold calls `membership.fold_credit`)
-are that graft's to evolve, and no graft evolves yet. It replays tasks
+are that graft's to evolve, which it does not yet. It replays expense's
+grafts too, each by its own evolve from the rows the founding carried:
+the receipts expense-file attached, by a claim carrying one and by an
+attach, comparing each with `expense_file.receipt`; the filings
+expense-project made, the last of an expense's winning, comparing each
+with `expense_project.rebill`; and the entries expense-transaction
+linked to an expense's approval and reimbursement, comparing each with
+`expense_transaction.posting`; every column but each one's circle. It replays tasks
 too, from the rows the founding carried, and compares each with
 `task.task`, every column but its body and its circle, its title as the
 fold writes it and its commitment as the fold applied it. It replays
@@ -2796,7 +2815,7 @@ quantity and amount as the fold writes them and their commitments as
 the fold applied them; and the journal, from the entries, lines and counter the founding carried and the postings a graft's writes carry, comparing `transaction.entry`, `transaction.line` and `transaction.journal` with what evolve holds, every column but an entry's receipt, which its fold reads from the log, body and circle, and every commitment the fold applied to a person's figure; and the files, from the files the founding carried and the stores an attaching graft's writes carry, comparing each with `file.file`, every column but its hash, which the database computes from its bytes, its circle and its body, its bytes by their md5, a personal file's name and bytes as the fold writes them and their commitments as the fold applied them; and the runs of each import, from the runs the founding carried and each import recorded, comparing each with `import.run`, every column but its body and circle, its lines at every depth; and the members' own reports, from the reports the founding carried and each save, comparing each with `report.report`, every column but its body and circle, its definition as JSON whose keys the fold orders; and core's fields and their fills, from the rows the founding carried and each define and fill, comparing `field.field` and `field.value` with what evolve holds, every column, a fill's value as JSON whose keys the fold orders; and core's blobs and attachments, from the rows the founding carried, each attach and each store a host's write hands `blob.fold_storing`, comparing `blob.blob` and `blob.attachment` with what evolve holds, every column but a blob's hash, its bytes by their md5, a personal blob's name and bytes as the fold writes them and their commitments as the fold applied them; and core's people and their devices, from the rows the founding carried, each profile, enrolment and revocation, and the person a feat's write enters and the first device it enrols, which its entry hands person's folds and person's evolve reads by person's own keys, comparing `person.person` and `person.device` with what evolve holds, every column but each one's circle, which circle-person's default sets, a personal value as the fold writes it and its commitments as the fold applied them, an erasure taking them from both; and core's circles, from the circles, roles, seats, layout, features, installs and views the founding carried, the members an admission seats and each show, hide, enable, icon, install, retire and save, comparing `circle.circle`, `circle.role`, `circle.member`, `circle.tenure`, `circle.feature_group`, `circle.feature`, `circle.known`, `circle.shown`, `circle.hidden`, `circle.enabled_feature`, `circle.installed_feat` and `circle.view` with what evolve holds, a view's spec as JSON whose keys the fold orders ([circle's folds](../../apps/org/core/feats/circle/index.md#folds)); and core's policy register, from the policies, wordings and values the founding carried and each adoption and end a passed motion's write hands the register, which policy's evolve reads by policy's own keys, an adoption's terms from the action of the motion that carried it, comparing `policy.policy`, `policy.wording` and `policy.value` with what evolve holds, every column, a hash as hex and a value as JSON. `cella test e2e`
 runs it after it folds each scenario (`_e2e/replayed.ts`), so every
 scenario folded fails where its log evolves to other expenses, bills,
-circles, roles, seats, layouts, features, installs, views, memberships, proposals, tasks, invoices, timesheets, payslip runs, contacts, documents, projects, workers, motions, accounts, distributions, journal entries, files, imports, reports, fields, fills, blobs, attachments, people, devices or policies than it folds to, naming each difference; the
+circles, roles, seats, layouts, features, installs, views, memberships, proposals, tasks, invoices, timesheets, payslip runs, contacts, documents, projects, workers, motions, accounts, distributions, journal entries, files, imports, reports, fields, fills, blobs, attachments, people, devices, policies, receipts, rebills or postings than it folds to, naming each difference; the
 fold and finance scenarios call it too, the year asserting it evolves
 expenses, and expense's slice test folds a fixture log by the SQL folds
 and replays it by evolve, and compares the two the same way.

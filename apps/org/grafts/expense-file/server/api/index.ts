@@ -12,6 +12,7 @@ import { opens } from '../drivers/pg/opens.ts'
 export { attach, capture } from './writes.ts'
 export { counts, receipts } from '../drivers/pg/receipt.ts'
 export { opens } from '../drivers/pg/opens.ts'
+export { against } from '../drivers/pg/replay.ts'
 
 export const slice: Slice = {
   name: 'expense-file',

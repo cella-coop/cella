@@ -1,7 +1,27 @@
 import type { Db } from '@cella/org-db'
+import type { Copied, Split, Yearly } from '../../shared/models/evolve.ts'
 
 // The records of returns whose body an editor saves, each by its id.
 export type Bodied = 'terms' | 'distribution'
+
+// A distribution as a write loaded it, its version: its row as evolve
+// holds it and its shares.
+export interface Loaded {
+  distribution: Yearly
+  shares: Split[]
+}
+
+// Who writes, and the write's verdict date, as the notary reads them.
+export interface By {
+  actor: string
+  today: string
+}
+
+// What of a work share rule its terms copy and evolve reads: the day it
+// was adopted.
+export interface Rule {
+  adopted: string
+}
 
 // A worker's part of a distribution on one basis, as the approval made
 // it: its quantity, the currency a part by pay was paid in, and its
@@ -18,28 +38,31 @@ export interface Made {
 // never by how a system does it (architecture.md, "Ports and drivers").
 // Its pg driver, `drivers/pg/returns.ts`, implements it.
 export interface Returns {
-  // Copies the rule a policy marks into terms, and returns their id and
-  // the day they were adopted, each empty where none were made.
-  adopt(policy: string): Promise<{ terms: string; adopted: string }>
-  // Drafts a year's distribution of a surplus in cents, or drafts it
-  // again, under the basis of the terms governing the year, and returns
-  // its id, currency and owning circle.
-  draft(year: number, surplus: number): Promise<{ id: string; currency: string; circle: string }>
-  // Splits a distribution's surplus in cents into its shares, one of each
-  // kind at its percent in hundredths, to the cent, replacing those it
-  // held; a share of nothing has no row.
-  split(distribution: string, surplus: number, kinds: readonly string[], percents: number[]): Promise<void>
-  // Approves a distribution on the verdict date and returns the day and
-  // its currency, or null where there is no such distribution.
-  approve(distribution: string): Promise<{ approved: string; currency: string } | null>
+  // Reads the terms copied from a policy, null where none are, and what
+  // of it terms would copy, null where it is no work share rule this feat
+  // reads, with who writes and the verdict date.
+  loadRule(policy: string): Promise<{ terms: Copied | null; rule: Rule | null; by: By }>
+  // Copies a rule's values into the terms evolve made, by
+  // `returns.terms_from`, and returns their id, empty where none were
+  // made; refused where the rule is copied already.
+  appendTerms(policy: string): Promise<string>
+  // Reads a distribution as evolve holds it, by its year or by its id,
+  // with its shares, its parts left out, none where there is none, with
+  // the coop's base currency, who writes and the verdict date.
+  load(key: { year: number } | { id: string }): Promise<{ loaded: Loaded | null; base: string; by: By }>
+  // Writes the distribution evolve left and returns its owning circle:
+  // one `from` did not hold inserted under the basis of the terms
+  // governing its year; one it held updated only where its approval,
+  // distribution, surplus and shares are still as `from` loaded them, its
+  // version, read again once its row is locked, setting only what `next`
+  // changed. Where `shares` are given, a draft's, they replace those it
+  // held, and the governing terms' basis is set again, its surplus
+  // changed or not. Null where a version moved.
+  append(next: Yearly, from: Loaded | null, shares: Split[] | null): Promise<string | null>
   // Makes the workers' parts of an approved distribution, as each basis's
   // registered division answers them, and returns them by worker and
   // basis.
   divide(distribution: string): Promise<Made[]>
-  // Marks a distribution distributed on the verdict date and returns the
-  // day, its year, its surplus in cents and its currency, or null where
-  // there is no such distribution.
-  distribute(distribution: string): Promise<{ distributed: string; year: number; surplus: string; currency: string } | null>
   // Locks a record's row and returns the hash of its saved body, empty for
   // none.
   lock(record: Bodied, id: string): Promise<string>

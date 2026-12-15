@@ -1,6 +1,6 @@
 +++
 title = "Returns"
-updated = 2026-12-14
+updated = 2026-12-15
 +++
 
 The year-end cycle of a worker coop's surplus: the statutes' terms for
@@ -328,27 +328,81 @@ The folds stay the authority.
 
 ## Handlers
 
-- `adopt` (ordered): copies the rule's values into terms by
-  `returns.terms_from`, adopted the day the rule was.
-- `approve` (ordered): sets the distribution's `approved` to the verdict
-  date, and in the same write makes its parts by `returns.divide`, as
-  each basis's registered division answers them.
-- `distributing`: the spec that marks a distribution distributed on the
-  verdict date, which `returns-transaction` wraps with its entry.
+Returns' handlers load, decide, evolve and append, as expense's do
+([handlers](../../../../_corpus/doc/architecture.md#handlers)), inside
+the notary's transaction `write` opens. Each command is read as the
+domain event its entry will be, by the actor on the verdict date;
+returns' evolve (`shared/models/evolve.ts`) makes what it
+changes, and returns' rules (`shared/models/rules.ts`) judge
+it, so a write they refuse is refused before anything is written, in
+the rule's words. The guards and the triggers still judge the write as
+the notary settles it, the authority, and the rules marked `sqlOnly`
+are theirs alone. A body's save stays the body's.
+
+- `adopt` (ordered): loads the terms copied from the rule the command
+  names, if any, the day the rule was adopted and the verdict date; a
+  rule copied already is refused at the load, `<rule> are copied into
+  terms already`, in `returns.terms_from`'s words. Evolve makes the
+  terms adopted the day the rule was, so terms not adopted on the
+  verdict date are refused by the rules. Its version is the terms it
+  loaded, none: the append copies the rule's values into the terms by
+  `returns.terms_from`, which evolve leaves out, and is refused where
+  another write copied the rule since the load, in the same words, or
+  where it makes other terms than evolve's, `<rule> makes <terms>, where
+  <id> were read`.
+- `draft` (ordered): loads the year's distribution, if any, with the
+  coop's base currency; one approved or distributed is refused at the
+  load in `returns.stays_approved`'s words, `the <year> surplus was
+  distributed on <day>` or `approved on <day>`, and a percent below
+  nothing, `<year>'s <kind> share is below nothing`. Evolve drafts it,
+  under the id and in the currency it was first drafted with, its
+  shares split from the surplus to the minor unit, and the rules judge
+  it. The append inserts a distribution not loaded, or updates the one
+  loaded only where it is still as loaded, its version, and replaces
+  its shares by evolve's; the basis of the terms governing the year,
+  which evolve leaves out, is set by SQL on every draft, its surplus
+  changed or not, so a redraft after new terms govern the year takes
+  theirs. Whether those terms exist and the percents make 100 % is
+  `returns.drafts`' alone.
+- `approve` (ordered): loads the distribution; none is refused at the
+  load, `no distribution <id>`, and one approved or distributed in
+  `returns.stays_approved`'s words. Evolve approves it on the verdict
+  date, the rules judge it, a year not over among what they refuse, and
+  the append sets its `approved` only where it is still as loaded, so
+  its parts divide the split the approval judged. In the same write it
+  makes its parts by `returns.divide`, as each basis's registered
+  division answers them; the payload keeps them, each quantity and
+  amount as its commitment, and evolve makes them from the entry on
+  replay.
+- `distributing`: the spec that loads the distribution, refuses none,
+  one distributed and one not approved at the load in its guard's and
+  trigger's words (`<id> is not approved by the assembly`), evolves its
+  distribution on the verdict date, judges it by the rules and appends
+  it only where it is still approved and undistributed as loaded;
+  `returns-transaction` wraps it with its entry.
 - `part.employ` has no spec here: it changes nothing of this feat's, and
   its handler is `account-membership-returns-transaction`'s.
+
+A distribution's version is all a write judged of it: its approval,
+its distribution, its surplus and its shares, as loaded. Its append
+locks the distribution's row before it compares them, as every
+distribution's append does, so a draft racing it waits and then finds
+the split it wrote; one that finds any of them moved on since the load,
+a redraft's surplus or percents among them, is refused, `<id> moved on
+since it was read`, and writes nothing.
 
 The handlers reach the database only through one port
 (`server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
-opened on the write's transaction: `Returns`, to copy a rule into terms,
-draft a year's distribution and split its surplus into its shares,
-approve it and make its parts, mark it distributed, and lock and save a
-terms' or a distribution's body. Its pg driver,
-`server/drivers/pg/returns.ts`, holds their SQL; the api binds
-each handler to it (`server/api/writes.ts`), so the shell,
-`motion-returns`, `returns-transaction` and every write a test calls
-take no port.
+opened on the write's transaction: `Returns`, to load the terms a rule
+makes with who writes and the verdict date, to copy a rule into terms,
+to load a distribution by its year or id as evolve holds it, with its
+shares, and append what evolve left of it where it is as loaded, to
+make an approved distribution's parts, and to lock and save a terms' or
+a distribution's body. Its pg driver, `server/drivers/pg/returns.ts`,
+holds their SQL; the api binds each handler to it
+(`server/api/writes.ts`), so the shell, `motion-returns`,
+`returns-transaction` and every write a test calls take no port.
 
 ## Tests
 
@@ -364,7 +418,19 @@ not name is refused; parts are made only in the write that approves and
 never change; a work share rule marks the four shares of the work
 share, its rate of interest optional, a rule marking none making terms
 of 0 %, and divides the whole of it; terms are copied from it, those that would govern an
-approved year are refused, and adopted terms never change.
+approved year are refused, and adopted terms never change; the
+adoption's handler copies a rule into the terms evolve makes, refuses a
+rule copied already at the load, and refuses an append over a rule
+another write copied since the load, rolling it back.
+`_tests/distributions.test.ts`: the distributions' handlers draft a
+year with the shares evolve splits, draft it again, approve it with the
+parts its division makes and distribute it; one approved or distributed
+is refused at the load, one not approved and a year not over before
+anything is written, and an append over a distribution another write
+moved since the load, a redraft of its surplus or of its percents
+between the load and a draft's or an approval's append among them, is
+refused, rolling it back; a redraft of the same surplus takes the basis
+of the terms adopted since its year was drafted.
 `_tests/drafts.test.ts`: a split drafted under adopted
 terms whose shares make its surplus passes, a year with no terms,
 shares that miss 100 % and an approved split are refused.

@@ -1,0 +1,89 @@
+import { refusal } from '@cella/org-db'
+import { day, decide } from '@cella/org-models'
+import type { actions } from '../../shared/models/actions.ts'
+import { event, evolve, shareKey, type Evolved, type Yearly } from '../../shared/models/evolve.ts'
+import { rules, type Distributing } from '../../shared/models/rules.ts'
+import type { By, Loaded, Returns } from '../ports/index.ts'
+
+type Action = keyof typeof actions
+
+// A distribution's draft, approval and distribution each load, decide,
+// evolve and append (architecture.md, "Handlers"), as payslip's run
+// does; the guards and the triggers still judge the write as the notary
+// settles it, the authority.
+
+// A distribution approved or distributed, refused at the load in
+// `returns.stays_approved`'s words, before evolve's step would throw.
+export const stays = (d: Yearly): void => {
+  if (d.distributed) {
+    throw refusal(`the ${d.year} surplus was distributed on ${d.distributed}`)
+  }
+  if (d.approved) {
+    throw refusal(`the ${d.year} surplus was approved on ${d.approved}`)
+  }
+}
+
+// The distribution an approval or a distribution names, with its shares,
+// refused in its guards' words where there is none.
+export async function loaded(port: Returns, id: string): Promise<{ held: Loaded; base: string; by: By }> {
+  const { loaded: held, base, by } = await port.load({ id })
+  if (!held) {
+    throw refusal(`no distribution ${id}`)
+  }
+  return { held, base, by }
+}
+
+// What returns' rules judge of a distribution as evolve leaves it, by the
+// actor on the verdict date: the surplus the payload names, a draft's
+// alone.
+const judged = (d: Yearly, amount: number | null, by: By): Distributing => ({
+  id: d.id,
+  approved: d.approved === null ? null : day(d.approved),
+  distributed: d.distributed === null ? null : day(d.distributed),
+  end: day(`${d.year + 1}-01-01`),
+  surplus: d.surplus,
+  amount,
+  today: day(by.today),
+})
+
+// The command read as the domain event its entry will be, by the actor
+// on the verdict date, evolved on the distribution loaded, none for a
+// first draft, and decided by returns' rules over what evolve leaves, so
+// a write they refuse is refused before anything is written, in the
+// rule's words. Its currency is the one the payload names, else `base`.
+export function decided(op: Action, s: Evolved, payload: Record<string, unknown>, id: string, base: string, by: By): Evolved {
+  const e = event({ n: 0, op, actor: by.actor, date: by.today, payload }, base)
+  if (!e) {
+    throw new Error(`returns: ${op} is no event of a distribution`)
+  }
+  const after = evolve(s, e)
+  const d = after.distributions.get(id)!
+  const refused = decide(rules, op, judged(d, typeof payload.surplus === 'number' ? payload.surplus : null, by))
+  if (refused) {
+    throw refusal(`${refused.refuse.reason}. ${refused.refuse.fix}`)
+  }
+  return after
+}
+
+// The state a distribution's write evolves from: the one loaded with its
+// shares, which a draft replaces and an approval and a distribution leave
+// as they are; its parts left out.
+export const holding = (held: Loaded | null): Evolved => ({
+  terms: new Map(),
+  distributions: new Map(held ? [[held.distribution.id, held.distribution]] : []),
+  shares: new Map((held?.shares ?? []).map((s) => [shareKey(s.distribution, s.kind), s])),
+  parts: new Map(),
+})
+
+// Appends what evolve left of the distribution only where it is still as
+// loaded, its version: its approval, its distribution, its surplus and
+// its shares. Returns its owning circle; refused where any moved on since
+// the load.
+export async function appended(port: Returns, next: Evolved, id: string, from: Loaded | null, drafted: boolean): Promise<string> {
+  const shares = drafted ? [...next.shares.values()].filter((s) => s.distribution === id) : null
+  const circle = await port.append(next.distributions.get(id)!, from, shares)
+  if (circle === null) {
+    throw refusal(`${id} moved on since it was read`)
+  }
+  return circle
+}

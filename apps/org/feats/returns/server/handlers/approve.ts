@@ -3,18 +3,24 @@ import { personal, whole, write, type Deps } from '@cella/org-db'
 import type { actions } from '../../shared/models/actions.ts'
 import type { Approve, Approved } from '../../shared/models/distribution.ts'
 import type { Made, Open } from '../ports/index.ts'
+import { appended, decided, holding, loaded, stays } from './distribution.ts'
 
 const op = 'returns:distribution:approve' satisfies keyof typeof actions
 
 // Approves a year's split on the verdict date, citing the assembly's
-// motion; in the same write it makes the workers' parts, as the division
-// each basis's graft registers answers them (`returns.divide`). The
-// guards decide: `returns.splits` the split and the
-// law's floors, `returns.divides` the parts against the terms, each
+// motion: loaded, none refused and one approved or distributed refused at
+// the load; evolved by the approval; judged by returns' rules, a year not
+// over among what they refuse; and appended only where it is still
+// unapproved and undistributed, its surplus and shares as loaded, so its
+// parts divide the split it judged. In the same write it makes the
+// workers' parts, as the division each basis's graft registers answers
+// them (`returns.divide`), which its payload keeps and evolve makes from
+// it on replay. The guards decide again: `returns.splits` the split and
+// the law's floors, `returns.divides` the parts against the terms, each
 // basis's graft its own parts, account-returns's that the year is
-// closed, returns-transaction's the legal reserve, motion-returns's
-// that the motion approves this split, and membership-motion's
-// that it passed. It reaches the database only through the Returns port.
+// closed, returns-transaction's the legal reserve, motion-returns's that
+// the motion approves this split, and membership-motion's that it
+// passed. It reaches the database only through the Returns port.
 export async function approve(input: Approve, deps: Deps, open: Open): Promise<Outcome<(typeof actions)[typeof op], Approved>> {
   // The parts it made, which its payload keeps for its fold.
   let parts: Made[] = []
@@ -22,10 +28,14 @@ export async function approve(input: Approve, deps: Deps, open: Open): Promise<O
     op,
     request: input,
     state: async (tx) => {
-      const returns = open(tx)
-      const approved = await returns.approve(input.distribution)
-      parts = await returns.divide(input.distribution)
-      return { ...input, approved: approved?.approved ?? '', currency: approved?.currency ?? '' }
+      const port = open(tx)
+      const { held, base, by } = await loaded(port, input.distribution)
+      const d = held.distribution
+      stays(d)
+      const next = decided(op, holding(held), { distribution: d.id }, d.id, base, by)
+      await appended(port, next, d.id, held, false)
+      parts = await port.divide(d.id)
+      return { ...input, approved: next.distributions.get(d.id)!.approved!, currency: d.currency }
     },
     // Each part's quantity and amount are its worker's: the log keeps
     // their commitments, and a part by pay the currency it was paid in.

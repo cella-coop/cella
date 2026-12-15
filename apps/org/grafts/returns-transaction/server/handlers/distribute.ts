@@ -20,12 +20,9 @@ export async function distribute(input: Distribute, deps: Deps, open: Open): Pro
     op: w.op,
     request: w.request,
     state: async (tx, proof) => {
+      // Returns' spec refuses no such distribution, one not approved and
+      // one distributed already, before anything is posted.
       const value = await w.state(tx, proof)
-      // No such distribution: nothing to post, and `returns.distributes`
-      // refuses.
-      if (!value.distributed) {
-        return { ...value, entry: '' }
-      }
       const books = open(tx)
       const rows = await books.lines(input.distribution)
       const lines = rows.map((r) => ({ account: r.account, side: r.side, cents: whole(r.cents) }))

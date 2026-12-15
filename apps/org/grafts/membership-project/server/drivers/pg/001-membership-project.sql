@@ -96,5 +96,6 @@ INSERT INTO cella.guard (op, fn, owner) VALUES ('project:project:budget', 'membe
 
 GRANT USAGE ON SCHEMA membership_project TO cella_app, cella_guards;
 GRANT SELECT, INSERT ON membership_project.share TO cella_app;
+GRANT USAGE ON SEQUENCE membership_project.share_id_seq TO cella_app;
 GRANT SELECT ON membership_project.pot TO cella_app;
 GRANT SELECT ON membership_project.share, membership_project.pot TO cella_guards;

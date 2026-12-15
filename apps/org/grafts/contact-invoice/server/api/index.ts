@@ -7,6 +7,7 @@ import { contract } from './contract.ts'
 
 export { linkBilling } from './writes.ts'
 export { billed, bills, contactOf, standing } from '../drivers/pg/billing.ts'
+export { against } from '../drivers/pg/replay.ts'
 
 // The billing on both sides: whom an invoice bills, and linking it; what a
 // contact owes, and the invoices that bill it.

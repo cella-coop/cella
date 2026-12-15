@@ -383,6 +383,20 @@
       "view": "473287f8298dba71"
     }
   },
+  "contact-invoice:billed": {
+    "1": {
+      "contact": "473287f8298dba71",
+      "invoice": "473287f8298dba71",
+      "n": "12886f9d00055adf"
+    }
+  },
+  "contact-project:commissioned": {
+    "1": {
+      "contact": "473287f8298dba71",
+      "n": "12886f9d00055adf",
+      "project": "473287f8298dba71"
+    }
+  },
   "contact:added": {
     "1": {
       "contact": "473287f8298dba71",
@@ -590,6 +604,13 @@
       "run": "7bb359e857b309d3"
     }
   },
+  "invoice-project:charged": {
+    "1": {
+      "invoice": "473287f8298dba71",
+      "n": "12886f9d00055adf",
+      "project": "473287f8298dba71"
+    }
+  },
   "invoice-transaction:billed": {
     "1": {
       "entry": "473287f8298dba71",
@@ -648,6 +669,25 @@
       "invoice": "473287f8298dba71",
       "n": "12886f9d00055adf",
       "reason": "b23a6a8439c0dde5"
+    }
+  },
+  "membership-project:crewed": {
+    "1": {
+      "lead": "f0da4c9ce1e9612a",
+      "members": "5444db1618399858",
+      "n": "12886f9d00055adf",
+      "project": "473287f8298dba71"
+    }
+  },
+  "membership-project:shared": {
+    "1": {
+      "amount": "12886f9d00055adf",
+      "currency": "473287f8298dba71",
+      "granted": "473287f8298dba71",
+      "id": "12886f9d00055adf",
+      "member": "473287f8298dba71",
+      "n": "12886f9d00055adf",
+      "project": "473287f8298dba71"
     }
   },
   "membership-task:assigned": {

@@ -1,6 +1,6 @@
 +++
 title = "invoice-project"
-updated = 2026-12-14
+updated = 2026-12-16
 +++
 
 Which project an invoice bills work of. An invoice that names no project
@@ -55,6 +55,40 @@ read once for the call.
 A link folds by `server/drivers/pg/003-folds.sql` ([folds](../../../../_corpus/doc/architecture.md#folds)):
 the invoice charged to the project its entry names, or moved to it.
 
+Its evolve, `shared/models/evolve.ts`, makes the same charges from its
+own domain event, `charged`, from the charges the founding carried, the
+last link of an invoice winning. Its op's entries carry the version of
+`charged`, registered in `003-folds.sql` ([domain events over
+time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+and replay equality holds the evolve equal to the fold over every e2e
+scenario folded and in its slice test ([replay
+equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+
+## Handlers
+
+`link` loads, evolves and appends, as expense's grafts do
+([handlers](../../../../_corpus/doc/architecture.md#handlers)), in
+`server/handlers/link.ts`. It loads the invoice and its charge, with the
+verdict date, an invoice not there refused there in its trigger's words,
+"no invoice F-2099-0404"; reads the command as its domain event,
+`charged`, by the actor on the verdict date, and evolves the charge
+loaded by it; and appends the charge evolve leaves, moving the invoice
+from any project it was charged to. Invoice-project declares no rules:
+its trigger judges the append as the notary settles it, refusing a
+project that does not exist. A link is confluent, the last one winning,
+so the append checks no version.
+
+## Tests
+
+`_tests/enabling.test.ts` (`cella test slice invoice-project`): a link
+is refused until its circle enables invoice and project, naming it
+again moves the invoice, and an invoice not there is refused.
+`_tests/evolve.test.ts`: a fixture log folded by its fold and replayed
+by its evolve gives the same charges, row for row, from the charges the
+founding carried. `_tests/conformance.test.ts` replays a fixture log
+holding `charged` at every version through its upcaster chain into its
+evolve.
+
 ## Invariants
 
 - a charge's invoice and project exist.
@@ -70,11 +104,11 @@ and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | its actions, which project an invoice bills and a project's invoices |
+| `shared/models/` | models | its actions, which project an invoice bills and a project's invoices, and its evolve |
 | `server/ports/` | interfaces | `Charges`, what its handler needs of storage |
 | `server/handlers/` | handlers | `link`, taking a list, handed the port, and `linking`, one item's write |
-| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Charges` port, the link and the invoice's circle; and its reads of which project an invoice bills and a project's invoices |
-| `server/api/` | api | its slice, its write bound to the pg driver (`writes.ts`) and its analytical contract; `./api` |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Charges` port, the invoice and its charge loaded and the charge appended; its reads of which project an invoice bills and a project's invoices; and its replay equality, `against` |
+| `server/api/` | api | its slice, its write bound to the pg driver (`writes.ts`), its analytical contract and `against`; `./api` |
 | `client/components/` | components | `Invoices` and `Project` |
 | `client/api/views/` | app | its extension of the invoices and projects collections, which the shell mounts; `./app` |
 

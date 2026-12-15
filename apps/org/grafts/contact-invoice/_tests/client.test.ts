@@ -4,7 +4,9 @@
 // naming it and what would fix it, and leaves no row; once the contact's
 // own update sets the role, the same link settles; and an issued invoice
 // keeps the name and address it billed when the contact is renamed. Run
-// by `cella test slice contact-invoice`.
+// by `cella test slice contact-invoice`. Linking again moves the invoice
+// to the client named, and an invoice not there is refused before
+// anything is written.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -112,4 +114,18 @@ test('clearing the client role leaves the links already made, and refuses the ne
   assert.match(reason(await link({ invoice, contact: 'halles' }, as)), /halles is no client/)
   assert.deepEqual(await billings(invoice), [])
   assert.equal((await db.query(`SELECT count(*) AS n FROM contact_invoice.billing WHERE contact = 'halles'`)).rows[0].n, '2')
+})
+
+test('an invoice linked again moves to the client named, and one not there is refused before anything is written', async () => {
+  settled(await update({ id: 'halles', fields: { client: 'active' } }, as))
+  settled(await add({ id: 'velo', name: 'Vélo Solidaire', form: 'SCOP' }, as))
+  settled(await update({ id: 'velo', fields: { client: 'active' } }, as))
+  const invoice = await issued('Les Halles Paysannes')
+  settled(await link({ invoice, contact: 'halles' }, as))
+  const moved = await link({ invoice, contact: 'velo' }, as)
+  settled(moved)
+  assert.deepEqual(moved.state === 'settled' && moved.value, { invoice, contact: 'velo', circle: (await db.query('SELECT circle FROM invoice.invoice WHERE id = $1', [invoice])).rows[0].circle })
+  assert.deepEqual(await billings(invoice), [{ contact: 'velo' }])
+  assert.equal(reason(await link({ invoice: 'F-2099-0404', contact: 'velo' }, as)), 'no invoice F-2099-0404')
+  assert.deepEqual(await billings('F-2099-0404'), [])
 })

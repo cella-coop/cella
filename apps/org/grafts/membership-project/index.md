@@ -34,7 +34,9 @@ a power covers ([circles](#circles)). Declared by `project`.
   too. A crew write
   replaces the whole crew.
 
-The app role may select and insert; the guards role may select.
+The app role may select and insert, and take a share's id from its
+sequence, which its handler claims before it appends; the guards role
+may select.
 
 Every record names its owning circle, `circle`, a foreign key into
 core's circles ([owning
@@ -117,6 +119,55 @@ A crew folds by `membership_project.fold_crew` (`server/drivers/pg/005-folds.sql
 entry's lead and members replace the project's crew, as the write did,
 and the trigger judges them again.
 
+Its evolve, `shared/models/evolve.ts`, makes the same shares and crews
+from its own domain events, `shared` and `crewed`, from the shares and
+crews the founding carried: a share under the id its entry names, in
+the currency it names, the coop's base where it names none, and a crew
+written whole replacing the one before it, one of no lead and no
+members leaving none. Its ops' entries carry their versions, registered
+in `005-folds.sql` ([domain events over
+time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+and replay equality holds the evolve equal to the folds over every e2e
+scenario folded and in its slice test ([replay
+equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+
+## Handlers
+
+`crew` and `share` load, decide, evolve and append, as expense's grafts
+do ([handlers](../../../../_corpus/doc/architecture.md#handlers)), in
+`server/handlers/`. `crew` loads the project and its crew, with the
+verdict date, a project not there refused there in its guard's words,
+"no project p-404"; reads the command as its domain event, `crewed`, by
+the actor on the verdict date, and evolves the crew loaded by it; judges
+the project by membership-project's rules, so one archived is refused
+though an empty crew writes no row; and appends the crew evolve leaves,
+its lead and members replaced whole, or none. A crew is confluent, the
+last one winning, so the append checks no version. `share` loads the
+project, claiming the id the share takes, a project not there refused
+in its trigger's words; reads the command as `shared`, in the project's
+currency on the verdict date, and evolves it; and appends the share. A
+share is bounded on the budget: no rule judges it, and the trigger,
+under the project's lock, refuses one beyond what is left of the budget
+or to a member who is not active, as the notary settles it, the
+authority.
+
+## Tests
+
+`_tests/share.test.ts` (`cella test slice membership-project`): shares
+add up within the budget, one beyond it, to a member not active or from
+a project with no budget is refused, and `covers` refuses a budget below
+its shares or in another currency. `_tests/crew.test.ts`: the crew's
+guard refuses a project missing or archived. `_tests/folds.test.ts`: a
+share and a crew fold as their entries name them. `_tests/evolve.test.ts`:
+a fixture log folded by its folds and replayed by its evolve gives the
+same shares and crews, row for row, from what the founding carried.
+`_tests/writes.test.ts`: a share is granted under the id it claims and
+one beyond the budget refused, a crew is replaced whole and emptied, and
+a project not there or archived is refused. `_tests/conformance.test.ts`
+holds its guards equal to its rules and replays a fixture log holding
+`shared` and `crewed` at every version through its upcaster chain into
+its evolve.
+
 ## Shell
 
 Adds to each project what was shared out (a hidden column), and to a
@@ -131,11 +182,11 @@ layer, and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | a project's pot, its shares and a member's, its actions and its rules; `./models` |
+| `shared/models/` | models | a project's pot, its shares and a member's, its actions, its rules and its evolve; `./models` |
 | `server/ports/` | interfaces | `Crews`, what its handlers need of storage |
 | `server/handlers/` | handlers | `crew` and `share`, each taking a list and handed its port, and `crewing` and `sharing`, one item's write each |
-| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Crews` port over `membership_project.lead`, `.member` and `.share`, its reads of each project's pot and each member's shares, and its rules compiled to its guards' SQL |
-| `server/api/` | api | its slice on projects and people, its writes bound to the pg driver, and its analytical contract; `./api` |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Crews` port, the project and its crew loaded, a share's id claimed, and the crew and the share appended over `membership_project.lead`, `.member` and `.share`; its reads of each project's pot and each member's shares; its rules compiled to its guards' SQL; and its replay equality, `against` |
+| `server/api/` | api | its slice on projects and people, its writes bound to the pg driver, its analytical contract and `against`; `./api` |
 | `client/components/` | components | `Crew`, `Shares` and `Held` |
 | `client/api/views/` | app | what it adds to projects and people; `./app` |
 

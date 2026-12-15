@@ -36,3 +36,10 @@ BEGIN ATOMIC
 END;
 
 SELECT cella.lets_fold('membership-project:project:crew', 1, 'membership_project.fold_crew(jsonb)', 'membership-project');
+
+-- The version of each of its own domain events its folds make of an
+-- entry, which the notary stamps on each entry of the op and its evolve
+-- makes (architecture.md, "Domain events over time";
+-- shared/models/evolve.ts): a share's, `shared`, and a crew's, `crewed`.
+SELECT cella.lets_version('membership-project:project:share', 'shared', 1);
+SELECT cella.lets_version('membership-project:project:crew', 'crewed', 1);

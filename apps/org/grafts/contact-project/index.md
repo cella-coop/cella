@@ -1,6 +1,6 @@
 +++
 title = "contact-project"
-updated = 2026-12-14
+updated = 2026-12-16
 +++
 
 Whom a project is for: a client, a contact holding the client role
@@ -56,6 +56,43 @@ A link folds by `contact_project.fold_link` (`server/drivers/pg/003-folds.sql`,
 the contact it names, linking again moving it; the graft's trigger
 judges both sides again, as it did.
 
+Its evolve, `shared/models/evolve.ts`, makes the same commissions from
+its own domain event, `commissioned`, from the commissions the founding
+carried, the last link of a project winning. Its op's entries carry the
+version of `commissioned`, registered in `003-folds.sql` ([domain events
+over
+time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+and replay equality holds the evolve equal to the fold over every e2e
+scenario folded and in its slice test ([replay
+equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+
+## Handlers
+
+`link` loads, evolves and appends, as expense's grafts do
+([handlers](../../../../_corpus/doc/architecture.md#handlers)), in
+`server/handlers/link.ts`. It loads the project and its commission,
+with the verdict date, a project not there refused there in its
+trigger's words, "no project p-404"; reads the command as its domain
+event, `commissioned`, by the actor on the verdict date, and evolves the
+commission loaded by it; and appends the commission evolve leaves,
+moving the project from any contact it was for. Contact-project declares
+no rules: its trigger judges the append as the notary settles it,
+refusing a contact that does not exist or is no client. A link is
+confluent, the last one winning, so the append checks no version.
+
+## Tests
+
+`_tests/folds.test.ts` (`cella test slice contact-project`): a project
+folds linked to its client and linked again to another, and a contact
+that is no client is refused. `_tests/evolve.test.ts`: a fixture log
+folded by its fold and replayed by its evolve gives the same
+commissions, row for row, from the commissions the founding carried.
+`_tests/link.test.ts`: a project is linked and moved, and a project not
+there or a contact that is no client is refused, leaving the commission
+as it was. `_tests/conformance.test.ts` replays a fixture log holding
+`commissioned` at every version through its upcaster chain into its
+evolve.
+
 ## Code
 
 Contact-project is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
@@ -64,11 +101,11 @@ and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | its actions, whom a project is for and the projects a contact commissioned |
+| `shared/models/` | models | its actions, whom a project is for and the projects a contact commissioned, and its evolve |
 | `server/ports/` | interfaces | `Commissions`, what its handler needs of storage |
 | `server/handlers/` | handlers | `link`, taking a list, handed the port, and `linking`, one item's write |
-| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Commissions` port, the link and the project's circle; and its reads of whom a project is for and what a contact commissioned |
-| `server/api/` | api | its slice, its write bound to the pg driver (`writes.ts`) and its analytical contract; `./api` |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Commissions` port, the project and its commission loaded and the commission appended; its reads of whom a project is for and what a contact commissioned; and its replay equality, `against` |
+| `server/api/` | api | its slice, its write bound to the pg driver (`writes.ts`), its analytical contract and `against`; `./api` |
 | `client/api/views/` | app | its extension of the projects and contacts collections, which the shell mounts; `./app` |
 
 `link` reaches the database only through the `Commissions` port, opened on

@@ -1,18 +1,41 @@
 import type { Db } from '@cella/org-db'
-import type { Crew, Share } from '../../shared/models/actions.ts'
+import type { Crew } from '../../shared/models/actions.ts'
+import type { Shared } from '../../shared/models/evolve.ts'
+
+// Who writes, and the write's verdict date, as the notary reads them.
+export interface By {
+  actor: string
+  today: string
+}
+
+// A project as membership-project's handlers and rules read it: its
+// owning circle, which the guards read, its currency, a share's, and the
+// day it was archived, or null.
+export interface Held {
+  circle: string
+  id: string
+  currency: string
+  archived: string | null
+}
 
 // What membership-project's handlers need of storage, said by what the
 // graft does and never by how a system does it (architecture.md, "Ports
 // and drivers"). Its pg driver, `drivers/pg/crews.ts`, implements it.
 export interface Crews {
-  // The circle a project sits in, or null where there is no such project.
-  circle(project: string): Promise<string | null>
-  // Replaces a project's lead with the one named, or no one, and its
-  // members with the whole list named.
-  crew(input: Crew): Promise<void>
-  // Grants a member a share of a project's budget on the verdict date, in
-  // the project's currency, and returns the share's id, currency and day.
-  grant(input: Share): Promise<{ id: string; currency: string; granted: string }>
+  // Reads the project named, null where there is none, and its crew as
+  // evolve holds it, null where it has none, with who writes and the
+  // verdict date.
+  load(project: string): Promise<{ project: Held | null; crewed: Crew | null; by: By }>
+  // Reads the project named, null where there is none, with the id the
+  // share it is granted next takes, who writes and the verdict date.
+  claim(project: string): Promise<{ project: Held | null; share: number; by: By }>
+  // Writes the crew evolve left the project, its lead and its members
+  // replaced whole, or none where evolve left it none: a crew is
+  // confluent, the last one winning, so it checks no version.
+  crew(project: string, next: Crew | null): Promise<void>
+  // Writes the share evolve granted; the graft's trigger judges it against
+  // what is left of the budget under the project's lock, the bound.
+  grant(next: Shared): Promise<void>
 }
 
 // Opens the port on the transaction a write hands its state, so its

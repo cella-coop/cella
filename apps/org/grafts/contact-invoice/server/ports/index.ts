@@ -1,14 +1,31 @@
 import type { Db } from '@cella/org-db'
+import type { Billing } from '../../shared/models/evolve.ts'
+
+// Who writes, and the write's verdict date, as the notary reads them.
+export interface By {
+  actor: string
+  today: string
+}
+
+// An invoice as contact-invoice's handler reads it, with its owning
+// circle, which the guards read.
+export interface Held {
+  circle: string
+  id: string
+}
 
 // What contact-invoice's handler needs of storage, said by what the
 // graft does and never by how a system does it (architecture.md,
 // "Ports and drivers"). Its pg driver, `drivers/pg/billings.ts`, implements it.
 export interface Billings {
-  // Links the invoice to the contact it bills, moving it where it was
-  // linked.
-  link(invoice: string, contact: string): Promise<void>
-  // The circle an invoice is in, none where it does not exist.
-  circle(invoice: string): Promise<string | undefined>
+  // Reads the invoice named, null where there is none, and its billing as
+  // evolve holds it, null where it bills no contact, with who writes and
+  // the verdict date.
+  load(invoice: string): Promise<{ invoice: Held | null; billed: Billing | null; by: By }>
+  // Writes the billing evolve left, moving the invoice from any contact
+  // it billed: a link is confluent, the last one winning, so it checks no
+  // version.
+  append(next: Billing): Promise<void>
 }
 
 // Opens the port on the transaction a write hands its state, so its

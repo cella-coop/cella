@@ -9,6 +9,7 @@ import type { Crew, Share } from '../../shared/models/actions.ts'
 import { contract } from './contract.ts'
 
 export { held, pot, shared } from '../drivers/pg/share.ts'
+export { against } from '../drivers/pg/replay.ts'
 
 // The graft's writes, each handler bound to the Crews port's pg driver,
 // so the shell, a graft and a test call them by name and never see the

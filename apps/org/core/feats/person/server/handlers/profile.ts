@@ -1,23 +1,44 @@
-import { atomic, call, erasure, personal, type Called, type Deps, type Write } from '@cella/org-db'
+import { atomic, call, erasure, personal, refusal, type Called, type Deps, type Write } from '@cella/org-db'
 import { actions } from '../../shared/models/actions.ts'
+import { evolve } from '../../shared/models/evolve.ts'
 import type { Forget, Profile, Profiled } from '../../shared/models/person.ts'
 import type { Open } from '../ports/index.ts'
+import { decided, evolved, pending } from './evolved.ts'
 
 type Action = keyof typeof actions
 
 // The fields a profile sets, in a fixed order.
 const columns = ['name', 'email', 'phone'] as const
 
-// Sets the given fields of a person's profile. `person.own_profile`
-// refuses anyone but the person; the log commits to each value under a
-// fresh salt, the value itself in the vault.
-const profiling = (input: Profile, open: Open): Write<Profiled> => {
+// Sets the given fields of a person's profile. Load: the person and the
+// verdict date. Decide: another's profile, or a person the coop does not
+// know, refused in `person.own_profile`'s words; the profile read as the
+// event its entry will be, evolved on the person, a name taken away
+// refused, and judged by person's rules. Append: the fields set. The log
+// commits to each value under a fresh salt, the value itself in the
+// vault.
+const profiling = (input: Profile, actor: string, open: Open): Write<Profiled> => {
+  const op = 'person:person:profile' satisfies Action
   const fields = columns.filter((c) => input[c] !== undefined)
+  const given = Object.fromEntries(fields.map((c) => [c, input[c]]))
   return {
-    op: 'person:person:profile' satisfies Action,
+    op,
     request: input,
     state: async (tx) => {
-      await open(tx).profile(input.person, Object.fromEntries(fields.map((c) => [c, input[c]])))
+      const people = open(tx)
+      if (input.person !== actor) {
+        throw refusal('the actor may not edit another person\'s profile: only their own')
+      }
+      const { state, today } = await people.load({ person: input.person })
+      if (!state.people.has(input.person)) {
+        throw refusal('the write names no person the coop knows')
+      }
+      const payload = { person: input.person, fields, values: Object.fromEntries(fields.map((c) => [c, pending(input[c])])) }
+      const next = evolved(state, { op, actor, date: today, payload }).people.get(input.person)!
+      decided(op, { person: next.address, actor })
+      if (!(await people.profile(next, given))) {
+        throw refusal('the person moved on since they were read')
+      }
       return { person: input.person, fields: [...fields] }
     },
     payload: (v) => ({
@@ -31,20 +52,37 @@ const profiling = (input: Profile, open: Open): Write<Profiled> => {
 // Sets people's profiles, a call of them, each its own.
 export function profile(items: readonly Profile[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Profiled>> {
   const op = 'person:person:profile'
-  return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => profiling(i, open)))
+  return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => profiling(i, deps.actor, open)))
 }
 
-// A person erases their own contact details, which the notary deletes
-// from the vault and redacts here; `person.forgets` refuses anyone else's.
-const forgetting = (input: Forget): Write<{ person: string }> => ({
-  op: 'person:person:forget' satisfies Action,
-  request: input,
-  state: async () => ({ person: input.person }),
-  payload: (v) => ({ person: v.person, erasure: erasure(v.person, ['contact']) }),
-})
+// A person erases their own contact details. Load: the person. Decide:
+// anyone else's refused in `person.forgets`' words, and by person's rules.
+// Evolve: their email and phone erased from what was loaded. Append:
+// nothing of its own, since the notary deletes them from the vault and
+// redacts them here as it settles.
+const forgetting = (input: Forget, actor: string, open: Open): Write<{ person: string }> => {
+  const op = 'person:person:forget' satisfies Action
+  return {
+    op,
+    request: input,
+    state: async (tx) => {
+      if (!input.person) {
+        throw refusal('the write erases nothing')
+      }
+      if (input.person !== actor) {
+        throw refusal('the actor may not erase another person\'s contact details: only their own')
+      }
+      const { state } = await open(tx).load({ person: input.person })
+      evolve(state, { type: 'erased', n: 0, subject: input.person, classes: ['contact'] })
+      decided(op, { subject: input.person, actor })
+      return { person: input.person }
+    },
+    payload: (v) => ({ person: v.person, erasure: erasure(v.person, ['contact']) }),
+  }
+}
 
 // Erases people's contact details, a call of erasures, each its own.
-export function forget(items: readonly Forget[], deps: Deps, o: { atomic?: boolean } = {}): Promise<Called<{ person: string }>> {
+export function forget(items: readonly Forget[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<{ person: string }>> {
   const op = 'person:person:forget'
-  return call(deps, op, atomic(actions[op], o.atomic), items.map(forgetting))
+  return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => forgetting(i, deps.actor, open)))
 }

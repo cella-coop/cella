@@ -1365,12 +1365,20 @@ kind's socket, evolves the blob and its attachment from none, decides
 by blob's rules and appends both, the guard alone judging that the
 blob was uploaded by this write as the record's
 ([blob's handlers](../../apps/org/core/feats/blob/index.md#handlers)).
+Core's person is built so too: a profile, an erasure, an enrolment and
+a revocation each load the person or the devices the command names and
+the verdict date, refuse in their guard's words what it would refuse,
+evolve the command's event, decide by person's rules and append what
+evolve left, an erasure appending nothing of its own, since the notary
+carries it out; entering and enrolling, run inside another feat's
+write, load, evolve from none and append the person or first device the
+same way
+([person's handlers](../../apps/org/core/feats/person/index.md#handlers)).
 With them, every feat above core but proposal loads, decides, evolves
-and appends, and of core's feats field and blob do; proposal's handlers, and
-core's person's and circle's, still write their rows by SQL,
-proposal's evolve run only by replay equality's checks and the browser,
-and core's person's, which makes its people and their devices, by
-replay equality's alone (L4).
+and appends, and of core's feats field, blob and person do; proposal's
+handlers, and core's circle's, still write their rows by SQL,
+proposal's evolve run only by replay equality's checks and the browser
+(L4).
 
 ### Drivers
 
@@ -2647,14 +2655,13 @@ equality](#replay-equality)); task's, project's, timesheet's, bill's,
 invoice's, payslip's, account's, file's, import's, transaction's,
 motion's, contact's, employment's, report's, document's and
 membership's evolves make their live writes too, their handlers loading,
-evolving and appending as expense's do, and so do core's field's and blob's, the
-first of core's feats to, and returns' evolve makes its
+evolving and appending as expense's do, and so do core's field's, blob's
+and person's, the first of core's feats to, and returns' evolve makes its
 terms' adoption and its distributions' drafts, approvals and
 distributions, its handlers loading, evolving and appending as
 account's and payslip's do; proposal's evolve is held so in every
 scenario too, a lifecycle's step moving each record whose lifecycle
-declares moves, and so is core's person's, its people and their
-devices, their handlers still writing by SQL. L4 is done once
+declares moves, its handlers still writing by SQL. L4 is done once
 `cella fold` calls a slice's evolve, a later change; until then the
 folds stay the replay's engine. L5 is done for it: its commands and
 queries take and return arrays, each command declaring `atomic`
@@ -2778,7 +2785,7 @@ graft's store, and import's its record of a run, and transaction's its
 post, payment, correction and every graft's posting, and motion's its
 proposal, stance, message, close, adoption and end, and contact's its
 add, update, archive and erasure, and employment's its hire, and
-report's its save, and core's field's its define and fill, and core's blob's its store and attach. Every other slice's
+report's its save, and core's field's its define and fill, and core's blob's its store and attach, and core's person's its profile, erasure, enrolment and revocation and the person and first device a feat's write enters and enrols. Every other slice's
 handlers and folds still write by SQL alone, its evolve held equal to
 them.
 

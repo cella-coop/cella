@@ -1,58 +1,77 @@
 import type { Db } from '@cella/org-db'
+import type { Committed, DeviceRow, PersonRow } from '../../../shared/models/evolve.ts'
 import type { People } from '../../ports/index.ts'
 
 // The fields a profile sets, in a fixed order; nothing else reaches SQL.
 const columns = ['name', 'email', 'phone'] as const
 
+// A personal value a row holds, as evolve reads it: there or not. Its
+// commitment is the log's, which no write needs.
+const held = (v: string | null): Committed | null => (v === null ? null : { commitment: '', n: 0 })
+
 // The People port over `person.*`, each statement on the transaction it
 // is opened on, which `write` hands a handler's state.
 export const postgres = (tx: Db): People => ({
-  async profile(person, given) {
-    const fields = columns.filter((c) => given[c] !== undefined)
-    if (fields.length) {
-      const sets = fields.map((c, i) => `${c} = $${i + 2}`).join(', ')
-      await tx.query(`UPDATE person.person SET ${sets} WHERE address = $1`, [person, ...fields.map((c) => given[c])])
+  async load(only) {
+    const { rows } = await tx.query<{ today: string }>(`SELECT to_char(cella.verdict_date(), 'YYYY-MM-DD') AS today`)
+    const people = new Map<string, PersonRow>()
+    if (only.person !== undefined) {
+      const { rows: found } = await tx.query<{ address: string; name: string | null; email: string | null; phone: string | null }>(
+        'SELECT address, name, email, phone FROM person.person WHERE address = $1',
+        [only.person],
+      )
+      for (const p of found) {
+        people.set(p.address, { address: p.address, name: held(p.name)!, email: held(p.email), phone: held(p.phone) })
+      }
     }
+    const devices = new Map<string, DeviceRow>()
+    if (only.devices?.length) {
+      const { rows: found } = await tx.query<Omit<DeviceRow, 'label'> & { label: string | null }>(
+        `SELECT encode(key, 'hex') AS key, address, label, to_char(enrolled, 'YYYY-MM-DD') AS enrolled,
+           encode(enrolled_by, 'hex') AS enrolled_by, to_char(revoked, 'YYYY-MM-DD') AS revoked
+         FROM person.device WHERE encode(key, 'hex') = ANY($1::text[])`,
+        [only.devices.map((k) => k.toLowerCase())],
+      )
+      for (const d of found) {
+        devices.set(d.key, { ...d, label: held(d.label)! })
+      }
+    }
+    return { state: { people, devices, commitments: new Map() }, today: rows[0].today }
   },
 
-  async enter(input) {
+  async profile(next, given) {
+    const fields = columns.filter((c) => given[c] !== undefined)
+    if (!fields.length) {
+      return (await tx.query('SELECT FROM person.person WHERE address = $1', [next.address])).rowCount === 1
+    }
+    const sets = fields.map((c, i) => `${c} = $${i + 2}`).join(', ')
+    const { rowCount } = await tx.query(`UPDATE person.person SET ${sets} WHERE address = $1`, [next.address, ...fields.map((c) => given[c])])
+    return rowCount === 1
+  },
+
+  async enter(next, given) {
     const { rowCount } = await tx.query(
       'INSERT INTO person.person (address, name, email, phone) VALUES ($1, $2, $3, $4) ON CONFLICT (address) DO NOTHING',
-      [input.address, input.name, input.email ?? null, input.phone ?? null],
+      [next.address, given.name, given.email ?? null, given.phone ?? null],
     )
     return rowCount === 1
   },
 
-  async enrolled(key) {
-    return Boolean((await tx.query(`SELECT FROM person.device WHERE key = decode($1, 'hex')`, [key])).rowCount)
-  },
-
-  async enrol(input, by) {
-    if (by === null) {
-      const { rows } = await tx.query<{ enrolled: string }>(
-        `INSERT INTO person.device (key, address, label, enrolled) VALUES (decode($1, 'hex'), $2, $3, cella.verdict_date())
-         RETURNING to_char(enrolled, 'YYYY-MM-DD') AS enrolled`,
-        [input.key, input.address, input.label],
-      )
-      return rows[0].enrolled
-    }
-    const { rows } = await tx.query<{ enrolled: string }>(
+  async enrol(next, label) {
+    const { rowCount } = await tx.query(
       `INSERT INTO person.device (key, address, label, enrolled, enrolled_by)
-       VALUES (decode($1, 'hex'), $2, $3, cella.verdict_date(), decode($4, 'hex'))
-       ON CONFLICT (key) DO NOTHING
-       RETURNING to_char(enrolled, 'YYYY-MM-DD') AS enrolled`,
-      [input.key, input.address, input.label, by],
+       VALUES (decode($1, 'hex'), $2, $3, $4::date, decode($5, 'hex'))
+       ON CONFLICT (key) DO NOTHING`,
+      [next.key, next.address, label, next.enrolled, next.enrolled_by],
     )
-    return rows[0]?.enrolled ?? ''
+    return rowCount === 1
   },
 
-  async revoke(key) {
-    const { rows } = await tx.query<{ revoked: string }>(
-      `UPDATE person.device SET revoked = cella.verdict_date()
-       WHERE key = decode($1, 'hex') AND revoked IS NULL
-       RETURNING to_char(revoked, 'YYYY-MM-DD') AS revoked`,
-      [key],
+  async revoke(next) {
+    const { rowCount } = await tx.query(
+      `UPDATE person.device SET revoked = $2::date WHERE key = decode($1, 'hex') AND revoked IS NULL`,
+      [next.key, next.revoked],
     )
-    return rows[0]?.revoked ?? ''
+    return rowCount === 1
   },
 })

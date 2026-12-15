@@ -1,6 +1,5 @@
-import type { Outcome } from '@cella/org-actions'
-import { personal, whole, write, type Deps } from '@cella/org-db'
-import type { actions } from '../../shared/models/actions.ts'
+import { atomic, call, personal, whole, type Called, type Deps, type Write } from '@cella/org-db'
+import { actions } from '../../shared/models/actions.ts'
 import type { Approve, Approved } from '../../shared/models/distribution.ts'
 import type { Made, Open } from '../ports/index.ts'
 import { appended, decided, holding, loaded, stays } from './distribution.ts'
@@ -20,11 +19,12 @@ const op = 'returns:distribution:approve' satisfies keyof typeof actions
 // basis's graft its own parts, account-returns's that the year is
 // closed, returns-transaction's the legal reserve, motion-returns's that
 // the motion approves this split, and membership-motion's that it
-// passed. It reaches the database only through the Returns port.
-export async function approve(input: Approve, deps: Deps, open: Open): Promise<Outcome<(typeof actions)[typeof op], Approved>> {
+// passed. It reaches the database only through the Returns port. Each is
+// one item's write, which `approve` calls.
+const approving = (input: Approve, open: Open): Write<Approved> => {
   // The parts it made, which its payload keeps for its fold.
   let parts: Made[] = []
-  return write(deps, {
+  return {
     op,
     request: input,
     state: async (tx) => {
@@ -49,5 +49,10 @@ export async function approve(input: Approve, deps: Deps, open: Open): Promise<O
         amount: p.cents === null ? null : personal('returns.part.amount', p.worker, whole(p.cents)),
       })),
     }),
-  })
+  }
+}
+
+// Approves years' splits, a call of approvals, whole or not.
+export async function approve(items: readonly Approve[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Approved>> {
+  return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => approving(i, open)))
 }

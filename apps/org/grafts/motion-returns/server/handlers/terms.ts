@@ -1,5 +1,5 @@
-import { done, type Deps, type Done } from '@cella/org-db'
-import { adopt } from '@cella/org-returns/api'
+import { done, single, type Deps, type Done } from '@cella/org-db'
+import { adoptTerms } from '@cella/org-returns/api'
 import type { Open } from '../ports/index.ts'
 
 // What follows a policy's adoption: a rule marking a value of the
@@ -14,5 +14,5 @@ export async function adopted(request: unknown, deps: Deps, open: Open): Promise
     return []
   }
   const input = { policy, motion }
-  return [done('returns:terms:adopt', await adopt(input, deps))]
+  return [done('returns:terms:adopt', await single(adoptTerms)(input, deps))]
 }

@@ -19,7 +19,7 @@ import { generate } from '@cella/org-graft-payslip-timesheet/api'
 import { approve as approveRun, pay } from '@cella/org-graft-payslip-transaction/api'
 import * as timesheetApi from '@cella/org-timesheet/api'
 import { draw } from '@cella/org-graft-account-membership-transaction/api'
-import { approve as approveSplit } from '@cella/org-returns/api'
+import * as returnsApi from '@cella/org-returns/api'
 import { distribute } from '@cella/org-graft-returns-transaction/api'
 import { reacting } from '../src/lib/server/slices.ts'
 import { type Deps, done as made, single } from '@cella/org-db'
@@ -30,6 +30,8 @@ import { evolved, folded, unfold } from './fold.ts'
 const approveTime = single(timesheetApi.approvePeriod)
 const logTime = single(timesheetApi.logEntry)
 const submitTime = single(timesheetApi.submitPeriod)
+// Returns' approval, called with one item, answering its write's outcome.
+const approveSplit = single(returnsApi.approveDistribution)
 
 // Expense's commands, each called with one item, answering its write's outcome.
 const capture = single(expenseApi.capture)

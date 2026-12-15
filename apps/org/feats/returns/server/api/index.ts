@@ -1,8 +1,8 @@
 // The feat's public writes, POST /api/returns/<op> once the server
 // exists, the write spec a graft composes, its reads, and its slice, which
 // the shell mounts.
-import { action, today, type Slice } from '@cella/org-db'
-import { approve, draft } from './writes.ts'
+import { plural, today, type Slice } from '@cella/org-db'
+import { approveDistribution, draftDistribution } from './writes.ts'
 import { distribution, distributions, years } from '../drivers/pg/distribution.ts'
 import { basis, bases } from '../drivers/pg/terms.ts'
 import { parts, statement, statements } from '../drivers/pg/statement.ts'
@@ -11,7 +11,7 @@ import { contract } from './contract.ts'
 import { bodyActionsDistribution, bodyMountDistribution, withBodyDistribution } from './body-distribution.ts'
 import { bodyActionsTerms, bodyMountTerms, withBodyTerms } from './body-terms.ts'
 
-export { adopt, approve, distributing, draft, saveBodyDistribution, saveBodyTerms } from './writes.ts'
+export { adoptTerms, approveDistribution, distributeDistribution, distributing, draftDistribution, saveBodyDistribution, saveBodyTerms } from './writes.ts'
 export { against } from '../drivers/pg/replay.ts'
 export { distribution, distributions } from '../drivers/pg/distribution.ts'
 export { basis, bases } from '../drivers/pg/terms.ts'
@@ -20,7 +20,7 @@ export { statement, statements } from '../drivers/pg/statement.ts'
 // Each year's distribution and its split, the statutes' terms for the
 // work share and each worker's statement; drafting a split, which finance
 // prepares, and approving it, which cites the assembly's motion. Terms
-// are copied from the rule a motion adopts, by `adopt`, which
+// are copied from the rule a motion adopts, by `adoptTerms`, which
 // motion-returns carries. Distributing a split posts it, so its
 // write is returns-transaction's.
 export const slice: Slice = {
@@ -39,8 +39,8 @@ export const slice: Slice = {
       body: bodyMountDistribution,
       actions: {
         ...bodyActionsDistribution,
-        draft: action('returns:distribution:draft', (form) => forms.draft(form), draft),
-        approve: action('returns:distribution:approve', (form, id) => ({ distribution: id ?? '', motion: form.get('motion') }), approve),
+        draft: plural('returns:distribution:draft', (form) => forms.draft(form), draftDistribution),
+        approve: plural('returns:distribution:approve', (form, id) => ({ distribution: id ?? '', motion: form.get('motion') }), approveDistribution),
       },
     },
     bases: {

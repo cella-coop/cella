@@ -1,4 +1,4 @@
-import { action, type Body, type Db, type Form } from '@cella/org-db'
+import { plural, type Body, type Db, type Form } from '@cella/org-db'
 import { b64 } from '@cella/org-body/models'
 import type { BodySaveDistribution } from '../../shared/models/body-distribution.ts'
 import { saveBodyDistribution } from './writes.ts'
@@ -17,7 +17,7 @@ export function savingDistribution(form: Form, id: string): BodySaveDistribution
 }
 
 export const bodyActionsDistribution = {
-  save: action('returns:body:save-distribution', (form, id) => savingDistribution(form, id ?? ''), saveBodyDistribution),
+  save: plural('returns:body:save-distribution', (form, id) => savingDistribution(form, id ?? ''), saveBodyDistribution),
 }
 
 export const bodyMountDistribution: Body = { circle: bodyCircleDistribution, saved: savedBodyDistribution, save: 'save' }

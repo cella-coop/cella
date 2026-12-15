@@ -9,18 +9,24 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import type { Deps } from '@cella/org-db'
+import { single, type Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
-import { adopt } from '../server/api/index.ts'
-import { adopt as adopting } from '../server/handlers/adopt.ts'
+import * as api from '../server/api/index.ts'
+import * as handlers from '../server/handlers/adopt.ts'
 import { postgres } from '../server/drivers/pg/returns.ts'
 import type { Open } from '../server/ports/index.ts'
+import type { Adopt } from '../shared/models/terms.ts'
 
 const db = new pg.Client()
 const scope = 'test.example'
 const actor = 'yusuf@test.example'
 const as: Deps = { db, actor, sign: signer(scope, actor, fixture(actor, 'laptop')) }
 const reason = (out: { state: string; reason?: string }) => (out.state === 'refused' ? (out.reason ?? '') : `not refused: ${out.state}`)
+
+// The adoption called with one item, through the api and on a port of the
+// test's own.
+const adopt = single(api.adoptTerms)
+const adopting = (input: Adopt, deps: Deps, open: Open) => single(handlers.adopt, open)(input, deps)
 
 const rule =
   'The work share is divided {returns_salary: 60 % | more is stricter} by pay, {returns_hours: 40 % | more is stricter} by time worked ' +

@@ -1,6 +1,6 @@
 +++
 title = "Returns"
-updated = 2026-12-15
+updated = 2026-12-16
 +++
 
 The year-end cycle of a worker coop's surplus: the statutes' terms for
@@ -66,6 +66,16 @@ distribution is approved.
 | `POST /api/returns/distribution.distribute` | ordered, `approve-distribution` by motion | the approved split posted to the books, once, following the approval and citing its motion |
 | `POST /api/returns/part.employ` | ordered, `approve-distribution` by motion | what an associate's part buys in shares credited to their capital, once, following the distribution and citing its motion |
 
+Each command takes a list of items and answers what applied and what
+was refused, each refused item by its place with its reason and fix,
+and its label declares whether a call's items stand or fall together
+([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+terms adopted together bind together, and a call of approvals, of
+distributions or of a body's saves is whole or nothing, `atomic: true`;
+each year's draft stands alone, one approved since leaving the others
+drafted, and so does each associate's employment, one employed already
+leaving the others credited, `atomic: false`.
+
 - **distribution.draft** is a register: a draft is the year, and drafting
   it again replaces it, the latest standing, until it is approved, after
   which it never changes. A split's shares make the whole surplus,
@@ -91,7 +101,7 @@ distribution is approved.
   once, after its approval. It follows the approval as an effect in its
   transaction, citing it, its actor whoever signed the approval, and citing the same motion
   (`motion-returns`), so it settles only if that motion closed, passed
-  and approved this split. Its handler is `returns-transaction`'s,
+  and approved this split. The handler that posts it is `returns-transaction`'s,
   which wraps this feat's `distributing` spec with the entry and reacts
   to the approval with it.
 - **part.employ** is ordered because a part buys shares once. It follows
@@ -333,8 +343,10 @@ The folds stay the authority.
 ## Handlers
 
 Returns' handlers load, decide, evolve and append, as expense's do
-([handlers](../../../../_corpus/doc/architecture.md#handlers)), inside
-the notary's transaction `write` opens. Each command is read as the
+([handlers](../../../../_corpus/doc/architecture.md#handlers)). Each
+command maps every item of a call to the write it makes of one, and
+core's db runs them as one call (`call`), signed once, each item in its
+own savepoint, all or nothing as its label's `atomic` says. Each command is read as the
 domain event its entry will be, by the actor on the verdict date;
 returns' evolve (`shared/models/evolve.ts`) makes what it
 changes, and returns' rules (`shared/models/rules.ts`) judge
@@ -383,7 +395,10 @@ are theirs alone. A body's save stays the body's.
   trigger's words (`<id> is not approved by the assembly`), evolves its
   distribution on the verdict date, judges it by the rules and appends
   it only where it is still approved and undistributed as loaded;
-  `returns-transaction` wraps it with its entry.
+  `returns-transaction` wraps it with its entry. `distribute` calls it
+  alone, the feat's own command; where `returns-transaction` is
+  installed, its `posted` guard refuses a distribution that posts no
+  entry.
 - `part.employ` has no spec here: it changes nothing of this feat's, and
   its handler is `account-membership-returns-transaction`'s.
 
@@ -405,7 +420,11 @@ shares, and append what evolve left of it where it is as loaded, to
 make an approved distribution's parts, and to lock and save a terms' or
 a distribution's body. Its pg driver, `server/drivers/pg/returns.ts`,
 holds their SQL; the api binds each handler to it
-(`server/api/writes.ts`), so the shell, `motion-returns`,
+(`server/api/writes.ts`), each command named by its verb and its
+entity, `adoptTerms`, `draftDistribution`, `approveDistribution`,
+`distributeDistribution`, `saveBodyDistribution` and `saveBodyTerms`,
+taking a list of items and answering `Called`, `{ applied, refused,
+entry }`, and `distributing` one item's write, so the shell, `motion-returns`,
 `returns-transaction` and every write a test calls take no port.
 
 ## Tests
@@ -534,7 +553,7 @@ its folders are its layers. Its package sits at its own folder, its
 |---|---|---|
 | `shared/models/` | models | its terms, distributions and their shares, statements, its two bodies, its actions, its rules, its evolve and what its distribution page's writes intend by it; `./models` |
 | `server/ports/` | interfaces | `Returns`, what its handlers need of storage |
-| `server/handlers/` | handlers | `adopt`, `draft`, `approve`, the `distributing` spec, and each body's save, each handed its port |
+| `server/handlers/` | handlers | `adopt`, `draft`, `approve`, `distribute` and its `distributing` spec, and each body's save, each a command over a call's items, handed its port |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Returns` port over `returns.*`, its reads of distributions, terms and statements, its bodies', its rules compiled to its guards' SQL, and its replay's comparison with its folds |
 | `server/api/` | api | its slice, its writes bound to the pg driver, its forms, its bodies' mounts, and its analytical contract; `./api` |
 | `client/components/` | components | `Basis`, `Divides`, `Draft` and `Shares` |

@@ -70,7 +70,7 @@ import { draw, pay as payIn, repay } from '@cella/org-graft-account-membership-t
 import { spread } from '@cella/org-graft-account-membership-payslip-transaction/api'
 import { generate } from '@cella/org-graft-payslip-timesheet/api'
 import { approve as approveRun, pay as payRun } from '@cella/org-graft-payslip-transaction/api'
-import { approve as approveSplit, draft, saveBodyDistribution, saveBodyTerms as returnsTermsBody } from '@cella/org-returns/api'
+import * as returnsApi from '@cella/org-returns/api'
 import * as payslipApi from '@cella/org-payslip/api'
 import * as importApi from '@cella/org-import/api'
 import { add as coauthor, draft as draftProposal, postComment as discussProposal, publish, reactToComment as reactOnProposal, resolveComment as settleProposal, revise, saveBody as proposalBody, withdraw as withdrawProposal } from '@cella/org-proposal/api'
@@ -160,6 +160,11 @@ const closePeriod = single(accountApi.closePeriod)
 const saveBodyAccount = single(accountApi.saveBodyAccount)
 const saveBodyPeriod = single(accountApi.saveBodyPeriod)
 const accountTermsBody = single(accountApi.saveBodyTerms)
+// Returns' commands, each called with one item, answering its write's outcome.
+const approveSplit = single(returnsApi.approveDistribution)
+const draft = single(returnsApi.draftDistribution)
+const saveBodyDistribution = single(returnsApi.saveBodyDistribution)
+const returnsTermsBody = single(returnsApi.saveBodyTerms)
 const { nextPeriod } = accountApi
 // File's and import's commands, each called with one item, answering its write's outcome.
 const upload = single(fileApi.upload)

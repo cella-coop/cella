@@ -7,24 +7,34 @@
 // distribution another write moved since the load, a redraft of its
 // surplus or its percents among them, is refused, and nothing is
 // written. A redraft of the same surplus takes the basis of the terms
-// governing its year now. Run by `cella test slice returns`.
+// governing its year now. A call of several drafts is signed once, each
+// year standing alone. Run by `cella test slice returns`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { write, type Deps } from '@cella/org-db'
+import { single, write, type Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
-import { approve, distributing, draft } from '../server/api/index.ts'
-import { approve as approving } from '../server/handlers/approve.ts'
-import { draft as drafting } from '../server/handlers/draft.ts'
+import * as api from '../server/api/index.ts'
+import * as approves from '../server/handlers/approve.ts'
+import * as drafts from '../server/handlers/draft.ts'
 import { postgres } from '../server/drivers/pg/returns.ts'
 import type { Open } from '../server/ports/index.ts'
+import type { Approve, Draft } from '../shared/models/distribution.ts'
 
 const db = new pg.Client()
 const scope = 'test.example'
 const actor = 'yusuf@test.example'
 const as: Deps = { db, actor, sign: signer(scope, actor, fixture(actor, 'laptop')) }
 const reason = (out: { state: string; reason?: string }) => (out.state === 'refused' ? (out.reason ?? '') : `not refused: ${out.state}`)
+
+// Each command called with one item, through the api and on a port of the
+// test's own.
+const { distributing } = api
+const draft = single(api.draftDistribution)
+const approve = single(api.approveDistribution)
+const drafting = (input: Draft, deps: Deps, open: Open) => single(drafts.draft, open)(input, deps)
+const approving = (input: Approve, deps: Deps, open: Open) => single(approves.approve, open)(input, deps)
 
 const all = async (sql: string, params: unknown[] = []) => (await db.query(sql, params)).rows
 
@@ -166,4 +176,13 @@ test('a redraft of the same surplus takes the basis of terms adopted since its y
   const again = await draft(split(2030, 10_000_00), as)
   assert.equal(again.state, 'settled', reason(again))
   assert.deepEqual(await all(basis), [{ basis: 'hours', governed: true }])
+})
+
+test('a call of drafts is signed once and each year stands alone: one distributed is refused by its place, and the other is drafted', async () => {
+  const called = await api.draftDistribution([split(2024, 1), split(2031, 10_000_00)], as)
+  assert.deepEqual(called.refused, [{ item: 0, reason: 'the 2024 surplus was distributed on 2026-10-24', fix: null }])
+  assert.deepEqual(called.applied.map((d) => d.distribution), ['2031'])
+  assert.notEqual(called.entry, null, 'the call is one entry')
+  assert.deepEqual(await all(`SELECT id FROM returns.distribution WHERE id = '2031'`), [{ id: '2031' }])
+  await assert.rejects(api.approveDistribution([{ distribution: '2031', motion: 'm-1' }], as, { atomic: false }), /declares atomic true, not its caller's choice/)
 })

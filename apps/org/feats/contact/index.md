@@ -1,6 +1,6 @@
 +++
 title = "Contact"
-updated = 2026-12-16
+updated = 2026-12-17
 +++
 
 The organisations and people the coop deals with: its CRM. Companies
@@ -363,7 +363,7 @@ its folders are its layers. Its package sits at its own folder, its
 | `server/ports/` | interfaces | `Contacts`, what its handlers need of storage |
 | `server/handlers/` | handlers | `add`, `update`, `archive` and `erase`, and the body's save, each handed its port |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Contacts` port over `contact.contact`, its reads of contacts, its body's reads, its rules compiled to its guards' SQL, and its folded contacts compared for replay equality |
-| `server/api/` | api | its slice, its writes bound to the pg driver, its importer, its body's mount and its analytical contract; `./api` |
+| `server/api/` | api | its slice, its writes bound to the pg driver, its importer, its body's mount, its published query and its analytical contract; `./api` |
 | `client/components/` | components | `Client`, a contact's client role, and `Archive`, the header's write |
 | `client/api/` | bindings | the handle of its `contacts` collection, in `collections.ts`, by which other slices extend or list it and its views mount it, and its page's tabs, `contactsTabs`, by which a block names the tab it sits in; `./bindings` |
 | `client/api/views/` | app | its views by core's specs, the `contacts` collection, its dashboard of clients and its page, which the shell mounts by spec; `./app` |
@@ -393,6 +393,10 @@ snapshot in the vault, so no contact's notes are in Lanterne's log:
 
 Associations pay the solidarity rate under the internal rules, so a
 contact's form matters to the rate card.
+
+## Queries
+
+Its published query ([queries in SQL](../../../../_corpus/doc/architecture.md#queries-in-sql)), `contact.named`, a view of `server/drivers/pg/001-contact.sql`, reads each contact with its name, a person's from core's people, as its reader reads it, under the row-level policies of its table and of core's people. A graft joining the contact feat reads it only through it, never its table ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): contact-project does, and contact-invoice reads it beside the table it reads still. It is declared among its calls, in `server/api/queries.ts`, its circle, id, kind, name, client role and archiving, and the web shell serves it as any query. The grafts listed in `tools/joined.mjs` read its table still.
 
 ## Analytics
 

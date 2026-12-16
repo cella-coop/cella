@@ -4,8 +4,8 @@
 CREATE VIEW expense_project.rebills AS
 SELECT r.expense, r.project, e.circle, p.circle AS project_circle
 FROM expense_project.rebill r
-JOIN expense.expense e ON e.id = r.expense
-JOIN project.project p ON p.id = r.project;
+JOIN expense.expenses e ON e.id = r.expense
+JOIN project.projects p ON p.id = r.project;
 COMMENT ON VIEW expense_project.rebills IS 'audience: scoped by circle';
 
 -- Each project's expenses in the base's minor units: approved and
@@ -14,10 +14,10 @@ COMMENT ON VIEW expense_project.rebills IS 'audience: scoped by circle';
 -- never unlike currencies; `spent` holds each currency's.
 CREATE VIEW expense_project.totals AS
 SELECT r.project, count(*)::integer AS expenses,
-       coalesce(sum(expense.total(e)) FILTER (WHERE e.status IN ('approved', 'reimbursed')), 0)::bigint AS approved,
-       coalesce(sum(expense.total(e)) FILTER (WHERE e.status IN ('draft', 'submitted')), 0)::bigint AS pending
+       coalesce(sum(e.net + coalesce(e.vat, 0)) FILTER (WHERE e.status IN ('approved', 'reimbursed')), 0)::bigint AS approved,
+       coalesce(sum(e.net + coalesce(e.vat, 0)) FILTER (WHERE e.status IN ('draft', 'submitted')), 0)::bigint AS pending
 FROM expense_project.rebill r
-JOIN expense.expense e ON e.id = r.expense
+JOIN expense.expenses e ON e.id = r.expense
 WHERE e.currency = cella.base()
 GROUP BY r.project;
 COMMENT ON VIEW expense_project.totals IS 'audience: shared by project';
@@ -27,10 +27,10 @@ COMMENT ON VIEW expense_project.totals IS 'audience: shared by project';
 -- or two of them spent for on either, and no report reads.
 CREATE VIEW expense_project.totals_contributions AS
 SELECT r.project, e.member AS person, e.circle,
-       coalesce(sum(expense.total(e)) FILTER (WHERE e.status IN ('approved', 'reimbursed')), 0)::bigint AS approved,
-       coalesce(sum(expense.total(e)) FILTER (WHERE e.status IN ('draft', 'submitted')), 0)::bigint AS pending
+       coalesce(sum(e.net + coalesce(e.vat, 0)) FILTER (WHERE e.status IN ('approved', 'reimbursed')), 0)::bigint AS approved,
+       coalesce(sum(e.net + coalesce(e.vat, 0)) FILTER (WHERE e.status IN ('draft', 'submitted')), 0)::bigint AS pending
 FROM expense_project.rebill r
-JOIN expense.expense e ON e.id = r.expense
+JOIN expense.expenses e ON e.id = r.expense
 WHERE e.currency = cella.base()
 GROUP BY r.project, e.member, e.circle;
 COMMENT ON VIEW expense_project.totals_contributions IS 'audience: contributions to expense_project.totals, read by expense';

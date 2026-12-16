@@ -20,10 +20,10 @@ CREATE FUNCTION project_task.resolves() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
   archived date;
 BEGIN
-  IF NOT EXISTS (SELECT FROM task.task t WHERE t.id = NEW.task) THEN
+  IF NOT EXISTS (SELECT FROM task.worklist t WHERE t.id = NEW.task) THEN
     RAISE EXCEPTION 'no task %', NEW.task USING ERRCODE = 'triggered_action_exception';
   END IF;
-  SELECT p.archived INTO archived FROM project.project p WHERE p.id = NEW.project;
+  SELECT p.archived INTO archived FROM project.portfolio p WHERE p.id = NEW.project;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'no project %', NEW.project USING ERRCODE = 'triggered_action_exception';
   END IF;
@@ -31,7 +31,7 @@ BEGIN
     RAISE EXCEPTION '% was archived on %: it takes no tasks', NEW.project, archived USING ERRCODE = 'triggered_action_exception';
   END IF;
   IF NEW.milestone IS NOT NULL AND NOT EXISTS (
-    SELECT FROM project.milestone m WHERE m.project = NEW.project AND m.n = NEW.milestone
+    SELECT FROM project.phases m WHERE m.project = NEW.project AND m.n = NEW.milestone
   ) THEN
     RAISE EXCEPTION '% has no milestone %', NEW.project, NEW.milestone USING ERRCODE = 'triggered_action_exception';
   END IF;
@@ -45,7 +45,7 @@ CREATE TRIGGER resolves BEFORE INSERT OR UPDATE ON project_task.filing
 -- Each project's tasks: how many, and how many are done.
 CREATE VIEW project_task.count WITH (security_invoker = true) AS
 SELECT f.project, count(*)::integer AS tasks, (count(*) FILTER (WHERE t.status = 'done'))::integer AS done
-FROM project_task.filing f JOIN task.task t ON t.id = f.task
+FROM project_task.filing f JOIN task.worklist t ON t.id = f.task
 GROUP BY f.project;
 
 -- A query (architecture.md, "Queries in SQL"): each filed task with its
@@ -58,8 +58,8 @@ SELECT f.project, t.id, t.title, t.status, t.priority, to_char(t.due, 'YYYY-MM-D
     PARTITION BY f.project
     ORDER BY t.status = 'done', array_position(ARRAY['urgent', 'high', 'normal', 'low'], t.priority), t.due NULLS LAST, t.id
   ))::integer AS n
-FROM project_task.filing f JOIN task.task t ON t.id = f.task
-LEFT JOIN project.milestone m ON m.project = f.project AND m.n = f.milestone;
+FROM project_task.filing f JOIN task.worklist t ON t.id = f.task
+LEFT JOIN project.phases m ON m.project = f.project AND m.n = f.milestone;
 
 COMMENT ON VIEW project_task.tasks IS 'query: a project''s tasks, open ones first';
 

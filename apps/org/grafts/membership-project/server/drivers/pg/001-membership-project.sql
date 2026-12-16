@@ -18,8 +18,8 @@ CREATE INDEX ON membership_project.share (project);
 
 -- A share goes to an active member, from a live project's budget, and
 -- within what is left of it. The project's row is locked for the check,
--- so two shares granted at once are counted one after the other, and a
--- budget set at the same time waits for them.
+-- read by `project.pinned`, so two shares granted at once are counted
+-- one after the other, and a budget set at the same time waits for them.
 CREATE FUNCTION membership_project.within() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
   budget bigint;
@@ -27,10 +27,10 @@ DECLARE
   shared bigint;
   priced char(3);
 BEGIN
-  IF NOT EXISTS (SELECT FROM membership.member m WHERE m.address = NEW.member AND m.status = 'active') THEN
+  IF NOT EXISTS (SELECT FROM membership.roster m WHERE m.address = NEW.member AND m.status = 'active') THEN
     RAISE EXCEPTION 'a crew member named is no active member: a project''s crew is of active members' USING ERRCODE = 'triggered_action_exception';
   END IF;
-  SELECT cella.minor(p.budget), p.archived, p.currency INTO budget, archived, priced FROM project.project p WHERE p.id = NEW.project FOR UPDATE;
+  SELECT cella.minor(p.budget), p.archived, p.currency INTO budget, archived, priced FROM project.pinned(NEW.project) p;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'no project %', NEW.project USING ERRCODE = 'triggered_action_exception';
   END IF;
@@ -68,7 +68,7 @@ CREATE VIEW membership_project.pot WITH (security_invoker = true) AS
 SELECT p.id AS project, cella.minor(p.budget) AS budget,
        coalesce(sum(cella.minor(s.amount)), 0)::bigint AS shared,
        (cella.minor(p.budget) - coalesce(sum(cella.minor(s.amount)), 0))::bigint AS remaining
-FROM project.project p
+FROM project.portfolio p
 LEFT JOIN membership_project.share s ON s.project = p.id
 GROUP BY p.id, p.budget;
 
@@ -84,7 +84,7 @@ BEGIN ATOMIC
     WHEN t.shared > t.budget THEN t.project || '''s shares come to ' || t.shared::text || ' cents, more than a budget of ' || t.budget::text
   END
   FROM membership_project.pot t
-  JOIN project.project p ON p.id = t.project
+  JOIN project.portfolio p ON p.id = t.project
   CROSS JOIN LATERAL (
     SELECT string_agg(DISTINCT s.currency::text, ' and ') AS currencies
     FROM membership_project.share s WHERE s.project = t.project AND s.currency <> p.currency

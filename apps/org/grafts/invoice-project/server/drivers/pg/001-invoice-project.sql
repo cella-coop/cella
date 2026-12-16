@@ -15,10 +15,10 @@ CREATE INDEX ON invoice_project.charge (project);
 -- Both sides resolve: the invoice and the project exist.
 CREATE FUNCTION invoice_project.resolves() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-  IF NOT EXISTS (SELECT FROM invoice.invoice i WHERE i.id = NEW.invoice) THEN
+  IF NOT EXISTS (SELECT FROM invoice.billing i WHERE i.id = NEW.invoice) THEN
     RAISE EXCEPTION 'no invoice %', NEW.invoice USING ERRCODE = 'triggered_action_exception';
   END IF;
-  IF NOT EXISTS (SELECT FROM project.project p WHERE p.id = NEW.project) THEN
+  IF NOT EXISTS (SELECT FROM project.portfolio p WHERE p.id = NEW.project) THEN
     RAISE EXCEPTION 'no project %', NEW.project USING ERRCODE = 'triggered_action_exception';
   END IF;
   RETURN NEW;
@@ -28,7 +28,10 @@ $$;
 CREATE TRIGGER resolves BEFORE INSERT OR UPDATE ON invoice_project.charge
   FOR EACH ROW EXECUTE FUNCTION invoice_project.resolves();
 
--- What each project has invoiced, net of VAT and voids, in cents.
+-- What each project has invoiced, net of VAT and voids, in cents. It reads
+-- invoice's table as its owner, never `invoice.billing`: Postgres reads a
+-- reader's query nested in an owner's view as the view's reader, and
+-- these sums are every reader's (tools/joined.mjs).
 CREATE VIEW invoice_project.invoiced AS
 SELECT c.project, i.currency, coalesce(sum(cella.minor(i.net)) FILTER (WHERE i.voided IS NULL), 0)::bigint AS net
 FROM invoice_project.charge c

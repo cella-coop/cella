@@ -13,7 +13,7 @@ INSERT INTO cella.power (op, power, amount, owner) VALUES
 CREATE FUNCTION project_task.bound(project text) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT p.circle FROM project.project p WHERE p.id = bound.project;
+  SELECT p.circle FROM project.portfolio p WHERE p.id = bound.project;
 END;
 
 SELECT circle_person.register_binding('project-task:task:file', 'project', 'project_task.bound(text)', 'manage-project', 'project-task');

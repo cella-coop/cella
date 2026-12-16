@@ -322,7 +322,7 @@ its folders are its layers. Its package sits at its own folder, its
 | `server/ports/` | interfaces | `Projects` and `Threads`, what its handlers need of storage |
 | `server/handlers/` | handlers | `create`, `addMilestone`, `completeMilestone`, `budget`, `archive`, `icon`, the body's `saveBody`, and a comment's `postComment`, `resolveComment` and `reactComment`, each taking a list and handed its port |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Projects` and `Threads` ports over `project.*`, its reads of `project.*`, its body's, its comments' and its Inbox's mentions, its rules compiled to its guards' SQL, and its folded projects and milestones compared for replay equality |
-| `server/api/` | api | its slice, its writes bound to the pg driver, its forms, its importer, its body's and its threads' mounts, and its analytical contract; `./api` |
+| `server/api/` | api | its slice, its writes bound to the pg driver, its forms, its importer, its body's and its threads' mounts, its published queries and its analytical contract; `./api` |
 | `client/components/` | components | `Archive`, `Budget`, `Comments`, `Create` and `Milestones` |
 | `client/api/` | bindings | the handle of its `projects` collection, in `collections.ts`, by which other slices extend or list it and its views mount it, and its page's tabs, `projectsTabs`, by which a block names the tab it sits in; `./bindings` |
 | `client/api/views/` | app | its views by core's specs, the `projects` collection, its page and its card, which the shell mounts by spec; `./app` |
@@ -345,6 +345,10 @@ commissioned, and three of the circles' own, for no client:
 | The statutes, revised for 2027 | ag | none | draft amendments done; members' comments and the extraordinary assembly open |
 | Pipeline and staffing for 2027 | coordination | none | client review done; rate card and staffing plan open |
 | The books move into cella | operations | none | chart and opening balances, pay runs and expenses done; October's close open |
+
+## Queries
+
+Its published queries ([queries in SQL](../../../../_corpus/doc/architecture.md#queries-in-sql)), `server/drivers/pg/008-queries.sql`, read as their reader reads them, under the tables' own row-level policies: `project.portfolio`, each project, its circle, its days, its budget and currency, and the day it was archived, and `project.phases`, each milestone of a project by its number. A graft joining the project feat reads it only through them, never its tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): contact-project, expense-invoice-project-timesheet, expense-project, invoice-project, membership-project and project-task, their guards as `cella_guards`, who reads the whole, so project publishes no guard query. A write that must count against a project's budget one after another, as a share of it does, reads the project by `project.pinned(id)`, the project as `project.portfolio` shows it, its row read FOR UPDATE as its reader, since a row is locked through a view only by a role that may update the view. They are declared among its calls, in `server/api/queries.ts`, and the web shell serves each as any query. The grafts listed in `tools/joined.mjs` read its tables still.
 
 ## Analytics
 

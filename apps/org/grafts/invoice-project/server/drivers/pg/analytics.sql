@@ -4,8 +4,8 @@
 CREATE VIEW invoice_project.charges AS
 SELECT c.invoice, c.project, i.circle, p.circle AS project_circle
 FROM invoice_project.charge c
-JOIN invoice.invoice i ON i.id = c.invoice
-JOIN project.project p ON p.id = c.project;
+JOIN invoice.invoices i ON i.id = c.invoice
+JOIN project.projects p ON p.id = c.project;
 COMMENT ON VIEW invoice_project.charges IS 'audience: scoped by circle';
 
 -- What each project invoiced, net of VAT and of its voided invoices, in
@@ -13,9 +13,9 @@ COMMENT ON VIEW invoice_project.charges IS 'audience: scoped by circle';
 -- exchange is built, so it sums the invoices in the base alone, never
 -- unlike currencies; `invoiced` holds each currency's.
 CREATE VIEW invoice_project.totals AS
-SELECT c.project, coalesce(sum(cella.minor(i.net)) FILTER (WHERE i.voided IS NULL), 0)::bigint AS net
+SELECT c.project, coalesce(sum(i.net) FILTER (WHERE i.voided IS NULL), 0)::bigint AS net
 FROM invoice_project.charge c
-JOIN invoice.invoice i ON i.id = c.invoice
+JOIN invoice.invoices i ON i.id = c.invoice
 WHERE i.currency = cella.base()
 GROUP BY c.project;
 COMMENT ON VIEW invoice_project.totals IS 'audience: shared by project';

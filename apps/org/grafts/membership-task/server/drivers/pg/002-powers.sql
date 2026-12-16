@@ -17,7 +17,7 @@ BEGIN ATOMIC
     WHEN t.id IS NULL THEN 'no task ' || coalesce(w.task, 'is named')
   END
   FROM (SELECT payload ->> 'task' AS task) w
-  LEFT JOIN task.task t ON t.id = w.task;
+  LEFT JOIN task.worklist t ON t.id = w.task;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES

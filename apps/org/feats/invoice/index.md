@@ -1,6 +1,6 @@
 +++
 title = "Invoice"
-updated = 2026-12-16
+updated = 2026-12-17
 +++
 
 What the coop bills: issue an invoice, send it, record what is paid
@@ -386,7 +386,7 @@ its folders are its layers. Its package sits at its own folder, its
 | `server/ports/` | interfaces | `Invoices`, what its handlers need of storage |
 | `server/handlers/` | handlers | `issue`, `send`, `payment`, `annul`, the specs and the body's save, each handed the port |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Invoices` port over `invoice.*`, its reads of `invoice.*` and its body's, its rules compiled to its guards' SQL, and its folded invoices compared for replay equality |
-| `server/api/` | api | its slice, forms, PDF and analytical contract; `./api` |
+| `server/api/` | api | its slice, forms, PDF, published query and analytical contract; `./api` |
 | `client/hooks/` | hooks | `IssueState`, a new invoice's lines while they are typed, reached through `useIssue` |
 | `client/components/` | components | `Issue`, `Lines`, `Payments` and `Send` |
 | `client/api/` | bindings | the handle of its `invoices` collection, in `collections.ts`, by which other slices extend or list it and its views mount it, and its page's tabs, `invoicesTabs`, by which a block names the tab it sits in; `./bindings` |
@@ -489,6 +489,10 @@ not verified.
   Lanterne, a worker co-operative limited company with variable capital
   registered at the Bobigny trade register (RCS), the registry for
   Montreuil; its SIREN and VAT number are placeholders.
+
+## Queries
+
+Its published query ([queries in SQL](../../../../_corpus/doc/architecture.md#queries-in-sql)), `server/drivers/pg/013-billing.sql`, `invoice.billing`, reads each invoice, its label, the day it was issued, its currency and net, and the day it was voided, as its reader reads it, under its row-level policies. A graft joining the invoice feat reads it only through it, never its table ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): invoice-project does, but for the sums it shares with every reader. It is declared among its calls, in `server/api/queries.ts`, and the web shell serves it as any query. The grafts listed in `tools/joined.mjs` read its tables still.
 
 ## Analytics
 

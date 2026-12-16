@@ -4,6 +4,6 @@
 CREATE VIEW project_task.filings AS
 SELECT f.task, f.project, f.milestone, t.circle, p.circle AS project_circle
 FROM project_task.filing f
-JOIN task.task t ON t.id = f.task
-JOIN project.project p ON p.id = f.project;
+JOIN task.tasks t ON t.id = f.task
+JOIN project.projects p ON p.id = f.project;
 COMMENT ON VIEW project_task.filings IS 'audience: scoped by circle';

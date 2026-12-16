@@ -11,6 +11,7 @@ import pg from 'pg'
 import { single, type Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
 import * as api from '../server/api/index.ts'
+import { filed as placesOf } from '../server/drivers/pg/rebill.ts'
 
 // The graft's rebill, called with one item, answering its write's outcome.
 const rebill = single(api.rebillExpense)
@@ -74,4 +75,22 @@ test('a filing is refused in its rule\'s words: another member\'s expense, no pr
   assert.equal(reason(await rebill({ expense: 'ex-9002', project: 'shop' }, as(thomas))), 'the expense is refused or reimbursed. File an expense still open.')
   // Nothing of a refused filing stays.
   assert.deepEqual(await filed(), [{ expense: 'ex-9001', project: 'fair' }])
+})
+
+// What `run` reads as the app for one who holds no mandate here, through
+// the row-level policies the feats' published queries read under.
+const asNobody = async <T>(run: () => Promise<T>): Promise<T> => {
+  await db.query('BEGIN')
+  try {
+    await db.query('SET LOCAL ROLE cella_app')
+    await db.query(`SELECT set_config('cella.actor', 'nobody@test.example', true)`)
+    return await run()
+  } finally {
+    await db.query('ROLLBACK')
+  }
+}
+
+test('the projects an expense may be filed under read as their reader: one who reads no project reads none', async () => {
+  assert.deepEqual((await placesOf(db, ['ex-9002']))[0].projects.map((p) => p.id), ['fair', 'shop'])
+  assert.deepEqual(await asNobody(() => placesOf(db, ['ex-9002'])), [{ project: null, title: null, projects: [] }])
 })

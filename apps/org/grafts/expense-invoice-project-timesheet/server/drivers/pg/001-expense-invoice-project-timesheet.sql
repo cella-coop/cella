@@ -39,7 +39,7 @@ BEGIN ATOMIC
            WHEN m.invoiced > 0 AND 100.0 * (m.invoiced - m.cost - m.expenses) / m.invoiced < t.margin THEN 'thin margin'
            ELSE 'on track'
          END
-  FROM project.project p
+  FROM project.portfolio p
   JOIN project_timesheet.forecast(margin.day) f ON f.project = p.id
   LEFT JOIN project_timesheet.burn b ON b.project = p.id
   LEFT JOIN invoice_project.invoiced i ON i.project = p.id

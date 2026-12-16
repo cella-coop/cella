@@ -15,25 +15,25 @@ export const pending = new Map([
   ['account-returns', ['account.period', 'returns.distribution', 'returns.terms']],
   ['account-transaction', ['account.account', 'account.period', 'account.rubric', 'transaction.entry', 'transaction.line']],
   ['bill-transaction', ['bill.bill', 'transaction.entry', 'transaction.line']],
-  ['contact-invoice', ['contact.contact', 'contact.named', 'invoice.invoice', 'invoice.standing']],
-  ['contact-project', ['contact.contact', 'project.project']],
+  ['contact-invoice', ['contact.contact', 'invoice.invoice', 'invoice.standing']],
   ['employment-membership', ['employment.worker', 'membership.member']],
   ['employment-payslip', ['employment.worker', 'payslip.payslip', 'payslip.salary']],
   ['employment-timesheet', ['employment.worker']],
   ['expense-file', ['expense.expense', 'file.file']],
-  ['expense-invoice-project-timesheet', ['project.project']],
   ['expense-membership', ['expense.expense']],
-  ['expense-project', ['expense.expense', 'project.project']],
+  // Its shared sums alone, `spent`, which read as their owner, every
+  // reader's: Postgres reads a reader's query nested in them as their
+  // reader, so they read the table until expense publishes what they sum.
+  ['expense-project', ['expense.expense']],
   ['expense-transaction', ['expense.expense', 'transaction.entry', 'transaction.line']],
-  ['invoice-project', ['invoice.invoice', 'project.project']],
+  // Its shared sums alone, `invoiced`, which read as their owner, every
+  // reader's, as `spent` reads expense's.
+  ['invoice-project', ['invoice.invoice']],
   ['invoice-transaction', ['invoice.invoice', 'invoice.payment', 'transaction.entry', 'transaction.line']],
-  ['membership-project', ['membership.member', 'project.project']],
-  ['membership-task', ['membership.member', 'task.task']],
   ['membership-timesheet', ['membership.member']],
   ['payslip-returns', ['payslip.salary', 'returns.distribution', 'returns.part']],
   ['payslip-timesheet', ['payslip.payslip', 'timesheet.entry', 'timesheet.sheet']],
   ['payslip-transaction', ['payslip.payslip', 'payslip.run', 'transaction.entry', 'transaction.line']],
-  ['project-task', ['project.milestone', 'project.project', 'task.task']],
   ['project-timesheet', ['project.milestone', 'project.progress', 'project.project', 'timesheet.entry']],
   ['returns-timesheet', ['returns.distribution', 'returns.part', 'timesheet.entry', 'timesheet.period']],
   ['returns-transaction', ['returns.distribution', 'returns.share', 'transaction.entry', 'transaction.line']],

@@ -12,6 +12,7 @@ import pg from 'pg'
 import { single, type Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
 import * as api from '../server/api/index.ts'
+import { filed as placed } from '../server/drivers/pg/filing.ts'
 
 // The graft's filing, called with one item, answering its write's outcome.
 const file = single(api.fileTask)
@@ -73,4 +74,22 @@ test('a task not there is refused before anything is written, and an archived pr
   assert.match(reason(await file({ task: 't-9001', project: 'catalogue' }, as)), /catalogue was archived on 2026-09-30: it takes no tasks/)
   // Nothing of a refused filing stays.
   assert.deepEqual((await filed()).filter((f) => f.task === 't-9001'), [{ task: 't-9001', project: 'fair', milestone: 1 }])
+})
+
+// What `run` reads as the app for one who holds no mandate here, through
+// the row-level policies the feats' published queries read under.
+const asNobody = async <T>(run: () => Promise<T>): Promise<T> => {
+  await db.query('BEGIN')
+  try {
+    await db.query('SET LOCAL ROLE cella_app')
+    await db.query(`SELECT set_config('cella.actor', 'nobody@test.example', true)`)
+    return await run()
+  } finally {
+    await db.query('ROLLBACK')
+  }
+}
+
+test('the places a task may be filed read as their reader: one who reads no project reads none', async () => {
+  assert.notDeepEqual((await placed(db, ['t-9001']))[0].options, [])
+  assert.deepEqual(await asNobody(() => placed(db, ['t-9001'])), [{ place: null, options: [] }])
 })

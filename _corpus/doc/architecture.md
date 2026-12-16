@@ -3365,13 +3365,18 @@ timesheet, membership, payslip, contact, account, document, employment,
 import, file, project, motion, report, returns, transaction and meeting
 too, each held the same way: every feat's code sits in its layers at its
 own folder, its SQL in its pg driver. L7 is held by
-`sql-check` and done for twelve grafts, employment-project-timesheet,
+`sql-check` and done for seventeen grafts, employment-project-timesheet,
 membership-payslip, motion's six, account-motion, document-motion,
 employment-membership-motion, membership-motion, motion-proposal and
-motion-returns, and the document and meeting grafts, document-meeting,
-document-membership, meeting-membership and meeting-motion, which read
-no table of a feat they join, only its published queries: the other
-thirty still read 88 of their feats' tables, each listed beside its graft in `tools/joined.mjs`, a list that
+motion-returns, the document and meeting grafts, document-meeting,
+document-membership, meeting-membership and meeting-motion, and
+project's and task's, contact-project, expense-invoice-project-timesheet,
+membership-project, membership-task and project-task, which read no table
+of a feat they join, only its published queries; expense-project and
+invoice-project read one table each, for the sums they share with every
+reader, since Postgres reads a reader's query nested in an owner's view
+as the view's reader: the other twenty-five still read 75 of their feats'
+tables, each listed beside its graft in `tools/joined.mjs`, a list that
 only shrinks
 ([permission propagation](#permission-propagation)).
 

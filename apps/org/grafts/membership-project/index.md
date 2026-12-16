@@ -17,7 +17,7 @@ a power covers ([circles](#circles)). Declared by `project`.
   day it was granted, with no foreign key into either feat. A trigger
   refuses a share to a member who is not active, from a project that is
   archived or has no budget, or beyond what is left of the budget
-  (SQLSTATE `09000`). It locks the project's row for the check, so two
+  (SQLSTATE `09000`). It locks the project's row for the check, by `project.pinned`, so two
   shares granted at once are counted one after the other, and a budget
   set meanwhile waits for them.
 - `membership_project.pot`: each project's budget, what was shared from it
@@ -51,6 +51,10 @@ core's policy `ends`, so a crew reads where the project and the member
 both read, each under its own feat's row-level policies, in its own
 circle. A crew's write names the project's circle, the one its power is
 asked over.
+
+## Reads
+
+membership-project reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): project's `project.portfolio` and membership's `membership.roster`, each reading as its reader, and `membership.active`, whether a person is an active member on a day. `membership_project.pot` reads as its reader too, so a project's pot shows only to whoever reads the project. Its share's trigger reads the project by project's `project.pinned`, which locks its row FOR UPDATE as its reader. Its guards read them as `cella_guards`, whom the feats' row-level policies let read the whole, so a guard judging past what its reader reads needs no feat's guard query.
 
 ## Actions
 

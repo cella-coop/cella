@@ -7,11 +7,11 @@ import type { By, Crews, Held, OpenCrews } from '../../ports/index.ts'
 // verdict date.
 const by = `current_setting('cella.actor') AS actor, to_char(cella.verdict_date(), 'YYYY-MM-DD') AS today`
 
-// The project, its circle, currency and archiving, from `project.project`.
-const project = `(SELECT row_to_json(r) FROM (SELECT p.circle, p.id, p.currency, to_char(p.archived, 'YYYY-MM-DD') AS archived FROM project.project p WHERE p.id = $1) r) AS p`
+// The project, its circle, currency and archiving, from `project.portfolio`.
+const project = `(SELECT row_to_json(r) FROM (SELECT p.circle, p.id, p.currency, to_char(p.archived, 'YYYY-MM-DD') AS archived FROM project.portfolio p WHERE p.id = $1) r) AS p`
 
 // The Crews port over `membership_project.lead`, `.member` and `.share`,
-// reading the project from `project.project`, on a write's transaction.
+// reading the project from `project.portfolio`, on a write's transaction.
 export const postgres: OpenCrews = (tx: Db): Crews => ({
   async load(id) {
     const { rows } = await tx.query<{ p: Held | null; lead: string | null; members: string[] } & By>(

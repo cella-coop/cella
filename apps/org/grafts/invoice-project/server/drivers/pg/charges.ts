@@ -8,11 +8,11 @@ import type { By, Charges, Held, Open } from '../../ports/index.ts'
 const by = `current_setting('cella.actor') AS actor, to_char(cella.verdict_date(), 'YYYY-MM-DD') AS today`
 
 // The Charges port over `invoice_project.charge`, reading the invoice
-// and its circle from `invoice.invoice`, on a write's transaction.
+// and its circle from `invoice.billing`, on a write's transaction.
 export const postgres: Open = (tx: Db): Charges => ({
   async load(invoice) {
     const { rows } = await tx.query<{ i: Held | null; c: Charge | null } & By>(
-      `SELECT (SELECT row_to_json(r) FROM (SELECT i.circle, i.id FROM invoice.invoice i WHERE i.id = $1) r) AS i,
+      `SELECT (SELECT row_to_json(r) FROM (SELECT i.circle, i.id FROM invoice.billing i WHERE i.id = $1) r) AS i,
          (SELECT row_to_json(r) FROM (SELECT c.invoice, c.project FROM invoice_project.charge c WHERE c.invoice = $1) r) AS c,
          ${by}`,
       [invoice],

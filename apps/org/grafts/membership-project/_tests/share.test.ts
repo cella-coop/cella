@@ -84,3 +84,16 @@ test('a share is in its budget\'s currency, and a budget set in another is refus
   assert.equal(await covers(), 'ferrand-packaging\'s shares are in EUR, not its budget\'s currency, ISK, and foreign exchange is not yet supported: set its budget in EUR')
   await db.query('ROLLBACK')
 })
+
+test('the pot reads as its reader: one who reads no project reads none of its pot', async () => {
+  const sql = `SELECT project FROM membership_project.pot WHERE project = 'ferrand-packaging'`
+  assert.notDeepEqual((await db.query(sql)).rows, [])
+  await db.query('BEGIN')
+  try {
+    await db.query('SET LOCAL ROLE cella_app')
+    await db.query(`SELECT set_config('cella.actor', 'nobody@lanterne.example', true)`)
+    assert.deepEqual((await db.query(sql)).rows, [])
+  } finally {
+    await db.query('ROLLBACK')
+  }
+})

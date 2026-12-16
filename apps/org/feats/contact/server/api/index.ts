@@ -6,6 +6,7 @@ import { contact, contacts, listing } from '../drivers/pg/contact.ts'
 import { stages, type Stage } from '../../shared/models/contact.ts'
 import { contacts as imported } from './imports.ts'
 import { contract } from './contract.ts'
+import { queries } from './queries.ts'
 import { bodyActions, bodyMount, withBody } from './body.ts'
 
 export { add, archive, erase, saveBody, update } from './writes.ts'
@@ -26,7 +27,7 @@ function stage(typed: string): Stage | null {
 
 export const slice: Slice = {
   name: 'contact',
-  queries: contract,
+  queries: { ...contract, ...queries },
   imports: { contacts: imported },
   collections: {
     contacts: {

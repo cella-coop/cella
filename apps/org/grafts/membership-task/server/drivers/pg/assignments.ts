@@ -8,11 +8,11 @@ import type { Assignments, By, Held, OpenAssignments } from '../../ports/index.t
 const by = `current_setting('cella.actor') AS actor, to_char(cella.verdict_date(), 'YYYY-MM-DD') AS today`
 
 // The Assignments port over `membership_task.assignment`, reading the
-// task and its circle from `task.task`, on a write's transaction.
+// task and its circle from `task.worklist`, on a write's transaction.
 export const postgres: OpenAssignments = (tx: Db): Assignments => ({
   async load(task) {
     const { rows } = await tx.query<{ t: Held | null; a: Assignee | null } & By>(
-      `SELECT (SELECT row_to_json(r) FROM (SELECT t.circle, t.id FROM task.task t WHERE t.id = $1) r) AS t,
+      `SELECT (SELECT row_to_json(r) FROM (SELECT t.circle, t.id FROM task.worklist t WHERE t.id = $1) r) AS t,
          (SELECT row_to_json(r) FROM (SELECT a.task, a.member FROM membership_task.assignment a WHERE a.task = $1) r) AS a,
          ${by}`,
       [task],

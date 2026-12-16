@@ -13,6 +13,7 @@ import pg from 'pg'
 import { single, type Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
 import * as api from '../server/api/index.ts'
+import { assigned } from '../server/drivers/pg/assignment.ts'
 
 // The graft's assign, called with one item, answering its write's outcome.
 const assign = single(api.assignTask)
@@ -89,4 +90,22 @@ test('a task given again goes to the new assignee, and one taken from them keeps
   assert.deepEqual((await db.query(`SELECT member FROM membership_task.assignment WHERE task = 't-9001'`)).rows, [])
   // An assignee who is no active member is refused by the graft's trigger.
   assert.match(reason(await assign({ task: 't-9001', member: 'hugo@test.example' }, as('yusuf@test.example'))), /the assignee is no active member/)
+})
+
+// What `run` reads as the app for one who holds no mandate here, through
+// the row-level policies the feats' published queries read under.
+const asNobody = async <T>(run: () => Promise<T>): Promise<T> => {
+  await db.query('BEGIN')
+  try {
+    await db.query('SET LOCAL ROLE cella_app')
+    await db.query(`SELECT set_config('cella.actor', 'nobody@test.example', true)`)
+    return await run()
+  } finally {
+    await db.query('ROLLBACK')
+  }
+}
+
+test('the members a task may go to read as their reader: one who reads no member reads none', async () => {
+  assert.notDeepEqual((await assigned(db, ['t-9001']))[0].members, [])
+  assert.deepEqual(await asNobody(() => assigned(db, ['t-9001'])), [{ assignee: null, members: [] }])
 })

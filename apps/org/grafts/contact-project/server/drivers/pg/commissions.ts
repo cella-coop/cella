@@ -8,12 +8,12 @@ import type { By, Commissions, Held, Open } from '../../ports/index.ts'
 const by = `current_setting('cella.actor') AS actor, to_char(cella.verdict_date(), 'YYYY-MM-DD') AS today`
 
 // The Commissions port over `contact_project.commission`, reading the
-// project and its circle from `project.project`, on a write's
+// project and its circle from `project.portfolio`, on a write's
 // transaction.
 export const postgres: Open = (tx: Db): Commissions => ({
   async load(project) {
     const { rows } = await tx.query<{ p: Held | null; c: Commission | null } & By>(
-      `SELECT (SELECT row_to_json(r) FROM (SELECT p.circle, p.id FROM project.project p WHERE p.id = $1) r) AS p,
+      `SELECT (SELECT row_to_json(r) FROM (SELECT p.circle, p.id FROM project.portfolio p WHERE p.id = $1) r) AS p,
          (SELECT row_to_json(r) FROM (SELECT c.project, c.contact FROM contact_project.commission c WHERE c.project = $1) r) AS c,
          ${by}`,
       [project],

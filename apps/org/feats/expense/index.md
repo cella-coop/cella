@@ -1,6 +1,6 @@
 +++
 title = "Expense"
-updated = 2026-12-16
+updated = 2026-12-17
 +++
 
 What the coop's workers spend for it from their own pocket, to be paid back:
@@ -296,7 +296,7 @@ its folders are its layers. Its package sits at its own folder, its
 | `server/ports/` | interfaces | `Expenses`, what its handlers need of storage |
 | `server/handlers/` | handlers | `capture`, `submit`, `refuse`, the specs and the body's save, each handed the port, each move and claim a load, decide, evolve and append |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Expenses` port over `expense.*`, its reads of `expense.*` and its body's, its rules compiled to its guards' SQL, and its log read and compared for replay equality |
-| `server/api/` | api | its slice, forms and analytical contract; `./api` |
+| `server/api/` | api | its slice, forms, published query and analytical contract; `./api` |
 | `client/components/` | components | `Capture`, `Claim` and `Status` |
 | `client/api/` | bindings | the handle of its `expenses` collection, in `collections.ts`, by which other slices extend or list it and its views mount it, and its page's tabs, `expensesTabs`, by which a block names the tab it sits in; `./bindings` |
 | `client/api/views/` | app | its views by core's specs, the `expenses` collection, its page and its card, which the shell mounts by spec; `./app` |
@@ -382,6 +382,10 @@ train to Clairval, a draft; Yusuf's train to the federation's regional
 day, coordination's, approved by Camille and reimbursed; Julien's label
 printer, Operations', approved and owed him; and Chloé's taxi, refused
 by Malik. Each approval and the reimbursement posted its entry.
+
+## Queries
+
+Its published query ([queries in SQL](../../../../_corpus/doc/architecture.md#queries-in-sql)), `server/drivers/pg/008-claims.sql`, `expense.claims`, reads each expense, whose claim it is, its day, label and currency, its total in minor units, `expense.total`, and where it stands, as its reader reads it, under its row-level policies. A graft joining the expense feat reads it only through it, never its table ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): expense-project does, but for the sums it shares with every reader, its guard as `cella_guards`, who reads the whole, so expense publishes no guard query. It is declared among its calls, in `server/api/queries.ts`, and the web shell serves it as any query. The grafts listed in `tools/joined.mjs` read its table still.
 
 ## Analytics
 

@@ -3,6 +3,6 @@
 CREATE VIEW membership_task.assignments AS
 SELECT a.task, a.member, t.circle, m.circle AS member_circle
 FROM membership_task.assignment a
-JOIN task.task t ON t.id = a.task
-JOIN membership.member m ON m.address = a.member;
+JOIN task.tasks t ON t.id = a.task
+JOIN membership.members m ON m.address = a.member;
 COMMENT ON VIEW membership_task.assignments IS 'audience: scoped by circle';

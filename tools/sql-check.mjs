@@ -1284,6 +1284,14 @@ function registersBy(call, o, fail, found) {
   if (f === 'motion.register_put') {
     found.puts?.push({ op: args[0], owner: o.name })
   }
+  // A guard motion's register functions attach to the ops listed, for
+  // the ends it binds (`tools/flows.mjs`).
+  if (f === 'motion.register_ask_guard') {
+    found.asks?.push({ fn: args[0], owner: o.name })
+  }
+  if (f === 'motion.register_cite_guard') {
+    found.covers?.push({ fn: args[0], owner: o.name })
+  }
   if (f === 'motion.register_stance') {
     found.stances.push({ op: args[0], power: 'vote', owner: o.name })
   }
@@ -1882,6 +1890,51 @@ function joinedIn(tree, bodies, fns, o, s, found) {
   bodies.forEach((b, i) => add(b, fns[i]))
 }
 
+// What each function's body reads and calls, by its call signature, each
+// overload apart, and each view's query, by the view's name: the
+// relations it names in a FROM, a join or a subquery, and the functions
+// it calls by a qualified name, for the ends a guard binds
+// (`tools/flows.mjs`). A bare name reaches only the catalog: a slice
+// makes a function only in its own schema, and sets no search_path but
+// the catalog's, which this check refuses. A function or a view made
+// again in a later file is read again, as Postgres replaces it.
+function readsIn(tree, bodies, sigs, o, found) {
+  const made = new Map()
+  const add = (b, sig) => {
+    if (!made.has(sig)) {
+      made.set(sig, { name: sig.split('(')[0], view: false, owner: o.name, path: found.at, reads: new Set(), calls: new Set() })
+    }
+    const f = made.get(sig)
+    walk(b, (key, n) => {
+      if (key === 'RangeVar' && n.schemaname && !catalog.has(n.schemaname)) {
+        f.reads.add(`${n.schemaname}.${n.relname}`)
+      }
+      const name = key === 'FuncCall' ? strings(n.funcname) : []
+      if (name.length === 2 && !catalog.has(name[0])) {
+        f.calls.add(name.join('.'))
+      }
+    })
+  }
+  for (const { stmt } of tree.stmts ?? []) {
+    const fn = stmt.CreateFunctionStmt
+    if (fn?.sql_body) {
+      add(fn.sql_body, signature(strings(fn.funcname).join('.'), fn.parameters))
+    }
+    // A view, kept by its name: a body reading it reads what it reads.
+    const view = stmt.ViewStmt ?? (stmt.CreateTableAsStmt?.objtype === 'OBJECT_MATVIEW' ? { view: stmt.CreateTableAsStmt.into.rel, query: stmt.CreateTableAsStmt.query } : null)
+    if (view?.view?.schemaname) {
+      const name = `${view.view.schemaname}.${view.view.relname}`
+      made.delete(name)
+      add(view.query, name)
+      made.get(name).view = true
+    }
+  }
+  bodies.forEach((b, i) => add(b, sigs[i]))
+  for (const [sig, f] of made) {
+    found.bodies.set(sig, f)
+  }
+}
+
 // A graft reads a feat it joins only through the feat's published
 // queries, the views it declares among its calls, each reading as its
 // reader, never its tables; and a guard that must judge the whole,
@@ -2394,6 +2447,9 @@ export async function checkSql(repo, apps, known, found = { powers: [], guards: 
   found.joined ??= []
   found.queries ??= new Map()
   found.grants ??= []
+  found.bodies ??= new Map()
+  found.asks ??= []
+  found.covers ??= []
   // One file of an owner's SQL, read with what the files before it left.
   const one = (o, s, file, foreign) => {
     const path = join(o.dir, file)
@@ -2417,6 +2473,8 @@ export async function checkSql(repo, apps, known, found = { powers: [], guards: 
     const bodies = []
     // Each body's function, by name, for a graft's reads (`joinedIn`).
     const fns = []
+    // And by its call signature, for what each overload reads (`readsIn`).
+    const sigs = []
     for (const { stmt, stmt_location: at = 0, stmt_len: len = 0 } of tree.stmts) {
       const fn = stmt.CreateFunctionStmt
       if (!fn) {
@@ -2433,6 +2491,7 @@ export async function checkSql(repo, apps, known, found = { powers: [], guards: 
         fail(`${strings(fn.funcname).join('.')} is LANGUAGE ${lang}; a feat's SQL is sql or plpgsql`)
       }
       fns.push(...Array(bodies.length - fns.length).fill(strings(fn.funcname).join('.')))
+      sigs.push(...Array(bodies.length - sigs.length).fill(signature(strings(fn.funcname).join('.'), fn.parameters)))
     }
     for (const body of bodies) {
       inspect(body, o, s, known, fail, found)
@@ -2440,6 +2499,7 @@ export async function checkSql(repo, apps, known, found = { powers: [], guards: 
     if (o.kind === 'graft') {
       joinedIn(tree, bodies, fns, o, s, found)
     }
+    readsIn(tree, bodies, sigs, o, found)
     if (!privileged(o)) {
       foreignIn(lib, tree, bytes, file, path, o, s, foreign)
     }

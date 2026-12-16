@@ -74,6 +74,11 @@ Only a slice's own commands write its data, each through the notary.**
   names its circle, `'record: why'`. A link table keeping its circle is
   listed in `tools/links.mjs`, a list that only shrinks
   ([link tables](_corpus/doc/architecture.md#link-tables)).
+- *enforced* (`cella check flows`): **A command's binding is derived
+  from what its guards read**, never declared: `cella flows` writes
+  each op's ends, the feats its guards read, to `apps/org/flows.json`,
+  and the check refuses one that differs
+  ([permission propagation](_corpus/doc/architecture.md#permission-propagation)).
 - *enforced* (`feat-check`, `tools/names.mjs`): **Only plugins and
   grafts name two feats.** A feat's TypeScript, outside its `_tests/`,
   names no other feat of its app by a string: neither its op,

@@ -183,6 +183,10 @@ pub enum Command {
     Public,
 
     #[cfg(feature = "dev")]
+    /// Write apps/org/flows.json from what the guards read: each op's ends, the feats its guards read, but its own slice, the circles and the people
+    Flows,
+
+    #[cfg(feature = "dev")]
     /// Write the brand's tokens, fonts, mark, wordmark and icons from packages/brand/house.json
     Brand,
 
@@ -281,6 +285,8 @@ pub enum Part {
     Registry,
     /// The ops others reach are marked public, and no public request lost or changed a member of apps/org/public.json
     Public,
+    /// apps/org/flows.json names, for each op, the ends its guards read, and no other
+    Flows,
     /// The TypeScript type check of the server layers and tools
     Types,
     /// svelte-check over the shell and every slice's client layers

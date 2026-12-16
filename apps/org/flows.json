@@ -1,0 +1,558 @@
+{
+  "account-transaction:entry:carry": {
+    "account": [
+      "account_transaction.carries(jsonb)"
+    ],
+    "transaction": [
+      "account_transaction.carries(jsonb)"
+    ]
+  },
+  "account:account:draw": {
+    "membership": [
+      "account_membership_transaction.draws(jsonb)"
+    ],
+    "transaction": [
+      "account_membership_transaction.draws(jsonb)"
+    ]
+  },
+  "account:account:freeze": {
+    "membership": [
+      "account_membership.freezes(jsonb)"
+    ],
+    "motion": [
+      "account_motion.excludes(jsonb)",
+      "motion.carried(jsonb)",
+      "motion.mandated(jsonb)"
+    ]
+  },
+  "account:capital:pay": {
+    "transaction": [
+      "account_membership_transaction.pays(jsonb)"
+    ]
+  },
+  "account:capital:repay": {
+    "transaction": [
+      "account_membership_transaction.repays(jsonb)"
+    ]
+  },
+  "account:capital:spread": {
+    "policy": [
+      "account_membership_payslip_transaction.spreads(jsonb)"
+    ]
+  },
+  "account:capital:subscribe": {
+    "membership": [
+      "account_membership_transaction.subscribes(jsonb)"
+    ],
+    "motion": [
+      "account_motion.admits(jsonb)",
+      "motion.carried(jsonb)",
+      "motion.mandated(jsonb)"
+    ],
+    "policy": [
+      "account_membership_transaction.subscribes(jsonb)"
+    ],
+    "transaction": [
+      "account_membership_transaction.subscribes(jsonb)"
+    ]
+  },
+  "account:capital:withdraw": {
+    "membership": [
+      "account_membership_transaction.withdraws(jsonb)"
+    ],
+    "motion": [
+      "account_motion.excludes(jsonb)",
+      "motion.carried(jsonb)",
+      "motion.mandated(jsonb)"
+    ],
+    "transaction": [
+      "account_membership_transaction.withdraws(jsonb)"
+    ]
+  },
+  "account:own:freeze": {
+    "membership": [
+      "account_membership.freezes_own(jsonb)"
+    ]
+  },
+  "account:own:withdraw": {
+    "membership": [
+      "account_membership_transaction.withdraws(jsonb)"
+    ],
+    "transaction": [
+      "account_membership_transaction.withdraws(jsonb)"
+    ]
+  },
+  "account:terms:adopt": {
+    "motion": [
+      "account_motion.adopts(jsonb)",
+      "motion.carried(jsonb)",
+      "motion.mandated(jsonb)"
+    ],
+    "policy": [
+      "account.adopts(jsonb)",
+      "account_motion.adopts(jsonb)"
+    ]
+  },
+  "bill:bill:approve": {
+    "transaction": [
+      "bill_transaction.charged(jsonb)"
+    ]
+  },
+  "bill:bill:pay": {
+    "transaction": [
+      "bill_transaction.paid(jsonb)"
+    ]
+  },
+  "circle:circle:amend": {
+    "motion": [
+      "membership_motion.amends(jsonb)",
+      "motion.carried(jsonb)",
+      "motion.mandated(jsonb)"
+    ],
+    "policy": [
+      "membership_motion.amends(jsonb)"
+    ]
+  },
+  "circle:circle:arrange": {
+    "motion": [
+      "membership_motion.arranges(jsonb)",
+      "motion.carried(jsonb)",
+      "motion.mandated(jsonb)"
+    ]
+  },
+  "circle:circle:create": {
+    "motion": [
+      "membership_motion.creates(jsonb)",
+      "motion.carried(jsonb)",
+      "motion.mandated(jsonb)"
+    ]
+  },
+  "circle:circle:enable": {
+    "motion": [
+      "membership_motion.enables(jsonb)",
+      "motion.carried(jsonb)",
+      "motion.mandated(jsonb)"
+    ]
+  },
+  "circle:circle:hide-item": {
+    "motion": [
+      "membership_motion.hides(jsonb)",
+      "motion.carried(jsonb)",
+      "motion.mandated(jsonb)"
+    ]
+  },
+  "circle:circle:install": {
+    "motion": [
+      "membership_motion.installs(jsonb)",
+      "motion.carried(jsonb)",
+      "motion.mandated(jsonb)"
+    ]
+  },
+  "circle:circle:retire": {
+    "motion": [
+      "membership_motion.retires(jsonb)",
+      "motion.carried(jsonb)",
+      "motion.mandated(jsonb)"
+    ]
+  },
+  "circle:circle:show": {
+    "motion": [
+      "membership_motion.shows(jsonb)",
+      "motion.carried(jsonb)",
+      "motion.mandated(jsonb)"
+    ]
+  },
+  "circle:role:amend": {
+    "motion": [
+      "membership_motion.remakes(jsonb)",
+      "motion.carried(jsonb)",
+      "motion.mandated(jsonb)"
+    ]
+  },
+  "circle:role:make": {
+    "motion": [
+      "membership_motion.makes(jsonb)",
+      "motion.carried(jsonb)",
+      "motion.mandated(jsonb)"
+    ]
+  },
+  "circle:role:seat": {
+    "motion": [
+      "membership_motion.seats_role(jsonb)",
+      "motion.carried(jsonb)",
+      "motion.mandated(jsonb)"
+    ]
+  },
+  "circle:role:unseat": {
+    "motion": [
+      "membership_motion.unseats_role(jsonb)",
+      "motion.carried(jsonb)",
+      "motion.mandated(jsonb)"
+    ]
+  },
+  "circle:seat:add": {
+    "motion": [
+      "membership_motion.seats(jsonb)",
+      "motion.carried(jsonb)",
+      "motion.mandated(jsonb)"
+    ]
+  },
+  "circle:seat:remove": {
+    "motion": [
+      "membership_motion.unseats(jsonb)",
+      "motion.carried(jsonb)",
+      "motion.mandated(jsonb)"
+    ]
+  },
+  "document-membership:version:read": {
+    "document": [
+      "document_membership.reads(jsonb)"
+    ]
+  },
+  "document:document:adopt": {
+    "motion": [
+      "document_motion.adopts(jsonb)",
+      "motion.carried(jsonb)",
+      "motion.mandated(jsonb)"
+    ]
+  },
+  "document:document:generate": {
+    "motion": [
+      "motion.carried(jsonb)",
+      "motion.mandated(jsonb)"
+    ],
+    "policy": [
+      "document.generates(jsonb)"
+    ]
+  },
+  "employment-membership:candidacy:open": {
+    "employment": [
+      "employment_membership.opens(jsonb)"
+    ],
+    "membership": [
+      "employment_membership.opens(jsonb)"
+    ]
+  },
+  "expense-file:expense:attach": {
+    "blob": [
+      "expense_file.attaches(jsonb)"
+    ],
+    "expense": [
+      "expense_file.attaches(jsonb)"
+    ],
+    "file": [
+      "expense_file.attaches(jsonb)"
+    ]
+  },
+  "expense-project:expense:rebill": {
+    "expense": [
+      "expense_project.files(jsonb)"
+    ],
+    "project": [
+      "expense_project.files(jsonb)"
+    ]
+  },
+  "expense:expense:approve": {
+    "transaction": [
+      "expense_transaction.charged(jsonb)"
+    ]
+  },
+  "expense:expense:capture": {
+    "blob": [
+      "expense_file.attaches(jsonb)"
+    ],
+    "file": [
+      "expense_file.attaches(jsonb)"
+    ]
+  },
+  "expense:expense:reimburse": {
+    "transaction": [
+      "expense_transaction.paid(jsonb)"
+    ]
+  },
+  "file:file:upload": {
+    "blob": [
+      "file.uploads(jsonb)"
+    ]
+  },
+  "invoice:invoice:issue": {
+    "transaction": [
+      "invoice_transaction.issued(jsonb)"
+    ]
+  },
+  "invoice:invoice:void": {
+    "transaction": [
+      "invoice_transaction.voided(jsonb)"
+    ]
+  },
+  "meeting-membership:attendance:record": {
+    "meeting": [
+      "meeting_membership.records(jsonb)"
+    ]
+  },
+  "membership-motion:scope:found": {
+    "membership": [
+      "membership_motion.founds(jsonb)"
+    ],
+    "motion": [
+      "membership_motion.founds(jsonb)"
+    ],
+    "policy": [
+      "membership_motion.founds(jsonb)"
+    ]
+  },
+  "membership-project:project:crew": {
+    "project": [
+      "membership_project.crews(jsonb)"
+    ]
+  },
+  "membership-task:task:assign": {
+    "task": [
+      "membership_task.assigns(jsonb)"
+    ]
+  },
+  "membership:member:admit": {
+    "motion": [
+      "membership_motion.admits(jsonb)",
+      "membership_motion.closes(jsonb)",
+      "motion.carried(jsonb)",
+      "motion.mandated(jsonb)"
+    ]
+  },
+  "membership:member:apply": {
+    "account": [
+      "account_motion.subscribes(jsonb)"
+    ],
+    "employment": [
+      "employment_membership.serves(jsonb)"
+    ],
+    "motion": [
+      "account_motion.subscribes(jsonb)",
+      "membership_motion.puts(jsonb)",
+      "motion_proposal.asks(jsonb)",
+      "motion_proposal.chooses(jsonb)"
+    ],
+    "policy": [
+      "account_motion.subscribes(jsonb)",
+      "membership_motion.puts(jsonb)",
+      "motion_proposal.chooses(jsonb)"
+    ],
+    "proposal": [
+      "motion_proposal.asks(jsonb)"
+    ]
+  },
+  "membership:member:exclude": {
+    "motion": [
+      "membership_motion.ends(jsonb)",
+      "motion.carried(jsonb)",
+      "motion.mandated(jsonb)"
+    ]
+  },
+  "membership:member:reinstate": {
+    "motion": [
+      "membership_motion.ends(jsonb)",
+      "motion.carried(jsonb)",
+      "motion.mandated(jsonb)"
+    ]
+  },
+  "membership:member:suspend": {
+    "motion": [
+      "membership_motion.ends(jsonb)",
+      "motion.carried(jsonb)",
+      "motion.mandated(jsonb)"
+    ]
+  },
+  "motion-proposal:ballot:cast": {
+    "motion": [
+      "motion_proposal.casts(jsonb)",
+      "motion_proposal.spends(jsonb)"
+    ],
+    "policy": [
+      "motion_proposal.casts(jsonb)",
+      "motion_proposal.spends(jsonb)"
+    ]
+  },
+  "motion-proposal:choices:adopt": {
+    "motion": [
+      "motion.carried(jsonb)",
+      "motion.mandated(jsonb)"
+    ],
+    "policy": [
+      "motion_proposal.copies(jsonb)"
+    ]
+  },
+  "motion-proposal:proposal:consider": {
+    "motion": [
+      "motion_proposal.considers(jsonb)"
+    ],
+    "proposal": [
+      "motion_proposal.considers(jsonb)"
+    ]
+  },
+  "motion:message:post": {
+    "document": [
+      "document_motion.links(jsonb)"
+    ],
+    "membership": [
+      "membership_motion.mentions(jsonb)"
+    ]
+  },
+  "motion:motion:propose": {
+    "account": [
+      "account_motion.asks(jsonb)",
+      "account_motion.subscribes(jsonb)"
+    ],
+    "document": [
+      "document_motion.asks(jsonb)"
+    ],
+    "membership": [
+      "membership_motion.asks(jsonb)"
+    ],
+    "policy": [
+      "account_motion.subscribes(jsonb)",
+      "membership_motion.amend_asks(jsonb)",
+      "motion.asks(jsonb)",
+      "motion.decides_by(jsonb)",
+      "motion.requires(jsonb)",
+      "motion_proposal.chooses(jsonb)"
+    ],
+    "proposal": [
+      "motion_proposal.asks(jsonb)"
+    ],
+    "returns": [
+      "motion_returns.asks(jsonb)",
+      "motion_returns.asks_to_approve(jsonb)"
+    ]
+  },
+  "motion:motion:vote": {
+    "policy": [
+      "motion_proposal.stands(jsonb)"
+    ]
+  },
+  "motion:policy:adopt": {
+    "policy": [
+      "circle_policy.grants(jsonb)",
+      "circle_policy.sovereign(jsonb)",
+      "motion.adopts(jsonb)",
+      "motion.keeps_default(jsonb)"
+    ]
+  },
+  "motion:policy:end": {
+    "policy": [
+      "circle_policy.revokes(jsonb)",
+      "circle_policy.sovereign(jsonb)",
+      "motion.ends(jsonb)",
+      "motion.leaves_default(jsonb)"
+    ]
+  },
+  "payslip:run:approve": {
+    "transaction": [
+      "payslip_transaction.accrued(jsonb)"
+    ]
+  },
+  "payslip:run:generate": {
+    "employment": [
+      "employment_payslip.whose(jsonb)"
+    ],
+    "timesheet": [
+      "payslip_timesheet.timed(jsonb)"
+    ]
+  },
+  "payslip:run:pay": {
+    "transaction": [
+      "account_membership_payslip_transaction.deducted(jsonb)",
+      "payslip_transaction.paid(jsonb)"
+    ]
+  },
+  "proposal:proposal:adopt": {
+    "motion": [
+      "motion.carried(jsonb)",
+      "motion.mandated(jsonb)",
+      "motion_proposal.adopts(jsonb)"
+    ],
+    "policy": [
+      "motion_proposal.adopts(jsonb)"
+    ]
+  },
+  "proposal:proposal:withdraw": {
+    "motion": [
+      "motion_proposal.withdraws(jsonb)"
+    ]
+  },
+  "returns:distribution:approve": {
+    "account": [
+      "account_membership_returns_transaction.interest(jsonb)",
+      "account_returns.closed(jsonb)"
+    ],
+    "motion": [
+      "motion.carried(jsonb)",
+      "motion.mandated(jsonb)",
+      "motion_returns.approves(jsonb)"
+    ],
+    "payslip": [
+      "payslip_returns.divides(jsonb)"
+    ],
+    "timesheet": [
+      "returns_timesheet.divides(jsonb)"
+    ],
+    "transaction": [
+      "account_membership_returns_transaction.interest(jsonb)",
+      "returns_transaction.reserves(jsonb)"
+    ]
+  },
+  "returns:distribution:distribute": {
+    "motion": [
+      "motion.carried(jsonb)",
+      "motion.mandated(jsonb)",
+      "motion_returns.approves(jsonb)"
+    ],
+    "transaction": [
+      "returns_transaction.posted(jsonb)"
+    ]
+  },
+  "returns:part:employ": {
+    "account": [
+      "account_membership_returns_transaction.employs(jsonb)"
+    ],
+    "membership": [
+      "account_membership_returns_transaction.employs(jsonb)"
+    ],
+    "motion": [
+      "motion.carried(jsonb)",
+      "motion.mandated(jsonb)",
+      "motion_returns.approves(jsonb)"
+    ],
+    "transaction": [
+      "account_membership_returns_transaction.employs(jsonb)"
+    ]
+  },
+  "returns:terms:adopt": {
+    "motion": [
+      "motion.carried(jsonb)",
+      "motion.mandated(jsonb)",
+      "motion_returns.adopts(jsonb)"
+    ],
+    "policy": [
+      "motion_returns.adopts(jsonb)",
+      "returns.copies(jsonb)"
+    ]
+  },
+  "timesheet:entry:log": {
+    "employment": [
+      "employment_timesheet.whose(jsonb)"
+    ],
+    "membership": [
+      "membership_timesheet.whose(jsonb)"
+    ]
+  },
+  "transaction:transaction:adjust": {
+    "account": [
+      "account_transaction.restores(jsonb)"
+    ]
+  },
+  "transaction:transaction:post": {
+    "account": [
+      "account_transaction.cashless(jsonb)"
+    ]
+  }
+}

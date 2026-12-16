@@ -201,6 +201,8 @@ predict none.
 
 A plan and what each run withheld read as the member's capital account does, for the member and capital's readers (`server/drivers/pg/002-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)).
 
+It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)), never their tables: the payslips through payslip's `payslip.booked`, the capital terms through account's `account.adopted`, and a payment's lines through transaction's `transaction.lines`, each reading as its reader, so `due` withholds only from the payslips its reader reads. Its guards, `deducted` and `spreads`, read them through the same queries as `cella_guards`, who reads every payslip, term and line, so they need no guard query. `_tests/instalments.test.ts` holds that one in no circle reads no instalment due.
+
 ## Code
 
 Account-membership-payslip-transaction is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):

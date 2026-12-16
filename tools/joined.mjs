@@ -7,9 +7,10 @@
 // longer reads, so the list only shrinks. `feat-check` counts it.
 
 export const pending = new Map([
-  ['account-membership-payslip-transaction', ['account.terms', 'payslip.payslip', 'transaction.line']],
-  ['account-membership-returns-transaction', ['account.account', 'membership.member', 'returns.distribution', 'transaction.line']],
-  ['account-membership-transaction', ['account.account', 'account.terms', 'membership.member', 'transaction.entry', 'transaction.line']],
+  // Their analytical contracts alone, which read as their owner, as
+  // account-transaction's below.
+  ['account-membership-returns-transaction', ['account.account', 'transaction.line']],
+  ['account-membership-transaction', ['transaction.entry']],
   // Its analytical contract's movements alone, which reads as its owner:
   // Postgres reads a reader's query nested in it as cella_analytics, so
   // it reads through none of the feats' queries until their contracts

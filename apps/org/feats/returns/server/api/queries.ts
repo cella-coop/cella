@@ -27,7 +27,7 @@ export const queries: Record<string, Query> = {
   booked: {
     view: 'returns.booked',
     by: [],
-    columns: ['id', 'year', 'surplus', 'distributed', 'circle'],
+    columns: ['id', 'year', 'currency', 'surplus', 'distributed', 'circle'],
     order: ['id'],
   },
   split: {

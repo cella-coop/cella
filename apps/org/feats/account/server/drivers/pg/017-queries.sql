@@ -41,10 +41,10 @@ COMMENT ON VIEW account.sheets IS 'query: each rubric of each statement''s sheet
 -- Each of the statutes' capital terms adopted, the clauses a share's
 -- value and its subscription and repayment are read from.
 CREATE VIEW account.adopted WITH (security_invoker = true) AS
-SELECT t.id, t."from" AS applies, t.currency, t.share, t.minimum, t.instalments, t.delay, t.repayments, t.adopted, t.circle
+SELECT t.id, t."from" AS applies, t.currency, t.share, t.minimum, t.instalments, t.delay, t.repayments, t.policy, t.adopted, t.circle
 FROM account.terms t;
 
-COMMENT ON VIEW account.adopted IS 'query: each of the statutes'' capital terms adopted, the day they apply from, the value of a share and the terms of subscribing and repaying it';
+COMMENT ON VIEW account.adopted IS 'query: each of the statutes'' capital terms adopted, the day they apply from, the value of a share and the terms of subscribing and repaying it and the policy they copy';
 
 GRANT SELECT ON account.accounts, account.months, account.sheets, account.adopted TO cella_app, cella_guards;
 

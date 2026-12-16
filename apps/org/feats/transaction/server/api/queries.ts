@@ -9,7 +9,7 @@ export const queries: Record<string, Query> = {
   entries: {
     view: 'transaction.entries',
     by: [],
-    columns: ['id', 'date', 'circle'],
+    columns: ['id', 'date', 'label', 'circle'],
     order: ['id'],
   },
   lines: {

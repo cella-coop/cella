@@ -24,7 +24,7 @@ BEGIN ATOMIC
            returns_transaction.capital(cella.verdict_date()) AS capital,
            floor(greatest(returns_transaction.capital(cella.verdict_date()), 0) * r.rate / 100)::bigint AS cap
     FROM (SELECT payload ->> 'distribution' AS distribution) x
-    JOIN returns.distribution d ON d.id = x.distribution
+    JOIN returns.booked d ON d.id = x.distribution
     CROSS JOIN LATERAL (SELECT account_returns.rate(d.year) AS rate) r
   ) c;
 END;

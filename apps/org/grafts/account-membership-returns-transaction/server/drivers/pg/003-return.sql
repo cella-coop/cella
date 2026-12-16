@@ -15,18 +15,18 @@ BEGIN ATOMIC
          returns.share_of(a.id, 'legal')::numeric, returns.share_of(a.id, 'development')::numeric,
          returns.share_of(a.id, 'work')::numeric, returns.share_of(a.id, 'interest')::numeric,
          (SELECT count(*) FROM returns.statement s WHERE s.distribution = a.id)::numeric,
-         (SELECT count(*) FROM returns.statement s JOIN membership.member m ON m.address = s.worker
+         (SELECT count(*) FROM returns.statement s JOIN membership.roster m ON m.address = s.worker
           WHERE s.distribution = a.id AND m.status = 'active')::numeric,
          (SELECT coalesce(sum(cella.minor(c.amount)), 0) FROM account_membership_returns_transaction.credit c WHERE c.distribution = a.id)::numeric,
          (SELECT coalesce(sum(c.shares), 0) FROM account_membership_returns_transaction.credit c WHERE c.distribution = a.id)::numeric,
          (SELECT to_char(max(c.until), 'YYYY-MM-DD') FROM account_membership_returns_transaction.credit c WHERE c.distribution = a.id),
-         (SELECT count(*) FROM membership.member m WHERE m.status = 'active')::numeric,
+         (SELECT count(*) FROM membership.roster m WHERE m.status = 'active')::numeric,
          (SELECT coalesce(sum(c.subscribed), 0) FROM account_membership.capital c WHERE c.status = 'active')::numeric,
          (SELECT coalesce(sum(c.subscribed), 0) FROM account_membership.capital c
           WHERE c.status = 'active' AND EXISTS (SELECT FROM returns.statement s WHERE s.distribution = a.id AND s.worker = c.member))::numeric,
          coalesce((SELECT -b.balance FROM account_transaction.balance b WHERE b.code = transaction.code('legal-reserve')), 0)::numeric,
          returns_transaction.highest()::numeric
-  FROM returns.distribution a
+  FROM returns.booked a
   WHERE a.id = federation.ref AND a.distributed IS NOT NULL;
 END;
 

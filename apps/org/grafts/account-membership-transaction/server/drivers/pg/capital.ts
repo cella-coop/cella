@@ -17,7 +17,7 @@ export async function called(db: Db, members: readonly string[]): Promise<Called
   )
   const payments = await db.query<Payment & { member: string }>(
     `SELECT p.member, p.entry AS id, p.entry, to_char(e.date, 'YYYY-MM-DD') AS date, cella.minor(p.amount) AS amount, p.via
-     FROM account_membership_transaction.paid p JOIN transaction.entry e ON e.id = p.entry
+     FROM account_membership_transaction.paid p JOIN transaction.entries e ON e.id = p.entry
      WHERE p.member = ANY($1::text[]) ORDER BY e.date DESC, p.entry DESC`,
     [members],
   )

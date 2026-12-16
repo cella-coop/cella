@@ -51,12 +51,12 @@ BEGIN ATOMIC
     WHEN (
       SELECT count(*) FILTER (WHERE NOT ((l.account = transaction.code('member-current') AND l.side = 'debit') OR (l.account = transaction.code('bank') AND l.side = 'credit'))) <> 0
         OR count(*) <> 2 OR count(DISTINCT l.account) <> 2 OR bool_or(cella.minor(l.amount) <> x.amount)
-      FROM transaction.line l WHERE l.entry = x.entry
+      FROM transaction.lines l WHERE l.entry = x.entry
     ) OR NOT EXISTS (SELECT FROM account_membership_transaction.draw d WHERE d.entry = x.entry AND d.member = x.member)
       THEN coalesce(x.entry, 'the entry') || ' is not a draw of ' || x.amount || ' cents: ' || transaction.code('member-current') || ' debited and ' || transaction.code('bank') || ' credited by it, nothing else'
   END
   FROM (SELECT payload ->> 'member' AS member, (payload ->> 'amount')::bigint AS amount, payload ->> 'entry' AS entry) x
-  LEFT JOIN membership.member m ON m.address = x.member
+  LEFT JOIN membership.roster m ON m.address = x.member
   LEFT JOIN account_membership_transaction.drawn w ON w.member = x.member;
 END;
 

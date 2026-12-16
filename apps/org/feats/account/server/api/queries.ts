@@ -33,7 +33,7 @@ export const queries: Record<string, Query> = {
   adopted: {
     view: 'account.adopted',
     by: [],
-    columns: ['id', 'applies', 'currency', 'share', 'minimum', 'instalments', 'delay', 'repayments', 'adopted', 'circle'],
+    columns: ['id', 'applies', 'currency', 'share', 'minimum', 'instalments', 'delay', 'repayments', 'policy', 'adopted', 'circle'],
     order: ['id'],
   },
 }

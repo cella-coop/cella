@@ -2575,8 +2575,10 @@ view, which no graft is granted. A graft's analytical contract reads as
 its owner, and Postgres reads a reader's query nested in a view as
 whoever reads the outer view, there `cella_analytics`, so a contract's
 view reads a feat it joins through none of the feat's queries:
-account-transaction's `movements` still reads the journal's and the
-chart's tables, until their contracts publish what it sums. A
+account-transaction's `movements`, account-membership-transaction's
+capital months and account-membership-returns-transaction's `posted`
+still read the journal's and the chart's tables, until their contracts
+publish what they sum. A
 graft that reads a feat's tables today is listed in `tools/joined.mjs`
 with the tables it reads, a list that only shrinks as the read path
 moves it ([layers and state](#layers-and-state)): a listed table it no
@@ -3608,7 +3610,7 @@ timesheet, membership, payslip, contact, account, document, employment,
 import, file, project, motion, report, returns, transaction and meeting
 too, each held the same way: every feat's code sits in its layers at its
 own folder, its SQL in its pg driver. L7 is held by
-`sql-check` and done for thirty-three grafts, employment-project-timesheet,
+`sql-check` and done for thirty-four grafts, employment-project-timesheet,
 membership-payslip, motion's six, account-motion, document-motion,
 employment-membership-motion, membership-motion, motion-proposal and
 motion-returns, the document and meeting grafts, document-meeting,
@@ -3619,16 +3621,19 @@ and payslip grafts, employment-payslip, employment-timesheet,
 membership-timesheet and payslip-timesheet, the posting grafts
 bill-transaction, expense-transaction, invoice-transaction,
 payslip-transaction and returns-transaction, the pairs account-returns,
-contact-invoice, expense-file and expense-membership, and the
-membership pairs account-membership, account-membership-returns and
-employment-membership, which read no table of a feat they join, only
-its published queries; account-transaction reads their tables only in
-its analytical contract; expense-project, invoice-project,
-payslip-returns, project-timesheet and returns-timesheet read one table
-each, for the sums and shares they show every reader who may see them,
-since Postgres reads a reader's query nested in an owner's view as the
-view's reader: the other three still read 12 of their feats' tables,
-and that contract three, each listed beside its graft in
+contact-invoice, expense-file and expense-membership, the membership
+pairs account-membership, account-membership-returns and
+employment-membership, and the capital quad
+account-membership-payslip-transaction, which read no table of a feat
+they join, only its published queries; account-transaction and the
+capital triples account-membership-transaction and
+account-membership-returns-transaction read their tables only in their
+analytical contracts, six tables in all; expense-project,
+invoice-project, payslip-returns, project-timesheet and returns-timesheet
+read one table each, for the sums and shares they show every reader who
+may see them, since Postgres reads a reader's query nested in an owner's
+view as the view's reader. No other graft reads a table of a feat it
+joins; each that does is listed beside its tables in
 `tools/joined.mjs`, a list that only shrinks
 ([permission propagation](#permission-propagation)).
 

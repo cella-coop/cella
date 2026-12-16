@@ -4,10 +4,10 @@
 -- it through, never its tables (architecture.md, "Permission
 -- propagation").
 CREATE VIEW transaction.entries WITH (security_invoker = true) AS
-SELECT e.id, e.date, e.circle
+SELECT e.id, e.date, e.label, e.circle
 FROM transaction.entry e;
 
-COMMENT ON VIEW transaction.entries IS 'query: each entry of the journal and its date, as its reader reads it';
+COMMENT ON VIEW transaction.entries IS 'query: each entry of the journal, its date and label, as its reader reads it';
 
 CREATE VIEW transaction.lines WITH (security_invoker = true) AS
 SELECT l.entry, l.n, l.account, l.side, l.amount, l.circle

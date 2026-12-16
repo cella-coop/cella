@@ -45,7 +45,7 @@ BEGIN ATOMIC
          least(CASE WHEN p.instalments - k.n = 1 THEN o.owed ELSE cella.minor(p.each) END, o.owed, cella.minor(s.net))
   FROM account_membership_payslip_transaction.plan p
   JOIN account_membership_transaction.called c ON c.member = p.member
-  JOIN payslip.payslip s ON s.member = p.member AND s.month = due.month
+  JOIN payslip.booked s ON s.member = p.member AND s.month = due.month
   LEFT JOIN account_membership_payslip_transaction.withheld w ON w.member = p.member AND w.month = due.month
   CROSS JOIN LATERAL (SELECT c.unpaid + coalesce(cella.minor(w.amount), 0) AS owed) o
   CROSS JOIN LATERAL (
@@ -141,7 +141,7 @@ BEGIN ATOMIC
        WHERE w.month = x.month)
       EXCEPT ALL
       (
-        (SELECT l.account, l.side, cella.minor(l.amount) FROM transaction.line l WHERE l.entry = p.entry)
+        (SELECT l.account, l.side, cella.minor(l.amount) FROM transaction.lines l WHERE l.entry = p.entry)
         EXCEPT ALL
         (SELECT o.account, o.side, o.cents FROM payslip_transaction.lines(x.month, 'payment') o)
         EXCEPT ALL
@@ -149,7 +149,7 @@ BEGIN ATOMIC
       )
     ) OR EXISTS (
       (
-        (SELECT l.account, l.side, cella.minor(l.amount) FROM transaction.line l WHERE l.entry = p.entry)
+        (SELECT l.account, l.side, cella.minor(l.amount) FROM transaction.lines l WHERE l.entry = p.entry)
         EXCEPT ALL
         (SELECT o.account, o.side, o.cents FROM payslip_transaction.lines(x.month, 'payment') o)
         EXCEPT ALL
@@ -199,7 +199,7 @@ BEGIN ATOMIC
   END
   FROM (SELECT payload ->> 'member' AS member, (payload ->> 'instalments')::integer AS instalments) x
   LEFT JOIN account_membership_transaction.called c ON c.member = x.member
-  LEFT JOIN account.terms t ON t.id = account.capital_for(cella.verdict_date())
+  LEFT JOIN account.adopted t ON t.id = account.capital_for(cella.verdict_date())
   LEFT JOIN account_membership_payslip_transaction.plan p ON p.member = x.member
   CROSS JOIN LATERAL (
     SELECT count(*)::integer AS n FROM account_membership_payslip_transaction.withheld v WHERE v.member = x.member

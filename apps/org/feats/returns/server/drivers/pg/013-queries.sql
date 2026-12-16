@@ -31,10 +31,10 @@ GRANT SELECT ON returns.allotted TO cella_app, cella_guards;
 -- returns feat reads it through, never its tables (architecture.md,
 -- "Permission propagation").
 CREATE VIEW returns.booked WITH (security_invoker = true) AS
-SELECT d.id, d.year, d.surplus, d.distributed, d.circle
+SELECT d.id, d.year, d.currency, d.surplus, d.distributed, d.circle
 FROM returns.distribution d;
 
-COMMENT ON VIEW returns.booked IS 'query: each distribution as the books post it, its year, its surplus and the day it was distributed';
+COMMENT ON VIEW returns.booked IS 'query: each distribution as the books post it, its year, its currency, its surplus and the day it was distributed';
 
 CREATE VIEW returns.split WITH (security_invoker = true) AS
 SELECT s.distribution, s.kind, s.amount, s.circle

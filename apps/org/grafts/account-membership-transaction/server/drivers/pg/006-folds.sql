@@ -98,7 +98,7 @@ BEGIN
     SELECT string_agg(r.n || ' on ' || r.due, ', ' ORDER BY r.n) INTO dues
     FROM account_membership_transaction.repayment r WHERE r.member = p ->> 'member';
     SELECT string_agg(r.n || ' on ' || r.due, ', ' ORDER BY r.n) INTO terms
-    FROM membership.member m
+    FROM membership.roster m
     CROSS JOIN LATERAL account.repayments(account.capital_for(m.exited), m.exited) r
     WHERE m.address = p ->> 'member';
     IF dues IS DISTINCT FROM terms THEN

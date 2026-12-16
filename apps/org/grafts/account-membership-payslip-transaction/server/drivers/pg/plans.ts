@@ -14,7 +14,7 @@ export const postgres: Open = (tx: Db): Plans => ({
     const { rows } = await tx.query<{ each: string | null; currency: string; circle: string | null }>(
       `SELECT (SELECT (c.unpaid + $2 - 1) / $2 FROM account_membership_transaction.called c WHERE c.member = $1 AND c.unpaid > 0) AS each,
               coalesce((SELECT s.currency FROM account_membership_transaction.subscription s WHERE s.member = $1), cella.base()) AS currency,
-              (SELECT a.circle FROM account_membership_transaction.called c JOIN account.account a ON a.code = c.account WHERE c.member = $1) AS circle`,
+              (SELECT a.circle FROM account_membership_transaction.called c JOIN account.accounts a ON a.code = c.account WHERE c.member = $1) AS circle`,
       [member, instalments],
     )
     return rows[0]

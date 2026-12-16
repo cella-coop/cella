@@ -1,6 +1,6 @@
 +++
 title = "employment-project-timesheet"
-updated = 2026-12-14
+updated = 2026-12-16
 +++
 
 A worker's week of time on projects, and the time they import, by their
@@ -52,7 +52,9 @@ report: the importers `toggl` and `harvest`, each stretch booked to the
 project the coop holds under its title, or logged as the coop's own
 time, as its worker's. A worker is matched by the address Toggl gives,
 or by name, which Harvest gives instead; a stretch of anyone but the
-importing member is refused, so each worker imports their own export
+importing member is refused, so each worker imports their own export,
+and a line whose hours Harvest writes past two decimals is refused,
+never rounded, as core's `minutes` reads them
 ([import](../../feats/import/index.md)).
 
 ## Code

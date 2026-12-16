@@ -1,4 +1,5 @@
 import type { Move, Moves, Upcasters, Versions } from '@cella/org-models'
+import { whole } from '@cella/org-db'
 import { upcast } from '@cella/org-models'
 import { status } from './status.ts'
 
@@ -268,11 +269,11 @@ const minor = (amount: unknown, n: number, id: unknown): number | null => {
   if (amount === null || amount === undefined) {
     return null
   }
-  const m = /^-?\d+$/.test(String(amount)) ? Number(amount) : Number.NaN
-  if (!Number.isSafeInteger(m)) {
+  try {
+    return whole(amount)
+  } catch {
     throw stale(n, id, `with an amount of ${JSON.stringify(amount)}, not in minor units`)
   }
-  return m
 }
 
 // A carried row's currency, refused as an earlier shape where it names none.

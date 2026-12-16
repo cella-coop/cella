@@ -1,8 +1,8 @@
 // A project's time: its hours, billable hours and what they spent of its
 // budget, in cents, by member and entry by entry.
 export interface Time {
-  hours: number
-  billable: number
+  hours: string
+  billable: string
   spent: number
   hourly: number | null
   members: { id: string; member: string; hours: number; billable: number }[]

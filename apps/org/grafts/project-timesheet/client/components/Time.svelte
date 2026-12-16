@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { base, Field, Form, Section, Stats, Table, type Column } from '@cella/org-ui'
+  import { base, exact, Field, Form, Section, Stats, Table, type Column } from '@cella/org-ui'
   import type { Time } from '../../shared/models/booking.ts'
 
   // The project's time: its hours and what its billable hours spent of the
@@ -30,8 +30,8 @@
 <Section title="Time">
   <Stats
     items={[
-      { label: 'Hours', value: data.hours, kind: 'number' },
-      { label: 'Billable', value: data.billable, kind: 'number' },
+      { label: 'Hours', value: exact(data.hours), kind: 'number' },
+      { label: 'Billable', value: exact(data.billable), kind: 'number' },
       { label: 'Spent of the budget', currency: base, value: data.spent, kind: 'money' },
       { label: 'Rate an hour', currency: base, value: data.hourly, kind: 'money' },
     ]}

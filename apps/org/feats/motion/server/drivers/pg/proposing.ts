@@ -1,7 +1,7 @@
 import { whole, type Db } from '@cella/org-db'
 import { departures, inForce } from '@cella/org-policy/api'
 import type { Deciding, Held, Issuing, Mandate, Proposing, Revising } from '../../../shared/models/circles.ts'
-import type { Disclosure } from '../../../shared/models/disclosure.ts'
+import { valued, type Disclosure } from '../../../shared/models/disclosure.ts'
 
 // Every circle, the assembly first and the others by name, with the
 // procedure its motions follow where no chain asks one (`motion.defaults_to`).
@@ -142,9 +142,9 @@ export async function issuing(db: Db, motion: string): Promise<{ mandates: Issui
 // verdict date (`circle.disclosed`), with the motion that adopted it, or
 // none standing; on any other circle's, nothing.
 async function disclosing(db: Db, circle: string): Promise<Disclosure | null> {
-  const { rows } = await db.query<{ assembly: boolean; policy: string | null; motion: string | null; from: string | null; contributors: number | null; largest: number | null; two: number | null }>(
+  const { rows } = await db.query<{ assembly: boolean; policy: string | null; motion: string | null; from: string | null; contributors: number | null; largest: string | null; two: string | null }>(
     `SELECT c.assembly, d.policy, p.motion, to_char(p.applies, 'YYYY-MM-DD') AS "from",
-            d.contributors, d.largest::float8 AS largest, d.two::float8 AS two
+            d.contributors, d.largest::text AS largest, d.two::text AS two
      FROM circle.circle c
      LEFT JOIN circle.disclosed(cella.verdict_date()) d ON true
      LEFT JOIN policy.policy p ON p.id = d.policy
@@ -155,6 +155,8 @@ async function disclosing(db: Db, circle: string): Promise<Disclosure | null> {
   if (!found?.assembly) {
     return null
   }
-  const values = found.contributors === null || found.largest === null || found.two === null ? null : { contributors: found.contributors, largest: found.largest, two: found.two }
+  const largest = valued('largest', found.largest)
+  const two = valued('two', found.two)
+  const values = found.contributors === null || largest === null || two === null ? null : { contributors: found.contributors, largest, two }
   return { policy: found.policy, motion: found.motion, from: found.from, values }
 }

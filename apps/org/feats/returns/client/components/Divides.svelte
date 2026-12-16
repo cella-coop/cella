@@ -8,12 +8,14 @@
   let { data }: { data: Terms; id: string } = $props()
 
   const parts = $derived(
-    [
-      [data.salary, 'by pay'],
-      [data.hours, 'by time worked'],
-      [data.equal, 'in equal parts'],
-    ]
-      .filter(([n]) => Number(n) > 0)
+    (
+      [
+        [data.salary, 'by pay'],
+        [data.hours, 'by time worked'],
+        [data.equal, 'in equal parts'],
+      ] as [number, string][]
+    )
+      .filter(([n]) => n > 0)
       .map(([n, by]) => `${n} % ${by}`)
       .join(', '),
   )

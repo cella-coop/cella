@@ -1,4 +1,5 @@
 import type { Upcasters, Versions } from '@cella/org-models'
+import { whole } from '@cella/org-db'
 import { upcast } from '@cella/org-models'
 import type { Side } from './transaction.ts'
 
@@ -124,11 +125,11 @@ const committed = (value: unknown, n: number, id: string, person: string): Commi
 }
 
 const minor = (v: unknown, n: number, id: string): number => {
-  const m = Number(v)
-  if (v === null || v === undefined || v === '' || !Number.isSafeInteger(m)) {
+  try {
+    return whole(v)
+  } catch {
     throw new Error(`transaction: entry ${n} keeps a line of ${id} at ${JSON.stringify(v)}, not in minor units`)
   }
-  return m
 }
 
 // The domain event an entry of the log is: this feat's post, pay or

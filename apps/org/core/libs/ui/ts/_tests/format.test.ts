@@ -5,7 +5,7 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { amountsIn, bytes, count, currencyIn, currencyOf, figuresIn, hours, perCurrency, money, percent, show, weekday, when } from '../src/models/format.ts'
+import { amountsIn, bytes, count, currencyIn, currencyOf, exact, figuresIn, hours, perCurrency, money, percent, show, weekday, when } from '../src/models/format.ts'
 
 test('count groups a whole figure by thousands, in the locale', () => {
   assert.equal(count(0), '0')
@@ -29,6 +29,19 @@ test('hours reads a duration, suffixed h', () => {
   assert.equal(hours(2.5), '2.5 h')
   assert.equal(hours(0), '0 h')
   assert.equal(hours(null), '—')
+})
+
+test('a decimal SQL gives is shown from its string, never through a float', () => {
+  assert.equal(percent('12.50'), '12.5%')
+  assert.equal(hours('7.50'), '7.5 h')
+  assert.equal(count('1234'), '1,234')
+  assert.equal(count('9007199254740993'), '9,007,199,254,740,993')
+  assert.equal(exact('2.500'), '2.5')
+  assert.equal(exact('20.00'), '20')
+  assert.equal(exact('0.125'), '0.125')
+  assert.equal(exact('12'), '12')
+  assert.equal(exact(5.5), '5.5')
+  assert.equal(exact(null), '—')
 })
 
 test('weekday names a day alone, short, in the locale', () => {

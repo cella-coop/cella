@@ -1,4 +1,4 @@
-import { csv, single, type Db, type Imported, type Importer } from '@cella/org-db'
+import { csv, minutes, single, type Db, type Imported, type Importer } from '@cella/org-db'
 import { logEntry } from '@cella/org-timesheet/api'
 import { book } from '@cella/org-graft-project-timesheet/api'
 import { hours } from '../../shared/models/week.ts'
@@ -82,6 +82,17 @@ export const toggl: Importer = {
   },
 }
 
+// Hours as Harvest writes them, a decimal, in whole minutes by core's
+// `minutes`; none where they cannot be read, past two decimals among them,
+// which refuses the line rather than rounds it.
+const worked = (typed: string): number => {
+  try {
+    return minutes(typed.trim())
+  } catch {
+    return 0
+  }
+}
+
 // Harvest's detailed time report, exported as CSV: `Date`, `Project`,
 // `Notes`, `Hours` as a decimal, `Billable?`, and `First Name` and `Last
 // Name`, matched against the workers' names, since it gives no address.
@@ -99,7 +110,7 @@ export const harvest: Importer = {
         email: '',
         name: [fields['First Name'], fields['Last Name']].filter(Boolean).join(' '),
         day: fields.Date ?? '',
-        minutes: Math.round(Number((fields.Hours ?? '').replace(',', '.')) * 60),
+        minutes: worked(fields.Hours ?? ''),
         project: fields.Project ?? '',
         billable: yes(fields['Billable?']),
         note: fields.Notes ?? '',

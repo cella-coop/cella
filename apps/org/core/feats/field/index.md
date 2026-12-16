@@ -1,6 +1,6 @@
 +++
 title = "Field"
-updated = 2026-12-15
+updated = 2026-12-16
 +++
 
 Core's field store and field engine: custom fields on every record that
@@ -22,7 +22,7 @@ as its type says (`field.fits`):
 |---|---|---|
 | `text` | a string of at most 2000 characters, not blank | its text |
 | `number` | a JSON number | the number |
-| `money` | `{ "amount": <minor units>, "currency": "<ISO 4217>" }`, the amount whole, in cents for euros | the sum in its currency; typed in its major units, with its code after it or in euros |
+| `money` | `{ "amount": <minor units>, "currency": "<ISO 4217>" }`, the amount whole, in cents for euros | the sum in its currency; typed in its major units, with its code after it or in euros, and read into its minor units by core's `minor`, past its currency's decimals kept as typed for the guard to refuse |
 | `date` | a day, `YYYY-MM-DD` | the day |
 | `ref` | a Ref, `<kind>/<id>` | *accepted*: resolved as the viewer, as Linked from resolves; no socket names it yet |
 

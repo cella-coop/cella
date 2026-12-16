@@ -2791,7 +2791,7 @@ Currency belongs to the document, and an amount alone has no unit.
 | Currency | On each document row and payload, the org's base by default ([decided by default, 29 Nov](../update/26-11-29-a-cella-document-carries-its-currency-not-every-value-decided-by-default-and-the-money-stream-waits-for-the-architecture-pilot.md)). |
 | Minor units | `cella.amount` holds integers, its exponent from `cella.currency`: 0 for JPY, 2 for EUR, 3 for KWD. The notary holds the table from 0.14.0, and `cella.minor` unwraps an amount. |
 | Rounding | `cella.round(x, mode)`, a named mode, `half-away-from-zero`, `half-even`, `toward-zero` or `away-from-zero`; the coop's is its jurisdiction record's, `cella.rounding()`, half away from zero unless it names another, and every rounding of money to a minor unit names it, in SQL and in TypeScript (`round` in `@cella/org-db`), never an implicit `round()`. VAT rounds per line; per rate or per document, as a jurisdiction may say, is not built. |
-| Float paths | One string parser into minor units, refusing extra decimals. An importer refuses a row, never rounds it. No float reads, and formatting by `Intl` over a decimal string. |
+| Float paths | One string parser into minor units, refusing extra decimals: `@cella/org-db`'s money, `minor` for a typed amount, `decimal` for a typed rate or quantity, `whole` for an amount SQL gives. An importer refuses a row, never rounds it. No float reads, never `parseFloat`, `Number` or a unary plus over a decimal, and formatting by `Intl` over a decimal string. |
 | Allocation | Largest remainder with a fixed tie-break, so parts always sum to the whole: `cella.allocate`, built today in `core/libs/guards`, ties to the earlier part. |
 
 - *accepted* (no tool yet): every document row and payload carries one
@@ -4222,6 +4222,23 @@ reads each through `whole` (core db's `money.ts`), which takes the
 `bigint` or `numeric` `pg` gives as text and refuses a fraction or a
 value past 2^53, never `Number()`; typed money is read the other way by
 string, by `minor` ([db](../../apps/org/core/libs/db/index.md)).
+
+That money is the one parser, and every slice reads through it: its
+models, its handlers and its forms parse a typed amount by `minor`, a
+typed rate, percent or quantity by `decimal` into a whole count of its
+places, as hours are read in hundredths of an hour and a percent in
+hundredths of a percent, and read an amount an entry or a row holds by
+`whole`, never by `parseFloat`, `Number` or a unary plus over a decimal,
+each refusing extra decimals as `minor` does. Its functions run in a
+browser as on a server, so a slice's shared models, its evolve among
+them, read by the same functions as its handlers. A client layer, which
+imports no `@cella/*-db`, parses nothing itself: its form sends the text
+typed, which the handler reads, and its state reads a value typed by its
+slice's shared models. A page shows a rate or a quantity SQL gives as
+its decimal text through the kit, which formats the string by `Intl`:
+`percent`, `hours`, `count`, and `exact`, a decimal without its trailing
+zeros, `2.500` read 2.5, as a line's quantity and its VAT rate show
+([UI](../../apps/org/core/libs/ui/index.md)).
 
 ### Migrations
 

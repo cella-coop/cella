@@ -34,8 +34,9 @@ export function day(iso: string): string {
   return `${Number(d)}${nbsp}${months[Number(m) - 1]}${nbsp}${y}`
 }
 
-// A decimal as text, without its trailing zeros.
-const decimal = (text: string) => String(Number(text))
+// A decimal as text, without its trailing zeros, by the string alone:
+// `2.500` reads 2.5, `20.00` reads 20.
+const decimal = (text: string) => text.trim().replace(/^(-?\d+)\.(\d*?)0*$/, (_, w: string, f: string) => (f ? `${w}.${f}` : w))
 
 // A SIREN in its three groups: 123 456 789.
 const siren = (s: string) => s.replace(/\s/g, '').replace(/(\d{3})(?=\d)/g, `$1${nbsp}`)

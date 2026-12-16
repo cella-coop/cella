@@ -1,3 +1,6 @@
+import { exponent, minor } from '@cella/org-db'
+import { decimalOf } from '@cella/org-ui/models'
+
 // Core's field types, and no others, as `field.types()` says: what a
 // field socket names and a field is of.
 export const types = ['text', 'number', 'money', 'date', 'ref'] as const
@@ -63,7 +66,8 @@ export interface Filled extends Fill {
 }
 
 // A typed value read as its field's type, the empty one as none: a
-// number, a sum in its currency's major units, with its code after it or
+// number, a sum in its currency's major units read into its minor units by
+// core's `minor`, past its decimals refused, with its code after it or
 // in euros, a day, a Ref or a text. What does not read as its type is
 // kept as typed, for the guard to refuse in its words.
 export function parsed(type: string, typed: string): Value {
@@ -76,8 +80,13 @@ export function parsed(type: string, typed: string): Value {
     return Number.isFinite(n) ? n : text
   }
   if (type === 'money') {
-    const m = /^(-?[0-9]+(?:[.,][0-9]{1,2})?)\s*([A-Za-z]{3})?$/.exec(text.replace(/\s(?=[0-9])/g, ''))
-    return m ? { amount: Math.round(Number(m[1].replace(',', '.')) * 100), currency: (m[2] ?? 'EUR').toUpperCase() } : text
+    const m = /^(-?[0-9]+(?:[.,][0-9]+)?)\s*([A-Za-z]{3})?$/.exec(text.replace(/\s(?=[0-9])/g, ''))
+    const currency = (m?.[2] ?? 'EUR').toUpperCase()
+    try {
+      return m ? { amount: minor(m[1], currency, false), currency } : text
+    } catch {
+      return text
+    }
   }
   return text
 }
@@ -89,7 +98,7 @@ export function typed(value: Value): string {
     return ''
   }
   if (typeof value === 'object') {
-    return `${(value.amount / 100).toFixed(2)} ${value.currency}`
+    return `${decimalOf(value.amount, exponent(value.currency))} ${value.currency}`
   }
   return String(value)
 }

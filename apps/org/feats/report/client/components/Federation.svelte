@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { base, Empty, icons, money, Panel, Stats, Table, type Column } from '@cella/org-ui'
+  import { base, Empty, exact, icons, money, Panel, Stats, Table, type Column } from '@cella/org-ui'
   import type { Drawn } from '../../shared/models/report.ts'
   import type { Federation } from '../../shared/models/federation.ts'
 
@@ -13,7 +13,7 @@
   type Part = Federation['parts'][number]
   const shares: Column<Share>[] = [
     { key: 'kind', label: 'Share', value: (s) => s.kind },
-    { key: 'percent', label: '%', kind: 'number', value: (s) => Number(s.percent) },
+    { key: 'percent', label: '%', kind: 'number', value: (s) => exact(s.percent) },
     { key: 'amount', label: 'Amount', kind: 'money', currency: base, value: (s) => s.amount },
   ]
   const posted: Column<Posted>[] = [

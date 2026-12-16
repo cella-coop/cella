@@ -1,6 +1,6 @@
 +++
 title = "Expense"
-updated = 2026-12-15
+updated = 2026-12-16
 +++
 
 What the coop's workers spend for it from their own pocket, to be paid back:

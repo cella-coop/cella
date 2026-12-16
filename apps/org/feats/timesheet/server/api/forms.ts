@@ -1,4 +1,4 @@
-import type { Db, Form } from '@cella/org-db'
+import { minutes as typedMinutes, type Db, type Form } from '@cella/org-db'
 import type { Correct, Log, Period } from '../../shared/models/timesheet.ts'
 
 // What the shell's forms send, read into the handlers' inputs. Hours are
@@ -7,11 +7,26 @@ import type { Correct, Log, Period } from '../../shared/models/timesheet.ts'
 // names, the root's where it names none.
 
 export function minutes(typed: string): number {
-  const n = Number(typed.trim().replace(',', '.'))
-  if (!typed.trim() || !Number.isFinite(n) || n <= 0 || n > 24) {
+  const n = within(typed)
+  if (n <= 0) {
     throw new Error(`“${typed}” is not a number of hours in a day`)
   }
-  return Math.round(n * 60)
+  return n
+}
+
+// Hours typed, read by string into whole minutes by core's `minutes`, past
+// two decimals refused, none to a whole day.
+function within(typed: string): number {
+  let n: number
+  try {
+    n = typedMinutes(typed.trim())
+  } catch {
+    throw new Error(`“${typed}” is not a number of hours in a day`)
+  }
+  if (n > 24 * 60) {
+    throw new Error(`“${typed}” is not a number of hours in a day`)
+  }
+  return n
 }
 
 export const log = (form: Form, member: string): Log => ({
@@ -49,9 +64,8 @@ export async function period(db: Db, entry: string | undefined): Promise<Period>
 // where the time was never worked.
 export function correct(form: Form, entry: string | undefined): Correct {
   const typed = form.get('hours').trim()
-  const n = Number(typed.replace(',', '.'))
-  if (!entry || !typed || !Number.isFinite(n) || n < 0 || n > 24) {
+  if (!entry) {
     throw new Error(`“${typed}” is not a number of hours in a day`)
   }
-  return { entry, minutes: Math.round(n * 60) }
+  return { entry, minutes: within(typed) }
 }

@@ -1,6 +1,6 @@
 +++
 title = "project-timesheet"
-updated = 2026-12-14
+updated = 2026-12-16
 +++
 
 Time against a project, what it spent of the budget, what it cost the

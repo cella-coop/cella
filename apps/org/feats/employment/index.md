@@ -1,6 +1,6 @@
 +++
 title = "Employment"
-updated = 2026-12-15
+updated = 2026-12-16
 +++
 
 A person's employment, member or not: the job, the contract, the days it
@@ -38,7 +38,7 @@ employment and opens the candidacy that follows it.
 
 | Entity | Fields | Notes |
 |---|---|---|
-| worker | `address`, `name`, `job`, `contract`, `start`, `until?`, `minutes`, `hired` | `contract` is `permanent`, `fixed-term` or `apprenticeship`; `minutes` is the time a week |
+| worker | `address`, `name`, `job`, `contract`, `start`, `until?`, `minutes`, `hired` | `contract` is `permanent`, `fixed-term` or `apprenticeship`; `minutes` is the time a week, typed in hours and read by string into whole minutes by core's `minutes`, past two decimals refused |
 
 A worker is named by their person's address. A contract runs from `start`
 to `until`, both included; a permanent one runs until the worker leaves, a

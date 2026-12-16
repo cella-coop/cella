@@ -1,3 +1,4 @@
+import { decimal } from '@cella/org-db'
 import type { Tone } from '@cella/org-ui'
 
 // Open books' disclosure values, as core copies them from the
@@ -22,6 +23,19 @@ export interface Disclosure {
 
 // What the disclosure study recommends, the values a new rule starts at.
 export const defaults: Values = { contributors: 5, largest: 50, two: 80 }
+
+// A value as typed on the form or as SQL gives it, read by string by
+// core's `decimal`, never through a float: the fewest people whole, a
+// percent to two decimals; null where it reads as neither, past two
+// decimals among them.
+export function valued(setting: keyof Values, typed: unknown): number | null {
+  const places = setting === 'contributors' ? 0 : 2
+  try {
+    return decimal(String(typed ?? ''), places) / 10 ** places
+  } catch {
+    return null
+  }
+}
 
 // How a value bears on a member's figures: with it a member can work it
 // out from the totals alone; it hides fewer totals than the study
@@ -59,7 +73,7 @@ export function exposure(setting: Setting, value: number | boolean | null): { le
         }
       : { level: 'precaution', words: 'Only figures each member already has a right to see are shown: their own, and their circles’.' }
   }
-  const n = Number(value)
+  const n = typeof value === 'number' ? value : value ? 1 : 0
   if (setting === 'contributors') {
     if (n <= 2) {
       return { level: 'exposes', words: 'At two, each of the two can work out the other’s exact amount.' }

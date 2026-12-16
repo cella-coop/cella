@@ -2559,16 +2559,24 @@ made `WITH (security_invoker = true)` refused, so a graft reads it only
 in the body of a function it registers as a guard;
 a guard query `cella_guards` is granted no SELECT on, by its name or by a
 schema's all made after it, or one revoked since, is refused, and so is
-a grant of it to any other role. No feat publishes one yet: a guard
-reading a published query runs as `cella_guards`, which every feat's
-row-level policies let read the whole, as motion's grafts' guards read
-motion's queries, so a guard query is needed only where a published
+a grant of it to any other role. Transaction's and account's are the
+first: `transaction.journal_entries`, `transaction.journal_lines` and
+`account.whole_chart`, which the posting grafts' guards read to judge an
+entry's lines, the cash accounts and the legal reserve. Elsewhere a
+guard reading a published query runs as `cella_guards`, which every
+feat's row-level policies let read the whole, as motion's grafts' guards
+read motion's queries, so a guard query is needed only where a published
 query keeps fewer rows than its tables' policies. A graft whose write
 must wait on a feat's row, as an attendance mark waits on its meeting's
 hold, locks it through a function the feat publishes, reading as its
 reader and returning the row as its published query shows it, since
 Postgres locks a row through a view only for a role that may update the
-view, which no graft is granted. A
+view, which no graft is granted. A graft's analytical contract reads as
+its owner, and Postgres reads a reader's query nested in a view as
+whoever reads the outer view, there `cella_analytics`, so a contract's
+view reads a feat it joins through none of the feat's queries:
+account-transaction's `movements` still reads the journal's and the
+chart's tables, until their contracts publish what it sums. A
 graft that reads a feat's tables today is listed in `tools/joined.mjs`
 with the tables it reads, a list that only shrinks as the read path
 moves it ([layers and state](#layers-and-state)): a listed table it no
@@ -3600,22 +3608,25 @@ timesheet, membership, payslip, contact, account, document, employment,
 import, file, project, motion, report, returns, transaction and meeting
 too, each held the same way: every feat's code sits in its layers at its
 own folder, its SQL in its pg driver. L7 is held by
-`sql-check` and done for twenty-one grafts, employment-project-timesheet,
+`sql-check` and done for twenty-six grafts, employment-project-timesheet,
 membership-payslip, motion's six, account-motion, document-motion,
 employment-membership-motion, membership-motion, motion-proposal and
 motion-returns, the document and meeting grafts, document-meeting,
 document-membership, meeting-membership and meeting-motion, project's
 and task's, contact-project, expense-invoice-project-timesheet,
-membership-project, membership-task and project-task, and the timesheet
+membership-project, membership-task and project-task, the timesheet
 and payslip grafts, employment-payslip, employment-timesheet,
-membership-timesheet and payslip-timesheet, which read no table of a
-feat they join, only its published queries; expense-project,
+membership-timesheet and payslip-timesheet, and the posting grafts
+bill-transaction, expense-transaction, invoice-transaction,
+payslip-transaction and returns-transaction, which read no table of a
+feat they join, only its published queries; account-transaction reads
+their tables only in its analytical contract; expense-project,
 invoice-project, payslip-returns, project-timesheet and
 returns-timesheet read one table each, for the sums and shares they show
 every reader who may see them, since Postgres reads a reader's query
-nested in an owner's view as the view's reader: the other sixteen still
-read 54 of their feats' tables, each listed beside its graft in
-`tools/joined.mjs`, a list that only shrinks
+nested in an owner's view as the view's reader: the other ten still
+read 31 of their feats' tables, and that contract three, each listed
+beside its graft in `tools/joined.mjs`, a list that only shrinks
 ([permission propagation](#permission-propagation)).
 
 #### Replay equality

@@ -20,7 +20,10 @@ CREATE UNIQUE INDEX ON invoice_transaction.posting (invoice, event) WHERE event 
 -- the jurisdiction's chart (`transaction.code`): an issue debits clients
 -- (`customer`, 411 in France) by the total and credits services
 -- (`sales`, 706) by the net and VAT collected (`vat-collected`, 44571)
--- by the VAT; a void's credit note reverses it.
+-- by the VAT; a void's credit note reverses it. Each function here reads
+-- the invoice feat and the journal through their published queries,
+-- `invoice.booked`, `invoice.received`, `transaction.entries` and
+-- `transaction.lines`, as its reader reads them.
 CREATE FUNCTION invoice_transaction.lines(ref text, event text)
 RETURNS TABLE (account text, side text, cents bigint)
 LANGUAGE sql STABLE
@@ -28,7 +31,7 @@ BEGIN ATOMIC
   SELECT x.account,
          CASE WHEN lines.event = 'void' THEN (CASE x.side WHEN 'debit' THEN 'credit' ELSE 'debit' END) ELSE x.side END,
          x.cents
-  FROM invoice.invoice i
+  FROM invoice.booked i
   CROSS JOIN LATERAL (VALUES
     (transaction.code('customer'), 'debit', cella.minor(i.total)),
     (transaction.code('sales'), 'credit', cella.minor(i.net)),
@@ -46,7 +49,7 @@ RETURNS TABLE (account text, side text, cents bigint)
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT x.account, x.side, x.cents
-  FROM invoice.payment p
+  FROM invoice.received p
   CROSS JOIN LATERAL (VALUES
     (transaction.code('bank'), 'debit', cella.minor(p.amount)),
     (transaction.code('customer'), 'credit', cella.minor(p.amount))
@@ -67,16 +70,16 @@ BEGIN ATOMIC
     WHEN EXISTS (
       (SELECT l.account, l.side, l.cents FROM invoice_transaction.lines(ref, unposted.event) l)
       EXCEPT ALL
-      (SELECT t.account, t.side, cella.minor(t.amount) FROM transaction.line t WHERE t.entry = p.entry)
+      (SELECT t.account, t.side, cella.minor(t.amount) FROM transaction.lines t WHERE t.entry = p.entry)
     ) OR EXISTS (
-      (SELECT t.account, t.side, cella.minor(t.amount) FROM transaction.line t WHERE t.entry = p.entry)
+      (SELECT t.account, t.side, cella.minor(t.amount) FROM transaction.lines t WHERE t.entry = p.entry)
       EXCEPT ALL
       (SELECT l.account, l.side, l.cents FROM invoice_transaction.lines(ref, unposted.event) l)
     ) THEN p.entry || ' does not post ' || ref || '''s ' || unposted.event
   END
-  FROM invoice.invoice i
+  FROM invoice.booked i
   LEFT JOIN invoice_transaction.posting p ON p.invoice = i.id AND p.event = unposted.event
-  LEFT JOIN transaction.entry e ON e.id = p.entry
+  LEFT JOIN transaction.entries e ON e.id = p.entry
   WHERE i.id = ref;
 END;
 

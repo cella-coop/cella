@@ -5,6 +5,9 @@
 
 -- Both guards here read an entry's lines, several records, so they are
 -- SQL's alone, listed sqlOnly by the driver, server/drivers/pg/rules.ts.
+-- They judge every line and every cash account, past what any actor
+-- reads, so they read the journal's and the chart's guard queries,
+-- `transaction.journal_lines` and `account.whole_chart`.
 
 -- transaction:transaction:post — the entry posts to no cash account.
 CREATE FUNCTION account_transaction.cashless(payload jsonb) RETURNS text
@@ -17,8 +20,8 @@ BEGIN ATOMIC
   FROM (SELECT payload ->> 'entry' AS entry) x
   LEFT JOIN LATERAL (
     SELECT min(l.account) AS account
-    FROM transaction.line l
-    JOIN account.account a ON a.code = l.account AND a.cash
+    FROM transaction.journal_lines l
+    JOIN account.whole_chart a ON a.code = l.account AND a.cash
     WHERE l.entry = x.entry
   ) c ON true;
 END;
@@ -38,13 +41,13 @@ BEGIN ATOMIC
     SELECT min(c.account) AS account
     FROM (
       SELECT l.account, sum(cella.minor(l.amount)) AS cents
-      FROM transaction.line l
-      JOIN account.account a ON a.code = l.account AND a.cash
+      FROM transaction.journal_lines l
+      JOIN account.whole_chart a ON a.code = l.account AND a.cash
       WHERE l.entry = x.entry AND l.side = 'credit'
       GROUP BY l.account
     ) c
     WHERE c.cents > coalesce((
-      SELECT sum(cella.minor(k.amount)) FROM transaction.line k
+      SELECT sum(cella.minor(k.amount)) FROM transaction.journal_lines k
       WHERE k.entry = x.corrects AND k.account = c.account AND k.side = 'debit'
     ), 0)
   ) o ON true;

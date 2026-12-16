@@ -139,6 +139,10 @@ The guards judge the write again as the notary settles it, the
 authority, and alone check that the entry's lines are the event's. A
 refusal by any guard or trigger rolls all of it back.
 
+## Reads
+
+It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)), never their tables: a bill through bill's `bill.booked` and an entry's lines through transaction's `transaction.lines`, each reading as its reader, so `lines` and `posts` answer for a reader only what they read. Its guards, `charged` and `paid`, read the bill they judge through `bill.booked` and the entry it posted through the journal's guard query, `transaction.journal_entries`, which only `cella_guards` reads.
+
 ## Code
 
 Bill-transaction is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
@@ -170,4 +174,4 @@ kinds; no raw element, no `class=` and no `Intl` of its own.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `bill_transaction.postings` to the analytics shell: which entry posted which bill, and on what event. It shows the bill's circle, `circle`, and is scoped by it, so a posting shows in its bill's circle, never always the assembly's; the entry's circle it leaves out, since the journal reads past its circle, by whose its accounts are, and a contract shows no row of it. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `bill_transaction.postings` to the analytics shell: which entry posted which bill, and on what event. It shows the bill's circle, `circle`, read from the bill feat's own contract, `bill.bills`, never its table, and is scoped by it, so a posting shows in its bill's circle, never always the assembly's; the entry's circle it leaves out, since the journal reads past its circle, by whose its accounts are, and a contract shows no row of it. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

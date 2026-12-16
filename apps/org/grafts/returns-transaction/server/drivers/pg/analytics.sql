@@ -5,5 +5,5 @@
 CREATE VIEW returns_transaction.postings AS
 SELECT d.entry, d.distribution, r.circle
 FROM returns_transaction.distribution d
-JOIN returns.distribution r ON r.id = d.distribution;
+JOIN returns.distributions r ON r.id = d.distribution;
 COMMENT ON VIEW returns_transaction.postings IS 'audience: scoped by circle';

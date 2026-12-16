@@ -13,8 +13,11 @@ export const pending = new Map([
   ['account-membership-returns-transaction', ['account.account', 'membership.member', 'returns.distribution', 'returns.statement', 'transaction.line']],
   ['account-membership-transaction', ['account.account', 'account.terms', 'membership.member', 'transaction.entry', 'transaction.line']],
   ['account-returns', ['account.period', 'returns.distribution', 'returns.terms']],
-  ['account-transaction', ['account.account', 'account.period', 'account.rubric', 'transaction.entry', 'transaction.line']],
-  ['bill-transaction', ['bill.bill', 'transaction.entry', 'transaction.line']],
+  // Its analytical contract's movements alone, which reads as its owner:
+  // Postgres reads a reader's query nested in it as cella_analytics, so
+  // it reads through none of the feats' queries until their contracts
+  // publish what it sums.
+  ['account-transaction', ['account.account', 'transaction.entry', 'transaction.line']],
   ['contact-invoice', ['contact.contact', 'invoice.invoice', 'invoice.standing']],
   ['employment-membership', ['employment.worker', 'membership.member']],
   ['expense-file', ['expense.expense', 'file.file']],
@@ -23,15 +26,12 @@ export const pending = new Map([
   // reader's: Postgres reads a reader's query nested in them as their
   // reader, so they read the table until expense publishes what they sum.
   ['expense-project', ['expense.expense']],
-  ['expense-transaction', ['expense.expense', 'transaction.entry', 'transaction.line']],
   // Its shared sums alone, `invoiced`, which read as their owner, every
   // reader's, as `spent` reads expense's.
   ['invoice-project', ['invoice.invoice']],
-  ['invoice-transaction', ['invoice.invoice', 'invoice.payment', 'transaction.entry', 'transaction.line']],
   // Its share before an approval alone, `work_share`, which reads as its
   // owner, a worker's whoever reads the distribution.
   ['payslip-returns', ['returns.distribution']],
-  ['payslip-transaction', ['payslip.payslip', 'payslip.run', 'transaction.entry', 'transaction.line']],
   // Its sums of a project's time alone, `burn` and its analytical
   // contract's, which read as their owner, every reader's, as `spent`
   // reads expense's.
@@ -39,5 +39,4 @@ export const pending = new Map([
   // Its share before an approval alone, `time_share`, as payslip-returns's
   // `work_share` reads it.
   ['returns-timesheet', ['returns.distribution']],
-  ['returns-transaction', ['returns.distribution', 'returns.share', 'transaction.entry', 'transaction.line']],
 ])

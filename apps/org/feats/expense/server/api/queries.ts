@@ -1,10 +1,17 @@
 import type { Query } from '@cella/org-db'
 
-// The expense feat's published query, a view reading as its reader,
-// `server/drivers/pg/008-claims.sql`, which a graft joining the expense
-// feat reads it through, never its table, and the web shell serves as
-// any query (architecture.md, "Queries in SQL", "Permission propagation").
+// The expense feat's published queries, each a view reading as its
+// reader, `server/drivers/pg/007-queries.sql` and `008-claims.sql`, which
+// a graft joining the expense feat reads it through, never its table, and
+// the web shell serves as any query (architecture.md, "Queries in SQL",
+// "Permission propagation").
 export const queries: Record<string, Query> = {
+  booked: {
+    view: 'expense.booked',
+    by: [],
+    columns: ['id', 'category', 'net', 'vat', 'total', 'decided', 'reimbursed', 'circle'],
+    order: ['id'],
+  },
   claims: {
     view: 'expense.claims',
     by: [],

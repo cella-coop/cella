@@ -22,7 +22,11 @@ COMMENT ON TABLE payslip_transaction.posting IS 'link: entry = transaction.entry
 -- its payment settles both from the bank (`bank`, 512).
 -- A run's payslips are in one currency (`payslip.currency`), and the
 -- journal is held to the base (`books_in_base`), so its sums are like
--- with like.
+-- with like. Its functions read the payslip feat and the journal
+-- through their published queries, `payslip.booked`, `payslip.runs`,
+-- `transaction.entries` and `transaction.lines`, as their reader reads
+-- them; its guards read the entry through the journal's guard query,
+-- `transaction.journal_entries`.
 CREATE FUNCTION payslip_transaction.lines(ref text, event text)
 RETURNS TABLE (account text, side text, cents bigint)
 LANGUAGE sql STABLE
@@ -31,7 +35,7 @@ BEGIN ATOMIC
   FROM (
     SELECT sum(cella.minor(p.gross)) AS gross, sum(cella.minor(p.employee)) AS employee,
            sum(cella.minor(p.employer)) AS employer, sum(cella.minor(p.net)) AS net
-    FROM payslip.payslip p WHERE p.month = ref
+    FROM payslip.booked p WHERE p.month = ref
   ) t
   CROSS JOIN LATERAL (VALUES
     ('accrual', transaction.code('wages'), 'debit', t.gross),
@@ -59,17 +63,17 @@ BEGIN ATOMIC
     WHEN EXISTS (
       (SELECT l.account, l.side, l.cents FROM payslip_transaction.lines(ref, unposted.event) l)
       EXCEPT ALL
-      (SELECT t.account, t.side, cella.minor(t.amount) FROM transaction.line t WHERE t.entry = p.entry)
+      (SELECT t.account, t.side, cella.minor(t.amount) FROM transaction.lines t WHERE t.entry = p.entry)
     ) OR EXISTS (
-      (SELECT t.account, t.side, cella.minor(t.amount) FROM transaction.line t WHERE t.entry = p.entry)
+      (SELECT t.account, t.side, cella.minor(t.amount) FROM transaction.lines t WHERE t.entry = p.entry)
       EXCEPT ALL
       (SELECT l.account, l.side, l.cents FROM payslip_transaction.lines(ref, unposted.event) l)
     ) THEN p.entry || ' does not post ' || ref || '''s ' || unposted.event
   END
   FROM (SELECT 1) one
-  LEFT JOIN payslip.run r ON r.month = ref
+  LEFT JOIN payslip.runs r ON r.month = ref
   LEFT JOIN payslip_transaction.posting p ON p.month = ref AND p.event = unposted.event
-  LEFT JOIN transaction.entry e ON e.id = p.entry;
+  LEFT JOIN transaction.entries e ON e.id = p.entry;
 END;
 
 -- Each guard's WHENs are payslip-transaction's rules,
@@ -90,9 +94,9 @@ BEGIN ATOMIC
     WHEN payslip_transaction.unposted(x.month, 'accrual') IS NOT NULL THEN payslip_transaction.unposted(x.month, 'accrual')
   END
   FROM (SELECT payload ->> 'month' AS month) x
-  LEFT JOIN payslip.run r ON r.month = x.month
+  LEFT JOIN payslip.runs r ON r.month = x.month
   LEFT JOIN payslip_transaction.posting p ON p.month = x.month AND p.event = 'accrual'
-  LEFT JOIN transaction.entry e ON e.id = p.entry;
+  LEFT JOIN transaction.journal_entries e ON e.id = p.entry;
 END;
 
 -- payslip:run:pay — the payment settled it from the bank.
@@ -106,9 +110,9 @@ BEGIN ATOMIC
     WHEN payslip_transaction.unposted(x.month, 'payment') IS NOT NULL THEN payslip_transaction.unposted(x.month, 'payment')
   END
   FROM (SELECT payload ->> 'month' AS month) x
-  LEFT JOIN payslip.run r ON r.month = x.month
+  LEFT JOIN payslip.runs r ON r.month = x.month
   LEFT JOIN payslip_transaction.posting p ON p.month = x.month AND p.event = 'payment'
-  LEFT JOIN transaction.entry e ON e.id = p.entry;
+  LEFT JOIN transaction.journal_entries e ON e.id = p.entry;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES

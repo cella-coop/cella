@@ -131,6 +131,10 @@ expense charged twice. `_tests/conformance.test.ts` replays a fixture
 log holding `charged` and `paid` at every version through its upcaster
 chain into its evolve.
 
+## Reads
+
+It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)), never their tables: an expense through expense's `expense.booked`, its total in cents among its columns, and an entry's lines through transaction's `transaction.lines`, each reading as its reader, so `lines` and `posts` answer for a reader only what they read. Its guards, `charged` and `paid`, read the expense they judge through `expense.booked` and the entry it posted through the journal's guard query, `transaction.journal_entries`, which only `cella_guards` reads.
+
 ## Code
 
 Expense-transaction is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
@@ -162,4 +166,4 @@ kinds; no raw element, no `class=` and no `Intl` of its own.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `expense_transaction.postings` to the analytics shell: which entry posted which expense, and on what event. It shows the expense's circle, `circle`, and is scoped by it, so a posting shows in its expense's circle, never always the assembly's; the entry's circle it leaves out, since the journal reads past its circle, by whose its accounts are, and a contract shows no row of it. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `expense_transaction.postings` to the analytics shell: which entry posted which expense, and on what event. It shows the expense's circle, `circle`, read from the expense feat's own contract, `expense.expenses`, never its table, and is scoped by it, so a posting shows in its expense's circle, never always the assembly's; the entry's circle it leaves out, since the journal reads past its circle, by whose its accounts are, and a contract shows no row of it. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

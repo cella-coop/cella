@@ -9,6 +9,11 @@ CREATE SCHEMA returns_transaction;
 -- interest on capital to what the members are owed (`interest-due`, 457).
 -- A link, no record of its own: it keeps no circle and reads where
 -- its distribution and its entry both read, by core's policy ends.
+-- Its functions read the returns feat and the journal through their
+-- published queries, `returns.booked`, `returns.split`,
+-- `transaction.entries` and `transaction.lines`, as their reader reads
+-- them; its guards read the journal through its guard queries,
+-- `transaction.journal_entries` and `transaction.journal_lines`.
 CREATE TABLE returns_transaction.distribution (
   distribution text PRIMARY KEY,
   entry text NOT NULL UNIQUE
@@ -19,11 +24,11 @@ CREATE FUNCTION returns_transaction.lines(ref text)
 RETURNS TABLE (account text, side text, cents bigint)
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT transaction.code('result'), 'debit', cella.minor(d.surplus) FROM returns.distribution d WHERE d.id = ref
+  SELECT transaction.code('result'), 'debit', cella.minor(d.surplus) FROM returns.booked d WHERE d.id = ref
   UNION ALL
   SELECT transaction.code(CASE s.kind WHEN 'work' THEN 'work-share' WHEN 'legal' THEN 'legal-reserve' WHEN 'development' THEN 'reserves' ELSE 'interest-due' END),
          'credit', cella.minor(s.amount)
-  FROM returns.share s WHERE s.distribution = ref;
+  FROM returns.split s WHERE s.distribution = ref;
 END;
 
 -- The members' capital, every account whose code begins with the
@@ -33,8 +38,8 @@ CREATE FUNCTION returns_transaction.capital(day date) RETURNS bigint
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT coalesce(sum(CASE l.side WHEN 'credit' THEN cella.minor(l.amount) ELSE -cella.minor(l.amount) END), 0)
-  FROM transaction.line l
-  JOIN transaction.entry e ON e.id = l.entry
+  FROM transaction.lines l
+  JOIN transaction.entries e ON e.id = l.entry
   WHERE l.account LIKE transaction.code('capital') || '%' AND e.date <= capital.day;
 END;
 
@@ -44,8 +49,8 @@ CREATE FUNCTION returns_transaction.highest() RETURNS bigint
 LANGUAGE sql STABLE
 RETURN coalesce((
   SELECT max(returns_transaction.capital(e.date))
-  FROM transaction.entry e
-  WHERE EXISTS (SELECT FROM transaction.line l WHERE l.entry = e.id AND l.account LIKE transaction.code('capital') || '%')
+  FROM transaction.entries e
+  WHERE EXISTS (SELECT FROM transaction.lines l WHERE l.entry = e.id AND l.account LIKE transaction.code('capital') || '%')
 ), 0);
 
 -- Its guards' WHENs are returns-transaction's rules, shared/models/rules.ts,
@@ -66,18 +71,18 @@ BEGIN ATOMIC
     WHEN EXISTS (
       (SELECT l.account, l.side, l.cents FROM returns_transaction.lines(x.distribution) l)
       EXCEPT ALL
-      (SELECT t.account, t.side, cella.minor(t.amount) FROM transaction.line t WHERE t.entry = p.entry)
+      (SELECT t.account, t.side, cella.minor(t.amount) FROM transaction.journal_lines t WHERE t.entry = p.entry)
     ) THEN p.entry || ' does not post the split of ' || x.distribution
     WHEN EXISTS (
-      (SELECT t.account, t.side, cella.minor(t.amount) FROM transaction.line t WHERE t.entry = p.entry)
+      (SELECT t.account, t.side, cella.minor(t.amount) FROM transaction.journal_lines t WHERE t.entry = p.entry)
       EXCEPT ALL
       (SELECT l.account, l.side, l.cents FROM returns_transaction.lines(x.distribution) l)
     ) THEN p.entry || ' posts more than the split of ' || x.distribution
   END
   FROM (SELECT payload ->> 'distribution' AS distribution) x
-  LEFT JOIN returns.distribution d ON d.id = x.distribution
+  LEFT JOIN returns.booked d ON d.id = x.distribution
   LEFT JOIN returns_transaction.distribution p ON p.distribution = x.distribution
-  LEFT JOIN transaction.entry e ON e.id = p.entry;
+  LEFT JOIN transaction.journal_entries e ON e.id = p.entry;
 END;
 
 -- returns:distribution:approve — 15 % of the surplus goes to the legal
@@ -92,13 +97,13 @@ BEGIN ATOMIC
     WHEN returns.share_of(d.id, 'legal') * 100 < cella.minor(d.surplus) * 15
       AND (
         SELECT coalesce(sum(CASE l.side WHEN 'credit' THEN cella.minor(l.amount) ELSE -cella.minor(l.amount) END), 0)
-        FROM transaction.line l
+        FROM transaction.journal_lines l
         WHERE l.account = transaction.code('legal-reserve')
       ) < returns_transaction.highest()
       THEN d.id || ' puts less than 15 % in the legal reserve, which is under the highest capital (loi 78-763, art. 33, 1°)'
   END
   FROM (SELECT payload ->> 'distribution' AS distribution) x
-  JOIN returns.distribution d ON d.id = x.distribution;
+  JOIN returns.booked d ON d.id = x.distribution;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES

@@ -15,27 +15,27 @@ BEGIN ATOMIC
     WHEN EXISTS (
       (SELECT l.account, l.side, l.cents FROM payslip_transaction.lines(ref, unposted.event) l)
       EXCEPT ALL
-      (SELECT t.account, t.side, cella.minor(t.amount) FROM transaction.line t WHERE t.entry = p.entry)
+      (SELECT t.account, t.side, cella.minor(t.amount) FROM transaction.lines t WHERE t.entry = p.entry)
     ) THEN p.entry || ' does not post ' || ref || '''s ' || unposted.event
     WHEN EXISTS (
       SELECT FROM (
-        (SELECT t.account, t.side, cella.minor(t.amount) AS cents FROM transaction.line t WHERE t.entry = p.entry)
+        (SELECT t.account, t.side, cella.minor(t.amount) AS cents FROM transaction.lines t WHERE t.entry = p.entry)
         EXCEPT ALL
         (SELECT l.account, l.side, l.cents FROM payslip_transaction.lines(ref, unposted.event) l)
       ) x
       WHERE x.side = 'credit' AND (x.account = transaction.code('bank') OR x.account IN (SELECT l.account FROM payslip_transaction.lines(ref, unposted.event) l))
     ) OR (
       SELECT coalesce(sum(CASE x.side WHEN 'debit' THEN x.cents ELSE -x.cents END), 0) FROM (
-        (SELECT t.account, t.side, cella.minor(t.amount) AS cents FROM transaction.line t WHERE t.entry = p.entry)
+        (SELECT t.account, t.side, cella.minor(t.amount) AS cents FROM transaction.lines t WHERE t.entry = p.entry)
         EXCEPT ALL
         (SELECT l.account, l.side, l.cents FROM payslip_transaction.lines(ref, unposted.event) l)
       ) x
     ) <> 0 THEN p.entry || ' posts more than ' || ref || '''s ' || unposted.event || ', and not in balance away from its own accounts and the bank'
   END
   FROM (SELECT 1) one
-  LEFT JOIN payslip.run r ON r.month = ref
+  LEFT JOIN payslip.runs r ON r.month = ref
   LEFT JOIN payslip_transaction.posting p ON p.month = ref AND p.event = unposted.event
-  LEFT JOIN transaction.entry e ON e.id = p.entry;
+  LEFT JOIN transaction.entries e ON e.id = p.entry;
 END;
 
 -- What the grafts above add to a run's payment, as they register it: for

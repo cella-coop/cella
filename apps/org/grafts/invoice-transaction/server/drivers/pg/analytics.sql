@@ -5,5 +5,5 @@
 CREATE VIEW invoice_transaction.postings AS
 SELECT p.entry, p.invoice, p.event, p.payment, i.circle
 FROM invoice_transaction.posting p
-JOIN invoice.invoice i ON i.id = p.invoice;
+JOIN invoice.invoices i ON i.id = p.invoice;
 COMMENT ON VIEW invoice_transaction.postings IS 'audience: scoped by circle';

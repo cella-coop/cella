@@ -24,4 +24,16 @@ export const queries: Record<string, Query> = {
     columns: ['circle', 'month', 'generated', 'approved', 'paid'],
     order: ['month'],
   },
+  booked: {
+    view: 'payslip.booked',
+    by: ['month'],
+    columns: ['month', 'member', 'gross', 'employee', 'employer', 'net', 'circle'],
+    order: ['month'],
+  },
+  runs: {
+    view: 'payslip.runs',
+    by: [],
+    columns: ['month', 'approved', 'paid', 'circle'],
+    order: ['month'],
+  },
 }

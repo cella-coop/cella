@@ -11,3 +11,48 @@ SELECT t.circle, t.id, t.policy, t."from", t.currency, t.share, t.minimum, t.ins
 FROM account.terms t;
 
 GRANT SELECT ON account.adopted_terms TO cella_app, cella_guards;
+
+-- The chart's and the books' published queries (architecture.md,
+-- "Queries in SQL"): each account, held or not, each month of the books
+-- and each rubric of the statements, as their reader reads them, under their row-level policies,
+-- which a graft joining the account feat reads it through, never its
+-- tables (architecture.md, "Permission propagation").
+CREATE VIEW account.accounts WITH (security_invoker = true) AS
+SELECT a.code, a.label, a.kind, a.parent, a.holder, a.cash, a.circle
+FROM account.account a;
+
+COMMENT ON VIEW account.accounts IS 'query: each account of the chart, held or not, its kind, parent and holder, as its reader reads it';
+
+CREATE VIEW account.months WITH (security_invoker = true) AS
+SELECT p.month, p.closed, p.circle
+FROM account.period p;
+
+COMMENT ON VIEW account.months IS 'query: each month of the books and the day it closed, if it has';
+
+-- Each rubric of each statement's sheet, a registry every reader reads
+-- alike, as the statements are the same for every reader.
+CREATE VIEW account.sheets WITH (security_invoker = true) AS
+SELECT r.id, r.sheet, r.n, r.kind, r.label, r.side, r.adds, r.subtracts
+FROM account.rubric r;
+
+COMMENT ON VIEW account.sheets IS 'query: each rubric of each statement''s sheet, the same for every reader';
+
+GRANT SELECT ON account.accounts, account.months, account.sheets TO cella_app, cella_guards;
+
+-- A line check reads its month FOR SHARE, so a post and a concurrent
+-- close are serialised, and Postgres asks UPDATE of a locking read
+-- through a view: the view lets the app role update nothing it cannot
+-- already, since `account:period:close` writes the period itself.
+GRANT UPDATE (closed) ON account.months TO cella_app;
+
+-- Its guard query: every account of the chart, held or not, with its
+-- kind and whether it holds cash, as its owner reads it, for a guard
+-- that judges an entry's accounts past what any reader reads. Only
+-- cella_guards reads it.
+CREATE VIEW account.whole_chart AS
+SELECT a.code, a.kind, a.cash
+FROM account.account a;
+
+COMMENT ON VIEW account.whole_chart IS 'guard query: every account of the chart, held or not, its kind and whether it holds cash';
+
+GRANT SELECT ON account.whole_chart TO cella_guards;

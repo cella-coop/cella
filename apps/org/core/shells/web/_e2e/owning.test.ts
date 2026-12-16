@@ -101,11 +101,16 @@ test('every table of a feat or a graft names its owning circle, never null, keye
   // (architecture.md, "Link tables").
   const links = tables.filter((t) => t.link)
   assert.deepEqual(links.map((t) => t.table), [
+    'bill_transaction.posting',
+    'contact_invoice.billing',
     'contact_project.commission',
     'document_meeting.minutes',
     'document_membership.reading',
+    'expense_file.receipt',
     'expense_project.rebill',
+    'expense_transaction.posting',
     'invoice_project.charge',
+    'invoice_transaction.posting',
     'meeting_membership.attendance',
     'meeting_motion.tabled',
     'membership_motion.replaced',
@@ -113,8 +118,10 @@ test('every table of a feat or a graft names its owning circle, never null, keye
     'membership_project.member',
     'membership_task.assignment',
     'motion_proposal.consideration',
+    'payslip_transaction.posting',
     'project_task.filing',
     'project_timesheet.booking',
+    'returns_transaction.distribution',
   ])
   for (const t of links) {
     assert.equal(t.circle, false, t.table)

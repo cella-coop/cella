@@ -9,7 +9,7 @@ export const contract: Record<string, Query> = {
     view: 'payslip_transaction.postings',
     published: true,
     by: [],
-    columns: ['entry', 'month', 'event', 'circle'],
+    columns: ['entry', 'month', 'event'],
     order: [],
   },
 }

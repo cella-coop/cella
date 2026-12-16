@@ -7,11 +7,13 @@ CREATE SCHEMA returns_transaction;
 -- (`work-share`, 424), the legal reserve (`legal-reserve`, 1061), the
 -- development fund, an indivisible reserve (`reserves`, 1068), and the
 -- interest on capital to what the members are owed (`interest-due`, 457).
+-- A link, no record of its own: it keeps no circle and reads where
+-- its distribution and its entry both read, by core's policy ends.
 CREATE TABLE returns_transaction.distribution (
-  circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
   distribution text PRIMARY KEY,
   entry text NOT NULL UNIQUE
 );
+COMMENT ON TABLE returns_transaction.distribution IS 'link: distribution = returns.distribution.id, entry = transaction.entry.id';
 
 CREATE FUNCTION returns_transaction.lines(ref text)
 RETURNS TABLE (account text, side text, cents bigint)

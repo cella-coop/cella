@@ -2,8 +2,9 @@ CREATE SCHEMA invoice_transaction;
 
 -- Which entry each invoice event posted: its issue, each payment, its void.
 -- Both sides are referenced by id, with no foreign key into either feat.
+-- A link, no record of its own: it keeps no circle and reads where
+-- its entry and its invoice both read, by core's policy ends.
 CREATE TABLE invoice_transaction.posting (
-  circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
   entry text PRIMARY KEY,
   invoice text NOT NULL,
   event text NOT NULL CHECK (event IN ('issue', 'payment', 'void')),
@@ -11,6 +12,7 @@ CREATE TABLE invoice_transaction.posting (
   payment bigint UNIQUE,
   CHECK ((event = 'payment') = (payment IS NOT NULL))
 );
+COMMENT ON TABLE invoice_transaction.posting IS 'link: entry = transaction.entry.id, invoice = invoice.invoice.id';
 
 CREATE UNIQUE INDEX ON invoice_transaction.posting (invoice, event) WHERE event <> 'payment';
 

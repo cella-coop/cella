@@ -8,12 +8,4 @@
 // its ends or is no graft's table, so the list only shrinks. `feat-check`
 // counts it.
 
-export const pending = new Set([
-  'bill_transaction.posting',
-  'contact_invoice.billing',
-  'expense_file.receipt',
-  'expense_transaction.posting',
-  'invoice_transaction.posting',
-  'payslip_transaction.posting',
-  'returns_transaction.distribution',
-])
+export const pending = new Set([])

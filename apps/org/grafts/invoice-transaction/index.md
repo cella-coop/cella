@@ -42,10 +42,15 @@ posts nothing.
 The app role may select and insert postings; the guards role,
 `cella_guards`, may select.
 
-Every record names its owning circle, `circle`, a foreign key into
-core's circles ([owning
-circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
-assembly's, unless the write that makes it names another.
+`posting` is a link table ([link
+tables](../../../../_corpus/doc/architecture.md#link-tables)): its rows
+link an entry in the journal to the invoice event it posts and are no
+records of their own, so it keeps no circle of its own and declares its
+ends, `entry = transaction.entry.id, invoice = invoice.invoice.id`. It
+takes core's policy `ends`, so a posting reads where the entry and
+the invoice both read, each under its own feat's row-level policies,
+in its own circle. A posting is made by the invoice's own write,
+which names the invoice's circle, and names none of its own.
 
 ## Guards
 
@@ -192,4 +197,4 @@ rounded.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `invoice_transaction.postings` to the analytics shell: which entry posted which invoice or payment, and on what event. It is scoped by `circle`, the circle that owns each row. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `invoice_transaction.postings` to the analytics shell: which entry posted which invoice or payment, and on what event. It shows the invoice's circle, `circle`, and is scoped by it, so a posting shows in its invoice's circle, never always the assembly's; the entry's circle it leaves out, since the journal reads past its circle, by whose its accounts are, and a contract shows no row of it. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

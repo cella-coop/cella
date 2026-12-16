@@ -3,13 +3,15 @@ CREATE SCHEMA expense_transaction;
 -- Which entry each expense event posted: its approval, which charges it,
 -- and its reimbursement, which pays it. Both sides are referenced by id,
 -- with no foreign key into either feat.
+-- A link, no record of its own: it keeps no circle and reads where
+-- its entry and its expense both read, by core's policy ends.
 CREATE TABLE expense_transaction.posting (
-  circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
   entry text PRIMARY KEY,
   expense text NOT NULL,
   event text NOT NULL CHECK (event IN ('charge', 'payment')),
   UNIQUE (expense, event)
 );
+COMMENT ON TABLE expense_transaction.posting IS 'link: entry = transaction.entry.id, expense = expense.expense.id';
 
 -- The lines an expense's event posts, each role to its code in the
 -- jurisdiction's chart (`transaction.code`): its approval charges its

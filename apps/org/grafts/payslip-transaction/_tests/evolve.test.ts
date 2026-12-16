@@ -76,8 +76,7 @@ test('evolve refuses an approval keeping no posting, and a run accrued twice', (
 })
 
 test('replay starts from the links the founding carried', async () => {
-  const { circle } = (await db.query<{ circle: string }>('SELECT circle.assembly() AS circle')).rows[0]
-  const carried = { tables: [{ table: 'payslip_transaction.posting', rows: [{ circle, entry: 'je-9401', month: '2041-09', event: 'accrual' }] }] }
+  const carried = { tables: [{ table: 'payslip_transaction.posting', rows: [{ entry: 'je-9401', month: '2041-09', event: 'accrual' }] }] }
   const founding = entry(1, 'membership-motion:scope:found', { carried })
   const paid = await next()
   const logged = [founding, entry(2, 'payslip:run:pay', { month: '2041-09', entry: paid, posting: payment('2041-09') })]

@@ -33,10 +33,16 @@ entry and its payload name ([money](../../../../_corpus/doc/architecture.md#mone
 The app role may select and insert a distribution's entry; the guards
 role may select.
 
-Every record names its owning circle, `circle`, a foreign key into
-core's circles ([owning
-circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
-assembly's, unless the write that makes it names another.
+`distribution` is a link table ([link
+tables](../../../../_corpus/doc/architecture.md#link-tables)): its
+rows link a distribution to the entry in the journal that posts it
+and are no records of their own, so it keeps no circle of its own and
+declares its ends, `distribution = returns.distribution.id, entry =
+transaction.entry.id`. It takes core's policy `ends`, so a link reads
+where the distribution and the entry both read, each under its own
+feat's row-level policies, in its own circle. A link is made by the
+distribution's own write, which names the distribution's circle,
+and names none of its own.
 
 ## Guards
 
@@ -184,4 +190,4 @@ the development fund and 448,22 € to `457`.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `returns_transaction.postings` to the analytics shell: which entry posted which distribution. It is scoped by `circle`, the circle that owns each row. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `returns_transaction.postings` to the analytics shell: which entry posted which distribution. It shows the distribution's circle, `circle`, and is scoped by it, so a posting shows in its distribution's circle, never always the assembly's; the entry's circle it leaves out, since the journal reads past its circle, by whose its accounts are, and a contract shows no row of it. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

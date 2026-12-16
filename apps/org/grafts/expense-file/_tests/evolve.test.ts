@@ -65,8 +65,7 @@ test('evolve refuses a file attached twice, as the table\'s key does', () => {
 })
 
 test('replay starts from the links the founding carried', async () => {
-  const { circle } = (await db.query<{ circle: string }>('SELECT circle.assembly() AS circle')).rows[0]
-  const carried = { tables: [{ table: 'expense_file.receipt', rows: [{ circle, expense: 'ex-9401', file: 'fi-9401' }] }] }
+  const carried = { tables: [{ table: 'expense_file.receipt', rows: [{ expense: 'ex-9401', file: 'fi-9401' }] }] }
   const founding = entry(1, 'membership-motion:scope:found', { carried })
   const logged = [founding, entry(2, 'expense-file:expense:attach', { expense: 'ex-9401', ...receipt('fi-9402') })]
   const state = replay(logged)

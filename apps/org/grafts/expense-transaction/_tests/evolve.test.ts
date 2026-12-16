@@ -76,8 +76,7 @@ test('evolve refuses an approval keeping no posting, and an expense charged twic
 })
 
 test('replay starts from the links the founding carried', async () => {
-  const { circle } = (await db.query<{ circle: string }>('SELECT circle.assembly() AS circle')).rows[0]
-  const carried = { tables: [{ table: 'expense_transaction.posting', rows: [{ circle, entry: 'je-9401', expense: 'ex-9401', event: 'charge' }] }] }
+  const carried = { tables: [{ table: 'expense_transaction.posting', rows: [{ entry: 'je-9401', expense: 'ex-9401', event: 'charge' }] }] }
   const founding = entry(1, 'membership-motion:scope:found', { carried })
   const paid = await next()
   const logged = [founding, entry(2, 'expense:expense:reimburse', { expense: 'ex-9401', amount: 180_00, entry: paid, posting: payment('ex-9401') })]

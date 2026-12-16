@@ -82,8 +82,7 @@ test('evolve refuses a void keeping no posting, and an invoice issued twice', ()
 })
 
 test('replay starts from the links the founding carried', async () => {
-  const { circle } = (await db.query<{ circle: string }>('SELECT circle.assembly() AS circle')).rows[0]
-  const carried = { tables: [{ table: 'invoice_transaction.posting', rows: [{ circle, entry: 'je-9401', invoice: 'T-2041-9401', event: 'issue', payment: null }] }] }
+  const carried = { tables: [{ table: 'invoice_transaction.posting', rows: [{ entry: 'je-9401', invoice: 'T-2041-9401', event: 'issue', payment: null }] }] }
   const founding = entry(1, 'membership-motion:scope:found', { carried })
   const paid = await next()
   const logged = [founding, entry(2, 'invoice:invoice:payment', { invoice: 'T-2041-9401', payment: 990401, entry: paid, posting: payment('T-2041-9401') })]

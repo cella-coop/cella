@@ -8,8 +8,7 @@ import { upcast } from '@cella/org-models'
 // `payment`, from the invoice feat's issue, payment and void. The invoice
 // is the invoice feat's evolve's to move and the entry the transaction
 // feat's to post, from the same entry's `posting`; this evolve makes only
-// the link. A payment that merged posted nothing, and links nothing. A
-// link's circle, which no entry names, it leaves out. The folds stay the
+// the link. A payment that merged posted nothing, and links nothing. The folds stay the
 // authority: its test holds a log folded by them and replayed by this
 // evolve equal, row for row, as every e2e scenario folded holds its log
 // (`_e2e/fold.ts`).

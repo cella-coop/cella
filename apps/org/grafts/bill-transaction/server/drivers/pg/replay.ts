@@ -4,7 +4,7 @@ import type { Link } from '../../../shared/models/evolve.ts'
 // Replay equality (architecture.md, "Replay equality"): each way the
 // postings `db`, a folded scope, links differ from `state`, evolved from
 // its log: an entry linked on one side alone, or to another bill or
-// event on its other. Every column but a link's circle.
+// event on its other.
 // Where `only` names entries, those alone.
 export async function against(db: Db, state: Map<string, Link>, only?: string[]): Promise<string[]> {
   const { rows } = await db.query<Link>(`SELECT entry, bill, event FROM bill_transaction.posting WHERE $1::text[] IS NULL OR entry = ANY($1) ORDER BY entry`, [only ?? null])

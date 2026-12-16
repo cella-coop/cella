@@ -560,7 +560,7 @@ its folders are its layers. Its package sits at its own folder, its
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Returns` port over `returns.*`, its reads of distributions, terms and statements, its bodies', its rules compiled to its guards' SQL, and its replay's comparison with its folds |
 | `server/api/` | api | its slice, its writes bound to the pg driver, its forms, its bodies' mounts, and its analytical contract; `./api` |
 | `client/components/` | components | `Basis`, `Divides`, `Draft` and `Shares` |
-| `client/api/views/` | app | the `distributions`, `bases` and `statements` collections the shell mounts; `./app` |
+| `client/api/views/` | app | its views by core's specs, the `distributions`, `bases` and `statements` collections and the page of each, which the shell mounts by spec; `./app` |
 
 ## Lanterne
 

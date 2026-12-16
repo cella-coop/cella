@@ -389,7 +389,7 @@ its folders are its layers. Its package sits at its own folder, its
 | `server/api/` | api | its slice, forms, PDF and analytical contract; `./api` |
 | `client/hooks/` | hooks | `IssueState`, a new invoice's lines while they are typed, reached through `useIssue` |
 | `client/components/` | components | `Issue`, `Lines`, `Payments` and `Send` |
-| `client/api/views/` | app | the `invoices` collection the shell mounts; `./app` |
+| `client/api/views/` | app | its views by core's specs, the `invoices` collection and its page, which the shell mounts by spec; `./app` |
 
 Its migrations kept their names and order as they moved from `core/sql/`,
 and so their ids, `org:invoice/001-invoice.sql` and on.

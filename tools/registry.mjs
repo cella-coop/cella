@@ -91,8 +91,9 @@ export function parse(text) {
 // What one layer of a package exports to the shell: its own (`slice` or
 // `app`, `const` or, for a slice, `port`, a function of the analytics
 // port, and for an app, `views`, its views by core's specs, which the
-// registry mounts with `mounted`) and its namespace parts, each holding
-// its own of the same name.
+// registry mounts with `mounted`, with the collections of others it
+// extends where it exports them beside, `extensions`) and its namespace
+// parts, each holding its own of the same name.
 export function contract(index, own) {
   const text = readFileSync(index, 'utf8')
   const exported = (t, name) =>
@@ -108,7 +109,8 @@ export function contract(index, own) {
   const parts = [...text.matchAll(/export\s+\*\s+as\s+(\w+)\s+from\s+'(\.[^']+)'/g)]
     .filter((m) => existsSync(join(dirname(index), m[2])) && mine(readFileSync(join(dirname(index), m[2]), 'utf8')))
     .map((m) => m[1])
-  return main || parts.length ? { main, parts } : null
+  const extensions = main === 'views' && exported(text, 'extensions')
+  return main || parts.length ? { main, parts, ...(extensions ? { extensions } : {}) } : null
 }
 
 // A plugin's package, where it has one: its name, its tie, its effects
@@ -571,14 +573,14 @@ export function registry(tree, app, from = 'apps/org/app.toml') {
         return
       }
       const a = alias(names[i])
-      const specs = [...(c.main === 'views' ? [`views as ${a}`] : c.main ? [`${own} as ${a}`] : []), ...c.parts.map((p) => `${p} as ${a}${capital(p)}`)]
+      const specs = [...(c.main === 'views' ? [`views as ${a}`, ...(c.extensions ? [`extensions as ${a}Extensions`] : [])] : c.main ? [`${own} as ${a}`] : []), ...c.parts.map((p) => `${p} as ${a}${capital(p)}`)]
       imports.push(`import { ${specs.join(', ')} } from '${s.pkg.name}/${layer}'`)
       if (c.main === 'port') {
         port = true
         entries.push(`${a}(port)`)
       } else if (c.main === 'views') {
         views = true
-        entries.push(`mounted('${names[i]}', ${a})`)
+        entries.push(`mounted('${names[i]}', ${a}${c.extensions ? `, ${a}Extensions` : ''})`)
       } else if (c.main) {
         entries.push(a)
       }

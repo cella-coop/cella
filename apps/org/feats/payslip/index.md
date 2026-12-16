@@ -326,7 +326,7 @@ its folders are its layers. Its package sits at its own folder, its
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Payslips` port over `payslip.*`, its reads of payslips and the next month, its body's reads, its rules compiled to its guards' SQL, and its folded runs and payslips compared for replay equality |
 | `server/api/` | api | its slice, its writes bound to the pg driver, its body's mount and its analytical contract; `./api` |
 | `client/components/` | components | `Prepare`, `Run` and `Slip` |
-| `client/api/views/` | app | the `payslips` collection the shell mounts; `./app` |
+| `client/api/views/` | app | its views by core's specs, the `payslips` collection and its page, which the shell mounts by spec; `./app` |
 
 Its migrations kept their names and order as they moved from `core/sql/`,
 and so their ids, `org:payslip/001-payslip.sql` and on.

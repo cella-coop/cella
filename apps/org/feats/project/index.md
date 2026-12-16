@@ -324,7 +324,7 @@ its folders are its layers. Its package sits at its own folder, its
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Projects` and `Threads` ports over `project.*`, its reads of `project.*`, its body's, its comments' and its Inbox's mentions, its rules compiled to its guards' SQL, and its folded projects and milestones compared for replay equality |
 | `server/api/` | api | its slice, its writes bound to the pg driver, its forms, its importer, its body's and its threads' mounts, and its analytical contract; `./api` |
 | `client/components/` | components | `Archive`, `Budget`, `Comments`, `Create` and `Milestones` |
-| `client/api/views/` | app | the `projects` collection the shell mounts; `./app` |
+| `client/api/views/` | app | its views by core's specs, the `projects` collection, its page and its card, which the shell mounts by spec; `./app` |
 
 ## Lanterne
 

@@ -398,9 +398,11 @@ its public models and its api.**
 - *proposed* (`feat-check`): the shell mounts a feat's views by core's
   specs, card, collection, page and dashboard. Expense's `./app`
   exports its views so, `views`, its handles, which the registry mounts
-  by spec ([the client's api](#the-clients-api)); every other slice's
-  still exports an `App` object, which the registry lists as it is
-  ([the shell](#the-shell)), until it moves.
+  by spec ([the client's api](#the-clients-api)), and so do the finance
+  feats', account's, bill's, invoice's, payslip's, transaction's and
+  returns', and the work feats', project's, task's and timesheet's;
+  every other slice's still exports an `App` object, which the registry
+  lists as it is ([the shell](#the-shell)), until it moves.
 - *enforced* (`feat-check`): client layers import models, never a
   server layer.
 - *proposed* (`ui-check`): hooks export only `use*` hooks as values,
@@ -1862,8 +1864,12 @@ views and plugs.
   (`mounted`), into the same `App` the shell renders, refusing a
   page, a card or a dashboard of a collection the slice does not
   declare, a collection declared twice and a second page, card or
-  dashboard of one. Expense's views are declared so; the other slices'
-  `./app` still exports an `App` object, mounted as it is.
+  dashboard of one. No spec holds a collection of another's that a
+  slice extends: a slice declaring its views exports those beside them,
+  `extensions`, which the registry mounts with them, as timesheet's
+  extension of core's people. Expense's views are declared so, and the
+  finance and work feats'; the other slices' `./app` still exports an
+  `App` object, mounted as it is.
 - **Plugs** are what the feat offers, typed in core's types and its
   own, never naming a peer. A feat may plug straight into core's
   sockets; a plugin or a graft ties it to another feat's.
@@ -5496,8 +5502,9 @@ two halves of one **slice**, matched by name:
   (`joins`), whom it invites and the write that takes it up, which the
   membership feat alone serves.
 - from `./app`, its client side (`App` in `@cella/org-ui`), or its
-  views by core's specs, `views`, which the registry mounts into the
-  same `App` ([the client's api](#the-clients-api)): for each
+  views by core's specs, `views`, and the collections it extends,
+  `extensions`, which the registry mounts into the same `App` ([the
+  client's api](#the-clients-api)): for each
   collection it owns, a view (its columns, its New form, the status
   badge its header shows) and a page (its title, its Properties, Related and Activity cards, its
   blocks and its header writes); for each collection it extends, columns

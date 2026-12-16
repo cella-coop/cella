@@ -2010,8 +2010,9 @@ Core's four view specs are constructors in `models/view.ts`, each
 returning a typed handle (`ViewHandle`): `collection`, `page`,
 `card` and `dashboard`, a page, a card and a dashboard naming their
 collection by its handle; `mounted` composes a slice's handles into the
-`App` the shell renders, refusing one of a collection the slice does
-not declare and a second of one spec for a collection ([the client's
+`App` the shell renders, with the collections of others it extends,
+which no spec holds, as the slice exports them beside its handles,
+refusing one of a collection the slice does not declare and a second of one spec for a collection ([the client's
 api](../../../../../_corpus/doc/architecture.md#the-clients-api)).
 
 `App`, `Owned`, `Added`, `View`, `Page`, `Column`, `Prop`, `Link`, `Event`,

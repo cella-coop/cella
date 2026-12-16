@@ -448,7 +448,7 @@ its folders are its layers. Its package sits at its own folder, its
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Entries` port over `transaction.*`, its reads of the journal and of an entry's body, its rules compiled to its guards' SQL, and its folded journal compared for replay equality |
 | `server/api/` | api | its slice, its writes bound to the pg driver, its body's save and mount, and its analytical contract; `./api` |
 | `client/components/` | components | `Lines`, an entry's lines |
-| `client/api/views/` | app | the `transactions` collection, which the shell mounts; `./app` |
+| `client/api/views/` | app | its views by core's specs, the `transactions` collection and its page, which the shell mounts by spec; `./app` |
 
 ## Analytics
 

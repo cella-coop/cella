@@ -7,19 +7,19 @@ import { app as motion, circles as motionCircles } from '@cella/org-motion/app'
 import { app as document } from '@cella/org-document/app'
 import { app as meeting, circles as meetingCircles } from '@cella/org-meeting/app'
 import { app as contact } from '@cella/org-contact/app'
-import { app as project } from '@cella/org-project/app'
-import { app as task } from '@cella/org-task/app'
-import { app as timesheet } from '@cella/org-timesheet/app'
+import { views as project } from '@cella/org-project/app'
+import { views as task } from '@cella/org-task/app'
+import { views as timesheet, extensions as timesheetExtensions } from '@cella/org-timesheet/app'
 import { app as employment } from '@cella/org-employment/app'
 import { app as file } from '@cella/org-file/app'
 import { app as imports } from '@cella/org-import/app'
-import { app as invoice } from '@cella/org-invoice/app'
-import { app as account } from '@cella/org-account/app'
-import { app as returns } from '@cella/org-returns/app'
-import { app as transaction } from '@cella/org-transaction/app'
+import { views as invoice } from '@cella/org-invoice/app'
+import { views as account } from '@cella/org-account/app'
+import { views as returns } from '@cella/org-returns/app'
+import { views as transaction } from '@cella/org-transaction/app'
 import { views as expense } from '@cella/org-expense/app'
-import { app as bill } from '@cella/org-bill/app'
-import { app as payslip } from '@cella/org-payslip/app'
+import { views as bill } from '@cella/org-bill/app'
+import { views as payslip } from '@cella/org-payslip/app'
 import { app as report } from '@cella/org-report/app'
 import { app as proposal } from '@cella/org-proposal/app'
 import { app as employmentMembershipMotion } from '@cella/org-graft-employment-membership-motion/app'
@@ -69,19 +69,19 @@ export const installed: App[] = [
   meeting,
   meetingCircles.app,
   contact,
-  project,
-  task,
-  timesheet,
+  mounted('project', project),
+  mounted('task', task),
+  mounted('timesheet', timesheet, timesheetExtensions),
   employment,
   file,
   imports,
-  invoice,
-  account,
-  returns,
-  transaction,
+  mounted('invoice', invoice),
+  mounted('account', account),
+  mounted('returns', returns),
+  mounted('transaction', transaction),
   mounted('expense', expense),
-  bill,
-  payslip,
+  mounted('bill', bill),
+  mounted('payslip', payslip),
   report,
   proposal,
   employmentMembershipMotion,

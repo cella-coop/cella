@@ -370,7 +370,7 @@ its folders are its layers. Its package sits at its own folder, its
 | `server/api/` | api | its slice, its extension of core's people with a person's months, its writes bound to the pg driver, its forms, its body's mount and its analytical contract; `./api` |
 | `client/components/` | components | `Log`, `Period`, `Sheet` and `HoursFor` |
 | `client/api/` | bindings | `HoursFor`, the plug a person's months fill; `./bindings` |
-| `client/api/views/` | app | the `timesheets` collection the shell mounts, and its extension of core's people, declared so a person's page reads their months as timesheet's own part, which employment's `panels` hands `HoursFor`; `./app` |
+| `client/api/views/` | app | its views by core's specs, the `timesheets` collection and its page, which the shell mounts by spec, and beside them, `extensions`, its extension of core's people, declared so a person's page reads their months as timesheet's own part, which employment's `panels` hands `HoursFor`; `./app` |
 
 Its migrations kept their names and order as they moved from `core/sql/`,
 and so their ids, `org:timesheet/001-timesheet.sql` and on.

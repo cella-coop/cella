@@ -36,6 +36,12 @@ test('a collection alone mounts with no page, as one that only lists', () => {
   assert.deepEqual(mounted('note', [notes]).collections, { notes: { view: notes.view } })
 })
 
+test('the collections of others it extends mount beside its own, as it exports them', () => {
+  const extensions = { people: {} }
+  assert.equal(mounted('note', [notes], extensions).extends, extensions)
+  assert.equal(mounted('note', [notes]).extends, undefined)
+})
+
 test('a page of a collection the slice does not declare is refused by name', () => {
   assert.throws(() => mounted('note', [notePage]), /note declares a page of notes, a collection it does not declare among its views/)
 })

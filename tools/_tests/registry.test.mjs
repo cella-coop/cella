@@ -113,6 +113,15 @@ test("a slice whose app exports its views by core's specs is mounted by spec, th
   assert.doesNotMatch(registry(read(tree()), app(['motion', 'task', 'report'], ['motion-task', 'report-task', 'motion-report'])).client, /mounted/, 'no slice declaring views, no mount')
 })
 
+test('a slice exporting the collections it extends beside its views is mounted with them', () => {
+  const repo = tree()
+  writeFileSync(join(repo, 'apps/org/feats/task/src/app/index.ts'), 'export const extensions = { people: {} }\nexport const views = []\n')
+  const made = registry(read(repo), app(['motion', 'task', 'report'], ['motion-task', 'report-task', 'motion-report']))
+  assert.deepEqual(made.errors, [])
+  assert.match(made.client, /import \{ views as task, extensions as taskExtensions \} from '@cella\/org-task\/app'/)
+  assert.match(made.client, /mounted\('task', task, taskExtensions\)/)
+})
+
 test('a feat or a graft the tree lacks is refused, core named as a feat with it', () => {
   const errors = refusals(['motion', 'circle'], ['motion-meeting'])
   assert.ok(errors.some((e) => /names the feat circle, which apps\/org\/feats\/ does not hold: remove it, or name a feat above core/.test(e)))

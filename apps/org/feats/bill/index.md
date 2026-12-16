@@ -290,7 +290,7 @@ its folders are its layers. Its package sits at its own folder, its
 | `server/api/` | api | its slice, forms and analytical contract; `./api` |
 | `client/hooks/` | hooks | `RecordState`, a new bill's lines while they are typed |
 | `client/components/` | components | `Lines`, `Record` and `Status` |
-| `client/api/views/` | app | the `bills` collection the shell mounts; `./app` |
+| `client/api/views/` | app | its views by core's specs, the `bills` collection and its page, which the shell mounts by spec; `./app` |
 
 Its migrations kept their names and order as they moved from `core/sql/`,
 and so their ids, `org:bill/001-bill.sql` and on.

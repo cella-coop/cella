@@ -14,7 +14,11 @@
 // whose install-feats is scoped to another circle than the root is refused
 // both at its proposal and at its close. With transaction staged as
 // available too, an install of returns, which requires it, is refused
-// until it names transaction as well. A retire is refused at its
+// until it names transaction as well. With report staged as keeping
+// Spain's data alone, an install of it, or of its category, is refused
+// at the proposal, naming France, the coop's country; account and
+// transaction keep France's and Spain's, and account, staged available,
+// installs by motion. A retire is refused at its
 // proposal for core's circle, the motion feat, a name the catalogue lacks,
 // a blank one, a feat not installed, account while bill requires it, a
 // feat retired already
@@ -23,7 +27,7 @@
 // and still a feature, and reinstates it by an install. Run by
 // `cella test e2e install`.
 
-// unfolded: it stages two feats available around the notary, which the log's founding installed and its install entry then says were not; founding folds an install on a fresh scope
+// unfolded: it stages feats available around the notary, which the log's founding installed and its install entry then says were not; founding folds an install on a fresh scope
 // covers: membership-motion motion
 
 import { after, before, test } from 'node:test'
@@ -171,6 +175,38 @@ test('a feat is installed with the feats it requires', async () => {
   assert.match(reason(await installing('returns')), /^returns requires transaction, which the coop has not installed: name it in the install too$/)
   settled(await installing('returns, transaction'))
   settled(await installing('finance'))
+})
+
+test('an install of a feat holding no data for the coop\'s country is refused at its proposal, and account and transaction, holding France\'s, install', async () => {
+  const countries = async (feat: string) => (await one<{ c: string[] | null }>('SELECT countries AS c FROM circle.catalogue WHERE feat = $1', [feat])).c
+  assert.deepEqual(await countries('account'), ['ES', 'FR'])
+  assert.deepEqual(await countries('transaction'), ['ES', 'FR'])
+  assert.equal(await countries('report'), null, 'report keeps no jurisdiction data')
+  // Staged: report keeping Spain's data alone, as a feat no one has
+  // written France's for; restored after.
+  const keeps = async (list: string[] | null) => {
+    await su.query('BEGIN')
+    await su.query('SET LOCAL cella.unbound = on')
+    await su.query(`UPDATE circle.catalogue SET countries = $1 WHERE feat = 'report'`, [list])
+    await su.query('COMMIT')
+  }
+  await keeps(['ES'])
+  try {
+    const lacks = /^report holds no data for FR, the coop's country, only for ES: add its jurisdictions\/fr\.ts, or install another feat$/
+    assert.match(reason(await installing('report')), lacks)
+    assert.match(reason(await installing('office')), lacks, 'a category holding it is refused too')
+  } finally {
+    await keeps(null)
+  }
+  // Staged: account available, as a coop that had not installed its
+  // capital accounts.
+  await su.query('BEGIN')
+  await su.query('SET LOCAL cella.unbound = on')
+  await su.query(`DELETE FROM circle.installed_feat WHERE feat = 'account'`)
+  await su.query('COMMIT')
+  const { motion } = settled(await installing('account')) as { motion: string }
+  assert.deepEqual(states(await decided(motion)), [['circle:circle:install', 'settled', '']])
+  assert.ok((await feats('circle.live()')).includes('account'))
 })
 
 // An assembly motion carrying a retire of each of `names`, proposed by

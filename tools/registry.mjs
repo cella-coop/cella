@@ -25,7 +25,9 @@
 // its `models/jurisdictions/<code>.ts` read as syntax and never run, the
 // levels the record names merged, as `DATA`, which `cella migrate` writes
 // too, refusing a file that holds anything but type imports and a
-// default export of literals, or a level outside its country; and the
+// default export of literals, or a level outside its country, and one
+// installing a feat that keeps jurisdiction data, a file per country,
+// with none for the record's country; and the
 // feats it names, as `BUILT`, which `cella migrate` holds the feats a
 // database installed to, refusing one installing a feat the list lacks. With
 // `--view <code>` it writes nothing and prints the registry's view of a
@@ -826,16 +828,51 @@ export function judged(j, shown, held) {
   return out
 }
 
+// The models folder of the slice's package at `dir`, where it has one.
+export function modelsAt(dir) {
+  const file = join(dir, 'package.json')
+  const models = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')).exports?.['./models'] : null
+  return typeof models === 'string' ? dirname(join(dir, models)) : null
+}
+
 // The models folder of an installed slice's package, where it has one.
 function modelsOf(repo, name) {
   for (const dir of [`apps/org/feats/${name}`, `apps/org/grafts/${name}`]) {
-    const file = join(repo, dir, 'package.json')
-    const models = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')).exports?.['./models'] : null
-    if (typeof models === 'string') {
-      return dirname(join(repo, dir, models))
+    const models = modelsAt(join(repo, dir))
+    if (models) {
+      return models
     }
   }
   return null
+}
+
+// The countries a slice keeps jurisdiction data for, a file each in its
+// models' `jurisdictions/`, `<code>.ts`, by their ISO 3166-1 codes in
+// order; null where it keeps none, so it serves every country
+// (architecture.md, "Jurisdictions in the feats").
+export function countriesOf(models) {
+  const dir = models && join(models, 'jurisdictions')
+  if (!dir || !existsSync(dir)) {
+    return null
+  }
+  const codes = readdirSync(dir)
+    .map((f) => f.match(/^([a-z]{2})\.ts$/)?.[1])
+    .filter(Boolean)
+    .map((c) => c.toUpperCase())
+    .sort()
+  return codes.length ? codes : null
+}
+
+// Each installed feat that keeps jurisdiction data and holds none for
+// `country`, refused naming the feat and the country and what would fix
+// it (architecture.md, "IV. Composition").
+export function lacking(repo, app, country) {
+  return app.feats.flatMap((name) => {
+    const kept = countriesOf(modelsOf(repo, name))
+    return kept && !kept.includes(country)
+      ? [`${name} holds no data for ${country}, the coop's country, only for ${kept.join(', ')}: add its jurisdictions/${country.toLowerCase()}.ts, or leave it out of app.toml`]
+      : []
+  })
 }
 
 // What each installed slice holds for a country, by slice, its levels as
@@ -893,13 +930,16 @@ export function levelsOf(j) {
 }
 
 // Each installed slice's data for the record's jurisdiction: the levels
-// its record names merged, the most specific that sets a value winning.
+// its record names merged, the most specific that sets a value winning;
+// refused where an installed feat keeps jurisdiction data and holds none
+// for the record's country.
 export function jurisdictionData(repo, app) {
   const j = app.jurisdiction
   if (typeof j?.country !== 'string' || !/^[A-Z]{2}$/.test(j.country)) {
     return { errors: [], data: {} }
   }
   const { errors, levels } = held(repo, app, j.country)
+  errors.push(...lacking(repo, app, j.country))
   const data = {}
   for (const [name, by] of Object.entries(levels)) {
     data[name] = levelsOf(j).reduce((acc, level) => (by[level] === undefined ? acc : merged(acc, by[level])), {})

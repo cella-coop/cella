@@ -519,6 +519,28 @@ test('an install names feats and categories of the catalogue, and folds the feat
   }
 })
 
+test('an install, or a category\'s, of a feat keeping jurisdiction data and holding none for the coop\'s country is refused, and one keeping none installs anywhere', async () => {
+  await db.query('BEGIN')
+  try {
+    const { country } = (await db.query<{ country: string }>('SELECT country FROM cella.jurisdiction')).rows[0]
+    const other = country === 'ES' ? 'FR' : 'ES'
+    await db.query(
+      `INSERT INTO circle.catalogue (feat, category, builtin, countries) VALUES
+        ('ledger', 'finance', false, $1), ('books', 'finance', false, $2), ('task', 'work', false, NULL)`,
+      [[other, 'IT'], [country]],
+    )
+    const flaw = async (names: string) => (await db.query<{ f: string | null }>('SELECT circle.install_flaw($1, $2) AS f', [names, []])).rows[0].f
+    const lacks = `ledger holds no data for ${country}, the coop's country, only for ${other}, IT: add its jurisdictions/${country.toLowerCase()}.ts, or install another feat`
+    assert.equal(await flaw('ledger'), lacks)
+    assert.equal(await flaw('finance'), lacks, 'a category is refused where one of its feats lacks the country')
+    assert.equal(await flaw('books'), null, 'a feat holding the coop\'s country installs')
+    assert.equal(await flaw('task'), null, 'a feat keeping no jurisdiction data installs in every country')
+    assert.equal((await db.query<{ f: string | null }>('SELECT circle.install_flaw($1, $2) AS f', ['finance', ['ledger']])).rows[0].f, null, 'a feat installed already is not judged again')
+  } finally {
+    await db.query('ROLLBACK')
+  }
+})
+
 test('a retire never names core, a builtin feat, one not installed or one an installed feat requires, and folds keeping the feats it retired', async () => {
   await db.query('BEGIN')
   try {

@@ -27,7 +27,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { BARRELS, BASES, BUILT, CLIENT, DATA, RECORD, SERVER, based, currencies, judged, jurisdictionData, parse, read, registry, unmatched } from '../registry.mjs'
+import { BARRELS, BASES, BUILT, CLIENT, DATA, RECORD, SERVER, based, countriesOf, currencies, judged, jurisdictionData, lacking, parse, read, registry, unmatched } from '../registry.mjs'
 import { rates } from '../../apps/org/core/libs/vat/ts/src/index.ts'
 
 const tool = new URL('../registry.mjs', import.meta.url).pathname
@@ -479,6 +479,47 @@ test('Telar\'s app.toml makes a build of its own, refused nothing, its libraries
   assert.match(lib, /^export const country = 'ES'$/m)
   assert.match(lib, /^export const base = 'EUR'$/m)
   assert.equal(rates[telar.jurisdiction.country].standard, '21')
+})
+
+test('an app.toml installing a feat that keeps jurisdiction data and holds none for its country is refused, naming the feat and the country, and one keeping none passes', () => {
+  const repo = tree()
+  const write = (path, text) => {
+    mkdirSync(dirname(join(repo, path)), { recursive: true })
+    writeFileSync(join(repo, path), text)
+  }
+  const file = join(repo, 'apps/org/feats/task/package.json')
+  writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), exports: { ...JSON.parse(readFileSync(file, 'utf8')).exports, './models': './src/models/index.ts' } }))
+  write('apps/org/feats/task/src/models/index.ts', 'export {}\n')
+  write('apps/org/feats/task/src/models/jurisdictions/fr.ts', "export default { FR: { codes: { bank: '512' } } }\n")
+  write('apps/org/feats/task/src/models/jurisdictions/es.ts', "export default { ES: { codes: { bank: '572' } } }\n")
+  assert.deepEqual(countriesOf(join(repo, 'apps/org/feats/task/src/models')), ['ES', 'FR'])
+  assert.equal(countriesOf(join(repo, 'apps/org/feats/report/src/models')), null, 'report keeps no jurisdiction data')
+  const toml = join(repo, 'apps/org/app.toml')
+  const germany = '\n[jurisdiction]\ncountry = "DE"\ncurrency = "EUR"\n'
+  writeFileSync(toml, 'coop = "Test"\nfeats = ["motion", "task"]\ngrafts = ["motion-task"]\n' + germany)
+  const refused = spawnSync(process.execPath, [tool, repo], { encoding: 'utf8' })
+  assert.equal(refused.status, 1)
+  assert.match(refused.stderr, /task holds no data for DE, the coop's country, only for ES, FR: add its jurisdictions\/de\.ts, or leave it out of app\.toml/)
+  assert.ok(!existsSync(join(repo, DATA)), 'a refused build writes nothing')
+  // France is one of its countries; a feat keeping none passes in Germany.
+  writeFileSync(toml, 'coop = "Test"\nfeats = ["motion", "task"]\ngrafts = ["motion-task"]\n' + FR)
+  assert.equal(spawnSync(process.execPath, [tool, repo], { encoding: 'utf8' }).status, 0)
+  writeFileSync(toml, 'coop = "Test"\nfeats = ["motion", "report"]\ngrafts = ["motion-report"]\n' + germany)
+  const kept = spawnSync(process.execPath, [tool, repo], { encoding: 'utf8' })
+  assert.equal(kept.status, 0, kept.stderr)
+  // Given Germany's data, task passes there too.
+  write('apps/org/feats/task/src/models/jurisdictions/de.ts', "export default { DE: { codes: { bank: '1200' } } }\n")
+  writeFileSync(toml, 'coop = "Test"\nfeats = ["motion", "task"]\ngrafts = ["motion-task"]\n' + germany)
+  const given = spawnSync(process.execPath, [tool, repo], { encoding: 'utf8' })
+  assert.equal(given.status, 0, given.stderr)
+})
+
+test('the tree\'s feats keeping jurisdiction data hold France\'s and Spain\'s, and Germany\'s none', () => {
+  const repo = fileURLToPath(new URL('../..', import.meta.url))
+  const app = parse(readFileSync(join(repo, 'apps/org/app.toml'), 'utf8'))
+  assert.deepEqual(lacking(repo, app, 'FR'), [])
+  assert.deepEqual(lacking(repo, app, 'ES'), [])
+  assert.deepEqual(lacking(repo, app, 'DE').map((e) => e.split(' ')[0]), ['account', 'transaction'])
 })
 
 // The plugin task-motion's tie, its source as written: its plugs, each

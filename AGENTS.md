@@ -424,6 +424,14 @@ its public models and its api.**
   `feat.toml` marks `builtin` are always installed, and neither is retired;
   a coop retires a feat by motion too, `circle:circle:retire`
   ([installing](apps/org/core/feats/circle/index.md#installing)).
+- *enforced* (`cella check registry`, `circle.installs`): **A build and
+  an install are refused where the coop's jurisdiction lacks data in a
+  feat that keeps it**, one holding a file per country in its models'
+  `jurisdictions/`: the registry refuses an `app.toml` installing it
+  with none for its record's country, and `circle.install_flaw` an
+  install by motion, or a category's, reading the countries `cella
+  migrate` writes into the catalogue, each naming the feat and the
+  country ([IV. Composition](_corpus/doc/architecture.md#iv-composition)).
 - *accepted*: a module is a manifest and its contributions, named in
   reverse-DNS by its publisher's domain; its tables are private to it,
   reached from outside only through its calls and published keys; it is

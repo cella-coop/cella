@@ -1,6 +1,6 @@
 +++
 title = "Analytics"
-updated = 2026-12-14
+updated = 2026-12-16
 +++
 
 The analytics port (`@cella/org-analytics`): what a report asks of the
@@ -145,9 +145,14 @@ the view, the rows of it whose cell is
   circle `opens` names for the feat its contributions are read by, so
   a reader sees what their own permission opens, unwithheld; or
 - shared by open books: at least `disclosure_contributors` people put
-  into it, its largest contribution is no more than `disclosure_largest`
-  of the whole, the two largest no more than `disclosure_two`, and the
-  whole is more than nothing, each contribution counted by its size.
+  into it, and on each measure the view sums, its largest contribution
+  is no more than `disclosure_largest` of the whole, the two largest no
+  more than `disclosure_two`, and the whole is more than nothing, each
+  contribution counted by its size. A cell one or two people dominate on
+  any one measure is withheld whole, so five equal gross salaries carry
+  no one's net, employer's contribution or minutes past the rule; a
+  measure no one put into, as a month's employer contributions where
+  none is owed, is no one's figure and passes.
 
 A cell with no contribution, a project no one has logged time on, is
 no one's figure and reads. Where no disclosure rule stands, only the

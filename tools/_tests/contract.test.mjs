@@ -199,6 +199,24 @@ test('a shared view sums by exactly the columns it names, and shows no row of a 
   assert.equal(unowned, '', 'the rows of a table no circle owns are every reader\'s')
 })
 
+test('a contributions view shows each measure its counted view sums, by its name, so the port tests every one', async () => {
+  // Two measures, `amount` and `web`; `claims` is a count and `share` is
+  // computed from `amount`'s own sum, so neither is one.
+  const totals = `CREATE VIEW claim.totals AS SELECT c.kind, count(*)::bigint AS claims, sum(c.amount)::bigint AS amount,
+  sum(c.amount) FILTER (WHERE c.circle = 'web')::bigint AS web, round(100.0 * sum(c.amount) / 1000, 1) AS share
+FROM claim.claim c GROUP BY c.kind;${as('claim.totals', 'shared by kind')}`
+  const parts = (measures) => `
+CREATE VIEW claim.totals_contributions AS SELECT c.kind, c.member AS person, c.circle${measures} FROM claim.claim c GROUP BY c.kind, c.member, c.circle;
+COMMENT ON COLUMN claim.totals_contributions.person IS 'personal: whose claim it is';${as('claim.totals_contributions', 'contributions to claim.totals, read by claim')}`
+  const one = await check({ claim: totals + parts(', sum(c.amount)::bigint AS amount') })
+  assert.match(one, /claim.totals_contributions does not show web: contributions show the columns claim.totals is shared by, person, circle and each measure it sums, by its name \(amount, web\)/)
+  assert.doesNotMatch(one, /does not show (claims|share)/, 'a count and a figure computed from a sum are no measures')
+  const none = await check({ claim: totals + parts('') })
+  assert.match(none, /does not show amount/)
+  const each = await check({ claim: totals + parts(`, sum(c.amount)::bigint AS amount, sum(c.amount) FILTER (WHERE c.circle = 'web')::bigint AS web`) })
+  assert.equal(each, '')
+})
+
 test('nothing grants the analytics role anything but cella migrate', async () => {
   const granted = await check({}, { person: `${migrations.person}\nGRANT SELECT ON person.person TO cella_analytics;` })
   assert.match(granted, /001.sql: grants to cella_analytics: cella migrate grants it the views each slice's analytics.sql publishes/)

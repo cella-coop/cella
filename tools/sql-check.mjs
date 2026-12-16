@@ -132,7 +132,8 @@
 //   - 'audience: contributions to <view>, read by <feat>': each person's
 //     part of each cell of a shared view of the same contract, summed by
 //     the columns it is shared by, person, commented personal, and
-//     circle, with its amount, which only the port reads.
+//     circle, with a column of each measure the view sums, by its name,
+//     which only the port reads.
 // A view any slice makes over a secured table is secured in turn, and one
 // over a table that names its owning circle is owned in turn. What a
 // view reads through a function runs as the role, and is caught when
@@ -2423,6 +2424,39 @@ function grouping(q, names) {
   return { sums, keys, loose }
 }
 
+// A view's measures: each column that sums a value with `sum`, outside
+// any subquery, by a sum no column before it holds, so one it computes
+// from its own sums, a share of one, has no measure of its own.
+function measures(selects, names) {
+  const seen = new Set()
+  const out = []
+  for (const q of selects) {
+    q.targetList?.forEach((t, i) => {
+      const own = []
+      const visit = (key, x) => {
+        if (key === 'SubLink') {
+          return
+        }
+        if (key === 'FuncCall' && !x.over && strings(x.funcname).at(-1) === 'sum') {
+          own.push(bare(x))
+        } else if (Array.isArray(x)) {
+          x.forEach((y) => visit(key, y))
+        } else if (x && typeof x === 'object') {
+          for (const [k, y] of Object.entries(x)) {
+            visit(k, y)
+          }
+        }
+      }
+      visit(null, t.ResTarget.val)
+      if (own.some((s) => !seen.has(s)) && !out.includes(names[i])) {
+        out.push(names[i])
+      }
+      own.forEach((s) => seen.add(s))
+    })
+  }
+  return out
+}
+
 // Whether an expression sums the rows of its own select: an aggregate
 // outside any subquery in it.
 function summing(n) {
@@ -2499,6 +2533,14 @@ function contract(tree, o, fail, found, queries) {
     }
   }
   const personal = (c) => found.personal.includes(c) || found.carried.has(c)
+  // Each view's measures, the columns it sums, which its contributions show.
+  const sums = new Map()
+  for (const { stmt } of tree.stmts ?? []) {
+    if (stmt.ViewStmt) {
+      const { view, names, selects } = shape(stmt.ViewStmt)
+      sums.set(view, measures(selects, names))
+    }
+  }
   for (const { stmt } of tree.stmts ?? []) {
     const v = stmt.ViewStmt
     if (!v) {
@@ -2519,7 +2561,7 @@ function contract(tree, o, fail, found, queries) {
         fail(`${view} names ${c} in its audience, which it does not show`)
       }
       if (aud.contributions) {
-        contributions(view, aud, audiences.get(aud.contributions), names, selects, personalColumns, fail)
+        contributions(view, aud, audiences.get(aud.contributions), sums.get(aud.contributions) ?? [], names, selects, personalColumns, fail)
       } else if (aud.scoped) {
         scoped(view, aud, names, selects, resolve, fail, found)
       } else {
@@ -2595,15 +2637,16 @@ function scoped(view, aud, names, selects, resolve, fail, found) {
 // The contributions to a shared view count that view, one of the same
 // contract: they sum, by the columns it is shared by, `person` and
 // `circle`, each a column they show, `person` commented personal, and
-// show `amount`, what each person put into the cell.
-function contributions(view, aud, of, names, selects, declared, fail) {
+// show a column of each measure the view sums, by its name, what each
+// person put into it, so the port tests every measure the view discloses.
+function contributions(view, aud, of, sums, names, selects, declared, fail) {
   if (!of || of.scoped || of.contributions) {
     fail(`${view} counts ${aud.contributions}, which is no shared view of its contract: 'audience: contributions to <shared view>, read by <feat>'`)
     return
   }
   const keys = [...of.by, 'person', 'circle']
-  for (const c of [...keys, 'amount'].filter((c) => !names.includes(c))) {
-    fail(`${view} does not show ${c}: contributions show the columns ${aud.contributions} is shared by, person, circle and amount`)
+  for (const c of [...keys, ...sums].filter((c) => !names.includes(c))) {
+    fail(`${view} does not show ${c}: contributions show the columns ${aud.contributions} is shared by, person, circle and each measure it sums, by its name (${sums.join(', ')})`)
   }
   if (names.includes('person') && !declared.has(`${view}.person`)) {
     fail(`${view}.person says whose a contribution is: comment it 'personal: why'`)

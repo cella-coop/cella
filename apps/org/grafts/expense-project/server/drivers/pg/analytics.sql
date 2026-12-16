@@ -19,11 +19,13 @@ WHERE e.currency = cella.base()
 GROUP BY r.project;
 COMMENT ON VIEW expense_project.totals IS 'audience: shared by project';
 
--- What each person filed on each project, approved or pending, which the
--- port reads to withhold a project too few people or one or two of them
--- spent for, and no report reads.
+-- What each person filed on each project, approved and pending each
+-- apart, which the port reads to withhold a project too few people or one
+-- or two of them spent for on either, and no report reads.
 CREATE VIEW expense_project.totals_contributions AS
-SELECT r.project, e.member AS person, e.circle, coalesce(sum(expense.total(e)) FILTER (WHERE e.status IN ('draft', 'submitted', 'approved', 'reimbursed')), 0)::bigint AS amount
+SELECT r.project, e.member AS person, e.circle,
+       coalesce(sum(expense.total(e)) FILTER (WHERE e.status IN ('approved', 'reimbursed')), 0)::bigint AS approved,
+       coalesce(sum(expense.total(e)) FILTER (WHERE e.status IN ('draft', 'submitted')), 0)::bigint AS pending
 FROM expense_project.rebill r
 JOIN expense.expense e ON e.id = r.expense
 WHERE e.currency = cella.base()

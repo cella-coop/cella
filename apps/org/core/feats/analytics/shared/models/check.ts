@@ -349,8 +349,10 @@ export function compile(report: Report, catalog: Catalog, db = 'scope'): { sql: 
   // The cells of a counted view its reader may not read: those whose every
   // contribution is neither theirs nor in a circle their powers over its
   // feat cover, and that open books does not share, by its contributions,
-  // each person's part counted by its size. Where no rule stands, it
-  // shares none.
+  // each person's part of each measure the view sums counted by its size:
+  // a cell one or two people make most of on any one measure is withheld.
+  // A measure no one put into discloses no share, but a cell no one put
+  // into on any is withheld. Where no rule stands, it shares none.
   // A contributions view's amounts are in one currency for each of its
   // keys: a month's payslips, a distribution's parts and credits, the
   // capital and the base-only project totals each are, so a cell sums
@@ -360,7 +362,11 @@ export function compile(report: Report, catalog: Catalog, db = 'scope'): { sql: 
     if (!by) {
       return null
     }
-    const keys = (catalog[view].audience as { by: string[] }).by.map(quote).join(', ')
+    const cut = (catalog[view].audience as { by: string[] }).by
+    const keys = cut.map(quote).join(', ')
+    // The measures, each a column of the contributions by the name of the
+    // view's own.
+    const sums = Object.keys(catalog[by.view].columns).filter((c) => c in catalog[view].columns && !cut.includes(c))
     const reader = report.reader as Reader
     const opens = reader.opens?.[by.feat] ?? []
     const own = [
@@ -368,14 +374,18 @@ export function compile(report: Report, catalog: Catalog, db = 'scope'): { sql: 
       opens.length ? `"circle" IN (${opens.map(text).join(', ')})` : '',
     ].filter(Boolean)
     const d = reader.disclosure
-    const shared = d
-      ? `(_c.n >= ${d.contributors} AND _c.total > 0 AND _c.largest * 100 <= ${d.largest} * _c.total AND (_c.largest + _c.second) * 100 <= ${d.two} * _c.total)`
-      : 'FALSE'
+    const shared =
+      d && sums.length
+        ? `(_c.n >= ${d.contributors} AND (${sums.map((_, i) => `_c.t${i} > 0`).join(' OR ')}) AND ${sums
+            .map((_, i) => `(_c.t${i} = 0 OR (_c.l${i} * 100 <= ${d.largest} * _c.t${i} AND (_c.l${i} + _c.s${i}) * 100 <= ${d.two} * _c.t${i}))`)
+            .join(' AND ')})`
+        : 'FALSE'
     return [
       `SELECT ${keys} FROM (`,
-      `SELECT ${keys}, count(*) AS n, sum(_p.a) AS total, max(_p.a) AS largest, coalesce(sum(_p.a) FILTER (WHERE _p.r = 2), 0) AS second, bool_and(_p.own) AS own`,
-      `FROM (SELECT ${keys}, sum(abs("amount")) AS a, bool_and(coalesce(${own.length ? own.join(' OR ') : 'FALSE'}, FALSE)) AS own,`,
-      `row_number() OVER (PARTITION BY ${keys} ORDER BY sum(abs("amount")) DESC, "person") AS r`,
+      `SELECT ${keys}, count(*) AS n, bool_and(_p.own) AS own`,
+      ...sums.map((_, i) => `, sum(_p.a${i}) AS t${i}, max(_p.a${i}) AS l${i}, coalesce(sum(_p.a${i}) FILTER (WHERE _p.r${i} = 2), 0) AS s${i}`),
+      `FROM (SELECT ${keys}, bool_and(coalesce(${own.length ? own.join(' OR ') : 'FALSE'}, FALSE)) AS own`,
+      ...sums.map((m, i) => `, sum(abs(${quote(m)})) AS a${i}, row_number() OVER (PARTITION BY ${keys} ORDER BY sum(abs(${quote(m)})) DESC, "person") AS r${i}`),
       `FROM ${table(by.view)} GROUP BY ${keys}, "person") AS _p GROUP BY ${keys}) AS _c`,
       `WHERE NOT (_c.own OR ${shared})`,
     ].join(' ')

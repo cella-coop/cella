@@ -20,12 +20,17 @@ COMMENT ON COLUMN payslip.months.employee IS 'money: currency';
 COMMENT ON COLUMN payslip.months.employer IS 'money: currency';
 COMMENT ON COLUMN payslip.months.net IS 'money: currency';
 
--- Each person's pay in each month's payroll, which the port reads to
--- withhold a month too few people or one or two of them make, and no
--- report reads.
+-- Each person's pay in each month's payroll, each measure `months` sums,
+-- which the port reads to withhold a month too few people or one or two
+-- of them make on any of them, and no report reads.
 -- In the month's one currency, as `months` is.
 CREATE VIEW payslip.months_contributions AS
-SELECT p.month, p.currency::text AS currency, p.member AS person, p.circle, coalesce(sum(cella.minor(p.gross)), 0)::bigint AS amount
+SELECT p.month, p.currency::text AS currency, p.member AS person, p.circle,
+       coalesce(sum(p.minutes), 0)::bigint AS minutes,
+       coalesce(sum(cella.minor(p.gross)), 0)::bigint AS gross,
+       coalesce(sum(cella.minor(p.employee)), 0)::bigint AS employee,
+       coalesce(sum(cella.minor(p.employer)), 0)::bigint AS employer,
+       coalesce(sum(cella.minor(p.net)), 0)::bigint AS net
 FROM payslip.payslip p
 GROUP BY p.month, p.currency::text, p.member, p.circle;
 COMMENT ON VIEW payslip.months_contributions IS 'audience: contributions to payslip.months, read by payslip';

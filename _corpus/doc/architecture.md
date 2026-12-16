@@ -4430,11 +4430,16 @@ publishes its contributions, `audience: contributions to <view>, read by
 <feat>`, one row for each of the view's cells, each person and each
 circle their rows are in, showing the columns the view is shared by,
 `person`, commented personal, `circle`, the owning circle of their rows,
-and `amount`, what they put into the cell's measure, never below zero.
+and, for each measure the view sums, a column of that measure's name,
+what they put into it, never below zero: `payslip.months_contributions`
+shows `minutes`, `gross`, `employee`, `employer` and `net`, as
+`payslip.months` sums them. A column the view computes from its own
+sums, as `project_timesheet.forecasts`' `burn` is from `spent`, has no
+contribution of its own and is withheld with its row.
 No report reads a contributions view: the port reads it to withhold a
 cell of the view it counts from a reader who could not read every row in
 it, where too few people are in the cell or one or two of them make most
-of it, by the disclosure values open books holds
+of any one of its measures, by the disclosure values open books holds
 ([open books](../../apps/org/core/feats/circle/index.md#open-books)). A
 withheld cell is left out before any report sums it, so a total over
 the view is the sum of the cells it shows, and no difference between
@@ -4459,7 +4464,8 @@ column saying whose a row is and does not name it, a shared view that
 shows the rows of a record a circle owns or groups by a column it does
 not name, a contributions view that counts no shared view of its
 contract, or does not show and group by that view's columns, `person`
-and `circle`, and show `amount`, an undeclared personal column, a
+and `circle`, and show a column, by its name, for each measure that
+view sums, an undeclared personal column, a
 secured table's rows beyond
 those above, a sum by whose a row is undeclared, a contract in
 a core but the port's, and any grant to `cella_analytics` anywhere in the

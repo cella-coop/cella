@@ -10,10 +10,13 @@ FROM timesheet.entry e
 GROUP BY to_char(e.day, 'YYYY-MM');
 COMMENT ON VIEW timesheet.months IS 'audience: shared by month';
 
--- Each person's time in each month, which the port reads to withhold a
--- month too few people or one or two of them make, and no report reads.
+-- Each person's time in each month, all of it and the billable, which the
+-- port reads to withhold a month too few people or one or two of them
+-- make on either, and no report reads.
 CREATE VIEW timesheet.months_contributions AS
-SELECT to_char(e.day, 'YYYY-MM') AS month, e.member AS person, e.circle, coalesce(sum(e.minutes), 0)::bigint AS amount
+SELECT to_char(e.day, 'YYYY-MM') AS month, e.member AS person, e.circle,
+       coalesce(sum(e.minutes), 0)::bigint AS minutes,
+       coalesce(sum(e.minutes) FILTER (WHERE e.billable), 0)::bigint AS billable
 FROM timesheet.entry e
 GROUP BY to_char(e.day, 'YYYY-MM'), e.member, e.circle;
 COMMENT ON VIEW timesheet.months_contributions IS 'audience: contributions to timesheet.months, read by timesheet';

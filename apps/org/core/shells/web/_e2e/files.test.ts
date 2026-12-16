@@ -84,7 +84,9 @@ test('Léa attaches a receipt to her own expense, and not to Sofia\'s', async ()
   assert.equal(mine.state, 'settled', mine.reason)
   const theirs = await shell.upload('/expenses/ex-0001', 'attach', {}, { file: pdf('not mine') }, lea)
   assert.equal(theirs.state, 'refused')
-  assert.match(theirs.reason ?? '', /the actor may not attach a receipt to \S+: it is another member's expense/)
+  // The handler judges the link by expense-file's rules before the
+  // notary does, so the refusal is the rule's own words and its fix.
+  assert.match(theirs.reason ?? '', /^a receipt is attached only to one's own expense\. Attach it to an expense of your own\./)
   assert.equal((await one<{ n: number }>(`SELECT count(*)::int AS n FROM expense_file.receipt WHERE expense = 'ex-0004'`)).n, 1)
 })
 

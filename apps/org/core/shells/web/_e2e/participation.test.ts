@@ -167,9 +167,11 @@ test('deliberation on m-2026-011: Camille asks Malik, linking the rate card, and
   )
   assert.deepEqual([message.mentions, message.links], [['malik'], ['rate-card-2027@2']])
   // The text is Camille's words: the log keeps the mentions and the links,
-  // and its commitment to what she said, never the words.
+  // and its commitment to what she said, never the words, beside the
+  // version of its event the notary stamped on it (`$v`).
   const logged = await one<{ payload: Record<string, unknown> }>('SELECT cella.opened($1) AS payload', [asked.entry])
-  assert.deepEqual(Object.keys(logged.payload).sort(), ['body', 'links', 'member', 'mentions', 'message', 'motion', 'reply'])
+  assert.deepEqual(Object.keys(logged.payload).sort(), ['$v', 'body', 'links', 'member', 'mentions', 'message', 'motion', 'reply'])
+  assert.deepEqual(logged.payload.$v, { posted: 1 })
   const kept = await one<{ form: unknown }>('SELECT form FROM cella.log WHERE n = $1', [asked.entry])
   assert.ok(!JSON.stringify(kept.form).includes('solidarity'), 'the log keeps the commitment, never the words')
   // The deliberation is the shared thread under Overview, no tab of its

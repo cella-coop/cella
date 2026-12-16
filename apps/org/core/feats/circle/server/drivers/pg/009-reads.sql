@@ -53,16 +53,30 @@ RETURN schema IN ('cella', 'vault', 'migration', 'public', 'information_schema',
 -- the whole. A table a person's data is in drops `circle` for a policy of
 -- its own, which `read` opens nothing of. A table that names none is a
 -- registry, the same in every scope (`feat-check` refuses any other), and
--- takes the policy `registry`, which every reader reads.
+-- takes the policy `registry`, which every reader reads, until a graft
+-- declares it a link table: then it takes `ends` in its place.
+--
+-- A graft's link table, whose rows link records of the feats it joins and
+-- are no records of their own, names no circle and declares its ends,
+-- commented 'link: <column> = <schema>.<table>.<key>, …'. As the comment
+-- is made, its policy is `ends`, an AND of one EXISTS per end, each
+-- reading the end's table as the reader, under that end's own row-level
+-- policies, so a row reads where every end reads; an end left null reads
+-- where the others do. A write's transaction sees the whole, and the
+-- guards role reads the whole. A link declared on a table that names a
+-- circle is refused: a link keeps no circle of its own.
 CREATE FUNCTION circle.scoped() RETURNS event_trigger LANGUAGE plpgsql
 SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
   made record;
+  linked record;
+  e record;
+  test text;
 BEGIN
   FOR made IN
     SELECT DISTINCT d.objid::regclass AS t, d.schema_name AS s
     FROM pg_event_trigger_ddl_commands() d
-    WHERE d.object_type = 'table' AND NOT d.in_extension
+    WHERE d.command_tag = 'CREATE TABLE' AND d.object_type = 'table' AND NOT d.in_extension
       AND NOT circle.cored(d.schema_name)
       AND NOT EXISTS (SELECT FROM pg_policy p WHERE p.polrelid = d.objid AND p.polname IN ('circle', 'registry'))
   LOOP
@@ -81,12 +95,64 @@ BEGIN
       EXECUTE format('CREATE POLICY registry_guards ON %s FOR SELECT TO cella_guards USING (true)', made.t);
     END IF;
   END LOOP;
+  FOR linked IN
+    SELECT DISTINCT d.objid::regclass AS t, n.nspname AS s, c.relname AS r, obj_description(d.objid, 'pg_class') AS said
+    FROM pg_event_trigger_ddl_commands() d
+    JOIN pg_class c ON c.oid = d.objid
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE d.command_tag = 'COMMENT' AND d.object_type = 'table' AND NOT d.in_extension
+      AND NOT circle.cored(n.nspname)
+  LOOP
+    IF linked.said IS NULL OR linked.said NOT LIKE 'link:%' THEN
+      IF EXISTS (SELECT FROM pg_policy p WHERE p.polrelid = linked.t AND p.polname = 'ends') THEN
+        RAISE EXCEPTION '% is a link, and a comment that declares no ends would leave it read by none: comment it ''link: <column> = <schema>.<table>.<key>, …''', linked.t;
+      END IF;
+      CONTINUE;
+    END IF;
+    IF EXISTS (
+      SELECT FROM pg_attribute a
+      WHERE a.attrelid = linked.t AND a.attname = 'circle' AND a.attnum > 0 AND NOT a.attisdropped
+    ) THEN
+      RAISE EXCEPTION '% names a circle, so it is no link: a link keeps no circle of its own and reads where every end reads; drop its circle', linked.t;
+    END IF;
+    test := NULL;
+    FOR e IN
+      SELECT x.said, regexp_match(btrim(x.said), '^([a-z_][a-z0-9_]*)\s*=\s*([a-z_][a-z0-9_]*)\.([a-z_][a-z0-9_]*)\.([a-z_][a-z0-9_]*)$') AS m
+      FROM regexp_split_to_table(substr(linked.said, 6), ',') x(said)
+    LOOP
+      IF e.m IS NULL THEN
+        RAISE EXCEPTION 'the link on % says ''%'': declare each end as <column> = <schema>.<table>.<key>, the ends parted by commas', linked.t, btrim(e.said);
+      END IF;
+      IF NOT EXISTS (
+        SELECT FROM pg_attribute a
+        WHERE a.attrelid = linked.t AND a.attname = e.m[1] AND a.attnum > 0 AND NOT a.attisdropped
+      ) THEN
+        RAISE EXCEPTION 'the link on % names its column %, which it lacks', linked.t, e.m[1];
+      END IF;
+      test := concat_ws(' AND ', test, format(
+        CASE WHEN (SELECT a.attnotnull FROM pg_attribute a WHERE a.attrelid = linked.t AND a.attname = e.m[1])
+          THEN 'EXISTS (SELECT FROM %1$I.%2$I e WHERE e.%3$I = %4$I.%5$I.%6$I)'
+          ELSE '(%4$I.%5$I.%6$I IS NULL OR EXISTS (SELECT FROM %1$I.%2$I e WHERE e.%3$I = %4$I.%5$I.%6$I))'
+        END,
+        e.m[2], e.m[3], e.m[4], linked.s, linked.r, e.m[1]
+      ));
+    END LOOP;
+    EXECUTE format('DROP POLICY IF EXISTS registry ON %s', linked.t);
+    EXECUTE format('DROP POLICY IF EXISTS registry_guards ON %s', linked.t);
+    EXECUTE format('DROP POLICY IF EXISTS ends ON %s', linked.t);
+    EXECUTE format('DROP POLICY IF EXISTS ends_guards ON %s', linked.t);
+    EXECUTE format(
+      'CREATE POLICY ends ON %s TO cella_app USING ((SELECT cella.sees(%L)) OR (%s)) WITH CHECK (true)',
+      linked.t, linked.s, test
+    );
+    EXECUTE format('CREATE POLICY ends_guards ON %s FOR SELECT TO cella_guards USING (true)', linked.t);
+  END LOOP;
 END
 $$;
 REVOKE EXECUTE ON FUNCTION circle.scoped() FROM PUBLIC;
 
 CREATE EVENT TRIGGER scoped ON ddl_command_end
-  WHEN TAG IN ('CREATE TABLE')
+  WHEN TAG IN ('CREATE TABLE', 'COMMENT')
   EXECUTE FUNCTION circle.scoped();
 
 -- The tables of the feats and the grafts, and of core's structure, that

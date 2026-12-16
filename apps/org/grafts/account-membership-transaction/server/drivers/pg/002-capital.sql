@@ -30,6 +30,7 @@ CREATE TABLE account_membership_transaction.paid (
   via text NOT NULL CHECK (via IN ('bank', 'pay')),
   PRIMARY KEY (entry, member)
 );
+COMMENT ON TABLE account_membership_transaction.paid IS 'record: a capital line, what a member paid in';
 
 CREATE INDEX ON account_membership_transaction.paid (member);
 
@@ -114,6 +115,7 @@ CREATE TABLE account_membership_transaction.repayment (
   PRIMARY KEY (member, n),
   CHECK ((entry IS NULL) = (paid IS NULL))
 );
+COMMENT ON TABLE account_membership_transaction.repayment IS 'record: a capital line, what a departed associate is repaid of their capital';
 
 CREATE FUNCTION account_membership_transaction.stays_repaid() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
@@ -214,6 +216,7 @@ CREATE TABLE account_membership_transaction.withdrawal (
   member text PRIMARY KEY,
   entry text NOT NULL UNIQUE
 );
+COMMENT ON TABLE account_membership_transaction.withdrawal IS 'record: a capital line, an associate''s withdrawal of their capital';
 
 -- Whether the withdrawal that follows a member's exit has anything to do:
 -- terms govern the day they exited, nothing is drawn up for them yet, and

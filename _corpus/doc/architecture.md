@@ -2054,6 +2054,37 @@ policies. A core graft names the tables of the core feats it joins to
 put them under the circles' row-level policies ([core
 grafts](#core-grafts)), and the rule is a graft's of feats.
 
+#### Link tables
+
+A graft's table is one of three kinds, and its migration says which. A
+**link table**, whose rows link records of the feats it joins and are
+no records of their own, as `contact_project.commission` links a
+project to the contact it is for, names no circle and declares its
+ends instead, commented `'link: <column> = <schema>.<table>.<key>,
+…'`: each end a column of its row, and the table and key of the record
+it names in a feat the graft joins. It takes core's policy ends:
+`circle.scoped` makes the policy `ends` as the comment is made, an AND
+of one `EXISTS` per end, each reading the end's table as its reader,
+under that end's own row-level policies, so a row reads where every end
+reads, and an end left null reads where the others do. A write's
+transaction reads the whole, and so does the guards role. A **record of
+its own**, whose rows are records the graft keeps, as a ballot or a
+capital line, names its owning circle as a feat's does, under core's
+policy `circle` or a policy of its own, and is commented `'record:
+why'`. A **registry** names none and is commented `'registry: why'`
+([ownership](#ownership)).
+
+*Enforced*: `sql-check` (`links`) refuses a graft's table that is none
+of the three, a link table that names a circle, one that carries a
+reading policy of its own, an end that names no column of its row or no
+table of a feat the graft joins, and a link declared in a feat's or a
+core's SQL; and `circle.scoped` refuses, as the comment is made, a link
+declared on a table that names a circle. A link table that keeps its
+circle today, and core's policy `circle` with it, is listed in
+`tools/links.mjs`, a list that only shrinks: one listed and no longer
+such is refused there, and each graft leaves it as its link drops its
+circle.
+
 ### Order
 
 Grafts compose upward: pairs, triples and the quad, each using only
@@ -3665,8 +3696,10 @@ makes is held to it by tooling, never by hand:
   is made.** Core's circles do it (`circle.scoped`): a table that names
   its owning circle takes the policy `circle`; a registry, which names
   none and holds the same rows in every scope, takes `registry`, which
-  every reader reads; the guards role reads the whole of each. A slice
-  never disables nor unforces it.
+  every reader reads; a graft's link table, which names none and
+  declares its ends, takes `ends`, which reads a row where every end
+  reads ([link tables](#link-tables)); the guards role reads the whole
+  of each. A slice never disables nor unforces it.
 - **Every policy a slice makes that reads is of a known pattern.** A
   permissive policy for `SELECT` or `ALL`, but the guards role's, is an
   OR of terms that each open no more than a mandate, the reader's own
@@ -3908,7 +3941,9 @@ its handler reads it, the row does not keep. No row's circle is read
 live from another feat's record or from an author's seats. A table its migrations fill,
 the same in every scope, such as `motion.cites` or `account.rubric`, is
 a registry and names none: it is commented `'registry: why'`.
-`feat-check` refuses a table that is neither.
+`feat-check` refuses a table that is neither, but a graft's link table,
+which names no circle and reads where its ends read ([link
+tables](#link-tables)).
 
 A graft's schema holds the junction, with keys into each feat's tables; no
 foreign key crosses a feat, and the keys out of a schema are a

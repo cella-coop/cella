@@ -1,6 +1,8 @@
 // Every table a feat or a graft makes is under row-level security as it
 // is made, enabled and forced: one naming its owning circle under the
-// policy `circle`, a registry under `registry`, which every reader reads;
+// policy `circle`, a registry under `registry`, which every reader reads,
+// a graft's link table under `ends`, which reads a row where every end
+// it names reads;
 // and `circle.unsecured()`, which fails `cella migrate`, names a table
 // that escapes it. On a database holding only the app's core and this
 // library, in a transaction rolled back. Run by `cella test slice circle`.
@@ -43,6 +45,60 @@ test('a slice\'s table is forced under row-level security as it is made, by its 
     ])
     await db.query('ALTER TABLE ledger.line DISABLE ROW LEVEL SECURITY')
     assert.match((await db.query('SELECT circle.unsecured() AS t')).rows[1].t, /ledger.line is not under row-level security/)
+  } finally {
+    await db.query('ROLLBACK')
+  }
+})
+
+test('a link table takes core\'s policy ends, and a row reads where every end it names reads', async () => {
+  await db.query('BEGIN')
+  try {
+    // Two ends, each read by the ids a setting names in place of a
+    // mandate, and a link between them, one end of which may be left null.
+    for (const [schema, table] of [['ledger', 'line'], ['sale', 'sale']]) {
+      await db.query(`CREATE SCHEMA ${schema}`)
+      await db.query(`CREATE TABLE ${schema}.${table} (id text PRIMARY KEY)`)
+      await db.query(`DROP POLICY registry ON ${schema}.${table}`)
+      await db.query(`CREATE POLICY reads ON ${schema}.${table} TO cella_app USING (id = ANY (string_to_array(current_setting('test.reads', true), ',')))`)
+      await db.query(`GRANT USAGE ON SCHEMA ${schema} TO cella_app`)
+      await db.query(`GRANT SELECT ON ${schema}.${table} TO cella_app`)
+    }
+    await db.query(`INSERT INTO ledger.line (id) VALUES ('l1'), ('l2')`)
+    await db.query(`INSERT INTO sale.sale (id) VALUES ('s1')`)
+    await db.query(`CREATE SCHEMA ledger_sale`)
+    await db.query(`CREATE TABLE ledger_sale.billed (line text NOT NULL, sale text)`)
+    await db.query(`COMMENT ON TABLE ledger_sale.billed IS 'link: line = ledger.line.id, sale = sale.sale.id'`)
+    await db.query(`GRANT USAGE ON SCHEMA ledger_sale TO cella_app`)
+    await db.query(`GRANT SELECT ON ledger_sale.billed TO cella_app`)
+    await db.query(`INSERT INTO ledger_sale.billed (line, sale) VALUES ('l1', 's1'), ('l2', NULL)`)
+    const policies = await db.query(`SELECT polname::text AS p FROM pg_policy WHERE polrelid = 'ledger_sale.billed'::regclass ORDER BY 1`)
+    assert.deepEqual(policies.rows.map((r) => r.p), ['ends', 'ends_guards'])
+    assert.deepEqual((await db.query('SELECT circle.unsecured() AS t')).rows, [])
+    const reads = async (ids: string) => {
+      await db.query(`SELECT set_config('test.reads', $1, true)`, [ids])
+      await db.query('SET LOCAL ROLE cella_app')
+      try {
+        return (await db.query<{ line: string }>('SELECT line FROM ledger_sale.billed ORDER BY line')).rows.map((r) => r.line)
+      } finally {
+        await db.query('RESET ROLE')
+      }
+    }
+    assert.deepEqual(await reads('l1'), [], 'a reader of one end only reads no row')
+    assert.deepEqual(await reads('s1'), [])
+    assert.deepEqual(await reads('l1,s1'), ['l1'])
+    assert.deepEqual(await reads('l2'), ['l2'], 'an end left null reads where the others do')
+    assert.deepEqual(await reads('l1,l2,s1'), ['l1', 'l2'])
+    const refused = async (sql: string, pattern: RegExp) => {
+      await db.query('SAVEPOINT refused')
+      await assert.rejects(db.query(sql), pattern)
+      await db.query('ROLLBACK TO SAVEPOINT refused')
+    }
+    await db.query(`INSERT INTO circle.circle (id, name, assembly) VALUES ('ag', 'ag', true) ON CONFLICT DO NOTHING`)
+    await db.query(`CREATE TABLE ledger_sale.kept (circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle, line text NOT NULL)`)
+    await refused(`COMMENT ON TABLE ledger_sale.kept IS 'link: line = ledger.line.id'`, /names a circle, so it is no link/)
+    await refused(`COMMENT ON TABLE ledger_sale.billed IS 'link: lines = ledger.line.id'`, /names its column lines, which it lacks/)
+    await refused(`COMMENT ON TABLE ledger_sale.billed IS 'link: line to ledger.line'`, /declare each end as <column> = <schema>.<table>.<key>/)
+    await refused(`COMMENT ON TABLE ledger_sale.billed IS 'the bills'`, /declares no ends would leave it read by none/)
   } finally {
     await db.query('ROLLBACK')
   }

@@ -14,6 +14,7 @@ CREATE TABLE employment_membership.candidacy (
   opened date NOT NULL,
   CHECK ("to" >= "from")
 );
+COMMENT ON TABLE employment_membership.candidacy IS 'record: a worker''s candidacy for membership, its probation and the shares they subscribe';
 
 -- Where each person who works here or belongs stands on the way to
 -- membership, and each member on the way back: hired, a candidate on

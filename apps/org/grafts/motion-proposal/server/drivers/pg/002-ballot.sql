@@ -52,6 +52,7 @@ CREATE TABLE motion_proposal.ballot (
   marks text NOT NULL,
   at date NOT NULL
 );
+COMMENT ON TABLE motion_proposal.ballot IS 'record: a member''s ballot on a choice';
 
 CREATE INDEX ON motion_proposal.ballot (motion, member);
 

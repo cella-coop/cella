@@ -14,6 +14,7 @@ CREATE TABLE account_membership_payslip_transaction.plan (
   since date NOT NULL,
   prior integer NOT NULL CHECK (prior >= 0)
 );
+COMMENT ON TABLE account_membership_payslip_transaction.plan IS 'record: an associate''s own register of the instalments their pay withholds';
 
 -- What a month's pay run withheld from an associate's pay for their
 -- subscription, and the entry, the run's payment, that posted it.
@@ -26,6 +27,7 @@ CREATE TABLE account_membership_payslip_transaction.withheld (
   entry text NOT NULL,
   PRIMARY KEY (month, member)
 );
+COMMENT ON TABLE account_membership_payslip_transaction.withheld IS 'record: a capital line, what a month''s pay withheld for an associate''s shares';
 
 -- What a month's run withholds from each associate on a plan who has a
 -- payslip in it, while the plan has instalments left: an instalment, and

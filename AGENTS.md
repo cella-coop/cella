@@ -65,6 +65,15 @@ Only a slice's own commands write its data, each through the notary.**
   reader cannot read shown as Restricted, and a command power over
   every circle it changes or binds
   ([permission propagation](_corpus/doc/architecture.md#permission-propagation)).
+- *enforced* (`sql-check`, `circle.scoped`): **A link table reads where
+  every end it names reads.** A graft's table whose rows link records of
+  the feats it joins names no circle and declares its ends, `'link:
+  <column> = <schema>.<table>.<key>, …'`, and core makes its policy,
+  `ends`, an AND of one `EXISTS` per end under that end's own policies;
+  it carries no reading policy of its own. A graft's record of its own
+  names its circle, `'record: why'`. A link table keeping its circle is
+  listed in `tools/links.mjs`, a list that only shrinks
+  ([link tables](_corpus/doc/architecture.md#link-tables)).
 - *enforced* (`feat-check`, `tools/names.mjs`): **Only plugins and
   grafts name two feats.** A feat's TypeScript, outside its `_tests/`,
   names no other feat of its app by a string: neither its op,

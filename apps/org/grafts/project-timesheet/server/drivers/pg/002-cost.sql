@@ -10,6 +10,7 @@ CREATE TABLE project_timesheet.cost (
   currency char(3) NOT NULL DEFAULT cella.base() CONSTRAINT cost_in_base CHECK (currency = cella.base()),
   hourly cella.amount NOT NULL
 );
+COMMENT ON TABLE project_timesheet.cost IS 'record: what an hour of the coop''s time costs it, from a day on';
 
 -- Each booked entry with, after the billable rate and its minutes, the
 -- cost rate in force on its day.

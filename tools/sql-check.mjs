@@ -47,7 +47,15 @@
 //     person's into core's people, person.person;
 //   - names its owning circle in every table, `circle`, text, never null,
 //     a foreign key into circle.circle, unless the table is a registry
-//     its migrations fill, commented 'registry: why' (`unowned`);
+//     its migrations fill, commented 'registry: why' (`unowned`), or a
+//     graft's link table;
+//   - a graft's, makes each table a link table, a record of its own,
+//     commented 'record: why', or a registry; a link table declares its
+//     ends, commented 'link: <column> = <schema>.<table>.<key>, …', each
+//     a column of its row and a table of a feat it joins, names no
+//     circle and carries no reading policy of its own, since core's
+//     circles make its policy `ends`; but the link tables tools/links.mjs
+//     lists, which keep their circle (`links`);
 //   - writes cella.* only to register, under its own name: its guards, on
 //     ops of its own feat, of the feats it joins, of the lower-order
 //     grafts it builds on or of core's circles (cella.guard), as literal
@@ -523,8 +531,77 @@ function owning(defs) {
 export function unowned(found) {
   const registries = found.registries ?? new Set()
   return (found.tables ?? [])
-    .filter((t) => !t.owned && !registries.has(t.key))
+    .filter((t) => !t.owned && !registries.has(t.key) && !found.links?.has(t.key))
     .map((t) => `${t.path}: ${t.key} names no owning circle: give it circle text NOT NULL REFERENCES circle.circle, or comment it 'registry: why'`)
+}
+
+// A link's ends, as its comment declares them, `'link: <column> =
+// <schema>.<table>.<key>, …'`: each a match of its column, the end's
+// schema, table and key, or null where it says no end. Core's
+// `circle.scoped` reads the comment by the same pattern.
+const END = /^([a-z_][a-z0-9_]*)\s*=\s*([a-z_][a-z0-9_]*)\.([a-z_][a-z0-9_]*)\.([a-z_][a-z0-9_]*)$/
+export const ends = (said) => said.replace(/^link:/, '').split(',').map((e) => e.trim().match(END))
+
+// A graft's tables, each a link table, a record of its own or a registry
+// (architecture.md, "Link tables"). A link table declares its ends, each
+// a column of its row and the table and key of a feat the graft joins;
+// it names no circle and reads by core's policy `ends` alone, never a
+// reading policy of its own. A record of its own names its circle and is
+// commented 'record: why'. A link table still keeping its circle is
+// listed in `pending` (tools/links.mjs), and one listed and no longer
+// such is refused, so the list only shrinks.
+export function links(found, pending = new Set()) {
+  const out = []
+  const linked = found.links ?? new Map()
+  const kept = (key) => found.registries?.has(key) || found.records?.has(key)
+  const columns = (key) => found.relations?.get(key)?.names ?? []
+  const tables = (found.tables ?? []).filter((t) => t.graft)
+  for (const t of tables) {
+    const link = linked.get(t.key)
+    if (!link && !kept(t.key) && !pending.has(t.key)) {
+      out.push(`${t.path}: ${t.key} is neither a link, a record of its own nor a registry: declare a link's ends, commented 'link: <column> = <schema>.<table>.<key>, …', and drop its circle, or comment a record of its own 'record: why' (architecture.md, "Link tables")`)
+    }
+    if ((link || kept(t.key)) && pending.has(t.key)) {
+      out.push(`tools/links.mjs: ${t.key} is pending and ${link ? 'declares its ends' : 'is no link'}; take it out of pending, a list that only shrinks`)
+    }
+    if (!link) {
+      continue
+    }
+    if (columns(t.key).includes('circle')) {
+      out.push(`${t.path}: ${t.key} is a link and names a circle: a link keeps no circle of its own and reads where every end reads; drop its circle (architecture.md, "Link tables")`)
+    }
+    for (const p of found.policies?.get(t.key)?.values() ?? []) {
+      if (p.reads && !p.guards) {
+        out.push(`${p.path}: the policy ${p.name} on ${t.key}, a link, reads by a policy of its own: a link reads where every end reads, by core's policy ends; drop it (architecture.md, "Link tables")`)
+      }
+    }
+    for (const [i, end] of ends(link.said).entries()) {
+      if (!end) {
+        out.push(`${link.path}: the link on ${t.key} says '${link.said}': declare each end as <column> = <schema>.<table>.<key>, the ends parted by commas (end ${i + 1})`)
+        continue
+      }
+      const [, column, schema, table, key] = end
+      if (!columns(t.key).includes(column)) {
+        out.push(`${link.path}: the link on ${t.key} names its column ${column}, which ${t.key} lacks`)
+      }
+      if (!link.joins.includes(schema)) {
+        out.push(`${link.path}: the link on ${t.key} ends at ${schema}.${table}, of no feat ${link.graft} joins: a link's ends are records of the feats it joins`)
+      } else if (!columns(`${schema}.${table}`).includes(key)) {
+        out.push(`${link.path}: the link on ${t.key} ends at ${schema}.${table}.${key}, no column of a table ${schema} makes`)
+      }
+    }
+  }
+  for (const key of linked.keys()) {
+    if (!tables.some((t) => t.key === key)) {
+      out.push(`${linked.get(key).path}: declares ${key} a link, which its graft makes no table of`)
+    }
+  }
+  for (const key of pending) {
+    if (!tables.some((t) => t.key === key)) {
+      out.push(`tools/links.mjs: ${key} is pending and is no graft's table; take it out of pending, a list that only shrinks`)
+    }
+  }
+  return out
 }
 
 // A row-level policy a slice makes, by its table and name: whether it
@@ -1339,7 +1416,7 @@ function statement(type, b, o, s, fail, owned, named, found) {
         // A partition is its parent's: the parent names its circle.
         if (!b.partbound) {
           const key = named(b.relation)
-          ;(found.tables ??= []).push({ key, path: found.at, owned: owning(b.tableElts) })
+          ;(found.tables ??= []).push({ key, path: found.at, owned: owning(b.tableElts), ...(o.kind === 'graft' ? { graft: o.name } : {}) })
           // A table that names its owning circle is under core's
           // row-level policy: its rows are a circle's records.
           if (owning(b.tableElts)) {
@@ -1437,6 +1514,26 @@ function statement(type, b, o, s, fail, owned, named, found) {
         const parts = strings(b.object?.List?.items)
         owned(parts[0], `comments on ${parts.join('.')}`)
         ;(found.registries ??= new Set()).add(parts.join('.'))
+      }
+      // A graft's link table declares its ends; a record of its own says
+      // why it keeps its circle (`links`).
+      if (b.objtype === 'OBJECT_TABLE' && /^link:/.test(b.comment ?? '')) {
+        const parts = strings(b.object?.List?.items)
+        owned(parts[0], `comments on ${parts.join('.')}`)
+        if (o.kind === 'graft') {
+          ;(found.links ??= new Map()).set(parts.join('.'), { path: found.at, graft: o.name, joins: s.feats, said: b.comment })
+        } else {
+          fail(`declares ${parts.join('.')} a link: only a graft names two feats, so only a graft's table links their records (architecture.md, "Link tables")`)
+        }
+      }
+      if (b.objtype === 'OBJECT_TABLE' && /^record: ./.test(b.comment ?? '')) {
+        const parts = strings(b.object?.List?.items)
+        owned(parts[0], `comments on ${parts.join('.')}`)
+        if (o.kind === 'graft') {
+          ;(found.records ??= new Set()).add(parts.join('.'))
+        } else {
+          fail(`comments ${parts.join('.')} a record of its own: a feat's table is its record already, and only a graft says which of its tables keep records (architecture.md, "Link tables")`)
+        }
       }
       if (b.objtype === 'OBJECT_POLICY' && /^shared: ./.test(b.comment ?? '')) {
         const parts = strings(b.object?.List?.items)

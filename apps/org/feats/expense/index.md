@@ -405,3 +405,5 @@ Its published queries ([queries in SQL](../../../../_corpus/doc/architecture.md#
 ## Analytics
 
 Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `expense.expenses` to the analytics shell: each expense, whose it is, its category, figures and lifecycle. Its label and receipt are personal and are not shared. It is scoped by `circle`, the circle that owns the expense, and by `member`, whose claim it is. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+
+It declares one [query](../../../../_corpus/doc/architecture.md#queries-in-sql) of its own beside it, `expense.readable`, in `server/drivers/pg/readable.ts`: each expense its reader reads, its id, its circle, whose it is and its status, reading as its reader, by which a command that names an expense loads it as its reader ([handlers](../../../../_corpus/doc/architecture.md#handlers)).

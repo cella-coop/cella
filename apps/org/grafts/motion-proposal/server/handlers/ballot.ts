@@ -4,6 +4,7 @@ import { vote } from '@cella/org-motion/api'
 import type { actions } from '../../shared/models/actions.ts'
 import type { Ballot, Casted } from '../../shared/models/ballot.ts'
 import type { Open } from '../ports/index.ts'
+import { loading } from './motion.ts'
 
 const op = 'motion-proposal:ballot:cast'
 
@@ -11,12 +12,14 @@ const op = 'motion-proposal:ballot:cast'
 // secret choice its marks are personal, so the log keeps their
 // commitment and the vault the marks, as a secret stance's. A ballot its
 // method does not take, or off the roll, is refused by
-// `motion_proposal.casts`, saying what would fix it.
+// `motion_proposal.casts`, saying what would fix it; a motion not there,
+// or one its member cannot read, is refused as it loads.
 export async function cast(input: Ballot, deps: Deps, open: Open): Promise<Outcome<(typeof actions)[typeof op], Casted>> {
   let secret = false
   return write(deps, {
     op,
     request: input,
+    load: loading(input.motion, open),
     state: async (tx) => {
       const kept = await open(tx).cast(input.motion, input.member, input.marks)
       if (!kept) {

@@ -6,6 +6,13 @@ import type { Open, Reading } from '../../ports/index.ts'
 // The Reading port over the document feat's versions and
 // `document_membership.reading`.
 export const postgres: Open = (tx: Db): Reading => ({
+  // Through the joined feat's published query, under the row-level policies
+  // of whoever the connection reads as, so one they cannot read is none.
+  async reads(version) {
+    const { rows } = await tx.query<{ reads: boolean }>('SELECT EXISTS (SELECT FROM document.versions WHERE id = $1) AS reads', [version])
+    return rows[0].reads
+  },
+
   async load(version, member) {
     const { rows } = await tx.query<{ circle: string | null; read: string | null; actor: string; today: string }>(
       `SELECT (SELECT circle FROM document.versions WHERE id = $1) AS circle,

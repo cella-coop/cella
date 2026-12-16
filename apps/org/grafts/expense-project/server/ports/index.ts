@@ -28,16 +28,22 @@ export interface Project {
 // graft does and never by how a system does it (architecture.md, "Ports
 // and drivers"). Its pg driver, `drivers/pg/rebills.ts`, implements it.
 export interface Rebills {
-  // Reads the expense the command names, the project it is filed under
-  // as evolve holds it and the project the command names, each null
-  // where there is none, with who writes and the verdict date.
-  load(expense: string, project: string): Promise<{ expense: Claimed | null; filed: Rebill | null; project: Project | null; by: By }>
+  // Reads the expense the command names and the project it names, as
+  // the connection it is opened on reads them: opened on the reader's,
+  // before the write's transaction, each null where there is none or its
+  // reader cannot read it.
+  load(expense: string, project: string): Promise<{ expense: Claimed | null; project: Project | null }>
+  // Reads the project the expense is filed under as evolve holds it,
+  // null where it is filed under none, with who writes and the verdict
+  // date, as the write's transaction reads them.
+  filed(expense: string): Promise<{ filed: Rebill | null; by: By }>
   // Writes the filing evolve left, replacing any the expense was under:
   // a rebill is confluent, the last filing winning, so it checks no
   // version.
   append(next: Rebill): Promise<void>
 }
 
-// Opens the port on the transaction a write hands its state, so its
-// statements run inside the notary's transaction.
+// Opens the port on a connection: on the reader's for a load, which reads
+// as they do, and on the transaction a write hands its state for the
+// rest, so its statements run inside the notary's transaction.
 export type Open = (tx: Db) => Rebills

@@ -8,25 +8,36 @@ import { actions } from '../../shared/models/actions.ts'
 import { event, evolve, versions } from '../../shared/models/evolve.ts'
 import type { Attach, Attached, Claim } from '../../shared/models/receipt.ts'
 import { rules } from '../../shared/models/rules.ts'
-import type { Open, Receipts } from '../ports/index.ts'
+import type { Claimed, Open, Receipts } from '../ports/index.ts'
 
 type Op = 'expense:expense:capture' | 'expense-file:expense:attach'
 
-// Attaches a receipt to an expense: the expense and its receipts loaded,
-// one not there refused before anything is stored, in the guard's words;
+// An expense not there, refused in the guard's words.
+const none = (expense: string) => refusal(`no expense ${expense}`, 'name an expense the coop holds')
+
+// The expense an attachment names, as its reader loads it, before the
+// write's transaction: one not there, or one they cannot read, refused in
+// the same words, so a refusal never tells that an expense exists. A
+// claim reads the expense it makes inside its transaction instead.
+const loading = (expense: string, open: Open) => async (db: Db): Promise<Claimed> => {
+  const x = await open(db).expense(expense)
+  if (!x) {
+    throw none(expense)
+  }
+  return x
+}
+
+// Attaches a receipt to an expense, loaded as above: its receipts read;
 // the receipt stored about the acting member by the file feat's published
 // write; the command read as its domain event, `receipted`, by the actor
-// on the verdict date, and evolved on the receipts loaded; judged by
+// on the verdict date, and evolved on the receipts read; judged by
 // expense-file's rules over the link evolve made, in the rule's words;
 // and appended. The guard, `expense_file.attaches`, judges it again as
 // the notary settles it, the authority, and alone checks that the file
 // was uploaded by this write as the member's receipt. It returns the
 // expense's circle, which the guards read, and the receipt stored.
-async function keeping(tx: Db, receipts: Receipts, op: Op, expense: string, input: Attach['file'], actor: string): Promise<{ circle: string; stored: Stored }> {
-  const { expense: x, linked, by } = await receipts.load(expense)
-  if (!x) {
-    throw refusal(`no expense ${expense}`, 'name an expense the coop holds')
-  }
+async function keeping(tx: Db, receipts: Receipts, op: Op, x: Claimed, input: Attach['file'], actor: string): Promise<{ circle: string; stored: Stored }> {
+  const { linked, by } = await receipts.load(x.id)
   const stored = await storing(tx, { ...input, class: 'expense-receipt', subject: actor }, actor)
   const e = event({ n: 0, op, actor: by.actor, date: by.today, payload: { expense: x.id, file: stored.file }, v: versions })!
   const next = evolve(linked, e).get(stored.file)!
@@ -59,7 +70,12 @@ export const claiming = (input: Claim, open: Open, actor: string): Write<Capture
     request: { ...claim, file: file ? request(file) : null },
     state: async (tx, proof) => {
       const value = await w.state(tx, proof)
-      stored = file ? (await keeping(tx, open(tx), w.op as Op, value.expense, file, actor)).stored : null
+      const receipts = open(tx)
+      const x = file ? await receipts.expense(value.expense) : null
+      if (file && !x) {
+        throw none(value.expense)
+      }
+      stored = file && x ? (await keeping(tx, receipts, w.op as Op, x, file, actor)).stored : null
       return stored ? { ...value, file: stored.file } : value
     },
     payload: (v) => ({ ...w.payload(v), ...(stored && file ? { ...committed(stored, file.name), expense: v.expense } : {}) }),
@@ -77,13 +93,14 @@ const op = 'expense-file:expense:attach' satisfies keyof typeof actions
 
 // One receipt attached to an expense already claimed, its member's own,
 // naming the expense's circle, which the guards read.
-export const attaching = (input: Attach, open: Open, actor: string): Write<Attached & { circle: string }> => {
+export const attaching = (input: Attach, open: Open, actor: string): Write<Attached & { circle: string }, Claimed> => {
   let stored: Stored | null = null
   return {
     op,
     request: { expense: input.expense, file: request(input.file) },
-    state: async (tx) => {
-      const made = await keeping(tx, open(tx), op, input.expense, input.file, actor)
+    load: loading(input.expense, open),
+    state: async (tx, _, x) => {
+      const made = await keeping(tx, open(tx), op, x, input.file, actor)
       stored = made.stored
       return { expense: input.expense, file: stored.file, circle: made.circle }
     },

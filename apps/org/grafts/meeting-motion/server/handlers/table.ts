@@ -1,4 +1,4 @@
-import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
+import { atomic, call, refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
 import { adding } from '@cella/org-meeting/api'
 import { actions } from '@cella/org-meeting/models'
 import { event, evolve, versions } from '../../shared/models/evolve.ts'
@@ -6,6 +6,17 @@ import type { Put, Table } from '../../shared/models/tabled.ts'
 import type { Open } from '../ports/index.ts'
 
 const op = 'meeting:item:add' satisfies keyof typeof actions
+
+// What tabling loads as its reader, before the write's transaction: the
+// meeting, by the meeting feat's own load, and the motion, one not there,
+// or one they cannot read, refused in the same words, so a refusal never
+// tells that a motion exists.
+const loading = (motion: string, meeting: ((db: Db) => Promise<void>) | undefined, open: Open) => async (db: Db): Promise<void> => {
+  await meeting?.(db)
+  if (!(await open(db).reads(motion))) {
+    throw refusal(`no motion ${motion}`)
+  }
+}
 
 // Tables a motion: an item added to the agenda, the meeting feat's, by
 // its own load, evolve and append, titled as its member names it; then
@@ -22,7 +33,7 @@ const tabling = (input: Table, actor: string, open: Open): Write<Put> => {
   return {
     op,
     request: input,
-    load: w.load,
+    load: loading(motion, w.load, open),
     state: async (tx, proof, loaded) => {
       if (!item.title?.trim()) {
         throw refusal(`the item tabling ${motion} has no title`, 'name the item')

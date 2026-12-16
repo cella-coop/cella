@@ -1543,6 +1543,31 @@ transaction. So do a motion's stance and close: a founder votes on and
 closes the motions of a coop that has installed nothing, whose seats
 cover no read yet.
 
+Every graft's handlers load so too. Each command naming a record of a
+feat the graft joins loads that end through the graft's port as its
+reader, on the reader's connection, by the feat's published query, its
+`readable` (a document's version by `document.versions`), each record
+its reader reads with its id and its circle,
+which reads as its reader, never by the feat's table, as every read a
+graft makes of a feat it joins does ([queries in SQL](#queries-in-sql)),
+and an end not there, or one its actor cannot read,
+is refused there in the words a missing one's refusal gives, `no motion
+<id>`, `no invoice <id>`, before any payload is built; the graft's
+trigger, refusing a missing end inside the transaction, says the same
+words. A graft that runs a feat's write
+inside its own hands on the feat's load beside its own, so tabling a
+motion loads the meeting as the meeting feat does and the motion as the
+graft does, refusing a motion its reader cannot read as one not there;
+the item keeps the title its member names, never the motion's, so
+neither the item nor its entry carries a copy of it
+([meeting-motion](../../apps/org/grafts/meeting-motion/index.md)). What a graft's rules judge, as
+expense-project's of a rebill, is the record its reader loaded; what
+its state reads again inside the transaction, the link it evolves and
+who writes when, is read there, and its guards and triggers judge the
+whole as the notary settles it. A record the write itself makes, as a
+claim's receipt attaches to the expense the claim makes, is read inside
+the transaction.
+
 Task's handlers are built the same way. A move, a completion and a
 change load the task the command names and evolve it by the command's
 event; a move to done is refused before evolve, a completion's to
@@ -2702,8 +2727,8 @@ yet, a list that only shrinks: a listed op that registers one, or is
 declared to bind only a member, is refused there. That a declared
 member names a member of the coop, and that the op binds nothing else,
 no tool sees. A command's load as its reader is built in core's write
-path and every feat's and core feat's handlers, a graft's still loading
-inside the write's transaction. A graft's reads and its guards' are *enforced*: `sql-check`
+path and every slice's handlers, feats', core feats' and grafts' alike.
+A graft's reads and its guards' are *enforced*: `sql-check`
 (`joined`) refuses every relation a graft's SQL names of a feat it
 joins, in a view, a policy or a function's body, that is neither a
 query the feat declares in its server api (`view: '<feat>.<view>'`) nor
@@ -5949,7 +5974,7 @@ the posting and record grafts' and the governance grafts',
 `membership-motion`, `motion-returns`, `motion-proposal`,
 `meeting-motion`, `meeting-membership`, `document-meeting`,
 `document-membership` and `document-motion`, reach it through their
-ports, each graft's port opened on the write's transaction or, for a
+ports, each graft's port opened on the reader's connection for a load, on the write's transaction for the rest or, for a
 reaction or a read deciding whether or what to write, on the
 connection it is handed; a posting graft's port gives the lines its
 SQL posts and links the entry the transaction feat's `record` made,

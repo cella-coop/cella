@@ -109,7 +109,11 @@ equality](../../../../_corpus/doc/architecture.md#replay-equality)).
 - `open` (confluent) loads, decides, evolves and appends, as expense's
   grafts' handlers do
   ([handlers](../../../../_corpus/doc/architecture.md#handlers)), in
-  `server/handlers/open.ts`. It loads the worker the command names, with
+  `server/handlers/open.ts`. It first loads the worker as its reader,
+  before the write's transaction, and one not there, or one the actor
+  cannot read, is refused there in the words a worker not yet hired is,
+  "the candidacy names no worker yet". Inside, it loads the worker the
+  command names, with
   their hire and circle, their membership, their candidacy and who
   writes on the verdict date; a worker not hired before that day is
   refused there, and so is a second candidacy, which the candidacy's key

@@ -14,6 +14,11 @@ project stands alone, which is not invalid. Declared by `task`.
   one of its milestones, with no foreign key into either feat. A trigger
   refuses a task or a project that does not exist, a project that is
   archived, or a milestone the project does not have (SQLSTATE `09000`).
+  A filing loads its task and its project as its reader before the
+  write's transaction, and a creation within a project its project, and
+  one not there, or one its actor cannot read, is refused there in the
+  trigger's words, `no task <id>`, `no project <id>`
+  ([handlers](../../../../_corpus/doc/architecture.md#handlers)).
 - `project_task.count`: each project's tasks and how many are done,
   counting what `tasks` lists: a task its reader cannot read is one of
   its tasks, and never one done. It reads as its reader.

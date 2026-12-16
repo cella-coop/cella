@@ -22,12 +22,17 @@ export interface Marking {
   // Reads the meeting a mark names, none where there is no such meeting,
   // the member's mark at it as evolve holds it, null where they have
   // none, and who writes on the verdict date.
+  // Whether the connection it is opened on reads the meeting: opened on
+  // the reader's, before the write's transaction, false where there is
+  // none or its reader cannot read it.
+  reads(meeting: string): Promise<boolean>
   load(meeting: string, member: string): Promise<{ meeting: Meeting | undefined; mark: Marked | null; by: By }>
   // Writes the mark evolve left, replacing the one before it: a mark is
   // confluent, so it checks no version.
   append(next: Marked): Promise<void>
 }
 
-// Opens the port on a write's transaction, so its statements run where
-// the handler runs.
+// Opens the port on a connection: on the reader's for `reads`, which
+// reads as they do, and on the transaction a write hands its state for
+// the rest, so its statements run inside the notary's transaction.
 export type Open = (tx: Db) => Marking

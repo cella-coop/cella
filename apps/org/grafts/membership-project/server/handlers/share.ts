@@ -2,6 +2,7 @@ import { atomic, call, refusal, type Called, type Deps, type Write } from '@cell
 import { actions, type Share } from '../../shared/models/actions.ts'
 import { event, evolve, versions } from '../../shared/models/evolve.ts'
 import type { OpenPlaces } from '../ports/index.ts'
+import { loading } from './project.ts'
 
 const op = 'membership-project:project:share' satisfies keyof typeof actions
 
@@ -9,23 +10,27 @@ type Granted = Share & { circle: string; currency: string; share: number; grante
 
 // One member's share of a project's budget, granted on the verdict date.
 // It loads, evolves and appends (architecture.md, "Handlers"), as
-// expense's grafts do: the project loaded with the id the share takes, a
-// project not there refused before anything is written, in the words of
-// the graft's trigger, and a share naming a currency other than the
-// project's refused; the command read as its domain event, `shared`, in
-// the project's currency, by the actor on the verdict date, and evolved;
-// and the share evolve leaves appended. Membership-project declares no
-// rule on a share: its trigger refuses one beyond what is left of the
-// budget, under the project's lock, the bound, or to a member who is not
-// active, as the notary settles the write, the authority. The payload
-// names the project's circle, which the guard reads the set-budget
-// mandate's scope against, and the share's id, day and currency, which
-// its fold grants it under. It reaches the database only through the
-// Places port, which `open` opens on the write's transaction; the api
-// hands it the pg driver.
+// expense's grafts do: the project, as its reader loads it before the
+// write's transaction, one not there or one its actor cannot read refused
+// there, and again with the id the share takes in the write's
+// transaction, a project not there refused before anything is written,
+// each in the words of the graft's trigger, and a share naming a currency
+// other than the project's refused; the command read as its domain event,
+// `shared`, in the project's currency, by the actor on the verdict date,
+// and evolved; and the share evolve leaves appended. Membership-project
+// declares no rule on a share: its trigger refuses one beyond what is
+// left of the budget, under the project's lock, the bound, or to a member
+// who is not active, as the notary settles the write, the authority. The
+// payload names the project's circle, which the guard reads the
+// set-budget mandate's scope against, and the share's id, day and
+// currency, which its fold grants it under. It reaches the database only
+// through the Places port, which `open` opens on the reader's connection
+// for its load and on the write's transaction for the rest; the api hands
+// it the pg driver.
 export const sharing = (input: Share, open: OpenPlaces): Write<Granted> => ({
   op,
   request: input,
+  load: loading(input.project, open),
   state: async (tx) => {
     const places = open(tx)
     const { project, share: id, by } = await places.claim(input.project)

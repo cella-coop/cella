@@ -18,6 +18,11 @@ export interface Held {
 // does and never by how a system does it (architecture.md, "Ports and
 // drivers"). Its pg driver, `drivers/pg/filings.ts`, implements it.
 export interface Filings {
+  // Whether the connection it is opened on reads the task, where one is
+  // named, and the project: opened on the reader's, before the write's
+  // transaction, false for an end there is none of or its reader cannot
+  // read.
+  ends(task: string | null, project: string): Promise<{ task: boolean; project: boolean }>
   // Reads the task named, null where there is none, and its filing as
   // evolve holds it, null where it is filed under none, with who writes
   // and the verdict date.
@@ -28,6 +33,7 @@ export interface Filings {
   append(next: Filing): Promise<void>
 }
 
-// Opens the port on the transaction a write hands its state, so its
-// statements run inside the notary's transaction.
+// Opens the port on a connection: on the reader's for the ends, which
+// read as they do, and on the transaction a write hands its state for
+// the rest, so its statements run inside the notary's transaction.
 export type OpenFilings = (tx: Db) => Filings

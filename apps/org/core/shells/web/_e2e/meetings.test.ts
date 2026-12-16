@@ -163,14 +163,15 @@ test('its members draw up the agenda, reorder it and table the rate card; Thomas
 // Lanterne keeps open books, so every member reads every circle's
 // motions; with its mandate revoked for this test alone, each reads only
 // their own circles' and the assembly's. The write's transaction sees
-// every circle, so the graft's trigger judges the motion as its member
-// reads it, and the refusal names no title. A tabling reads where its
-// item and its motion both read, so Yusuf, who reads coordination's
-// agenda and not Brand's motion, sees the item Camille tables it by and
-// the motion as Restricted, never its id or title. A revoked mandate stays
-// revoked, so the test sets it aside and back with the triggers off, as
-// the currency scenario changes the books.
-test('an agenda item tables only a motion its member reads: Yusuf may not table Brand\'s, Camille, seated in both, may, and Yusuf sees it as Restricted', async () => {
+// every circle, so tabling loads the motion before it, as its member
+// reads it, and one they cannot read is refused as one not there, in
+// the same words, naming no title. A tabling reads where its item and
+// its motion both read, so Yusuf, who reads coordination's agenda and
+// not Brand's motion, sees the item Camille tables it by and the motion
+// as Restricted, never its id or title. A revoked mandate stays revoked,
+// so the test sets it aside and back with the triggers off, as the
+// currency scenario changes the books.
+test('an agenda item tables only a motion its member reads: Yusuf may not table Brand\'s, refused as one not there, Camille, seated in both, may, and Yusuf sees it as Restricted', async () => {
   const at = 'coordination-2026-10-26'
   const brands = 'Send all of Brand\'s print to one printer'
   await su.query(`SET session_replication_role = replica; UPDATE circle.mandate SET revoked = '2026-01-01' WHERE policy = 'm-2021-001/81'; RESET session_replication_role`)
@@ -179,7 +180,9 @@ test('an agenda item tables only a motion its member reads: Yusuf may not table 
     assert.equal(own.state, 'settled', own.reason)
     const brand = await shell.act(`/meetings/${at}`, 'table', { motion: 'm-2026-016', title: 'Brand\'s printer', presenter: 'Yusuf', minutes: '10' }, yusuf)
     assert.equal(brand.state, 'refused')
-    assert.equal(brand.reason, 'no motion m-2026-016 its member reads: table a motion of a circle they read')
+    assert.equal(brand.reason, 'no motion m-2026-016')
+    const none = await shell.act(`/meetings/${at}`, 'table', { motion: 'm-2099-001', title: '', presenter: 'Yusuf', minutes: '10' }, yusuf)
+    assert.deepEqual([none.state, none.reason], ['refused', 'no motion m-2099-001'], 'the same words as a motion not there')
     const { text } = await shell.page(`/meetings/${at}?tab=agenda`, yusuf)
     assert.ok(text.includes('Operations grants the working circles the approval of their bills'), 'his own circle\'s motion is on the agenda')
     assert.ok(!text.includes(brands), 'and Brand\'s title is not, by his write or its refusal')

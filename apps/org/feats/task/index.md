@@ -423,3 +423,5 @@ Its published query ([queries in SQL](../../../../_corpus/doc/architecture.md#qu
 ## Analytics
 
 Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `task.tasks` to the analytics shell: each task, its status, priority and days. It is scoped by `circle`, the circle that owns the task. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+
+It declares one [query](../../../../_corpus/doc/architecture.md#queries-in-sql) of its own beside it, `task.readable`, in `server/drivers/pg/readable.ts`: each task its reader reads, its id and its circle, reading as its reader, by which a command that names a task loads it as its reader ([handlers](../../../../_corpus/doc/architecture.md#handlers)).

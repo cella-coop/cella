@@ -515,3 +515,5 @@ Its published queries ([queries in SQL](../../../../_corpus/doc/architecture.md#
 ## Analytics
 
 Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `invoice.invoices`, `invoice.taxes` and `invoice.payments` to the analytics shell: each invoice with its figures and standing, its VAT by rate, and its payments. Whom it is billed to is contact-invoice's. All three are scoped by `circle`, the circle that owns the invoice or the payment. Each of its views is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+
+It declares one [query](../../../../_corpus/doc/architecture.md#queries-in-sql) of its own beside them, `invoice.readable`, in `server/drivers/pg/readable.ts`: each invoice its reader reads, its id and its circle, reading as its reader, by which a command that names an invoice loads it as its reader ([handlers](../../../../_corpus/doc/architecture.md#handlers)).

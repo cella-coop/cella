@@ -693,3 +693,5 @@ The grafts joining document read it only through the queries its server api decl
 ## Analytics
 
 Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `document.documents` to the analytics shell: each document, how many versions it has, when it was last saved and adopted. It is scoped by `circle`, the circle that owns the document. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+
+A command that names a version loads it as its reader through its published query `document.versions` ([handlers](../../../../_corpus/doc/architecture.md#handlers)), which reads as its reader, so a version they cannot read is none, as one not there is.

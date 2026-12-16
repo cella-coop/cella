@@ -18,6 +18,10 @@ export interface Held {
 // graft does and never by how a system does it (architecture.md,
 // "Ports and drivers"). Its pg driver, `drivers/pg/billings.ts`, implements it.
 export interface Billings {
+  // Whether the connection it is opened on reads the invoice and the
+  // contact: opened on the reader's, before the write's transaction, false
+  // for an end there is none of or its reader cannot read.
+  ends(invoice: string, contact: string): Promise<{ invoice: boolean; contact: boolean }>
   // Reads the invoice named, null where there is none, and its billing as
   // evolve holds it, null where it bills no contact, with who writes and
   // the verdict date.
@@ -28,6 +32,7 @@ export interface Billings {
   append(next: Billing): Promise<void>
 }
 
-// Opens the port on the transaction a write hands its state, so its
-// statements run inside the notary's transaction.
+// Opens the port on a connection: on the reader's for the ends, which
+// read as they do, and on the transaction a write hands its state for the
+// rest, so its statements run inside the notary's transaction.
 export type Open = (tx: Db) => Billings

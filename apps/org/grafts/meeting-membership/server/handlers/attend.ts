@@ -1,4 +1,4 @@
-import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
+import { atomic, call, refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
 import { decide, words, type Declared } from '@cella/org-models'
 import { actions } from '../../shared/models/actions.ts'
 import { statuses, type Attend } from '../../shared/models/attendance.ts'
@@ -15,9 +15,20 @@ const refusing = (rule: Declared, state: Parameters<typeof words>[1]): Error => 
   return refusal(reason, fix)
 }
 
+// The meeting as its reader loads it, before the write's transaction: one
+// not there, or one they cannot read, refused in the same words as the
+// graft's trigger refuses one not there, so a refusal never tells that a
+// meeting exists.
+const loading = (meeting: string, open: Open) => async (db: Db): Promise<void> => {
+  if (!(await open(db).reads(meeting))) {
+    throw refusing(known, { named: meeting })
+  }
+}
+
 // Marks a member present, excused or absent, the last mark winning, on
-// the verdict date, as the actor: the meeting and the member's mark at it
-// loaded, a meeting not there, or no longer scheduled, refused in the
+// the verdict date, as the actor: the meeting loaded as the actor reads
+// it, before the write's transaction, one they cannot read refused as
+// one not there; then the meeting and the member's mark at it loaded, a meeting not there, or no longer scheduled, refused in the
 // words of the graft's trigger before anything is written; the command
 // read as its domain event, `marked`, by the actor on the verdict date,
 // and evolved on the mark loaded; judged by meeting-membership's rules
@@ -34,6 +45,7 @@ function marking<O extends Action>(op: O) {
   const one = (input: Attend, open: Open): Write<Attend & { circle?: string }> => ({
     op,
     request: input,
+    load: loading(input.meeting, open),
     state: async (tx) => {
       const port = open(tx)
       const { meeting: m, mark: was, by } = await port.load(input.meeting, input.member)

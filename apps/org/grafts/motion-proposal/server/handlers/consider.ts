@@ -4,6 +4,7 @@ import { adopt } from '@cella/org-proposal/api'
 import type { actions } from '../../shared/models/actions.ts'
 import type { Consider, Considered } from '../../shared/models/consideration.ts'
 import type { Open } from '../ports/index.ts'
+import { loading } from './motion.ts'
 
 type Action = keyof typeof actions
 
@@ -12,11 +13,13 @@ type Action = keyof typeof actions
 // the power's guard. `motion_proposal.considers` refuses it once the
 // motion has a stance or is closed, for a proposal not open, at a
 // revision not its latest, or weighed by another open motion, each saying
-// what would let it.
+// what would let it; a motion not there, or one its actor cannot read, is
+// refused as it loads.
 export async function consider(input: Consider, deps: Deps, open: Open): Promise<Outcome<(typeof actions)['motion-proposal:proposal:consider'], Considered>> {
   return write(deps, {
     op: 'motion-proposal:proposal:consider' satisfies Action,
     request: input,
+    load: loading(input.motion, open),
     state: async (tx) => {
       const port = open(tx)
       const circle = await port.circleOf(input.motion)

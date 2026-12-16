@@ -5,6 +5,7 @@ import * as forms from './forms.ts'
 import { pdf } from './pdf.ts'
 import { contract } from './contract.ts'
 import { queries } from './queries.ts'
+import { readable } from '../drivers/pg/readable.ts'
 import { bodyActions, bodyMount, withBody } from './body.ts'
 
 // The feat's server side as the shell mounts it: the invoices, what a new
@@ -17,7 +18,7 @@ export const slice: Slice = {
   // Its public ops, which other slices guard on, run or react to, and
   // whose requests only expand (tools/public.mjs).
   public: ['invoice:invoice:issue', 'invoice:invoice:payment', 'invoice:invoice:void'],
-  queries: { ...contract, ...queries },
+  queries: { ...contract, ...queries, readable },
   collections: {
     invoices: {
       list: listing,

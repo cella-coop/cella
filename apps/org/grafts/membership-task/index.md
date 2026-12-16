@@ -11,9 +11,10 @@ Declared by `task`.
 `membership_task` (`server/drivers/pg/`): `membership_task.assignment`, a task and its assignee,
 by id and address, with no foreign key into either feat. A trigger refuses
 a task that does not exist or an assignee who is not an active member
-(SQLSTATE `09000`). A write over a task that does not exist, an assign
-or an unassign, is refused by its handler before anything is written,
-in the words of its guard, `membership_task.assigns`: `no task <id>`. The app role may select, insert, update and delete;
+(SQLSTATE `09000`). A write over a task that does not exist, or one its actor cannot read,
+an assign or an unassign, is refused as its handler loads the task as
+its reader, before the write's transaction, in the words of its guard
+([handlers](../../../../_corpus/doc/architecture.md#handlers)), `membership_task.assigns`: `no task <id>`. The app role may select, insert, update and delete;
 the guards role may select.
 
 `assignment` is a link table ([link

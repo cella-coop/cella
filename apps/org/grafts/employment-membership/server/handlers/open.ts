@@ -1,4 +1,4 @@
-import { atomic, call, done, refusal, single, type Called, type Deps, type Done, type Write } from '@cella/org-db'
+import { atomic, call, done, refusal, single, type Called, type Db, type Deps, type Done, type Write } from '@cella/org-db'
 import { day, decide } from '@cella/org-models'
 import { actions } from '../../shared/models/actions.ts'
 import { event, evolve, versions } from '../../shared/models/evolve.ts'
@@ -10,10 +10,24 @@ const op = 'employment-membership:candidacy:open' satisfies keyof typeof actions
 
 const when = (v: string | null) => (v === null ? null : day(v))
 
+// A candidacy naming no worker yet, refused in the handler's words.
+const none = () => refusal('the candidacy names no worker yet: a candidacy runs from a hire', 'name a worker the coop has hired')
+
+// The worker as their reader loads them, before the write's transaction:
+// none, or one they cannot read, refused in the same words, so a refusal
+// never tells that a worker exists. Whether their hire has begun is read
+// inside, on the verdict date.
+const loading = (worker: string, reach: OpenCandidacies) => async (db: Db): Promise<void> => {
+  if (!(await reach(db).reads(worker))) {
+    throw none()
+  }
+}
+
 // One worker's own candidacy, opened on the verdict date, the day they
 // applied: the worker, their membership and their candidacy loaded, one
-// for someone not yet working, or no worker at all, refused before
-// anything is written in the handler's words, and a second as the
+// for someone not yet working, or no worker at all, or one the actor
+// cannot read, refused before anything is written in the handler's
+// words, and a second as the
 // candidacy's key would refuse it; the command read as its domain event,
 // `opened`, by the actor on the verdict date, their probation from their
 // hire to the day before and the shares they will subscribe, and evolved
@@ -23,16 +37,18 @@ const when = (v: string | null) => (v === null ? null : day(v))
 // refused; and appended. `employment_membership.opens` judges it again
 // as the notary settles it, the authority. It names the worker's circle,
 // which the guards read. It reaches the database only through the
-// Candidacies port, which `reach` opens on the write's transaction; the
-// api hands it the pg driver.
+// Candidacies port, which `reach` opens on the reader's connection for
+// its load and on the write's transaction for the rest; the api hands it
+// the pg driver.
 export const opening = (input: Open, reach: OpenCandidacies): Write<Opened & { circle: string }> => ({
   op,
   request: input,
+  load: loading(input.worker, reach),
   state: async (tx) => {
     const candidacies = reach(tx)
     const { worker: w, member: m, candidacy: was, by } = await candidacies.load(input.worker)
     if (!w || w.start >= by.today) {
-      throw refusal('the candidacy names no worker yet: a candidacy runs from a hire', 'name a worker the coop has hired')
+      throw none()
     }
     if (was) {
       throw refusal(`the candidate's candidacy opened on ${was.opened}: a worker has one`)

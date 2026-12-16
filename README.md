@@ -7,7 +7,7 @@
 
 <p align="center">
   <strong>The cooperative workspace.</strong><br>
-  <a href="https://app.cella.coop">Try the demo</a> ·
+  <a href="https://demo.cella.coop">Try the demo</a> ·
   <a href="https://cella.coop">cella.coop</a> ·
   <a href="_corpus/doc/architecture.md">Architecture</a> ·
   <a href="LICENSE">MPL-2.0</a>
@@ -28,7 +28,7 @@ that way.
 
 <!--
   SCREENSHOT: drop a screenshot of the app here, e.g. Lanterne's Inbox or
-  a motion's page from https://app.cella.coop, saved under docs/ or
+  a motion's page from https://demo.cella.coop, saved under docs/ or
   packages/brand/, then replace this comment with:
   <p align="center"><img src="docs/screenshot.png" alt="Cella showing Lanterne's motions" width="860"></p>
 -->
@@ -65,7 +65,7 @@ any democratically governed organization eventually.
 
 ## Try it
 
-The quickest way is the [live demo](https://app.cella.coop). It runs
+The quickest way is the [live demo](https://demo.cella.coop). It runs
 Lanterne, a made-up creative agency run as a worker coop by its ten
 members. You get a copy of your own and can sign in as any member.
 Every name and number in it is invented.

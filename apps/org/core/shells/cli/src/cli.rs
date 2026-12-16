@@ -232,7 +232,7 @@ pub enum Command {
 
     /// Check a running host by its URL, as a visitor: its front, one visitor copy and its sign-in, or a shell's sign-in
     Smoke {
-        /// The host, such as https://app.cella.coop/
+        /// The host, such as https://demo.cella.coop/
         url: String,
 
         /// The host serves a scope, no demo: its sign-in offers no one and wears no banner

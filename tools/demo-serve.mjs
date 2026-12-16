@@ -747,7 +747,7 @@ const withoutOurs = (header) =>
 // The scheme this host answers as, to compare an Origin against and to
 // tell a room's server (`x-forwarded-proto`): the outer proxy's own
 // header, trusted only where this front is configured to sit behind one
-// (`--trust-proxy`, which nix/module.nix sets for app.cella.coop, behind
+// (`--trust-proxy`, which nix/module.nix sets for demo.cella.coop, behind
 // its own); a bare test or a direct address is never TLS at this front's
 // own socket, so `http`, and a client's own header, untrusted, is never
 // believed in its place.

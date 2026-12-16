@@ -5,7 +5,7 @@
 // one in WebKit. Reuses tools/qa/rooms.mjs's harness (a throwaway
 // Postgres cluster, a private socket, and tools/demo-serve.mjs on
 // loopback ports): never against production, nothing of this touches
-// cella.coop or app.cella.coop. Every defect a persona's step meets is a
+// cella.coop or demo.cella.coop. Every defect a persona's step meets is a
 // screenshot under SHOTS and a line in the report this prints at the end;
 // a step that fails never stops the persona's run, only that step.
 //

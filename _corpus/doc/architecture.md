@@ -303,13 +303,13 @@ feats.**
   cannot read shown as Restricted; a command needs power over every
   circle it changes or binds; a link binding a record that moves
   circle stands, each read judged again as its reader
-  ([permissions](#permissions)).
+  ([permission propagation](#permission-propagation)).
 - *enforced* (`sql-check`, `tools/joined.mjs`): a graft's SQL reads a
   feat it joins only through that feat's published queries, never its
   tables, and a guard that must judge the whole through the feat's
   guard query, which only `cella_guards` may read, but the tables
   `tools/joined.mjs` lists, a list that only shrinks
-  ([permissions](#permissions)).
+  ([permission propagation](#permission-propagation)).
 - *enforced* (`feat-check`): core grafts join core feats ([core
   grafts](#core-grafts)).
 - *enforced* (`cella check registry`, the shell's registry as it
@@ -1995,16 +1995,38 @@ calling it through a socket ([open](#open), decided by default).
 export const plugs = [plug(receipts, Receipts)]
 ```
 
-### Permissions
+### Permission propagation
 
-A graft's permissions come from the records it links. A link grants
-nothing of its own: who may read it and who may make it follow from
-the records at its ends, each judged by its own feat's row-level
-policies and powers, in its own circle.
+A graft's permissions come from the records it links, by **permission
+propagation**. A link grants nothing of its own: who may read it and
+who may make it follow from the records at its ends, each judged by its
+own feat's row-level policies and powers, in its own circle.
+
+In its canonical terms, the rule is information flow's. A record's
+label is who may read it; a link's label is the join of its records'
+labels, so its readers are the intersection of theirs, and a row
+reached two ways reads where either way does: readers intersect along
+a path and unite across paths (Denning, the lattice model of secure
+information flow, 1976; Myers and Liskov, the decentralized label model, 1997; the
+security semiring of Green, Karvounarakis and Tannen, provenance
+semirings, 2007, and of Foster, Green and Tannen, annotated XML, 2008).
+A command's power is its integrity dual (Biba, 1977): reading a link
+needs read access on every end, and making one needs power over every
+circle it binds.
+
+Readability is per record, power per circle. A record reads, by
+default, where its circle's mandates let it, and a policy widens or
+narrows that record by record: open books opens a circle's accounts to
+its members
+([open books](../../apps/org/core/feats/circle/index.md#open-books)),
+a graft's reach, `cella.reach`, opens the rows it names to whoever it
+names, and a personal record reads to its own person alone
+([reading](#reading)). Power is never a record's: a command's is held
+over a circle, by a mandate on a role seated in it ([actions](#actions)).
 
 | | |
 |---|---|
-| A query | Needs read access on every end it shows. A link shows to whoever reads one of its ends; an end they cannot read shows as Restricted, by its role alone, as a Ref resolves ([references](#references)). |
+| A query | Needs read access on every end it shows. A link reads where every end reads; it shows to whoever reads one of its ends, an end they cannot read as Restricted, by its role alone, as a Ref resolves ([references](#references)). |
 | A command | Needs power over every circle it changes or binds: the circle of each record it writes and of each record its link binds, each by the power its feat names. |
 | A move | A link binding a record that moves to another circle stands. Nothing is copied or moved with it: each read of it is judged again as its reader, against the circle the record holds now. |
 | Its reads | A graft's SQL reads a feat it joins only through that feat's published queries, the views the feat declares among its calls, each reading as its reader ([queries in SQL](#queries-in-sql)), never its tables, so a graft's query reads each end as its reader does. |
@@ -2768,7 +2790,7 @@ must match the database. Then feat by feat.
 | L4. Evolve | today's SQL folds into evolve in `shared/models` | replay equality |
 | L5. Plural calls | every command and query takes and returns arrays | calls take and return arrays |
 | L6. Shells | the shells generate each transport from the api, and hand-written routes go | `ui-check` refuses a route's own load |
-| L7. Read path | a graft's reads of the feats it joins move to their published queries, and its guards' to their guard queries ([permissions](#permissions)) | `sql-check` refuses a graft's read of a joined feat's table |
+| L7. Read path | a graft's reads of the feats it joins move to their published queries, and its guards' to their guard queries ([permission propagation](#permission-propagation)) | `sql-check` refuses a graft's read of a joined feat's table |
 
 L1 to L3 are done for expense: its package is laid out ([laid
 out](#laid-out)), its SQL behind its ports ([ports and drivers, laid
@@ -2819,7 +2841,7 @@ own folder, its SQL in its pg driver. L7 is held by
 membership-payslip, which read no table of a feat they join: the other
 forty still read 126 of their feats' tables, each listed beside its
 graft in `tools/joined.mjs`, a list that only shrinks
-([permissions](#permissions)).
+([permission propagation](#permission-propagation)).
 
 #### Replay equality
 
@@ -3352,7 +3374,7 @@ longer than seven shows its first five. A record nothing links to shows
 no Linked from ([panels](../../apps/org/core/libs/ui/index.md#panels)).
 
 A graft's link resolves as a Ref does (*accepted*,
-[permissions](#permissions)): it shows to whoever reads one of its
+[permission propagation](#permission-propagation)): it shows to whoever reads one of its
 ends, and an end they cannot read shows as Restricted, by its role
 alone. A link whose record moves to another circle stands, and each
 read of it is judged again as its reader.
@@ -3766,7 +3788,7 @@ A graft reads the feats it joins only through their published queries,
 which read as their reader, never their tables, and a guard that must
 judge the whole reads a feat's guard query, which only `cella_guards`
 may read (*enforced*, but the tables `tools/joined.mjs` lists,
-[permissions](#permissions)), so a graft's query shows each end only
+[permission propagation](#permission-propagation)), so a graft's query shows each end only
 to whoever reads it.
 
 ## Guards

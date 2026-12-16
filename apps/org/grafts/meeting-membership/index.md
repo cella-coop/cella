@@ -13,7 +13,8 @@ and whether it was quorate ([circles](#circles)). Declared by the
 at a meeting, present, excused or absent, by their ids, the last mark
 winning, with the day and who made it. A trigger refuses a mark at a
 meeting no longer scheduled, since holding it fixes who came, reading the
-meeting `FOR SHARE` as the agenda's trigger does, and a mark of anyone
+meeting `FOR SHARE` by `meeting.pinned`, as the agenda's trigger reads
+it, and a mark of anyone
 who is not an active member on the verdict date (`membership.active`). The app role may select, insert and update;
 the guards role, `cella_guards`, may select.
 
@@ -26,6 +27,10 @@ policy `ends`, so a mark reads where the meeting and the member both
 read, each under its own feat's row-level policies, in its own circle. A
 mark's write names the meeting's circle, the one its power is asked
 over.
+
+## Reads
+
+meeting-membership reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): meeting's `meeting.calendar` and `meeting.settings`, and membership's `membership.roster`, each reading as its reader, and `membership.active`, whether a person is an active member on a day. `meeting_membership.roll` and `meeting_membership.quorum` read as their reader too, so a meeting's roll and quorum show only to whoever reads the meeting. Its trigger reads the meeting by meeting's `meeting.pinned`, which locks its row FOR SHARE as its reader. Its guards read them as `cella_guards`, whom the feats' row-level policies let read the whole, so a guard judging past what its reader reads needs no feat's guard query.
 
 ## Actions
 

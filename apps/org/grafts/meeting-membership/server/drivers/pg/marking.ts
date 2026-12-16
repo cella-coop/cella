@@ -4,7 +4,7 @@ import type { Marking, Open } from '../../ports/index.ts'
 
 // Who writes is read as the write's transaction holds it (`write` sets
 // it; the notary's `cella.actor()` names them only as it judges).
-// The Marking port over the meeting feat's meetings and
+// The Marking port over the meeting feat's `meeting.calendar` and
 // `meeting_membership.attendance`.
 export const postgres: Open = (tx: Db): Marking => ({
   async load(meeting, member) {
@@ -13,7 +13,7 @@ export const postgres: Open = (tx: Db): Marking => ({
          a.status AS mark, to_char(a.marked, 'YYYY-MM-DD') AS marked, a.by,
          current_setting('cella.actor') AS actor, to_char(cella.verdict_date(), 'YYYY-MM-DD') AS today
        FROM (SELECT 1) one
-       LEFT JOIN meeting.meeting m ON m.id = $1
+       LEFT JOIN meeting.calendar m ON m.id = $1
        LEFT JOIN meeting_membership.attendance a ON a.meeting = $1 AND a.member = $2`,
       [meeting, member],
     )

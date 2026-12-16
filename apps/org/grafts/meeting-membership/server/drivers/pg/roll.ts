@@ -5,13 +5,13 @@ import type { Expected, OnMeeting, Quorum } from '../../../shared/models/roll.ts
 // whether it is quorate; and whether the acting member keeps its minutes,
 // their power reaching its circle today.
 export async function onMeeting(db: Db, meeting: string, actor: string | null): Promise<OnMeeting | null> {
-  const found = await db.query<{ circle: string; open: boolean }>(`SELECT circle, status = 'scheduled' AS open FROM meeting.meeting WHERE id = $1`, [meeting])
+  const found = await db.query<{ circle: string; open: boolean }>(`SELECT circle, status = 'scheduled' AS open FROM meeting.calendar WHERE id = $1`, [meeting])
   if (!found.rows[0]) {
     return null
   }
   const { rows: roll } = await db.query<Expected>(
     `SELECT r.member AS id, r.member, coalesce(mp.name, r.member) AS name, r.seated, r.status
-     FROM meeting_membership.roll r LEFT JOIN (membership.member m JOIN person.person mp ON mp.address = m.address) ON m.address = r.member
+     FROM meeting_membership.roll r LEFT JOIN (membership.roster m JOIN person.person mp ON mp.address = m.address) ON m.address = r.member
      WHERE r.meeting = $1 ORDER BY r.seated DESC, name`,
     [meeting],
   )

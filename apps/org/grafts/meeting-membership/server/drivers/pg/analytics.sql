@@ -4,6 +4,6 @@
 CREATE VIEW meeting_membership.attendance_marked AS
 SELECT a.meeting, a.member, a.status, a.marked, m.circle, mm.circle AS member_circle
 FROM meeting_membership.attendance a
-JOIN meeting.meeting m ON m.id = a.meeting
-JOIN membership.member mm ON mm.address = a.member;
+JOIN meeting.meetings m ON m.id = a.meeting
+JOIN membership.members mm ON mm.address = a.member;
 COMMENT ON VIEW meeting_membership.attendance_marked IS 'audience: scoped by circle';

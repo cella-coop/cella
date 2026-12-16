@@ -22,14 +22,14 @@ CREATE INDEX ON meeting_motion.tabled (motion);
 -- sees every circle. The refusal names no title.
 CREATE FUNCTION meeting_motion.resolves() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-  IF NOT EXISTS (SELECT FROM meeting.item i WHERE i.id = NEW.item AND i.meeting = NEW.meeting) THEN
+  IF NOT EXISTS (SELECT FROM meeting.agenda i WHERE i.id = NEW.item AND i.meeting = NEW.meeting) THEN
     RAISE EXCEPTION '% has no item %', NEW.meeting, NEW.item USING ERRCODE = 'triggered_action_exception';
   END IF;
-  IF NOT EXISTS (SELECT FROM motion.motion d WHERE d.id = NEW.motion) THEN
+  IF NOT EXISTS (SELECT FROM motion.docket d WHERE d.id = NEW.motion) THEN
     RAISE EXCEPTION 'no motion %', NEW.motion USING ERRCODE = 'triggered_action_exception';
   END IF;
   IF cella.writing() AND NOT EXISTS (
-    SELECT FROM motion.motion d WHERE d.id = NEW.motion AND d.circle = ANY ((SELECT circle.reads('{motion}'))::text[])
+    SELECT FROM motion.docket d WHERE d.id = NEW.motion AND d.circle = ANY ((SELECT circle.reads('{motion}'))::text[])
   ) THEN
     RAISE EXCEPTION 'no motion % its member reads: table a motion of a circle they read', NEW.motion
       USING ERRCODE = 'triggered_action_exception';
@@ -56,7 +56,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
 BEGIN ATOMIC
   SELECT t.item, t.motion
   FROM meeting_motion.tabled t
-  JOIN meeting.item i ON i.id = t.item AND i.meeting = t.meeting
+  JOIN meeting.agenda i ON i.id = t.item AND i.meeting = t.meeting
   WHERE t.meeting = tabling.meeting
     AND ((SELECT circle.whole()) OR i.circle = ANY ((SELECT circle.reads('{meeting}'))::text[]));
 END;

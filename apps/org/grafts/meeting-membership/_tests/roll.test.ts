@@ -16,6 +16,19 @@ const seated = ['camille', 'yusuf', 'hugo', 'malik', 'julien']
 const guard = async (fn: string, payload: object) =>
   (await db.query<{ r: string | null }>(`SELECT meeting_membership.${fn}($1) AS r`, [payload])).rows[0].r
 
+// What `actor`, who holds no mandate here, reads of `sql` as the app,
+// through the row-level policies the feats' queries read under.
+const readsAs = async (actor: string, sql: string) => {
+  await db.query('BEGIN')
+  try {
+    await db.query('SET LOCAL ROLE cella_app')
+    await db.query(`SELECT set_config('cella.actor', $1, true)`, [actor])
+    return (await db.query(sql)).rows
+  } finally {
+    await db.query('ROLLBACK')
+  }
+}
+
 before(async () => {
   await db.connect()
   for (const name of [...seated, 'thomas']) {
@@ -90,4 +103,14 @@ test('the minutes\' keeper records only those expected; anyone else marks themse
 test('outside a write there is no actor: no seat for the agenda', async () => {
   assert.equal(await guard('sits', { meeting: 'brand-2026-10-26' }), 'an agenda is drawn up by a member of its circle, and this write has no actor')
   assert.equal(await guard('sits', { meeting: 'nowhere' }), 'no meeting nowhere')
+})
+
+test('the roll and the quorum read as their reader: one who reads none of Brand\'s meetings reads neither', async () => {
+  for (const sql of [
+    `SELECT member FROM meeting_membership.roll WHERE meeting = 'brand-2026-10-19'`,
+    `SELECT seats FROM meeting_membership.quorum WHERE meeting = 'brand-2026-10-19'`,
+  ]) {
+    assert.notDeepEqual((await db.query(sql)).rows, [])
+    assert.deepEqual(await readsAs('nobody@roll.example', sql), [])
+  }
 })

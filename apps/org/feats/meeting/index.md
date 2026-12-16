@@ -393,6 +393,10 @@ its folders are its layers. Its package sits at its own folder, its
   Marketing's of 22 October cancelled, its next on 29 October, and Web's
   next on 3 November, scheduled.
 
+## Queries
+
+The grafts joining meeting read it only through the queries its server api declares, `server/api/queries.ts`, never its tables: views in `server/drivers/pg/009-queries.sql`, each reading as its reader under the tables' own row-level policies, so a graft's read shows a meeting only to whoever reads it ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)). `meeting.calendar` holds each meeting, its circle, its time and where it stands; `meeting.agenda` each item of an agenda, in its order; and `meeting.settings` how each circle meets, its quorum and whether its minutes are adopted. A write that must wait on a meeting's hold, as a mark of attendance does, reads it by `meeting.pinned(id)`, the meeting as `meeting.calendar` shows it, its row read FOR SHARE as its reader, since a row is locked through a view only by a role that may update the view. document-meeting, meeting-membership and meeting-motion read them, their guards as `cella_guards`, who reads the whole, so meeting publishes no guard query.
+
 ## Analytics
 
 Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `meeting.meetings` and `meeting.items` to the analytics shell: each meeting, its circle and its days, and the items on its agenda with their time. Both are scoped by `circle`, the circle that owns the meeting or the item. Each of its views is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

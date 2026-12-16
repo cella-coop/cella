@@ -2,9 +2,9 @@
 -- verdict date (`membership.active`), not by a copy of its status.
 CREATE OR REPLACE FUNCTION meeting_membership.resolves() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
-  m meeting.meeting;
+  m meeting.calendar;
 BEGIN
-  SELECT * INTO m FROM meeting.meeting WHERE id = NEW.meeting FOR SHARE;
+  SELECT * INTO m FROM meeting.pinned(NEW.meeting);
   IF NOT FOUND THEN
     RAISE EXCEPTION 'no meeting %', NEW.meeting USING ERRCODE = 'triggered_action_exception';
   END IF;

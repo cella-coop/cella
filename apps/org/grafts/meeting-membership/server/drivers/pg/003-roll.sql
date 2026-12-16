@@ -3,13 +3,13 @@
 -- are not seated there, who came as guests.
 CREATE VIEW meeting_membership.roll WITH (security_invoker = true) AS
 SELECT m.id AS meeting, s.member, true AS seated, a.status
-FROM meeting.meeting m
+FROM meeting.calendar m
 CROSS JOIN LATERAL circle.seated(m.circle, m.at::date) AS s(member)
 LEFT JOIN meeting_membership.attendance a ON a.meeting = m.id AND a.member = s.member
 UNION ALL
 SELECT a.meeting, a.member, false, a.status
 FROM meeting_membership.attendance a
-JOIN meeting.meeting m ON m.id = a.meeting
+JOIN meeting.calendar m ON m.id = a.meeting
 WHERE NOT EXISTS (SELECT FROM circle.seated(m.circle, m.at::date) s WHERE s = a.member);
 
 -- Whether a meeting is quorate: its seats, the seated members present,
@@ -20,9 +20,9 @@ SELECT m.id AS meeting,
        count(r.member) FILTER (WHERE r.seated)::integer AS seats,
        count(r.member) FILTER (WHERE r.seated AND r.status = 'present')::integer AS present,
        ceil(count(r.member) FILTER (WHERE r.seated) * coalesce(s.quorum, 50) / 100.0)::integer AS needed
-FROM meeting.meeting m
+FROM meeting.calendar m
 LEFT JOIN meeting_membership.roll r ON r.meeting = m.id
-LEFT JOIN meeting.setting s ON s.circle = m.circle
+LEFT JOIN meeting.settings s ON s.circle = m.circle
 GROUP BY m.id, s.quorum;
 
 -- Each guard's WHENs are meeting-membership's rules,
@@ -40,11 +40,11 @@ BEGIN ATOMIC
     WHEN m.id IS NULL THEN 'no meeting ' || coalesce(w.meeting, 'is named')
     WHEN cella.actor() IS NULL THEN 'an agenda is drawn up by a member of its circle, and this write has no actor'
     WHEN NOT EXISTS (SELECT FROM circle.seated(m.circle, cella.verdict_date()) s WHERE s = cella.actor())
-      OR NOT EXISTS (SELECT FROM membership.member mm WHERE mm.address = cella.actor() AND mm.status = 'active')
+      OR NOT EXISTS (SELECT FROM membership.roster mm WHERE mm.address = cella.actor() AND mm.status = 'active')
       THEN 'the actor holds no seat in ' || m.circle || ': its agenda is its members'''
   END
   FROM (SELECT payload ->> 'meeting' AS meeting) w
-  LEFT JOIN meeting.meeting m ON m.id = w.meeting;
+  LEFT JOIN meeting.calendar m ON m.id = w.meeting;
 END;
 
 -- meeting-membership:attendance:record — the minutes' keeper records only
@@ -60,7 +60,7 @@ BEGIN ATOMIC
         || ': only they may mark themselves, as a guest'
   END
   FROM (SELECT payload ->> 'meeting' AS meeting, payload ->> 'member' AS member) w
-  LEFT JOIN meeting.meeting m ON m.id = w.meeting;
+  LEFT JOIN meeting.calendar m ON m.id = w.meeting;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES

@@ -4,6 +4,6 @@
 CREATE VIEW meeting_motion.tablings AS
 SELECT t.item, t.meeting, t.motion, i.circle, d.circle AS motion_circle
 FROM meeting_motion.tabled t
-JOIN meeting.item i ON i.id = t.item
-JOIN motion.motion d ON d.id = t.motion;
+JOIN meeting.items i ON i.id = t.item
+JOIN motion.motions d ON d.id = t.motion;
 COMMENT ON VIEW meeting_motion.tablings IS 'audience: scoped by circle';

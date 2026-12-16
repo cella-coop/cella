@@ -15,6 +15,19 @@ const lea = 'lea@lanterne.example'
 const all = async <R>(sql: string, values: unknown[] = []) => (await db.query(sql, values)).rows as R[]
 const reads = async (payload: object) => (await all<{ r: string | null }>('SELECT document_membership.reads($1) AS r', [payload]))[0].r
 
+// What `actor`, who holds no mandate here, reads of `sql` as the app,
+// through the row-level policies the feats' queries read under.
+const readsAs = async (actor: string, sql: string) => {
+  await db.query('BEGIN')
+  try {
+    await db.query('SET LOCAL ROLE cella_app')
+    await db.query(`SELECT set_config('cella.actor', $1, true)`, [actor])
+    return (await db.query(sql)).rows
+  } finally {
+    await db.query('ROLLBACK')
+  }
+}
+
 before(async () => {
   await db.connect()
   await db.query(`SET cella.clock = '2026-10-24'`)
@@ -55,4 +68,10 @@ test('a later adoption asks everyone to read the new version', async () => {
 
 test('outside a write the guard judges no reading anyone\'s own', async () => {
   assert.match((await reads({ member: ines, version: 'internal-rules@2' })) ?? '', /the actor may mark only their own reading/)
+})
+
+test('the texts read as their reader: one who reads no member and no document reads no text', async () => {
+  const sql = `SELECT member, version FROM document_membership.texts`
+  assert.notDeepEqual((await db.query(sql)).rows, [])
+  assert.deepEqual(await readsAs('nobody@lanterne.example', sql), [])
 })

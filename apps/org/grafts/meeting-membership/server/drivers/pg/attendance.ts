@@ -6,7 +6,7 @@ import type { Attended, Mark } from '../../../shared/models/attendance.ts'
 export async function marks(db: Db, meetings: readonly string[]): Promise<Mark[][]> {
   const { rows } = await db.query<Mark & { meeting: string }>(
     `SELECT a.meeting, a.member, coalesce(mp.name, a.member) AS name, a.status, to_char(a.marked, 'YYYY-MM-DD') AS marked, a.by
-     FROM meeting_membership.attendance a LEFT JOIN (membership.member m JOIN person.person mp ON mp.address = m.address) ON m.address = a.member
+     FROM meeting_membership.attendance a LEFT JOIN (membership.roster m JOIN person.person mp ON mp.address = m.address) ON m.address = a.member
      WHERE a.meeting = ANY($1::text[]) ORDER BY name`,
     [meetings],
   )
@@ -21,7 +21,7 @@ export const present = `SELECT meeting AS id, count(*)::int AS present FROM meet
 export async function attended(db: Db, members: readonly string[]): Promise<Attended[][]> {
   const { rows } = await db.query<Attended & { member: string }>(
     `SELECT a.member, a.meeting, m.title, to_char(m.at, 'YYYY-MM-DD"T"HH24:MI') AS at, a.status
-     FROM meeting_membership.attendance a JOIN meeting.meeting m ON m.id = a.meeting
+     FROM meeting_membership.attendance a JOIN meeting.calendar m ON m.id = a.meeting
      WHERE a.member = ANY($1::text[]) ORDER BY m.at DESC`,
     [members],
   )

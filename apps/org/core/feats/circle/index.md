@@ -1,6 +1,6 @@
 +++
 title = "Circle"
-updated = 2026-12-15
+updated = 2026-12-16
 +++
 
 Core's circles: the coop's structure and the authority that flows
@@ -579,7 +579,10 @@ by motion. What the build holds is the **catalogue**,
 `circle.catalogue`, a registry `cella migrate` writes whole from the
 `feat.toml` of each feat it migrates: the feat, its **category**, the
 feats it **requires**, which it is installed with, and whether it is
-`builtin` ([feat flags](../../../../../_corpus/doc/architecture.md#feat-flags)). What the coop installed is
+`builtin` ([feat flags](../../../../../_corpus/doc/architecture.md#feat-flags)), and the **countries** it keeps
+jurisdiction data for, a file each in its models' `jurisdictions/`,
+none where it keeps none ([jurisdictions in the
+feats](../../../../../_corpus/doc/architecture.md#jurisdictions-in-the-feats)). What the coop installed is
 `circle.installed_feat`, a row a feat, which keeps a retired feat with
 the day it retired, `retired`. `circle.installed()` reads both: core's
 three, and every feat of the catalogue `builtin`, installed or retired,
@@ -607,12 +610,17 @@ installs those of them not installed, and reinstates a retired one, its
 rows as the coop left them. `circle.install_flaw(names, installed)`
 judges it against the feats installed and not retired: something named,
 each name a feat or a category of the catalogue, none a feat always
-installed, a feat among them available, and every feat each of them
-requires installed, always installed or named with it; refused, it
-names what would fix it, `report is installed already: install one of
-meeting, proposal, or a category, office, governance`, or `returns
-requires transaction, which the coop has not installed: name it in the
-install too`. It is decided by motion
+installed, a feat among them available, no feat it would install
+keeping jurisdiction data and holding none for the coop's country, the
+country of `cella.jurisdiction`, and every feat each of them requires
+installed, always installed or named with it; refused, it names what
+would fix it, `report is installed already: install one of meeting,
+proposal, or a category, office, governance`, `account holds no data
+for DE, the coop's country, only for ES, FR: add its jurisdictions/de.ts,
+or install another feat`, or `returns requires transaction, which the
+coop has not installed: name it in the install too`. A category is
+refused the same where one of its feats lacks the country, and a feat
+keeping no jurisdiction data installs in every country. It is decided by motion
 alone: an `install-feat` action of a motion of a circle holding
 `install-feats` over the root, carried out at its close by
 `circle:circle:install`, ordered, since an install changes what every

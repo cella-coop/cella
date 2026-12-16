@@ -412,12 +412,26 @@ its public models and its api.**
   a feat or a graft the tree lacks, a `builtin` feat left out, a graft
   without its feats, or one whose feats are all installed left out
   ([IV. Composition](_corpus/doc/architecture.md#iv-composition)).
+- *enforced* (`cella check registry`, `tools/registry.mjs`): **An
+  unmatched plug fails the build.** The registry refuses a plugin's
+  plug whose socket its host's models do not export, a socket one
+  plugin plugs twice, an app whose embeds it cannot read, and two feats
+  offering one embed kind on core's embed socket, naming the plugin or
+  the feats, the plug and the socket ([IV. Composition](_corpus/doc/architecture.md#iv-composition)).
 - *enforced* (`circle.installs`, `membership_motion.installs`): **A coop
   installs a feat, or a whole category, by motion**, core's
   `circle:circle:install`, its entry in the log; core and a feat its
   `feat.toml` marks `builtin` are always installed, and neither is retired;
   a coop retires a feat by motion too, `circle:circle:retire`
   ([installing](apps/org/core/feats/circle/index.md#installing)).
+- *enforced* (`cella check registry`, `circle.installs`): **A build and
+  an install are refused where the coop's jurisdiction lacks data in a
+  feat that keeps it**, one holding a file per country in its models'
+  `jurisdictions/`: the registry refuses an `app.toml` installing it
+  with none for its record's country, and `circle.install_flaw` an
+  install by motion, or a category's, reading the countries `cella
+  migrate` writes into the catalogue, each naming the feat and the
+  country ([IV. Composition](_corpus/doc/architecture.md#iv-composition)).
 - *accepted*: a module is a manifest and its contributions, named in
   reverse-DNS by its publisher's domain; its tables are private to it,
   reached from outside only through its calls and published keys; it is

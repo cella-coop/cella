@@ -330,10 +330,12 @@ if ((await db.query(`SELECT to_regclass('cella.jurisdiction_data') AS t`)).rows[
 }
 // The catalogue, core circle's registry of the feats the build holds:
 // each feat this run migrates, from its `feat.toml`, its `category`, the
-// feats it `requires` and whether it is `builtin`, written whole, so a
-// feat the build no longer holds leaves it and one unchanged is not
-// written again.
+// feats it `requires` and whether it is `builtin`, and the countries it
+// keeps jurisdiction data for, a file each in its models' `jurisdictions/`,
+// null where it keeps none, written whole, so a feat the build no longer
+// holds leaves it and one unchanged is not written again.
 if ((await db.query(`SELECT to_regclass('circle.catalogue') AS t`)).rows[0].t) {
+  const { countriesOf, modelsAt } = await import('./registry.mjs')
   const field = (toml, key) => toml.match(new RegExp(`^${key}\\s*=\\s*"?([^"\\n]*)"?\\s*$`, 'm'))?.[1]
   const catalogue = dirs
     .map((dir) => dir.match(/^(.*\/feats\/([^/]+))\/server\/drivers\/pg$/))
@@ -346,6 +348,7 @@ if ((await db.query(`SELECT to_regclass('circle.catalogue') AS t`)).rows[0].t) {
         category: field(toml, 'category'),
         requires: [...requires.matchAll(/"([^"]*)"/g)].map((r) => r[1]).sort(),
         builtin: field(toml, 'builtin') === 'true',
+        countries: countriesOf(modelsAt(m[1])),
       }
     })
   const lacking = catalogue.find((c) => !c.category)
@@ -357,11 +360,12 @@ if ((await db.query(`SELECT to_regclass('circle.catalogue') AS t`)).rows[0].t) {
     await db.query(`DELETE FROM circle.catalogue WHERE feat <> ALL ($1)`, [catalogue.map((c) => c.feat)])
     for (const c of catalogue) {
       await db.query(
-        `INSERT INTO circle.catalogue (feat, category, requires, builtin) VALUES ($1, $2, $3, $4)
-         ON CONFLICT (feat) DO UPDATE SET category = EXCLUDED.category, requires = EXCLUDED.requires, builtin = EXCLUDED.builtin
-         WHERE (circle.catalogue.category, circle.catalogue.requires, circle.catalogue.builtin)
-           IS DISTINCT FROM (EXCLUDED.category, EXCLUDED.requires, EXCLUDED.builtin)`,
-        [c.feat, c.category, c.requires, c.builtin],
+        `INSERT INTO circle.catalogue (feat, category, requires, builtin, countries) VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT (feat) DO UPDATE SET category = EXCLUDED.category, requires = EXCLUDED.requires, builtin = EXCLUDED.builtin,
+           countries = EXCLUDED.countries
+         WHERE (circle.catalogue.category, circle.catalogue.requires, circle.catalogue.builtin, circle.catalogue.countries)
+           IS DISTINCT FROM (EXCLUDED.category, EXCLUDED.requires, EXCLUDED.builtin, EXCLUDED.countries)`,
+        [c.feat, c.category, c.requires, c.builtin, c.countries],
       )
     }
   } catch (e) {

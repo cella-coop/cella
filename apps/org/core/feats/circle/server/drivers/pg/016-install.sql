@@ -24,8 +24,10 @@ END;
 -- What is wrong with installing `names` where the feats `installed` are
 -- installed, or null: something named, each name a feat or a category of
 -- the catalogue, none a feat always installed, a feat among them not
--- installed, and every feat each one `requires` installed, always
--- installed or named with it. Judged as a motion proposes it, against
+-- installed, none it would install keeping jurisdiction data and holding
+-- none for the coop's country (`cella.jurisdiction`), and every feat each
+-- one `requires` installed, always installed or named with it. Judged as
+-- a motion proposes it, against
 -- the coop's installs then, and as it is written, against those its
 -- entry says there were.
 CREATE FUNCTION circle.install_flaw(names text, installed text[]) RETURNS text
@@ -44,6 +46,16 @@ BEGIN ATOMIC
       coalesce('install one of ' || (SELECT string_agg(a.feat, ', ' ORDER BY a.feat) FROM avail a), '')
         || coalesce(', or a category, ' || (SELECT string_agg(DISTINCT c.category, ', ' ORDER BY c.category) FROM circle.catalogue c JOIN avail a ON a.feat = c.feat), ''),
       ''), 'every feat the build holds is installed') AS o
+  ),
+  -- The feats it would install that keep jurisdiction data and hold none
+  -- for the coop's country, as its jurisdiction record names it.
+  lacks AS (
+    SELECT c.feat, c.countries, j.country
+    FROM circle.catalogue c, cella.jurisdiction j
+    WHERE c.feat IN (SELECT circle.named(install_flaw.names))
+      AND c.feat IN (SELECT a.feat FROM avail a)
+      AND c.countries IS NOT NULL
+      AND j.country <> ALL (c.countries)
   )
   SELECT CASE
     WHEN NOT EXISTS (SELECT FROM n)
@@ -60,6 +72,10 @@ BEGIN ATOMIC
         || ' is no feat or category the build holds: ' || (SELECT o FROM offer)
     WHEN NOT EXISTS (SELECT FROM circle.named(install_flaw.names) f WHERE f IN (SELECT a.feat FROM avail a))
       THEN (SELECT string_agg(n.name, ', ' ORDER BY n.i) FROM n) || ' is installed already: ' || (SELECT o FROM offer)
+    WHEN EXISTS (SELECT FROM lacks)
+      THEN (SELECT l.feat || ' holds no data for ' || l.country || ', the coop''s country, only for '
+              || array_to_string(l.countries, ', ') || ': add its jurisdictions/' || lower(l.country) || '.ts, or install another feat'
+            FROM lacks l ORDER BY l.feat LIMIT 1)
     ELSE (
       SELECT f.feat || ' requires ' || string_agg(r, ' and ' ORDER BY r) || ', which the coop has not installed: name '
         || CASE WHEN count(*) > 1 THEN 'them' ELSE 'it' END || ' in the install too'

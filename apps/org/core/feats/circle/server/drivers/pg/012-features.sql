@@ -57,13 +57,16 @@ CREATE TABLE circle.hidden (
 -- The catalogue: the feats the build holds, a registry `cella migrate`
 -- writes whole from the `feat.toml` of each feat it migrates: its
 -- `category`, the feats it `requires`, which it is installed with, and
--- whether it is `builtin`, always installed. A feat of it the coop has
--- not installed is available.
+-- whether it is `builtin`, always installed; and the countries it keeps
+-- jurisdiction data for, a file each in its models' `jurisdictions/`,
+-- null where it keeps none, so it serves every country. A feat of it the
+-- coop has not installed is available.
 CREATE TABLE circle.catalogue (
   feat text PRIMARY KEY CHECK (feat ~ '^[a-z]+$'),
   category text NOT NULL CHECK (category ~ '^[a-z]+$'),
   requires text[] NOT NULL DEFAULT '{}',
-  builtin boolean NOT NULL
+  builtin boolean NOT NULL,
+  countries text[] CHECK (countries IS NULL OR (cardinality(countries) > 0 AND array_to_string(countries, ',') ~ '^[A-Z]{2}(,[A-Z]{2})*$'))
 );
 
 COMMENT ON TABLE circle.catalogue IS 'registry: the feats the build holds, written by cella migrate from each feat.toml, the same in every scope';

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { base, Empty, icons, Panel, Stats, Table, type Column } from '@cella/org-ui'
+  import { base, decimalOf, Empty, icons, Panel, percent, Stats, Table, type Column } from '@cella/org-ui'
   import type { Drawn } from '../../shared/models/report.ts'
   import { marginTone, watchedTone, watchTone, type Margin, type Margins } from '../../shared/models/margin.ts'
 
@@ -28,7 +28,7 @@
 
 {#snippet watching()}
   {#if data.drawn?.threshold}
-    A project is watched once its billable time has spent {data.drawn.threshold.burn} % of its budget while under way, once its spend at completion passes its budget, or once its margin keeps less than {data.drawn.threshold.margin} % of what it invoiced.
+    A project is watched once its billable time has spent {percent(decimalOf(data.drawn.threshold.burn, 2))} of its budget while under way, once its spend at completion passes its budget, or once its margin keeps less than {percent(decimalOf(data.drawn.threshold.margin, 2))} of what it invoiced.
   {/if}
 {/snippet}
 

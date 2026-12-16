@@ -54,7 +54,8 @@
 // names, that nothing re-exports another package of the tree, that only a
 // node's root, a shell, imports a slice's app,
 // through names.mjs that a feat's TypeScript names no other feat by its op
-// or its schema,
+// or its schema, through floats.mjs that no slice reads an amount, a rate
+// or a quantity through a JavaScript float,
 // through ui-check.mjs the client layers' rules, through tabs.mjs that a
 // record's page shows at most four tabs, its owner's, that a feat's or graft's
 // actions are named for it and declared only in its models/actions.ts,
@@ -100,6 +101,7 @@ import { coreTypes, plugged as fielded, socketed } from './fields.mjs'
 import { plugged, socketed as attachable } from './attachments.mjs'
 import { linksOnly, opsOf } from './linking.mjs'
 import { naming } from './names.mjs'
+import { floats, moneyNames, shownMoney } from './floats.mjs'
 import { PG, slices as slicesIn } from './slices.mjs'
 import { PLURAL, plural } from './calls.mjs'
 import { check as versioned } from './events.mjs'
@@ -691,6 +693,36 @@ for (const dir of byName.values()) {
   for (const file of sources(dir).filter((f) => !relative(dir, f).split('/').includes('_tests'))) {
     for (const { line, feat: other, how } of await naming(file, readFileSync(join(repo, file), 'utf8'), own, others)) {
       fail(`${file}:${line}: names ${other}, another feat, by ${how}; only plugins and grafts name two feats: move what names both into the plugin or graft joining them, ${[own, other].sort().join('-')} (architecture.md, "I. Sealing")`)
+    }
+  }
+}
+
+// No float path: a slice's TypeScript and Svelte, outside its _tests/,
+// reads no amount, rate or quantity by parseFloat, Number or a unary plus,
+// but through core's money parser, @cella/org-db's money, which is no
+// slice and is not read (tools/floats.mjs). Its money is what its SQL, and
+// that of the feats it joins, types cella.amount or numeric, and what its
+// views and forms show as money.
+const sqlIn = (dir) => {
+  const pg = join(repo, dir, PG)
+  return existsSync(pg) ? readdirSync(pg).filter((f) => f.endsWith('.sql')).map((f) => readFileSync(join(pg, f), 'utf8')).join('\n') : ''
+}
+for (const dir of byName.values()) {
+  const p = place(dir)
+  const slice = p && (p.kind === 'graft' || p.kind === 'plugin' || (p.kind === 'core' && (p.feat || p.graft || feat(p))))
+  if (!slice) {
+    continue
+  }
+  const name = p.name ?? p.graft ?? (p.feat ? p.lib : basename(p.node))
+  const joins = p.kind === 'graft' || p.kind === 'plugin' ? name.split('-').map((part) => named(p.node, part)).filter(Boolean) : p.graft ? name.split('-').map((part) => join(p.node, 'core', 'feats', part)) : []
+  const names = moneyNames([dir, ...joins].map(sqlIn).join('\n'))
+  const files = sources(dir).filter((f) => !relative(dir, f).split('/').includes('_tests'))
+  for (const file of files) {
+    shownMoney(readFileSync(join(repo, file), 'utf8'), file).forEach((n) => names.add(n))
+  }
+  for (const file of files) {
+    for (const { line, how, fix } of floats(file, readFileSync(join(repo, file), 'utf8'), names)) {
+      fail(`${file}:${line}: reads ${how}, through a JavaScript float; ${fix}, never parseFloat, Number or a unary plus (architecture.md, "Money")`)
     }
   }
 }

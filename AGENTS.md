@@ -509,6 +509,13 @@ entries.**
 
 - **Personal data never enters the log.** Commit to it; keep it in the
   vault ([trust](_corpus/doc/trust.md)).
+- *enforced* (`feat-check`, `tools/floats.mjs`): **No amount passes
+  through a JavaScript float.** A slice reads a typed amount by
+  `@cella/org-db`'s `minor`, a rate or a quantity by `decimal` and an
+  amount SQL gives by `whole`; its TypeScript and Svelte, outside its
+  `_tests/`, never read one by `parseFloat`, `Number` or a unary plus,
+  which the check refuses by file and line, naming the parser to use
+  ([money](_corpus/doc/architecture.md#money)).
 - **The site's text is the operator's.** No agent writes
   `apps/site/src/content/**`, by an edit, a script, a move or a rename:
   the operator writes every word of it by hand. An agent may draft text

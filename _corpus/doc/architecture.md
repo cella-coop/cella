@@ -285,6 +285,10 @@ Only a slice's own commands write its data, each through the notary.**
 - *proposed* (no tool yet): an agent's log entry names its operator.
 - *enforced* (`feat-check`): an amount reaches a currency: no
   `cella.amount` on a table that reaches none.
+- *enforced* (`feat-check`, `tools/floats.mjs`): no float path: a
+  slice's TypeScript and Svelte, outside its `_tests/`, reads no amount,
+  rate or quantity by `parseFloat`, `Number` or a unary plus, but through
+  `@cella/org-db`'s money ([money](#money)).
 - *enforced* (`sql-check`): row-level security decides who reads a
   row, on every table ([reading](#reading)).
 
@@ -2798,8 +2802,18 @@ Currency belongs to the document, and an amount alone has no unit.
   currency.
 - *enforced* (`feat-check`): an amount reaches a currency: no
   `cella.amount` on a table that reaches none ([I. Sealing](#i-sealing)).
-- *proposed* (no tool yet): no float path: no amount parsed or read
-  through a JavaScript number.
+- *enforced* (`feat-check`, `tools/floats.mjs`): no float path: no
+  amount parsed or read through a JavaScript number. In a slice's
+  TypeScript and Svelte, outside its `_tests/`, the check refuses every
+  `parseFloat`, and a `Number` or a unary plus over a value the slice
+  types as money: a column its SQL, or that of a feat it joins, types
+  `cella.amount` or `numeric`, a view's column of `kind: 'money'` and a
+  form's field of `type: 'money'`, read as a property, a string key
+  (`r['t.burn']` reads `burn`) or a form's `get('price')`. It names the
+  file, the line and the parser to use; `@cella/org-db`'s money is the
+  parser, no slice, and is not read. A count, an id or a year read by
+  `Number` passes, and so does a name built at run time, which no tool
+  sees.
 
 ### Language
 

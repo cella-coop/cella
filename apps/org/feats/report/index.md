@@ -82,6 +82,10 @@ meeting none:
   keeps less than the threshold of it; `on track` otherwise; and none
   once archived.
 
+The threshold's percents are read in hundredths of a percent, 9000 for
+90 %, by `decimal` in `@cella/org-db`, never through a float, and shown
+by the kit's `percent` over their decimal text.
+
 The watch is a reading, not a refusal: no write waits on it. A threshold
 per project is not built.
 

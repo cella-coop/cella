@@ -1,4 +1,4 @@
-import { atomic, call, personal, refusal, type Called, type Deps, type Write } from '@cella/org-db'
+import { atomic, call, personal, refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
 import { day, decide, words, type Moves } from '@cella/org-models'
 import { actions } from '../../shared/models/actions.ts'
 import { event, evolve, versions, type Act, type Acted, type Capture, type Captured, type Evolved } from '../../shared/models/expense.ts'
@@ -10,9 +10,10 @@ type Action = keyof typeof actions
 type Moving = Exclude<Action, 'expense:expense:capture' | 'expense:body:save'>
 
 // Each handler reaches the database only through the Expenses port, which
-// `open` opens on the write's transaction; the api hands it the pg driver.
-// Each command takes a list of items and runs them as one call, each
-// item's write a load, a decide, an evolve and an append (architecture.md,
+// `open` opens on the reader's connection for its load and on the write's
+// transaction for the rest; the api hands it the pg driver. Each command
+// takes a list of items and runs them as one call, each item's write a
+// load, as its reader, a decide, an evolve and an append (architecture.md,
 // "Handlers", "Plural calls"); the guards still judge each item as the
 // notary settles it, the authority.
 
@@ -109,21 +110,30 @@ const movable = (op: Moving, s: Evolved): void => {
   }
 }
 
-// Moves an expense along its lifecycle: loaded, evolved by the command's
-// event, judged by the rules, and appended only where it is still in the
-// status it was loaded in, its version. It returns the expense's owning
-// circle, which the guards read, its currency, its whole amount and the
-// day.
-const moving = (op: Moving, input: Act, open: Open): Write<Acted> => ({
+// An expense as its reader loads it, before the write's transaction: one
+// not there, or one they cannot read, refused in the same words, so a
+// refusal never tells that an expense exists.
+export const loading = (expense: string, open: Open) => async (db: Db): Promise<Evolved> => {
+  const s = await open(db).load(expense)
+  if (!s) {
+    const { reason, fix } = words(held, { named: expense })
+    throw refusal(reason, fix)
+  }
+  return s
+}
+
+// Moves an expense along its lifecycle: loaded as its reader, evolved by
+// the command's event, judged by the rules, and appended only where it is
+// still in the status it was loaded in, its version. It returns the
+// expense's owning circle, which the guards read, its currency, its whole
+// amount and the day.
+const moving = (op: Moving, input: Act, open: Open): Write<Acted, Evolved> => ({
   op,
   request: input,
-  state: async (tx) => {
+  load: loading(input.expense, open),
+  state: async (tx, _, s) => {
     const port = open(tx)
-    const { expense: s, by } = await port.load(input.expense)
-    if (!s) {
-      const { reason, fix } = words(held, { named: input.expense })
-      throw refusal(reason, fix)
-    }
+    const by = await port.by()
     movable(op, s)
     const next = decided(op, evolve(s, happened(op, { expense: s.id }, by)!), by)
     if (!(await port.append(next, s.status))) {
@@ -147,7 +157,7 @@ export async function submit(items: readonly Act[], deps: Deps, open: Open, o: {
 // Approves a submitted expense, spending the approver's budget for the
 // month. The expense-transaction graft wraps it with the entry charging
 // it, and the expense-membership graft checks the budget.
-export const approving = (input: Act, open: Open): Write<Acted> => moving('expense:expense:approve', input, open)
+export const approving = (input: Act, open: Open): Write<Acted, Evolved> => moving('expense:expense:approve', input, open)
 
 export async function approve(items: readonly Act[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Acted>> {
   return moves('expense:expense:approve', items, deps, open, o.atomic)
@@ -161,7 +171,7 @@ export async function refuse(items: readonly Act[], deps: Deps, open: Open, o: {
 
 // Reimburses an approved expense. The expense-transaction graft wraps it
 // with the payment from the bank.
-export const reimbursing = (input: Act, open: Open): Write<Acted> => moving('expense:expense:reimburse', input, open)
+export const reimbursing = (input: Act, open: Open): Write<Acted, Evolved> => moving('expense:expense:reimburse', input, open)
 
 export async function reimburse(items: readonly Act[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Acted>> {
   return moves('expense:expense:reimburse', items, deps, open, o.atomic)

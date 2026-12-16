@@ -71,8 +71,10 @@ export const holding =
   }
 
 export interface Deps {
-  // What a handler reads on before its write. Nothing read here binds the
-  // write: its guards read again inside its transaction.
+  // What a handler reads on before its write, as the actor reads, under
+  // every row-level policy they read by: a write's load runs on it.
+  // Nothing read here binds the write: its guards read again inside its
+  // transaction.
   db: Db
   // Lends the connection a write's transaction runs on, once it is
   // signed; left out, as by a test holding one connection throughout, the
@@ -109,10 +111,11 @@ export interface Deps {
   // has an operator"). Left out for a person.
   operator?: string
   // Set for a dry run (architecture.md, "User commands"): each write
-  // runs its state in a transaction `cella.begin` opens as `device`, the
-  // session's, and rolls it back before `cella.submit`, so nothing is
-  // signed or appended and no guard of the notary's runs; one that would
-  // apply settles as entry `DRY`, and nothing reacts to it.
+  // loads as its reader, as a real write does, then runs its state in a
+  // transaction `cella.begin` opens as `device`, the session's, and rolls
+  // it back before `cella.submit`, so nothing is signed or appended and
+  // no guard of the notary's runs; one that would apply settles as entry
+  // `DRY`, and nothing reacts to it.
   dry?: { device: string }
 }
 
@@ -130,13 +133,20 @@ export interface Effect {
   proof: Proof
 }
 
-export interface Write<T> {
+export interface Write<T, L = void> {
   op: Permission
   // What the member asks for, which their device signs.
   request: unknown
+  // What the write decides on, loaded as its reader before its
+  // transaction (architecture.md, "Handlers"): on `Deps.db`, under every
+  // row-level policy the actor reads by, never on the write's transaction,
+  // which reads the whole. A record its reader cannot read loads as none,
+  // and the load refuses it as a missing one, in the same words. It runs
+  // again on each retry; an effect's runs in its decision's transaction.
+  load?: (db: Db) => Promise<L>
   // The state change, inside the transaction, before the verdict; `proof`
-  // names the device that signed.
-  state: (tx: Db, proof: Proof) => Promise<T>
+  // names the device that signed, `loaded` what `load` read.
+  state: (tx: Db, proof: Proof, loaded: L) => Promise<T>
   // What the log commits to; it holds a digest of this, never the payload.
   payload: (value: T) => Record<string, unknown>
 }
@@ -168,6 +178,40 @@ const code = (e: unknown) => (e as { code?: string }).code
 // names them; its message is the two together.
 export function refusal(reason: string, fix?: string): Error {
   return Object.assign(new Error(fix ? `${reason}. ${fix}` : reason), { code: REFUSED, reason, fix: fix ?? null })
+}
+
+// A write's load, run on `db`: what it read, or the refusal it threw, which
+// its state throws in its place, so an item refused by its load is refused
+// at its place in a call as one its state refused.
+type Loaded<L> = { loaded: L } | { refused: unknown }
+
+async function loading<T, L>(db: Db, w: Write<T, L>): Promise<Loaded<L>> {
+  try {
+    return { loaded: w.load ? await w.load(db) : (undefined as L) }
+  } catch (e) {
+    if (code(e) !== REFUSED) {
+      throw e
+    }
+    return { refused: e }
+  }
+}
+
+// A call's writes, each loaded in turn as its reader, before any
+// transaction, so no item's load sees what another wrote.
+async function loadings<T, L>(db: Db, writes: readonly Write<T, L>[]): Promise<Loaded<L>[]> {
+  const loaded: Loaded<L>[] = []
+  for (const w of writes) {
+    loaded.push(await loading(db, w))
+  }
+  return loaded
+}
+
+// A write's state, handed what its load read, or its load's refusal.
+function stating<T, L>(w: Write<T, L>, l: Loaded<L>, tx: Db, proof: Proof): Promise<T> {
+  if ('refused' in l) {
+    throw l.refused
+  }
+  return w.state(tx, proof, l.loaded)
 }
 
 // What a server lends a write from `using`: reads that borrow a
@@ -208,28 +252,36 @@ async function retrying<T>(attempt: () => Promise<T>): Promise<T> {
 }
 
 // One write, one transaction: signed first, as the member's device does
-// before sending, with no connection held, then the transaction of a
-// connection borrowed for it alone, begun with `cella.begin`, then the
-// state change, then `cella.submit`, then its effects, then the borrow
+// before sending, with no connection held, then its load, as its reader,
+// a refusal there refusing it before any transaction, then the
+// transaction of a connection borrowed for it alone, begun with
+// `cella.begin`, then the state change, then `cella.submit`, then its effects, then the borrow
 // commits, retried whole where Postgres rolled it back for a deadlock
 // (`retrying`). A state table takes rows only in a begun transaction, and one
 // commits only with its verdict. A refusal raises inside submit, so the
 // borrow rolls the state and the verdict back together and the refusal
 // uses no verdict number. Inside a write's transaction (`deps.effect`), a
 // write is an effect of it instead, which no one signs (`effect`).
-export async function write<T>(deps: Deps, w: Write<T>): Promise<Settled<T> | Refused> {
+export async function write<T, L = void>(deps: Deps, w: Write<T, L>): Promise<Settled<T> | Refused> {
   if (deps.effect) {
     return effect(deps, deps.effect, w)
   }
   const borrow = deps.borrow ?? holding(deps.db)
   try {
     if (deps.dry) {
-      return await rehearsed(borrow, deps.actor, w.op, deps.dry.device, (db, proof) => w.state(db, proof))
+      const l = await loading(deps.db, w)
+      return await rehearsed(borrow, deps.actor, w.op, deps.dry.device, (db, proof) => stating(w, l, db, proof))
     }
     const request = plain(caused(w.request, deps.cause))
     const proof = await deps.sign(w.op, request)
-    const logged: Write<T> = { ...w, payload: (v) => operated(kept(w.payload(v), deps.cause), deps.operator) }
-    return await retrying(() => borrow((db) => transact(db, deps, logged, request, proof)))
+    const logged: Write<T, L> = { ...w, payload: (v) => operated(kept(w.payload(v), deps.cause), deps.operator) }
+    return await retrying(async () => {
+      const l = await loading(deps.db, w)
+      if ('refused' in l) {
+        throw l.refused
+      }
+      return borrow((db) => transact(db, deps, logged, l, request, proof))
+    })
   } catch (e) {
     if (e instanceof Rehearsed) {
       return { state: 'settled', entry: DRY, value: e.value as T }
@@ -332,13 +384,13 @@ function operated(payload: Record<string, unknown>, operator: string | undefined
   return { ...payload, operator }
 }
 
-async function transact<T>(db: Db, deps: Deps, w: Write<T>, request: unknown, proof: Proof): Promise<Settled<T>> {
+async function transact<T, L>(db: Db, deps: Deps, w: Write<T, L>, l: Loaded<L>, request: unknown, proof: Proof): Promise<Settled<T>> {
   const { actor } = deps
   // The transaction reads as the actor, and as a write's: its state
   // change sees the whole state, as the guards do.
   await db.query(`SELECT set_config('cella.actor', $1, true), set_config('cella.writing', 'on', true)`, [actor])
   await db.query(`SELECT cella.begin($1, $2, decode($3, 'hex'))`, [w.op, actor, proof.device])
-  const value = await w.state(db, proof)
+  const value = await stating(w, l, db, proof)
   // Deferred checks, such as an entry balancing, refuse before the
   // verdict rather than at commit, after it.
   await db.query('SET CONSTRAINTS ALL IMMEDIATE')
@@ -402,15 +454,17 @@ const alone = new WeakMap<object, Settled<unknown> | Refused>()
 const apart = new WeakMap<Refused, Refusal>()
 
 // A call of items, each a write of `op`, as one entry signed once. None
-// writes nothing; one is `write`; several are signed together, then run
-// item by item in one transaction, each in its own savepoint: opened by
+// writes nothing; one is `write`; several are signed together, then
+// loaded item by item as their reader, before the transaction, so no
+// item's load sees what another wrote, then run item by item in one
+// transaction, each in its own savepoint: opened by
 // `cella.item`, its state, then judged by `cella.judge`. A refused item
 // rolls back to its savepoint; where every item was, or the call is
 // atomic and any was, the transaction rolls back and the call is no
 // entry; otherwise `cella.submit` settles the call once, and the
 // reactions to it run once, with the applied items' requests. Where
 // `submit` or a required reaction refuses, the call is no entry either.
-export async function call<T>(deps: Deps, op: Permission, atomic: boolean, writes: readonly Write<T>[]): Promise<Called<T>> {
+export async function call<T, L = void>(deps: Deps, op: Permission, atomic: boolean, writes: readonly Write<T, L>[]): Promise<Called<T>> {
   if (writes.some((w) => w.op !== op)) {
     throw new Error(`a call of ${op} holds a write of another op`)
   }
@@ -429,11 +483,15 @@ export async function call<T>(deps: Deps, op: Permission, atomic: boolean, write
   const borrow = deps.borrow ?? holding(deps.db)
   try {
     if (deps.dry) {
-      return await rehearsed(borrow, deps.actor, op, deps.dry.device, (db, proof) => trying(db, proof, atomic, writes))
+      const loaded = await loadings(deps.db, writes)
+      return await rehearsed(borrow, deps.actor, op, deps.dry.device, (db, proof) => trying(db, proof, atomic, writes, loaded))
     }
     const requests = writes.map((w) => plain(w.request))
     const proof = await deps.sign(op, requests)
-    return await retrying(() => borrow((db) => calling(db, deps, op, atomic, writes, requests, proof)))
+    return await retrying(async () => {
+      const loaded = await loadings(deps.db, writes)
+      return borrow((db) => calling(db, deps, op, atomic, writes, loaded, requests, proof))
+    })
   } catch (e) {
     if (e instanceof Nothing) {
       return { applied: [], refused: e.refused, entry: null }
@@ -451,14 +509,14 @@ export async function call<T>(deps: Deps, op: Permission, atomic: boolean, write
 // past its state: no `cella.item` opens it and no `cella.judge` runs the
 // notary's guards on it. Where every item was refused, or the call is
 // atomic and any was, nothing would apply.
-async function trying<T>(db: Db, proof: Proof, atomic: boolean, writes: readonly Write<T>[]): Promise<{ applied: T[]; refused: Refusal[] }> {
+async function trying<T, L>(db: Db, proof: Proof, atomic: boolean, writes: readonly Write<T, L>[], loaded: Loaded<L>[]): Promise<{ applied: T[]; refused: Refusal[] }> {
   const applied: T[] = []
   const no: Refusal[] = []
   for (const [place, w] of writes.entries()) {
     await db.query('SAVEPOINT cella_item')
     try {
       await db.query('SET CONSTRAINTS ALL DEFERRED')
-      const value = await w.state(db, proof)
+      const value = await stating(w, loaded[place], db, proof)
       await db.query('SET CONSTRAINTS ALL IMMEDIATE')
       await db.query('RELEASE SAVEPOINT cella_item')
       applied.push(value)
@@ -501,7 +559,7 @@ class Nothing extends Error {
   }
 }
 
-async function calling<T>(db: Db, deps: Deps, op: Permission, atomic: boolean, writes: readonly Write<T>[], requests: unknown[], proof: Proof): Promise<Called<T>> {
+async function calling<T, L>(db: Db, deps: Deps, op: Permission, atomic: boolean, writes: readonly Write<T, L>[], loaded: Loaded<L>[], requests: unknown[], proof: Proof): Promise<Called<T>> {
   const { actor } = deps
   await db.query(`SELECT set_config('cella.actor', $1, true), set_config('cella.writing', 'on', true)`, [actor])
   await db.query(`SELECT cella.begin($1, $2, decode($3, 'hex'))`, [op, actor, proof.device])
@@ -515,7 +573,7 @@ async function calling<T>(db: Db, deps: Deps, op: Permission, atomic: boolean, w
       // The item before made its checks immediate; this one's, such as an
       // entry balancing, wait for its state, as a single write's do.
       await db.query('SET CONSTRAINTS ALL DEFERRED')
-      const value = await w.state(db, proof)
+      const value = await stating(w, loaded[place], db, proof)
       await db.query('SET CONSTRAINTS ALL IMMEDIATE')
       const payload = operated(w.payload(value), deps.operator)
       await db.query('SELECT cella.judge($1)', [payload])
@@ -632,13 +690,14 @@ async function lacking(tx: Db, op: Permission, then: Done[]): Promise<Done | und
 }
 
 // An effect: no signature, the decision's transaction, and a savepoint of
-// its own. Its state, then `cella.follow` citing its cause, then the
+// its own. Its load, on that transaction, since no reader asks for an
+// effect, then its state, then `cella.follow` citing its cause, then the
 // reactions to it, each an effect citing it. A refusal rolls it back to
 // its savepoint and records it forgone (`cella.forgo`) with the refusal's
 // reason, and the decision and the other effects stand. An effect it
 // requires refused rolls it back with every effect after it and forgoes
 // each, its own reason naming the refusal.
-async function effect<T>(deps: Deps, e: Effect, w: Write<T>): Promise<Settled<T> | Refused> {
+async function effect<T, L>(deps: Deps, e: Effect, w: Write<T, L>): Promise<Settled<T> | Refused> {
   const { tx } = e
   const savepoint = `effect_${e.depth}`
   const request = plain(w.request)
@@ -649,7 +708,7 @@ async function effect<T>(deps: Deps, e: Effect, w: Write<T>): Promise<Settled<T>
     // The decision made its checks immediate; an effect's own, such as an
     // entry balancing, wait for its state, as a decision's do.
     await tx.query('SET CONSTRAINTS ALL DEFERRED')
-    value = await w.state(tx, e.proof)
+    value = await w.state(tx, e.proof, w.load ? await w.load(tx) : (undefined as L))
     await tx.query('SET CONSTRAINTS ALL IMMEDIATE')
     const { rows } = await tx.query<{ verdict: string }>('SELECT verdict FROM cella.follow($1, $2, $3)', [w.op, operated(kept(w.payload(value), undefined), deps.operator), e.cause])
     entry = Number(rows[0].verdict)

@@ -1487,21 +1487,42 @@ the one it loaded, so a write decided against a stale state is
 refused, never overwriting another; the load takes no lock
 ([open](#open), decided by default).
 
-Expense's handlers are built so, inside the notary's transaction
-`write` opens. The load reads the expense the command names and the
-write's verdict date, and a command on an expense not there is refused
-there, before any payload is built. Decide reads the command as the
-domain event its entry will be, on the verdict date and by the actor,
-evolves the state by it, and judges the state evolve leaves by the
+A handler loads as its reader. What it decides on, it loads through its
+ports before the write's transaction, on the connection the server
+lends its reader, under every row-level policy they read by
+([reading](#reading)), never on the write's transaction, which reads
+the whole. A record its reader cannot read loads as none, and is
+refused as a missing one is, in the same words, so a refusal never
+tells that a record exists. Core's write path runs it: a write declares
+its load beside its state (`load`), and `write` and `call` run each
+item's load on the reader's connection, `Deps.db`, after the request is
+signed and again on each retry, handing what it loaded to its state; a
+load's refusal refuses a write of one before any transaction, and an
+item of a call at its place, as its state's would. An effect, which no
+reader asks for, loads in the transaction of the decision it follows.
+What a load reads binds nothing: the append applies only at the version
+loaded, and the guards judge the whole as the notary settles it. Since
+each item of a call loads before the call's transaction, no item's load
+sees what another wrote, and a second move of one record in a call is
+refused as an append over a record moved since its load.
+
+Expense's handlers are built so. A move and a body's save load the
+expense the command names as their reader, and a command on an expense
+not there, or on one its actor cannot read, is refused there, `no
+expense <id>. Name an expense the coop holds.`, before any payload is
+built; inside the notary's transaction `write` opens, a move reads the
+write's verdict date.
+Decide reads the command as the domain event its entry will be, on the
+verdict date and by the actor, evolves the state by it, and judges the state evolve leaves by the
 slice's rules; a move the lifecycle does not make from the status
 loaded is refused by evolve, in the lifecycle trigger's words, and a
 rule's refusal says the rule's own. The append writes the state evolve
 left, its personal values the command's own, and returns what the
 entry carries; an expense's version is the status it was loaded in,
 which every move changes, so an append over one that has moved since
-changes no row and is refused. A claim has no state to load: the load
-reserves its number and names its circle and currency, the root's and
-the coop's base where the claim names none, and the append inserts the
+changes no row and is refused. A claim has no state to load: inside
+the transaction, it reserves its number and names its circle and
+currency, the root's and the coop's base where the claim names none, and the append inserts the
 expense evolve makes from none. The guards still judge the write as the
 notary settles it, the authority.
 
@@ -2577,7 +2598,7 @@ over a circle, by a mandate on a role seated in it ([actions](#actions)).
 | | |
 |---|---|
 | A query | Needs read access on every end it shows. A link reads where every end reads; it shows to whoever reads one of its ends, an end they cannot read as Restricted, by its role alone, as a Ref resolves ([references](#references)). A graft's query reads its link through core's `circle.linked`, the link's rows any end of which its reader reads, and each end through its feat's published query, as its reader; a count over a link counts what its list shows ([reading](../../apps/org/core/feats/circle/index.md#reading)). |
-| A command | Needs power over every circle it changes or binds: the circle of each record it writes and of each record its link binds, each by the power its feat names. A graft registers each end its command binds with the power that end's feat names (`circle_person.register_binding`); core's guard on every command judges the actor's power over each circle in turn and refuses at the first they lack, naming it and what would fix it ([who may act](../../apps/org/core/grafts/circle-person/index.md#who-may-act)). |
+| A command | Needs power over every circle it changes or binds: the circle of each record it writes and of each record its link binds, each by the power its feat names. A graft registers each end its command binds with the power that end's feat names (`circle_person.register_binding`); core's guard on every command judges the actor's power over each circle in turn and refuses at the first they lack, naming it and what would fix it ([who may act](../../apps/org/core/grafts/circle-person/index.md#who-may-act)). It loads what it decides on as its reader, outside the write's transaction, and a record its reader cannot read is refused as a missing one is, in the same words, so a refusal never tells that a record exists ([handlers](#handlers)). |
 | A move | A link binding a record that moves to another circle stands. Nothing is copied or moved with it: each read of it is judged again as its reader, against the circle the record holds now. |
 | Its reads | A graft's SQL reads a feat it joins only through that feat's published queries, the views the feat declares among its calls, each reading as its reader ([queries in SQL](#queries-in-sql)), never its tables, so a graft's query reads each end as its reader does. |
 | Its guards | A guard that must judge the whole, past what any reader reads, reads the feat's guard query: an unfiltered view the feat publishes beside its published queries, which its migration grants to `cella_guards` alone. |
@@ -2663,7 +2684,9 @@ bind a record of a feat their graft joins and register no end for it
 yet, a list that only shrinks: a listed op that registers one, or is
 declared to bind only a member, is refused there. That a declared
 member names a member of the coop, and that the op binds nothing else,
-no tool sees. A graft's reads and its guards' are *enforced*: `sql-check`
+no tool sees. A command's load as its reader is built in core's write
+path and expense's handlers, every other slice's still loading inside
+the write's transaction. A graft's reads and its guards' are *enforced*: `sql-check`
 (`joined`) refuses every relation a graft's SQL names of a feat it
 joins, in a view, a policy or a function's body, that is neither a
 query the feat declares in its server api (`view: '<feat>.<view>'`) nor
@@ -3161,10 +3184,11 @@ server a command to replay. Of two ways, *signed, then rolled back*, as
 `cella import --dry-run` makes each action and rolls it back, judges by
 every guard, but its proof outlives the run; *unsigned* is built. The
 shell takes a command's post with `?dry`, a name coined here, and runs
-its handler as the real call would, its load, its decide and its state,
-in a transaction `cella.begin` opens as the session's device, then
-rolls it back before `cella.submit`, so nothing is signed or appended
-and the notary judges nothing (`dry` in `@cella/org-db`'s `Deps`). It
+its handler as the real call would: its load as its reader, before any
+transaction, then its decide and its state, in a transaction
+`cella.begin` opens as the session's device, then rolls it back before
+`cella.submit`, so nothing is signed or appended and the notary judges
+nothing (`dry` in `@cella/org-db`'s `Deps`). It
 answers what would apply and what would be refused, each refused item
 by its place with its reason and fix, 200 or 422 as the real call
 would, and names each guard the notary registers for the op,

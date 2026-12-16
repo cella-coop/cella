@@ -2,13 +2,15 @@
 // operator (`Deps.operator`) in the payload the log commits to,
 // `operator`, readable in the entry's form, and the notary refuses an
 // agent's write naming none or another than its own, on a command with
-// a power or none; a person's names none. Run by `cella test slice db`.
+// a power or none; a person's names none. An agent's call of several
+// items names it in each item's payload, as its single write does. Run
+// by `cella test slice db`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import { fixture, signer } from '@cella/org-sign'
-import { write, type Deps } from '../src/index.ts'
+import { call, write, type Deps } from '../src/index.ts'
 
 const db = new pg.Client()
 const scope = 'operator.example'
@@ -86,4 +88,24 @@ test("an agent's write of a command with no power names its operator too, as a v
   const named = await write(as(bot, `person:${ada}`), note())
   assert.equal(named.state, 'settled', (named as { reason?: string }).reason)
   assert.equal((await form((named as { entry: number }).entry)).operator, `person:${ada}`)
+})
+
+test("an agent's call of several items names its operator in each item's payload", async () => {
+  const done = await call(as(bot, `person:${ada}`), 'person:person:profile', false, [profile(bot, 'Scribe'), profile(bot, 'Clerk')])
+  assert.deepEqual(done.refused, [])
+  assert.equal(done.applied.length, 2)
+  const items = (await form(done.entry as number)).$call as Record<string, unknown>[]
+  assert.deepEqual(items.map((i) => i.operator), [`person:${ada}`, `person:${ada}`])
+  const own = await call(as(ada), 'person:person:profile', false, [profile(ada, 'Ada'), profile(ada, 'Ada Lovelace')])
+  assert.deepEqual(own.refused, [])
+  const theirs = (await form(own.entry as number)).$call as Record<string, unknown>[]
+  assert.deepEqual(theirs.map((i) => i.operator), [undefined, undefined], "a person's call names no operator")
+})
+
+test("an item of an agent's call naming an operator of its own is refused, as a single write's payload is", async () => {
+  const head = async () => (await db.query<{ n: string }>('SELECT n FROM cella.head')).rows[0].n
+  const was = await head()
+  const items = [profile(bot, 'Scribe'), profile(bot, 'Clerk', { operator: `person:${ada}` })]
+  await assert.rejects(call(as(bot, `person:${ada}`), 'person:person:profile', false, items), /carries an operator of its own/)
+  assert.equal(await head(), was, 'the call is no entry')
 })

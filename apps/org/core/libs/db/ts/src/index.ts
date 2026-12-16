@@ -430,7 +430,7 @@ async function calling<T>(db: Db, deps: Deps, op: Permission, atomic: boolean, w
       await db.query('SET CONSTRAINTS ALL DEFERRED')
       const value = await w.state(db, proof)
       await db.query('SET CONSTRAINTS ALL IMMEDIATE')
-      const payload = w.payload(value)
+      const payload = operated(w.payload(value), deps.operator)
       await db.query('SELECT cella.judge($1)', [payload])
       await db.query('RELEASE SAVEPOINT cella_item')
       applied.push(value)

@@ -942,6 +942,11 @@ async function handle(req, res) {
   if (path === '/robots.txt') {
     return plain(res, 200, 'User-agent: *\nDisallow: /\n')
   }
+  // The commit the demo runs, as a scope's server answers it, so a deploy
+  // proves what runs by asking it.
+  if (path === '/_cella/release') {
+    return plain(res, 200, `${process.env.CELLA_RELEASE || 'unknown'}\n`)
+  }
   if (path === '/_demo/health') {
     return plain(res, 200, `${rooms().size} of ${config.cap}\n`)
   }

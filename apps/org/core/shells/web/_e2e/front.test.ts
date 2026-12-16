@@ -183,7 +183,7 @@ async function startFront() {
     process.env.CELLA_BIN!,
     ['demo', 'serve', '--template', 'demo_template', '--server', build, '--port', String(port), '--sockets', sockets, '--trust-proxy', '--disk', host.dir,
       '--cap', '2', '--per-address', '1', '--idle', '90', '--lifetime', '150', '--evict-after', '1', '--min-age', '1', '--browser-idle', '300', '--memory', '512', '--storage', '4'],
-    { env: { ...process.env, ...env, PGUSER: 'demo_front' }, stdio: ['ignore', 'pipe', 'pipe'], detached: true },
+    { env: { ...process.env, ...env, PGUSER: 'demo_front', CELLA_RELEASE: 'e2e-release' }, stdio: ['ignore', 'pipe', 'pipe'], detached: true },
   )
   let said = ''
   child.stdout!.on('data', (d: Buffer) => (said += d.toString()))
@@ -358,6 +358,7 @@ let base = 0
 it('a request with no cookie is shown its copy loading, and makes none; a cross-site start is refused', async () => {
   await startFront()
   assert.match((await get('x', '/_demo/health')).text, /^0 of 2$/m)
+  assert.equal((await get('x', '/_cella/release')).text, 'e2e-release\n', 'the front says the commit it runs')
   assert.match(await page('x', '/inbox'), /Loading demo environment/)
   assert.deepEqual(await copies(), [], 'a GET made a copy')
   assert.match(await page('x', '/robots.txt'), /^Disallow: \/$/m)

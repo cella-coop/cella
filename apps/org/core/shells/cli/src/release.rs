@@ -60,6 +60,13 @@ pub fn run(repo: &Repo, steps: &Steps, command: Release) -> Result {
                 None => Err(Fail::new(format!("no verdict is recorded against {sha}"))),
             }
         }
+        Release::Deploy {
+            rev,
+            deploy,
+            host,
+            urls,
+            scope,
+        } => crate::deploy::run(repo, &rev, &deploy, &host, &urls, scope),
     }
 }
 

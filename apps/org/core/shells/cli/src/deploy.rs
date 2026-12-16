@@ -1,0 +1,698 @@
+//! `cella release deploy`: a qualified release switched onto a host and
+//! proven live, the host switched back a generation where the proof fails
+//! (operations.md, Releases). Nothing records what runs: what the host runs
+//! is read from what runs, and the systems it was switched back from from
+//! its generations.
+
+use std::collections::BTreeSet;
+use std::path::Path;
+use std::process::Command;
+use std::thread::sleep;
+use std::time::{Duration, Instant};
+
+use ureq::Agent;
+
+use crate::release::{note, passed};
+use crate::repo::Repo;
+use crate::run::{Fail, Result, Steps};
+
+/// How long a switched host's apps have to answer with the release.
+const PATIENCE: Duration = Duration::from_secs(120);
+
+/// The newest dumps kept on the host.
+const DUMPS: usize = 3;
+
+/// A host's system profile: its generations, oldest first, each its number
+/// and its system; the profile's current generation; and the system that
+/// runs, `/run/current-system`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Generations {
+    pub list: Vec<(u32, String)>,
+    pub current: u32,
+    pub running: String,
+}
+
+impl Generations {
+    /// The systems the host was switched back from: a generation whose
+    /// next is the one before it again, as a deploy's switch back and
+    /// `cella release rollback` leave it, or one above the profile's
+    /// current, as `--rollback` leaves it.
+    pub fn switched_back(&self) -> BTreeSet<&str> {
+        let mut back = BTreeSet::new();
+        for w in self.list.windows(3) {
+            if w[2].1 == w[0].1 && w[1].1 != w[0].1 {
+                back.insert(w[1].1.as_str());
+            }
+        }
+        for (n, system) in &self.list {
+            if *n > self.current {
+                back.insert(system.as_str());
+            }
+        }
+        back
+    }
+
+    /// Reads what `READ` prints on the host: `system-<n>-link <system>`
+    /// lines, `profile system-<n>-link` and `running <system>`.
+    fn parse(text: &str) -> Result<Self> {
+        let number = |link: &str| {
+            link.strip_prefix("system-")
+                .and_then(|l| l.strip_suffix("-link"))
+                .and_then(|n| n.parse::<u32>().ok())
+        };
+        let (mut list, mut current, mut running) = (Vec::new(), None, None);
+        for line in text.lines() {
+            match line.split_once(' ') {
+                Some(("profile", link)) => current = number(link.trim()),
+                Some(("running", system)) => running = Some(system.trim().to_owned()),
+                Some((link, system)) => {
+                    if let Some(n) = number(link) {
+                        list.push((n, system.trim().to_owned()));
+                    }
+                }
+                None => {}
+            }
+        }
+        list.sort_by_key(|(n, _)| *n);
+        match (current, running) {
+            (Some(current), Some(running)) => Ok(Self {
+                list,
+                current,
+                running,
+            }),
+            _ => Err(Fail::new(format!(
+                "the host's system profile reads as no profile and running system:\n{text}"
+            ))),
+        }
+    }
+}
+
+/// What a deploy asks of a host and of the deployment that builds it: the
+/// real one reaches them by nix and ssh, a test's stands in for both.
+pub trait Host {
+    /// The host's system profile.
+    fn generations(&self) -> Result<Generations>;
+    /// The commit the app at `url` reports at `/_cella/release`, where it
+    /// answers.
+    fn reports(&self, url: &str) -> Option<String>;
+    /// The commit the host's running system was built from, its
+    /// `/etc/cella/release`.
+    fn built(&self) -> Option<String>;
+    /// Builds the host with cella at `rev`, saying its system's store path.
+    fn build(&self, rev: &str) -> Result<String>;
+    /// Copies `system` to the host.
+    fn copy(&self, system: &str) -> Result;
+    /// Dumps the host's cluster by `system`'s own dump, keeping the newest
+    /// `DUMPS`, and says the file.
+    fn dump(&self, system: &str) -> Result<String>;
+    /// Makes `system` the profile's next generation and switches to it.
+    fn switch(&self, system: &str) -> Result;
+    /// `cella smoke` on `url`.
+    fn smoke(&self, url: &str) -> Result;
+}
+
+/// A deploy's terms: the release and the URLs proving it live, and how
+/// long and how often their apps are asked.
+pub struct Deploy<'a> {
+    pub rev: &'a str,
+    pub urls: &'a [String],
+    pub patience: Duration,
+    pub pause: Duration,
+}
+
+pub fn run(
+    repo: &Repo,
+    rev: &str,
+    deploy: &Path,
+    host: &str,
+    urls: &[String],
+    scope: bool,
+) -> Result {
+    repo.checkout("deploying a release")?;
+    let ssh = Ssh {
+        repo,
+        deploy,
+        host,
+        scope,
+        agent: Agent::config_builder()
+            .http_status_as_error(false)
+            .timeout_global(Some(Duration::from_secs(10)))
+            .build()
+            .new_agent(),
+    };
+    release(
+        &repo.root,
+        &ssh,
+        &Deploy {
+            rev,
+            urls,
+            patience: PATIENCE,
+            pause: Duration::from_secs(3),
+        },
+    )
+}
+
+fn say(step: &str, what: &str) {
+    println!("{step:<22} {what}");
+}
+
+/// Deploys `d.rev` to `host`: exit 0 on a switch proven live or on nothing
+/// to do, 1 on a refusal or a switch back.
+pub fn release(root: &Path, host: &dyn Host, d: &Deploy) -> Result {
+    let sha = git(
+        root,
+        &["rev-parse", "--verify", &format!("{}^{{commit}}", d.rev)],
+    )?;
+    match note(root, &sha)? {
+        Some(text) if passed(&text) => say("release", &format!("{sha}, qualified")),
+        Some(_) => {
+            return Err(Fail::new(format!(
+                "{sha}'s verdict is a failure, and only a passed commit is released (cella release verdict {sha})"
+            )));
+        }
+        None => {
+            return Err(Fail::new(format!(
+                "no verdict is recorded against {sha}; qualify it first (cella release qualify)"
+            )));
+        }
+    }
+    match running(host, d.urls) {
+        Some((commit, by)) => say("runs", &format!("{commit}, {by}")),
+        None => say(
+            "runs",
+            "unknown: no app answers and the running system names no release",
+        ),
+    }
+    let system = host.build(&sha)?;
+    say("build", &system);
+    let gens = host.generations()?;
+    if system == gens.running {
+        say("nothing to do", "the host runs this system");
+        return Ok(());
+    }
+    if gens.switched_back().contains(system.as_str()) {
+        say(
+            "not tried again",
+            "the host was switched back from this system; a new commit of cella or of the deployment is tried",
+        );
+        return Ok(());
+    }
+    host.copy(&system)?;
+    say("copy", &system);
+    let file = host.dump(&system)?;
+    say("dump", &file);
+    let before = gens.running;
+    let proven = host.switch(&system).and_then(|()| {
+        say("switch", &system);
+        prove(host, d, &sha)
+    });
+    match proven {
+        Ok(()) => {
+            say("live", &format!("{sha} on {}", d.urls.join(", ")));
+            Ok(())
+        }
+        Err(fail) => {
+            let why = fail.msg.unwrap_or_else(|| "the switch failed".to_owned());
+            say("FAIL", &why);
+            host.switch(&before)?;
+            say("switched back", &before);
+            Err(Fail::new(format!(
+                "{sha} was not proven live ({why}); the host is switched back to {before}, and this system is not tried again"
+            )))
+        }
+    }
+}
+
+/// What the host runs, read from what runs: the commit its app reports,
+/// else the one its running system was built from.
+pub fn running(host: &dyn Host, urls: &[String]) -> Option<(String, &'static str)> {
+    urls.iter()
+        .find_map(|url| host.reports(url))
+        .map(|c| (c, "by its app"))
+        .or_else(|| host.built().map(|c| (c, "by its running system")))
+}
+
+/// Each URL's app answering the release, asked again while its servers
+/// start, then `cella smoke` on each once.
+fn prove(host: &dyn Host, d: &Deploy, sha: &str) -> Result {
+    for url in d.urls {
+        let start = Instant::now();
+        loop {
+            let said = host.reports(url);
+            if said.as_deref() == Some(sha) {
+                break;
+            }
+            if start.elapsed() >= d.patience {
+                return Err(Fail::new(match said {
+                    Some(other) => format!(
+                        "{url}/_cella/release answers {other}, not {sha}, after {}s",
+                        d.patience.as_secs()
+                    ),
+                    None => format!(
+                        "{url}/_cella/release did not answer in {}s",
+                        d.patience.as_secs()
+                    ),
+                }));
+            }
+            sleep(d.pause);
+        }
+        say("runs", &format!("{sha} at {url}"));
+    }
+    for url in d.urls {
+        host.smoke(url)?;
+    }
+    Ok(())
+}
+
+/// What the host prints of its system profile, for `Generations::parse`.
+const READ: &str = r#"cd /nix/var/nix/profiles && for l in system-*-link; do echo "$l $(readlink -f "$l")"; done; echo "profile $(readlink system)"; echo "running $(readlink -f /run/current-system)""#;
+
+/// The host reached by ssh as root, built from the deployment's flake.
+struct Ssh<'a> {
+    repo: &'a Repo,
+    deploy: &'a Path,
+    host: &'a str,
+    scope: bool,
+    agent: Agent,
+}
+
+impl Ssh<'_> {
+    fn ssh(&self, script: &str) -> Command {
+        let mut cmd = via("ssh");
+        cmd.args(["-o", "BatchMode=yes", self.host, script]);
+        cmd
+    }
+}
+
+impl Host for Ssh<'_> {
+    fn generations(&self) -> Result<Generations> {
+        Generations::parse(&Steps::read(&mut self.ssh(READ))?)
+    }
+
+    fn reports(&self, url: &str) -> Option<String> {
+        let at = format!("{}/_cella/release", url.trim_end_matches('/'));
+        let answer = self.agent.get(&at).call().ok()?;
+        if answer.status().as_u16() != 200 {
+            return None;
+        }
+        commit(&answer.into_body().read_to_string().ok()?)
+    }
+
+    fn built(&self) -> Option<String> {
+        let out = self
+            .ssh("cat /run/current-system/etc/cella/release")
+            .output()
+            .ok()?;
+        out.status
+            .success()
+            .then(|| commit(&String::from_utf8_lossy(&out.stdout)))
+            .flatten()
+    }
+
+    fn build(&self, rev: &str) -> Result<String> {
+        let changed = git(self.deploy, &["status", "--porcelain"])?;
+        if !changed.is_empty() {
+            return Err(Fail::new(format!(
+                "the deployment at {} has changes, and a deploy builds a commit; commit or drop them:\n{changed}",
+                self.deploy.display()
+            )));
+        }
+        let flake = format!(
+            "{}#nixosConfigurations.\"{}\".config.system.build.toplevel",
+            self.deploy.display(),
+            self.host
+        );
+        let cella = format!("git+file://{}?rev={rev}", self.repo.root.display());
+        Steps::read(Command::new("nix").args([
+            "build",
+            "--no-link",
+            "--print-out-paths",
+            &flake,
+            "--override-input",
+            "cella",
+            &cella,
+        ]))
+    }
+
+    fn copy(&self, system: &str) -> Result {
+        Steps::read(via("nix").args(["copy", "--to", &format!("ssh://{}", self.host), system]))
+            .map(|_| ())
+    }
+
+    fn dump(&self, system: &str) -> Result<String> {
+        let script = format!(
+            r#"set -e; test -x {system}/etc/cella/dump || {{ echo "{system} has no /etc/cella/dump: its cella predates cella release deploy" >&2; exit 1; }}; f=/root/pre-deploy-$(date -u +%Y-%m-%dT%H%M%SZ).sql.zst; {system}/etc/cella/dump "$f"; ls -1t /root/pre-deploy-*.sql.zst | tail -n +{} | xargs -r rm -f --; echo "$f""#,
+            DUMPS + 1
+        );
+        Steps::read(&mut self.ssh(&script))
+    }
+
+    fn switch(&self, system: &str) -> Result {
+        Steps::read(&mut self.ssh(&format!(
+            "nix-env -p /nix/var/nix/profiles/system --set {system} && {system}/bin/switch-to-configuration switch"
+        )))
+        .map(|_| ())
+    }
+
+    fn smoke(&self, url: &str) -> Result {
+        let mut cmd = self.repo.node("smoke.mjs");
+        cmd.arg(url);
+        if self.scope {
+            cmd.arg("--scope");
+        }
+        Steps::exec(&mut cmd).map_err(|f| {
+            Fail::new(
+                f.msg
+                    .unwrap_or_else(|| format!("cella smoke on {url} failed, exit {}", f.code)),
+            )
+        })
+    }
+}
+
+/// A commit as an app or a system says it: one word on its first line,
+/// never a page.
+fn commit(text: &str) -> Option<String> {
+    let word = text.lines().next()?.trim();
+    (!word.is_empty()
+        && word.len() <= 64
+        && !word.contains(char::is_whitespace)
+        && !word.contains('<'))
+    .then(|| word.to_owned())
+}
+
+/// A program the host is reached by, ssh and the copy over it, as the path
+/// finds it; a test's stand-in host puts its own ssh first (`standin`).
+fn via(program: &str) -> Command {
+    #[cfg(test)]
+    if let Some(cmd) = standin::via(program) {
+        return cmd;
+    }
+    Command::new(program)
+}
+
+fn git(root: &Path, args: &[&str]) -> Result<String> {
+    let out = Command::new("git")
+        .current_dir(root)
+        .args(args)
+        .output()
+        .map_err(|e| Fail::new(format!("git: {e}")))?;
+    if !out.status.success() {
+        return Err(Fail::new(format!(
+            "git {}: {}",
+            args.join(" "),
+            String::from_utf8_lossy(&out.stderr).trim()
+        )));
+    }
+    Ok(String::from_utf8_lossy(&out.stdout).trim().to_owned())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Deploy, Generations, Host, commit, git, release, running};
+    use crate::release::{NOTES, passed};
+    use crate::run::Result;
+    use std::cell::{Cell, RefCell};
+    use std::fs;
+    use std::path::{Path, PathBuf};
+    use std::time::Duration;
+
+    /// A host standing in for a real one: each system is `/nix/store/<rev>`,
+    /// and its app, once switched to, reports the system's commit where
+    /// `live`, and nothing otherwise.
+    struct Fake {
+        gens: RefCell<Generations>,
+        app: RefCell<Option<String>>,
+        live: bool,
+        builds: Cell<u32>,
+        steps: RefCell<Vec<String>>,
+    }
+
+    impl Fake {
+        fn on(rev: &str, live: bool) -> Self {
+            Self {
+                gens: RefCell::new(Generations {
+                    list: vec![(1, system(rev))],
+                    current: 1,
+                    running: system(rev),
+                }),
+                app: RefCell::new(Some(rev.to_owned())),
+                live,
+                builds: Cell::new(0),
+                steps: RefCell::new(Vec::new()),
+            }
+        }
+
+        fn step(&self, s: String) {
+            self.steps.borrow_mut().push(s);
+        }
+    }
+
+    fn system(rev: &str) -> String {
+        format!("/nix/store/{rev}")
+    }
+
+    impl Host for Fake {
+        fn generations(&self) -> Result<Generations> {
+            Ok(self.gens.borrow().clone())
+        }
+        fn reports(&self, _: &str) -> Option<String> {
+            self.app.borrow().clone()
+        }
+        fn built(&self) -> Option<String> {
+            self.gens
+                .borrow()
+                .running
+                .strip_prefix("/nix/store/")
+                .map(str::to_owned)
+        }
+        fn build(&self, rev: &str) -> Result<String> {
+            self.builds.set(self.builds.get() + 1);
+            Ok(system(rev))
+        }
+        fn copy(&self, system: &str) -> Result {
+            self.step(format!("copy {system}"));
+            Ok(())
+        }
+        fn dump(&self, _: &str) -> Result<String> {
+            self.step("dump".into());
+            Ok("/root/pre-deploy-2026-12-19T000000Z.sql.zst".into())
+        }
+        fn switch(&self, to: &str) -> Result {
+            self.step(format!("switch {to}"));
+            let mut gens = self.gens.borrow_mut();
+            let next = gens.list.last().map_or(1, |(n, _)| n + 1);
+            gens.list.push((next, to.to_owned()));
+            gens.current = next;
+            gens.running = to.to_owned();
+            let rev = to.strip_prefix("/nix/store/").unwrap().to_owned();
+            // A switch back runs what ran, whose app answers again.
+            let back = gens.list.len() > 2 && gens.list[gens.list.len() - 3].1 == to;
+            *self.app.borrow_mut() = (self.live || back).then_some(rev);
+            Ok(())
+        }
+        fn smoke(&self, url: &str) -> Result {
+            self.step(format!("smoke {url}"));
+            Ok(())
+        }
+    }
+
+    fn scratch(name: &str) -> PathBuf {
+        let root = std::env::temp_dir().join(format!("cella-deploy-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).unwrap();
+        for args in [
+            &["init", "-q", "-b", "main"][..],
+            &["config", "user.email", "test@cella.coop"],
+            &["config", "user.name", "test"],
+        ] {
+            git(&root, args).unwrap();
+        }
+        root
+    }
+
+    fn commit_file(root: &Path, file: &str) -> String {
+        fs::write(root.join(file), file).unwrap();
+        git(root, &["add", "."]).unwrap();
+        git(root, &["commit", "-q", "-m", file]).unwrap();
+        git(root, &["rev-parse", "HEAD"]).unwrap()
+    }
+
+    fn verdict(root: &Path, sha: &str, verdict: &str) {
+        let text = format!("verdict: {verdict}\nat: 2026-12-19T00:00:00Z\n");
+        assert_eq!(passed(&text), verdict == "pass");
+        git(
+            root,
+            &["notes", "--ref", NOTES, "add", "-f", "-m", &text, sha],
+        )
+        .unwrap();
+    }
+
+    fn urls() -> Vec<String> {
+        vec!["https://demo.cella.coop".to_owned()]
+    }
+
+    fn deploy<'a>(rev: &'a str, urls: &'a [String]) -> Deploy<'a> {
+        Deploy {
+            rev,
+            urls,
+            patience: Duration::ZERO,
+            pause: Duration::ZERO,
+        }
+    }
+
+    /// The checkout as it was: a deploy writes nothing into it, no state
+    /// directory among it.
+    fn untouched(root: &Path) {
+        assert_eq!(
+            git(root, &["status", "--porcelain", "--ignored"]).unwrap(),
+            ""
+        );
+    }
+
+    #[test]
+    fn a_qualified_release_is_switched_to_and_proven_live() {
+        let root = scratch("live");
+        let a = commit_file(&root, "a");
+        let b = commit_file(&root, "b");
+        verdict(&root, &b, "pass");
+        let host = Fake::on(&a, true);
+        let urls = urls();
+        release(&root, &host, &deploy(&b, &urls)).unwrap();
+        let gens = host.gens.borrow();
+        assert_eq!(gens.running, system(&b));
+        assert_eq!(gens.list, vec![(1, system(&a)), (2, system(&b))]);
+        assert_eq!(
+            *host.steps.borrow(),
+            vec![
+                format!("copy {}", system(&b)),
+                "dump".to_owned(),
+                format!("switch {}", system(&b)),
+                "smoke https://demo.cella.coop".to_owned(),
+            ],
+            "the cluster is dumped before the switch, and smoked once after"
+        );
+        drop(gens);
+        // A second run finds the host running it, and does nothing.
+        release(&root, &host, &deploy(&b, &urls)).unwrap();
+        assert_eq!(host.steps.borrow().len(), 4);
+        untouched(&root);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_failed_proof_switches_back_a_generation_and_is_not_tried_again() {
+        let root = scratch("back");
+        let a = commit_file(&root, "a");
+        let b = commit_file(&root, "b");
+        verdict(&root, &b, "pass");
+        let host = Fake::on(&a, false);
+        let urls = urls();
+        let fail = release(&root, &host, &deploy(&b, &urls)).unwrap_err();
+        assert_eq!(fail.code, 1);
+        let msg = fail.msg.unwrap();
+        assert!(
+            msg.contains("did not answer") && msg.contains("switched back"),
+            "{msg}"
+        );
+        let gens = host.gens.borrow().clone();
+        assert_eq!(gens.running, system(&a), "the host runs what it ran");
+        assert_eq!(
+            gens.list,
+            vec![(1, system(&a)), (2, system(&b)), (3, system(&a))]
+        );
+        assert!(gens.switched_back().contains(system(&b).as_str()));
+        assert!(
+            !host.steps.borrow().iter().any(|s| s.starts_with("smoke")),
+            "a host whose app does not say the release is not smoked"
+        );
+        // Tried again, it is passed over, read from the generations alone.
+        let steps = host.steps.borrow().len();
+        release(&root, &host, &deploy(&b, &urls)).unwrap();
+        assert_eq!(
+            host.steps.borrow().len(),
+            steps,
+            "nothing copied, dumped or switched"
+        );
+        assert_eq!(*host.gens.borrow(), gens);
+        // A new commit is a new system, and tried.
+        let c = commit_file(&root, "c");
+        verdict(&root, &c, "pass");
+        assert!(release(&root, &host, &deploy(&c, &urls)).is_err());
+        assert_eq!(host.gens.borrow().list.len(), 5);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn an_unqualified_commit_is_refused_before_anything_is_built() {
+        let root = scratch("unqualified");
+        let a = commit_file(&root, "a");
+        let b = commit_file(&root, "b");
+        let host = Fake::on(&a, true);
+        let urls = urls();
+        let msg = release(&root, &host, &deploy(&b, &urls))
+            .unwrap_err()
+            .msg
+            .unwrap();
+        assert!(msg.contains("no verdict is recorded"), "{msg}");
+        verdict(&root, &b, "fail");
+        let msg = release(&root, &host, &deploy(&b, &urls))
+            .unwrap_err()
+            .msg
+            .unwrap();
+        assert!(msg.contains("verdict is a failure"), "{msg}");
+        assert_eq!(host.builds.get(), 0);
+        assert!(host.steps.borrow().is_empty());
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn what_runs_is_read_from_the_app_else_the_running_system() {
+        let host = Fake::on("abc", true);
+        *host.app.borrow_mut() = Some("def".into());
+        assert_eq!(running(&host, &urls()), Some(("def".into(), "by its app")));
+        *host.app.borrow_mut() = None;
+        assert_eq!(
+            running(&host, &urls()),
+            Some(("abc".into(), "by its running system"))
+        );
+        assert_eq!(commit("0123abc\n"), Some("0123abc".into()));
+        assert_eq!(
+            commit("<!doctype html>\n<html>"),
+            None,
+            "a page is no commit"
+        );
+        assert_eq!(commit(""), None);
+    }
+
+    #[test]
+    fn a_system_was_switched_back_from_by_its_generations_alone() {
+        let read = "system-3-link /nix/store/c\nsystem-1-link /nix/store/a\nsystem-2-link /nix/store/b\nprofile system-2-link\nrunning /nix/store/b\n";
+        let gens = Generations::parse(read).unwrap();
+        assert_eq!(gens.list[0], (1, "/nix/store/a".into()));
+        assert_eq!(gens.current, 2);
+        // Generation 3 stands above the current one, as --rollback leaves it.
+        assert_eq!(
+            gens.switched_back().into_iter().collect::<Vec<_>>(),
+            vec!["/nix/store/c"]
+        );
+        let gens = Generations {
+            list: vec![
+                (1, "a".into()),
+                (2, "b".into()),
+                (3, "a".into()),
+                (4, "c".into()),
+                (5, "c".into()),
+            ],
+            current: 5,
+            running: "c".into(),
+        };
+        assert_eq!(
+            gens.switched_back().into_iter().collect::<Vec<_>>(),
+            vec!["b"]
+        );
+        assert!(Generations::parse("system-1-link /nix/store/a\n").is_err());
+    }
+}
+
+#[cfg(test)]
+mod standin;

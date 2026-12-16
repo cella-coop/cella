@@ -721,6 +721,27 @@ pub enum Release {
         /// The commit, HEAD unset
         rev: Option<String>,
     },
+    /// Switch a host to a qualified commit and prove it live, switching it back a generation where the proof fails; nothing records what runs
+    Deploy {
+        /// The release, a commit whose verdict is a pass
+        rev: String,
+
+        /// The deployment's flake, a checkout with no changes, such as the workshop's
+        #[arg(long, value_name = "PATH")]
+        deploy: PathBuf,
+
+        /// The host: its nixosConfiguration in the deployment, and the ssh name that reaches it as root
+        #[arg(long, value_name = "NAME")]
+        host: String,
+
+        /// Each URL the host serves an app at, proven live by its /_cella/release and cella smoke
+        #[arg(long = "url", value_name = "URL", required = true)]
+        urls: Vec<String>,
+
+        /// The URLs serve scopes, no demo, as cella smoke --scope checks them
+        #[arg(long)]
+        scope: bool,
+    },
 }
 
 #[cfg(test)]

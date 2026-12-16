@@ -136,6 +136,8 @@ let
       { ok = !shadowedByList; says = "an earlier rule naming `demo_front` in a list of users is not caught as shadowing it"; }
       { ok = !shadowedByQuoted; says = "an earlier rule naming `demo_front` in quotes is not caught as shadowing it"; }
       { ok = has visitors.services.postgresql.identMap "cellavisitors cella-visitors demo_front"; says = "the front's user does not map to its role"; }
+      { ok = scope.systemd.services.cella-scope.environment.CELLA_RELEASE == scope.services.cella.release && front.environment.CELLA_RELEASE == visitors.services.cella.release && scope.environment.etc."cella/release".text == "${scope.services.cella.release}\n"; says = "a server or a front says no release, or the system's /etc/cella/release differs"; }
+      { ok = lib.all (has visitors.environment.etc."cella/dump".text) [ "--exclude-database=demo " "--exclude-database=demo_template " "--exclude-database='demo_v_*'" "pg_dumpall" "zstd -q -o \"$1\"" ] && !(has scope.environment.etc."cella/dump".text "--exclude-database"); says = "the dump before a deploy keeps a demo's databases, or leaves out a scope's"; }
       { ok = lib.elem "cella" (lib.toList scope.services.postgresql.settings.shared_preload_libraries) && scope.services.postgresql.settings."cella.key_file" == "/var/lib/cella-keys/notary.key"; says = "Postgres does not preload the notary with its key"; }
     ];
   failed = map (f: f.says) (lib.filter (f: !f.ok) facts);

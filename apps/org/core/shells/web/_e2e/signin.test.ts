@@ -191,6 +191,12 @@ describe('what the server refuses', () => {
     assert.equal((await post(right)).status, 403, 'a challenge opens one session')
   })
 
+  it('what the server runs answers anyone, signed in or not', async () => {
+    const res = await fetch(`${shell.base}/_cella/release`)
+    assert.equal(res.status, 200)
+    assert.equal(await res.text(), 'unknown\n', 'a server whose CELLA_RELEASE is unset')
+  })
+
   it('the log verifies', async () => {
     assert.equal((await one<{ v: boolean }>('SELECT cella.verify_log() AS v')).v, true)
   })

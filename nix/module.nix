@@ -27,6 +27,10 @@ let
   front = s: "${s.database}_front";
   copies = s: "/^${s.database}_v_[0-9a-f]{16}\$";
   home = name: "${cfg.stateDir}/${name}";
+  # The databases no dump before a deploy keeps: a demo's, its template's
+  # and its visitors' copies'.
+  unbacked = lib.concatMapStringsSep " " (s: lib.concatMapStringsSep " " (d: "--exclude-database=${lib.escapeShellArg d}")
+    [ s.database (template s) "${s.database}_v_*" ]) (lib.attrValues demos);
   databases = lib.concatMap (s: [ s.database ] ++ lib.optional s.demo.enable (template s)) (lib.attrValues cfg.scopes);
   # What a scope's environment may not set: the module's own.
   reserved = [ "CELLA_DEMO" "CELLA_DEV" "HOST" ];
@@ -79,6 +83,13 @@ in
       type = types.listOf types.str;
       default = [ ];
       description = "`cella.vault_keys_kept`, the vault's key files of earlier rotations, kept while a restore point older than them is.";
+    };
+
+    release = mkOption {
+      type = types.str;
+      default = self.rev or self.dirtyRev or "unknown";
+      defaultText = lib.literalMD "the flake's commit";
+      description = "The commit of cella the host runs: each server's and front's `CELLA_RELEASE`, which `/_cella/release` answers, and `/etc/cella/release`, which `cella release deploy` reads where the app does not answer.";
     };
 
     stateDir = mkOption {
@@ -320,6 +331,21 @@ in
 
     environment.systemPackages = [ cfg.package ];
 
+    # What `cella release deploy` reads of a system: the commit of cella it
+    # runs, and the dump it takes of the cluster before it switches to it,
+    # into the file it names, every database but a demo's own, its template
+    # and its visitors' copies, which no one restores.
+    environment.etc."cella/release".text = "${cfg.release}\n";
+    environment.etc."cella/dump" = {
+      mode = "0700";
+      text = ''
+        #!${pkgs.runtimeShell}
+        set -euo pipefail
+        umask 077
+        ${pkgs.util-linux}/bin/runuser -u postgres -- ${pg}/bin/pg_dumpall ${unbacked} | ${pkgs.zstd}/bin/zstd -q -o "$1"
+      '';
+    };
+
     services.postgresql = {
       enable = true;
       # Above the default nixpkgs picks by stateVersion, below a host's own.
@@ -469,6 +495,7 @@ in
             CELLA_SESSION_KEY_FILE = "${home name}/session.key";
             CELLA_ANALYTICS = "quack:127.0.0.1:${toString s.analyticsPort}";
             CELLA_ANALYTICS_TOKEN_FILE = token;
+            CELLA_RELEASE = cfg.release;
           }
           // lib.optionalAttrs s.demo.enable { CELLA_DEMO = "1"; }
           // s.environment;
@@ -529,6 +556,7 @@ in
             PGHOST = socket;
             PGUSER = front s;
             PGDATABASE = "postgres";
+            CELLA_RELEASE = cfg.release;
           };
           serviceConfig = {
             User = "cella-visitors";

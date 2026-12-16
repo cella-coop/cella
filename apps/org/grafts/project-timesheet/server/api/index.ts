@@ -10,6 +10,7 @@ import { contract } from './contract.ts'
 
 export type { Booked } from '../handlers/book.ts'
 export { burns, projectOf, time } from '../drivers/pg/booking.ts'
+export { against } from '../drivers/pg/replay.ts'
 
 // The graft's write and the booking it wraps around another's, each
 // bound to the Bookings port's pg driver, so the shell, a graft and a

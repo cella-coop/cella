@@ -9,10 +9,14 @@
   },
   "dependencies": {
     "@cella/org-db": "workspace:*",
+    "@cella/org-models": "workspace:*",
     "@cella/org-actions": "workspace:*",
     "@cella/org-ui": "workspace:*",
     "@cella/org-contact": "workspace:*",
     "@cella/org-project": "workspace:*",
     "svelte": "5.57.2"
+  },
+  "devDependencies": {
+    "@cella/org-sign": "workspace:*"
   }
 }

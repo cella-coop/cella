@@ -7,6 +7,7 @@ import { contract } from './contract.ts'
 
 export { linkInvoice } from './writes.ts'
 export { charged, invoiced, invoicedBy, projectOf } from '../drivers/pg/charge.ts'
+export { against } from '../drivers/pg/replay.ts'
 
 // The project an invoice bills, and naming it; a project's invoices and
 // what they invoiced.

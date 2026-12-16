@@ -12,3 +12,9 @@ BEGIN ATOMIC
 END;
 
 SELECT cella.lets_fold('invoice-project:invoice:link', 1, 'invoice_project.fold_link(jsonb)', 'invoice-project');
+
+-- The version of its own domain event its fold makes of an entry,
+-- `charged`, which the notary stamps on each entry of the op and its
+-- evolve makes (architecture.md, "Domain events over time";
+-- shared/models/evolve.ts).
+SELECT cella.lets_version('invoice-project:invoice:link', 'charged', 1);

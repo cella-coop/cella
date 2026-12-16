@@ -1,30 +1,45 @@
 import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
 import { actions, type Share } from '../../shared/models/actions.ts'
+import { event, evolve, versions } from '../../shared/models/evolve.ts'
 import type { OpenCrews } from '../ports/index.ts'
 
 const op = 'membership-project:project:share' satisfies keyof typeof actions
 
-type Granted = Share & { circle?: string; currency: string; share: number; granted: string }
+type Granted = Share & { circle: string; currency: string; share: number; granted: string }
 
 // One member's share of a project's budget, granted on the verdict date.
-// The graft's trigger refuses one beyond what is left of the budget, or to
-// a member who is not active. The payload names the project's circle,
-// which the guard reads the set-budget mandate's scope against, and the
-// share's id, day and currency, the project's, which its fold grants it
-// under; a share naming another currency is refused. It reaches the
-// database only through the Crews port, which `open` opens on the
-// write's transaction; the api hands it the pg driver.
+// It loads, evolves and appends (architecture.md, "Handlers"), as
+// expense's grafts do: the project loaded with the id the share takes, a
+// project not there refused before anything is written, in the words of
+// the graft's trigger, and a share naming a currency other than the
+// project's refused; the command read as its domain event, `shared`, in
+// the project's currency, by the actor on the verdict date, and evolved;
+// and the share evolve leaves appended. Membership-project declares no
+// rule on a share: its trigger refuses one beyond what is left of the
+// budget, under the project's lock, the bound, or to a member who is not
+// active, as the notary settles the write, the authority. The payload
+// names the project's circle, which the guard reads the set-budget
+// mandate's scope against, and the share's id, day and currency, which
+// its fold grants it under. It reaches the database only through the
+// Crews port, which `open` opens on the write's transaction; the api
+// hands it the pg driver.
 export const sharing = (input: Share, open: OpenCrews): Write<Granted> => ({
   op,
   request: input,
   state: async (tx) => {
     const crews = open(tx)
-    const granted = await crews.grant(input)
-    if (input.currency != null && input.currency !== granted.currency) {
-      throw refusal(`${input.project} is budgeted in ${granted.currency}, and this share is in ${input.currency}`, `grant it in ${granted.currency}`)
+    const { project, share: id, by } = await crews.claim(input.project)
+    if (!project) {
+      throw refusal(`no project ${input.project}`)
     }
-    const circle = (await crews.circle(input.project)) ?? undefined
-    return { ...input, circle, currency: granted.currency, share: Number(granted.id), granted: granted.granted }
+    if (input.currency != null && input.currency !== project.currency) {
+      throw refusal(`${input.project} is budgeted in ${project.currency}, and this share is in ${input.currency}`, `grant it in ${project.currency}`)
+    }
+    const payload = { project: project.id, member: input.member, amount: input.amount, currency: project.currency, share: id, granted: by.today }
+    const e = event({ n: 0, op, actor: by.actor, date: by.today, payload, v: versions }, project.currency)!
+    const next = evolve({ shares: new Map(), crews: new Map() }, e).shares.get(id)!
+    await crews.grant(next)
+    return { project: next.project, member: next.member, amount: next.amount, circle: project.circle, currency: next.currency, share: next.id, granted: next.granted }
   },
   payload: (v) => ({ ...v }),
 })

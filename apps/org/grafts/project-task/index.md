@@ -69,6 +69,46 @@ moving it; and a creation on a project's page, once the task feat's fold
 has made the task, as the project and milestone its entry carries beside
 the task's. A creation that names no project writes nothing here.
 
+Its evolve, `shared/models/evolve.ts`, makes the same filings from its
+own domain event, `filed`, from the filings the founding carried: a
+filing's, and a creation's where it names a project, the last filing of
+a task winning. Both ops' entries carry the version of `filed`,
+registered in `003-folds.sql` ([domain events over
+time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+and replay equality holds the evolve equal to the folds over every e2e
+scenario folded and in its slice test ([replay
+equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+
+## Handlers
+
+`file` and `within` load, evolve and append, as expense's grafts do
+([handlers](../../../../_corpus/doc/architecture.md#handlers)), in
+`server/handlers/file.ts`. Each loads the task and its filing, with the
+verdict date, a task not there refused there, "no task t-404"; reads the
+command as its domain event, `filed`, by the actor on the verdict date,
+and evolves the filing loaded by it; and appends the filing evolve
+leaves, moving the task from any project it was under. `within` makes
+the task first by the task feat's `creating`, its own load, decide,
+evolve and append, then files it in the same write. Project-task
+declares no rules: its trigger judges the append as the notary settles
+it, refusing an archived project or a milestone the project lacks. A
+filing is confluent, the last one winning, so the append checks no
+version.
+
+## Tests
+
+`_tests/folds.test.ts` (`cella test slice project-task`): a creation on
+a project's page folds filed, one in none filed nowhere, and a filing
+folds moving it. `_tests/evolve.test.ts`: a fixture log folded by its
+folds and replayed by its evolve gives the same filings, row for row,
+from the filings the founding carried. `_tests/file.test.ts`: a task is
+filed and moved, one made on a project's page is filed in the same
+write, and a task not there or an archived project is refused, leaving
+nothing filed. `_tests/enabling.test.ts`: a filing is refused until its
+circle enables project and task. `_tests/conformance.test.ts` replays a
+fixture log holding `filed` at every version through its upcaster chain
+into its evolve.
+
 ## Invariants
 
 - a filing's task and project exist, the project is not archived, and its
@@ -102,11 +142,11 @@ layer, and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | a task's place and a project's tasks, and its action; `./models` |
+| `shared/models/` | models | a task's place and a project's tasks, its action and its evolve; `./models` |
 | `server/ports/` | interfaces | `Filings`, what its handlers need of storage |
 | `server/handlers/` | handlers | `file`, taking a list, and `within`, each handed its port, and `filing`, one item's write |
-| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Filings` port over `project_task.filing`, and its reads of where each task is filed and each project's tasks |
-| `server/api/` | api | its slice on tasks and projects, its writes bound to the pg driver, its import of tasks and its analytical contract; `./api` |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Filings` port, the task and its filing loaded and the filing appended; its reads of where each task is filed and each project's tasks; and its replay equality, `against` |
+| `server/api/` | api | its slice on tasks and projects, its writes bound to the pg driver, its import of tasks, its analytical contract and `against`; `./api` |
 | `client/components/` | components | `Tasks`, a project's Tasks tab |
 | `client/api/views/` | app | what it adds to tasks and projects; `./app` |
 

@@ -76,6 +76,45 @@ the project again, as it did. An entry that names none is the coop's
 own time. The rate and the cost are parameters no action writes, which
 the founding carries.
 
+Its evolve, `shared/models/evolve.ts`, makes the same bookings from its
+own domain event, `booked`, from the bookings the founding carried: a
+log's where it names a project, an entry booked once. The log's entries
+carry the version of `booked`, registered in `004-folds.sql` ([domain
+events over
+time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+and replay equality holds the evolve equal to the fold over every e2e
+scenario folded and in its slice test ([replay
+equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+
+## Handlers
+
+`booking` loads, evolves and appends, as expense's grafts do
+([handlers](../../../../_corpus/doc/architecture.md#handlers)), in
+`server/handlers/book.ts`. Once the write it wraps has logged the entry,
+by the timesheet feat's own load, decide, evolve and append, it loads
+the entry's booking, with the verdict date; reads the log as its domain
+event, `booked`, by the actor on the verdict date, and evolves the
+booking loaded by it; and appends the booking evolve made. `book` wraps
+the feat's `logging` so. Project-timesheet declares no rules: its
+trigger judges the append as the notary settles it, refusing an
+archived project. An entry is booked once, as it is logged: its evolve
+refuses a second booking of an entry it holds, as the booking's key
+does, so the append checks no version.
+
+## Tests
+
+`_tests/folds.test.ts` (`cella test slice project-timesheet`): an entry
+folds booked to its project, one naming none left the coop's own, and
+its spend and cost sum by minutes before they round.
+`_tests/evolve.test.ts`: a fixture log folded by the folds and replayed
+by its evolve gives the same bookings, row for row, from the bookings
+the founding carried, and refuses a second booking of an entry it
+holds. `_tests/book.test.ts`: time logged against a
+project is logged and booked in one write, and time against an archived
+project is refused, leaving no entry. `_tests/conformance.test.ts`
+replays a fixture log holding `booked` at every version through its
+upcaster chain into its evolve.
+
 ## Reads
 
 `costed` reads as its reader, each booked entry as its time does; `burn`, a project's time at the coop's rates, sums the whole for every member, declared `audience: shared by project`, and so reads the tables and never `costed`, whose rows a view over it reads as their reader too (`server/drivers/pg/002-cost.sql`, `server/drivers/pg/003-reads.sql`).
@@ -100,11 +139,11 @@ layer, and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | a project's time and burn; `./models` |
+| `shared/models/` | models | a project's time and burn, and its evolve; `./models` |
 | `server/ports/` | interfaces | `Bookings`, what its handlers need of storage |
 | `server/handlers/` | handlers | `book` and `booking`, the booking another write's entry is wrapped in, each handed its port |
-| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Bookings` port over `project_timesheet.booking`, and its reads of each entry's project and each project's time |
-| `server/api/` | api | its slice on timesheets and projects, its write and booking bound to the pg driver, and its analytical contract; `./api` |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Bookings` port, an entry's booking loaded and appended; its reads of each entry's project and each project's time; and its replay equality, `against` |
+| `server/api/` | api | its slice on timesheets and projects, its write and booking bound to the pg driver, its analytical contract and `against`; `./api` |
 | `client/components/` | components | `Time`, a project's time on its Budget tab |
 | `client/api/views/` | app | what it adds to timesheets and projects; `./app` |
 

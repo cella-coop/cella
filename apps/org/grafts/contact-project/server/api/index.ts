@@ -7,6 +7,7 @@ import { contract } from './contract.ts'
 
 export { linkProject } from './writes.ts'
 export { contactOf, commissioned, commissioner } from '../drivers/pg/commission.ts'
+export { against } from '../drivers/pg/replay.ts'
 
 // Whom a project is for, and linking it; the projects a contact
 // commissioned.

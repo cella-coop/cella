@@ -1,31 +1,52 @@
 import type { Db } from '@cella/org-db'
-import type { Crews, OpenCrews } from '../../ports/index.ts'
+import type { Crew } from '../../../shared/models/actions.ts'
+import type { By, Crews, Held, OpenCrews } from '../../ports/index.ts'
+
+// Who writes, as the write's transaction reads (`write` sets it; the
+// notary's `cella.actor()` names them only as it judges), and the
+// verdict date.
+const by = `current_setting('cella.actor') AS actor, to_char(cella.verdict_date(), 'YYYY-MM-DD') AS today`
+
+// The project, its circle, currency and archiving, from `project.project`.
+const project = `(SELECT row_to_json(r) FROM (SELECT p.circle, p.id, p.currency, to_char(p.archived, 'YYYY-MM-DD') AS archived FROM project.project p WHERE p.id = $1) r) AS p`
 
 // The Crews port over `membership_project.lead`, `.member` and `.share`,
-// reading the project's circle and currency from `project.project`, on a
-// write's transaction.
+// reading the project from `project.project`, on a write's transaction.
 export const postgres: OpenCrews = (tx: Db): Crews => ({
-  async circle(project) {
-    const { rows } = await tx.query<{ circle: string }>('SELECT circle FROM project.project WHERE id = $1', [project])
-    return rows[0]?.circle ?? null
-  },
-  async crew(input) {
-    await tx.query('DELETE FROM membership_project.lead WHERE project = $1', [input.project])
-    if (input.lead) {
-      await tx.query('INSERT INTO membership_project.lead (project, member) VALUES ($1, $2)', [input.project, input.lead])
-    }
-    await tx.query('DELETE FROM membership_project.member WHERE project = $1', [input.project])
-    for (const member of input.members) {
-      await tx.query('INSERT INTO membership_project.member (project, member) VALUES ($1, $2)', [input.project, member])
-    }
-  },
-  async grant(input) {
-    const { rows } = await tx.query<{ id: string; currency: string; granted: string }>(
-      `INSERT INTO membership_project.share (project, member, currency, amount, granted)
-       VALUES ($1, $2, coalesce((SELECT p.currency FROM project.project p WHERE p.id = $1), cella.base()), cella.amount($3), cella.verdict_date())
-       RETURNING id, currency, to_char(granted, 'YYYY-MM-DD') AS granted`,
-      [input.project, input.member, input.amount],
+  async load(id) {
+    const { rows } = await tx.query<{ p: Held | null; lead: string | null; members: string[] } & By>(
+      `SELECT ${project},
+         (SELECT l.member FROM membership_project.lead l WHERE l.project = $1) AS lead,
+         coalesce((SELECT array_agg(m.member ORDER BY m.member) FROM membership_project.member m WHERE m.project = $1), '{}') AS members,
+         ${by}`,
+      [id],
     )
-    return rows[0]
+    const { p, lead, members, actor, today } = rows[0]
+    const crewed: Crew | null = lead === null && members.length === 0 ? null : { project: id, lead, members }
+    return { project: p, crewed, by: { actor, today } }
+  },
+  async claim(id) {
+    const { rows } = await tx.query<{ p: Held | null; share: string } & By>(
+      `SELECT ${project}, nextval(pg_get_serial_sequence('membership_project.share', 'id'))::text AS share, ${by}`,
+      [id],
+    )
+    const { p, share, actor, today } = rows[0]
+    return { project: p, share: Number(share), by: { actor, today } }
+  },
+  async crew(id, next) {
+    await tx.query('DELETE FROM membership_project.lead WHERE project = $1', [id])
+    if (next?.lead) {
+      await tx.query('INSERT INTO membership_project.lead (project, member) VALUES ($1, $2)', [id, next.lead])
+    }
+    await tx.query('DELETE FROM membership_project.member WHERE project = $1', [id])
+    for (const member of next?.members ?? []) {
+      await tx.query('INSERT INTO membership_project.member (project, member) VALUES ($1, $2)', [id, member])
+    }
+  },
+  async grant(next) {
+    await tx.query(
+      `INSERT INTO membership_project.share (id, project, member, currency, amount, granted) VALUES ($1, $2, $3, $4, cella.amount($5), $6::date)`,
+      [next.id, next.project, next.member, next.currency, next.amount, next.granted],
+    )
   },
 })

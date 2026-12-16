@@ -1268,6 +1268,9 @@ importers:
       '@cella/org-invoice':
         specifier: workspace:*
         version: link:../../feats/invoice
+      '@cella/org-models':
+        specifier: workspace:*
+        version: link:../../core/libs/models/ts
       '@cella/org-ui':
         specifier: workspace:*
         version: link:../../core/libs/ui/ts
@@ -1290,6 +1293,9 @@ importers:
       '@cella/org-db':
         specifier: workspace:*
         version: link:../../core/libs/db/ts
+      '@cella/org-models':
+        specifier: workspace:*
+        version: link:../../core/libs/models/ts
       '@cella/org-project':
         specifier: workspace:*
         version: link:../../feats/project
@@ -1299,6 +1305,10 @@ importers:
       svelte:
         specifier: 5.57.2
         version: 5.57.2
+    devDependencies:
+      '@cella/org-sign':
+        specifier: workspace:*
+        version: link:../../core/libs/sign/ts
 
   apps/org/grafts/document-meeting:
     dependencies:
@@ -1612,6 +1622,9 @@ importers:
       '@cella/org-invoice':
         specifier: workspace:*
         version: link:../../feats/invoice
+      '@cella/org-models':
+        specifier: workspace:*
+        version: link:../../core/libs/models/ts
       '@cella/org-project':
         specifier: workspace:*
         version: link:../../feats/project
@@ -1773,6 +1786,10 @@ importers:
       svelte:
         specifier: 5.57.2
         version: 5.57.2
+    devDependencies:
+      '@cella/org-sign':
+        specifier: workspace:*
+        version: link:../../core/libs/sign/ts
 
   apps/org/grafts/membership-task:
     dependencies:
@@ -1906,6 +1923,10 @@ importers:
       '@cella/org-timesheet':
         specifier: workspace:*
         version: link:../../feats/timesheet
+    devDependencies:
+      '@cella/org-sign':
+        specifier: workspace:*
+        version: link:../../core/libs/sign/ts
 
   apps/org/grafts/payslip-transaction:
     dependencies:
@@ -1939,6 +1960,9 @@ importers:
       '@cella/org-db':
         specifier: workspace:*
         version: link:../../core/libs/db/ts
+      '@cella/org-models':
+        specifier: workspace:*
+        version: link:../../core/libs/models/ts
       '@cella/org-project':
         specifier: workspace:*
         version: link:../../feats/project
@@ -1967,6 +1991,9 @@ importers:
       '@cella/org-db':
         specifier: workspace:*
         version: link:../../core/libs/db/ts
+      '@cella/org-models':
+        specifier: workspace:*
+        version: link:../../core/libs/models/ts
       '@cella/org-project':
         specifier: workspace:*
         version: link:../../feats/project
@@ -1979,6 +2006,10 @@ importers:
       svelte:
         specifier: 5.57.2
         version: 5.57.2
+    devDependencies:
+      '@cella/org-sign':
+        specifier: workspace:*
+        version: link:../../core/libs/sign/ts
 
   apps/org/grafts/returns-timesheet:
     dependencies:

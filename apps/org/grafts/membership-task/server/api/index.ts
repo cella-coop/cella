@@ -8,6 +8,7 @@ import type { Assign } from '../../shared/models/actions.ts'
 import { contract } from './contract.ts'
 
 export { assigned, assignees } from '../drivers/pg/assignment.ts'
+export { against } from '../drivers/pg/replay.ts'
 
 // The graft's write, its handler bound to the Assignments port's pg
 // driver, so the shell, a graft and a test call it by name and never see

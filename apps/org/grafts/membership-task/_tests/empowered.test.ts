@@ -78,3 +78,15 @@ test('a task that does not exist is not unassigned, even under a mandate scoped 
   const out = await assign({ task: 't-404', member: null }, as('camille@test.example'))
   assert.equal(reason(out), 'no task t-404')
 })
+
+test('a task given again goes to the new assignee, and one taken from them keeps no row', async () => {
+  const again = await assign({ task: 't-9001', member: 'camille@test.example' }, as('yusuf@test.example'))
+  assert.equal(again.state, 'settled', reason(again))
+  assert.deepEqual((await db.query(`SELECT member FROM membership_task.assignment WHERE task = 't-9001'`)).rows, [{ member: 'camille@test.example' }])
+  const taken = await assign({ task: 't-9001', member: null }, as('yusuf@test.example'))
+  assert.equal(taken.state, 'settled', reason(taken))
+  assert.deepEqual(taken.state === 'settled' && taken.value, { task: 't-9001', member: null, circle: 'web' })
+  assert.deepEqual((await db.query(`SELECT member FROM membership_task.assignment WHERE task = 't-9001'`)).rows, [])
+  // An assignee who is no active member is refused by the graft's trigger.
+  assert.match(reason(await assign({ task: 't-9001', member: 'hugo@test.example' }, as('yusuf@test.example'))), /the assignee is no active member/)
+})

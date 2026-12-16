@@ -223,8 +223,8 @@ already and a payment of one not approved or paid already, and an
 approval or a payment of a run no generation made. Its circle, the
 assembly's where a generation makes it, which its entries name for the
 guards alone, a payslip's body, which a body's save folds apart, and
-its minutes, whose commitment payslip-timesheet's fold applies and no
-graft evolves yet, it leaves out; so too the terms and the salaries, which no action of
+its minutes, whose commitment payslip-timesheet's fold applies and its
+evolve makes, it leaves out; so too the terms and the salaries, which no action of
 the feat writes, the founding alone carrying them. It replays a log
 from the runs and payslips its founding carried, each event upcast
 from the version its entry was written at, as the notary stamped it

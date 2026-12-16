@@ -3,8 +3,9 @@
 // an invoice of Web's named as a project's is refused while Web enables
 // neither invoice nor project, then while it enables invoice alone, each
 // refusal naming the feature and Web, and settles once it enables both,
-// its entry naming the invoice's circle. Run by `cella test slice
-// invoice-project`.
+// its entry naming the invoice's circle; named again, it moves to the
+// project named, and an invoice not there is refused before anything is
+// written. Run by `cella test slice invoice-project`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -38,7 +39,7 @@ before(async () => {
   await db.query('DELETE FROM cella.keyring')
   await db.query(`INSERT INTO cella.keyring (fn, owner) VALUES ('public.anyone(text, bytea)', 'test')`)
   await db.query(`INSERT INTO circle.circle (id, name) VALUES ('web', 'Web')`)
-  await db.query(`INSERT INTO project.project (circle, id, title, started) VALUES ('web', 'shop', 'Online shop', '2026-09-01')`)
+  await db.query(`INSERT INTO project.project (circle, id, title, started) VALUES ('web', 'shop', 'Online shop', '2026-09-01'), ('web', 'fair', 'Book fair', '2026-09-01')`)
   await db.query(`INSERT INTO invoice.series (name, next) VALUES ('F-2026', 2)`)
   // An invoice of one line, its net its line's, made in one transaction
   // since its lines balancing it is checked at commit.
@@ -67,4 +68,12 @@ test("an invoice of Web's is named a project's only once Web enables invoice and
   const out = await link({ invoice: 'F-2026-0001', project: 'shop' }, as)
   assert.equal(out.state, 'settled', reason(out))
   assert.equal(out.state === 'settled' && out.value.circle, c)
+})
+
+test('an invoice named again moves to the project named, and one not there is refused before anything is written', async () => {
+  const out = await link({ invoice: 'F-2026-0001', project: 'fair' }, as)
+  assert.equal(out.state, 'settled', reason(out))
+  assert.deepEqual(out.state === 'settled' && out.value, { invoice: 'F-2026-0001', project: 'fair', circle: 'web' })
+  assert.deepEqual((await db.query(`SELECT invoice, project FROM invoice_project.charge`)).rows, [{ invoice: 'F-2026-0001', project: 'fair' }])
+  assert.equal(reason(await link({ invoice: 'F-2099-0404', project: 'fair' }, as)), 'no invoice F-2099-0404')
 })

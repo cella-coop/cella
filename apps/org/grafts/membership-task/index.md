@@ -1,6 +1,6 @@
 +++
 title = "membership-task"
-updated = 2026-12-14
+updated = 2026-12-16
 +++
 
 Who does a task. A task without an assignee is unassigned, not invalid.
@@ -59,6 +59,43 @@ the task given to the member the entry names, or taken from whoever had
 it where it names none. The graft's trigger judges the assignee again on
 the entry's day, as it did when it was written.
 
+Its evolve, `shared/models/evolve.ts`, makes the same assignees from its
+own domain event, `assigned`, from the assignments the founding carried,
+the last assignment of a task winning and one naming no member taking
+it. Its op's entries carry the version of `assigned`, registered in
+`004-folds.sql` ([domain events over
+time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+and replay equality holds the evolve equal to the fold over every e2e
+scenario folded and in its slice test ([replay
+equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+
+## Handlers
+
+`assign` loads, decides, evolves and appends, as expense's grafts do
+([handlers](../../../../_corpus/doc/architecture.md#handlers)), in
+`server/handlers/assign.ts`. It loads the task the command names and its
+assignee, with the verdict date, a task not there refused there in its
+guard's words, "no task t-404"; reads the command as its domain event,
+`assigned`, by the actor on the verdict date, and evolves the assignee
+loaded by it; judges the task by membership-task's rules; and appends
+the assignee evolve leaves, replacing whoever had the task, or deletes
+its row where evolve leaves none. An assignment is confluent, the last
+one winning, so the append checks no version. The guard judges the
+write again as the notary settles it, the authority, and the trigger
+refuses an assignee who is no active member.
+
+## Tests
+
+`_tests/folds.test.ts` (`cella test slice membership-task`): a task
+folds assigned, reassigned and unassigned. `_tests/evolve.test.ts`: a
+fixture log folded by its fold and replayed by its evolve gives the same
+assignees, row for row, from the assignments the founding carried.
+`_tests/empowered.test.ts`: an assignment is judged over the task's
+circle, a task given again goes to its new assignee, one taken keeps no
+row, and an assignee no active member is refused.
+`_tests/conformance.test.ts` replays a fixture log holding `assigned` at
+every version through its upcaster chain into its evolve.
+
 ## Invariants
 
 - an assignment's task exists, and its assignee is an active member on the verdict date, as
@@ -83,11 +120,11 @@ layer, and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | a task's assignee, its action and its rules; `./models` |
+| `shared/models/` | models | a task's assignee, its action, its rules and its evolve; `./models` |
 | `server/ports/` | interfaces | `Assignments`, what its handler needs of storage |
 | `server/handlers/` | handlers | `assign`, taking a list, handed its port, and `assigning`, one item's write |
-| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Assignments` port over `membership_task.assignment`, its reads of each task's assignee, and its rules compiled to its guards' SQL |
-| `server/api/` | api | its slice on tasks, its write bound to the pg driver, and its analytical contract; `./api` |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Assignments` port, the task and its assignee loaded and the assignee appended; its reads of each task's assignee; its rules compiled to its guards' SQL; and its replay equality, `against` |
+| `server/api/` | api | its slice on tasks, its write bound to the pg driver, its analytical contract and `against`; `./api` |
 | `client/api/views/` | app | what it adds to tasks; `./app` |
 
 Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript

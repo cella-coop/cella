@@ -4,6 +4,8 @@
 //! is read from what runs, and the systems it was switched back from from
 //! its generations. A switch waits until every name the new system serves
 //! resolves to the host, read again on each run and never kept.
+//! `cella release follow` deploys main's newest qualified commit where the
+//! host runs another, comparing the two for equality alone.
 
 use std::collections::BTreeSet;
 use std::net::{IpAddr, ToSocketAddrs};
@@ -14,7 +16,7 @@ use std::time::{Duration, Instant};
 
 use ureq::Agent;
 
-use crate::release::{note, passed};
+use crate::release::{fetch, newest_passed, note, passed};
 use crate::repo::Repo;
 use crate::run::{Fail, Result, Steps};
 
@@ -129,6 +131,9 @@ pub struct Deploy<'a> {
     pub pause: Duration,
 }
 
+/// How often a switched host's apps are asked for the release.
+const PAUSE: Duration = Duration::from_secs(3);
+
 pub fn run(
     repo: &Repo,
     rev: &str,
@@ -138,25 +143,84 @@ pub fn run(
     scope: bool,
 ) -> Result {
     repo.checkout("deploying a release")?;
-    let ssh = Ssh {
-        repo,
-        deploy,
-        host,
-        scope,
-        agent: Agent::config_builder()
-            .http_status_as_error(false)
-            .timeout_global(Some(Duration::from_secs(10)))
-            .build()
-            .new_agent(),
-    };
     release(
         &repo.root,
-        &ssh,
+        &Ssh::new(repo, deploy, host, scope),
         &Deploy {
             rev,
             urls,
             patience: PATIENCE,
-            pause: Duration::from_secs(3),
+            pause: PAUSE,
+        },
+    )
+}
+
+/// The host a follow keeps on main's newest release, and the deployment
+/// that builds it.
+pub struct Follow<'a> {
+    pub deploy: &'a Path,
+    pub host: &'a str,
+    pub urls: &'a [String],
+    pub scope: bool,
+}
+
+/// `cella release follow`: main and the verdicts read from the checkout,
+/// or as `remote` holds them, fetched first.
+pub fn follow(repo: &Repo, f: &Follow, remote: Option<&str>) -> Result {
+    repo.checkout("following main's releases")?;
+    let main = match remote {
+        Some(remote) => {
+            fetch(&repo.root, remote)?;
+            git(&repo.root, &["fetch", "-q", remote, "main"])?;
+            git(
+                &repo.root,
+                &["rev-parse", "--verify", "FETCH_HEAD^{commit}"],
+            )?
+        }
+        None => "main".to_owned(),
+    };
+    pass(
+        &repo.root,
+        &Ssh::new(repo, f.deploy, f.host, f.scope),
+        &main,
+        &Deploy {
+            rev: "",
+            urls: f.urls,
+            patience: PATIENCE,
+            pause: PAUSE,
+        },
+    )
+}
+
+/// One pass: the newest commit of `main` whose verdict is a pass deployed
+/// where the host runs another commit, and nothing done where it runs that
+/// one or where no commit of `main` has passed. The two are compared for
+/// equality alone, so a commit a rewrite took off main is replaced as any
+/// other is. `d.rev` is the newest's, whatever it was given.
+pub fn pass(root: &Path, host: &dyn Host, main: &str, d: &Deploy) -> Result {
+    let Some(newest) = newest_passed(root, main, 0)? else {
+        say(
+            "nothing to do",
+            &format!("no commit of {main} has passed (cella release qualify)"),
+        );
+        return Ok(());
+    };
+    say("newest", &format!("{newest}, {main}'s newest release"));
+    if let Some((commit, by)) = running(host, d.urls)
+        && commit == newest
+    {
+        say("runs", &format!("{commit}, {by}"));
+        say("nothing to do", "the host runs main's newest release");
+        return Ok(());
+    }
+    release(
+        root,
+        host,
+        &Deploy {
+            rev: &newest,
+            urls: d.urls,
+            patience: d.patience,
+            pause: d.pause,
         },
     )
 }
@@ -351,7 +415,21 @@ struct Ssh<'a> {
     agent: Agent,
 }
 
-impl Ssh<'_> {
+impl<'a> Ssh<'a> {
+    fn new(repo: &'a Repo, deploy: &'a Path, host: &'a str, scope: bool) -> Self {
+        Self {
+            repo,
+            deploy,
+            host,
+            scope,
+            agent: Agent::config_builder()
+                .http_status_as_error(false)
+                .timeout_global(Some(Duration::from_secs(10)))
+                .build()
+                .new_agent(),
+        }
+    }
+
     fn ssh(&self, script: &str) -> Command {
         let mut cmd = via("ssh");
         cmd.args(["-o", "BatchMode=yes", self.host, script]);
@@ -514,7 +592,7 @@ fn git(root: &Path, args: &[&str]) -> Result<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Deploy, Generations, Host, commit, dns, git, release, running};
+    use super::{Deploy, Generations, Host, commit, dns, git, pass, release, running};
     use crate::release::{NOTES, passed};
     use crate::run::Result;
     use std::cell::{Cell, RefCell};
@@ -902,6 +980,67 @@ mod tests {
         ] {
             assert_eq!(dns(none), None, "{none}");
         }
+    }
+
+    #[test]
+    fn a_follow_deploys_main_s_newest_release_where_the_host_runs_another() {
+        let root = scratch("follow");
+        let a = commit_file(&root, "a");
+        let b = commit_file(&root, "b");
+        let c = commit_file(&root, "c");
+        verdict(&root, &a, "pass");
+        verdict(&root, &b, "pass");
+        verdict(&root, &c, "fail");
+        // A pass off main is no release of it.
+        git(&root, &["checkout", "-q", "-b", "side"]).unwrap();
+        let side = commit_file(&root, "side");
+        verdict(&root, &side, "pass");
+        git(&root, &["checkout", "-q", "main"]).unwrap();
+        let host = Fake::on(&a, true);
+        let urls = urls();
+        pass(&root, &host, "main", &deploy("", &urls)).unwrap();
+        assert_eq!(host.gens.borrow().running, system(&b));
+        assert_eq!(host.builds.get(), 1);
+        // A second pass finds the host on it, and builds nothing.
+        let steps = host.steps.borrow().len();
+        pass(&root, &host, "main", &deploy("", &urls)).unwrap();
+        assert_eq!(host.builds.get(), 1, "nothing built");
+        assert_eq!(host.steps.borrow().len(), steps, "nothing switched");
+        untouched(&root);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_follow_moves_a_host_off_a_commit_main_no_longer_holds() {
+        let root = scratch("rewritten");
+        let a = commit_file(&root, "a");
+        // The commit the host runs, taken off main by a rewrite: it keeps
+        // its passing verdict, and no ancestry is asked of it.
+        let gone = commit_file(&root, "gone");
+        verdict(&root, &gone, "pass");
+        git(&root, &["reset", "-q", "--hard", &a]).unwrap();
+        let b = commit_file(&root, "b");
+        verdict(&root, &b, "pass");
+        let host = Fake::on(&gone, true);
+        let urls = urls();
+        pass(&root, &host, "main", &deploy("", &urls)).unwrap();
+        assert_eq!(host.gens.borrow().running, system(&b));
+        untouched(&root);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_follow_with_no_release_on_main_does_nothing() {
+        let root = scratch("unreleased");
+        let a = commit_file(&root, "a");
+        verdict(&root, &a, "fail");
+        let host = Fake::on("74b70ce7", true);
+        let urls = urls();
+        pass(&root, &host, "main", &deploy("", &urls)).unwrap();
+        assert_eq!(host.builds.get(), 0);
+        assert!(host.steps.borrow().is_empty());
+        untouched(&root);
+        let _ = fs::remove_dir_all(&root);
     }
 }
 

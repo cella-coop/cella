@@ -353,6 +353,25 @@ switch proven live or on nothing to do and 1 on a refusal or a switch
 back, and holds no credential: it reaches the host by the ssh name
 `NAME`, whose login is root's, as the caller's ssh config gives it.
 
+`cella release follow --deploy PATH --host NAME --url URL` keeps a host
+on the newest release, in one idempotent pass (the operator, 16 Dec):
+it reads what the host should run, the newest commit of main whose
+verdict is a pass, derived from the verdicts and ordered by main; reads
+what the host runs as a deploy reads it; and where the two differ it
+deploys the first as `cella release deploy` does, and where they match
+it does nothing and says so. It compares the two commits only for
+equality, never by ancestry: what the host runs need not be on main, so
+one a rewrite of main's history took off it is replaced as any other is,
+and no history rewrite strands a host. Where no commit of main has
+passed it does nothing and says so. With `--remote` it reads main and
+the verdicts as that remote holds them, fetched first. It stores
+nothing, so a second run does nothing. It runs on an event and on a
+timer: `cella release qualify --follow NAME`, given the same `--deploy`
+and `--url`, runs it for the host once it records a pass, and never on
+a failure, so a qualified commit reaches the host as it is judged; the
+box's hourly timer, declared in the workshop's host config, calls it as
+a backstop.
+
 Lanterne's demo at demo.cella.coop runs from the workshop's flake,
 which `cella release deploy` builds with its `cella` input overridden to
 the release; the workshop's lock is only the pin a hand deploy builds

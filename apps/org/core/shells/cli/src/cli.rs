@@ -715,6 +715,22 @@ pub enum Release {
         /// Say the green commit and the scenarios the diff reaches, then stop, running and recording nothing
         #[arg(long)]
         plan: bool,
+
+        /// Once the verdict is a pass, run cella release follow for this host, with the --deploy and --url given
+        #[arg(long, value_name = "NAME", requires_all = ["deploy", "urls"])]
+        follow: Option<String>,
+
+        /// The deployment's flake the followed host is built from
+        #[arg(long, value_name = "PATH", requires = "follow")]
+        deploy: Option<PathBuf>,
+
+        /// Each URL the followed host serves an app at
+        #[arg(long = "url", value_name = "URL", requires = "follow")]
+        urls: Vec<String>,
+
+        /// The followed host's URLs serve scopes, no demo
+        #[arg(long, requires = "follow")]
+        scope: bool,
     },
     /// Print the verdict recorded against a commit; exits 0 on a pass
     Verdict {
@@ -741,6 +757,28 @@ pub enum Release {
         /// The URLs serve scopes, no demo, as cella smoke --scope checks them
         #[arg(long)]
         scope: bool,
+    },
+    /// Deploy the newest commit of main whose verdict is a pass where the host runs another, in one idempotent pass; it stores nothing
+    Follow {
+        /// The deployment's flake, a checkout with no changes, such as the workshop's
+        #[arg(long, value_name = "PATH")]
+        deploy: PathBuf,
+
+        /// The host: its nixosConfiguration in the deployment, and the ssh name that reaches it as root
+        #[arg(long, value_name = "NAME")]
+        host: String,
+
+        /// Each URL the host serves an app at, read for what runs and proven live after a switch
+        #[arg(long = "url", value_name = "URL", required = true)]
+        urls: Vec<String>,
+
+        /// The URLs serve scopes, no demo, as cella smoke --scope checks them
+        #[arg(long)]
+        scope: bool,
+
+        /// Read main and the verdicts as this remote holds them, fetched first
+        #[arg(long, value_name = "NAME")]
+        remote: Option<String>,
     },
 }
 

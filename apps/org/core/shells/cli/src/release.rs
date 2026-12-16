@@ -11,6 +11,7 @@ use std::time::Duration;
 
 use crate::check;
 use crate::cli::Release;
+use crate::deploy::Follow;
 use crate::repo::Repo;
 use crate::run::{Fail, Result, Steps, quiet};
 use crate::test;
@@ -32,6 +33,10 @@ pub fn run(repo: &Repo, steps: &Steps, command: Release) -> Result {
             preview,
             remote,
             plan,
+            follow,
+            deploy,
+            urls,
+            scope,
         } => qualify(
             repo,
             steps,
@@ -40,6 +45,15 @@ pub fn run(repo: &Repo, steps: &Steps, command: Release) -> Result {
                 preview: preview.as_deref(),
                 remote: remote.as_deref(),
                 plan,
+                follow: follow
+                    .as_deref()
+                    .zip(deploy.as_deref())
+                    .map(|(host, deploy)| Follow {
+                        deploy,
+                        host,
+                        urls: &urls,
+                        scope,
+                    }),
             },
         ),
         Release::Verdict { rev } => {
@@ -67,6 +81,22 @@ pub fn run(repo: &Repo, steps: &Steps, command: Release) -> Result {
             urls,
             scope,
         } => crate::deploy::run(repo, &rev, &deploy, &host, &urls, scope),
+        Release::Follow {
+            deploy,
+            host,
+            urls,
+            scope,
+            remote,
+        } => crate::deploy::follow(
+            repo,
+            &Follow {
+                deploy: &deploy,
+                host: &host,
+                urls: &urls,
+                scope,
+            },
+            remote.as_deref(),
+        ),
     }
 }
 
@@ -75,6 +105,7 @@ struct Qualify<'a> {
     preview: Option<&'a str>,
     remote: Option<&'a str>,
     plan: bool,
+    follow: Option<Follow<'a>>,
 }
 
 fn qualify(repo: &Repo, steps: &Steps, q: &Qualify) -> Result {
@@ -125,7 +156,19 @@ fn qualify(repo: &Repo, steps: &Steps, q: &Qualify) -> Result {
         push(root, remote, &head, &text)?;
     }
     print!("{text}");
-    judged.map_err(|(_, fail)| fail)
+    settle(
+        judged.map_err(|(_, fail)| fail),
+        q.follow
+            .as_ref()
+            .map(|f| || crate::deploy::follow(repo, f, q.remote)),
+    )
+}
+
+/// What a qualification answers: its judgement, and after a pass alone the
+/// follow it was given, whose answer is then its own.
+fn settle(judged: Result, follow: Option<impl FnOnce() -> Result>) -> Result {
+    judged?;
+    follow.map_or(Ok(()), |f| f())
 }
 
 /// Runs the heavy suite's parts in order, the first to fail stopping it
@@ -207,16 +250,22 @@ pub fn note(root: &Path, sha: &str) -> Result<Option<String>> {
 
 /// The nearest proper ancestor of `HEAD` whose verdict is a pass.
 pub fn last_green(root: &Path) -> Result<Option<String>> {
+    newest_passed(root, "HEAD", 1)
+}
+
+/// The newest commit of `rev`'s history whose verdict is a pass, in
+/// `rev`'s order, the first `skip` passed over.
+pub fn newest_passed(root: &Path, rev: &str, skip: usize) -> Result<Option<String>> {
     let log = git(
         root,
         &[
             "log",
             "--topo-order",
-            "--skip=1",
+            &format!("--skip={skip}"),
             "--no-notes",
             &format!("--notes={NOTES}"),
             "--format=%H%x1f%N%x1e",
-            "HEAD",
+            rev,
         ],
     )?;
     Ok(log.split('\x1e').find_map(|entry| {
@@ -234,7 +283,7 @@ fn write_note(root: &Path, sha: &str, text: &str) -> Result {
 }
 
 /// Takes the remote's verdicts in place of the checkout's, where it has any.
-fn fetch(root: &Path, remote: &str) -> Result {
+pub fn fetch(root: &Path, remote: &str) -> Result {
     if git(root, &["ls-remote", remote, NOTES])?.is_empty() {
         return Ok(());
     }
@@ -323,7 +372,9 @@ fn git(root: &Path, args: &[&str]) -> Result<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{NOTES, Record, git, last_green, note, passed, write_note};
+    use super::{NOTES, Record, git, last_green, note, passed, settle, write_note};
+    use crate::run::Fail;
+    use std::cell::Cell;
     use std::fs;
     use std::path::{Path, PathBuf};
 
@@ -437,6 +488,23 @@ mod tests {
         );
         assert!(git(&root, &["show-ref", NOTES]).is_ok());
         let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_pass_runs_the_follow_and_a_failure_does_not() {
+        let ran = Cell::new(0);
+        let follow = || {
+            ran.set(ran.get() + 1);
+            Ok(())
+        };
+        settle(Ok(()), Some(follow)).unwrap();
+        assert_eq!(ran.get(), 1, "a pass runs the follow once");
+        let failed = settle(Err(Fail::new("vm demo")), Some(follow)).unwrap_err();
+        assert_eq!(failed.msg.as_deref(), Some("vm demo"));
+        assert_eq!(ran.get(), 1, "a failure runs no follow");
+        let fell = settle(Ok(()), Some(|| Err(Fail { code: 1, msg: None }))).unwrap_err();
+        assert_eq!(fell.code, 1, "a pass answers as its follow does");
+        settle(Ok(()), None::<fn() -> crate::run::Result>).unwrap();
     }
 
     #[test]

@@ -73,6 +73,11 @@
 //     collected (`found.foreign`) and refused (writes.mjs).
 //   - grants nothing to cella_analytics, which `cella migrate` grants
 //     only the views the slices publish.
+//   - a graft's, reads a feat it joins only through the queries the feat
+//     declares, and in a guard it registers through the feat's guard
+//     query, a view commented 'guard query: …' granted to cella_guards
+//     alone, which it must be, but the tables tools/joined.mjs lists
+//     (`joined`).
 //   - never disables nor unforces row-level security, which core's
 //     circles put every table under as it is made; reads a table that
 //     drops core's policy `circle` by a policy of its own; and makes no
@@ -1102,6 +1107,11 @@ export function unshared(found) {
     if (v.invoker) {
       continue
     }
+    // A guard query reads as its owner, the whole a guard judges, and
+    // only cella_guards may read it (`joined`).
+    if (GUARD_QUERY.test(v.comment ?? '')) {
+      continue
+    }
     if (/^query: /.test(v.comment ?? '')) {
       out.push(`${v.path}: ${v.name} is a query and reads as its owner, past every row-level policy: a query reads as its reader, WITH (security_invoker = true) (architecture.md, "Queries in SQL")`)
       continue
@@ -1576,6 +1586,21 @@ function statement(type, b, o, s, fail, owned, named, found) {
       if (['OBJECT_FUNCTION', 'OBJECT_ROUTINE', 'OBJECT_PROCEDURE'].includes(b.objtype) && ['ACL_TARGET_OBJECT', 'ACL_TARGET_ALL_IN_SCHEMA'].includes(b.targtype)) {
         granted(b, found, fail)
       }
+      // Whom a relation is granted to or revoked from, in order, a schema's
+      // all with the views made before it, for a guard query's grants
+      // (`joined`).
+      if (b.objtype === 'OBJECT_TABLE' && !(!b.is_grant && b.grant_option)) {
+        const roles = (b.grantees ?? []).map((g) => (g.RoleSpec?.roletype === 'ROLESPEC_PUBLIC' ? 'PUBLIC' : g.RoleSpec?.rolename)).filter(Boolean)
+        const select = !b.privileges || b.privileges.some((p) => p.AccessPriv?.priv_name === 'select')
+        const grant = { path: found.at, grant: b.is_grant === true, select, roles }
+        for (const obj of b.objects ?? []) {
+          if (obj.RangeVar) {
+            found.grants?.push({ ...grant, on: named(obj.RangeVar) })
+          } else if (obj.String?.sval && b.targtype === 'ACL_TARGET_ALL_IN_SCHEMA') {
+            found.grants?.push({ ...grant, schema: obj.String.sval, made: new Set(found.views?.keys() ?? []) })
+          }
+        }
+      }
       break
     case 'VariableSetStmt':
       if (b.name === 'search_path' && o.kind !== 'core') {
@@ -1722,6 +1747,108 @@ function published(repo, o) {
     }
   }
   return views
+}
+
+// The queries a feat declares among its calls, each `view:
+// '<feat>.<view>'` in a source of its server layer's api, published to its
+// analytical contract or not: what a graft joining it reads it through
+// (architecture.md, "Permissions").
+const QUERY = /\bview: '([a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*)'/g
+function queried(repo, o) {
+  const pkg = join(repo, besideSql(o.dir))
+  const api = join(pkg, home(pkg, 'api'))
+  const views = new Set()
+  for (const f of existsSync(api) ? readdirSync(api).filter((f) => f.endsWith('.ts')) : []) {
+    for (const m of readFileSync(join(api, f), 'utf8').matchAll(QUERY)) {
+      if (m[1].split('.')[0] === o.name) {
+        views.add(m[1])
+      }
+    }
+  }
+  return views
+}
+
+// What a graft's SQL reads of the feats it joins, each relation it names
+// in a FROM, a join or a subquery, with the function whose body names it,
+// or none at a migration's top level, a view's or a policy's.
+function joinedIn(tree, bodies, fns, o, s, found) {
+  const feats = new Set(s.feats)
+  const add = (t, fn) =>
+    walk(t, (key, n) => {
+      if (key === 'RangeVar' && feats.has(n.schemaname)) {
+        found.joined.push({ graft: o.name, table: `${n.schemaname}.${n.relname}`, fn, path: found.at })
+      }
+    })
+  for (const { stmt } of tree.stmts ?? []) {
+    add(stmt, stmt.CreateFunctionStmt ? strings(stmt.CreateFunctionStmt.funcname).join('.') : null)
+  }
+  bodies.forEach((b, i) => add(b, fns[i]))
+}
+
+// A graft reads a feat it joins only through the feat's published
+// queries, the views it declares among its calls, each reading as its
+// reader, never its tables; and a guard that must judge the whole,
+// through the feat's guard query, a view commented 'guard query: <what it
+// reads>', read in the body of a guard the graft registers and granted to
+// cella_guards alone, by name or by a schema's all made after it
+// (architecture.md, "Permissions"). A graft `pending` lists may still read
+// the tables listed beside it, a list that only shrinks: one it no longer
+// reads is refused there. A core graft, which puts the core feats it
+// joins under the circles' row-level policies, names their tables, and
+// the rule is a graft's of feats.
+const GUARD_QUERY = /^guard query: \S/
+export function joined(found, pending = new Map()) {
+  const out = []
+  const said = new Set()
+  const say = (msg) => !said.has(msg) && said.add(msg) && out.push(msg)
+  const guardQueries = new Map([...(found.views?.values() ?? [])].filter((v) => GUARD_QUERY.test(v.comment ?? '')).map((v) => [v.name, v]))
+  const guards = new Set((found.guards ?? []).filter((g) => g.fn).map((g) => `${schemaOf(g.owner)}:${g.fn.split('(')[0]}`))
+  const held = new Set()
+  for (const r of found.joined ?? []) {
+    const feat = r.table.split('.')[0]
+    const queries = [...(found.queries?.get(feat) ?? [])]
+    if (queries.includes(r.table)) {
+      continue
+    }
+    if (guardQueries.has(r.table)) {
+      if (!r.fn || !guards.has(`${schemaOf(r.graft)}:${r.fn}`)) {
+        say(`${r.path}: ${r.graft} reads ${r.table}, ${feat}'s guard query, ${r.fn ? `in ${r.fn}, which it registers as no guard` : 'outside a function'}: only a guard reads a guard query, run as cella_guards; read ${feat}'s published queries instead (architecture.md, "Permissions")`)
+      }
+      continue
+    }
+    if (pending.get(r.graft)?.includes(r.table)) {
+      held.add(`${r.graft} ${r.table}`)
+      continue
+    }
+    say(`${r.path}: ${r.graft} reads ${r.table}, a table of ${feat}, which it joins: a graft reads a feat only through its published queries, ${queries.length ? queries.join(', ') : `none of which ${feat} declares yet`}, and in a guard through its guard query (architecture.md, "Permissions")`)
+  }
+  for (const [graft, tables] of pending) {
+    for (const t of tables.filter((t) => !held.has(`${graft} ${t}`))) {
+      say(`tools/joined.mjs: ${graft} reads ${t} no longer, or is no graft that joins its feat; take it out of pending, a list that only shrinks`)
+    }
+  }
+  // Each guard query reads as its owner, and is read by cella_guards,
+  // granted SELECT and not revoked since, and by no one else.
+  const reaches = (g, v) => g.on === v.name || (g.schema && v.name.startsWith(`${g.schema}.`) && g.made.has(v.name))
+  for (const v of guardQueries.values()) {
+    if (v.invoker) {
+      say(`${v.path}: ${v.name} is a guard query and reads as its reader, through every row-level policy: a guard query reads the whole a guard judges, as its owner, never WITH (security_invoker = true) (architecture.md, "Permissions")`)
+    }
+    let read = false
+    for (const g of (found.grants ?? []).filter((g) => reaches(g, v))) {
+      const others = g.roles.filter((r) => r !== 'cella_guards')
+      if (g.grant && others.length) {
+        say(`${g.path}: grants ${v.name}, a guard query, to ${others.join(', ')}: a guard query reads past every row-level policy, and only cella_guards may read it (architecture.md, "Permissions")`)
+      }
+      if (g.roles.includes('cella_guards') && g.select) {
+        read = g.grant
+      }
+    }
+    if (!read) {
+      say(`${v.path}: ${v.name} is a guard query cella_guards cannot read, granted no SELECT or revoked since: grant SELECT on it to cella_guards, and to no one else (architecture.md, "Permissions")`)
+    }
+  }
+  return out
 }
 
 // A slice's analytical contract: views in its own schema, read as their
@@ -2167,6 +2294,9 @@ export async function checkSql(repo, apps, known, found = { powers: [], guards: 
   found.owned ??= new Set()
   found.circles ??= new Set()
   found.summed ??= new Map()
+  found.joined ??= []
+  found.queries ??= new Map()
+  found.grants ??= []
   // One file of an owner's SQL, read with what the files before it left.
   const one = (o, s, file, foreign) => {
     const path = join(o.dir, file)
@@ -2188,6 +2318,8 @@ export async function checkSql(repo, apps, known, found = { powers: [], guards: 
     // Locations are byte offsets.
     const bytes = Buffer.from(sql)
     const bodies = []
+    // Each body's function, by name, for a graft's reads (`joinedIn`).
+    const fns = []
     for (const { stmt, stmt_location: at = 0, stmt_len: len = 0 } of tree.stmts) {
       const fn = stmt.CreateFunctionStmt
       if (!fn) {
@@ -2203,9 +2335,13 @@ export async function checkSql(repo, apps, known, found = { powers: [], guards: 
       } else if (lang !== 'sql') {
         fail(`${strings(fn.funcname).join('.')} is LANGUAGE ${lang}; a feat's SQL is sql or plpgsql`)
       }
+      fns.push(...Array(bodies.length - fns.length).fill(strings(fn.funcname).join('.')))
     }
     for (const body of bodies) {
       inspect(body, o, s, known, fail, found)
+    }
+    if (o.kind === 'graft') {
+      joinedIn(tree, bodies, fns, o, s, found)
     }
     if (!privileged(o)) {
       foreignIn(lib, tree, bytes, file, path, o, s, foreign)
@@ -2217,6 +2353,9 @@ export async function checkSql(repo, apps, known, found = { powers: [], guards: 
   const contracts = []
   for (const o of owners(repo, apps)) {
     const s = scope(o)
+    if (o.kind === 'feat') {
+      found.queries.set(o.name, queried(repo, o))
+    }
     // What the owner's migrations leave writing or triggering on a table
     // it does not own, by key, file by file: a later file's drop or
     // replacement takes a trigger or a function away.

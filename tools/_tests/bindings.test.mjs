@@ -1,0 +1,69 @@
+// The SQL check's bindings: a graft's op with a power registers each end
+// it binds past the record it writes, by circle_person.register_binding,
+// as itself and by a function in its own schema; an op the pending list
+// names may register none, and a listed one that registers an end, or is
+// no graft's op with a power, is refused (architecture.md, "Permission
+// propagation").
+
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { bindings, checkSql } from '../sql-check.mjs'
+
+const ledger = `CREATE SCHEMA ledger;
+CREATE TABLE ledger.line (circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle, id text PRIMARY KEY);
+`
+
+const sale = `CREATE SCHEMA sale;
+CREATE TABLE sale.sale (circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle, id text PRIMARY KEY);
+`
+
+// The check's errors and its bindings', over the feats ledger and sale
+// and the graft ledger-sale joining them, beside core's circle-person,
+// whose register an end is.
+async function check(graft, pending = new Set()) {
+  const repo = mkdtempSync(join(tmpdir(), 'cella-bindings-'))
+  try {
+    const at = (p) => join(repo, 'apps/org', p)
+    for (const [name, sql] of [['core/grafts/circle-person', 'CREATE SCHEMA circle_person;\n'], ['feats/ledger', ledger], ['feats/sale', sale], ['grafts/ledger-sale', graft]]) {
+      mkdirSync(at(`${name}/server/drivers/pg`), { recursive: true })
+      writeFileSync(at(`${name}/feat.toml`), `name = "${name.split('/').at(-1)}"\n`)
+      writeFileSync(at(`${name}/server/drivers/pg/001.sql`), sql)
+    }
+    writeFileSync(at('feat.toml'), 'name = "org"\n')
+    const found = { powers: [], guards: [], cites: [], stances: [], personal: [], impersonal: [], columns: [], foreign: [] }
+    const errors = await checkSql(repo, ['apps/org'], new Set(['cella', 'ledger', 'sale', 'ledger_sale', 'circle', 'circle_person']), found)
+    return [...errors, ...bindings(found, pending)].join('\n')
+  } finally {
+    rmSync(repo, { recursive: true, force: true })
+  }
+}
+
+const power = `CREATE SCHEMA ledger_sale;
+INSERT INTO cella.power (op, power, amount, owner) VALUES ('ledger-sale:line:bill', 'keep-books', NULL, 'ledger-sale');
+`
+
+const end = `CREATE FUNCTION ledger_sale.billed(sale text) RETURNS text LANGUAGE sql STABLE BEGIN ATOMIC SELECT s.circle FROM sale.sale s WHERE s.id = billed.sale; END;
+SELECT circle_person.register_binding('ledger-sale:line:bill', 'sale', 'ledger_sale.billed(text)', 'sell', 'ledger-sale');
+`
+
+test("a graft's op registering the end it binds passes", async () => {
+  assert.equal(await check(power + end), '')
+})
+
+test("a graft's op with a power and no end is refused, unless the pending list names it", async () => {
+  assert.match(await check(power), /ledger-sale:line:bill registers a power and no end it binds: register the circle of each record its link binds/)
+  assert.equal(await check(power, new Set(['ledger-sale:line:bill'])), '')
+})
+
+test('a listed op that registers an end, or is no graft op with a power, is refused there', async () => {
+  assert.match(await check(power + end, new Set(['ledger-sale:line:bill'])), /tools\/bindings\.mjs: ledger-sale:line:bill registers an end now; take it out of pending/)
+  assert.match(await check(power + end, new Set(['ledger-sale:line:gone'])), /tools\/bindings\.mjs: ledger-sale:line:gone is no graft's op with a power; take it out of pending/)
+})
+
+test('an end registered as another, or read by a function outside its own schema, is refused', async () => {
+  assert.match(await check(power + end.replace("'sell', 'ledger-sale')", "'sell', 'sale')")), /registers an end of ledger-sale:line:bill by circle_person.register_binding as sale, not as itself, ledger-sale/)
+  assert.match(await check(power + end.replace("'ledger_sale.billed(text)'", "'sale.circle_of(text)'")), /registers the end sale.circle_of\(text\) of ledger-sale:line:bill: an end is read by a function in its graft's own schema, ledger_sale/)
+})

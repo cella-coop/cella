@@ -77,6 +77,7 @@ test('every table of a feat or a graft names its owning circle, never null, keye
   const registries = tables.filter((t) => t.registry).map((t) => t.table)
   assert.deepEqual(registries, [
     'account.rubric',
+    'circle_person.binding',
     'circle_person.owning',
     'circle_person.standing',
     'motion.ask_guard',

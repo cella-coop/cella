@@ -345,15 +345,42 @@ END;
 
 REVOKE EXECUTE ON FUNCTION circle_person.register_owning(text, regprocedure, text) FROM PUBLIC;
 
+-- How an op reads the owning circle of each record its link binds past
+-- the record it writes: `member`, the payload's member naming that
+-- record's id, which a payload binding no record at that end leaves out
+-- or null; `fn`, `(id) → text`, the owning circle of the record at that
+-- end by its id, or null where there is none; and `power`, the power
+-- that end's feat names over its records. A graft's migration registers
+-- each by `register_binding`, and never inserts the row itself.
+CREATE TABLE circle_person.binding (
+  op text NOT NULL,
+  member text NOT NULL,
+  fn regprocedure NOT NULL,
+  power text NOT NULL,
+  owner text NOT NULL,
+  PRIMARY KEY (op, member)
+);
+
+COMMENT ON TABLE circle_person.binding IS 'registry: how an op reads the owning circle of each record its link binds, and the power asked over it, as each graft registers it';
+
+GRANT SELECT ON circle_person.binding TO cella_app, cella_guards;
+
+CREATE FUNCTION circle_person.register_binding(op text, member text, fn regprocedure, power text, owner text) RETURNS void
+LANGUAGE sql
+BEGIN ATOMIC
+  INSERT INTO circle_person.binding (op, member, fn, power, owner)
+  VALUES (register_binding.op, register_binding.member, register_binding.fn, register_binding.power, register_binding.owner);
+END;
+
+REVOKE EXECUTE ON FUNCTION circle_person.register_binding(text, text, regprocedure, text, text) FROM PUBLIC;
+
 -- The owning circle of the record a write of `op` concerns, by its
 -- payload: where its op registered how to read it from the record, what
 -- that reads, null where there is no such record, and the payload's
 -- `circle` never read; otherwise the payload's `circle`, as its handler
 -- reads it from the record or writes it there, and the root's, the
--- assembly's, where it names none. The authority's `owning`, which the
--- notary asks of an entry's op before it opens the entry to a holder of
--- its power, so a mandate opens the entries it would have let be written.
-CREATE FUNCTION circle_person.owning_of(op text, payload jsonb) RETURNS text
+-- assembly's, where it names none.
+CREATE FUNCTION circle_person.owned(op text, payload jsonb) RETURNS text
 LANGUAGE plpgsql STABLE SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
   call text;
@@ -362,7 +389,7 @@ BEGIN
   SELECT format('SELECT %I.%I($1)', p.nspname, p.proname) INTO call
   FROM circle_person.owning o
   CROSS JOIN LATERAL (SELECT p.proname, n.nspname FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace WHERE p.oid = o.fn OFFSET 0) p
-  WHERE o.op = owning_of.op;
+  WHERE o.op = owned.op;
   IF call IS NULL THEN
     RETURN coalesce(payload ->> 'circle', circle.assembly());
   END IF;
@@ -371,41 +398,109 @@ BEGIN
 END
 $$;
 
+-- Every circle a write of `op` changes or binds, by its payload, each
+-- with the power asked over it: first the owning circle of the record it
+-- concerns (`owned`), by the op's power, then the circle of each record
+-- its link binds, by the power that end's feat names, in the order of
+-- their payload members' names; a circle null where the record the
+-- payload names is not there. An end whose member the payload leaves out
+-- or null binds nothing and answers no row, so an op that binds nothing
+-- answers one. The authority's `owning`,
+-- which the notary asks of an entry's op before it opens the entry to a
+-- holder of each power over each circle, so a mandate opens the entries
+-- it would have let be written.
+CREATE FUNCTION circle_person.owning_of(op text, payload jsonb) RETURNS TABLE (circle text, power text)
+LANGUAGE plpgsql STABLE SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+  b record;
+  found text;
+BEGIN
+  circle := circle_person.owned(owning_of.op, owning_of.payload);
+  power := (SELECT p.power FROM cella.power p WHERE p.op = owning_of.op);
+  RETURN NEXT;
+  FOR b IN
+    SELECT format('SELECT %I.%I($1)', p.nspname, p.proname) AS call, x.power AS asked, owning_of.payload ->> x.member AS id
+    FROM circle_person.binding x
+    CROSS JOIN LATERAL (SELECT p.proname, n.nspname FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace WHERE p.oid = x.fn OFFSET 0) p
+    WHERE x.op = owning_of.op AND owning_of.payload ->> x.member IS NOT NULL
+    ORDER BY x.member
+  LOOP
+    EXECUTE b.call INTO found USING b.id;
+    circle := found;
+    power := b.asked;
+    RETURN NEXT;
+  END LOOP;
+END
+$$;
+
 -- The owning circle of the record the write being judged concerns, its
--- op's (`owning_of`).
+-- op's (`owned`).
 CREATE FUNCTION circle_person.owning_circle(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
-RETURN circle_person.owning_of(cella.action(), payload);
+RETURN circle_person.owned(cella.action(), payload);
+
+-- Every circle the write being judged changes or binds, its op's
+-- (`owning_of`).
+CREATE FUNCTION circle_person.owning_circles(payload jsonb) RETURNS TABLE (circle text, power text)
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT o.circle, o.power FROM circle_person.owning_of(cella.action(), owning_circles.payload) o;
+END;
+
+-- Why an actor may not bind the records a write of `op` binds past its
+-- own, on a day: the first end, in `owning_of`'s order, whose record is
+-- not there, or over whose circle they lack the power its feat names, as
+-- `refused` says it, with no amount; null where they may bind them all,
+-- or where the op binds nothing. Its reason names the op and the end's
+-- circle first, and never a person.
+CREATE FUNCTION circle_person.unbound(actor text, op text, payload jsonb, day date) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT CASE
+    WHEN e.circle IS NULL THEN unbound.op || ' binds a record that is not there: a write binds records of the coop'
+    ELSE unbound.op || ' binds a record of ' || e.circle || ': ' || e.why
+  END
+  FROM circle_person.owning_of(unbound.op, unbound.payload) WITH ORDINALITY o(circle, power, n)
+  CROSS JOIN LATERAL (
+    SELECT o.circle, o.n, CASE WHEN o.circle IS NOT NULL THEN circle_person.refused(unbound.actor, o.power, NULL, o.circle, unbound.day) END AS why
+  ) e
+  WHERE e.n > 1 AND (e.circle IS NULL OR e.why IS NOT NULL)
+  ORDER BY e.n
+  LIMIT 1;
+END;
 
 -- The authority every read asks: whether a person holds a power on a
 -- day (`may`), and the circles those mandates cover (`covered`), so a
 -- feat's rows read by a power open to whoever holds it, in the circles
--- its scope covers; and the owning circle of the record a write concerns
--- (`owning_of`), so an entry opens to a holder of its power over that
--- circle alone.
+-- its scope covers; and every circle a write changes or binds, each with
+-- the power asked over it (`owning_of`), so an entry opens to a holder
+-- of each power over each circle alone.
 INSERT INTO cella.authority (fn, covered, owning, owner) VALUES
   ('circle_person.may(text, text, bigint, text, date)', 'circle_person.covered(text, text, date)', 'circle_person.owning_of(text, jsonb)', 'circle-person');
 
--- Every op with a power in cella.power — the actor holds it on the verdict
--- date, by a seat's mandate whose scope covers the owning circle of the
--- record the write concerns, or by a right, within the mandate's limit
--- for the amount the payload names. A mandate's or a right's limit is in
--- the coop's base until foreign exchange is built, so an amount in
--- another currency, the payload's `currency`, is refused before any
--- limit is compared, never judged against one: a write that names one
--- is allowed only by a mandate or a right with no limit, judged with no
--- amount. The record's circle is
--- `owning_circle`'s: read from the record where its op registered how, so
--- a body's save or a comment is judged over its record's own circle and
--- never one its payload names, and refused where there is no such record;
--- otherwise the payload's. This is the one guard that reads a
--- permission's scope: no slice checks it again. A right reaches the whole
--- coop. Refused, `why_not` says by what mandate, missing or exceeded, and
--- what would fix it.
+-- Every op with a power in cella.power — the actor holds power over
+-- every circle the write changes or binds (`owning_circles`), judged in
+-- order and refused at the first they lack. First the action's power
+-- over the record the write concerns, on the verdict date, by a seat's
+-- mandate whose scope covers its owning circle, or by a right, within
+-- the mandate's limit for the amount the payload names. A mandate's or a
+-- right's limit is in the coop's base until foreign exchange is built,
+-- so an amount in another currency, the payload's `currency`, is refused
+-- before any limit is compared, never judged against one: a write that
+-- names one is allowed only by a mandate or a right with no limit,
+-- judged with no amount. The record's circle is `owning_circle`'s: read
+-- from the record where its op registered how, so a body's save or a
+-- comment is judged over its record's own circle and never one its
+-- payload names, and refused where there is no such record; otherwise
+-- the payload's. Then the power each end its link binds names, over
+-- that end's circle, with no amount (`unbound`). This is the one guard
+-- that reads a permission's scope: no slice checks it again. A right
+-- reaches the whole coop. Refused, `why_not` says by what mandate,
+-- missing or exceeded, and what would fix it.
 CREATE FUNCTION circle_person.empowered(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT CASE
+  SELECT coalesce(CASE
     WHEN w.amount IS NOT NULL AND w.cents IS NULL THEN w.op || ' names its amount in ' || w.amount || ', which the payload lacks'
     WHEN w.about IS NULL THEN w.op || ' concerns no record there is: a write names a record of the coop'
     WHEN w.cents IS NOT NULL AND w.currency <> cella.base()
@@ -414,7 +509,7 @@ BEGIN ATOMIC
         || cella.base() || ', until foreign exchange is built: record it in ' || cella.base()
         || ', or have it made by someone whose mandate for ' || w.power || ' has no limit'
     ELSE circle_person.refused(cella.actor(), w.power, CASE WHEN w.currency = cella.base() THEN w.cents END, w.about, cella.verdict_date())
-  END
+  END, circle_person.unbound(cella.actor(), w.op, payload, cella.verdict_date()))
   FROM (
     SELECT p.op, p.power, p.amount, (payload ->> p.amount)::bigint AS cents,
       coalesce(payload ->> 'currency', cella.base()) AS currency,
@@ -431,23 +526,27 @@ END;
 -- would let it, or where no such guard attaches to the op, as to a write
 -- with no power or a collective mandate's. `about` null asks of no
 -- record, as `may` does, so a record naming no circle is judged by whether
--- the reader holds the power at all. It runs as its owner, so it reads the
+-- the reader holds the power at all. Given the payload the write would
+-- carry, it judges each end the op binds too (`unbound`), after the
+-- record's own circle. It runs as its owner, so it reads the
 -- seats, the mandates and what bars a seat whole, as the guard reads them
 -- as the guards role, and it judges the reader alone (`cella.reader()`):
 -- a scalar, it says only what making the write would say to them.
-CREATE FUNCTION circle_person.judged(op text, about text) RETURNS text
+CREATE FUNCTION circle_person.judged(op text, about text, payload jsonb DEFAULT NULL) RETURNS text
 LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path = pg_catalog, pg_temp
 BEGIN ATOMIC
-  SELECT circle_person.refused(cella.reader(), p.power, NULL, judged.about, cella.verdict_date())
+  SELECT coalesce(
+    circle_person.refused(cella.reader(), p.power, NULL, judged.about, cella.verdict_date()),
+    CASE WHEN judged.payload IS NOT NULL THEN circle_person.unbound(cella.reader(), p.op, judged.payload, cella.verdict_date()) END)
   FROM cella.power p
   WHERE p.op = judged.op
     AND cella.reader() IS NOT NULL
     AND EXISTS (SELECT FROM cella.guard g WHERE g.op = p.op AND g.fn = 'circle_person.empowered(jsonb)'::regprocedure);
 END;
 
-REVOKE EXECUTE ON FUNCTION circle_person.judged(text, text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION circle_person.judged(text, text) TO cella_app;
+REVOKE EXECUTE ON FUNCTION circle_person.judged(text, text, jsonb) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION circle_person.judged(text, text, jsonb) TO cella_app;
 
 -- The guard attaches to every op with a power: those core's feats
 -- registered before this graft migrated, and every one registered after.

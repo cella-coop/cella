@@ -21,7 +21,6 @@ export const pending = new Set([
   'invoice_project.charge',
   'invoice_transaction.posting',
   'meeting_membership.attendance',
-  'meeting_motion.tabled',
   'membership_motion.replaced',
   'membership_project.lead',
   'membership_project.member',

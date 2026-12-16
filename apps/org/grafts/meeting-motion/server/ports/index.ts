@@ -5,9 +5,6 @@ import type { Tabling as Tabled } from '../../shared/models/evolve.ts'
 // does and never by how a system does it (architecture.md, "Ports and
 // drivers"). Its pg driver, `drivers/pg/tabling.ts`, implements it.
 export interface Tabling {
-  // The motion's title as the acting member reads it, none where they
-  // read no such motion.
-  title(motion: string): Promise<string | undefined>
   // Writes the tabling evolve made of a new item.
   append(next: Tabled): Promise<void>
 }

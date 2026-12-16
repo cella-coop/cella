@@ -145,8 +145,7 @@ Each action folds by `server/drivers/pg/006-folds.sql` ([folds](../../../../_cor
 a meeting scheduled under the id its entry names, of its circle, at its
 time, with its title, place and link, on the entry's day; an item added
 under its id at the position its entry gives as its text, since a
-payload holds no float, with its title, or where its member signed it
-blank for an extending graft to fill, the one it took (`named`), its
+payload holds no float, with its title, its
 minutes, and its presenter as its commitment, the feat's trigger putting it in its meeting's circle;
 an item moved to the position its entry gives, and one removed; a
 meeting held or cancelled on its entry's day; and its minutes begun on

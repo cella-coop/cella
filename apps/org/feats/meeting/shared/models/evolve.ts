@@ -73,7 +73,7 @@ export interface Evolved {
 // Meeting's domain events, each an entry of one of its commands read as
 // its folds read it: the day is the entry's date, an item's position
 // the number its entry gives as its text, and its title the one its
-// member signed or, left blank, the one it took (`named`). An erasure of
+// member signed. An erasure of
 // an item's profile data takes its presenter's commitment, as its fold
 // takes it (`cella.fold_erasures`).
 export type Event =
@@ -145,7 +145,7 @@ export function event(entry: Entry): Event | null {
         meeting,
         item: Number(p.item),
         pos: Number(p.pos),
-        title: String(p.title || p.named),
+        title: String(p.title),
         presenter: p.presenter as Commitment,
         minutes: minutes(p.minutes),
       }

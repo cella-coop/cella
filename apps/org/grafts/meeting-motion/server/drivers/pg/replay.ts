@@ -4,8 +4,8 @@ import type { Tabling } from '../../../shared/models/evolve.ts'
 // Replay equality (architecture.md, "Replay equality"): each way the
 // tablings `db`, a folded scope, holds differ from `state`, evolved from
 // its log: a tabling on one side alone, or of another meeting or motion
-// on its other. Every column but a tabling's circle. Where `only` names
-// meetings, those alone.
+// on its other. Where `only` names meetings,
+// those alone.
 export async function against(db: Db, state: Map<number, Tabling>, only?: string[]): Promise<string[]> {
   const { rows } = await db.query<{ item: string; meeting: string; motion: string }>(
     `SELECT item::text AS item, meeting, motion FROM meeting_motion.tabled WHERE $1::text[] IS NULL OR meeting = ANY($1) ORDER BY item`,

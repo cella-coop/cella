@@ -527,7 +527,7 @@ test('24 October: the assembly and coordination put their motions, which are dis
   for (const [title, by] of [['Pipeline', camille], ['Staffing for November', yusuf]]) {
     items.push(settled(await item({ meeting, title, presenter: 'Camille', minutes: 15 }, as(by))) as { item: number })
   }
-  settled(await table({ meeting, motion: motions.get('finance') ?? '', title: '', presenter: 'Camille', minutes: 10 }, as(camille)))
+  settled(await table({ meeting, motion: motions.get('finance') ?? '', title: 'The finance motion', presenter: 'Camille', minutes: 10 }, as(camille)))
   settled(await moveItem({ meeting, item: items[1].item, to: 0 }, as(camille)))
   settled(await remove({ meeting, item: items[0].item }, as(camille)))
   settled(await mark({ meeting, member: yusuf, status: 'present' }, as(yusuf)))

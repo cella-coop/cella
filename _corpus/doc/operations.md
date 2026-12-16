@@ -372,6 +372,23 @@ a failure, so a qualified commit reaches the host as it is judged; the
 box's hourly timer, declared in the workshop's host config, calls it as
 a backstop.
 
+`cella release status --deploy PATH --host NAME --url URL` says what a
+host runs against main's newest release, and where they differ how long
+the host has been behind and why follow has not moved it (the operator,
+15 Dec: a host a day behind what main has qualified is a stall raised to
+the planner). Both are derived, never kept: it is behind since the
+earliest pass of main recorded after the verdict of what it runs, read
+from the verdicts' times, so a host that sat on one release while main
+qualified commit after commit shows every day of it, and one whose
+commit a rewrite took off main is measured from its own verdict all the
+same; and why is what a deploy would find, the release's system failing
+to build, the host switched back from it, or a name new to it that does
+not resolve to the host, else nothing derived, follow having not run or
+failed before it switched. With `--lag HOURS` it prints nothing until
+the host has been behind for that long and then one line, for the
+box's health probe to call and the doctor to read; it exits 0 either way and
+copies, switches and stores nothing.
+
 Lanterne's demo at demo.cella.coop runs from the workshop's flake,
 which `cella release deploy` builds with its `cella` input overridden to
 the release; the workshop's lock is only the pin a hand deploy builds

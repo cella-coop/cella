@@ -6,17 +6,20 @@
 //! resolves to the host, read again on each run and never kept.
 //! `cella release follow` deploys main's newest qualified commit where the
 //! host runs another, comparing the two for equality alone.
+//! `cella release status` says how long a host has been behind main's
+//! newest release, from the verdicts' times, and why, derived as a deploy
+//! would find it.
 
 use std::collections::BTreeSet;
 use std::net::{IpAddr, ToSocketAddrs};
 use std::path::Path;
 use std::process::Command;
 use std::thread::sleep;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use ureq::Agent;
 
-use crate::release::{fetch, newest_passed, note, passed};
+use crate::release::{fetch, newest_passed, note, passed, recorded, verdicts};
 use crate::repo::Repo;
 use crate::run::{Fail, Result, Steps};
 
@@ -168,17 +171,7 @@ pub struct Follow<'a> {
 /// or as `remote` holds them, fetched first.
 pub fn follow(repo: &Repo, f: &Follow, remote: Option<&str>) -> Result {
     repo.checkout("following main's releases")?;
-    let main = match remote {
-        Some(remote) => {
-            fetch(&repo.root, remote)?;
-            git(&repo.root, &["fetch", "-q", remote, "main"])?;
-            git(
-                &repo.root,
-                &["rev-parse", "--verify", "FETCH_HEAD^{commit}"],
-            )?
-        }
-        None => "main".to_owned(),
-    };
+    let main = main(&repo.root, remote)?;
     pass(
         &repo.root,
         &Ssh::new(repo, f.deploy, f.host, f.scope),
@@ -190,6 +183,19 @@ pub fn follow(repo: &Repo, f: &Follow, remote: Option<&str>) -> Result {
             pause: PAUSE,
         },
     )
+}
+
+/// Main as the checkout holds it, or as `remote` does, its verdicts and
+/// main fetched first.
+fn main(root: &Path, remote: Option<&str>) -> Result<String> {
+    match remote {
+        Some(remote) => {
+            fetch(root, remote)?;
+            git(root, &["fetch", "-q", remote, "main"])?;
+            git(root, &["rev-parse", "--verify", "FETCH_HEAD^{commit}"])
+        }
+        None => Ok("main".to_owned()),
+    }
 }
 
 /// One pass: the newest commit of `main` whose verdict is a pass deployed
@@ -316,9 +322,36 @@ pub fn running(host: &dyn Host, urls: &[String]) -> Option<(String, &'static str
 /// to the host, each saying where it does not; a name served already that
 /// does not is said too, and holds nothing back.
 fn resolved(host: &dyn Host, system: &str, running: &str) -> Result<bool> {
+    let mut ready = true;
+    for u in unresolved(host, system, running)? {
+        say(
+            if u.new { "waits" } else { "dns" },
+            &format!(
+                "{}{}",
+                u.said,
+                if u.new {
+                    ""
+                } else {
+                    "; served already, it holds nothing back"
+                }
+            ),
+        );
+        ready &= !u.new;
+    }
+    Ok(ready)
+}
+
+/// A name `system` serves that does not resolve to the host alone: what it
+/// resolves to, said, and whether the running system does not serve it yet.
+struct Unresolved {
+    said: String,
+    new: bool,
+}
+
+fn unresolved(host: &dyn Host, system: &str, running: &str) -> Result<Vec<Unresolved>> {
     let names: BTreeSet<String> = host.names(system)?.iter().filter_map(|n| dns(n)).collect();
     if names.is_empty() {
-        return Ok(true);
+        return Ok(Vec::new());
     }
     let served: BTreeSet<String> = host.names(running)?.iter().filter_map(|n| dns(n)).collect();
     let own = host.addresses()?;
@@ -328,33 +361,214 @@ fn resolved(host: &dyn Host, system: &str, running: &str) -> Result<bool> {
             .collect::<Vec<_>>()
             .join(", ")
     };
-    let mut ready = true;
-    for name in &names {
-        let at = host.resolve(name);
-        if !at.is_empty() && at.is_subset(&own) {
-            continue;
+    Ok(names
+        .iter()
+        .filter_map(|name| {
+            let at = host.resolve(name);
+            if !at.is_empty() && at.is_subset(&own) {
+                return None;
+            }
+            let said = if at.is_empty() {
+                "nothing".to_owned()
+            } else {
+                list(&at)
+            };
+            Some(Unresolved {
+                said: format!(
+                    "{name} resolves to {said}, not only to the host's {}",
+                    list(&own)
+                ),
+                new: !served.contains(name),
+            })
+        })
+        .collect())
+}
+
+/// `cella release status`: what the host runs against main's newest
+/// release, every line of it, or with `lag` one line only where the host
+/// has been behind for `lag` hours or more.
+pub fn status(repo: &Repo, f: &Follow, remote: Option<&str>, lag: Option<u64>) -> Result {
+    repo.checkout("reading a host's release")?;
+    let main = main(&repo.root, remote)?;
+    let host = Ssh::new(repo, f.deploy, f.host, f.scope);
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs() as i64);
+    let b = behind(&repo.root, &host, &main, f.urls)?;
+    match lag {
+        Some(hours) => {
+            if let Some(line) = lagging(&host, f.host, &b, hours, now) {
+                println!("{line}");
+            }
         }
-        let said = if at.is_empty() {
-            "nothing".to_owned()
-        } else {
-            list(&at)
-        };
-        let new = !served.contains(name);
-        say(
-            if new { "waits" } else { "dns" },
-            &format!(
-                "{name} resolves to {said}, not only to the host's {}{}",
-                list(&own),
-                if new {
-                    ""
-                } else {
-                    "; served already, it holds nothing back"
+        None => {
+            match &b.runs {
+                Some((commit, by)) => say("runs", &format!("{commit}, {by}")),
+                None => say("runs", UNKNOWN),
+            }
+            match (&b.newest, b.since) {
+                (None, _) => say(
+                    "newest",
+                    &format!("none: no commit of {main} has passed (cella release qualify)"),
+                ),
+                (Some(newest), None) => {
+                    say("newest", &format!("{newest}, {main}'s newest release"));
+                    say("current", "the host runs main's newest release");
                 }
-            ),
-        );
-        ready &= !new;
+                (Some(newest), Some(since)) => {
+                    say("newest", &format!("{newest}, {main}'s newest release"));
+                    say("behind", &format!("for {}", hours(now - since)));
+                    for why in why(&host, newest, b.runs.is_some()) {
+                        say("why", &why);
+                    }
+                }
+            }
+        }
     }
-    Ok(ready)
+    Ok(())
+}
+
+const UNKNOWN: &str = "unknown: no app answers and the running system names no release";
+
+/// What a host runs against main's newest release.
+pub struct Behind {
+    /// What the host runs, as a deploy reads it.
+    pub runs: Option<(String, &'static str)>,
+    /// The newest commit of main whose verdict is a pass.
+    pub newest: Option<String>,
+    /// Where the host runs another, since when it has been behind: the
+    /// earliest of main's passes recorded after the verdict of what the
+    /// host runs, else the newest's own, in seconds since the epoch.
+    pub since: Option<i64>,
+}
+
+/// Reads what `host` runs against `main`'s newest release, deriving how
+/// long it has been behind from the verdicts' times alone.
+pub fn behind(root: &Path, host: &dyn Host, main: &str, urls: &[String]) -> Result<Behind> {
+    let passes: Vec<(String, Option<i64>)> = verdicts(root, main, 0)?
+        .into_iter()
+        .filter(|(_, text)| passed(text))
+        .map(|(sha, text)| (sha, recorded(&text)))
+        .collect();
+    let runs = running(host, urls);
+    let Some((newest, newest_at)) = passes.first().cloned() else {
+        return Ok(Behind {
+            runs,
+            newest: None,
+            since: None,
+        });
+    };
+    if runs.as_ref().is_some_and(|(c, _)| *c == newest) {
+        return Ok(Behind {
+            runs,
+            newest: Some(newest),
+            since: None,
+        });
+    }
+    let ran_at = match &runs {
+        Some((commit, _)) => note(root, commit).ok().flatten().and_then(|t| recorded(&t)),
+        None => None,
+    };
+    let since = ran_at
+        .and_then(|ran| {
+            passes
+                .iter()
+                .filter_map(|(_, at)| *at)
+                .filter(|at| *at > ran)
+                .min()
+        })
+        .or(newest_at);
+    Ok(Behind {
+        runs,
+        newest: Some(newest),
+        since,
+    })
+}
+
+/// The one line `--lag` prints, where the host has been behind main's
+/// newest release for `lag` hours or more.
+pub fn lagging(host: &dyn Host, name: &str, b: &Behind, lag: u64, now: i64) -> Option<String> {
+    let (newest, since) = (b.newest.as_deref()?, b.since?);
+    if now - since < lag as i64 * 3_600 {
+        return None;
+    }
+    let runs = b
+        .runs
+        .as_ref()
+        .map_or("an unknown commit", |(c, _)| c.as_str());
+    Some(format!(
+        "{name} runs {runs}, behind {newest}, main's newest release, for {}: {}",
+        hours(now - since),
+        why(host, newest, b.runs.is_some()).join("; ")
+    ))
+}
+
+fn hours(seconds: i64) -> String {
+    match seconds / 3_600 {
+        1 => "1 hour".to_owned(),
+        n => format!("{n} hours"),
+    }
+}
+
+/// Why follow has not moved the host to `newest`, derived as it is said,
+/// as a deploy would find it: what runs unknown, a system that does not
+/// build, one the host was switched back from, or a name new to it that
+/// does not resolve to the host; else that nothing derived holds it back.
+fn why(host: &dyn Host, newest: &str, known: bool) -> Vec<String> {
+    let mut why = Vec::new();
+    if !known {
+        why.push(format!("what the host runs is {UNKNOWN}"));
+    }
+    let system = match host.build(newest) {
+        Ok(system) => system,
+        Err(fail) => {
+            let msg = fail.msg.unwrap_or_default();
+            why.push(format!(
+                "its system does not build: {}",
+                msg.lines().next().unwrap_or("the build failed")
+            ));
+            return why;
+        }
+    };
+    let gens = match host.generations() {
+        Ok(gens) => gens,
+        Err(fail) => {
+            why.push(format!(
+                "the host's generations do not read: {}",
+                fail.msg.unwrap_or_default().lines().next().unwrap_or("")
+            ));
+            return why;
+        }
+    };
+    if system == gens.running {
+        why.push(
+            "the host runs its system, yet neither its app nor its running system says the release"
+                .to_owned(),
+        );
+    } else if gens.switched_back().contains(system.as_str()) {
+        why.push(format!(
+            "the host was switched back from its system {system}, which follow does not try again; a new commit of cella or of the deployment is tried"
+        ));
+    } else {
+        match unresolved(host, &system, &gens.running) {
+            Ok(names) => {
+                for u in names.into_iter().filter(|u| u.new) {
+                    why.push(format!("follow waits on DNS: {}", u.said));
+                }
+            }
+            Err(fail) => why.push(format!(
+                "its names do not read: {}",
+                fail.msg.unwrap_or_default()
+            )),
+        }
+    }
+    if why.is_empty() {
+        why.push(
+            "nothing derived holds it back: follow has not run since, or its last pass failed before it switched"
+                .to_owned(),
+        );
+    }
+    why
 }
 
 /// The DNS name a Caddy site address names: its scheme, port and path left
@@ -592,8 +806,10 @@ fn git(root: &Path, args: &[&str]) -> Result<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Deploy, Generations, Host, commit, dns, git, pass, release, running};
-    use crate::release::{NOTES, passed};
+    use super::{
+        Deploy, Generations, Host, behind, commit, dns, git, lagging, pass, release, running,
+    };
+    use crate::release::{NOTES, epoch, passed};
     use crate::run::Result;
     use std::cell::{Cell, RefCell};
     use std::collections::{BTreeMap, BTreeSet};
@@ -736,7 +952,11 @@ mod tests {
     }
 
     fn verdict(root: &Path, sha: &str, verdict: &str) {
-        let text = format!("verdict: {verdict}\nat: 2026-12-19T00:00:00Z\n");
+        verdict_at(root, sha, verdict, "2026-12-19T00:00:00Z");
+    }
+
+    fn verdict_at(root: &Path, sha: &str, verdict: &str, at: &str) {
+        let text = format!("verdict: {verdict}\nat: {at}\n");
         assert_eq!(passed(&text), verdict == "pass");
         git(
             root,
@@ -1040,6 +1260,120 @@ mod tests {
         assert_eq!(host.builds.get(), 0);
         assert!(host.steps.borrow().is_empty());
         untouched(&root);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    fn at(time: &str) -> i64 {
+        epoch(time).unwrap()
+    }
+
+    #[test]
+    fn status_says_a_host_a_day_behind_main_s_newest_release_and_why() {
+        let root = scratch("lag");
+        let a = commit_file(&root, "a");
+        let b = commit_file(&root, "b");
+        let c = commit_file(&root, "c");
+        let d = commit_file(&root, "d");
+        verdict_at(&root, &a, "pass", "2026-12-17T00:00:00Z");
+        // b is the first release after what runs: the host is behind since
+        // it, not since c, main's newest.
+        verdict_at(&root, &b, "pass", "2026-12-18T00:00:00Z");
+        verdict_at(&root, &c, "pass", "2026-12-18T20:00:00Z");
+        verdict_at(&root, &d, "fail", "2026-12-18T22:00:00Z");
+        let mut host = Fake::on(&a, true);
+        let urls = urls();
+        let read = |host: &Fake| behind(&root, host, "main", &urls).unwrap();
+        let b0 = read(&host);
+        assert_eq!(b0.newest.as_deref(), Some(c.as_str()));
+        assert_eq!(b0.since, Some(at("2026-12-18T00:00:00Z")));
+        assert_eq!(
+            lagging(&host, "production", &b0, 24, at("2026-12-18T23:59:59Z")),
+            None,
+            "none before 24 hours"
+        );
+        assert_eq!(host.builds.get(), 0, "nothing built before the line is due");
+        let line = lagging(&host, "production", &b0, 24, at("2026-12-19T00:00:00Z"))
+            .expect("a line at 24 hours");
+        assert!(
+            line.starts_with(&format!("production runs {a}, behind {c}")),
+            "{line}"
+        );
+        assert!(line.contains("for 24 hours"), "{line}");
+        assert!(line.contains("nothing derived holds it back"), "{line}");
+        assert!(host.steps.borrow().is_empty(), "nothing copied or switched");
+
+        // A name new to c's system that does not resolve is named.
+        host.serves
+            .insert(c.clone(), vec!["demo.cella.coop".into()]);
+        let line = lagging(&host, "production", &b0, 24, at("2026-12-20T00:00:00Z")).unwrap();
+        assert!(line.contains("for 48 hours"), "{line}");
+        assert!(
+            line.contains("follow waits on DNS: demo.cella.coop resolves to nothing"),
+            "{line}"
+        );
+
+        // A system the host was switched back from is named.
+        host.gens.borrow_mut().list = vec![(1, system(&a)), (2, system(&c)), (3, system(&a))];
+        host.gens.borrow_mut().current = 3;
+        let line = lagging(&host, "production", &b0, 24, at("2026-12-20T00:00:00Z")).unwrap();
+        assert!(line.contains("switched back from its system"), "{line}");
+        assert!(!line.contains("DNS"), "{line}");
+
+        // What runs unknown is behind since main's newest, and said.
+        *host.app.borrow_mut() = None;
+        host.gens.borrow_mut().running = "/run/unnamed".to_owned();
+        let unknown = read(&host);
+        assert_eq!(unknown.runs, None);
+        assert_eq!(unknown.since, Some(at("2026-12-18T20:00:00Z")));
+        let line = lagging(
+            &host,
+            "production",
+            &unknown,
+            24,
+            at("2026-12-19T20:00:00Z"),
+        )
+        .unwrap();
+        assert!(
+            line.contains("an unknown commit") && line.contains("unknown: no app"),
+            "{line}"
+        );
+
+        // A host on main's newest release is behind nothing.
+        let host = Fake::on(&c, true);
+        let current = read(&host);
+        assert_eq!(current.since, None);
+        assert_eq!(
+            lagging(
+                &host,
+                "production",
+                &current,
+                24,
+                at("2027-01-01T00:00:00Z")
+            ),
+            None
+        );
+        untouched(&root);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn status_measures_a_rewritten_commit_from_its_own_verdict() {
+        let root = scratch("lag-rewritten");
+        let a = commit_file(&root, "a");
+        verdict_at(&root, &a, "pass", "2026-11-29T00:00:00Z");
+        let gone = commit_file(&root, "gone");
+        verdict_at(&root, &gone, "pass", "2026-11-30T00:00:00Z");
+        git(&root, &["reset", "-q", "--hard", &a]).unwrap();
+        let b = commit_file(&root, "b");
+        verdict_at(&root, &b, "pass", "2026-12-01T00:00:00Z");
+        let host = Fake::on(&gone, true);
+        let urls = urls();
+        let read = behind(&root, &host, "main", &urls).unwrap();
+        assert_eq!(read.newest.as_deref(), Some(b.as_str()));
+        assert_eq!(read.since, Some(at("2026-12-01T00:00:00Z")));
+        let line = lagging(&host, "production", &read, 24, at("2026-12-16T00:00:00Z")).unwrap();
+        assert!(line.contains(&format!("runs {gone}, behind {b}")), "{line}");
+        assert!(line.contains("for 360 hours"), "{line}");
         let _ = fs::remove_dir_all(&root);
     }
 }

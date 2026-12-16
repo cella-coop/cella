@@ -97,6 +97,23 @@ pub fn run(repo: &Repo, steps: &Steps, command: Release) -> Result {
             },
             remote.as_deref(),
         ),
+        Release::Status {
+            deploy,
+            host,
+            urls,
+            remote,
+            lag,
+        } => crate::deploy::status(
+            repo,
+            &Follow {
+                deploy: &deploy,
+                host: &host,
+                urls: &urls,
+                scope: false,
+            },
+            remote.as_deref(),
+            lag,
+        ),
     }
 }
 
@@ -256,6 +273,14 @@ pub fn last_green(root: &Path) -> Result<Option<String>> {
 /// The newest commit of `rev`'s history whose verdict is a pass, in
 /// `rev`'s order, the first `skip` passed over.
 pub fn newest_passed(root: &Path, rev: &str, skip: usize) -> Result<Option<String>> {
+    Ok(verdicts(root, rev, skip)?
+        .into_iter()
+        .find_map(|(sha, text)| passed(&text).then_some(sha)))
+}
+
+/// Every commit of `rev`'s history with its verdict's text, empty where it
+/// has none, in `rev`'s order, the first `skip` passed over.
+pub fn verdicts(root: &Path, rev: &str, skip: usize) -> Result<Vec<(String, String)>> {
     let log = git(
         root,
         &[
@@ -268,10 +293,41 @@ pub fn newest_passed(root: &Path, rev: &str, skip: usize) -> Result<Option<Strin
             rev,
         ],
     )?;
-    Ok(log.split('\x1e').find_map(|entry| {
-        let (sha, text) = entry.trim_start().split_once('\x1f')?;
-        passed(text).then(|| sha.to_owned())
-    }))
+    Ok(log
+        .split('\x1e')
+        .filter_map(|entry| {
+            let (sha, text) = entry.trim_start().split_once('\x1f')?;
+            Some((sha.to_owned(), text.to_owned()))
+        })
+        .collect())
+}
+
+/// When a verdict was recorded, its `at:`, in seconds since the epoch.
+pub fn recorded(text: &str) -> Option<i64> {
+    text.lines()
+        .find_map(|l| l.trim().strip_prefix("at: "))
+        .and_then(epoch)
+}
+
+/// `YYYY-MM-DDTHH:MM:SSZ`, as `stamp` writes it, in seconds since the
+/// epoch.
+pub fn epoch(at: &str) -> Option<i64> {
+    let (date, time) = at.trim().strip_suffix('Z')?.split_once('T')?;
+    let mut d = date.splitn(3, '-').map(|n| n.parse::<i64>().ok());
+    let (y, m, day) = (d.next()??, d.next()??, d.next()??);
+    let mut t = time.splitn(3, ':').map(|n| n.parse::<i64>().ok());
+    let (h, min, sec) = (t.next()??, t.next()??, t.next()??);
+    if !(1..=12).contains(&m) || !(1..=31).contains(&day) || h > 23 || min > 59 || sec > 60 {
+        return None;
+    }
+    // The days since the epoch of a date of the proleptic Gregorian
+    // calendar, its years counted from March so a leap day ends one.
+    let y = if m <= 2 { y - 1 } else { y };
+    let era = y.div_euclid(400);
+    let yoe = y - era * 400;
+    let doy = (153 * ((m + 9) % 12) + 2) / 5 + day - 1;
+    let days = era * 146_097 + yoe * 365 + yoe / 4 - yoe / 100 + doy - 719_468;
+    Some(days * 86_400 + h * 3_600 + min * 60 + sec)
 }
 
 fn write_note(root: &Path, sha: &str, text: &str) -> Result {
@@ -505,6 +561,20 @@ mod tests {
         let fell = settle(Ok(()), Some(|| Err(Fail { code: 1, msg: None }))).unwrap_err();
         assert_eq!(fell.code, 1, "a pass answers as its follow does");
         settle(Ok(()), None::<fn() -> crate::run::Result>).unwrap();
+    }
+
+    #[test]
+    fn a_verdict_says_when_it_was_recorded() {
+        assert_eq!(super::epoch("1970-01-01T00:00:00Z"), Some(0));
+        assert_eq!(super::epoch("2000-03-01T00:00:00Z"), Some(951_868_800));
+        assert_eq!(super::epoch("2026-12-20T01:02:03Z"), Some(1_797_728_523));
+        assert_eq!(
+            super::recorded(&verdict(None)),
+            super::epoch("2026-11-22T00:00:00Z")
+        );
+        for bad in ["2026-12-20", "2026-13-01T00:00:00Z", "2026-12-20T00:00:00"] {
+            assert_eq!(super::epoch(bad), None, "{bad}");
+        }
     }
 
     #[test]

@@ -780,6 +780,28 @@ pub enum Release {
         #[arg(long, value_name = "NAME")]
         remote: Option<String>,
     },
+    /// Say what a host runs and what main has qualified; with --lag, one line only where the host has been behind main's newest release for HOURS or more, and why follow has not moved it
+    Status {
+        /// The deployment's flake the host is built from, a checkout with no changes, such as the workshop's
+        #[arg(long, value_name = "PATH")]
+        deploy: PathBuf,
+
+        /// The host: its nixosConfiguration in the deployment, and the ssh name that reaches it as root
+        #[arg(long, value_name = "NAME")]
+        host: String,
+
+        /// Each URL the host serves an app at, read for what runs
+        #[arg(long = "url", value_name = "URL", required = true)]
+        urls: Vec<String>,
+
+        /// Read main and the verdicts as this remote holds them, fetched first
+        #[arg(long, value_name = "NAME")]
+        remote: Option<String>,
+
+        /// Print nothing unless the host has been behind main's newest release for this many hours, and then one line; exit 0 either way
+        #[arg(long, value_name = "HOURS")]
+        lag: Option<u64>,
+    },
 }
 
 #[cfg(test)]

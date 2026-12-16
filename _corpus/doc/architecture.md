@@ -972,7 +972,27 @@ read as a row and `decide` interprets the rules over it, and both name
 the same first refusal, or none, each rule the first to refuse some
 state and some state passing. Where several guards of one slice judge
 one command, each names its own rules, and is held to those alone. A
-new driver passes the same suite.
+new driver passes the same suite. The preview's first refusal is so the
+notary's: the guard the notary runs is the compiled `WHEN`s, token for
+token (`unheld`), and over every generated state those `WHEN`s, run by
+Postgres, refuse first by the rule `decide` names first, in the words
+`said` writes (`disagreeing`).
+
+The suite holds the preview's readers too, so whom the shell offers as
+a reader of a record is whom row-level security lets read it. A slice
+whose collection names its records' readers, whom a mention of one may
+name, as task, project and proposal do, holds them by `unread`: over
+generated seats, two circles beside the assembly and, for every power
+the database grants or reads by, `read` and `discuss` among them, a
+person holding it by a role seated in each circle and another holding
+it over each circle from the assembly, with a person seated holding
+nothing and one with no seat, and over a record in each circle, the
+readers the preview names are exactly the people who, reading as
+themselves, row-level security shows the record, some reading it and
+some not. The test writes those seats and records, since a core library
+writes no feat's table, in a transaction rolled back. A slice whose
+server api names `readers` and whose conformance test does not call
+`unread` is refused by `cella check feats` (`tools/guards.mjs`).
 
 The suite holds the words too, so a refusal reads the same in the
 preview and from the notary: each guard's `THEN`s, on each command it
@@ -2686,7 +2706,10 @@ amount, each held by its slice test, a reader of each end alone and
 of both. `circle.linked` reads a link to a
 reader of any end, and only a link (`cella test slice project-task`;
 `cella test e2e denial`, which reads every link through it as a reader
-in no circle and finds no row). No tool yet refuses a graft's query
+in no circle and finds no row). Whom the shell offers as a record's
+reader, whom a mention of it may name, is whom row-level security lets
+read it, held by conformance's `unread` over generated seats
+([conformance](#conformance)). No tool yet refuses a graft's query
 over a link that reads its table; each graft's slice test holds its
 own. A move is *enforced*: no command moves a record a link names to
 another circle, each record's circle set as it is made, and a link

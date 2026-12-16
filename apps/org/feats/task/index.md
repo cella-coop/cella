@@ -1,6 +1,6 @@
 +++
 title = "Task"
-updated = 2026-12-17
+updated = 2026-12-20
 +++
 
 Assignable work items: the atomic unit of the coop's work. A task stands
@@ -224,7 +224,9 @@ its comments' three with the columns their rules read and its body's
 two, `task.contributed` and `task.based`, `sqlOnly`, and
 `_tests/conformance.test.ts` (`cella test conformance task`)
 holds each guard's `WHEN`s equal to its rules compiled, and refusing and
-allowing as `decide` does over generated states.
+allowing as `decide` does over generated states; and the readers it
+names, whom a mention of a task may name, `readers`, equal to those row-level
+security lets read it (`unread`).
 
 Every record names its owning circle, `circle`, a foreign key into
 core's circles ([owning

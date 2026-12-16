@@ -1,6 +1,6 @@
 +++
 title = "Proposal"
-updated = 2026-12-17
+updated = 2026-12-20
 +++
 
 An idea put to the coop, apart from any motion that decides it: drafted
@@ -213,7 +213,9 @@ its ten with the columns their rules read and its body's three
 `sqlOnly`, and `_tests/conformance.test.ts` (`cella test
 conformance proposal`) holds each guard's `WHEN`s equal to its rules
 compiled, and refusing and allowing as `decide` does over generated
-states.
+states; and the readers it names, whom a mention of a proposal may
+name, `readers`, equal to those row-level security lets read it
+(`unread`).
 
 ## Public
 

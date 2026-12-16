@@ -4,7 +4,9 @@
 // states, the compiled SQL, run by Postgres, refuses and allows as
 // `decide` does in TypeScript, by the same rule (core db's suite); and a
 // fixture log holding each of its domain events at every version replays
-// through its upcaster chain into its evolve (core models' `replays`).
+// through its upcaster chain into its evolve (core models' `replays`);
+// and the readers its preview names, whom a mention may name, are those
+// row-level security lets read each project (core db's `unread`).
 // Run by `cella test conformance project`.
 
 import { after, before, test } from 'node:test'
@@ -12,9 +14,10 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
 import { replays, type Written } from '@cella/org-models'
-import { base, disagreeing, seedOf, unheld, unlisted, vary } from '@cella/org-db'
+import { base, disagreeing, seedOf, unheld, unlisted, unread, vary, type Db, type Seat } from '@cella/org-db'
 import { evolve, rules, upcasters, versions, type Budgeting, type Event, type Evolved, type Posting, type Reacting, type Resolving } from '../shared/models/index.ts'
 import { guards } from '../server/drivers/pg/rules.ts'
+import { readers } from '../server/drivers/pg/comment.ts'
 
 const dir = new URL('../server/drivers/pg/', import.meta.url)
 const sql = readdirSync(dir)
@@ -94,3 +97,25 @@ test('its fixture log replays through every upcaster chain into evolve', () => {
   assert.equal(project?.archived, '2026-12-31')
   assert.equal(project?.milestones[0]?.completed, '2026-10-16')
 })
+
+test('the readers the preview names are those row-level security lets read each project', async () => {
+  const make = async (d: Db, circle: string, id: string) => {
+    await d.query(`INSERT INTO project.project (circle, id, title, started) VALUES ($1, $2, 'Read', '2026-10-20')`, [circle, id])
+  }
+  assert.deepEqual(await unread(db, { table: 'project.project', stage, make, readers }), [])
+})
+
+// The readers' states written as core's tables hold circles, people and
+// their seats, which a core library writes not (core db's `unread`).
+const stage = async (d: Db, { circles, seats }: { circles: readonly string[]; seats: readonly Seat[] }) => {
+  const s = JSON.stringify(seats)
+  await d.query(`INSERT INTO circle.circle (id, name) SELECT c, c FROM unnest($1::text[]) c`, [circles])
+  await d.query(`INSERT INTO person.person (address, name) SELECT person, name FROM jsonb_to_recordset($1) AS s(person text, name text)`, [s])
+  await d.query(`INSERT INTO circle.role (id, circle, name) SELECT role, circle, role FROM jsonb_to_recordset($1) AS s(role text, circle text) WHERE circle IS NOT NULL`, [s])
+  await d.query(`INSERT INTO circle.tenure (circle, holder, role) SELECT circle, person, role FROM jsonb_to_recordset($1) AS s(circle text, person text, role text) WHERE circle IS NOT NULL`, [s])
+  await d.query(
+    `INSERT INTO circle.mandate (grantee, issuer, power, policy, "from", scope)
+     SELECT role, circle.assembly(), power, policy, '2026-01-01', scope FROM jsonb_to_recordset($1) AS s(role text, power text, policy text, scope text) WHERE power IS NOT NULL`,
+    [s],
+  )
+}

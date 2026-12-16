@@ -230,7 +230,9 @@ quantity and VAT rate as their text, and the name and address billed as
 their commitments. A send marks it sent on the day its entry names,
 once, and never a voided one; a payment records the payment under the id
 its entry names, with its day, amount, method, the bank's reference and
-the receipt of its write, and one that merged adds nothing; a void
+the receipt of its write, in the currency its entry names, the coop's
+base where it names none, which must be its invoice's, an entry paying
+in another refused, naming it; one that merged adds nothing; a void
 voids it on its day, its reason as its commitment. The entry each posts
 folds by `invoice-transaction`'s folds.
 
@@ -284,8 +286,11 @@ one invoice is refused as a second void always is.
   address billed as their commitments.
 - `send` (confluent): dates it sent once; a voided invoice is left
   unsent, and its send returns no day.
-- `payment` (confluent): records the payment with a receipt; a reference
-  already recorded for the invoice merges and returns `merged`.
+- `payment` (confluent): records the payment with a receipt, in its
+  invoice's currency; a payment naming another is refused before
+  anything is written, `<id> is owed in <currency>, and this payment is
+  in <currency>`, as its fold refuses it. A reference already recorded
+  for the invoice merges and returns `merged`.
 - `annul`, the void write (ordered; `void` is a keyword): dates it
   voided with its reason; the payload holds the reason as its
   commitment.

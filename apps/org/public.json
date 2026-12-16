@@ -177,6 +177,7 @@
   "expense:expense:capture": {
     "category": "b938e4b3b50610dd",
     "circle": "6de542bed4aef718",
+    "currency": "6b68015991a9d04d",
     "day": "795e330354d30dc1",
     "label": "c0b77ae60478203b",
     "member": "81a103b917f9b671",
@@ -209,6 +210,7 @@
   "invoice:invoice:payment": {
     "amount": "4da8f772f028c983",
     "at": "64b70977f0e0631f",
+    "currency": "6b68015991a9d04d",
     "invoice": "97e2a0de0a28d45e",
     "method": "6a2dff866503012c",
     "reference": "9376cc59efad08d2"
@@ -310,6 +312,7 @@
   },
   "project:project:budget": {
     "amount": "4da8f772f028c983",
+    "currency": "6b68015991a9d04d",
     "project": "7b242a4839ffa1d2"
   },
   "proposal:proposal:adopt": {

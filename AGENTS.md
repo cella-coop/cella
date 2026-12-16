@@ -516,6 +516,17 @@ entries.**
   `_tests/`, never read one by `parseFloat`, `Number` or a unary plus,
   which the check refuses by file and line, naming the parser to use
   ([money](_corpus/doc/architecture.md#money)).
+- *enforced* (`sql-check`, `feat-check`): **Every document row and
+  payload carries one currency.** A table holding a `cella.amount`
+  carries `currency char(3) NOT NULL DEFAULT cella.base()` or reaches
+  exactly one document that does by its foreign keys, never two; a
+  command's request holding a member its fold writes into an amount
+  holds a `currency`, read by the type its handler takes; and a fold
+  writing an amount from its entry reads the entry's own `currency` and
+  binds it, writing it into the row's `currency`, in an upsert's update
+  too, or comparing it with its document's in a refusal. The checks
+  refuse each by file and line
+  ([money](_corpus/doc/architecture.md#money)).
 - **The site's text is the operator's.** No agent writes
   `apps/site/src/content/**`, by an edit, a script, a move or a rename:
   the operator writes every word of it by hand. An agent may draft text

@@ -10,7 +10,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { agree, covered, granted, mandates, unfolded, unfollowed } from '../powers.mjs'
-import { checkSql, placed, undeclared, unowned, unpriced } from '../sql-check.mjs'
+import { amounted, checkSql, placed, undeclared, uncarried, unowned, unpriced } from '../sql-check.mjs'
 
 const file = 'apps/org/feats/invoice/src/models/actions.ts'
 const op = (o, power = null, amount = null, check = null) => ({ op: o, power, amount, check, file })
@@ -490,4 +490,166 @@ CREATE TABLE invoice.note (circle text NOT NULL REFERENCES circle.circle, invoic
   assert.equal(unpriced(loose.found).length, 3, 'a currency that is no three-letter code, or may be null, carries none')
   const core = await check({ 'core/feats/circle': `${circle} CREATE TABLE circle.mandate (id text PRIMARY KEY, "limit" cella.amount);` })
   assert.equal(unpriced(core.found).length, 1, 'a core feat\'s amount is held to it too')
+})
+
+test('a table carrying no currency reaches one document\'s, never two', async () => {
+  const circle = 'CREATE SCHEMA circle; CREATE TABLE circle.circle (id text PRIMARY KEY);'
+  const documents = `CREATE TABLE invoice.invoice (circle text NOT NULL REFERENCES circle.circle, id text PRIMARY KEY, currency char(3) NOT NULL DEFAULT cella.base(), total cella.amount NOT NULL);
+CREATE TABLE invoice.credit (circle text NOT NULL REFERENCES circle.circle, id text PRIMARY KEY, currency char(3) NOT NULL DEFAULT cella.base(), total cella.amount NOT NULL);
+`
+  const two = await check({
+    'core/feats/circle': circle,
+    invoice: `${documents}CREATE TABLE invoice.offset (circle text NOT NULL REFERENCES circle.circle, invoice text NOT NULL REFERENCES invoice.invoice, credit text NOT NULL REFERENCES invoice.credit, amount cella.amount NOT NULL);`,
+  })
+  assert.deepEqual(unpriced(two.found), [
+    "apps/org/feats/invoice/server/drivers/pg/001.sql:3: invoice.offset.amount is an amount on a table whose keys reach 2 documents' currencies, invoice.invoice and invoice.credit, so it could name either: give the table its own currency char(3) NOT NULL DEFAULT cella.base(), or key it to one document",
+  ])
+  const own = await check({
+    'core/feats/circle': circle,
+    invoice: `${documents}CREATE TABLE invoice.offset (circle text NOT NULL REFERENCES circle.circle, invoice text NOT NULL REFERENCES invoice.invoice, credit text NOT NULL REFERENCES invoice.credit, currency char(3) NOT NULL DEFAULT cella.base(), amount cella.amount NOT NULL);
+CREATE TABLE invoice.line (circle text NOT NULL REFERENCES circle.circle, invoice text NOT NULL REFERENCES invoice.invoice, amount cella.amount NOT NULL);
+CREATE TABLE invoice.share (circle text NOT NULL REFERENCES circle.circle, line bigint, amount cella.amount NOT NULL, FOREIGN KEY (line) REFERENCES invoice.line);`,
+  })
+  assert.deepEqual(unpriced(own.found), [], 'a table carrying its own currency, a line keyed to one document and a share keyed to the line each name one')
+})
+
+test('a fold writing an amount from its entry reads the entry\'s currency', async () => {
+  const circle = 'CREATE SCHEMA circle; CREATE TABLE circle.circle (id text PRIMARY KEY);'
+  const tables = `CREATE TABLE invoice.invoice (circle text NOT NULL REFERENCES circle.circle, id text PRIMARY KEY, currency char(3) NOT NULL DEFAULT cella.base(), total cella.amount, note text);
+CREATE TABLE invoice.payment (circle text NOT NULL REFERENCES circle.circle, invoice text NOT NULL REFERENCES invoice.invoice, amount cella.amount);
+`
+  const bare = await check({
+    'core/feats/circle': circle,
+    invoice: `${tables}CREATE FUNCTION invoice.fold_issue(entry jsonb) RETURNS void LANGUAGE sql
+BEGIN ATOMIC
+  INSERT INTO invoice.invoice (id, total) SELECT entry -> 'payload' ->> 'invoice', cella.amount((entry -> 'payload' ->> 'total')::bigint);
+END;
+-- A payment, in its invoice's 'currency' as a comment says, which no code reads.
+CREATE FUNCTION invoice.fold_pay(entry jsonb) RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+  INSERT INTO invoice.payment (invoice, amount) VALUES (entry -> 'payload' ->> 'invoice', cella.amount((entry -> 'payload' ->> 'amount')::bigint));
+END
+$$;
+CREATE FUNCTION invoice.fold_raise(entry jsonb) RETURNS void LANGUAGE sql
+BEGIN ATOMIC
+  UPDATE invoice.invoice SET total = cella.amount((entry -> 'payload' ->> 'total')::bigint) WHERE id = entry -> 'payload' ->> 'invoice';
+END;
+SELECT cella.lets_fold('invoice:invoice:issue', 1, 'invoice.fold_issue(jsonb)', 'invoice');
+SELECT cella.lets_fold('invoice:invoice:pay', 1, 'invoice.fold_pay(jsonb)', 'invoice');
+SELECT cella.lets_fold('invoice:invoice:raise', 1, 'invoice.fold_raise(jsonb)', 'invoice');`,
+  })
+  assert.deepEqual(uncarried(bare.found).map((e) => e.split(' from its entry')[0]), [
+    'apps/org/feats/invoice/server/drivers/pg/001.sql:3: invoice.fold_issue(jsonb), the fold of invoice:invoice:issue, writes invoice.invoice.total',
+    'apps/org/feats/invoice/server/drivers/pg/001.sql:8: invoice.fold_pay(jsonb), the fold of invoice:invoice:pay, writes invoice.payment.amount',
+    'apps/org/feats/invoice/server/drivers/pg/001.sql:13: invoice.fold_raise(jsonb), the fold of invoice:invoice:raise, writes invoice.invoice.total',
+  ])
+  assert.match(uncarried(bare.found)[0], /reads no currency: carry the document's currency in the payload and read it/)
+  const carried = await check({
+    'core/feats/circle': circle,
+    invoice: `${tables}CREATE FUNCTION invoice.fold_issue(entry jsonb) RETURNS void LANGUAGE sql
+BEGIN ATOMIC
+  INSERT INTO invoice.invoice (id, currency, total) SELECT p ->> 'invoice', coalesce(p ->> 'currency', cella.base()), cella.amount((p ->> 'total')::bigint)
+  FROM (SELECT entry -> 'payload' AS p) x;
+END;
+CREATE FUNCTION invoice.fold_note(entry jsonb) RETURNS void LANGUAGE sql
+BEGIN ATOMIC
+  UPDATE invoice.invoice SET note = entry -> 'payload' ->> 'note', total = NULL WHERE id = entry -> 'payload' ->> 'invoice';
+END;
+CREATE FUNCTION invoice.fold_kept(entry jsonb) RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+  INSERT INTO invoice.payment (invoice, amount) VALUES (entry -> 'payload' ->> 'invoice', CASE WHEN entry ? 'kept' THEN NULL::cella.amount END);
+END
+$$;
+SELECT cella.lets_fold('invoice:invoice:issue', 1, 'invoice.fold_issue(jsonb)', 'invoice');
+SELECT cella.lets_fold('invoice:invoice:note', 1, 'invoice.fold_note(jsonb)', 'invoice');
+SELECT cella.lets_fold('invoice:invoice:keep', 1, 'invoice.fold_kept(jsonb)', 'invoice');`,
+  })
+  assert.deepEqual(uncarried(carried.found), [], 'a fold reading its entry\'s currency, one writing no amount, and one setting an amount only to NULL, as a commitment kept instead, pass')
+})
+
+test('a fold\'s currency is its entry\'s, and binds the row or the document', async () => {
+  const circle = 'CREATE SCHEMA circle; CREATE TABLE circle.circle (id text PRIMARY KEY);'
+  const tables = `CREATE TABLE invoice.invoice (circle text NOT NULL REFERENCES circle.circle, id text PRIMARY KEY, year integer UNIQUE, currency char(3) NOT NULL DEFAULT cella.base(), total cella.amount);
+CREATE TABLE invoice.payment (circle text NOT NULL REFERENCES circle.circle, invoice text NOT NULL REFERENCES invoice.invoice, amount cella.amount);
+`
+  const folds = ['issue', 'pay', 'raise', 'redraft']
+  const lets = folds.map((f) => `SELECT cella.lets_fold('invoice:invoice:${f}', 1, 'invoice.fold_${f}(jsonb)', 'invoice');`).join('\n')
+  const wrong = await check({
+    'core/feats/circle': circle,
+    invoice: `${tables}CREATE FUNCTION invoice.fold_issue(entry jsonb) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE
+  p jsonb := entry -> 'payload';
+  seller jsonb := entry -> 'seller';
+BEGIN
+  INSERT INTO invoice.invoice (id, currency, total) VALUES (p ->> 'invoice', coalesce(seller ->> 'currency', cella.base()), cella.amount((p ->> 'total')::bigint));
+END
+$$;
+CREATE FUNCTION invoice.fold_pay(entry jsonb) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE
+  p jsonb := entry -> 'payload';
+  said char(3) := p ->> 'currency';
+BEGIN
+  INSERT INTO invoice.payment (invoice, amount) VALUES (p ->> 'invoice', cella.amount((p ->> 'amount')::bigint));
+END
+$$;
+CREATE FUNCTION invoice.fold_raise(entry jsonb) RETURNS void LANGUAGE sql
+BEGIN ATOMIC
+  UPDATE invoice.invoice SET total = cella.amount((entry -> 'payload' ->> 'total')::bigint)
+  WHERE id = entry -> 'payload' ->> 'invoice' AND entry -> 'payload' ->> 'currency' IS NOT NULL;
+END;
+CREATE FUNCTION invoice.fold_redraft(entry jsonb) RETURNS void LANGUAGE sql
+BEGIN ATOMIC
+  INSERT INTO invoice.invoice (id, year, currency, total)
+  VALUES (entry -> 'payload' ->> 'invoice', (entry -> 'payload' ->> 'year')::integer, entry -> 'payload' ->> 'currency', cella.amount((entry -> 'payload' ->> 'total')::bigint))
+  ON CONFLICT (year) DO UPDATE SET total = excluded.total;
+END;
+${lets}`,
+  })
+  const refused = uncarried(wrong.found)
+  assert.deepEqual(refused.map((e) => e.split(': ')[1].split(',')[0]), ['invoice.fold_issue(jsonb)', 'invoice.fold_pay(jsonb)', 'invoice.fold_raise(jsonb)', 'invoice.fold_redraft(jsonb)'])
+  assert.match(refused[0], /fold_issue.*reads its currency from another object than its entry/, 'a currency read from another object than its entry is none')
+  assert.match(refused[1], /fold_pay.*writes invoice\.payment\.amount from its entry and reads its entry's currency, but neither writes it into invoice\.invoice\.currency nor compares it with invoice\.invoice's in a refusal/, 'a payment reading its currency into a variable it never compares binds nothing')
+  assert.match(refused[2], /fold_raise.*writes invoice\.invoice\.total from its entry and reads its entry's currency, but neither writes it into invoice\.invoice\.currency/, 'an update of an amount reading its currency only in its WHERE binds nothing')
+  assert.match(refused[3], /fold_redraft.*gives invoice\.invoice\.total its entry's amount in its upsert's update and keeps the row's currency/, 'an upsert whose update keeps the row\'s currency binds nothing')
+  const fixed = await check({
+    'core/feats/circle': circle,
+    invoice: `${tables}CREATE FUNCTION invoice.fold_issue(entry jsonb) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE
+  p jsonb := entry -> 'payload';
+BEGIN
+  INSERT INTO invoice.invoice (id, currency, total) VALUES (p ->> 'invoice', coalesce(p ->> 'currency', cella.base()), cella.amount((p ->> 'total')::bigint));
+END
+$$;
+CREATE FUNCTION invoice.fold_pay(entry jsonb) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE
+  p jsonb := entry -> 'payload';
+  owed char(3);
+BEGIN
+  SELECT i.currency INTO owed FROM invoice.invoice i WHERE i.id = p ->> 'invoice';
+  IF coalesce(p ->> 'currency', cella.base()) IS DISTINCT FROM owed THEN
+    RAISE EXCEPTION 'invoice: entry % pays in %, but it is owed in %', entry ->> 'n', p ->> 'currency', owed;
+  END IF;
+  INSERT INTO invoice.payment (invoice, amount) VALUES (p ->> 'invoice', cella.amount((p ->> 'amount')::bigint));
+END
+$$;
+CREATE FUNCTION invoice.fold_raise(entry jsonb) RETURNS void LANGUAGE sql
+BEGIN ATOMIC
+  UPDATE invoice.invoice SET total = cella.amount((entry -> 'payload' ->> 'total')::bigint), currency = entry -> 'payload' ->> 'currency'
+  WHERE id = entry -> 'payload' ->> 'invoice';
+END;
+CREATE FUNCTION invoice.fold_redraft(entry jsonb) RETURNS void LANGUAGE sql
+BEGIN ATOMIC
+  INSERT INTO invoice.invoice (id, year, currency, total)
+  VALUES (entry -> 'payload' ->> 'invoice', (entry -> 'payload' ->> 'year')::integer, entry -> 'payload' ->> 'currency', cella.amount((entry -> 'payload' ->> 'total')::bigint))
+  ON CONFLICT (year) DO UPDATE SET currency = excluded.currency, total = excluded.total;
+END;
+${lets}`,
+  })
+  assert.deepEqual(uncarried(fixed.found), [], 'a fold writing its entry\'s currency onto the row, one refusing an entry whose currency is not the document\'s, and an upsert setting it in its update too, pass')
+  assert.deepEqual(Object.fromEntries([...amounted(fixed.found)].map(([op, ks]) => [op, ks.map((k) => `${k.key} ${k.column}`)])), {
+    'invoice:invoice:issue': ['total invoice.invoice.total'],
+    'invoice:invoice:pay': ['amount invoice.payment.amount'],
+    'invoice:invoice:raise': ['total invoice.invoice.total'],
+    'invoice:invoice:redraft': ['total invoice.invoice.total'],
+  }, 'each fold\'s payload keys giving an amount, by op')
 })

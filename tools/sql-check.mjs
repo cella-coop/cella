@@ -449,26 +449,278 @@ function priced(rel, defs, path, found) {
   }
 }
 
-// The amounts on a table that reaches no currency: the table carries none
-// and no foreign key, followed table to table, reaches one that does, so
-// nothing says what its amounts count the minor units of.
+// The documents carrying a currency a table's rows are in: itself where it
+// carries one, else those its foreign keys reach, followed table to table.
+function documents(tables, key, seen = new Set()) {
+  if (seen.has(key)) {
+    return []
+  }
+  seen.add(key)
+  const t = tables.get(key)
+  return !t ? [] : t.currency ? [key] : [...new Set([...t.refs].flatMap((r) => documents(tables, r, seen)))]
+}
+
+// The amounts on a table that carries no one currency: the table carries
+// none, and its foreign keys, followed table to table, reach no document
+// that does, so nothing says what its amounts count the minor units of; or
+// reach two, as a line keyed to an invoice and to a bill, so its amounts
+// could name either.
 export function unpriced(found) {
   const tables = found.money ?? new Map()
-  const reaches = (key, seen = new Set()) => {
-    if (seen.has(key)) {
-      return false
-    }
-    seen.add(key)
-    const t = tables.get(key)
-    return !!t && (t.currency || [...t.refs].some((r) => reaches(r, seen)))
-  }
   return [...tables]
-    .filter(([key, t]) => t.amounts.length && !reaches(key))
-    .flatMap(([key, t]) =>
-      t.amounts.map(
-        (a) => `${a.path}:${a.line}: ${key}.${a.col} is an amount on a table that reaches no currency: give the table currency char(3) NOT NULL DEFAULT cella.base(), or a foreign key into the document that carries one`,
-      ),
-    )
+    .filter(([, t]) => t.amounts.length)
+    .flatMap(([key, t]) => {
+      const docs = documents(tables, key)
+      return docs.length === 1
+        ? []
+        : t.amounts.map((a) =>
+            docs.length
+              ? `${a.path}:${a.line}: ${key}.${a.col} is an amount on a table whose keys reach ${docs.length} documents' currencies, ${docs.join(' and ')}, so it could name either: give the table its own currency char(3) NOT NULL DEFAULT cella.base(), or key it to one document`
+              : `${a.path}:${a.line}: ${key}.${a.col} is an amount on a table that reaches no currency: give the table currency char(3) NOT NULL DEFAULT cella.base(), or a foreign key into the document that carries one`,
+          )
+    })
+}
+
+// What a fold, a function taking its entry as `param`, does with its
+// entry's money, read from its body's trees and, for plpgsql, its parse
+// `pl`: each statement's writes by `schema.table`, with the payload keys
+// each column takes its value from and whether the row's `currency` is
+// the entry's; the documents whose currency a refusal compares the
+// entry's with; whether it reads its entry's `currency` at all, and
+// whether it reads a `currency` from another object. Its entry's payload
+// is `<param> -> 'payload'`, and each plpgsql variable declared or
+// assigned to it; a column only ever set to NULL, as a personal figure
+// whose commitment the entry keeps instead, is given nothing.
+export function folded(parse, trees, pl, param) {
+  const name = (r) => r?.relname && `${r.schemaname ?? ''}.${r.relname}`
+  const op = (e, ops) => e?.A_Expr?.kind === 'AEXPR_OP' && ops.includes(strings(e.A_Expr.name).at(-1))
+  const lit = (e) => e?.A_Const?.sval?.sval
+  const fields = (e) => strings(e?.ColumnRef?.fields)
+  const expr = (query) => {
+    try {
+      return parse(`SELECT ${query}`).stmts[0].stmt.SelectStmt.targetList[0].ResTarget.val
+    } catch {
+      return null
+    }
+  }
+  const datums = pl?.datums ?? []
+  const aliases = new Set()
+  const isPayload = (e) =>
+    (op(e, ['->']) && fields(e.A_Expr.lexpr).at(-1) === param && fields(e.A_Expr.lexpr).length <= 2 && lit(e.A_Expr.rexpr) === 'payload') ||
+    (fields(e).length === 1 && aliases.has(fields(e)[0]))
+  // A variable is the payload where it is declared or assigned as it, and
+  // so is a subquery's column selected as it, `SELECT entry -> 'payload'
+  // AS p`.
+  walk(trees, (_, n) => {
+    if (n.ResTarget?.name && isPayload(n.ResTarget.val)) {
+      aliases.add(n.ResTarget.name)
+    }
+  })
+  for (const d of datums) {
+    const v = d.PLpgSQL_var
+    if (v?.default_val && isPayload(expr(v.default_val.PLpgSQL_expr?.query))) {
+      aliases.add(v.refname)
+    }
+  }
+  walk(pl, (_, n) => {
+    const a = n.PLpgSQL_stmt_assign
+    const v = a && datums[a.varno]?.PLpgSQL_var
+    if (v && isPayload(expr(a.expr?.PLpgSQL_expr?.query?.replace(/^[^:]*:=/, '')))) {
+      aliases.add(v.refname)
+    }
+  })
+  const key = (e) => (op(e, ['->', '->>']) && isPayload(e.A_Expr.lexpr) ? lit(e.A_Expr.rexpr) : undefined)
+  const has = (e, test) => {
+    let hit = false
+    walk(e, (_, n) => {
+      hit ||= test(n)
+    })
+    return hit
+  }
+  const entry = (n) => key(n) === 'currency'
+  // The rows a set-returning function makes of a payload's member, by
+  // alias: `jsonb_to_recordset(p -> 'priced') AS x (…)` reads `priced`.
+  const rows = new Map()
+  walk(trees, (_, n) => {
+    const r = n.RangeFunction
+    const call = r?.functions?.[0]?.List?.items?.[0]?.FuncCall
+    const k = call && key(call.args?.[0])
+    if (k && r.alias?.aliasname) {
+      rows.set(r.alias.aliasname, k)
+    }
+  })
+  const keys = (e) => {
+    const out = new Set()
+    walk(e, (_, n) => {
+      const k = key(n) ?? (fields(n).length === 2 ? rows.get(fields(n)[0]) : undefined)
+      if (k) {
+        out.add(k)
+      }
+    })
+    return out
+  }
+  // NULL, cast or not, or a CASE every branch of which is.
+  const nil = (e) =>
+    !e || e.A_Const?.isnull || (e.TypeCast && nil(e.TypeCast.arg)) ||
+    (e.CaseExpr && (e.CaseExpr.args ?? []).every((w) => nil(w.CaseWhen?.result)) && nil(e.CaseExpr.defresult))
+  const write = (table, set) => {
+    const given = set.filter(([, vals]) => vals.some((v) => !nil(v)))
+    return {
+      table,
+      cols: given.map(([c]) => c),
+      keys: Object.fromEntries(given.map(([c, vals]) => [c, [...new Set(vals.flatMap((v) => [...keys(v)]))]])),
+      currency: given.some(([c, vals]) => c === 'currency' && vals.some((v) => has(v, entry))),
+    }
+  }
+  const writes = []
+  walk(trees, (_, n) => {
+    const ins = n.InsertStmt
+    if (ins && name(ins.relation)) {
+      const sel = ins.selectStmt?.SelectStmt
+      const vals = sel?.valuesLists?.map((l) => l.List?.items ?? []) ?? (sel?.targetList ? [sel.targetList.map((t) => t.ResTarget?.val)] : [])
+      const w = write(name(ins.relation), (ins.cols ?? []).map((c, i) => [c.ResTarget?.name, vals.length ? vals.map((r) => r[i]) : [{}]]).filter(([c]) => c))
+      // An upsert's update gives its row what it sets, `excluded.<col>`
+      // being what its insert gave.
+      const conflict = ins.onConflictClause?.action === 'ONCONFLICT_UPDATE' ? ins.onConflictClause.targetList ?? [] : null
+      if (conflict) {
+        const set = conflict.map((t) => [t.ResTarget?.name, t.ResTarget?.val]).filter(([c, v]) => c && !nil(v))
+        w.conflict = {
+          cols: set.map(([c]) => c),
+          currency: set.some(([c, v]) => c === 'currency' && (has(v, entry) || (fields(v)[0] === 'excluded' && fields(v)[1] === 'currency' && w.currency))),
+        }
+      }
+      writes.push(w)
+    }
+    const up = n.UpdateStmt
+    if (up && name(up.relation)) {
+      writes.push(write(name(up.relation), (up.targetList ?? []).map((t) => [t.ResTarget?.name, [t.ResTarget?.val]]).filter(([c]) => c)))
+    }
+  })
+  // The documents a refusal compares the entry's currency with: a plpgsql
+  // IF whose condition compares it with a variable selected from a
+  // document's `currency`, or with a subquery of it, and that raises.
+  const held = new Map()
+  const selected = (e) => {
+    const s = e?.SelectStmt ?? e?.SubLink?.subselect?.SelectStmt
+    const from = []
+    walk(s?.fromClause, (_, n) => {
+      if (n.RangeVar && name(n.RangeVar)) {
+        from.push(n.RangeVar)
+      }
+    })
+    return (s?.targetList ?? []).map((t) => {
+      const f = fields(t.ResTarget?.val)
+      const rel = f.at(-1) !== 'currency' ? null : f.length === 1 ? from.length === 1 && from[0] : from.find((r) => (r.alias?.aliasname ?? r.relname) === f[0])
+      return rel ? name(rel) : null
+    })
+  }
+  walk(pl, (_, n) => {
+    const x = n.PLpgSQL_stmt_execsql
+    if (x?.into && x.target) {
+      let tree
+      try {
+        tree = parse(x.sqlstmt?.PLpgSQL_expr?.query ?? '').stmts[0]?.stmt
+      } catch {
+        return
+      }
+      const into = x.target.PLpgSQL_row?.fields?.map((f) => f.name) ?? [x.target.PLpgSQL_var?.refname]
+      selected(tree).forEach((doc, i) => doc && into[i] && held.set(into[i], doc))
+    }
+  })
+  const docOf = (e) => (fields(e).length === 1 && held.get(fields(e)[0])) || (e?.SubLink && selected(e)[0]) || null
+  const raises = (body) => has(body, (n) => n.PLpgSQL_stmt_raise && (n.PLpgSQL_stmt_raise.elog_level ?? 21) >= 21)
+  const compares = new Set()
+  walk(pl, (_, n) => {
+    const i = n.PLpgSQL_stmt_if
+    if (!i || !raises(i.then_body)) {
+      return
+    }
+    walk(expr(i.cond?.PLpgSQL_expr?.query), (_, c) => {
+      const a = c.A_Expr
+      if (a && (['AEXPR_DISTINCT', 'AEXPR_NOT_DISTINCT'].includes(a.kind) || op(c, ['=', '<>', '!=']))) {
+        for (const [one, other] of [[a.lexpr, a.rexpr], [a.rexpr, a.lexpr]]) {
+          const doc = has(one, entry) && docOf(other)
+          if (doc) {
+            compares.add(doc)
+          }
+        }
+      }
+    })
+  })
+  // The trees hold every expression of a plpgsql body, its conditions and
+  // its variables' defaults among them.
+  return {
+    writes,
+    compares,
+    entry: has(trees, entry),
+    other: has(trees, (n) => op(n, ['->', '->>']) && lit(n.A_Expr.rexpr) === 'currency' && !isPayload(n.A_Expr.lexpr)),
+  }
+}
+
+// Each fold that writes an amount from its entry and does not bind it to
+// one currency: every payload carrying an amount carries its document's
+// currency, `currency`, which the fold reads from its entry and binds,
+// writing it into the `currency` of the row the amount goes onto, where
+// the table carries one, or of the document it reaches, or comparing it
+// with that document's in a refusal (architecture.md, "Money"). The fold
+// is read by its own body: what a function it calls writes is that
+// function's.
+export function uncarried(found) {
+  const tables = found.money ?? new Map()
+  const out = []
+  for (const fold of found.folds ?? []) {
+    const f = found.written?.get(fold.fn.replace(/\(.*$/, ''))
+    if (!f) {
+      continue
+    }
+    const at = `${f.path}:${f.line}: ${fold.fn}, the fold of ${fold.op}`
+    const amounts = f.writes.flatMap((w) => (tables.get(w.table)?.amounts ?? []).filter((a) => w.cols.includes(a.col)).map((a) => ({ w, col: a.col })))
+    if (!amounts.length) {
+      continue
+    }
+    const named = [...new Set(amounts.map((a) => `${a.w.table}.${a.col}`))].join(', ')
+    if (!f.entry) {
+      out.push(
+        f.other
+          ? `${at}, writes ${named} from its entry and reads its currency from another object than its entry: read the entry's own, p ->> 'currency' where p is its entry -> 'payload', onto a row that carries one, or refuse an entry whose currency is not the document's where the row reaches it`
+          : `${at}, writes ${named} from its entry and reads no currency: carry the document's currency in the payload and read it, coalesce(p ->> 'currency', cella.base()) onto a row that carries one, or refuse an entry whose currency is not the document's where the row reaches it`,
+      )
+      continue
+    }
+    for (const { w, col } of amounts) {
+      const docs = documents(tables, w.table)
+      // A table reaching no one document unpriced refuses.
+      if (docs.length !== 1) {
+        continue
+      }
+      const doc = docs[0]
+      if (w.conflict?.cols.includes(col) && !w.conflict.currency && !f.compares.has(doc)) {
+        out.push(`${at}, gives ${w.table}.${col} its entry's amount in its upsert's update and keeps the row's currency: set currency = excluded.currency there too`)
+      } else if (!(doc === w.table ? w.currency : f.writes.some((d) => d.table === doc && d.currency)) && !f.compares.has(doc)) {
+        out.push(`${at}, writes ${w.table}.${col} from its entry and reads its entry's currency, but neither writes it into ${doc}.currency nor compares it with ${doc}'s in a refusal: write coalesce(p ->> 'currency', cella.base()) into the row's currency, or raise where it IS DISTINCT FROM the document's`)
+      }
+    }
+  }
+  return [...new Set(out)]
+}
+
+// Each fold's payload keys that give a `cella.amount` column a value, by
+// op, with the column and the fold: what a command's request holding one
+// of them must carry a `currency` beside (tools/currency.mjs).
+export function amounted(found) {
+  const tables = found.money ?? new Map()
+  const out = new Map()
+  for (const fold of found.folds ?? []) {
+    const f = found.written?.get(fold.fn.replace(/\(.*$/, ''))
+    for (const w of f?.writes ?? []) {
+      for (const a of (tables.get(w.table)?.amounts ?? []).filter((a) => w.cols.includes(a.col))) {
+        for (const key of w.keys[a.col] ?? []) {
+          out.set(fold.op, [...(out.get(fold.op) ?? []), { key, column: `${w.table}.${a.col}`, fn: fold.fn }])
+        }
+      }
+    }
+  }
+  return out
 }
 
 // A CHECK's `<column> IN ('a', …)`: the column and the values it lists.
@@ -2483,6 +2735,7 @@ export async function checkSql(repo, apps, known, found = { powers: [], guards: 
       const opt = (k) => fn.options?.find((x) => x.DefElem.defname === k)?.DefElem.arg
       const lang = opt('language')?.String?.sval
       const as = strings(opt('as')?.List?.items)[0]
+      const before = bodies.length
       if (lang === 'sql' && as) {
         bodies.push(lib.parseSync(as))
       } else if (lang === 'plpgsql') {
@@ -2492,6 +2745,16 @@ export async function checkSql(repo, apps, known, found = { powers: [], guards: 
       }
       fns.push(...Array(bodies.length - fns.length).fill(strings(fn.funcname).join('.')))
       sigs.push(...Array(bodies.length - sigs.length).fill(signature(strings(fn.funcname).join('.'), fn.parameters)))
+      // What it does with its first argument's money, which a fold's
+      // is read by (`uncarried`, `amounted`); a later file's replacement
+      // takes its place.
+      const text = bytes.subarray(at, len ? at + len : undefined).toString()
+      const pl = lang === 'plpgsql' ? lib.parsePlPgSQLSync(text).plpgsql_funcs?.[0]?.PLpgSQL_function : null
+      ;(found.written ??= new Map()).set(strings(fn.funcname).join('.'), {
+        path,
+        line: bytes.subarray(0, at).toString().split('\n').length + (text.slice(0, Math.max(0, text.search(/\bCREATE\b/i))).match(/\n/g)?.length ?? 0),
+        ...folded(lib.parseSync, [fn.sql_body, ...bodies.slice(before)], pl, fn.parameters?.[0]?.FunctionParameter?.name),
+      })
     }
     for (const body of bodies) {
       inspect(body, o, s, known, fail, found)

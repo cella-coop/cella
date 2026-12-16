@@ -45,16 +45,27 @@ END;
 -- invoice:invoice:payment: the payment under the id the entry names,
 -- received on its day, with the receipt `cella.receipt()` gave its write,
 -- as the entry keeps it. A payment that merged into one recorded before
--- adds nothing.
+-- adds nothing. Its amount is in the currency the entry names, the coop's
+-- base where it names none, which must be its invoice's: an entry paying
+-- in another is refused, naming it.
 CREATE FUNCTION invoice.fold_payment(entry jsonb) RETURNS void
-LANGUAGE sql
-BEGIN ATOMIC
+LANGUAGE plpgsql AS $$
+DECLARE
+  p jsonb := entry -> 'payload';
+  owed char(3);
+BEGIN
+  IF coalesce((p ->> 'merged')::boolean, false) THEN
+    RETURN;
+  END IF;
+  SELECT i.currency INTO owed FROM invoice.invoice i WHERE i.id = p ->> 'invoice';
+  IF coalesce(p ->> 'currency', cella.base()) IS DISTINCT FROM owed THEN
+    RAISE EXCEPTION 'invoice: entry % pays % in %, but it is owed in %', entry ->> 'n', p ->> 'invoice', coalesce(p ->> 'currency', cella.base()), owed;
+  END IF;
   INSERT INTO invoice.payment (id, invoice, receipt, at, amount, method, reference) OVERRIDING SYSTEM VALUE
-  SELECT (p ->> 'payment')::bigint, p ->> 'invoice', (p ->> 'receipt')::bigint, (p ->> 'at')::date,
-         cella.amount((p ->> 'amount')::bigint), p ->> 'method', p ->> 'reference'
-  FROM (SELECT fold_payment.entry -> 'payload' AS p) x
-  WHERE NOT coalesce((p ->> 'merged')::boolean, false);
-END;
+  VALUES ((p ->> 'payment')::bigint, p ->> 'invoice', (p ->> 'receipt')::bigint, (p ->> 'at')::date,
+          cella.amount((p ->> 'amount')::bigint), p ->> 'method', p ->> 'reference');
+END
+$$;
 
 -- invoice:invoice:void: the invoice voided on the day the entry names,
 -- its reason as its commitment.

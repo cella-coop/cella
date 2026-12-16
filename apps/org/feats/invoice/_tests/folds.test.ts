@@ -3,7 +3,8 @@
 // issue spends the series' next number and refuses an entry naming
 // another, its name and address billed as their commitments; a send
 // keeps its first day; a payment folds under its id with its receipt,
-// and a merged one adds nothing; a void keeps its reason as its
+// and a merged one adds nothing, one in a currency not its invoice's
+// refused; a void keeps its reason as its
 // commitment, and one made again is refused. Run by `cella test slice invoice`.
 
 import { after, before, test } from 'node:test'
@@ -65,6 +66,16 @@ test('a send keeps its first day; a payment folds with its receipt, a merged one
   assert.deepEqual((await db.query(`SELECT id, receipt, to_char(at, 'YYYY-MM-DD') AS at, cella.minor(amount) AS amount, method, reference FROM invoice.payment WHERE invoice = 'T-2041-0001'`)).rows, [
     { id: '990001', receipt: '990007', at: '2041-02-10', amount: '100000', method: 'transfer', reference: 'VIR-FOLD-1' },
   ])
+})
+
+test('a payment is in its invoice\'s currency, and one in another is refused', async () => {
+  const { base, other } = await one<{ base: string; other: string }>(`SELECT cella.base() AS base, CASE WHEN cella.base() = 'CHF' THEN 'NOK' ELSE 'CHF' END AS other`)
+  const paid = { invoice: 'T-2041-0001', payment: 990002, at: '2041-02-12', amount: 50_00, method: 'transfer', reference: 'VIR-FOLD-2', merged: false, receipt: 990008 }
+  await db.query('SAVEPOINT refused')
+  await assert.rejects(fold('fold_payment', 9, 'invoice:invoice:payment', '2041-02-12', { ...paid, currency: other }), new RegExp(`entry 9 pays T-2041-0001 in ${other}, but it is owed in ${base}`))
+  await db.query('ROLLBACK TO SAVEPOINT refused')
+  await fold('fold_payment', 9, 'invoice:invoice:payment', '2041-02-12', { ...paid, currency: base })
+  assert.equal((await one<{ n: string }>(`SELECT count(*) AS n FROM invoice.payment WHERE invoice = 'T-2041-0001'`)).n, '2')
 })
 
 test('a void folds on its day, its reason as its commitment', async () => {

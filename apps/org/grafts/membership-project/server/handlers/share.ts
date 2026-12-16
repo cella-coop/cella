@@ -1,4 +1,4 @@
-import { atomic, call, type Called, type Deps, type Write } from '@cella/org-db'
+import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
 import { actions, type Share } from '../../shared/models/actions.ts'
 import type { OpenCrews } from '../ports/index.ts'
 
@@ -11,14 +11,18 @@ type Granted = Share & { circle?: string; currency: string; share: number; grant
 // a member who is not active. The payload names the project's circle,
 // which the guard reads the set-budget mandate's scope against, and the
 // share's id, day and currency, the project's, which its fold grants it
-// under. It reaches the database only through the Crews port, which
-// `open` opens on the write's transaction; the api hands it the pg driver.
+// under; a share naming another currency is refused. It reaches the
+// database only through the Crews port, which `open` opens on the
+// write's transaction; the api hands it the pg driver.
 export const sharing = (input: Share, open: OpenCrews): Write<Granted> => ({
   op,
   request: input,
   state: async (tx) => {
     const crews = open(tx)
     const granted = await crews.grant(input)
+    if (input.currency != null && input.currency !== granted.currency) {
+      throw refusal(`${input.project} is budgeted in ${granted.currency}, and this share is in ${input.currency}`, `grant it in ${granted.currency}`)
+    }
     const circle = (await crews.circle(input.project)) ?? undefined
     return { ...input, circle, currency: granted.currency, share: Number(granted.id), granted: granted.granted }
   },

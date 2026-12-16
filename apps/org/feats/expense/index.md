@@ -236,7 +236,7 @@ the notary's transaction `write` opens:
   of an expense not there is refused here, `no expense <id>`. A claim
   loads none: the load reserves its number from `expense.number` and
   names its circle, the root's where it names none, and its currency,
-  the coop's base.
+  the one the claim names, the coop's base where it names none.
 - **Decide** reads the command as the event its entry will be (`event`),
   on the verdict date, a decision by the actor, evolves the expense by
   it, and judges what evolve leaves by expense's rules (`decide`), so a

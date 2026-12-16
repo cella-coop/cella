@@ -61,10 +61,11 @@ const decided = (op: Action, s: Evolved, by: By): Evolved => {
 const pending = { $commit: '' }
 
 // Captures a member's expense as a draft, in the circle it names, or the
-// root's: its number reserved, evolved from none, judged by the rules,
-// then inserted. `expense.captures` checks again it is the actor's own and
-// spent on a day that has come; the expense-membership graft's trigger
-// that the actor is an active member.
+// root's, and in the currency it names, or the coop's base: its number
+// reserved, evolved from none, judged by the rules, then inserted.
+// `expense.captures` checks again it is the actor's own and spent on a
+// day that has come; the expense-membership graft's trigger that the
+// actor is an active member.
 export const capturing = (input: Capture, open: Open): Write<Captured> => ({
   op: 'expense:expense:capture' satisfies Action,
   request: input,
@@ -73,7 +74,7 @@ export const capturing = (input: Capture, open: Open): Write<Captured> => ({
     const port = open(tx)
     const { by, ...claim } = await port.claim(input.circle ?? null)
     const made: Captured = {
-      ...claim, member: input.member, day: input.day, category: input.category,
+      ...claim, currency: input.currency ?? claim.currency, member: input.member, day: input.day, category: input.category,
       net: input.net, vat: input.vat, amount: input.net + (input.vat ?? 0),
     }
     const e = happened(op, { ...made, label: pending, receipt: input.receipt == null ? null : pending }, by)

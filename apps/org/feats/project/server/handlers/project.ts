@@ -147,10 +147,11 @@ export async function completeMilestone(items: readonly Complete[], deps: Deps, 
   return calling('project:milestone:complete', items, deps, o, (i) => completing(i, open))
 }
 
-// Sets the pot, in the project's currency. Ordered: `project.budgets`
-// checks the write set it, and the membership-project graft's guard that
-// it still covers the shares. A budget of no project is refused in the
-// words of `project.budgets`.
+// Sets the pot, in the project's currency, a budget naming another refused
+// before anything is written. Ordered: `project.budgets` checks the write
+// set it, and the membership-project graft's guard that it still covers
+// the shares. A budget of no project is refused in the words of
+// `project.budgets`.
 const budgeting = (input: Budget, open: OpenProjects): Write<Budgeted> => ({
   op: 'project:project:budget' satisfies Action,
   request: input,
@@ -158,7 +159,12 @@ const budgeting = (input: Budget, open: OpenProjects): Write<Budgeted> => ({
     const next = await evolving(open(tx), 'project:project:budget', { project: input.project, amount: input.amount }, {
       missing: `no project ${input.project}`,
       live: '',
-      made: (s) => ({ currency: s.currency }),
+      made: (s) => {
+        if (input.currency != null && input.currency !== s.currency) {
+          throw refusal(`${s.id} is budgeted in ${s.currency}, and this budget is in ${input.currency}`, `set it in ${s.currency}`)
+        }
+        return { currency: s.currency }
+      },
     })
     return { ...input, circle: next.circle, currency: next.currency }
   },

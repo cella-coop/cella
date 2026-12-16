@@ -55,7 +55,8 @@
 // node's root, a shell, imports a slice's app,
 // through names.mjs that a feat's TypeScript names no other feat by its op
 // or its schema, through floats.mjs that no slice reads an amount, a rate
-// or a quantity through a JavaScript float,
+// or a quantity through a JavaScript float, through currency.mjs that a
+// command's request holding an amount its fold writes holds its currency,
 // through ui-check.mjs the client layers' rules, through tabs.mjs that a
 // record's page shows at most four tabs, its owner's, that a feat's or graft's
 // actions are named for it and declared only in its models/actions.ts,
@@ -87,7 +88,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { checkSql, placed, schemaName, undeclared, unowned, unpriced, unread, definers, executes, joined, links, unshared } from './sql-check.mjs'
+import { amounted, checkSql, placed, schemaName, undeclared, unowned, unpriced, uncarried, unread, definers, executes, joined, links, unshared } from './sql-check.mjs'
 import { agree, covered, declared, embodied, granted, mandates, unfolded, unfollowed, whole } from './powers.mjs'
 import { checkUi, mutable } from './ui-check.mjs'
 import { checkTabs } from './tabs.mjs'
@@ -102,6 +103,7 @@ import { plugged, socketed as attachable } from './attachments.mjs'
 import { linksOnly, opsOf } from './linking.mjs'
 import { naming } from './names.mjs'
 import { floats, moneyNames, shownMoney } from './floats.mjs'
+import { requests, uncurrenced } from './currency.mjs'
 import { PG, slices as slicesIn } from './slices.mjs'
 import { PLURAL, plural } from './calls.mjs'
 import { check as versioned } from './events.mjs'
@@ -1127,7 +1129,14 @@ if (sql) {
     }
   }
   const found = { powers: [], guards: [], cites: [], stances: [], personal: [], impersonal: [], columns: [], foreign: [], follows: [] }
-  errors.push(...placed(repo, apps), ...await checkSql(repo, apps, known, found), ...undeclared(found), ...unowned(found), ...unpriced(found), ...unread(found), ...definers(found), ...executes(found), ...unshared(found))
+  errors.push(...placed(repo, apps), ...await checkSql(repo, apps, known, found), ...undeclared(found), ...unowned(found), ...unpriced(found), ...uncarried(found), ...unread(found), ...definers(found), ...executes(found), ...unshared(found))
+  // A command's request holding an amount its op's fold writes holds its
+  // currency, read by the TypeScript type its handler takes, as `cella
+  // check public` reads one (tools/currency.mjs).
+  const amounts = amounted(found)
+  if (amounts.size) {
+    errors.push(...uncurrenced(amounts, requests(repo)))
+  }
   // A graft reads a feat it joins only through its published queries, and
   // a guard through its guard query, but the tables tools/joined.mjs
   // lists, the checked tree's own, a list that only shrinks.

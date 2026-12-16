@@ -48,6 +48,8 @@ export interface Capture {
   category: string
   net: number
   vat: number | null
+  // The currency its figures are in; the coop's base where it names none.
+  currency?: string | null
   receipt: string | null
   // The circle it was spent for, by id; the root's, the assembly's, when
   // none is named.

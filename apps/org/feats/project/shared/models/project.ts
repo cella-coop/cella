@@ -84,8 +84,11 @@ export interface Completed {
 
 export interface Budget {
   project: string
-  // In cents; the field a mandate's limit caps.
+  // In minor units of its currency; the field a mandate's limit caps.
   amount: number
+  // Its currency, which must be the project's; the project's where it
+  // names none.
+  currency?: string | null
 }
 
 export interface Archive {

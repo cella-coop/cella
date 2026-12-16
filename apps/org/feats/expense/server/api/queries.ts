@@ -15,7 +15,8 @@ export const queries: Record<string, Query> = {
   claims: {
     view: 'expense.claims',
     by: [],
-    columns: ['id', 'circle', 'member', 'day', 'label', 'currency', 'total', 'status'],
+    columns: ['id', 'circle', 'member', 'day', 'label', 'currency', 'total', 'status', 'decider', 'decided'],
+    personal: ['member', 'decider'],
     order: ['id'],
   },
 }

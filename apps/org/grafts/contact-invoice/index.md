@@ -100,7 +100,7 @@ by its evolve gives the same billings, row for row, from the billings
 the founding carried. `_tests/enabling.test.ts`: a link is refused until
 its circle enables contact and invoice. `_tests/conformance.test.ts`
 replays a fixture log holding `billed` at every version through its
-upcaster chain into its evolve.
+upcaster chain into its evolve. `_tests/reads.test.ts`: `standing` reads each end as its reader, read whole a contact and what its invoice leaves owed, and a reader in no circle no row.
 
 ## Invariants
 
@@ -115,6 +115,10 @@ upcaster chain into its evolve.
 
 `002-powers.sql` registers it in `cella.power`, and the membership
 feat checks it.
+
+## Reads
+
+It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)), never their tables: a contact through contact's `contact.named` and an invoice through invoice's `invoice.booked` and `invoice.standing`, each reading as its reader. The trigger on `billing` reads both ends as the write reads them; `standing` reads each end as its reader, so a contact or an invoice its reader cannot read is none of what it shows, and `_tests/reads.test.ts` (`cella test slice contact-invoice`) holds it.
 
 ## Code
 
@@ -150,4 +154,4 @@ layout](../../../../_corpus/doc/architecture.md#record-page-layout)).
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `contact_invoice.billings` to the analytics shell: which contact each invoice is billed to. It shows each end's circle, `circle`, the invoice's, and `contact_circle`, the contact's, and is scoped by `circle`, so a billing shows in its invoice's circle, never always the assembly's. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `contact_invoice.billings` to the analytics shell: which contact each invoice is billed to. It shows each end's circle, `circle`, the invoice's, and `contact_circle`, the contact's, read from each feat's own contract, `invoice.invoices` and `contact.contacts`, never its tables, and is scoped by `circle`, so a billing shows in its invoice's circle, never always the assembly's. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

@@ -187,11 +187,14 @@ SELECT i.id, i.bill_to, i.due, cella.minor(i.total) AS total, coalesce(p.paid, 0
        WHEN coalesce(p.paid, 0) = 0 THEN 'unpaid'
        WHEN p.paid < cella.minor(i.total) THEN 'partial'
        WHEN p.paid = cella.minor(i.total) THEN 'paid'
-       ELSE 'overpaid' END AS state
+       ELSE 'overpaid' END AS state,
+  i.currency
 FROM invoice.invoice i
 LEFT JOIN (
   SELECT invoice, sum(cella.minor(amount))::bigint AS paid FROM invoice.payment GROUP BY invoice
 ) p ON p.invoice = i.id;
+
+COMMENT ON VIEW invoice.standing IS 'query: where each invoice stands, its total, paid, owed and credit in cents of its currency, and its state';
 
 -- Each guard's WHENs are invoice's rules, shared/models/rules.ts,
 -- compiled by its driver, but those it marks sqlOnly;

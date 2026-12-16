@@ -25,15 +25,15 @@ FROM returns.part t;
 GRANT SELECT ON returns.allotted TO cella_app, cella_guards;
 
 -- The returns feat's published queries (architecture.md, "Queries in
--- SQL"): each distribution and each share of its split, as their reader
--- reads them, under their row-level policies, which a graft joining the
--- returns feat reads it through, never its tables (architecture.md,
--- "Permission propagation").
+-- SQL"): each distribution, each share of its split and each of the
+-- statutes' terms adopted, as their reader reads them, under their
+-- row-level policies, which a graft joining the returns feat reads it
+-- through, never its tables (architecture.md, "Permission propagation").
 CREATE VIEW returns.booked WITH (security_invoker = true) AS
-SELECT d.id, d.surplus, d.distributed, d.circle
+SELECT d.id, d.year, d.surplus, d.distributed, d.circle
 FROM returns.distribution d;
 
-COMMENT ON VIEW returns.booked IS 'query: each distribution as the books post it, its surplus and the day it was distributed';
+COMMENT ON VIEW returns.booked IS 'query: each distribution as the books post it, its year, its surplus and the day it was distributed';
 
 CREATE VIEW returns.split WITH (security_invoker = true) AS
 SELECT s.distribution, s.kind, s.amount, s.circle
@@ -41,4 +41,10 @@ FROM returns.share s;
 
 COMMENT ON VIEW returns.split IS 'query: each share of a distribution''s split, its kind and amount';
 
-GRANT SELECT ON returns.booked, returns.split TO cella_app, cella_guards;
+CREATE VIEW returns.adopted WITH (security_invoker = true) AS
+SELECT t.id, t."from" AS applies, t.salary, t.hours, t.equal, t.capital, t.interest, t.adopted, t.circle
+FROM returns.terms t;
+
+COMMENT ON VIEW returns.adopted IS 'query: each of the statutes'' terms adopted, the year they apply from, their weights and their highest rate of interest';
+
+GRANT SELECT ON returns.booked, returns.split, returns.adopted TO cella_app, cella_guards;

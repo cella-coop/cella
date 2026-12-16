@@ -85,6 +85,8 @@ SELECT c.circle, c.id, c.kind, c.person,
 FROM contact.contact c
 LEFT JOIN person.person p ON p.address = c.person;
 
+COMMENT ON VIEW contact.named IS 'query: each contact by the name and details it goes by, core person''s for a person contact, its kind, client stage and whether it is archived';
+
 GRANT USAGE ON SCHEMA contact TO cella_app, cella_guards;
 GRANT SELECT, INSERT, UPDATE ON contact.contact TO cella_app;
 GRANT SELECT ON contact.contact TO cella_guards;

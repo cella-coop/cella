@@ -27,7 +27,7 @@ export const queries: Record<string, Query> = {
   booked: {
     view: 'returns.booked',
     by: [],
-    columns: ['id', 'surplus', 'distributed', 'circle'],
+    columns: ['id', 'year', 'surplus', 'distributed', 'circle'],
     order: ['id'],
   },
   split: {
@@ -35,5 +35,11 @@ export const queries: Record<string, Query> = {
     by: ['distribution'],
     columns: ['distribution', 'kind', 'amount', 'circle'],
     order: ['kind'],
+  },
+  adopted: {
+    view: 'returns.adopted',
+    by: [],
+    columns: ['id', 'applies', 'salary', 'hours', 'equal', 'capital', 'interest', 'adopted', 'circle'],
+    order: ['id'],
   },
 }

@@ -1,10 +1,11 @@
 import type { Query } from '@cella/org-db'
 
 // The invoice feat's published queries, each a view reading as its
-// reader, `server/drivers/pg/012-queries.sql` and `013-billing.sql`,
-// which a graft joining the invoice feat reads it through, never its
-// tables, and the web shell serves as any query (architecture.md,
-// "Queries in SQL", "Permission propagation").
+// reader, `server/drivers/pg/012-queries.sql`, `013-billing.sql` and
+// `invoice.standing` in `001-invoice.sql`, which a graft joining the
+// invoice feat reads it through, never its tables, and the web shell
+// serves as any query (architecture.md, "Queries in SQL", "Permission
+// propagation").
 export const queries: Record<string, Query> = {
   booked: {
     view: 'invoice.booked',
@@ -22,6 +23,12 @@ export const queries: Record<string, Query> = {
     view: 'invoice.billing',
     by: [],
     columns: ['id', 'circle', 'label', 'issued', 'currency', 'net', 'voided'],
+    order: ['id'],
+  },
+  standing: {
+    view: 'invoice.standing',
+    by: [],
+    columns: ['id', 'total', 'paid', 'owed', 'credit', 'state', 'currency'],
     order: ['id'],
   },
 }

@@ -5,6 +5,7 @@ import { upload } from './writes.ts'
 import { content, file, files, listing } from '../drivers/pg/file.ts'
 import * as forms from './forms.ts'
 import { contract } from './contract.ts'
+import { queries } from './queries.ts'
 import { bodyActions, bodyMount, withBody } from './body.ts'
 
 export { committed, request, saveBody, storing, upload, uploading } from './writes.ts'
@@ -16,7 +17,7 @@ export { against } from '../drivers/pg/replay.ts'
 // and a file of the coop's own uploaded from the collection's page.
 export const slice: Slice = {
   name: 'file',
-  queries: contract,
+  queries: { ...contract, ...queries },
   collections: {
     files: {
       list: listing,

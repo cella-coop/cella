@@ -27,7 +27,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { BARRELS, BASES, BUILT, CLIENT, DATA, RECORD, SERVER, based, countriesOf, currencies, judged, jurisdictionData, lacking, parse, read, registry, unmatched } from '../registry.mjs'
+import { BARRELS, BASES, BUILT, CLIENT, DATA, RECORD, SERVER, based, countriesOf, currencies, handle, judged, jurisdictionData, lacking, parse, read, registry, unmatched } from '../registry.mjs'
 import { rates } from '../../apps/org/core/libs/vat/ts/src/index.ts'
 
 const tool = new URL('../registry.mjs', import.meta.url).pathname
@@ -243,14 +243,20 @@ test('each plugin built gets its two barrels: its owner\'s plugs and api, its ho
   const made = registry(read(plugged()), app(['motion', 'task'], ['motion-task'])).barrels
   assert.deepEqual([...made.keys()], ['src/task-motion/client.ts', 'src/task-motion/server.ts', 'package.json'])
   assert.match(made.get('src/task-motion/client.ts'), /\nexport \* from '@cella\/org-task\/bindings'\nexport \{ agendaActions, agendaItems, slots \} from '@cella\/org-motion\/models'\n$/)
-  assert.match(made.get('src/task-motion/server.ts'), /\nexport \{ slice as owner \} from '@cella\/org-task\/api'\nexport const events = \['motion:motion:close', 'motion:motion:propose'\] as const\n$/)
+  assert.match(made.get('src/task-motion/server.ts'), /\nimport \{ domainEvent \} from '@cella\/org-db'\nexport \{ slice as owner \} from '@cella\/org-task\/api'\nexport const events = \{ motionClose: domainEvent\('motion:motion:close'\), motionPropose: domainEvent\('motion:motion:propose'\) \} as const\n$/)
   assert.deepEqual(JSON.parse(made.get('package.json')), {
     name: '@cella/plugin',
     private: true,
     type: 'module',
     exports: { './task-motion/client': './src/task-motion/client.ts', './task-motion/server': './src/task-motion/server.ts' },
-    dependencies: { '@cella/org-motion': 'workspace:*', '@cella/org-task': 'workspace:*' },
+    dependencies: { '@cella/org-db': 'workspace:*', '@cella/org-motion': 'workspace:*', '@cella/org-task': 'workspace:*' },
   })
+})
+
+test('a public domain event is named in its barrel by its noun and verb, the handle a plugin hooks', () => {
+  assert.equal(handle('meeting:item:agree'), 'itemAgree')
+  assert.equal(handle('motion:motion:close'), 'motionClose')
+  assert.equal(handle('circle:circle_role:grant-power'), 'circleRoleGrantPower')
 })
 
 test('a plugin whose owner and host the coop installs is listed in both registries, its tie and its effects', () => {

@@ -1,0 +1,4 @@
+// What another slice's client may use of the feat: its collections'
+// handles, by which another slice extends or lists them, never by their
+// names (architecture.md, "IV. Composition").
+export { payslips } from './collections.ts'

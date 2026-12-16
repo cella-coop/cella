@@ -5,11 +5,13 @@
   "exports": {
     "./models": "./shared/models/index.ts",
     "./api": "./server/api/index.ts",
+    "./bindings": "./client/api/index.ts",
     "./app": "./client/api/views/index.ts"
   },
   "dependencies": {
     "@cella/org-actions": "workspace:*",
     "@cella/org-body": "workspace:*",
+    "@cella/org-circle": "workspace:*",
     "@cella/org-db": "workspace:*",
     "@cella/org-models": "workspace:*",
     "@cella/org-ui": "workspace:*",

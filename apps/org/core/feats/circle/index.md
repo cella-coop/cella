@@ -1667,7 +1667,7 @@ each file in its layer, and no `src/`.
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Circles` port over `circle.*`, its reads of `circle.*` and its rules' guards |
 | `server/api/` | api | its slice and forms, each handler bound to the pg driver; `./api` |
 | `client/components/` | components | `Chain`, `Roles`, `Structure` and `View`, and a mandate's cap and scope in words |
-| `client/api/` | bindings | nothing yet: a mandate's cap in words, `cap`, is its public models', in `shared/models/words.ts`; `./bindings` |
+| `client/api/` | bindings | the handles of its `circles` and `mandates` collections, in `collections.ts`, by which other slices extend or list them and its views mount them, and its page's tabs, `circlesTabs`, by which a block names the tab it sits in; a mandate's cap in words, `cap`, is its public models', in `shared/models/words.ts`; `./bindings` |
 | `client/api/views/` | app | its views by core's specs, the `circles` and `mandates` collections, the page of each and a circle's card, which the shell mounts by spec; `./app` |
 
 Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript

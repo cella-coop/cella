@@ -1,40 +1,14 @@
-import { lazy, icons, open, within, card, collection, page, type ViewHandle } from '@cella/org-ui'
+import { lazy, card, page, type ViewHandle } from '@cella/org-ui'
 import { status } from '../../../shared/models/status.ts'
-import { priorities, statuses, type Page, type Priority, type Task } from '../../../shared/models/task.ts'
+import { priorities, statuses, type Page, type Task } from '../../../shared/models/task.ts'
 import { intended } from '../../../shared/models/evolve.ts'
 import { Body } from '@cella/org-body/app'
 import { properties } from '@cella/org-field/models'
+import { tasks } from '../collections.ts'
 
 // Its components, each fetched only by a route that draws it.
 const Comments = lazy(() => import('../../components/Comments.svelte'))
-const Create = lazy(() => import('../../components/Create.svelte'))
 const Complete = lazy(() => import('../../components/Complete.svelte'))
-
-// The feat's client side: the tasks as a board by status, on which a card
-// dragged between columns is the move, or into Done the completion; a new
-// task; and a task's page with its status in its header, its body in
-// its content, edited live over core body's session, its threads under
-// its Activity, and no tab of its own.
-const tasks = collection('tasks', {
-  title: 'Tasks',
-  icon: icons.CheckSquare,
-  create: Create,
-  columns: [
-    { key: 'title', label: 'Task', kind: 'title', role: 'title', value: (t: Task) => t.title },
-    { key: 'id', label: 'Id', kind: 'mono', role: 'hidden', value: (t: Task) => t.id },
-    { key: 'circle', label: 'Circle', kind: 'circle', role: 'hidden', value: (t: Task & { circle?: string }) => t.circle },
-    { key: 'priority', label: 'Priority', kind: 'priority', role: 'meta', value: (t: Task) => t.priority },
-    { key: 'due', label: 'Due', kind: 'date', role: 'meta', value: (t: Task) => t.due },
-    { key: 'status', label: 'Status', kind: 'status', states: status, role: 'meta', value: (t: Task) => t.status },
-    { key: 'created', label: 'Created', kind: 'date', role: 'hidden', value: (t: Task) => t.created },
-    { key: 'completed', label: 'Completed', kind: 'date', role: 'hidden', value: (t: Task) => t.completed },
-  ],
-  look: { layout: 'board', by: 'status', lanes: { priority: [...priorities] } },
-  shifts: [
-    { by: 'status', to: open(status), action: 'move' },
-    { by: 'status', to: within(status, 'completed'), action: 'complete' },
-  ],
-})
 
 const taskCard = card(tasks, ['priority', 'due', 'created'])
 

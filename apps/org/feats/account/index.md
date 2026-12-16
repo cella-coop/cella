@@ -578,6 +578,7 @@ its folders are its layers. Its package sits at its own folder, its
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Books` port over `account.*`, its reads of the chart, the periods, the terms and the statements' spans, its bodies' reads, its rules compiled to its guards' SQL, and its folded chart, periods and terms compared for replay equality |
 | `server/api/` | api | its slice, its writes bound to the pg driver, its bodies' mounts and its analytical contract; `./api` |
 | `client/components/` | components | `Open`, `Close` and `Clauses`: opening a period, closing one, and the capital terms' clauses |
+| `client/api/` | bindings | the handles of its `accounts`, `periods` and `terms` collections, in `collections.ts`, by which other slices extend or list them and its views mount them, and their pages' tabs, `accountsTabs` and `periodsTabs`, by which a block names the tab it sits in; `./bindings` |
 | `client/api/views/` | app | its views by core's specs, the `accounts`, `periods` and `terms` collections and the page of each, which the shell mounts by spec; `./app` |
 
 ## Lanterne

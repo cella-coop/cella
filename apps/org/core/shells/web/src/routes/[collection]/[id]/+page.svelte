@@ -107,7 +107,7 @@
       x.at < y.at ? -1 : x.at > y.at ? 1 : 0,
     )
     const declared: Tab[] = page?.tabs ?? []
-    const place = (p: Placed) => (typeof p === 'function' ? { tab: declared[0]?.id, block: p } : p)
+    const place = (p: Placed) => (typeof p === 'function' ? { tab: declared[0]?.id, block: p } : { tab: p.tab.id, block: p.block })
     const placed = [
       ...(page?.blocks ?? []).map((p) => ({ ...place(p), data: item })),
       ...added.flatMap((a) => (a.page.blocks ?? []).map((p) => ({ ...place(p), data: a.data }))),
@@ -115,11 +115,11 @@
     // The collections its tabs list scoped to it, the owner's and those
     // of the slices joining it, each a tab that is shown as one a block
     // fills is; a collection pruned away lists nothing.
-    const scopes: Scoped[] = [...(page?.scoped ?? []), ...added.flatMap((a) => a.page.scoped ?? [])].filter((s) => collection(s.collection))
-    const tabs = declared.filter((t, i) => i === 0 || placed.some((b) => b.tab === t.id) || scopes.some((s) => s.tab === t.id))
+    const scopes: Scoped[] = [...(page?.scoped ?? []), ...added.flatMap((a) => a.page.scoped ?? [])].filter((s) => collection(s.collection.name))
+    const tabs = declared.filter((t, i) => i === 0 || placed.some((b) => b.tab === t.id) || scopes.some((s) => s.tab.id === t.id))
     const tab = tabs.find((t) => t.id === here.url.searchParams.get('tab'))?.id ?? tabs[0]?.id
     const blocks = placed.filter((b) => b.tab === tab)
-    const scope = scopes.find((s) => s.tab === tab)
+    const scope = scopes.find((s) => s.tab.id === tab)
     const at = `/${data.name}/${encodeURIComponent(data.id)}`
     // The overview's layout and the record's body, which opens it or is
     // the Notes at its foot; a record keeping a body in the block editor
@@ -183,8 +183,8 @@
       related: [
         ...data.jumps.flatMap((j) => {
           const to = collection(j.collection)
-          const listed = scopes.find((s) => s.collection === j.collection)
-          return to ? [{ label: to.view.title, href: listed ? `${at}?tab=${listed.tab}` : j.href, collection: j.collection, count: j.count }] : []
+          const listed = scopes.find((s) => s.collection.name === j.collection)
+          return to ? [{ label: to.view.title, href: listed ? `${at}?tab=${listed.tab.id}` : j.href, collection: j.collection, count: j.count }] : []
         }),
         ...all(page?.related, (p) => p.related),
       ],
@@ -286,7 +286,7 @@
                its own page shows it, under the record's header; its
                writes are the record's, so it offers no New and moves no
                card. -->
-          {const listed = $derived(await within({ name: v.scope.collection, search, of: data.name, id: data.id }))}
+          {const listed = $derived(await within({ name: v.scope.collection.name, search, of: data.name, id: data.id }))}
           {const shows = $derived(collection(listed.name))}
           {#if shows}
             {#key `${data.name}/${data.id}/${listed.name}`}

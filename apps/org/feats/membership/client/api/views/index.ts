@@ -1,7 +1,8 @@
-import { lazy, icons, short, toneOf, type Added, type ViewHandle } from '@cella/org-ui'
+import { extend, lazy, icons, short, toneOf, type ViewHandle, type Extension } from '@cella/org-ui'
 import type { Membership, Status } from '../../../shared/models/member.ts'
 import { status } from '../../../shared/models/status.ts'
 import { intended } from '../../../shared/models/evolve.ts'
+import { people, peopleTabs } from '@cella/org-person/bindings'
 
 // Its components, each fetched only by a route that draws it.
 const Device = lazy(() => import('../../components/Device.svelte'))
@@ -27,8 +28,8 @@ export const views: readonly ViewHandle[] = Object.freeze([])
 // and decides, which the grafts joining membership fill beside this.
 // Core's specs hold no extension of another's collection, so it stays
 // beside its views, which the shell mounts with them.
-export const extensions: Record<string, Added> = {
-  people: {
+export const extensions: readonly Extension[] = [
+  extend(people, {
     columns: [
       { key: 'member', label: 'Member', kind: 'badge', role: 'hidden', value: (r: Row) => r.member ?? '', tone: (r: Row) => (r.status ? toneOf(status, r.status) : 'neutral') },
       { key: 'shares', label: 'Shares', kind: 'number', role: 'hidden', value: (r: Row) => r.shares },
@@ -57,16 +58,16 @@ export const extensions: Record<string, Added> = {
       ],
       blocks: [
         Standing,
-        { tab: 'membership', block: Joining },
-        { tab: 'membership', block: Device },
-        { tab: 'membership', block: Rights },
-        { tab: 'membership', block: Withdraw },
-        { tab: 'membership', block: Erase },
-        { tab: 'membership', block: Records },
+        { tab: peopleTabs.membership, block: Joining },
+        { tab: peopleTabs.membership, block: Device },
+        { tab: peopleTabs.membership, block: Rights },
+        { tab: peopleTabs.membership, block: Withdraw },
+        { tab: peopleTabs.membership, block: Erase },
+        { tab: peopleTabs.membership, block: Records },
       ],
       // Its forms' writes show their result at once, by its own evolve.
       intends: intended,
     },
-  },
-}
+  }),
+]
 export * as seats from './seats.ts'

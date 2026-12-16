@@ -10,3 +10,7 @@ export const hoursFor = offer<{ person: string; data: Months | undefined }>(
   lazy(() => import('../components/HoursFor.svelte')),
   'Timesheets',
 )
+
+// Its collections' handles, by which another slice extends or lists them,
+// never by their names (architecture.md, "IV. Composition").
+export { timesheets } from './collections.ts'

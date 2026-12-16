@@ -353,6 +353,19 @@ its public models and its api.**
   settings pages, `settings`, beside them, and no client app builds an
   `App`'s collections by hand, which `mounted` alone does
   ([the client's api](_corpus/doc/architecture.md#the-clients-api)).
+- *enforced* (`feat-check`, `tools/specs.mjs`; the type check): **no
+  string keys across slices.** A reference to another slice's view, a
+  domain event or a socket is an import: a slice extends a collection
+  by its handle, `extend(collection, added)`, from its owner's
+  `./bindings`, never an `extends` keyed by its name; a tab lists
+  another's collection by its handle (`scoped`), and a block or a scoped
+  collection names its tab by the handle its owner's `tabs({ … })`
+  makes, never by a string (`ui-check`); a plugin hooks
+  `on(events.<name>, …)` from its server barrel and plugs by its socket;
+  and no slice mints a handle from another's name: `domainEvent` is
+  called only in the generated registry, `collection` only by the feat
+  owning it, once (`tools/specs.mjs`)
+  ([IV. Composition](_corpus/doc/architecture.md#iv-composition)).
 - *enforced* (`feat-check`'s exports): a slice's package exports only
   `./models`, `./api`, `./bindings` and `./app`, a core lib's `.`, each
   export's target inside the layer its key names.

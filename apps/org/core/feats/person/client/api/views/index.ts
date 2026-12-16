@@ -2,6 +2,7 @@ import { lazy, icons, collection, page, type SettingsPage, type Tone, type ViewH
 import type { Person } from '../../../shared/models/person.ts'
 import type { Ask } from '../../../shared/models/inbox.ts'
 import { columns } from '../../components/devices.ts'
+import { people, peopleTabs } from '../collections.ts'
 
 // Its components, each fetched only by a route that draws it.
 const Account = lazy(() => import('../../components/Account.svelte'))
@@ -40,19 +41,6 @@ const inbox = collection<Ask>('inbox', {
   counted: true,
 })
 
-// Everyone the coop knows.
-const people = collection<Person>('people', {
-  title: 'People',
-  caption: 'Everyone the coop knows: its members and its workers, each by the address they sign with.',
-  // One person, as each record of it is; a circle wears a group.
-  icon: icons.User,
-  columns: [
-    { key: 'name', label: 'Name', kind: 'title', role: 'title', value: (p: Person) => p.name },
-    { key: 'address', label: 'Address', kind: 'text', role: 'hidden', value: (p: Person) => p.address },
-  ],
-  look: { sort: { field: 'name', dir: 'asc' } },
-})
-
 // A person's page, which the feats fill with the membership and the
 // employment they hold, and the grafts joining them with the rest. What
 // it reads, the person with their devices, is untyped, as an App's page's
@@ -67,16 +55,11 @@ const personPage = page<any>(people, {
   // employment, timesheets, payslips and records on file; and their
   // authority, seats, powers and the devices that sign for them.
   // Their tasks, expenses and the rest are jumps in Related.
-  tabs: [
-    { id: 'overview', label: 'Overview' },
-    { id: 'membership', label: 'Membership' },
-    { id: 'work', label: 'Work' },
-    { id: 'authority', label: 'Authority' },
-  ],
+  tabs: [peopleTabs.overview, peopleTabs.membership, peopleTabs.work, peopleTabs.authority],
   // A person keeps no body; their overview is where they stand, as
   // a member and as a worker, the panels those feats add.
   layout: 'panels',
-  blocks: [{ tab: 'authority', block: Devices }],
+  blocks: [{ tab: peopleTabs.authority, block: Devices }],
   actions: Profile,
 })
 

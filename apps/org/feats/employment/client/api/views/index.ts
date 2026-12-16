@@ -1,5 +1,6 @@
-import { lazy, icons, type Added, type Tone, type ViewHandle } from '@cella/org-ui'
+import { extend, lazy, icons, type Tone, type ViewHandle, type Extension } from '@cella/org-ui'
 import { terms, type Employment, type Worker } from '../../../shared/models/worker.ts'
+import { people, peopleTabs } from '@cella/org-person/bindings'
 
 // Its components, each fetched only by a route that draws it.
 const Contract = lazy(() => import('../../components/Contract.svelte'))
@@ -26,8 +27,8 @@ type Row = Partial<Pick<Worker, 'job' | 'start' | 'until' | 'hours' | 'employed'
 // people, so it declares no handle and exports none.
 export const views: readonly ViewHandle[] = Object.freeze([])
 
-export const extensions: Record<string, Added> = {
-  people: {
+export const extensions: readonly Extension[] = [
+  extend(people, {
     columns: [
       {
         key: 'worker',
@@ -62,7 +63,7 @@ export const extensions: Record<string, Added> = {
               ...(w.hired !== w.start ? [{ at: w.hired, text: 'hire recorded' }] : []),
             ]
           : [],
-      blocks: [Contract, { tab: 'work', block: Records }, { tab: 'work', block: Panels }],
+      blocks: [Contract, { tab: peopleTabs.work, block: Records }, { tab: peopleTabs.work, block: Panels }],
     },
-  },
-}
+  }),
+]

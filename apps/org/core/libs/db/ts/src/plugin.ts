@@ -28,7 +28,18 @@ export interface Hook {
   run: (event: Event, call: Call) => Promise<void>
 }
 
-export const on = (event: Permission, run: Hook['run']): Hook => ({ event, run })
+// A host's public domain event as a plugin imports it: a handle the
+// plugin's server barrel exports, by its noun and verb, so an effect names
+// what it hooks by an import, never by the op as a string
+// (_corpus/doc/architecture.md, "IV. Composition").
+export interface DomainEvent {
+  spec: 'event'
+  op: Permission
+}
+
+export const domainEvent = (op: Permission): DomainEvent => ({ spec: 'event', op })
+
+export const on = (event: DomainEvent, run: Hook['run']): Hook => ({ event: event.op, run })
 
 // A plugin's server side: its name, `<owner>-<host>`, and its effects.
 export interface Plugin {

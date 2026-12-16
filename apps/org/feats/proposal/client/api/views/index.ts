@@ -1,36 +1,14 @@
-import { lazy, icons, collection, page, card, type Tone, type ViewHandle } from '@cella/org-ui'
-import { states, type Page, type Proposal, type State } from '../../../shared/models/proposal.ts'
+import { lazy, page, card, type ViewHandle } from '@cella/org-ui'
+import { type Page } from '../../../shared/models/proposal.ts'
 import { intended } from '../../../shared/models/evolve.ts'
 import { Body } from '@cella/org-body/app'
+import { proposals, proposalsTabs, tones } from '../collections.ts'
 
 // Its components, each fetched only by a route that draws it.
 const Actions = lazy(() => import('../../components/Actions.svelte'))
-const Create = lazy(() => import('../../components/Create.svelte'))
 const History = lazy(() => import('../../components/History.svelte'))
 const Revisions = lazy(() => import('../../components/Revisions.svelte'))
 const Comments = lazy(() => import('../../components/Comments.svelte'))
-
-// The states read as a lifecycle: in the making, open for discussion,
-// then adopted or withdrawn.
-const tones: Record<State, Tone> = { draft: 'neutral', open: 'accent', adopted: 'positive', withdrawn: 'negative' }
-
-// The proposals, as a board by state, and a new one.
-const proposals = collection<Proposal>('proposals', {
-  title: 'Proposals',
-  icon: icons.Scroll,
-  create: Create,
-  columns: [
-    { key: 'title', label: 'Proposal', kind: 'title', role: 'title', value: (p: Proposal) => p.title },
-    { key: 'id', label: 'Id', kind: 'mono', role: 'hidden', value: (p: Proposal) => p.id },
-    { key: 'circle', label: 'Circle', kind: 'circle', role: 'meta', value: (p: Proposal) => p.circle },
-    { key: 'state', label: 'State', kind: 'badge', role: 'meta', value: (p: Proposal) => p.state, tone: (p: Proposal) => tones[p.state] },
-    { key: 'revision', label: 'Revision', kind: 'number', role: 'hidden', value: (p: Proposal) => p.revision },
-    { key: 'authors', label: 'Authors', kind: 'number', role: 'hidden', value: (p: Proposal) => p.authors },
-    { key: 'created', label: 'Drafted', kind: 'date', role: 'hidden', value: (p: Proposal) => p.created },
-    { key: 'opened', label: 'Opened', kind: 'date', role: 'meta', value: (p: Proposal) => p.opened },
-  ],
-  look: { layout: 'board', by: 'state', lanes: { state: [...states] } },
-})
 
 // Its card names the circle it is in and when it opened.
 const proposalCard = card(proposals, ['circle', 'opened'])
@@ -69,13 +47,10 @@ const proposalPage = page<any>(proposals, {
     ...p.revisions.map((r) => ({ at: r.revised, text: `revised as ${r.id}${r.note ? `: ${r.note}` : ''}` })),
     ...(p.ended ? [{ at: p.ended, text: p.state === 'adopted' ? `adopted by ${p.motion} at ${p.id}@${p.adopted}` : 'withdrawn' }] : []),
   ],
-  tabs: [
-    { id: 'overview', label: 'Overview' },
-    { id: 'revisions', label: 'Revisions' },
-  ],
+  tabs: [proposalsTabs.overview, proposalsTabs.revisions],
   layout: 'body',
   body: Body,
-  blocks: [Revisions, { tab: 'revisions', block: History }],
+  blocks: [Revisions, { tab: proposalsTabs.revisions, block: History }],
   actions: Actions,
   // Its forms' writes show their result at once, by its own evolve.
   intends: intended,

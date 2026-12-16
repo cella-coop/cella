@@ -1,5 +1,7 @@
-import { lazy, date, type App } from '@cella/org-ui'
+import { mounted, extend, lazy, date, type App } from '@cella/org-ui'
 import type { OnDocument, OnMeeting } from '../../../shared/models/minutes.ts'
+import { documents } from '@cella/org-document/bindings'
+import { meetings } from '@cella/org-meeting/bindings'
 
 // Its components, each fetched only by a route that draws it.
 const Minutes = lazy(() => import('../../components/Minutes.svelte'))
@@ -18,21 +20,18 @@ function stands(m: NonNullable<OnMeeting['minutes']>): string {
 // read as the document is, its agenda in the tab after them, and the
 // meeting card the minutes open with; on a document's page, the meeting
 // it minutes.
-export const app: App = {
-  name: 'document-meeting',
-  extends: {
-    meetings: {
-      page: {
-        // The minutes as their document's chip, once begun; before, the
-        // Minutes panel says there are none.
-        properties: (d: OnMeeting) => (d.minutes ? [{ label: 'Minutes', value: stands(d.minutes), href: `/documents/${d.minutes.document}`, lead: 'minutes' }] : []),
-        blocks: [Minutes],
-      },
+export const app: App = mounted('document-meeting', [], [
+  extend(meetings, {
+    page: {
+      // The minutes as their document's chip, once begun; before, the
+      // Minutes panel says there are none.
+      properties: (d: OnMeeting) => (d.minutes ? [{ label: 'Minutes', value: stands(d.minutes), href: `/documents/${d.minutes.document}`, lead: 'minutes' }] : []),
+      blocks: [Minutes],
     },
-    documents: {
-      page: {
-        related: (d: OnDocument) => (d.of ? [{ label: d.of.title, sub: `meeting, ${date(d.of.at)}`, href: `/meetings/${d.of.id}` }] : []),
-      },
+  }),
+  extend(documents, {
+    page: {
+      related: (d: OnDocument) => (d.of ? [{ label: d.of.title, sub: `meeting, ${date(d.of.at)}`, href: `/meetings/${d.of.id}` }] : []),
     },
-  },
-}
+  }),
+])

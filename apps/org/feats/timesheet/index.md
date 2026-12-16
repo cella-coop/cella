@@ -369,7 +369,7 @@ its folders are its layers. Its package sits at its own folder, its
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Timesheets` port over `timesheet.*`, its reads of entries and sheets, its body's reads, its rules compiled to its guards' SQL, and its folded entries and months compared for replay equality |
 | `server/api/` | api | its slice, its extension of core's people with a person's months, its writes bound to the pg driver, its forms, its body's mount and its analytical contract; `./api` |
 | `client/components/` | components | `Log`, `Period`, `Sheet` and `HoursFor` |
-| `client/api/` | bindings | `hoursFor`, the plug a person's months fill, offered by `offer` and drawn by `HoursFor`, which stays its own; `./bindings` |
+| `client/api/` | bindings | `hoursFor`, the plug a person's months fill, offered by `offer` and drawn by `HoursFor`, which stays its own; the handle of its `timesheets` collection, in `collections.ts`, by which other slices extend or list it and its views mount it; `./bindings` |
 | `client/api/views/` | app | its views by core's specs, the `timesheets` collection and its page, which the shell mounts by spec, and beside them, `extensions`, its extension of core's people, declared so a person's page reads their months as timesheet's own part, which employment's `panels` hands `hoursFor`; `./app` |
 
 Its migrations kept their names and order as they moved from `core/sql/`,

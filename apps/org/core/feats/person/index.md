@@ -418,6 +418,7 @@ each file in its layer, and no `src/`.
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `People` port over `person.*`, its reads of `person.*`, its rules' guards and its replay equality |
 | `server/api/` | api | its slice and analytical contract, each handler bound to the pg driver; `./api` |
 | `client/components/` | components | `Account`, `Devices` and `Profile`, and the devices' columns |
+| `client/api/` | bindings | the handle of its `people` collection, in `collections.ts`, by which other slices extend or list it and its views mount it, and its page's tabs, `peopleTabs`, by which a block names the tab it sits in; `./bindings` |
 | `client/api/views/` | app | its views by core's specs, the `inbox`, `people` and `devices` collections and a person's page, which the shell mounts by spec, and the Account settings beside them, `settings`; `./app` |
 
 Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript

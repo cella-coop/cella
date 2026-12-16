@@ -1,25 +1,13 @@
-import { lazy, icons, power, recordIcon, recordIcons, card, collection, page, type ViewHandle } from '@cella/org-ui'
-import { tones, type Circle, type Detail, type Standing, type Provenance } from '../../../shared/models/circle.ts'
+import { lazy, icons, power, recordIcon, recordIcons, card, page, type ViewHandle } from '@cella/org-ui'
+import { tones, type Detail, type Provenance } from '../../../shared/models/circle.ts'
 import { cap, covers } from '../../components/words.ts'
+import { circles, circlesTabs, mandates } from '../collections.ts'
 
 // Its components, each fetched only by a route that draws it.
 const Chain = lazy(() => import('../../components/Chain.svelte'))
 const Roles = lazy(() => import('../../components/Roles.svelte'))
 const Structure = lazy(() => import('../../components/Structure.svelte'))
 const View = lazy(() => import('../../components/View.svelte'))
-
-// The circles, none within another, as a gallery.
-const circles = collection<Circle>('circles', {
-  title: 'Circles',
-  // A group, as each circle is; a person wears one person.
-  icon: icons.Users,
-  look: { layout: 'gallery' },
-  columns: [
-    { key: 'name', label: 'Circle', kind: 'title', role: 'title', value: (c: Circle) => c.name },
-    { key: 'purpose', label: 'Purpose', role: 'sub', value: (c: Circle) => c.purpose },
-    { key: 'procedure', label: 'Decides by', kind: 'badge', role: 'meta', value: (c: Circle) => c.procedure },
-  ],
-})
 
 // Each card says the circle's purpose.
 const circleCard = card(circles, ['purpose'])
@@ -46,36 +34,11 @@ const circlePage = page<Detail>(circles, {
   // seats membership fills them by; the policies in force, and its
   // settings, its terms and the roles a motion makes, which the
   // extenders fill.
-  tabs: [
-    { id: 'overview', label: 'Overview' },
-    { id: 'roles', label: 'Roles' },
-    { id: 'policies', label: 'Policies' },
-    { id: 'settings', label: 'Settings' },
-  ],
+  tabs: [circlesTabs.overview, circlesTabs.roles, circlesTabs.policies, circlesTabs.settings],
   // A circle keeps no body; its overview is its purpose, then its
   // roles summarised.
   layout: 'panels',
-  blocks: [Roles, { tab: 'roles', block: Structure }],
-})
-
-// The mandates, each grant of a power.
-const mandates = collection<Standing>('mandates', {
-  title: 'Mandates',
-  caption: 'Each grant of a power, issued down from the assembly',
-  icon: icons.TreeStructure,
-  columns: [
-    { key: 'power', label: 'Power', kind: 'title', role: 'title', value: (m: Standing) => power(m.power) },
-    // A circle granted one wears its icon, in the row and in the
-    // group's header; a role every circle has, the circles' own.
-    { key: 'granteeName', label: 'Granted to', kind: 'circle', role: 'sub', value: (m: Standing) => (m.grantee === m.circle ? m.grantee : m.granteeName) },
-    { key: 'cap', label: 'Cap', role: 'meta', value: (m: Standing) => cap(m) },
-    { key: 'scope', label: 'Covers', value: (m: Standing) => covers(m) },
-    { key: 'issuer', label: 'Issued by', kind: 'circle', role: 'meta', value: (m: Standing) => m.issuer },
-    { key: 'state', label: 'State', kind: 'badge', role: 'meta', value: (m: Standing) => m.state, tone: (m: Standing) => tones[m.state] },
-  ],
-  // Read by who holds them: grouped by whom each is granted to, the
-  // circle that issued it a chip on its row (the operator, 20 Nov).
-  look: { by: 'granteeName', sort: { field: 'power', dir: 'asc' } },
+  blocks: [Roles, { tab: circlesTabs.roles, block: Structure }],
 })
 
 // A mandate's page, showing the chain it was issued down from the

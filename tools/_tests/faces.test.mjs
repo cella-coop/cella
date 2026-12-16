@@ -81,3 +81,18 @@ test("a core feat's face is read as any feat's: its component is refused through
     rmSync(repo, { recursive: true, force: true })
   }
 })
+
+test("a view handle a feat's bindings re-export from its views is the handle it is there; anything else re-exported stays refused", () => {
+  const views = `import { collection, lazy } from '@cella/org-ui'
+export const notes = collection('notes', { title: 'Notes', columns: [] })
+export const Board = lazy(() => import('../../components/Board.svelte'))
+export const views = [notes]
+`
+  const read = (p) => (p === 'apps/org/feats/note/client/api/views/index.ts' ? views : null)
+  const reexported = face('apps/org/feats/note/client/api/index.ts', `export { notes, Board, views as all } from './views/index.ts'\nexport { gone } from './missing.ts'\n`, read)
+  assert.deepEqual(Object.fromEntries(reexported), { notes: 'view handle', Board: 'component', all: 'export', gone: 'export' })
+  const file = 'apps/org/grafts/note-task/client/api/views/index.ts'
+  const these = new Map([['@cella/org-note/bindings', { feat: 'note', face: reexported }]])
+  assert.deepEqual(reached(file, `import { notes } from '@cella/org-note/bindings'\n`, these), [])
+  assert.match(reached(file, `import { Board } from '@cella/org-note/bindings'\n`, these)[0], /Board of note's bindings, a component/)
+})

@@ -1,33 +1,15 @@
-import { lazy, icons, collection, page, type ViewHandle } from '@cella/org-ui'
+import { lazy, icons, page, type ViewHandle } from '@cella/org-ui'
+import { motions, motionsTabs } from '../collections.ts'
 import { terms, type Motion, type Detail } from '../../../shared/models/motion.ts'
 import { intended } from '../../../shared/models/evolve.ts'
 
 // Its components, each fetched only by a route that draws it.
 const Close = lazy(() => import('../../components/Close.svelte'))
-const Create = lazy(() => import('../../components/Create.svelte'))
 const Discussion = lazy(() => import('../../components/Discussion.svelte'))
 const Effects = lazy(() => import('../../components/Effects.svelte'))
 const Text = lazy(() => import('../../components/Text.svelte'))
 const Vote = lazy(() => import('../../components/Vote.svelte'))
 const Card = lazy(() => import('../../components/Card.svelte'))
-
-// The motions, open first, and a new one with what it decides.
-const motions = collection<Motion>('motions', {
-  title: 'Motions',
-  icon: icons.Scales,
-  create: Create,
-  columns: [
-    { key: 'title', label: 'Motion', kind: 'title', role: 'title', value: (d: Motion) => d.title },
-    { key: 'id', label: 'Id', kind: 'mono', role: 'hidden', value: (d: Motion) => d.id },
-    { key: 'circle', label: 'Circle', kind: 'circle', role: 'meta', value: (d: Motion) => d.circle },
-    { key: 'method', label: 'Method', role: 'hidden', value: (d: Motion) => d.method },
-    { key: 'procedure', label: 'Procedure', kind: 'badge', role: 'hidden', value: (d: Motion) => d.procedure },
-    { key: 'deadline', label: 'Deadline', kind: 'date', role: 'meta', value: (d: Motion) => d.deadline },
-  ],
-  // By circle, the nearest deadline first; membership-motion's state
-  // makes it a board.
-  look: { by: 'circle', sort: { field: 'deadline', dir: 'asc' } },
-})
 
 // A motion's page with its body and then its Vote widget, the stances
 // given and its close, with what it does and what the close carried;
@@ -56,15 +38,10 @@ const motionPage = page<Detail>(motions, {
   // the mandates and at its close, and the proposals it weighs in
   // full, which motion-proposal fills and is not shown where it is
   // pruned.
-  tabs: [
-    { id: 'overview', label: 'Overview' },
-    { id: 'stances', label: 'Stances' },
-    { id: 'effects', label: 'Effects' },
-    { id: 'proposals', label: 'Proposals' },
-  ],
+  tabs: [motionsTabs.overview, motionsTabs.stances, motionsTabs.effects, motionsTabs.proposals],
   layout: 'body',
   body: Text,
-  blocks: [Vote, { tab: 'effects', block: Effects }],
+  blocks: [Vote, { tab: motionsTabs.effects, block: Effects }],
   // The deliberation, under the Activity like any record's.
   comment: Discussion,
   actions: Close,

@@ -28,18 +28,17 @@ export const app: App = {
 })
 
 const extension = (page) => ({
-  file: 'apps/org/grafts/membership-task/src/app/index.ts',
-  text: `import type { App } from '@cella/org-ui'
+  file: 'apps/org/grafts/membership-task/client/api/views/index.ts',
+  text: `import { extend, mounted } from '@cella/org-ui'
+import { tasks } from '@cella/org-task/bindings'
+import { people } from '@cella/org-person/bindings'
 import Doing from './blocks/Doing.svelte'
-export const app: App = {
-  name: 'membership-task',
-  extends: {
-    tasks: { columns: [] },
-    people: {
-      page: ${page},
-    },
-  },
-}
+export const app = mounted('membership-task', [], [
+  extend(tasks, { columns: [] }),
+  extend(people, {
+    page: ${page},
+  }),
+])
 `,
 })
 
@@ -68,7 +67,7 @@ test('the extensions a slice exports beside its views are read as an App literal
   const beside = (tab) => ({
     file: 'apps/org/feats/membership/client/api/views/index.ts',
     text: `export const views = Object.freeze([])
-export const extensions = { people: { page: { blocks: [{ tab: '${tab}', block: Doing }] } } }
+export const extensions = [extend(people, { page: { blocks: [{ tab: '${tab}', block: Doing }] } })]
 `,
   })
   assert.deepEqual(problems([owner(four), beside('membership')]), [])
@@ -86,7 +85,7 @@ test("an owner's block in a tab its page does not declare is refused", () => {
 
 test('tabs the check cannot read are refused', () => {
   const computed = { ...owner(four), text: owner(four).text.replace(/tabs: \[[^\]]*\]/, 'tabs: declared') }
-  assert.match(problems([computed])[0], /declares its tabs other than as a list of \{ id, label \} literals/)
+  assert.match(problems([computed])[0], /declares its tabs other than as a list of its tabs. handles, `\[<tabs>\.<id>, …\]`/)
 })
 
 // A page by core's spec: `page(<handle>, { … })` of a collection the
@@ -110,4 +109,75 @@ test("a page declared by core's spec is read as its collection's, its tabs held 
   assert.deepEqual(problems([specced(['overview', 'receipts'])]), [])
   assert.match(problems([specced(['overview', 'receipts', 'postings', 'notes', 'more'])])[0], /expense's expenses page declares 5 tabs/)
   assert.match(problems([specced(['overview'])])[0], /expense places a block of the expenses page in the tab receipts, which the page does not declare/)
+})
+
+test("an extension names its collection by the handle it imports, read by the name its owner binds it to", () => {
+  const owned = {
+    file: 'apps/org/core/feats/person/client/api/views/index.ts',
+    text: `import { collection, page } from '@cella/org-ui'
+const folk = collection('people', { title: 'People', columns: [] })
+const personPage = page(folk, { eyebrow: 'Person', tabs: [{ id: 'overview', label: 'Overview' }, { id: 'work', label: 'Work' }] })
+export const views = [folk, personPage]
+`,
+  }
+  const aliased = (tab) => ({
+    file: 'apps/org/grafts/membership-task/client/api/views/index.ts',
+    text: `import { extend, mounted } from '@cella/org-ui'
+import { folk as them } from '@cella/org-person/bindings'
+export const app = mounted('membership-task', [], [extend(them, { page: { blocks: [{ tab: '${tab}', block: Doing }] } })])
+`,
+  })
+  assert.deepEqual(problems([owned, aliased('work')]), [])
+  assert.match(problems([owned, aliased('tasks')])[0], /membership-task places a block in the people page's tab tasks, which its owner, person, does not name \(overview, work\)/)
+})
+
+test("a page of a handle its module imports from its own views is read as the owner's", () => {
+  const handle = {
+    file: 'apps/org/feats/meeting/client/api/views/meetings.ts',
+    text: `import { collection } from '@cella/org-ui'\nexport const meetings = collection('meetings', { title: 'Meetings', columns: [] })\n`,
+  }
+  const owning = (tabs) => ({
+    file: 'apps/org/feats/meeting/client/api/views/index.ts',
+    text: `import { page } from '@cella/org-ui'
+import { meetings } from './meetings.ts'
+const meetingPage = page(meetings, { eyebrow: 'Meeting', tabs: [${tabs.map((t) => `{ id: '${t}', label: '${t}' }`).join(', ')}] })
+export const views = [meetings, meetingPage]
+`,
+  })
+  const part = {
+    file: 'apps/org/feats/meeting/client/api/views/circles.ts',
+    text: `import { extend, mounted } from '@cella/org-ui'
+import { meetings } from './meetings.ts'
+export const app = mounted('meeting/circles', [], [extend(meetings, { page: { blocks: [{ tab: 'agenda', block: Doing }] } })])
+`,
+  }
+  assert.deepEqual(problems([handle, owning(['overview', 'agenda']), part]), [])
+  assert.match(problems([handle, owning(['overview', 'a', 'b', 'c', 'd']), part])[0], /meeting's meetings page declares 5 tabs/)
+  assert.match(problems([handle, owning(['overview']), part])[0], /meeting places a block in the meetings page's tab agenda, which its owner, meeting, does not name \(overview\)/)
+})
+
+test("a page's tabs and its extensions' blocks named by their handles are read as their ids", () => {
+  const owned = {
+    file: 'apps/org/feats/project/client/api/views/index.ts',
+    text: `import { page } from '@cella/org-ui'
+import { projects, projectsTabs } from '../collections.ts'
+const projectPage = page(projects, {
+  eyebrow: 'Project',
+  tabs: [projectsTabs.overview, projectsTabs.tasks],
+  blocks: [{ tab: projectsTabs.tasks, block: Tasks }],
+})
+`,
+  }
+  const shared = { file: 'apps/org/feats/project/client/api/collections.ts', text: "export const projects = collection('projects', { title: 'Projects', columns: [] })\n" }
+  const extending = (tab) => ({
+    file: 'apps/org/grafts/project-task/client/api/views/index.ts',
+    text: `import { extend, mounted } from '@cella/org-ui'
+import { projects, projectsTabs } from '@cella/org-project/bindings'
+export const app = mounted('project-task', [], [extend(projects, { page: { blocks: [{ tab: projectsTabs.${tab}, block: Tasks }] } })])
+`,
+  })
+  assert.deepEqual(problems([shared, owned, extending('tasks')]), [])
+  const [p, ...rest] = problems([shared, owned, extending('budget')])
+  assert.deepEqual(rest, [])
+  assert.match(p, /project-task places a block in the projects page's tab budget, which its owner, project, does not name \(overview, tasks\)/)
 })

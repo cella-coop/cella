@@ -850,9 +850,11 @@ draws.
   pills in the header when there are two or more, the open one in the
   URL (`?tab=`). **A page shows at most four tabs, and the slice that
   owns the record's collection chooses them and their order**: only the
-  owner's page declares `tabs`, and an extension's blocks, a core
-  feat's, a feat's or a graft's alike, sit in a tab the owner names
-  (`{ tab, block }`), a bare one in the first; a tab past the first
+  owner's page declares `tabs`, by their handles, `tabs({ … })` in its
+  bindings, and an extension's blocks, a core feat's, a feat's or a
+  graft's alike, sit in a tab the owner names, imported by its handle
+  (`{ tab: projectsTabs.tasks, block }`), never by a string, a bare one
+  in the first; a tab past the first
   that holds no block and lists no collection, as one whose filler is
   pruned, is not shown. An
   extender the owner gives no tab is a jump in Related, as a person's
@@ -2012,15 +2014,21 @@ scrolls, so the arrows scroll it (`scroller` in `models/keys.ts`).
 Core's four view specs are constructors in `models/view.ts`, each
 returning a typed handle (`ViewHandle`): `collection`, `page`,
 `card` and `dashboard`, a page, a card and a dashboard naming their
-collection by its handle; `mounted` composes a slice's handles into the
-`App` the shell renders, with the collections of others it extends and
-its settings pages, which no spec holds, as the slice exports them
-beside its handles, refusing one of a collection the slice does not
-declare and a second of one spec for a collection ([the client's
+collection by its handle; `extend(collection, added)`, an `Extension`,
+what a slice adds to another's collection, named by its handle, never
+its name; `mounted` composes a slice's handles into the
+`App` the shell renders, with its extensions and its settings pages,
+which no spec holds, as the slice exports them beside its handles,
+refusing one of a collection the slice does not declare, a second of
+one spec for a collection and a second extension of one ([the client's
 api](../../../../../_corpus/doc/architecture.md#the-clients-api)). Only
-`mounted` builds an `App`'s collections: no slice's client app builds
-them by hand, which `cella check feats` refuses, and a graft's `App`
-holds only what it extends.
+`mounted` builds an `App`'s collections and what it extends: no slice's
+client app builds them by hand, which `cella check feats` refuses, and
+a graft's `App` is `mounted(<name>, [], extensions)`. A `Scoped` tab
+names the collection it lists by its handle. `tabs({ <id>: '<label>',
+… })` makes a page's tabs, each a `Tab` handle by its id, which its
+page lists and a `Placed` block or a `Scoped` collection names; neither
+takes a string.
 
 `App`, `Owned`, `Added`, `View`, `Page`, `Column`, `Prop`, `Link`, `Event`,
 `Block`, `Embed` and `EmbedPlug` describe a slice's client side; an `Embed` is what a

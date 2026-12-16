@@ -1,28 +1,12 @@
-import { lazy, icons, collection, dashboard, page, type ViewHandle } from '@cella/org-ui'
+import { lazy, icons, dashboard, page, type ViewHandle } from '@cella/org-ui'
 import type { Contact } from '../../../shared/models/contact.ts'
 import { intended } from '../../../shared/models/evolve.ts'
 import { Body } from '@cella/org-body/app'
+import { contacts, contactsTabs } from '../collections.ts'
 
 // Its components, each fetched only by a route that draws it.
 const Client = lazy(() => import('../../components/Client.svelte'))
 const Archive = lazy(() => import('../../components/Archive.svelte'))
-
-// The feat's client side: the contacts, with a view of the clients among
-// them, and a contact's page, which opens on its client role, then its
-// notes, its body, the grafts filling its Projects and Invoices tabs,
-// Archive its header's write, each write shown at once by its evolve.
-const contacts = collection<Contact>('contacts', {
-  title: 'Contacts',
-  icon: icons.Buildings,
-  columns: [
-    { key: 'name', label: 'Contact', kind: 'title', role: 'title', value: (c: Contact) => c.name },
-    { key: 'form', label: 'Form', role: 'sub', value: (c: Contact) => c.form ?? c.kind },
-    { key: 'client', label: 'Client', kind: 'badge', role: 'meta', value: (c: Contact) => c.client },
-  ],
-  // Grouped by the client's stage, contacts that are no client
-  // after them, by name.
-  look: { by: 'client', sort: { field: 'name', dir: 'asc' }, lanes: { client: ['lead', 'active', 'inactive'] } },
-})
 
 // A view of the clients among them: a client is a contact holding the
 // role, at any of its stages.
@@ -49,11 +33,7 @@ const contactPage = page<any>(contacts, {
     ...(c.parent ? [{ label: c.parent, sub: 'part of', href: `/contacts/${c.parent}` }] : []),
     ...(c.person ? [{ label: c.name, sub: 'person', href: `/people/${c.person}` }] : []),
   ],
-  tabs: [
-    { id: 'overview', label: 'Overview' },
-    { id: 'projects', label: 'Projects' },
-    { id: 'invoices', label: 'Invoices' },
-  ],
+  tabs: [contactsTabs.overview, contactsTabs.projects, contactsTabs.invoices],
   layout: 'panels',
   body: Body,
   blocks: [Client],

@@ -1,3 +1,6 @@
-// What another slice's client may use of the circles' client: nothing
-// yet; a mandate's cap in words is its public models', `cap`.
-export {}
+// What another slice's client may use of the circles: its collections'
+// handles and its pages' tabs, by which another slice extends or lists
+// them and places its blocks, never by their
+// names (architecture.md, "IV. Composition"); a mandate's cap in words is
+// its public models', `cap`.
+export { circles, mandates, circlesTabs } from './collections.ts'

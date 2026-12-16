@@ -1,6 +1,7 @@
 import { lazy, bytes, icons, collection, page, type ViewHandle } from '@cella/org-ui'
 import { classTone, kinds, type File, type Listed } from '../../../shared/models/file.ts'
 import { Body } from '@cella/org-body/app'
+import { people } from '@cella/org-person/bindings'
 
 // Its components, each fetched only by a route that draws it.
 const Upload = lazy(() => import('../../components/Upload.svelte'))
@@ -31,7 +32,7 @@ const files = collection<any>('files', {
     { key: 'size', label: 'Size', role: 'meta', value: (f: File) => bytes(f.size) },
     { key: 'uploaded', label: 'Uploaded', kind: 'date', role: 'meta', value: (f: File) => f.uploaded },
     { key: 'type', label: 'Type', kind: 'mono', role: 'hidden', value: (f: File) => f.type },
-    { key: 'subject', label: 'Concerns', kind: 'person', role: 'hidden', of: 'people', value: (f: File) => f.subject },
+    { key: 'subject', label: 'Concerns', kind: 'person', role: 'hidden', of: people.name, value: (f: File) => f.subject },
   ],
   // By kind, the latest uploaded first.
   look: { by: 'class', sort: { field: 'uploaded', dir: 'desc' }, lanes: { class: ['expense-receipt', 'payroll', 'profile', 'none'] } },

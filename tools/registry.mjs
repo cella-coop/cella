@@ -723,10 +723,15 @@ export function unmatched(tree, installed) {
 // owner and host it installs, each with its package.
 const built = (tree, installed) => (tree.plugins ?? []).filter((t) => t.split('-').length === 2 && t.split('-').every((f) => installed.has(f) && tree.feats.get(f)?.pkg))
 
+// A public domain event's handle in a plugin's server barrel, by its noun
+// and verb: `meeting:item:agree` is `itemAgree`, which the plugin imports
+// and hooks, never the op as a string.
+export const handle = (op) => op.split(':').slice(1).join('-').replace(/[-_]+(\w)/g, (_, c) => c.toUpperCase())
+
 // The plugin barrels, the package `@cella/plugin` in BARRELS: for each
 // plugin whose owner and host the coop installs, `<owner>-<host>/client`,
 // the owner's plugs and the host's sockets, and `/server`, the owner's
-// api and the host's public domain events; all a plugin imports of its
+// api and the host's public domain events, each by its handle; all a plugin imports of its
 // feats (architecture.md, "How a plugin acts"). None where no plugin is
 // built.
 export function barrels(tree, installed, from = 'apps/org/app.toml', coop = '') {
@@ -748,6 +753,9 @@ export function barrels(tree, installed, from = 'apps/org/app.toml', coop = '') 
     exports[`./${name}/client`] = `./src/${name}/client.ts`
     exports[`./${name}/server`] = `./src/${name}/server.ts`
     const events = (tree.events ?? []).filter((op) => op.startsWith(`${name.split('-')[1]}:`))
+    if (events.length) {
+      dependencies['@cella/org-db'] = 'workspace:*'
+    }
     out.set(`src/${name}/client.ts`, [
       ...head(`The plugin ${name}'s client side: its owner's plugs and its host's sockets.`),
       ...(owner.bindings ? [`export * from '${owner.name}/bindings'`] : []),
@@ -757,8 +765,9 @@ export function barrels(tree, installed, from = 'apps/org/app.toml', coop = '') 
     ].join('\n'))
     out.set(`src/${name}/server.ts`, [
       ...head(`The plugin ${name}'s server side: its owner's api and its host's public domain events.`),
+      ...(events.length ? [`import { domainEvent } from '@cella/org-db'`] : []),
       ...(owner.api?.main ? [`export { slice as owner } from '${owner.name}/api'`] : []),
-      `export const events = [${events.map((e) => `'${e}'`).join(', ')}] as const`,
+      `export const events = {${events.map((e) => ` ${handle(e)}: domainEvent('${e}')`).join(',')}${events.length ? ' ' : ''}} as const`,
       '',
     ].join('\n'))
   }

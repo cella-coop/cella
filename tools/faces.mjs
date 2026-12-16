@@ -3,7 +3,7 @@
 // What another slice's client may import of a feat's client is its
 // `./bindings`, and of that only what core's constructors in
 // `@cella/org-ui` make: a view handle, by core's specs (`collection`,
-// `page`, `card`, `dashboard`), a plug, what it offers a socket it never
+// `page`, `card`, `dashboard`) or a page's tabs (`tabs`), a plug, what it offers a socket it never
 // names (`offer`), and a socket (`socket`); its components and hooks stay
 // its own. The feat check reads each feat's bindings by its syntax, what
 // each export is, and refuses an import of any other in a graft's, a
@@ -23,6 +23,7 @@ const made = {
   dashboard: 'view handle',
   offer: 'plug',
   socket: 'socket',
+  tabs: 'view handle',
   lazy: 'component',
 }
 const open = new Set(['view handle', 'plug', 'socket'])
@@ -41,8 +42,10 @@ const what = (name, init) => {
 
 // A feat's face: each value its bindings module exports, by name, and
 // what it is. Its types are free, and a re-export of all of another
-// module is read by name nowhere.
-export function face(file, text) {
+// module is read by name nowhere; a value it re-exports by name from a
+// module of its own package, as a view handle from its views, is what
+// that module's export is, where `read` gives that module's text.
+export function face(file, text, read = () => null) {
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
   const out = new Map()
   for (const n of source.statements) {
@@ -58,7 +61,11 @@ export function face(file, text) {
       const from = n.moduleSpecifier && ts.isStringLiteral(n.moduleSpecifier) ? n.moduleSpecifier.text : ''
       for (const e of n.exportClause.elements.filter((e) => !e.isTypeOnly)) {
         const name = e.name.text
-        const kind = from.endsWith('.svelte') || /(^|\/)components\//.test(from) ? 'component' : /(^|\/)hooks\//.test(from) || /^use[A-Z]/.test(name) ? 'hook' : 'export'
+        const own = from.startsWith('.') && !from.endsWith('.svelte') && !/(^|\/)(components|hooks)\//.test(from) ? join(dirname(file), from) : null
+        const there = own && read(own)
+        const kind = there
+          ? (face(own, there, read).get((e.propertyName ?? e.name).text) ?? 'export')
+          : from.endsWith('.svelte') || /(^|\/)components\//.test(from) ? 'component' : /(^|\/)hooks\//.test(from) || /^use[A-Z]/.test(name) ? 'hook' : 'export'
         out.set(name, kind)
       }
     }
@@ -144,7 +151,7 @@ export function checkFaces(repo, dirs) {
     const pkg = manifest(dir)
     const bindings = target(pkg.exports?.['./bindings'])
     if (pkg.name && bindings && existsSync(join(repo, dir, bindings))) {
-      faces.set(`${pkg.name}/bindings`, { feat: basename(dir), dir, face: face(join(dir, bindings), readFileSync(join(repo, dir, bindings), 'utf8')) })
+      faces.set(`${pkg.name}/bindings`, { feat: basename(dir), dir, face: face(join(dir, bindings), readFileSync(join(repo, dir, bindings), 'utf8'), (p) => (existsSync(join(repo, p)) ? readFileSync(join(repo, p), 'utf8') : null)) })
     }
   }
   // A plugin's client barrel re-exports its owner's bindings: its face.

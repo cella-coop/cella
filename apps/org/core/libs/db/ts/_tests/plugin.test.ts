@@ -9,7 +9,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { Permission } from '@cella/org-actions'
-import { action, DEEPEST, done, ensue, heard, on, wire, write, type Action, type Db, type Deps, type Done, type Event, type Slice } from '../src/index.ts'
+import { action, DEEPEST, domainEvent, done, ensue, heard, on, wire, write, type Action, type Db, type Deps, type Done, type Event, type Slice } from '../src/index.ts'
 
 const agreed: Permission = 'meeting:item:agree'
 const created: Permission = 'task:task:create'
@@ -24,10 +24,16 @@ const slices: Slice[] = [
 ]
 
 test('a plugin hooks its host’s public domain events, by the op it hooks', () => {
-  const hook = on(agreed, async () => {})
+  const hook = on(domainEvent(agreed), async () => {})
   const r = wire(slices, [{ name: 'task-meeting', effects: [hook] }])
   assert.deepEqual(r.hooks(agreed), [hook])
   assert.deepEqual(r.hooks(created), [])
+})
+
+test('a plugin hooks a domain event by its handle, never by its op as a string', () => {
+  assert.equal(on(domainEvent(agreed), async () => {}).event, agreed)
+  // @ts-expect-error: an op as a string is no domain event's handle
+  on(agreed, async () => {})
 })
 
 test('a plugin tying a feat no slice mounts, misnamed, named twice, or hooking an event its host does not declare public is refused', () => {
@@ -35,11 +41,11 @@ test('a plugin tying a feat no slice mounts, misnamed, named twice, or hooking a
   assert.throws(() => wire(slices, [{ name: 'task', effects: [] }]), /not named <owner>-<host>/)
   assert.throws(() => wire(slices, [{ name: 'task-meeting', effects: [] }, { name: 'task-meeting', effects: [] }]), /two plugins are named task-meeting/)
   assert.throws(
-    () => wire(slices, [{ name: 'task-meeting', effects: [on('meeting:item:close', async () => {})] }]),
+    () => wire(slices, [{ name: 'task-meeting', effects: [on(domainEvent('meeting:item:close'), async () => {})] }]),
     /task-meeting hooks meeting:item:close, which meeting does not declare public; a plugin hooks only its host's public domain events/,
   )
   assert.throws(
-    () => wire(slices, [{ name: 'meeting-task', effects: [on(agreed, async () => {})] }]),
+    () => wire(slices, [{ name: 'meeting-task', effects: [on(domainEvent(agreed), async () => {})] }]),
     /meeting-task hooks meeting:item:agree, which task does not declare public/,
   )
 })
@@ -50,13 +56,13 @@ test("a cycle among plugins' subscriptions is refused as the shell loads, naming
   const three: Slice[] = [...slices, { name: 'invoice', public: [issued], collections: { invoice: { actions: { issue } } } }]
   // task's effect on an agreement calls task's create, which meeting's effect hooks and answers with an agreement.
   assert.throws(
-    () => wire(three, [{ name: 'task-meeting', effects: [on(agreed, async () => {})] }, { name: 'meeting-task', effects: [on(created, async () => {})] }]),
+    () => wire(three, [{ name: 'task-meeting', effects: [on(domainEvent(agreed), async () => {})] }, { name: 'meeting-task', effects: [on(domainEvent(created), async () => {})] }]),
     /the plugins' subscriptions form a cycle: task-meeting hooks meeting:item:agree and calls task:task:create, which meeting-task hooks and calls meeting:item:agree, which task-meeting hooks; no plugin's effects may lead back to it/,
   )
   const ring = [
-    { name: 'task-meeting', effects: [on(agreed, async () => {})] },
-    { name: 'invoice-task', effects: [on(created, async () => {})] },
-    { name: 'meeting-invoice', effects: [on(issued, async () => {})] },
+    { name: 'task-meeting', effects: [on(domainEvent(agreed), async () => {})] },
+    { name: 'invoice-task', effects: [on(domainEvent(created), async () => {})] },
+    { name: 'meeting-invoice', effects: [on(domainEvent(issued), async () => {})] },
   ]
   assert.throws(
     () => wire(three, ring),
@@ -84,7 +90,7 @@ function deps(): { deps: Deps; signed: unknown[] } {
 
 test("an effect runs after the write it hooks, as the acting person, its request naming the entry it follows", async () => {
   const seen: Event[] = []
-  const r = wire(slices, [{ name: 'task-meeting', effects: [on(agreed, async (e, call) => {
+  const r = wire(slices, [{ name: 'task-meeting', effects: [on(domainEvent(agreed), async (e, call) => {
     seen.push(e)
     await call(create, { title: 'Send the minutes' })
   })] }])
@@ -101,7 +107,7 @@ test("an effect runs after the write it hooks, as the acting person, its request
 
 test('an entry heard but never settled, as an attempt run again, runs no effect, and one heard twice runs once', async () => {
   let runs = 0
-  const r = wire(slices, [{ name: 'task-meeting', effects: [on(agreed, async () => void runs++)] }])
+  const r = wire(slices, [{ name: 'task-meeting', effects: [on(domainEvent(agreed), async () => void runs++)] }])
   const { deps: d } = deps()
   const settled: Done = { op: agreed, state: 'settled', entry: 12, then: [] }
   const heardTwice: Event[] = [{ op: agreed, entry: 11, request: {} }, { op: agreed, entry: 12, request: {} }, { op: agreed, entry: 12, request: {} }]
@@ -110,11 +116,11 @@ test('an entry heard but never settled, as an attempt run again, runs no effect,
 })
 
 test("an effect that throws is a failed outcome under its hook's event, and a call past three causes writes nothing", async () => {
-  const r = wire(slices, [{ name: 'task-meeting', effects: [on(agreed, async () => { throw new Error('no title') })] }])
+  const r = wire(slices, [{ name: 'task-meeting', effects: [on(domainEvent(agreed), async () => { throw new Error('no title') })] }])
   const { deps: d, signed } = deps()
   const host: Done = { op: agreed, state: 'settled', entry: 10, then: [] }
   assert.deepEqual(await ensue(r, host, [{ op: agreed, entry: 10, request: {} }], d), [{ op: agreed, state: 'failed', reason: 'no title', then: [] }])
-  const deep = wire(slices, [{ name: 'task-meeting', effects: [on(agreed, async (_e, call) => void (await call(create, { title: 'too deep' })))] }])
+  const deep = wire(slices, [{ name: 'task-meeting', effects: [on(domainEvent(agreed), async (_e, call) => void (await call(create, { title: 'too deep' })))] }])
   const [past] = await ensue(deep, host, [{ op: agreed, entry: 10, request: {} }], d, DEEPEST + 1)
   assert.equal(past.state, 'failed')
   assert.match(past.reason ?? '', /would be 4 causes from the write a person made: a plugin's effect goes 3 deep at most/)
@@ -123,7 +129,7 @@ test("an effect that throws is a failed outcome under its hook's event, and a ca
 
 test("an effect calls only its owner's published writes: never one its owner does not publish, the host's, or a function", async () => {
   const tried: Done[] = []
-  const r = wire(slices, [{ name: 'task-meeting', effects: [on(agreed, async (_e, call) => {
+  const r = wire(slices, [{ name: 'task-meeting', effects: [on(domainEvent(agreed), async (_e, call) => {
     tried.push(await call(hidden))
     tried.push(await call(agree, { item: 'i-2' }))
     tried.push(await call((() => create) as never))
@@ -146,7 +152,7 @@ test('a request carrying a $cause of its own is refused before it is signed, and
   assert.deepEqual(signed, [])
   const forging = action(created, () => ({ title: 'forged', $cause: 3 }), (request, x) => write(x, { op: created, request, state: async () => null, payload: () => ({}) }))
   const owner: Slice[] = [slices[0], { name: 'task', public: [created], collections: { task: { actions: { forging } } } }]
-  const r = wire(owner, [{ name: 'task-meeting', effects: [on(agreed, async (_e, call) => void (await call(forging)))] }])
+  const r = wire(owner, [{ name: 'task-meeting', effects: [on(domainEvent(agreed), async (_e, call) => void (await call(forging)))] }])
   const [one] = await ensue(r, { op: agreed, state: 'settled', entry: 10, then: [] }, [{ op: agreed, entry: 10, request: {} }], d)
   assert.equal(one.state, 'failed')
   assert.match(one.reason ?? '', /carries a \$cause of its own/)
@@ -155,7 +161,7 @@ test('a request carrying a $cause of its own is refused before it is signed, and
 
 test("an entry heard in an attempt rolled back and again in the one that settled runs its effect with the settled attempt's request", async () => {
   const seen: unknown[] = []
-  const r = wire(slices, [{ name: 'task-meeting', effects: [on(agreed, async (e) => void seen.push(e.request))] }])
+  const r = wire(slices, [{ name: 'task-meeting', effects: [on(domainEvent(agreed), async (e) => void seen.push(e.request))] }])
   const { deps: d } = deps()
   const h = heard(d)
   h.deps.hear!(agreed, { item: 'stale' }, 10)
@@ -219,7 +225,7 @@ test("an effect's calls take turns at the one signer, even when it makes them to
     busy = false
     return sign(op, request)
   } }
-  const r = wire(slices, [{ name: 'task-meeting', effects: [on(agreed, async (_e, call) => {
+  const r = wire(slices, [{ name: 'task-meeting', effects: [on(domainEvent(agreed), async (_e, call) => {
     await Promise.all([call(create, { title: 'a' }), call(create, { title: 'b' })])
     void call(create, { title: 'c' })
   })] }])
@@ -243,7 +249,7 @@ test('an entry an effect settles at the deepest an effect may go is heard, and i
     },
   }
   const ran: Event[] = []
-  const r = wire(slices, [{ name: 'meeting-task', effects: [on(created, async (e) => void ran.push(e))] }])
+  const r = wire(slices, [{ name: 'meeting-task', effects: [on(domainEvent(created), async (e) => void ran.push(e))] }])
   const h = heard(d)
   const host = await write(h.deps, { op: agreed, request: {}, state: async () => null, payload: () => ({}) })
   const top = done(agreed, host)
@@ -265,7 +271,7 @@ test('a call refused after effects of its own settled still hooks what they sett
     },
   }
   const owner: Slice[] = [slices[0], { name: 'task', public: [created], collections: { task: { actions: { refusing } } } }]
-  const r = wire(owner, [{ name: 'task-meeting', effects: [on(agreed, async (e, call) => {
+  const r = wire(owner, [{ name: 'task-meeting', effects: [on(domainEvent(agreed), async (e, call) => {
     ran.push(e.entry)
     if (e.entry === 10) {
       await call(refusing)

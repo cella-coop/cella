@@ -251,17 +251,27 @@ export type Comment<T = any> = Component<{ data: T; id: string; embeds?: Embeds;
 export type BodyBlock<T = any> = Component<{ data: T; id: string; collection: string; viewer?: Viewer | null }>
 
 // A block in a tab of the item's page: a bare block sits in the first,
-// the overview, where it is a panel.
-// An extension's block names a tab its owner's page declares.
-export type Placed<T = any> = Block<T> | { tab: string; block: Block<T> }
+// the overview, where it is a panel. A block in another tab names it by
+// its handle, an extension's by one its owner's bindings export, never by
+// a string.
+export type Placed<T = any> = Block<T> | { tab: Tab; block: Block<T> }
 
 // A tab of an item's page, a further view of the item: a collection
 // scoped to it, or what is too big to summarise on its overview. Only the
-// page's owner declares tabs, at most four.
+// page's owner declares tabs, at most four, by `tabs` in its bindings,
+// each a handle by its id: its page lists them, and a block or a scoped
+// collection, its own or an extension's, names one by importing it.
 export interface Tab {
   id: string
   label: string
 }
+
+// A page's tabs by their ids, each its label: `tabs({ overview: 'Overview',
+// tasks: 'Tasks' })` hands `.overview` and `.tasks`, the handles its page
+// lists and its extenders import (_corpus/doc/architecture.md, "IV.
+// Composition").
+export const tabs = <K extends string>(labels: Record<K, string>): { [k in K]: Tab } =>
+  Object.fromEntries(Object.entries<string>(labels).map(([id, label]) => [id, { id, label }])) as { [k in K]: Tab }
 
 // How a record's overview, its first tab, opens: on its body, the block
 // editor, with the slice's panels inline in it after; or on its panels,
@@ -271,10 +281,12 @@ export type PageLayout = 'body' | 'panels'
 
 // A collection a record's tab lists, scoped to the record: the rows of
 // `collection` that name it, by a column `of` the record's collection, or
-// a person's or a circle's, as its jump in Related counts them.
+// a person's or a circle's, as its jump in Related counts them. It names
+// the collection by its handle, imported from its owner's bindings, never
+// by a string, and its tab by its handle.
 export interface Scoped {
-  tab: string
-  collection: string
+  tab: Tab
+  collection: CollectionHandle
 }
 
 export interface Page<T = any> {
@@ -547,16 +559,27 @@ export const card = (of: CollectionHandle, fields: string[]): CardHandle => ({ s
 
 export const dashboard = (of: CollectionHandle, views: Preset[]): DashboardHandle => ({ spec: 'dashboard', collection: of, views })
 
+// What a slice adds to another's collection, which it names by the
+// collection's handle, imported from its owner's bindings, never by a
+// string (_corpus/doc/architecture.md, "IV. Composition").
+export interface Extension<E = any> {
+  spec: 'extension'
+  collection: CollectionHandle
+  added: Added<E>
+}
+
+export const extend = (of: CollectionHandle, added: Added): Extension => ({ spec: 'extension', collection: of, added })
+
 // The App the shell renders from a slice's handles, by spec: each
 // collection its view, its page its items' page, its card the fields its
 // look's cards show and its dashboard the views it offers; and the
-// collections of others it extends and its settings pages, which no spec
-// holds, as it exports them beside its handles (`extensions`,
-// `settings`). It refuses a
+// collections of others it extends, each by its handle, and its settings
+// pages, which no spec holds, as it exports them beside its handles
+// (`extensions`, `settings`). It refuses a
 // collection declared twice, a handle whose collection the slice does not
-// declare among them, and a second page, card or dashboard of one
-// collection, each naming what fixes it.
-export function mounted(name: string, handles: readonly ViewHandle[], extensions?: Record<string, Added>, settings?: Record<string, SettingsPage>): App {
+// declare among them, a second page, card or dashboard of one
+// collection, and a second extension of one, each naming what fixes it.
+export function mounted(name: string, handles: readonly ViewHandle[], extensions?: readonly Extension[], settings?: Record<string, SettingsPage>): App {
   const collections: Record<string, Owned> = {}
   const owned = new Map<CollectionHandle, Owned>()
   for (const h of handles) {
@@ -591,7 +614,14 @@ export function mounted(name: string, handles: readonly ViewHandle[], extensions
       o.view = { ...o.view, views: h.views }
     }
   }
-  return { name, collections, ...(extensions ? { extends: extensions } : {}), ...(settings ? { settings } : {}) }
+  const extended: Record<string, Added> = {}
+  for (const e of extensions ?? []) {
+    if (extended[e.collection.name]) {
+      throw new Error(`${name} extends the collection ${e.collection.name} twice: extend it once`)
+    }
+    extended[e.collection.name] = e.added
+  }
+  return { name, collections, ...(extensions ? { extends: extended } : {}), ...(settings ? { settings } : {}) }
 }
 
 // An account a statement's line gathers, with its figure in each column,

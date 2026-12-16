@@ -96,7 +96,7 @@ import { amounted, checkSql, placed, schemaName, undeclared, unowned, unpriced, 
 import { agree, covered, declared, embodied, granted, mandates, unfolded, unfollowed, whole } from './powers.mjs'
 import { checkUi, mutable } from './ui-check.mjs'
 import { checkTabs } from './tabs.mjs'
-import { checkSpecs } from './specs.mjs'
+import { checkMints, checkSpecs } from './specs.mjs'
 import { checkFaces } from './faces.mjs'
 import { refuse, scanTs } from './writes.mjs'
 import { agreeStates, lifecycles } from './states.mjs'
@@ -749,6 +749,11 @@ errors.push(...checkTabs(repo, onTree))
 // A slice declares its views by core's specs, whose handles the shell
 // mounts by spec; no client app builds an App's collections by hand.
 errors.push(...checkSpecs(repo, onTree))
+
+// No handle is minted from another slice's name: a domain event only by
+// the plugins' generated registry, a collection only by the feat that
+// owns it, once.
+errors.push(...checkMints(repo, onTree))
 
 // Other slices reach a feat only through its public face: of its
 // bindings, a view handle, a plug or a socket, never its components nor

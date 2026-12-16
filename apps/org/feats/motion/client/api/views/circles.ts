@@ -1,6 +1,8 @@
 import type { App } from '@cella/org-ui'
 import type { Proposing } from '../../../shared/models/circles.ts'
-import { lazy } from '@cella/org-ui'
+import { mounted, extend, lazy } from '@cella/org-ui'
+import { circles, circlesTabs, mandates } from '@cella/org-circle/bindings'
+import { motions, motionsTabs } from '../collections.ts'
 
 // Its components, each fetched only by a route that draws it.
 const Mandates = lazy(() => import('../../components/Mandates.svelte'))
@@ -14,31 +16,28 @@ const Revise = lazy(() => import('../../components/Revise.svelte'))
 // policies in force and, on the assembly's, open books' disclosure
 // values; on a mandate's page, changing or revoking it; on a motion's
 // page, what its actions do to the mandates.
-export const app: App = {
-  name: 'motion/circles',
-  extends: {
-    circles: {
-      page: {
-        // The circle deciding about it, but the assembly's own, which
-        // answers to none.
-        properties: (p: Proposing | null) => (p && p.decider.id !== p.circle ? [{ label: 'Decided by', value: p.decider.name, href: `/circles/${p.decider.id}`, lead: 'answers to' }] : []),
-        related: (p: Proposing | null) => (p?.open ?? []).map((o) => ({ label: o.title, sub: `open until ${o.deadline}`, href: `/motions/${o.motion}` })),
-        blocks: [
-          { tab: 'policies', block: Policies },
-          { tab: 'policies', block: OpenBooks },
-        ],
-        actions: Put,
-      },
+export const app: App = mounted('motion/circles', [], [
+  extend(circles, {
+    page: {
+      // The circle deciding about it, but the assembly's own, which
+      // answers to none.
+      properties: (p: Proposing | null) => (p && p.decider.id !== p.circle ? [{ label: 'Decided by', value: p.decider.name, href: `/circles/${p.decider.id}`, lead: 'answers to' }] : []),
+      related: (p: Proposing | null) => (p?.open ?? []).map((o) => ({ label: o.title, sub: `open until ${o.deadline}`, href: `/motions/${o.motion}` })),
+      blocks: [
+        { tab: circlesTabs.policies, block: Policies },
+        { tab: circlesTabs.policies, block: OpenBooks },
+      ],
+      actions: Put,
     },
-    mandates: {
-      page: {
-        actions: Revise,
-      },
+  }),
+  extend(mandates, {
+    page: {
+      actions: Revise,
     },
-    motions: {
-      page: {
-        blocks: [{ tab: 'effects', block: Mandates }],
-      },
+  }),
+  extend(motions, {
+    page: {
+      blocks: [{ tab: motionsTabs.effects, block: Mandates }],
     },
-  },
-}
+  }),
+])

@@ -31,15 +31,42 @@ export interface Hook {
 // A host's public domain event as a plugin imports it: a handle the
 // plugin's server barrel exports, by its noun and verb, so an effect names
 // what it hooks by an import, never by the op as a string
-// (_corpus/doc/architecture.md, "IV. Composition").
-export interface DomainEvent {
-  spec: 'event'
-  op: Permission
+// (_corpus/doc/architecture.md, "IV. Composition"). It is an instance of a
+// class with a private field, which only `domainEvent` makes, handing its
+// constructor `mint`, a key this module never exports: so the type check
+// refuses one a plugin writes by hand or copies from another's parts,
+// `{ ...events.itemAgree, op }` among them, and `on` refuses it at run
+// time.
+const mint: unique symbol = Symbol('domain event')
+
+class DomainEvent {
+  readonly #minted = true
+  readonly spec = 'event' as const
+  readonly op: Permission
+
+  constructor(key: typeof mint, op: Permission) {
+    if (key !== mint) {
+      throw new Error("a domain event's handle is made only by core's domainEvent: import it from the plugin's server barrel")
+    }
+    this.op = op
+    Object.freeze(this)
+  }
+
+  static made(value: unknown): value is DomainEvent {
+    return typeof value === 'object' && value !== null && #minted in value
+  }
 }
 
-export const domainEvent = (op: Permission): DomainEvent => ({ spec: 'event', op })
+export type { DomainEvent }
 
-export const on = (event: DomainEvent, run: Hook['run']): Hook => ({ event: event.op, run })
+export const domainEvent = (op: Permission): DomainEvent => new DomainEvent(mint, op)
+
+export const on = (event: DomainEvent, run: Hook['run']): Hook => {
+  if (!DomainEvent.made(event)) {
+    throw new Error("an effect hooks an event that is no handle core made, but one written by hand or copied from another's parts: hook the handle its server barrel exports")
+  }
+  return { event: event.op, run }
+}
 
 // A plugin's server side: its name, `<owner>-<host>`, and its effects.
 export interface Plugin {

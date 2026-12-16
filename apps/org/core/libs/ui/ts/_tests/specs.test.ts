@@ -8,7 +8,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { Component } from 'svelte'
-import { card, collection, dashboard, extend, mounted, page, tabs, type Placed, type Scoped } from '../src/models/view.ts'
+import { plug, socket, type Socket } from '../src/models/plugins.ts'
+import { card, collection, dashboard, extend, mounted, page, tabs, type CollectionHandle, type Placed, type Scoped } from '../src/models/view.ts'
 
 const icon = {} as Component<any>
 const notes = collection<{ id: string; title: string }>('notes', {
@@ -42,7 +43,7 @@ test('the collections of others it extends mount beside its own, each by its han
   assert.deepEqual(mounted('note', [notes], [extend(people, added)]).extends, { people: added })
   assert.equal(mounted('note', [notes]).extends, undefined)
   // @ts-expect-error: a collection extended by its name, a string, is no handle
-  extend('people', added)
+  assert.throws(() => extend('people', added), /is no handle core made/)
 })
 
 test('a second extension of one collection is refused by name', () => {
@@ -65,7 +66,7 @@ test('a tab lists another collection by its handle, never by a string, and is na
 
 test("a page's tabs are handles by their ids, each its label, which a block names", () => {
   const projectsTabs = tabs({ overview: 'Overview', budget: 'Budget' })
-  assert.deepEqual(Object.values(projectsTabs), [
+  assert.deepEqual(Object.values(projectsTabs).map(({ id, label }) => ({ id, label })), [
     { id: 'overview', label: 'Overview' },
     { id: 'budget', label: 'Budget' },
   ])
@@ -76,6 +77,68 @@ test("a page's tabs are handles by their ids, each its label, which a block name
   assert.ok(unhandled)
   // @ts-expect-error: a tab the page does not declare
   assert.equal(projectsTabs.ledger, undefined)
+})
+
+test('a handle written by hand or copied is no handle: only its constructor makes one, and what takes it refuses another', () => {
+  const people = collection('people', { title: 'People', icon, columns: [] })
+  const view = people.view
+  assert.ok(extend(people, {}))
+  const made = /is no handle core made, but one written by hand or copied from another's parts/
+  // @ts-expect-error: a collection's handle written as a literal
+  assert.throws(() => extend({ spec: 'collection', name: 'people', view }, {}), made)
+  // @ts-expect-error: a collection's handle rebuilt from a handle's parts is no handle
+  assert.throws(() => extend({ spec: people.spec, name: people.name, view: people.view }, {}), made)
+  // @ts-expect-error: a collection's handle spread with another name is no handle
+  const forged: CollectionHandle = { ...people, name: 'foreign' }
+  assert.throws(() => extend(forged, {}), made)
+  assert.throws(() => mounted('note', [forged]), made)
+  assert.throws(() => mounted('note', [notes], [{ spec: 'extension', collection: forged, added: {} }]), made)
+  // @ts-expect-error: a page's handle spread onto another collection is no handle
+  assert.throws(() => mounted('note', [notes, { ...notePage, collection: notes }]), made)
+  // @ts-expect-error: a page's handle written as a literal
+  assert.throws(() => mounted('note', [notes, { spec: 'page', collection: notes, page: notePage.page }]), made)
+  // @ts-expect-error: a card's handle written as a literal
+  assert.throws(() => mounted('note', [notes, { spec: 'card', collection: notes, fields: ['title'] }]), made)
+  // @ts-expect-error: a dashboard's handle written as a literal
+  assert.throws(() => mounted('note', [notes, { spec: 'dashboard', collection: notes, views: [] }]), made)
+  // @ts-expect-error: a page of a collection spread from another's is no handle
+  assert.throws(() => page({ ...people, name: 'foreign' }, notePage.page), made)
+  assert.throws(() => {
+    // @ts-expect-error: a handle is read-only, and frozen
+    people.name = 'foreign'
+  }, TypeError)
+  assert.throws(() => new (people.constructor as new (name: string, v: typeof view) => unknown)('foreign', view), /made only by core's constructors/)
+  const hours = socket<{ person: string }>('employment', 'hours')
+  assert.ok(plug(hours, icon))
+  // @ts-expect-error: a socket written as a literal
+  assert.throws(() => plug({ feat: 'employment', name: 'hours' }, icon), made)
+  // @ts-expect-error: a socket spread with another name is no handle
+  assert.throws(() => plug({ ...hours, name: 'minutes' }, icon), made)
+  const projectsTabs = tabs({ overview: 'Overview', tasks: 'Tasks' })
+  assert.ok({ tab: projectsTabs.tasks, block: icon } satisfies Placed)
+  // @ts-expect-error: a tab written as a literal
+  const written: Placed = { tab: { id: 'tasks', label: 'Tasks' }, block: icon }
+  assert.ok(written)
+  // @ts-expect-error: a tab spread with another id is no handle
+  const copied: Placed = { tab: { ...projectsTabs.tasks, id: 'ledger' }, block: icon }
+  assert.ok(copied)
+})
+
+test('a handle core made of one kind, cast to another, is refused where that kind is taken', () => {
+  const hours = socket<{ person: string }>('employment', 'hours')
+  const tasks = tabs({ overview: 'Overview', tasks: 'Tasks' }).tasks
+  const asCollection = (h: unknown) => h as CollectionHandle
+  assert.throws(() => plug(notes as unknown as Socket, icon), /the socket a plug fills is a collection handle core made, not a socket/)
+  assert.throws(() => plug(tasks as unknown as Socket, icon), /is a tab core made, not a socket/)
+  assert.throws(() => extend(asCollection(hours), {}), /the collection an extension extends is a socket core made, not a collection handle/)
+  assert.throws(() => extend(asCollection(notePage), {}), /is a page handle core made, not a collection handle/)
+  assert.throws(() => page(asCollection(hours), notePage.page), /the collection a page is of is a socket core made, not a collection handle/)
+  assert.throws(() => card(asCollection(tasks), ['title']), /the collection a card is of is a tab core made, not a collection handle/)
+  assert.throws(() => dashboard(asCollection(card(notes, ['title'])), []), /the collection a dashboard is of is a card handle core made, not a collection handle/)
+  const views = /a view note declares is a (socket|tab) core made, not a collection handle or page handle or card handle or dashboard handle/
+  assert.throws(() => mounted('note', [asCollection(hours)]), views)
+  assert.throws(() => mounted('note', [notes, asCollection(tasks)]), views)
+  assert.throws(() => mounted('note', [notes], [{ spec: 'extension', collection: asCollection(hours), added: {} }]), /the collection note extends is a socket core made, not a collection handle/)
 })
 
 test('its settings pages mount beside its views, as it exports them', () => {

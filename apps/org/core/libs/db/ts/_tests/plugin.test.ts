@@ -31,9 +31,19 @@ test('a plugin hooks its host’s public domain events, by the op it hooks', () 
 })
 
 test('a plugin hooks a domain event by its handle, never by its op as a string', () => {
-  assert.equal(on(domainEvent(agreed), async () => {}).event, agreed)
+  const itemAgree = domainEvent(agreed)
+  assert.equal(on(itemAgree, async () => {}).event, agreed)
+  const made = /is no handle core made, but one written by hand or copied from another's parts/
   // @ts-expect-error: an op as a string is no domain event's handle
-  on(agreed, async () => {})
+  assert.throws(() => on(agreed, async () => {}), made)
+  // @ts-expect-error: a literal shaped like a handle is no handle, which only domainEvent makes
+  assert.throws(() => on({ spec: 'event', op: agreed }, async () => {}), made)
+  const { spec, op } = itemAgree
+  // @ts-expect-error: a handle rebuilt from its parts is no handle
+  assert.throws(() => on({ spec, op }, async () => {}), made)
+  // @ts-expect-error: a handle spread with another op is no handle
+  assert.throws(() => on({ ...itemAgree, op: created }, async () => {}), made)
+  assert.throws(() => new (itemAgree.constructor as new (op: string) => unknown)(created), /made only by core's domainEvent/)
 })
 
 test('a plugin tying a feat no slice mounts, misnamed, named twice, or hooking an event its host does not declare public is refused', () => {

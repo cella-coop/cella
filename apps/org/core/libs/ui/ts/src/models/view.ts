@@ -3,6 +3,7 @@ import type { Look, Preset, Shift } from './query.ts'
 import type { Option } from './select.ts'
 import type { Lifecycle } from './status.ts'
 import { listed, spell } from './arrange.ts'
+import { Handle, mint, minted } from './handle.ts'
 
 // The client side of a slice: what a feat's collections look like, and
 // what a graft adds to the collections of the feats it joins. Views and
@@ -260,18 +261,29 @@ export type Placed<T = any> = Block<T> | { tab: Tab; block: Block<T> }
 // scoped to it, or what is too big to summarise on its overview. Only the
 // page's owner declares tabs, at most four, by `tabs` in its bindings,
 // each a handle by its id: its page lists them, and a block or a scoped
-// collection, its own or an extension's, names one by importing it.
-export interface Tab {
-  id: string
-  label: string
+// collection, its own or an extension's, names one by importing it. Only
+// `tabs` makes one (`./handle.ts`).
+class Tab extends Handle {
+  static override readonly kind = 'tab'
+  readonly id: string
+  readonly label: string
+
+  constructor(key: typeof mint, id: string, label: string) {
+    super(key)
+    this.id = id
+    this.label = label
+    Object.freeze(this)
+  }
 }
+
+export type { Tab }
 
 // A page's tabs by their ids, each its label: `tabs({ overview: 'Overview',
 // tasks: 'Tasks' })` hands `.overview` and `.tasks`, the handles its page
 // lists and its extenders import (_corpus/doc/architecture.md, "IV.
 // Composition").
 export const tabs = <K extends string>(labels: Record<K, string>): { [k in K]: Tab } =>
-  Object.fromEntries(Object.entries<string>(labels).map(([id, label]) => [id, { id, label }])) as { [k in K]: Tab }
+  Object.fromEntries(Object.entries<string>(labels).map(([id, label]) => [id, new Tab(mint, id, label)])) as { [k in K]: Tab }
 
 // How a record's overview, its first tab, opens: on its body, the block
 // editor, with the slice's panels inline in it after; or on its panels,
@@ -524,40 +536,76 @@ export interface App {
 // items; a card, the fields a row shows as a board's or a gallery's card;
 // and a dashboard, the views over its rows offered as tabs before the
 // viewer's own. A page, a card and a dashboard name their collection by
-// its handle, never by a string.
-export interface CollectionHandle<R = any> {
-  spec: 'collection'
-  name: string
-  view: View<R>
+// its handle, never by a string. Each is made only by its constructor,
+// frozen, and refused where it was written by hand or copied
+// (`./handle.ts`).
+class CollectionHandle<R = any> extends Handle {
+  static override readonly kind = 'collection handle'
+  readonly spec = 'collection' as const
+  readonly name: string
+  readonly view: View<R>
+
+  constructor(key: typeof mint, name: string, view: View<R>) {
+    super(key)
+    this.name = name
+    this.view = view
+    Object.freeze(this)
+  }
 }
 
-export interface PageHandle<T = any> {
-  spec: 'page'
-  collection: CollectionHandle
-  page: Page<T>
+class PageHandle<T = any> extends Handle {
+  static override readonly kind = 'page handle'
+  readonly spec = 'page' as const
+  readonly collection: CollectionHandle
+  readonly page: Page<T>
+
+  constructor(key: typeof mint, of: CollectionHandle, page: Page<T>) {
+    super(key)
+    this.collection = minted(of, 'the collection a page is of', CollectionHandle)
+    this.page = page
+    Object.freeze(this)
+  }
 }
 
-export interface CardHandle {
-  spec: 'card'
-  collection: CollectionHandle
-  fields: string[]
+class CardHandle extends Handle {
+  static override readonly kind = 'card handle'
+  readonly spec = 'card' as const
+  readonly collection: CollectionHandle
+  readonly fields: string[]
+
+  constructor(key: typeof mint, of: CollectionHandle, fields: string[]) {
+    super(key)
+    this.collection = minted(of, 'the collection a card is of', CollectionHandle)
+    this.fields = fields
+    Object.freeze(this)
+  }
 }
 
-export interface DashboardHandle {
-  spec: 'dashboard'
-  collection: CollectionHandle
-  views: Preset[]
+class DashboardHandle extends Handle {
+  static override readonly kind = 'dashboard handle'
+  readonly spec = 'dashboard' as const
+  readonly collection: CollectionHandle
+  readonly views: Preset[]
+
+  constructor(key: typeof mint, of: CollectionHandle, views: Preset[]) {
+    super(key)
+    this.collection = minted(of, 'the collection a dashboard is of', CollectionHandle)
+    this.views = views
+    Object.freeze(this)
+  }
 }
+
+export type { CardHandle, CollectionHandle, DashboardHandle, PageHandle }
 
 export type ViewHandle = CollectionHandle | PageHandle | CardHandle | DashboardHandle
 
-export const collection = <R>(name: string, view: View<R>): CollectionHandle<R> => ({ spec: 'collection', name, view })
+export const collection = <R>(name: string, view: View<R>): CollectionHandle<R> => new CollectionHandle(mint, name, view)
 
-export const page = <T = any>(of: CollectionHandle, page: Page<T>): PageHandle<T> => ({ spec: 'page', collection: of, page })
+export const page = <T = any>(of: CollectionHandle, page: Page<T>): PageHandle<T> => new PageHandle(mint, of, page)
 
-export const card = (of: CollectionHandle, fields: string[]): CardHandle => ({ spec: 'card', collection: of, fields })
+export const card = (of: CollectionHandle, fields: string[]): CardHandle => new CardHandle(mint, of, fields)
 
-export const dashboard = (of: CollectionHandle, views: Preset[]): DashboardHandle => ({ spec: 'dashboard', collection: of, views })
+export const dashboard = (of: CollectionHandle, views: Preset[]): DashboardHandle => new DashboardHandle(mint, of, views)
 
 // What a slice adds to another's collection, which it names by the
 // collection's handle, imported from its owner's bindings, never by a
@@ -568,7 +616,7 @@ export interface Extension<E = any> {
   added: Added<E>
 }
 
-export const extend = (of: CollectionHandle, added: Added): Extension => ({ spec: 'extension', collection: of, added })
+export const extend = (of: CollectionHandle, added: Added): Extension => ({ spec: 'extension', collection: minted(of, 'the collection an extension extends', CollectionHandle), added })
 
 // The App the shell renders from a slice's handles, by spec: each
 // collection its view, its page its items' page, its card the fields its
@@ -578,11 +626,13 @@ export const extend = (of: CollectionHandle, added: Added): Extension => ({ spec
 // (`extensions`, `settings`). It refuses a
 // collection declared twice, a handle whose collection the slice does not
 // declare among them, a second page, card or dashboard of one
-// collection, and a second extension of one, each naming what fixes it.
+// collection, a second extension of one, and a handle core did not make,
+// each naming what fixes it.
 export function mounted(name: string, handles: readonly ViewHandle[], extensions?: readonly Extension[], settings?: Record<string, SettingsPage>): App {
   const collections: Record<string, Owned> = {}
   const owned = new Map<CollectionHandle, Owned>()
   for (const h of handles) {
+    minted(h, `a view ${name} declares`, CollectionHandle, PageHandle, CardHandle, DashboardHandle)
     if (h.spec !== 'collection') {
       continue
     }
@@ -616,6 +666,7 @@ export function mounted(name: string, handles: readonly ViewHandle[], extensions
   }
   const extended: Record<string, Added> = {}
   for (const e of extensions ?? []) {
+    minted(e.collection, `the collection ${name} extends`, CollectionHandle)
     if (extended[e.collection.name]) {
       throw new Error(`${name} extends the collection ${e.collection.name} twice: extend it once`)
     }

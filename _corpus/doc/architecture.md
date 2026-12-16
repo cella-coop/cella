@@ -531,7 +531,31 @@ its public models and its api.**
   it by. A plugin hooks a domain event by its handle, `on(events.<name>,
   run)`, from its server barrel, and keys a plug by its socket,
   `plug(socket, offer)`; `extend`, `on`, `scoped` and a block's `tab`
-  take no string, which the type check refuses. Nor is a handle minted
+  take no string, which the type check refuses. Nor do they take a
+  handle a slice writes by hand: every handle, a view's
+  (`CollectionHandle`, `PageHandle`, `CardHandle`, `DashboardHandle`),
+  a domain event's (`DomainEvent`), a socket's (`Socket`) and a tab's
+  (`Tab`), is an instance of a class with a private field, frozen, which
+  only core's constructors make, `collection`, `page`, `card`,
+  `dashboard`, `domainEvent`, `socket` and `tabs`, each handing it a key
+  its library never exports (`core/libs/ui/ts/src/models/handle.ts`,
+  `DomainEvent` in `core/libs/db`). A class with a private field is
+  nominal, so the type check refuses an object literal shaped like a
+  handle, as `on({ spec: 'event', op: 'meeting:item:agree' }, run)` in a
+  plugin or `extend({ spec: 'collection', name: 'people', view }, added)`
+  in a graft, one rebuilt from a handle's parts, and one copied from a
+  handle with a part overridden, as `{ ...people, name: 'foreign' }` or
+  `{ ...events.itemAgree, op }`, none of which carries the field. And
+  what takes a handle checks it at run time: `extend`, `on`, `plug`,
+  `page`, `card`, `dashboard` and `mounted` refuse one their library did
+  not make, and one it made of another kind than they take, a socket
+  or a tab where a view's is taken, or a page's where a collection's
+  is, each naming the kind it is and the kind wanted; so a cast to a
+  handle's type, which the type check lets pass, is refused as the
+  slice loads, whatever was cast; a tab, and a scoped collection
+  inside a page, are held by the type check alone
+  (`apps/org/core/libs/ui/ts/_tests/specs.test.ts`,
+  `apps/org/core/libs/db/ts/_tests/plugin.test.ts`). Nor is a handle minted
   from another slice's name (`tools/specs.mjs`, `mints`):
   `domainEvent(op)`, which `on` takes, is called only in the plugins'
   generated registry, `core/registry/`, which hands each plugin its

@@ -18,7 +18,7 @@ social = [
 
 [cta]
 label = "Demo"
-href = "https://app.cella.coop"
+href = "https://demo.cella.coop"
 
 [theme]
 toggle = "Switch theme"

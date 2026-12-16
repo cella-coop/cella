@@ -320,6 +320,21 @@ before it again, or where it stands above the profile's current one, as
 that failed is not tried again while the host keeps its generation, and
 a new commit of either is a new system, and tried.
 
+It switches only once every name the new system's Caddy serves resolves
+to the host. It reads those names from the system as built, its
+`/etc/cella/names`, which the module writes ([the module](#the-module)),
+and the host's own addresses from the host, its global ones, and a name
+resolves to the host where it resolves to an address, A or AAAA, and to
+none but the host's. While a name the running system does not serve yet
+does not, as a name new to a DNS record that has not answered does not,
+it says the name, what it resolved to and the host's addresses, and
+exits 0 having copied, dumped and switched nothing, so the pair is
+neither run nor switched back from, and its next run switches the first
+time the record answers, with no one asked and nothing kept between the
+runs (the operator, 15 Dec: the deploy waits on DNS, and is never asked
+about by date). A name the running system serves already that does not
+resolve to the host is said the same way, and holds nothing back.
+
 Otherwise it copies the system to the host and dumps the host's cluster
 before the switch by the new system's own `/etc/cella/dump`, to
 `/root/pre-deploy-<UTC time>.sql.zst`, every database but a demo's own,
@@ -425,7 +440,7 @@ No check boots a VM: a host is proven by `cella smoke`
 | `scopes.<name>.address`, `.timezone` | `cella.scope` and `cella.timezone`, set on its database; unset, left to its founding |
 | `scopes.<name>.port`, `.analyticsPort` | its server's port on 127.0.0.1 and its analytics shell's on localhost, each the host's own |
 | `scopes.<name>.environment` | more of its server's settings, such as `CELLA_PATIENCE` |
-| `release` | the commit of cella the host runs, the flake's own unset (`self.rev`, else `self.dirtyRev`, else `unknown`): each server's and front's `CELLA_RELEASE`, which `/_cella/release` answers, and the system's `/etc/cella/release`, beside `/etc/cella/dump`, root's dump of the cluster into the file it is given, compressed by zstd, every database but a demo's own, its template and its visitors' copies, which a deploy takes before it switches ([releases](#releases)) |
+| `release` | the commit of cella the host runs, the flake's own unset (`self.rev`, else `self.dirtyRev`, else `unknown`): each server's and front's `CELLA_RELEASE`, which `/_cella/release` answers, and the system's `/etc/cella/release`, beside `/etc/cella/names`, each name its Caddy serves, a virtual host's and its aliases, on a line, none where Caddy is off, and `/etc/cella/dump`, root's dump of the cluster into the file it is given, compressed by zstd, every database but a demo's own, its template and its visitors' copies, which a deploy takes before it switches ([releases](#releases)) |
 | `scopes.<name>.demo.enable`, `.scenario` | a demo's scope ([the demo](#the-demo)), its template played with `authority-walk` unset |
 
 Each scope is three units. `cella-<name>-setup`, a oneshot as

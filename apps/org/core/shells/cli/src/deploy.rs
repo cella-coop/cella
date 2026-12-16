@@ -2,9 +2,11 @@
 //! proven live, the host switched back a generation where the proof fails
 //! (operations.md, Releases). Nothing records what runs: what the host runs
 //! is read from what runs, and the systems it was switched back from from
-//! its generations.
+//! its generations. A switch waits until every name the new system serves
+//! resolves to the host, read again on each run and never kept.
 
 use std::collections::BTreeSet;
+use std::net::{IpAddr, ToSocketAddrs};
 use std::path::Path;
 use std::process::Command;
 use std::thread::sleep;
@@ -98,6 +100,13 @@ pub trait Host {
     /// The commit the host's running system was built from, its
     /// `/etc/cella/release`.
     fn built(&self) -> Option<String>;
+    /// The names `system`'s Caddy serves, its `/etc/cella/names`: none
+    /// where it has no such file.
+    fn names(&self, system: &str) -> Result<BTreeSet<String>>;
+    /// The host's own addresses, its global ones.
+    fn addresses(&self) -> Result<BTreeSet<IpAddr>>;
+    /// The addresses `name` resolves to, A and AAAA, none where it does not.
+    fn resolve(&self, name: &str) -> BTreeSet<IpAddr>;
     /// Builds the host with cella at `rev`, saying its system's store path.
     fn build(&self, rev: &str) -> Result<String>;
     /// Copies `system` to the host.
@@ -197,6 +206,13 @@ pub fn release(root: &Path, host: &dyn Host, d: &Deploy) -> Result {
         );
         return Ok(());
     }
+    if !resolved(host, &system, &gens.running)? {
+        say(
+            "waits",
+            "on DNS: nothing is copied or switched, and the next run switches once every name resolves to the host",
+        );
+        return Ok(());
+    }
     host.copy(&system)?;
     say("copy", &system);
     let file = host.dump(&system)?;
@@ -230,6 +246,65 @@ pub fn running(host: &dyn Host, urls: &[String]) -> Option<(String, &'static str
         .find_map(|url| host.reports(url))
         .map(|c| (c, "by its app"))
         .or_else(|| host.built().map(|c| (c, "by its running system")))
+}
+
+/// Whether every name `system` serves that `running` does not yet resolves
+/// to the host, each saying where it does not; a name served already that
+/// does not is said too, and holds nothing back.
+fn resolved(host: &dyn Host, system: &str, running: &str) -> Result<bool> {
+    let names: BTreeSet<String> = host.names(system)?.iter().filter_map(|n| dns(n)).collect();
+    if names.is_empty() {
+        return Ok(true);
+    }
+    let served: BTreeSet<String> = host.names(running)?.iter().filter_map(|n| dns(n)).collect();
+    let own = host.addresses()?;
+    let list = |a: &BTreeSet<IpAddr>| {
+        a.iter()
+            .map(IpAddr::to_string)
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    let mut ready = true;
+    for name in &names {
+        let at = host.resolve(name);
+        if !at.is_empty() && at.is_subset(&own) {
+            continue;
+        }
+        let said = if at.is_empty() {
+            "nothing".to_owned()
+        } else {
+            list(&at)
+        };
+        let new = !served.contains(name);
+        say(
+            if new { "waits" } else { "dns" },
+            &format!(
+                "{name} resolves to {said}, not only to the host's {}{}",
+                list(&own),
+                if new {
+                    ""
+                } else {
+                    "; served already, it holds nothing back"
+                }
+            ),
+        );
+        ready &= !new;
+    }
+    Ok(ready)
+}
+
+/// The DNS name a Caddy site address names: its scheme, port and path left
+/// off, and none for an address, a wildcard or a bare port.
+fn dns(site: &str) -> Option<String> {
+    let s = site.trim();
+    let s = s.split_once("://").map_or(s, |(_, rest)| rest);
+    let s = s.split(['/', ':']).next()?.trim_end_matches('.');
+    (s.contains('.')
+        && !s.contains('*')
+        && s.parse::<IpAddr>().is_err()
+        && s.chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '.'))
+    .then(|| s.to_ascii_lowercase())
 }
 
 /// Each URL's app answering the release, asked again while its servers
@@ -307,6 +382,37 @@ impl Host for Ssh<'_> {
             .success()
             .then(|| commit(&String::from_utf8_lossy(&out.stdout)))
             .flatten()
+    }
+
+    fn names(&self, system: &str) -> Result<BTreeSet<String>> {
+        // A store path holds the same wherever it is: the system built here
+        // is read here, the one the host runs on the host.
+        let file = format!("{system}/etc/cella/names");
+        let text = if Path::new(system).exists() {
+            std::fs::read_to_string(&file).unwrap_or_default()
+        } else {
+            Steps::read(&mut self.ssh(&format!("cat {file} 2>/dev/null || true")))?
+        };
+        Ok(text.split_whitespace().map(str::to_owned).collect())
+    }
+
+    fn addresses(&self) -> Result<BTreeSet<IpAddr>> {
+        let text = Steps::read(&mut self.ssh("ip -o addr show scope global"))?;
+        Ok(text
+            .lines()
+            .filter_map(|l| {
+                let mut words = l.split_whitespace();
+                words.find(|w| *w == "inet" || *w == "inet6")?;
+                words.next()?.split('/').next()?.parse().ok()
+            })
+            .collect())
+    }
+
+    fn resolve(&self, name: &str) -> BTreeSet<IpAddr> {
+        (name, 443)
+            .to_socket_addrs()
+            .map(|a| a.map(|a| a.ip()).collect())
+            .unwrap_or_default()
     }
 
     fn build(&self, rev: &str) -> Result<String> {
@@ -408,11 +514,13 @@ fn git(root: &Path, args: &[&str]) -> Result<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Deploy, Generations, Host, commit, git, release, running};
+    use super::{Deploy, Generations, Host, commit, dns, git, release, running};
     use crate::release::{NOTES, passed};
     use crate::run::Result;
     use std::cell::{Cell, RefCell};
+    use std::collections::{BTreeMap, BTreeSet};
     use std::fs;
+    use std::net::IpAddr;
     use std::path::{Path, PathBuf};
     use std::time::Duration;
 
@@ -425,6 +533,10 @@ mod tests {
         live: bool,
         builds: Cell<u32>,
         steps: RefCell<Vec<String>>,
+        /// The names each system serves, by its commit.
+        serves: BTreeMap<String, Vec<String>>,
+        /// What each name resolves to.
+        records: RefCell<BTreeMap<String, BTreeSet<IpAddr>>>,
     }
 
     impl Fake {
@@ -439,11 +551,20 @@ mod tests {
                 live,
                 builds: Cell::new(0),
                 steps: RefCell::new(Vec::new()),
+                serves: BTreeMap::new(),
+                records: RefCell::new(BTreeMap::new()),
             }
         }
 
         fn step(&self, s: String) {
             self.steps.borrow_mut().push(s);
+        }
+
+        fn record(&self, name: &str, at: &[&str]) {
+            self.records.borrow_mut().insert(
+                name.to_owned(),
+                at.iter().map(|a| a.parse().unwrap()).collect(),
+            );
         }
     }
 
@@ -464,6 +585,25 @@ mod tests {
                 .running
                 .strip_prefix("/nix/store/")
                 .map(str::to_owned)
+        }
+        fn names(&self, system: &str) -> Result<BTreeSet<String>> {
+            let rev = system.strip_prefix("/nix/store/").unwrap();
+            Ok(self
+                .serves
+                .get(rev)
+                .into_iter()
+                .flatten()
+                .cloned()
+                .collect())
+        }
+        fn addresses(&self) -> Result<BTreeSet<IpAddr>> {
+            Ok(["203.0.113.7", "2001:db8::7"]
+                .iter()
+                .map(|a| a.parse().unwrap())
+                .collect())
+        }
+        fn resolve(&self, name: &str) -> BTreeSet<IpAddr> {
+            self.records.borrow().get(name).cloned().unwrap_or_default()
         }
         fn build(&self, rev: &str) -> Result<String> {
             self.builds.set(self.builds.get() + 1);
@@ -691,6 +831,77 @@ mod tests {
             vec!["b"]
         );
         assert!(Generations::parse("system-1-link /nix/store/a\n").is_err());
+    }
+
+    #[test]
+    fn a_deploy_waits_until_every_new_name_resolves_to_the_host() {
+        let root = scratch("dns");
+        let a = commit_file(&root, "a");
+        let b = commit_file(&root, "b");
+        verdict(&root, &b, "pass");
+        let mut host = Fake::on(&a, true);
+        host.serves.insert(a.clone(), vec!["cella.coop".into()]);
+        host.serves.insert(
+            b.clone(),
+            vec!["cella.coop".into(), "demo.cella.coop".into()],
+        );
+        host.record("cella.coop", &["203.0.113.7"]);
+        let urls = urls();
+        let before = host.gens.borrow().clone();
+        // demo.cella.coop is new to b and resolves to nothing, then to an
+        // address not the host's alone: each run waits, exits 0 and does
+        // nothing, the pair never switched to nor back from.
+        for at in [&[][..], &["198.51.100.1"], &["203.0.113.7", "198.51.100.1"]] {
+            host.record("demo.cella.coop", at);
+            release(&root, &host, &deploy(&b, &urls)).unwrap();
+            assert!(
+                host.steps.borrow().is_empty(),
+                "nothing copied, dumped or switched"
+            );
+            assert_eq!(*host.gens.borrow(), before);
+            assert!(before.switched_back().is_empty());
+        }
+        untouched(&root);
+        // Once it resolves to the host, A and AAAA, the next run switches.
+        host.record("demo.cella.coop", &["203.0.113.7", "2001:db8::7"]);
+        release(&root, &host, &deploy(&b, &urls)).unwrap();
+        assert_eq!(host.gens.borrow().running, system(&b));
+        untouched(&root);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_name_served_already_that_stops_resolving_holds_nothing_back() {
+        let root = scratch("served");
+        let a = commit_file(&root, "a");
+        let b = commit_file(&root, "b");
+        verdict(&root, &b, "pass");
+        let mut host = Fake::on(&a, true);
+        for rev in [&a, &b] {
+            host.serves
+                .insert(rev.clone(), vec!["app.cella.coop".into(), ":80".into()]);
+        }
+        let urls = urls();
+        release(&root, &host, &deploy(&b, &urls)).unwrap();
+        assert_eq!(host.gens.borrow().running, system(&b));
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_site_address_names_its_dns_name_alone() {
+        assert_eq!(dns("Demo.Cella.coop"), Some("demo.cella.coop".into()));
+        assert_eq!(dns("https://cella.coop:443/x"), Some("cella.coop".into()));
+        assert_eq!(dns("http://www.cella.coop"), Some("www.cella.coop".into()));
+        for none in [
+            ":80",
+            "localhost",
+            "*.cella.coop",
+            "203.0.113.7",
+            "[2001:db8::7]",
+            "",
+        ] {
+            assert_eq!(dns(none), None, "{none}");
+        }
     }
 }
 

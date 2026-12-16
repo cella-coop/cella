@@ -332,10 +332,14 @@ in
     environment.systemPackages = [ cfg.package ];
 
     # What `cella release deploy` reads of a system: the commit of cella it
-    # runs, and the dump it takes of the cluster before it switches to it,
-    # into the file it names, every database but a demo's own, its template
-    # and its visitors' copies, which no one restores.
+    # runs, the names its Caddy serves, which it waits on to resolve to the
+    # host before it switches, and the dump it takes of the cluster before
+    # it switches to it, into the file it names, every database but a
+    # demo's own, its template and its visitors' copies, which no one
+    # restores.
     environment.etc."cella/release".text = "${cfg.release}\n";
+    environment.etc."cella/names".text = lib.concatMapStrings (n: "${n}\n") (lib.optionals config.services.caddy.enable
+      (lib.concatLists (lib.mapAttrsToList (_: v: [ v.hostName ] ++ v.serverAliases) config.services.caddy.virtualHosts)));
     environment.etc."cella/dump" = {
       mode = "0700";
       text = ''

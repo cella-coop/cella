@@ -38,10 +38,13 @@ The parent of the members' capital accounts is named by its account role,
 
 The app role and the guards role may select.
 
-Every record names its owning circle, `circle`, a foreign key into
-core's circles ([owning
-circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
-assembly's, unless the write that makes it names another.
+The graft keeps no link table ([link
+tables](../../../../_corpus/doc/architecture.md#link-tables)): an
+allowance is a record of its own, a right granted to a member, commented
+`'record: …'`, and no row of it only links a member to an account. So
+it names its owning circle, `circle`, a foreign key into core's circles
+([owning circle](../../../../_corpus/doc/architecture.md#sql)): the
+root's, the assembly's, unless the write that makes it names another.
 
 ## Actions
 

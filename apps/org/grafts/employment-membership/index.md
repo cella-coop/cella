@@ -1,6 +1,6 @@
 +++
 title = "employment-membership"
-updated = 2026-12-16
+updated = 2026-12-17
 +++
 
 The way from employee to member: a worker's candidacy, the probation
@@ -34,7 +34,11 @@ the employer neither.
 The app role may select and insert candidacies; the guards role may
 select.
 
-Every record names its owning circle, `circle`, a foreign key into
+The graft keeps no link table ([link
+tables](../../../../_corpus/doc/architecture.md#link-tables)): a
+candidacy is a record of its own, a worker's probation and pledge,
+commented `'record: …'`, and no row of it only links a worker to a
+member. So it names its owning circle, `circle`, a foreign key into
 core's circles ([owning
 circle](../../../../_corpus/doc/architecture.md#sql)): the root's,
 the assembly's, unless the write that makes it names another.

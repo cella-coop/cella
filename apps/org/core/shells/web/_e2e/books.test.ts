@@ -10,17 +10,18 @@ import { readFileSync } from 'node:fs'
 import { parse } from 'smol-toml'
 import pg from 'pg'
 import { annul, issue, payment } from '@cella/org-graft-invoice-transaction/api'
-import { link } from '@cella/org-graft-contact-invoice/api'
+import { linkBilling } from '@cella/org-graft-contact-invoice/api'
 import * as invoiceApi from '@cella/org-invoice/api'
 import * as transactionApi from '@cella/org-transaction/api'
 import * as accountApi from '@cella/org-account/api'
 import { single, type Deps } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
 
-// Invoice's send and account's close, each called with one item,
-// answering its write's outcome.
+// Invoice's send, account's close and contact-invoice's link, each
+// called with one item, answering its write's outcome.
 const send = single(invoiceApi.send)
 const close = single(accountApi.closePeriod)
+const link = single(linkBilling)
 
 // Transaction's commands, each called with one item, answering its write's outcome.
 const post = single(transactionApi.post)

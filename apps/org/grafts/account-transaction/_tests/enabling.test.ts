@@ -10,9 +10,12 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import type { Deps } from '@cella/org-db'
+import { single, type Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
-import { carry } from '../server/api/index.ts'
+import * as api from '../server/api/index.ts'
+
+// The graft's carry, called with one item, answering its write's outcome.
+const carry = single(api.carryEntry)
 
 const db = new pg.Client()
 const scope = 'test.example'
@@ -47,20 +50,17 @@ after(async () => {
 test("an entry carried over is the root's, carried only once the root enables account and transaction", async () => {
   const c = (await db.query<{ a: string }>('SELECT circle.assembly() AS a')).rows[0].a
   assert.match(reason(await carry(
-      { date: '2026-10-20', label: 'Carried over: paper', lines: [{ account: '6064', side: 'debit', cents: 45_00 }, { account: '401', side: 'credit', cents: 45_00 }] },
-      [{ code: '6064', label: 'Office supplies' }],
+      { date: '2026-10-20', label: 'Carried over: paper', lines: [{ account: '6064', side: 'debit', cents: 45_00 }, { account: '401', side: 'credit', cents: 45_00 }], accounts: [{ code: '6064', label: 'Office supplies' }] },
       as,
     )), refusal('account', c, 'no feature'))
   await enable(c, 'account')
   assert.match(reason(await carry(
-      { date: '2026-10-20', label: 'Carried over: paper', lines: [{ account: '6064', side: 'debit', cents: 45_00 }, { account: '401', side: 'credit', cents: 45_00 }] },
-      [{ code: '6064', label: 'Office supplies' }],
+      { date: '2026-10-20', label: 'Carried over: paper', lines: [{ account: '6064', side: 'debit', cents: 45_00 }, { account: '401', side: 'credit', cents: 45_00 }], accounts: [{ code: '6064', label: 'Office supplies' }] },
       as,
     )), refusal('transaction', c, 'account'))
   await enable(c, 'transaction')
   const out = await carry(
-      { date: '2026-10-20', label: 'Carried over: paper', lines: [{ account: '6064', side: 'debit', cents: 45_00 }, { account: '401', side: 'credit', cents: 45_00 }] },
-      [{ code: '6064', label: 'Office supplies' }],
+      { date: '2026-10-20', label: 'Carried over: paper', lines: [{ account: '6064', side: 'debit', cents: 45_00 }, { account: '401', side: 'credit', cents: 45_00 }], accounts: [{ code: '6064', label: 'Office supplies' }] },
       as,
     )
   assert.equal(out.state, 'settled', reason(out))

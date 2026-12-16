@@ -36,12 +36,26 @@ assembly's, unless the write that makes it names another.
 
 ## Actions
 
-| Action | Label | Why |
-|---|---|---|
-| `POST /api/contact-invoice/link` | confluent | the last writer wins; an invoice bills one client |
+| Action | Label | Atomic | Why |
+|---|---|---|---|
+| `POST /api/contact-invoice/link` | confluent | each item alone | the last writer wins; an invoice bills one client |
 
 - **link** links an invoice to a client, or moves the link; a contact
   that is no client is refused.
+
+Every command takes a list of items and answers one shape, `Called`
+([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+what applied, the items' values in the call's order; what was refused,
+each item by its place with its reason and fix; and the one entry that
+logged the call. Its label in `shared/models/actions.ts` declares
+`atomic`, as the table says: a link of several invoices links each one
+it can, and an invoice named twice in a call ends linked as its later
+item says. A call of several is one entry, signed once; a call of one
+is the entry it always was. Its api names the write `linkBilling`, its
+verb and the entity it writes. Its reads of whom an invoice bills and
+the invoices a contact is billed by take the ids they read and answer
+one value for each, in their order, the clients one may link read once
+for the call.
 
 ## Folds
 
@@ -72,7 +86,7 @@ and no `src/`.
 |---|---|---|
 | `shared/models/` | models | its actions, whom an invoice bills and the invoices a contact is billed by |
 | `server/ports/` | interfaces | `Billings`, what its handler needs of storage |
-| `server/handlers/` | handlers | `link`, handed the port |
+| `server/handlers/` | handlers | `link`, taking a list, handed the port, and `linking`, one item's write |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Billings` port, the link and the invoice's circle; and its reads of whom an invoice bills and what a contact is billed |
 | `server/api/` | api | its slice, its write bound to the pg driver (`writes.ts`) and its analytical contract; `./api` |
 | `client/api/views/` | app | its extension of the invoices and contacts collections, which the shell mounts; `./app` |

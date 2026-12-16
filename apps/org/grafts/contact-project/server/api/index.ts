@@ -1,11 +1,11 @@
 // The graft's writes, POST /api/contact-project/<op> once the server
 // exists, its reads, and its slice, which the shell mounts.
-import { action, type Slice } from '@cella/org-db'
-import { link } from './writes.ts'
+import { plural, type Slice } from '@cella/org-db'
+import { linkProject } from './writes.ts'
 import { contactOf, commissioned, commissioner } from '../drivers/pg/commission.ts'
 import { contract } from './contract.ts'
 
-export { link } from './writes.ts'
+export { linkProject } from './writes.ts'
 export { contactOf, commissioned, commissioner } from '../drivers/pg/commission.ts'
 
 // Whom a project is for, and linking it; the projects a contact
@@ -16,13 +16,13 @@ export const slice: Slice = {
   extends: {
     projects: {
       list: contactOf,
-      item: commissioner,
+      item: async (db, id) => (await commissioner(db, [id]))[0],
       actions: {
-        link: action('contact-project:project:link', (form, id) => ({ project: id ?? '', contact: form.get('contact') }), link),
+        link: plural('contact-project:project:link', (form, id) => ({ project: id ?? '', contact: form.get('contact') }), linkProject),
       },
     },
     contacts: {
-      item: commissioned,
+      item: async (db, id) => (await commissioned(db, [id]))[0],
     },
   },
 }

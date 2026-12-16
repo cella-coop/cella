@@ -27,9 +27,20 @@ assembly's, unless the write that makes it names another.
 
 ## Actions
 
-| Action | Label | Power | Why |
-|---|---|---|---|
-| `document-membership:version:read` | confluent | `mark-read`, every person's right | a fact a person states of themselves, the invitee's as a member's; marking a version read again changes nothing |
+| Action | Label | Power | Atomic | Why |
+|---|---|---|---|---|
+| `document-membership:version:read` | confluent | `mark-read`, every person's right | each item alone | a fact a person states of themselves, the invitee's as a member's; marking a version read again changes nothing |
+
+Every command takes a list of items and answers one shape, `Called`
+([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+what applied, the items' values in the call's order; what was refused,
+each item by its place with its reason and fix; and the one entry that
+logged the call. Its label in `shared/models/actions.ts` declares
+`atomic`, as the table says: a reading of several versions marks each
+one it can. A call of several is one entry, signed once; a call of one
+is the entry it always was. Its api names the write `readVersion`, its
+verb and the entity it writes. Its read of a member's texts takes the
+addresses it reads and answers one value for each, in their order.
 
 ## Guards
 
@@ -37,7 +48,8 @@ assembly's, unless the write that makes it names another.
   reading is the actor's own, of a version that exists, marked on the
   verdict date.
   A reading of a version not there is refused by the handler before
-  anything is written, in the guard's words: `no version <id>`.
+  anything is written, in the guard's words, `no version <id>`, with its
+  fix, to name a version the coop adopted.
 
 The guard's conditions are document-membership's rules, declared once
 as data in `shared/models/rules.ts` ([guards from
@@ -73,7 +85,7 @@ and no `src/`.
 |---|---|---|
 | `shared/models/` | models | a reading, its labels and its rules |
 | `server/ports/` | interfaces | `Reading`, what its write needs of storage |
-| `server/handlers/` | handlers | `read`, handed the port |
+| `server/handlers/` | handlers | `read`, taking a list, handed the port, and `reading`, one item's write |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Reading` port (`reading.ts`), a version's circle and a reading kept; its reads of a member's texts; and its rules compiled to its guard's SQL |
 | `server/api/` | api | its slice and its write bound to the pg driver (`writes.ts`); `./api` |
 | `client/components/` | components | `Texts` |

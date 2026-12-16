@@ -21,8 +21,21 @@ assembly's, unless the write that makes it names another.
 
 ## Actions
 
-`expense-project:expense:rebill` (confluent, `claim-expense`, every employee's right): files an expense
+`expense-project:expense:rebill` (confluent, `claim-expense`, every employee's right, each item alone): files an expense
 under a project, replacing any it was under; the last filing wins.
+
+Every command takes a list of items and answers one shape, `Called`
+([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+what applied, the items' values in the call's order; what was refused,
+each item by its place with its reason and fix; and the one entry that
+logged the call. Its label in `shared/models/actions.ts` declares
+`atomic` `false`: a filing of several expenses files each one it can. A
+call of several is one entry, signed once; a call of one is the entry
+it always was. Its api names the write `rebillExpense`, its verb and
+the entity it writes. Its reads of an expense's project and a
+project's spending take the ids they read and answer one value for
+each, in their order, the live projects one may file under read once
+for the call.
 
 ## Guards
 
@@ -96,7 +109,7 @@ and no `src/`.
 |---|---|---|
 | `shared/models/` | models | its actions, the project an expense is filed under and a project's spending, its rules, and its evolve |
 | `server/ports/` | interfaces | `Rebills`, what its handler needs of storage |
-| `server/handlers/` | handlers | `rebill`, handed the port |
+| `server/handlers/` | handlers | `rebill`, taking a list, handed the port, and `rebilling`, one item's write |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Rebills` port, the expense, its filing and the project loaded and the filing appended; its reads of an expense's project and a project's spending; its rules compiled to its guards' SQL; and its replay equality, `against` |
 | `server/api/` | api | its slice, its write bound to the pg driver (`writes.ts`), its analytical contract and `against`; `./api` |
 | `client/components/` | components | `Project` and `Spent` |

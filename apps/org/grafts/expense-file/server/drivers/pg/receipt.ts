@@ -11,13 +11,14 @@ export async function counts(db: Db): Promise<Record<string, { receipts: number 
 export const receipted = `SELECT e.id, count(r.file)::int AS receipts
   FROM expense.expense e LEFT JOIN expense_file.receipt r ON r.expense = e.id GROUP BY e.id`
 
-// The receipts attached to an expense, the first attached first.
-export async function receipts(db: Db, expense: string): Promise<Receipt[]> {
-  const { rows } = await db.query<Receipt>(
-    `SELECT f.id, b.h ->> 'name' AS name, b.h ->> 'type' AS type, (b.h ->> 'size')::integer AS size, b.h ->> 'uploaded' AS uploaded
+// The receipts attached to each expense of the ids it reads, in their
+// order, the first attached first.
+export async function receipts(db: Db, expenses: readonly string[]): Promise<Receipt[][]> {
+  const { rows } = await db.query<Receipt & { expense: string }>(
+    `SELECT r.expense, f.id, b.h ->> 'name' AS name, b.h ->> 'type' AS type, (b.h ->> 'size')::integer AS size, b.h ->> 'uploaded' AS uploaded
      FROM expense_file.receipt r JOIN file.file f ON f.id = r.file, LATERAL (SELECT blob.held(f.blob) AS h) b
-     WHERE r.expense = $1 ORDER BY ${numbered('f.id')}`,
-    [expense],
+     WHERE r.expense = ANY($1::text[]) ORDER BY ${numbered('f.id')}`,
+    [expenses],
   )
-  return rows
+  return expenses.map((e) => rows.filter((r) => r.expense === e).map(({ expense: _, ...r }) => r))
 }

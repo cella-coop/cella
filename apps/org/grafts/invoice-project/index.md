@@ -28,13 +28,27 @@ assembly's, unless the write that makes it names another.
 
 ## Actions
 
-| Action | Label | Power | Why |
-|---|---|---|---|
-| `invoice-project:invoice:link` | confluent | `issue-invoice` | the last writer wins; an invoice bills one project's work |
+| Action | Label | Power | Atomic | Why |
+|---|---|---|---|---|
+| `invoice-project:invoice:link` | confluent | `issue-invoice` | each item alone | the last writer wins; an invoice bills one project's work |
 
 On an invoice's page the write is the action `charge`, apart from
 `contact-invoice`'s `link` on the same page. `002-powers.sql` registers
 the power in `cella.power`, and the membership feat checks it.
+
+Every command takes a list of items and answers one shape, `Called`
+([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+what applied, the items' values in the call's order; what was refused,
+each item by its place with its reason and fix; and the one entry that
+logged the call. Its label in `shared/models/actions.ts` declares
+`atomic`, as the table says: a link of several invoices charges each
+one it can, and an invoice named twice in a call ends charged as its
+later item says. A call of several is one entry, signed once; a call of
+one is the entry it always was. Its api names the write `linkInvoice`,
+its verb and the entity it writes. Its reads of which project an
+invoice bills and a project's invoices take the ids they read and
+answer one value for each, in their order, the projects one may name
+read once for the call.
 
 ## Folds
 
@@ -58,7 +72,7 @@ and no `src/`.
 |---|---|---|
 | `shared/models/` | models | its actions, which project an invoice bills and a project's invoices |
 | `server/ports/` | interfaces | `Charges`, what its handler needs of storage |
-| `server/handlers/` | handlers | `link`, handed the port |
+| `server/handlers/` | handlers | `link`, taking a list, handed the port, and `linking`, one item's write |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Charges` port, the link and the invoice's circle; and its reads of which project an invoice bills and a project's invoices |
 | `server/api/` | api | its slice, its write bound to the pg driver (`writes.ts`) and its analytical contract; `./api` |
 | `client/components/` | components | `Invoices` and `Project` |

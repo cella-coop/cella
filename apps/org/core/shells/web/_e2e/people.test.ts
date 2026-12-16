@@ -19,7 +19,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import { apply, close, put } from '@cella/org-graft-membership-motion/api'
-import { open } from '@cella/org-graft-employment-membership/api'
+import { openCandidacy } from '@cella/org-graft-employment-membership/api'
 import { book } from '@cella/org-graft-project-timesheet/api'
 import { hireWorker, hiring } from '@cella/org-employment/api'
 import * as expenseApi from '@cella/org-expense/api'
@@ -43,6 +43,9 @@ const submit = single(timesheetApi.submitPeriod)
 // Expense's commands, each called with one item, answering its write's outcome.
 const capture = single(expenseApi.capture)
 const claim = single(expenseApi.submit)
+// Employment-membership's open, called with one item, answering its
+// write's outcome.
+const open = single(openCandidacy)
 
 const su = new pg.Client()
 const shell = new Shell(su)

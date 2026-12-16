@@ -23,12 +23,26 @@ assembly's, unless the write that makes it names another.
 
 ## Actions
 
-| Action | Label | Power | Why |
-|---|---|---|---|
-| `contact-project:project:link` | confluent | `manage-project` | the last writer wins; a project is for one client |
+| Action | Label | Power | Atomic | Why |
+|---|---|---|---|---|
+| `contact-project:project:link` | confluent | `manage-project` | each item alone | the last writer wins; a project is for one client |
 
 `002-powers.sql` registers the power in `cella.power`, and the
 membership feat checks it.
+
+Every command takes a list of items and answers one shape, `Called`
+([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+what applied, the items' values in the call's order; what was refused,
+each item by its place with its reason and fix; and the one entry that
+logged the call. Its label in `shared/models/actions.ts` declares
+`atomic`, as the table says: a link of several projects links each one
+it can, and a project named twice in a call ends linked as its later
+item says. A call of several is one entry, signed once; a call of one
+is the entry it always was. Its api names the write `linkProject`, its
+verb and the entity it writes. Its reads of whom a project is for and
+what a contact commissioned take the ids they read and answer one value
+for each, in their order, the clients one may link read once for the
+call.
 
 ## Invariants
 
@@ -52,7 +66,7 @@ and no `src/`.
 |---|---|---|
 | `shared/models/` | models | its actions, whom a project is for and the projects a contact commissioned |
 | `server/ports/` | interfaces | `Commissions`, what its handler needs of storage |
-| `server/handlers/` | handlers | `link`, handed the port |
+| `server/handlers/` | handlers | `link`, taking a list, handed the port, and `linking`, one item's write |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Commissions` port, the link and the project's circle; and its reads of whom a project is for and what a contact commissioned |
 | `server/api/` | api | its slice, its write bound to the pg driver (`writes.ts`) and its analytical contract; `./api` |
 | `client/api/views/` | app | its extension of the projects and contacts collections, which the shell mounts; `./app` |

@@ -1,14 +1,14 @@
 // The graft's writes, POST /api/project-task/<op> once the server exists,
 // its reads, and its slice, which the shell mounts.
-import { action, type Form, type Slice } from '@cella/org-db'
+import { action, plural, type Form, type Slice } from '@cella/org-db'
 import { forms } from '@cella/org-task/api'
 import { counts, filed, projectOf, tasks, tasksOf } from '../drivers/pg/filing.ts'
 import type { File } from '../../shared/models/actions.ts'
-import { file, within } from './writes.ts'
+import { fileTask, within } from './writes.ts'
 import { tasks as imported } from './imports.ts'
 import { contract } from './contract.ts'
 
-export { file, within } from './writes.ts'
+export { fileTask, within } from './writes.ts'
 export { counts, filed, projectOf, tasks, tasksOf } from '../drivers/pg/filing.ts'
 
 // A place a form names: `project` or `project#milestone`.
@@ -30,14 +30,14 @@ export const slice: Slice = {
   extends: {
     tasks: {
       list: projectOf,
-      item: filed,
+      item: async (db, id) => (await filed(db, [id]))[0],
       actions: {
-        file: action('project-task:task:file', (form, id) => placed(form, id ?? ''), file),
+        file: plural('project-task:task:file', (form, id) => placed(form, id ?? ''), fileTask),
       },
     },
     projects: {
       list: counts,
-      item: tasksOf,
+      item: async (db, id) => (await tasksOf(db, [id]))[0],
       actions: {
         task: action(
           'task:task:create',

@@ -1,12 +1,11 @@
-import type { Outcome } from '@cella/org-actions'
-import { done, refusal, write, type Deps, type Done } from '@cella/org-db'
-import type { actions } from '../../shared/models/actions.ts'
+import { atomic, call, done, refusal, single, type Called, type Deps, type Done, type Write } from '@cella/org-db'
+import { actions } from '../../shared/models/actions.ts'
 import type { Open, Opened } from '../../shared/models/path.ts'
 import type { OpenCandidacies } from '../ports/index.ts'
 
 const op = 'employment-membership:candidacy:open' satisfies keyof typeof actions
 
-// Opens the worker's own candidacy on the verdict date, the day they
+// One worker's own candidacy, opened on the verdict date, the day they
 // applied: their probation from their hire to the day before, and the
 // shares they will subscribe. `employment_membership.opens` refuses one
 // for someone else, for a member, or for one who has not applied that
@@ -16,26 +15,29 @@ const op = 'employment-membership:candidacy:open' satisfies keyof typeof actions
 // It reaches the database only through the Candidacies port, which
 // `reach` opens on the write's transaction; the api hands it the pg
 // driver.
-export async function open(input: Open, deps: Deps, reach: OpenCandidacies): Promise<Outcome<(typeof actions)[typeof op], Opened & { circle: string }>> {
-  return write(deps, {
-    op,
-    request: input,
-    state: async (tx) => {
-      const opened = await reach(tx).open(input)
-      if (!opened) {
-        throw refusal('the candidacy names no worker yet: a candidacy runs from a hire')
-      }
-      return opened
-    },
-    payload: (v) => ({ ...v }),
-  })
+export const opening = (input: Open, reach: OpenCandidacies): Write<Opened & { circle: string }> => ({
+  op,
+  request: input,
+  state: async (tx) => {
+    const opened = await reach(tx).open(input)
+    if (!opened) {
+      throw refusal('the candidacy names no worker yet: a candidacy runs from a hire', 'name a worker the coop has hired')
+    }
+    return opened
+  },
+  payload: (v) => ({ ...v }),
+})
+
+// Opens candidacies, each item alone, as its label declares.
+export async function open(items: readonly Open[], deps: Deps, reach: OpenCandidacies, o: { atomic?: boolean } = {}): Promise<Called<Opened & { circle: string }>> {
+  return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => opening(i, reach)))
 }
 
 // What follows an application: the applicant's candidacy, opened by
-// `open` as their own write, signed by them by the same right, pledging
-// the shares their application did.
+// `open` as their own write, a call of one, signed by them by the same
+// right, pledging the shares their application did.
 export async function opened(request: unknown, deps: Deps, reach: OpenCandidacies): Promise<Done[]> {
   const { member, shares } = request as { member: string; shares: number }
   const input = { worker: member, shares }
-  return [done('employment-membership:candidacy:open', await open(input, deps, reach))]
+  return [done(op, await single(open, reach)(input, deps))]
 }

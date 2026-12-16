@@ -8,9 +8,12 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import type { Deps } from '@cella/org-db'
+import { single, type Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
-import { assign } from '../server/api/index.ts'
+import * as api from '../server/api/index.ts'
+
+// The graft's assign, called with one item, answering its write's outcome.
+const assign = single(api.assignTask)
 
 const db = new pg.Client()
 const scope = 'test.example'

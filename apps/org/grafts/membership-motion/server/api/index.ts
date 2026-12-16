@@ -12,12 +12,12 @@ export type { Asked, Kind, OnMotion, People } from '../../shared/models/admissio
 export const slice: Slice = {
   name: 'membership-motion',
   extends: {
-    motions: { item: async (db, motion) => ({ asked: await asked(db, { motion }), people: await people(db, motion) }) },
-    people: { item: (db, member) => asked(db, { member }) },
+    motions: { item: async (db, motion) => ({ asked: (await asked(db, 'motion', [motion]))[0], people: (await people(db, [motion]))[0] }) },
+    people: { item: async (db, member) => (await asked(db, 'member', [member]))[0] },
     // The mentions waiting on the acting member, in their inbox.
     inbox: { rows: mentions },
   },
 }
 export * as circles from './circles.ts'
-export { apply, appointing, carried, close, found, propose, put, roll, stances, standing, turnout } from './circles.ts'
+export { apply, appointing, carried, close, foundScope, propose, put, roll, stances, standing, turnout } from './circles.ts'
 export type { Admitted, Applied, Founded, Founding } from './circles.ts'

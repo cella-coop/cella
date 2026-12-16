@@ -19,7 +19,7 @@ import assert from 'node:assert/strict'
 import pg from 'pg'
 import * as motionApi from '@cella/org-motion/api'
 import * as taskApi from '@cella/org-task/api'
-import { assign } from '@cella/org-graft-membership-task/api'
+import * as membershipTaskApi from '@cella/org-graft-membership-task/api'
 import { carried, close, propose } from '@cella/org-graft-membership-motion/api'
 import { single, type Deps, type Done } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
@@ -28,6 +28,9 @@ import { Shell } from './serve.ts'
 // Task's commands, each called with one item, answering its write's outcome.
 const create = single(taskApi.create)
 const move = single(taskApi.move)
+// Membership-task's assign, called with one item, answering its write's
+// outcome.
+const assign = single(membershipTaskApi.assignTask)
 
 // Motion's commands, each called with one item, answering its write's outcome.
 const vote = single(motionApi.vote)

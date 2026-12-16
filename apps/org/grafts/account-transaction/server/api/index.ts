@@ -8,15 +8,15 @@ import { fec } from './imports.ts'
 import { contract } from './contract.ts'
 
 export { agrees, balances, entries, ledger } from '../drivers/pg/balance.ts'
-export { carry } from './writes.ts'
+export { carryEntry } from './writes.ts'
 
 export const slice: Slice = {
   name: 'account-transaction',
   queries: contract,
   imports: { fec },
   extends: {
-    accounts: { list: balances, item: ledger, about: agrees },
-    periods: { item: entries },
+    accounts: { list: balances, item: async (db, code) => (await ledger(db, [code]))[0], about: agrees },
+    periods: { item: async (db, month) => (await entries(db, [month]))[0] },
     transactions: { list: categories },
   },
 }

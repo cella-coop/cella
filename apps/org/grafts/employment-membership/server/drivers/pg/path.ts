@@ -6,10 +6,12 @@ const columns = `p.address, p.name, p.stage, to_char(p.hired, 'YYYY-MM-DD') AS h
   to_char(p.invited, 'YYYY-MM-DD') AS invited, to_char(p.applied, 'YYYY-MM-DD') AS applied, to_char(p.admitted, 'YYYY-MM-DD') AS admitted, to_char(p.exited, 'YYYY-MM-DD') AS exited,
   (p.stage IN ('candidate', 'invited') AND p.probation_end < cella.verdict_date()) AS due, coalesce(p.left < cella.verdict_date(), false) AS ended`
 
-// Someone's path to membership, by their address, worker or member.
-export async function path(db: Db, address: string): Promise<Path | null> {
-  const { rows } = await db.query<Path>(`SELECT ${columns} FROM employment_membership.path p WHERE p.address = $1`, [address])
-  return rows[0] ?? null
+// The path to membership of each person of the addresses it reads,
+// worker or member, in their order, none for one on no path.
+export async function path(db: Db, addresses: readonly string[]): Promise<(Path | null)[]> {
+  const { rows } = await db.query<Path>(`SELECT ${columns} FROM employment_membership.path p WHERE p.address = ANY($1::text[])`, [addresses])
+  const by = new Map(rows.map((r) => [r.address, r]))
+  return addresses.map((a) => by.get(a) ?? null)
 }
 
 // Each worker's stage, by their address.

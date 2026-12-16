@@ -41,9 +41,21 @@ the assembly's, unless the write that makes it names another.
 
 ## Actions
 
-| Action | Label | Power | Why |
-|---|---|---|---|
-| `employment-membership:candidacy:open` | confluent | `apply-membership` | a fact, once to a worker: two openings of one candidacy cannot both stand, whichever comes first |
+| Action | Label | Power | Atomic | Why |
+|---|---|---|---|---|
+| `employment-membership:candidacy:open` | confluent | `apply-membership` | each item alone | a fact, once to a worker: two openings of one candidacy cannot both stand, whichever comes first |
+
+Every command takes a list of items and answers one shape, `Called`
+([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+what applied, the items' values in the call's order; what was refused,
+each item by its place with its reason and fix; and the one entry that
+logged the call. Its label in `shared/models/actions.ts` declares
+`atomic`, as the table says: an opening of several candidacies opens
+each one it can. A call of several is one entry, signed once; a call of
+one is the entry it always was, as the reaction to an application makes
+it. Its api names the write `openCandidacy`, its verb and the entity it
+writes. Its read of a person's path takes the addresses it reads and
+answers one value for each, in their order, none for one on no path.
 
 `001-employment-membership.sql` registers the power in `cella.power`, and the
 membership feat checks it: every employee's right, held to
@@ -114,7 +126,7 @@ layer, and no `src/`.
 |---|---|---|
 | `shared/models/` | models | the candidacy and each person's path, its action and its rules; `./models` |
 | `server/ports/` | interfaces | `Candidacies`, what its handler needs of storage |
-| `server/handlers/` | handlers | `open` and its reaction `opened`, each handed its port |
+| `server/handlers/` | handlers | `open`, taking a list, and its reaction `opened`, a call of one, each handed its port, and `opening`, one item's write |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Candidacies` port over `employment_membership.candidacy`, its reads of each person's stage and path, and its rules compiled to its guards' SQL |
 | `server/api/` | api | its slice on core's people, its write and reaction bound to the pg driver; `./api` |
 | `client/components/` | components | `Path`, a person's path to membership |

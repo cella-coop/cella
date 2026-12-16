@@ -2,9 +2,8 @@
 // its ends, a record of its own commented 'record: why', or a registry;
 // a link table names no circle and carries no reading policy of its own,
 // since core's circles make its policy `ends`, and each end names a
-// column of its row and a table of a feat the graft joins; a link table
-// the pending list names keeps its circle, and a listed one that is no
-// longer such is refused (architecture.md, "Link tables").
+// column of its row and a table of a feat the graft joins; none is
+// excepted (architecture.md, "Link tables").
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -24,7 +23,7 @@ CREATE TABLE sale.sale (circle text NOT NULL DEFAULT circle.assembly() REFERENCE
 // The check's errors, its owning rule's and its link tables', over the
 // feats ledger and sale, a feat stock, and the graft ledger-sale joining
 // the first two.
-async function check(graft, { pending = new Set(), feat = '' } = {}) {
+async function check(graft, { feat = '' } = {}) {
   const repo = mkdtempSync(join(tmpdir(), 'cella-links-'))
   try {
     const at = (p) => join(repo, 'apps/org', p)
@@ -39,7 +38,7 @@ ${feat}`
     writeFileSync(at('feat.toml'), 'name = "org"\n')
     const found = { powers: [], guards: [], cites: [], stances: [], personal: [], impersonal: [], columns: [], foreign: [] }
     const errors = await checkSql(repo, ['apps/org'], new Set(['cella', 'ledger', 'sale', 'stock', 'ledger_sale', 'circle']), found)
-    return [...errors, ...unowned(found), ...links(found, pending)].join('\n')
+    return [...errors, ...unowned(found), ...links(found)].join('\n')
   } finally {
     rmSync(repo, { recursive: true, force: true })
   }
@@ -64,16 +63,8 @@ test('a record of its own, naming its circle and commented record, passes', asyn
 `)), '')
 })
 
-test('a graft\'s table naming its circle, neither listed nor a record, is refused', async () => {
+test('a graft\'s table naming its circle and not a record is refused', async () => {
   assert.match(await check(graft(kept)), /ledger_sale\.billed is neither a link, a record of its own nor a registry/)
-})
-
-test('a link table the pending list names keeps its circle, and one listed and no longer such is refused', async () => {
-  assert.equal(await check(graft(kept), { pending: new Set(['ledger_sale.billed']) }), '')
-  assert.match(await check(graft(link), { pending: new Set(['ledger_sale.billed']) }), /tools\/links\.mjs: ledger_sale\.billed is pending and declares its ends; take it out of pending/)
-  assert.match(await check(graft(`${kept}COMMENT ON TABLE ledger_sale.billed IS 'record: a bill';
-`), { pending: new Set(['ledger_sale.billed']) }), /ledger_sale\.billed is pending and is no link/)
-  assert.match(await check(graft(link), { pending: new Set(['ledger_sale.gone']) }), /ledger_sale\.gone is pending and is no graft's table/)
 })
 
 test('a link table that names a circle is refused', async () => {

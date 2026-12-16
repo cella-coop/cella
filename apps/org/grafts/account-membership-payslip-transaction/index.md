@@ -58,8 +58,12 @@ payload commits to them, and the vault keeps them, so the log's digest
 confirms no guess at what a colleague owes. Once a former member's
 clock runs out `cella vault sweep` redacts them to NULL.
 
-Every record names its owning circle, `circle`, a foreign key into
-core's circles ([owning
+The graft keeps no link table ([link
+tables](../../../../_corpus/doc/architecture.md#link-tables)): a plan is
+an associate's own register of their instalments and a withheld line a
+capital line, each a record of its own commented `'record: …'`, and no
+row of either only links a member to a payslip or an entry. So each
+names its owning circle, `circle`, a foreign key into core's circles ([owning
 circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
 assembly's, unless the write that makes it names another.
 

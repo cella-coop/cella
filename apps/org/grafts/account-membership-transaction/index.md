@@ -62,8 +62,12 @@ it to NULL. A repayment's amount is logged as given: it falls due after
 its member has left, perhaps after their erasure, which refuses any
 later value of their class, and the exit drew it up from the books.
 
-Every record names its owning circle, `circle`, a foreign key into
-core's circles ([owning
+The graft keeps no link table ([link
+tables](../../../../_corpus/doc/architecture.md#link-tables)): a
+subscription, a payment in, a draw, a withdrawal and a repayment are
+each a capital line, a record of its own commented `'record: …'`, and
+no row of them only links a member to an account or an entry. So each
+names its owning circle, `circle`, a foreign key into core's circles ([owning
 circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
 assembly's, unless the write that makes it names another.
 

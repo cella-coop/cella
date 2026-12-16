@@ -2508,11 +2508,9 @@ of the three, a link table that names a circle, one that carries a
 reading policy of its own, an end that names no column of its row or no
 table of a feat the graft joins, and a link declared in a feat's or a
 core's SQL; and `circle.scoped` refuses, as the comment is made, a link
-declared on a table that names a circle. A link table that keeps its
-circle today, and core's policy `circle` with it, is listed in
-`tools/links.mjs`, a list that only shrinks: one listed and no longer
-such is refused there, and each graft leaves it as its link drops its
-circle.
+declared on a table that names a circle. No link table keeps its
+circle, and none is excepted: every graft's table is a link reading
+where its ends read, a record of its own or a registry.
 
 ### Order
 

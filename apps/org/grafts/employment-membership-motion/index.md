@@ -28,6 +28,10 @@ names and for the readers of its circle's motions. So a candidate seated
 nowhere, in no circle that reads the assembly's motions, still reads the
 motion that moves to admit them.
 
+## Reads
+
+employment-membership-motion reads motion only through its published query `motion.docket`, never its tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)). `admitting` runs as its owner and keeps each row by its reader's test, as its Schema says.
+
 ## Tests
 
 `_tests/admission.test.ts` (`cella test slice

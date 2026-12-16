@@ -21,12 +21,12 @@ SELECT motion.register_carries('circle', 'Create a circle', '[{"name": "id", "la
 -- circle, member and role, none for a plain seat.
 CREATE VIEW membership_motion.seating WITH (security_invoker = true) AS
 SELECT m.motion, m.n, m.kind, m.args ->> 'circle' AS circle, m.args ->> 'member' AS member, m.args ->> 'role' AS role
-FROM motion.action m
+FROM motion.actions m
 WHERE m.kind IN ('seat', 'unseat')
 UNION ALL
 SELECT a.motion, a.n, 'seat', d.circle, a.member, 'member'
 FROM membership_motion.action a
-JOIN motion.motion d ON d.id = a.motion
+JOIN motion.docket d ON d.id = a.motion
 WHERE a.kind = 'admit';
 
 -- Each guard's WHENs are membership-motion's rules, shared/models/rules.ts,
@@ -51,7 +51,7 @@ BEGIN ATOMIC
       SELECT FROM membership_motion.seating g
       WHERE g.motion = d.id AND g.kind = 'seat' AND g.circle = s.circle AND g.member = s.member AND g.role IS NOT DISTINCT FROM s.role
     ) THEN d.id || ' does not seat the member in ' || s.circle || coalesce(' as ' || s.role, '')
-    WHEN NOT EXISTS (SELECT FROM membership.member m WHERE m.address = s.member AND m.status = 'active')
+    WHEN NOT EXISTS (SELECT FROM membership.roster m WHERE m.address = s.member AND m.status = 'active')
       THEN 'the member is not an active member'
     WHEN EXISTS (
       SELECT FROM circle.seat o
@@ -61,7 +61,7 @@ BEGIN ATOMIC
   END
   FROM (SELECT (payload ->> 'seat')::bigint AS seat, payload ->> 'motion' AS motion) p
   LEFT JOIN circle.seat s ON s.id = p.seat
-  LEFT JOIN motion.motion d ON d.id = p.motion;
+  LEFT JOIN motion.docket d ON d.id = p.motion;
 END;
 
 -- circle:seat:remove — the seat ended on the verdict date, and
@@ -81,7 +81,7 @@ BEGIN ATOMIC
   FROM (SELECT (payload ->> 'seat')::bigint AS seat, payload ->> 'circle' AS circle,
                payload ->> 'member' AS member, payload ->> 'motion' AS motion) p
   LEFT JOIN circle.seat s ON s.id = p.seat
-  LEFT JOIN motion.motion d ON d.id = p.motion;
+  LEFT JOIN motion.docket d ON d.id = p.motion;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES
@@ -149,13 +149,13 @@ BEGIN ATOMIC
     FROM (
       SELECT m.motion, m.n, m.kind, m.args ->> 'circle' AS circle, m.args ->> 'role' AS role,
              EXISTS (
-               SELECT FROM motion.action o
+               SELECT FROM motion.actions o
                WHERE o.motion = m.motion AND o.n < m.n AND o.kind = 'circle' AND o.args ->> 'id' = m.args ->> 'circle'
              ) AS made
-      FROM motion.action m
+      FROM motion.actions m
       WHERE m.motion = payload ->> 'motion' AND m.kind IN ('seat-role', 'unseat-role')
     ) g
-    JOIN motion.motion d ON d.id = g.motion
+    JOIN motion.docket d ON d.id = g.motion
     ORDER BY g.n
   ) x
   WHERE r IS NOT NULL
@@ -173,14 +173,14 @@ BEGIN ATOMIC
       THEN 'seat ' || s.id || ' was not added by this write'
     WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND d.id IS NULL THEN 'no motion ' || coalesce(p.motion, 'is cited')
     WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND NOT EXISTS (
-      SELECT FROM motion.action m
+      SELECT FROM motion.actions m
       WHERE m.motion = d.id AND m.kind = 'seat-role' AND m.args ->> 'circle' = s.circle AND m.args ->> 'role' = s.role
     ) THEN d.id || ' does not seat the ' || s.role || ' role in ' || s.circle
     WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE THEN membership_motion.role_terms('seat-role', s.circle, s.role, false, s.id)
   END
   FROM (SELECT (payload ->> 'seat')::bigint AS seat, payload ->> 'motion' AS motion) p
   LEFT JOIN circle.member s ON s.id = p.seat
-  LEFT JOIN motion.motion d ON d.id = p.motion;
+  LEFT JOIN motion.docket d ON d.id = p.motion;
 END;
 
 -- circle:role:unseat — the role's seat ended on the verdict date, and the
@@ -194,14 +194,14 @@ BEGIN ATOMIC
     WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND s.until IS DISTINCT FROM cella.verdict_date() THEN 'seat ' || s.id || ' was not ended by this write'
     WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND d.id IS NULL THEN 'no motion ' || coalesce(p.motion, 'is cited')
     WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND NOT EXISTS (
-      SELECT FROM motion.action m
+      SELECT FROM motion.actions m
       WHERE m.motion = d.id AND m.kind = 'unseat-role' AND m.args ->> 'circle' = s.circle AND m.args ->> 'role' = s.role
     ) THEN d.id || ' does not end the ' || s.role || ' role''s seat in ' || s.circle
   END
   FROM (SELECT (payload ->> 'seat')::bigint AS seat, payload ->> 'circle' AS circle,
                payload ->> 'role' AS role, payload ->> 'motion' AS motion) p
   LEFT JOIN circle.member s ON s.id = p.seat
-  LEFT JOIN motion.motion d ON d.id = p.motion;
+  LEFT JOIN motion.docket d ON d.id = p.motion;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES
@@ -222,7 +222,7 @@ BEGIN ATOMIC
     WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND c.assembly = TRUE THEN c.id || ' is the assembly, which the founding makes'
     WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND d.id IS NULL THEN 'no motion ' || coalesce(p.motion, 'is cited')
     WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND NOT EXISTS (
-      SELECT FROM motion.action m
+      SELECT FROM motion.actions m
       WHERE m.motion = d.id AND m.kind = 'circle' AND m.args ->> 'id' = c.id
         AND m.args ->> 'name' = c.name AND coalesce(m.args ->> 'purpose', '') = c.purpose
     ) THEN d.id || ' does not create ' || c.id || ' as ' || c.name
@@ -235,7 +235,7 @@ BEGIN ATOMIC
   END
   FROM (SELECT payload ->> 'circle' AS circle, payload ->> 'motion' AS motion, payload -> 'bundle' AS bundle, payload -> 'copies' AS copies) p
   LEFT JOIN circle.circle c ON c.id = p.circle
-  LEFT JOIN motion.motion d ON d.id = p.motion;
+  LEFT JOIN motion.docket d ON d.id = p.motion;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES
@@ -253,7 +253,7 @@ CREATE FUNCTION membership_motion.procedures(day date) RETURNS SETOF text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT o.id
-  FROM motion.procedure o
+  FROM motion.followed o
   LEFT JOIN policy.policy r ON r.id = o.policy
   WHERE o.policy IS NULL OR (r.applies <= procedures.day AND (r.ends IS NULL OR r.ends > procedures.day))
   ORDER BY o.id;
@@ -307,7 +307,7 @@ BEGIN ATOMIC
     LIMIT 1
   ) o ON true
   LEFT JOIN LATERAL (
-    SELECT r.id, r.ends, n.id AS procedure FROM motion.procedure n
+    SELECT r.id, r.ends, n.id AS procedure FROM motion.followed n
     JOIN policy.policy r ON r.id = n.policy
     WHERE n.id = amend_terms.args ->> 'procedure' AND r.ends IS NOT NULL
       AND NOT EXISTS (SELECT FROM policy.policy q WHERE q.replaces = r.id)
@@ -333,8 +333,8 @@ BEGIN ATOMIC
       CASE WHEN NOT motion.decides(d.circle, m.args ->> 'circle')
         THEN d.circle || ' may not decide about ' || (m.args ->> 'circle') || ': put its amendment to the assembly, or to another circle holding amend-circle' END
     ) AS r
-    FROM motion.action m
-    JOIN motion.motion d ON d.id = m.motion
+    FROM motion.actions m
+    JOIN motion.docket d ON d.id = m.motion
     WHERE m.motion = payload ->> 'motion' AND m.kind = 'amend-circle'
     ORDER BY m.n
   ) x
@@ -353,7 +353,7 @@ BEGIN ATOMIC
     WHEN c.id IS NULL THEN 'no circle ' || coalesce(p.circle, 'is named') || ': a motion amends a circle there is, by its id'
     WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion, 'is cited')
     WHEN NOT EXISTS (
-      SELECT FROM motion.action m
+      SELECT FROM motion.actions m
       WHERE m.motion = d.id AND m.kind = 'amend-circle' AND m.args ->> 'circle' = c.id
         AND (m.args - 'circle') = p.terms
         AND NOT EXISTS (SELECT FROM jsonb_each(p.terms) t WHERE t.value IS DISTINCT FROM membership_motion.terms(c.id) -> t.key)
@@ -363,7 +363,7 @@ BEGIN ATOMIC
   FROM (SELECT payload ->> 'circle' AS circle, payload ->> 'motion' AS motion,
                payload - ARRAY['circle', 'motion', 'was', '$v'] AS terms, payload -> 'was' AS was) p
   LEFT JOIN circle.circle c ON c.id = p.circle
-  LEFT JOIN motion.motion d ON d.id = p.motion;
+  LEFT JOIN motion.docket d ON d.id = p.motion;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES
@@ -429,7 +429,7 @@ BEGIN ATOMIC
   SELECT r FROM (
     SELECT coalesce(
       CASE WHEN EXISTS (
-        SELECT FROM motion.action o
+        SELECT FROM motion.actions o
         WHERE o.motion = m.motion AND o.n < m.n AND o.kind = m.kind
           AND CASE m.kind
             WHEN 'show-group' THEN (o.args ->> 'circle', o.args ->> 'group') IS NOT DISTINCT FROM (m.args ->> 'circle', m.args ->> 'group')
@@ -472,8 +472,8 @@ BEGIN ATOMIC
             || (m.args ->> 'item') || ' already: hide or show another menu item' END,
         membership_motion.arrange_flaw(d.circle, m.args ->> 'circle'))
     END) AS r
-    FROM motion.action m
-    JOIN motion.motion d ON d.id = m.motion
+    FROM motion.actions m
+    JOIN motion.docket d ON d.id = m.motion
     WHERE m.motion = payload ->> 'motion' AND m.kind IN ('arrange-features', 'show-group', 'hide-item', 'enable-feature')
     ORDER BY m.n
   ) x
@@ -492,7 +492,7 @@ BEGIN ATOMIC
   SELECT CASE
     WHEN d.id IS NULL THEN 'no motion ' || coalesce(payload ->> 'motion', 'is cited')
     WHEN NOT EXISTS (
-      SELECT FROM motion.action m
+      SELECT FROM motion.actions m
       WHERE m.motion = d.id AND m.kind = 'arrange-features' AND m.args ->> 'circle' = payload ->> 'circle'
         AND circle.spelt(m.args ->> 'features') = circle.spelt(payload ->> 'features')
     )
@@ -500,7 +500,7 @@ BEGIN ATOMIC
     ELSE membership_motion.arrange_flaw(d.circle, payload ->> 'circle')
   END
   FROM (SELECT) one
-  LEFT JOIN motion.motion d ON d.id = payload ->> 'motion';
+  LEFT JOIN motion.docket d ON d.id = payload ->> 'motion';
 END;
 
 -- circle:circle:show, circle:circle:hide-item and circle:circle:enable — the
@@ -515,7 +515,7 @@ BEGIN ATOMIC
   SELECT CASE
     WHEN d.id IS NULL THEN 'no motion ' || coalesce(payload ->> 'motion', 'is cited')
     WHEN NOT EXISTS (
-      SELECT FROM motion.action m
+      SELECT FROM motion.actions m
       WHERE m.motion = d.id AND m.kind = 'show-group' AND m.args ->> 'circle' = payload ->> 'circle'
         AND m.args ->> 'group' = payload ->> 'group' AND membership_motion.yes(m.args ->> 'shown') = (payload ->> 'shown')::boolean
     )
@@ -523,7 +523,7 @@ BEGIN ATOMIC
     ELSE membership_motion.arrange_flaw(d.circle, payload ->> 'circle')
   END
   FROM (SELECT) one
-  LEFT JOIN motion.motion d ON d.id = payload ->> 'motion';
+  LEFT JOIN motion.docket d ON d.id = payload ->> 'motion';
 END;
 
 CREATE FUNCTION membership_motion.hides(payload jsonb) RETURNS text
@@ -532,7 +532,7 @@ BEGIN ATOMIC
   SELECT CASE
     WHEN d.id IS NULL THEN 'no motion ' || coalesce(payload ->> 'motion', 'is cited')
     WHEN NOT EXISTS (
-      SELECT FROM motion.action m
+      SELECT FROM motion.actions m
       WHERE m.motion = d.id AND m.kind = 'hide-item' AND m.args ->> 'circle' = payload ->> 'circle'
         AND m.args ->> 'item' = payload ->> 'item' AND membership_motion.yes(m.args ->> 'hidden') = (payload ->> 'hidden')::boolean
     )
@@ -540,7 +540,7 @@ BEGIN ATOMIC
     ELSE membership_motion.arrange_flaw(d.circle, payload ->> 'circle')
   END
   FROM (SELECT) one
-  LEFT JOIN motion.motion d ON d.id = payload ->> 'motion';
+  LEFT JOIN motion.docket d ON d.id = payload ->> 'motion';
 END;
 
 CREATE FUNCTION membership_motion.enables(payload jsonb) RETURNS text
@@ -549,7 +549,7 @@ BEGIN ATOMIC
   SELECT CASE
     WHEN d.id IS NULL THEN 'no motion ' || coalesce(payload ->> 'motion', 'is cited')
     WHEN NOT EXISTS (
-      SELECT FROM motion.action m
+      SELECT FROM motion.actions m
       WHERE m.motion = d.id AND m.kind = 'enable-feature' AND m.args ->> 'circle' = payload ->> 'circle'
         AND m.args ->> 'feature' = payload ->> 'feature' AND membership_motion.yes(m.args ->> 'enabled') = (payload ->> 'enabled')::boolean
     )
@@ -557,7 +557,7 @@ BEGIN ATOMIC
     ELSE membership_motion.arrange_flaw(d.circle, payload ->> 'circle')
   END
   FROM (SELECT) one
-  LEFT JOIN motion.motion d ON d.id = payload ->> 'motion';
+  LEFT JOIN motion.docket d ON d.id = payload ->> 'motion';
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES
@@ -653,7 +653,7 @@ BEGIN ATOMIC
   ) x ON true
   CROSS JOIN LATERAL (
     SELECT circle.role_key(make_terms.args ->> 'name', ARRAY(
-      SELECT o.args ->> 'id' FROM motion.action o
+      SELECT o.args ->> 'id' FROM motion.actions o
       WHERE o.motion = make_terms.motion AND o.n < make_terms.n AND o.kind IN ('circle', 'role') AND o.args ? 'id'
     )) AS id
   ) k;
@@ -715,8 +715,8 @@ BEGIN ATOMIC
         END
       END
     ) AS r
-    FROM motion.action m
-    JOIN motion.motion d ON d.id = m.motion
+    FROM motion.actions m
+    JOIN motion.docket d ON d.id = m.motion
     CROSS JOIN LATERAL (
       SELECT CASE m.kind WHEN 'role' THEN m.args ->> 'circle' ELSE (SELECT x.circle FROM circle.role x WHERE x.id = m.args ->> 'role') END AS circle
     ) w
@@ -742,9 +742,9 @@ BEGIN ATOMIC
   END
   FROM (SELECT payload ->> 'role' AS role, payload ->> 'motion' AS motion) p
   LEFT JOIN circle.role r ON r.id = p.role
-  LEFT JOIN motion.motion d ON d.id = p.motion
+  LEFT JOIN motion.docket d ON d.id = p.motion
   LEFT JOIN LATERAL (
-    SELECT o.n, o.args FROM motion.action o
+    SELECT o.n, o.args FROM motion.actions o
     WHERE o.motion = d.id AND o.kind = 'role' AND o.args ->> 'id' = r.id AND o.args ->> 'circle' = r.circle
       AND o.args ->> 'name' = r.name AND coalesce(o.args ->> 'duty', '') = r.duty
       AND (o.args ->> 'holders')::int IS NOT DISTINCT FROM r.holders
@@ -764,7 +764,7 @@ BEGIN ATOMIC
     WHEN membership_motion.uncarried(p.motion) <> TRUE AND r.id IS NULL THEN 'no role ' || coalesce(p.role, 'is named') || ': a motion amends a role there is, by its id'
     WHEN membership_motion.uncarried(p.motion) <> TRUE AND d.id IS NULL THEN 'no motion ' || coalesce(p.motion, 'is cited')
     WHEN membership_motion.uncarried(p.motion) <> TRUE AND NOT EXISTS (
-      SELECT FROM motion.action m
+      SELECT FROM motion.actions m
       WHERE m.motion = d.id AND m.kind = 'amend-role' AND m.args ->> 'role' = r.id
         AND (m.args - 'role') = p.terms
         AND NOT EXISTS (SELECT FROM jsonb_each(p.terms) t WHERE t.value IS DISTINCT FROM membership_motion.duties(r.id) -> t.key)
@@ -774,7 +774,7 @@ BEGIN ATOMIC
   FROM (SELECT payload ->> 'role' AS role, payload ->> 'motion' AS motion,
                payload - ARRAY['role', 'motion', 'was', '$v'] AS terms, payload -> 'was' AS was) p
   LEFT JOIN circle.role r ON r.id = p.role
-  LEFT JOIN motion.motion d ON d.id = p.motion;
+  LEFT JOIN motion.docket d ON d.id = p.motion;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES
@@ -812,12 +812,12 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT r FROM (
     SELECT coalesce(
-      CASE WHEN EXISTS (SELECT FROM motion.action o WHERE o.motion = m.motion AND o.n < m.n AND o.kind = m.kind)
+      CASE WHEN EXISTS (SELECT FROM motion.actions o WHERE o.motion = m.motion AND o.n < m.n AND o.kind = m.kind)
         THEN 'the motion installs feats twice: name them all in one install-feat' END,
       circle.install_flaw(m.args ->> 'feats', ARRAY(SELECT circle.live())),
       membership_motion.install_root_flaw(d.circle)) AS r
-    FROM motion.action m
-    JOIN motion.motion d ON d.id = m.motion
+    FROM motion.actions m
+    JOIN motion.docket d ON d.id = m.motion
     WHERE m.motion = payload ->> 'motion' AND m.kind = 'install-feat'
     ORDER BY m.n
   ) x
@@ -837,14 +837,14 @@ BEGIN ATOMIC
   SELECT CASE
     WHEN d.id IS NULL THEN 'no motion ' || coalesce(payload ->> 'motion', 'is cited')
     WHEN NOT EXISTS (
-      SELECT FROM motion.action m
+      SELECT FROM motion.actions m
       WHERE m.motion = d.id AND m.kind = 'install-feat' AND m.args ->> 'feats' = payload ->> 'names'
     )
       THEN d.id || ' does not install ' || coalesce(payload ->> 'names', 'any feat')
     ELSE membership_motion.install_root_flaw(d.circle)
   END
   FROM (SELECT) one
-  LEFT JOIN motion.motion d ON d.id = payload ->> 'motion';
+  LEFT JOIN motion.docket d ON d.id = payload ->> 'motion';
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES
@@ -868,12 +868,12 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT r FROM (
     SELECT coalesce(
-      CASE WHEN EXISTS (SELECT FROM motion.action o WHERE o.motion = m.motion AND o.n < m.n AND o.kind = m.kind)
+      CASE WHEN EXISTS (SELECT FROM motion.actions o WHERE o.motion = m.motion AND o.n < m.n AND o.kind = m.kind)
         THEN 'the motion retires feats twice: name them all in one retire-feat' END,
       circle.retire_flaw(m.args ->> 'feats', ARRAY(SELECT circle.live())),
       membership_motion.install_root_flaw(d.circle)) AS r
-    FROM motion.action m
-    JOIN motion.motion d ON d.id = m.motion
+    FROM motion.actions m
+    JOIN motion.docket d ON d.id = m.motion
     WHERE m.motion = payload ->> 'motion' AND m.kind = 'retire-feat'
     ORDER BY m.n
   ) x
@@ -892,14 +892,14 @@ BEGIN ATOMIC
   SELECT CASE
     WHEN d.id IS NULL THEN 'no motion ' || coalesce(payload ->> 'motion', 'is cited')
     WHEN NOT EXISTS (
-      SELECT FROM motion.action m
+      SELECT FROM motion.actions m
       WHERE m.motion = d.id AND m.kind = 'retire-feat' AND m.args ->> 'feats' = payload ->> 'names'
     )
       THEN d.id || ' does not retire ' || coalesce(payload ->> 'names', 'any feat')
     ELSE membership_motion.install_root_flaw(d.circle)
   END
   FROM (SELECT) one
-  LEFT JOIN motion.motion d ON d.id = payload ->> 'motion';
+  LEFT JOIN motion.docket d ON d.id = payload ->> 'motion';
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES

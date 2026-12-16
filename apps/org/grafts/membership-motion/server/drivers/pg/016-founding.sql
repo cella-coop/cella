@@ -9,18 +9,18 @@ BEGIN ATOMIC
   SELECT b.address,
     circle_person.sits_in(b.address, d.circle, d.closed) AND EXISTS (
       SELECT FROM circle.seat s
-      JOIN motion.procedure p ON p.id = d.procedure
+      JOIN motion.followed p ON p.id = d.procedure
       WHERE s.circle = d.circle AND s.member = b.address
         AND (s.since IS NULL OR s.since <= d.closed)
         AND (s.until IS NULL OR s.until > d.closed)
         AND motion.votes(p.id, s.role)
     ),
     EXISTS (
-      SELECT FROM motion.vote v
+      SELECT FROM motion.votes v
       WHERE v.motion = d.id AND v.member = b.address AND v.receipt < d.cutoff AND v.stance <> 'redacted'
     )
-  FROM motion.motion d
-  JOIN membership.member b ON b.since <= d.closed AND b.status <> 'invited'
+  FROM motion.docket d
+  JOIN membership.roster b ON b.since <= d.closed AND b.status <> 'invited'
   WHERE d.id = ref AND d.closed IS NOT NULL;
 END;
 
@@ -57,7 +57,7 @@ BEGIN ATOMIC
       THEN 'founded as ' || f.id || ', but no policy takes one of its defaults'
     WHEN x.roots <> 1 THEN 'a coop is founded with one assembly; this founding makes ' || x.roots
     WHEN NOT EXISTS (
-      SELECT FROM motion.procedure p
+      SELECT FROM motion.followed p
       JOIN policy.in_force(r.id, cella.verdict_date()) i ON i.id = p.policy AND i.kind = 'procedure'
       WHERE p.id = r.procedure
     ) THEN r.id || ' decides by ' || r.procedure || ', which no policy in force there makes: a coop is founded with the procedure its root decides by'
@@ -92,7 +92,7 @@ BEGIN ATOMIC
       THEN 'the founding''s signer does not sit in ' || r.id || ': a founder seated there signs it'
     WHEN NOT EXISTS (
       SELECT FROM circle.seat s
-      JOIN motion.procedure p ON p.id = r.procedure
+      JOIN motion.followed p ON p.id = r.procedure
       WHERE s.circle = r.id AND s.member = cella.actor()
         AND (s.since IS NULL OR s.since <= cella.verdict_date())
         AND (s.until IS NULL OR s.until > cella.verdict_date())
@@ -106,7 +106,7 @@ BEGIN ATOMIC
   ) x
   LEFT JOIN policy.form f ON f.id = x.form
   LEFT JOIN circle.circle r ON r.assembly AND x.roots = 1
-  LEFT JOIN motion.motion m ON m.id = x.motion;
+  LEFT JOIN motion.docket m ON m.id = x.motion;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES

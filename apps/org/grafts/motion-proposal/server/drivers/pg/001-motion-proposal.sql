@@ -29,7 +29,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
 BEGIN ATOMIC
   SELECT c.motion, c.proposal, c.revision, c.considered, m.circle
   FROM motion_proposal.consideration c
-  JOIN motion.motion m ON m.id = c.motion
+  JOIN motion.docket m ON m.id = c.motion
   WHERE (SELECT circle.whole()) OR m.circle = ANY ((SELECT circle.reads('{motion}'))::text[]);
 END;
 
@@ -45,7 +45,7 @@ CREATE VIEW motion_proposal.considered WITH (security_invoker = true) AS
 SELECT a.motion, split_part(a.args ->> 'revision', '@', 1) AS proposal,
        nullif(split_part(a.args ->> 'revision', '@', 2), '')::integer AS revision, true AS adopts,
        m.proposed AS considered, m.circle
-FROM motion.action a JOIN motion.motion m ON m.id = a.motion
+FROM motion.actions a JOIN motion.docket m ON m.id = a.motion
 WHERE a.kind = 'proposal' AND a.args ->> 'revision' ~ '^p-[0-9]+@[0-9]+$'
 UNION ALL
 SELECT c.motion, c.proposal, c.revision, false, c.considered, c.circle
@@ -54,7 +54,7 @@ FROM motion_proposal.considerations() c;
 -- A proposal under consideration: weighed by a motion still open.
 CREATE VIEW motion_proposal.weighing WITH (security_invoker = true) AS
 SELECT c.proposal, c.motion, c.revision, c.adopts
-FROM motion_proposal.considered c JOIN motion.motion m ON m.id = c.motion
+FROM motion_proposal.considered c JOIN motion.docket m ON m.id = c.motion
 WHERE m.closed IS NULL;
 
 -- Why a motion may not weigh a proposal at a revision, or nothing: the
@@ -75,14 +75,14 @@ BEGIN ATOMIC
       THEN p.id || ' is under consideration by ' || w.motion || ' until ' || o.deadline || ': weigh it once that motion closes'
   END
   FROM (SELECT 1) one
-  LEFT JOIN proposal.proposal p ON p.id = weigh_flaw.proposal
-  LEFT JOIN proposal.revision r ON r.proposal = p.id AND r.n = weigh_flaw.revision
+  LEFT JOIN proposal.filed p ON p.id = weigh_flaw.proposal
+  LEFT JOIN proposal.revisions r ON r.proposal = p.id AND r.n = weigh_flaw.revision
   LEFT JOIN proposal.latest l ON l.proposal = p.id
   LEFT JOIN LATERAL (
     SELECT x.motion FROM motion_proposal.weighing x
     WHERE x.proposal = p.id AND x.motion <> weigh_flaw.motion ORDER BY x.motion LIMIT 1
   ) w ON true
-  LEFT JOIN motion.motion o ON o.id = w.motion;
+  LEFT JOIN motion.docket o ON o.id = w.motion;
 END;
 
 -- Each guard's WHENs are motion-proposal's rules, shared/models/rules.ts,
@@ -104,7 +104,7 @@ BEGIN ATOMIC
         THEN 'no proposal revision ' || coalesce(a.args ->> 'revision', 'is named') || ' to adopt: name one as p-3@2'
       ELSE motion_proposal.weigh_flaw(a.motion, split_part(a.args ->> 'revision', '@', 1), split_part(a.args ->> 'revision', '@', 2)::integer)
     END AS r
-    FROM motion.action a
+    FROM motion.actions a
     WHERE a.motion = payload ->> 'motion' AND a.kind = 'proposal'
   ) x
   WHERE r IS NOT NULL
@@ -123,12 +123,12 @@ BEGIN ATOMIC
   SELECT CASE
     WHEN m.id IS NULL THEN 'no motion ' || coalesce(x.motion, 'is named')
     WHEN m.closed IS NOT NULL THEN m.id || ' closed on ' || m.closed || ': a later motion may weigh ' || coalesce(x.proposal, 'the proposal')
-    WHEN EXISTS (SELECT FROM motion.vote v WHERE v.motion = m.id)
+    WHEN EXISTS (SELECT FROM motion.votes v WHERE v.motion = m.id)
       THEN m.id || ' has stances given, so what it weighs is fixed: a new motion may weigh ' || coalesce(x.proposal, 'the proposal')
     WHEN NOT circle_person.sits_in(cella.actor(), m.circle, cella.verdict_date())
       THEN 'a proposal is weighed on a motion of ' || m.circle || ' by someone seated there, and the actor holds no seat there on ' || cella.verdict_date()
-    WHEN NOT EXISTS (SELECT FROM motion.action a WHERE a.motion = m.id AND a.kind = 'choice')
-      THEN m.id || CASE WHEN EXISTS (SELECT FROM motion.action a WHERE a.motion = m.id AND a.kind = 'proposal') THEN ' adopts one proposal and weighs no other' ELSE ' is no choice' END
+    WHEN NOT EXISTS (SELECT FROM motion.actions a WHERE a.motion = m.id AND a.kind = 'choice')
+      THEN m.id || CASE WHEN EXISTS (SELECT FROM motion.actions a WHERE a.motion = m.id AND a.kind = 'proposal') THEN ' adopts one proposal and weighs no other' ELSE ' is no choice' END
         || ': weigh several proposals as a choice among them'
     WHEN x.considered IS NULL OR x.considered = '' THEN m.id || ' weighs ' || x.proposal || ' already'
     WHEN (SELECT count(*) FROM motion_proposal.considered w WHERE w.motion = m.id AND w.proposal = x.proposal) > 1
@@ -140,7 +140,7 @@ BEGIN ATOMIC
   END
   FROM (SELECT payload ->> 'motion' AS motion, payload ->> 'proposal' AS proposal, (payload ->> 'revision')::integer AS revision,
                payload ->> 'circle' AS circle, payload ->> 'considered' AS considered) x
-  LEFT JOIN motion.motion m ON m.id = x.motion
+  LEFT JOIN motion.docket m ON m.id = x.motion
   LEFT JOIN motion_proposal.consideration c ON c.motion = m.id AND c.proposal = x.proposal;
 END;
 
@@ -158,7 +158,7 @@ BEGIN ATOMIC
       THEN m.id || ' adopts ' || x.proposal || '@' || c.revision || ', not ' || x.proposal || '@' || coalesce(x.revision::text, 'none')
   END
   FROM (SELECT payload ->> 'motion' AS motion, payload ->> 'proposal' AS proposal, (payload ->> 'revision')::integer AS revision) x
-  LEFT JOIN motion.motion m ON m.id = x.motion
+  LEFT JOIN motion.docket m ON m.id = x.motion
   LEFT JOIN motion_proposal.considered c ON c.motion = m.id AND c.proposal = x.proposal AND c.adopts;
 END;
 
@@ -169,7 +169,7 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT w.proposal || ' is under consideration by ' || w.motion || ' until ' || m.deadline
       || ', whose members are deciding on it: withdraw it once that motion closes'
-  FROM motion_proposal.weighing w JOIN motion.motion m ON m.id = w.motion
+  FROM motion_proposal.weighing w JOIN motion.docket m ON m.id = w.motion
   WHERE w.proposal = payload ->> 'proposal'
   ORDER BY w.motion
   LIMIT 1;

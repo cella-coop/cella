@@ -1,6 +1,6 @@
 +++
 title = "Membership"
-updated = 2026-12-16
+updated = 2026-12-17
 +++
 
 A person's membership, from invited to exited, with the shares they hold.
@@ -599,6 +599,10 @@ Twelve memberships: ten active, Paul's exited on 30 November 2025, and
 Inès's invited on 30 September 2026, who took up her invitation on
 1 October on her phone, which it enrolled; m-2026-012's close admits her.
 Camille's subscription form is on her member record, filed by herself.
+
+## Queries
+
+The grafts joining membership read it only through the queries its server api declares, `server/api/queries.ts`, never its tables: `membership.roster`, each member and invitee, their status and the days it changed, a view in `server/drivers/pg/019-queries.sql` reading as its reader under the member's row-level policies ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)). membership-motion reads it, its guards as `cella_guards`, who reads the whole. The grafts listed in `tools/joined.mjs` read its tables still.
 
 ## Analytics
 

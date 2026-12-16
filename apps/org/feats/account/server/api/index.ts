@@ -6,6 +6,7 @@ import { closePeriod, openPeriod } from './writes.ts'
 import { account, accounts, chart, nextPeriod, period, periods } from '../drivers/pg/account.ts'
 import { term, terms } from '../drivers/pg/terms.ts'
 import { contract } from './contract.ts'
+import { queries } from './queries.ts'
 import { bodyActionsAccount, bodyMountAccount, withBodyAccount } from './body-account.ts'
 import { bodyActionsPeriod, bodyMountPeriod, withBodyPeriod } from './body-period.ts'
 import { bodyActionsTerms, bodyMountTerms, withBodyTerms } from './body-terms.ts'
@@ -37,7 +38,7 @@ export const slice: Slice = {
     'account:own:withdraw',
     'account:terms:adopt',
   ],
-  queries: contract,
+  queries: { ...contract, ...queries },
   collections: {
     accounts: {
       list: chart,

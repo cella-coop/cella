@@ -27,6 +27,10 @@ tables](../../../../_corpus/doc/architecture.md#link-tables)): what a
 motion adopts reads where its action and its version both read, each in
 its own feat's circle.
 
+## Reads
+
+document-motion reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): motion's `motion.docket`, `motion.actions` and `motion.messages`, and document's `document.written` and `document.versions`, each reading as its reader. `document_motion.adoption` reads as its reader too, so a reader sees a motion's adoption only where they read both the motion's action and the version it names. Its guards read them too, run as `cella_guards`, whom the feats' row-level policies let read the whole, so a guard judging past what its reader reads needs no feat's guard query.
+
 ## Guards
 
 - `document_motion.asks`, on `motion:motion:propose`: each action

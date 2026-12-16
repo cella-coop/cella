@@ -34,7 +34,7 @@ BEGIN ATOMIC
   FROM (SELECT (payload ->> 'seat')::bigint AS seat, payload ->> 'motion' AS motion) p
   LEFT JOIN circle.seat s ON s.id = p.seat
   LEFT JOIN circle.circle c ON c.id = s.circle
-  LEFT JOIN motion.motion d ON d.id = p.motion;
+  LEFT JOIN motion.docket d ON d.id = p.motion;
 END;
 
 -- A seat names a circle there is, or one an earlier `circle` action of
@@ -63,18 +63,18 @@ BEGIN ATOMIC
     FROM (
       SELECT m.motion, m.kind, m.args ->> 'circle' AS circle, m.args ->> 'member' AS member, m.args ->> 'role' AS role,
              EXISTS (
-               SELECT FROM motion.action o
+               SELECT FROM motion.actions o
                WHERE o.motion = m.motion AND o.n < m.n AND o.kind = 'circle' AND o.args ->> 'id' = m.args ->> 'circle'
              ) AS made,
              EXISTS (
-               SELECT FROM motion.action o
+               SELECT FROM motion.actions o
                WHERE o.motion = m.motion AND o.n < m.n AND o.kind = 'role' AND o.args ->> 'id' = m.args ->> 'role'
                  AND o.args ->> 'circle' IN (m.args ->> 'circle', '*')
              ) AS role_made
-      FROM motion.action m
+      FROM motion.actions m
       WHERE m.motion = payload ->> 'motion' AND m.kind IN ('seat', 'unseat')
     ) g
-    JOIN motion.motion d ON d.id = g.motion
+    JOIN motion.docket d ON d.id = g.motion
     LEFT JOIN circle.circle c ON c.id = g.circle
     UNION ALL
     SELECT CASE
@@ -84,7 +84,7 @@ BEGIN ATOMIC
         THEN 'a circle or a role ' || (m.args ->> 'id') || ' is there already'
       WHEN coalesce(m.args ->> 'name', '') !~ '\S' THEN 'a circle is created with a name'
     END
-    FROM motion.action m
+    FROM motion.actions m
     WHERE m.motion = payload ->> 'motion' AND m.kind = 'circle'
   ) x
   WHERE r IS NOT NULL

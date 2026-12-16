@@ -2473,7 +2473,11 @@ made `WITH (security_invoker = true)` refused, so a graft reads it only
 in the body of a function it registers as a guard;
 a guard query `cella_guards` is granted no SELECT on, by its name or by a
 schema's all made after it, or one revoked since, is refused, and so is
-a grant of it to any other role. No feat publishes one yet. A
+a grant of it to any other role. No feat publishes one yet: a guard
+reading a published query runs as `cella_guards`, which every feat's
+row-level policies let read the whole, as motion's grafts' guards read
+motion's queries, so a guard query is needed only where a published
+query keeps fewer rows than its tables' policies. A
 graft that reads a feat's tables today is listed in `tools/joined.mjs`
 with the tables it reads, a list that only shrinks as the read path
 moves it ([layers and state](#layers-and-state)): a listed table it no
@@ -3356,10 +3360,13 @@ timesheet, membership, payslip, contact, account, document, employment,
 import, file, project, motion, report, returns, transaction and meeting
 too, each held the same way: every feat's code sits in its layers at its
 own folder, its SQL in its pg driver. L7 is held by
-`sql-check` and done for two grafts, employment-project-timesheet and
-membership-payslip, which read no table of a feat they join: the other
-forty still read 126 of their feats' tables, each listed beside its
-graft in `tools/joined.mjs`, a list that only shrinks
+`sql-check` and done for eight grafts, employment-project-timesheet,
+membership-payslip and motion's six, account-motion, document-motion,
+employment-membership-motion, membership-motion, motion-proposal and
+motion-returns, which read no table of a feat they join, only its
+published queries: the other thirty-four still read 99 of their feats'
+tables, each listed beside its graft in `tools/joined.mjs`, a list that
+only shrinks
 ([permission propagation](#permission-propagation)).
 
 #### Replay equality

@@ -10,7 +10,7 @@ BEGIN ATOMIC
   SELECT r FROM (
     SELECT CASE
       WHEN NOT EXISTS (SELECT FROM circle.circle c WHERE c.id = g.circle) THEN 'no circle ' || coalesce(g.circle, 'is named')
-      WHEN g.kind = 'seat' AND NOT EXISTS (SELECT FROM membership.member m WHERE m.address = g.member AND m.status = 'active')
+      WHEN g.kind = 'seat' AND NOT EXISTS (SELECT FROM membership.roster m WHERE m.address = g.member AND m.status = 'active')
         THEN 'the member to seat is not an active member'
       WHEN g.kind = 'seat' AND g.role IS NOT NULL
         AND NOT EXISTS (SELECT FROM circle.role x WHERE x.id = g.role AND x.circle IN (g.circle, '*'))
@@ -24,10 +24,10 @@ BEGIN ATOMIC
     END AS r
     FROM (
       SELECT m.motion, m.kind, m.args ->> 'circle' AS circle, m.args ->> 'member' AS member, m.args ->> 'role' AS role
-      FROM motion.action m
+      FROM motion.actions m
       WHERE m.motion = payload ->> 'motion' AND m.kind IN ('seat', 'unseat')
     ) g
-    JOIN motion.motion d ON d.id = g.motion
+    JOIN motion.docket d ON d.id = g.motion
   ) x
   WHERE r IS NOT NULL
   LIMIT 1;

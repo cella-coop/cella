@@ -27,8 +27,8 @@ RETURN 'plurality';
 -- its circle's method on the day it was proposed.
 CREATE VIEW motion_proposal.choice WITH (security_invoker = true) AS
 SELECT a.motion, m.id AS method, m.mark
-FROM motion.action a
-JOIN motion.motion d ON d.id = a.motion
+FROM motion.actions a
+JOIN motion.docket d ON d.id = a.motion
 JOIN motion_proposal.method m ON m.id = motion_proposal.method_on(d.circle, d.proposed)
 WHERE a.kind = 'choice';
 
@@ -84,7 +84,7 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT b.*
   FROM motion_proposal.ballot b
-  JOIN motion.motion d ON d.id = b.motion
+  JOIN motion.docket d ON d.id = b.motion
   WHERE b.motion = ref
     AND b.receipt < coalesce(d.cutoff, 9223372036854775807)
     AND b.marks <> 'redacted'
@@ -116,11 +116,11 @@ BEGIN ATOMIC
     WHEN x.above AND d.method = 'consent' THEN 'consent'
     WHEN x.above THEN 'for'
     WHEN d.method <> 'consent' THEN 'against'
-    WHEN EXISTS (SELECT FROM motion.roll r WHERE r.motion = ref AND r.member = stance.member AND r.veto) THEN 'object'
+    WHEN EXISTS (SELECT FROM motion.rolls r WHERE r.motion = ref AND r.member = stance.member AND r.veto) THEN 'object'
     ELSE 'abstain'
   END
   FROM motion_proposal.choice c
-  JOIN motion.motion d ON d.id = c.motion
+  JOIN motion.docket d ON d.id = c.motion
   CROSS JOIN LATERAL (SELECT count(*)::integer AS n FROM motion_proposal.option x WHERE x.motion = c.motion) n
   CROSS JOIN LATERAL (
     SELECT EXISTS (
@@ -263,8 +263,8 @@ BEGIN ATOMIC
     WHEN p.share_num IS NULL THEN f.n > a.n
     ELSE f.n + a.n > 0 AND f.n * p.share_den >= p.share_num * (f.n + a.n)
   END
-  FROM motion.motion d
-  JOIN motion.procedure p ON p.id = d.procedure
+  FROM motion.docket d
+  JOIN motion.followed p ON p.id = d.procedure
   CROSS JOIN LATERAL (
     SELECT count(*) FILTER (WHERE x.value > k.value) AS n FROM motion_proposal.preferences(ref) x
     JOIN motion_proposal.preferences(ref) k ON k.member = x.member AND k.option = 'keep' WHERE x.option = carries.choice
@@ -301,12 +301,12 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN count(*) > 1 THEN d.id || ' carries ' || count(*) || ' choices, and a motion carries one: weigh every proposal on it'
-    WHEN EXISTS (SELECT FROM motion.action a WHERE a.motion = d.id AND a.kind = 'proposal')
+    WHEN EXISTS (SELECT FROM motion.actions a WHERE a.motion = d.id AND a.kind = 'proposal')
       THEN d.id || ' adopts a proposal and chooses among proposals: a choice weighs every proposal, the one it would adopt too'
-    WHEN EXISTS (SELECT FROM motion.action a WHERE a.motion = d.id AND a.kind = 'choice' AND a.args <> '{}')
+    WHEN EXISTS (SELECT FROM motion.actions a WHERE a.motion = d.id AND a.kind = 'choice' AND a.args <> '{}')
       THEN 'a choice is counted by its circle''s voting method, ' || min(c.method) || ' in ' || d.circle || ' on ' || d.proposed || ': it names none of its own'
   END
-  FROM motion.motion d
+  FROM motion.docket d
   JOIN motion_proposal.choice c ON c.motion = d.id
   WHERE d.id = payload ->> 'motion'
   GROUP BY d.id, d.circle, d.proposed;
@@ -340,7 +340,7 @@ BEGIN ATOMIC
   FROM (SELECT payload ->> 'motion' AS motion, payload ->> 'member' AS member, payload -> 'marks' AS marks,
                (payload ->> 'receipt')::bigint AS receipt,
                coalesce(jsonb_typeof(payload -> 'marks') = 'object' AND payload -> 'marks' ? '$commit', false) AS committed) x
-  LEFT JOIN motion.motion d ON d.id = x.motion
+  LEFT JOIN motion.docket d ON d.id = x.motion
   LEFT JOIN motion_proposal.choice c ON c.motion = d.id
   LEFT JOIN motion_proposal.ballot b ON b.receipt = x.receipt;
 END;
@@ -357,7 +357,7 @@ BEGIN ATOMIC
   END
   FROM (SELECT payload ->> 'motion' AS motion, payload ->> 'member' AS member, (payload ->> 'receipt')::bigint AS receipt) x
   JOIN motion_proposal.choice c ON c.motion = x.motion
-  LEFT JOIN motion.vote v ON v.receipt = x.receipt
+  LEFT JOIN motion.votes v ON v.receipt = x.receipt
   LEFT JOIN LATERAL (
     SELECT nullif(b.marks, 'redacted')::jsonb AS marks, b.marks = 'redacted' AS redacted
     FROM motion_proposal.ballot b WHERE b.motion = x.motion AND b.member = x.member ORDER BY b.receipt DESC LIMIT 1
@@ -381,7 +381,7 @@ BEGIN ATOMIC
       THEN m.id || ' adopts ' || x.proposal || '@' || c.revision || ', not ' || x.proposal || '@' || coalesce(x.revision::text, 'none')
   END
   FROM (SELECT payload ->> 'motion' AS motion, payload ->> 'proposal' AS proposal, (payload ->> 'revision')::integer AS revision) x
-  LEFT JOIN motion.motion m ON m.id = x.motion
+  LEFT JOIN motion.docket m ON m.id = x.motion
   LEFT JOIN motion_proposal.choice k ON k.motion = m.id
   LEFT JOIN LATERAL motion_proposal.adopted(m.id) a ON k.motion IS NOT NULL
   LEFT JOIN motion_proposal.considered c ON c.motion = m.id AND c.proposal = x.proposal AND c.adopts;
@@ -414,7 +414,7 @@ BEGIN
               THEN cella.commits('motion_proposal.ballot.marks', p ->> 'member', (entry ->> 'n')::bigint, p -> 'marks')
               ELSE (p -> 'marks')::text END,
          (entry ->> 'date')::date
-  FROM motion.motion d WHERE d.id = p ->> 'motion';
+  FROM motion.docket d WHERE d.id = p ->> 'motion';
 END
 $$;
 

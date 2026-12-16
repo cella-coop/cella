@@ -30,6 +30,10 @@ which this graft reads.
 
 The app role and the guards role may use the schema.
 
+## Reads
+
+account-motion reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): motion's `motion.docket` and `motion.actions`, and account's `account.adopted_terms`, each reading as its reader, so its reads of the terms a motion adopted show a motion only to whoever reads it. Its guards read them too, run as `cella_guards`, whom the feats' row-level policies let read the whole, so a guard judging past what its reader reads needs no feat's guard query.
+
 ## Guards
 
 - `account_motion.asks`, on `motion:motion:propose`: each rule the motion
@@ -51,7 +55,7 @@ The app role and the guards role may use the schema.
   `membership:member:apply`, registered by the motion feat's
   `motion.register_ask_guard`, which attaches it to every action that
   puts a motion: each admission the motion asks, read from
-  the motion feat's `motion.action`, is one whose subscription would
+  the motion feat's query `motion.actions`, is one whose subscription would
   settle if the motion closed the day it is proposed
   (`account.subscribe_flaw` for its shares on that day). A motion's terms
   are checked as early as they can be: a proposal or an application
@@ -67,7 +71,7 @@ The app role and the guards role may use the schema.
   adopted the rule the terms copy.
 - `account_motion.admits`, on `account:capital:subscribe`: the cited
   motion carries an action admitting the member who subscribes, read
-  from the motion feat's `motion.action`, its kind and its `member`;
+  from the motion feat's query `motion.actions`, its kind and its `member`;
   one that admitted someone else is refused, `<motion> does not admit
   the member the payload names`.
 - `account_motion.excludes`, on `account:capital:withdraw` and

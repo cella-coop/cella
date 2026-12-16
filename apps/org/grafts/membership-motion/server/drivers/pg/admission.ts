@@ -6,7 +6,7 @@ import type { Asked, People } from '../../../shared/models/admission.ts'
 export async function asked(db: Db, by: 'motion' | 'member', ids: readonly string[]): Promise<Asked[][]> {
   const { rows } = await db.query<Asked>(
     `SELECT a.motion || '/' || a.n AS id, a.motion, a.kind, a.member, mp.name, a.shares
-     FROM membership_motion.action a LEFT JOIN (membership.member m JOIN person.person mp ON mp.address = m.address) ON m.address = a.member
+     FROM membership_motion.action a LEFT JOIN (membership.roster m JOIN person.person mp ON mp.address = m.address) ON m.address = a.member
      WHERE a.${by} = ANY($1::text[])
      ORDER BY a.motion, a.n`,
     [ids],
@@ -21,11 +21,11 @@ export async function people(db: Db, motions: readonly string[]): Promise<People
   const { rows } = await db.query<{ motion: string; ref: string; address: string; name: string }>(
     `SELECT x.motion, x.ref, m.address, mp.name
      FROM (
-       SELECT motion, member AS ref, member AS address FROM motion.message WHERE motion = ANY($1::text[])
+       SELECT motion, member AS ref, member AS address FROM motion.messages WHERE motion = ANY($1::text[])
        UNION
        SELECT motion, handle, member FROM membership_motion.mention WHERE motion = ANY($1::text[]) AND member IS NOT NULL
      ) x
-     JOIN (membership.member m JOIN person.person mp ON mp.address = m.address) ON m.address = x.address`,
+     JOIN (membership.roster m JOIN person.person mp ON mp.address = m.address) ON m.address = x.address`,
     [motions],
   )
   return motions.map((d) => Object.fromEntries(rows.filter((r) => r.motion === d).map((r) => [r.ref, { address: r.address, name: r.name }])))

@@ -5,6 +5,7 @@ import { document, documents, listing } from '../drivers/pg/document.ts'
 import type { Edit, Edited } from '../../shared/models/document.ts'
 import { live, publish } from './live.ts'
 import { contract } from './contract.ts'
+import { queries } from './queries.ts'
 
 // A call of edits, and once it settles, each update it applied relayed
 // to everyone with its document open.
@@ -25,7 +26,7 @@ export const slice: Slice = {
   // Its public ops, which other slices guard on, run or react to, and
   // whose requests only expand (tools/public.mjs).
   public: ['document:document:adopt', 'document:document:create', 'document:document:generate'],
-  queries: contract,
+  queries: { ...contract, ...queries },
   collections: {
     documents: {
       list: listing,

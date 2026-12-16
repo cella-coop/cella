@@ -3,9 +3,9 @@ import type { Adoption } from '../../../shared/models/adoption.ts'
 
 const columns = `t.id AS terms, t.policy, t."from", p.motion, d.title, to_char(d.closed, 'YYYY-MM-DD') AS closed,
   to_char(t.adopted, 'YYYY-MM-DD') AS adopted`
-const from = `FROM returns.terms t
+const from = `FROM returns.adopted_terms t
   JOIN policy.policy p ON p.id = t.policy
-  JOIN motion.motion d ON d.id = p.motion`
+  JOIN motion.docket d ON d.id = p.motion`
 
 // The motion that adopted the rule each terms copy, or the terms each
 // motion's rules made, for each of the ids it reads, in their order.

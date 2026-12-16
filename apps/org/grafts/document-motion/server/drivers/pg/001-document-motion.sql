@@ -12,8 +12,8 @@ CREATE SCHEMA document_motion;
 -- reader, where the action and the version both read.
 CREATE VIEW document_motion.adoption WITH (security_invoker = true) AS
 SELECT m.motion, v.document, v.id AS version, v.hash
-FROM motion.action m
-JOIN document.version v ON v.id = m.args ->> 'version'
+FROM motion.actions m
+JOIN document.versions v ON v.id = m.args ->> 'version'
 WHERE m.kind = 'adopt';
 
 -- Each guard's WHENs, in this file and those after it, are
@@ -39,9 +39,9 @@ BEGIN ATOMIC
         || v.id || ', which hashes ' || left(encode(v.hash, 'hex'), 12)
   END
   FROM (SELECT payload ->> 'motion' AS motion, payload ->> 'document' AS document, payload ->> 'version' AS version) p
-  LEFT JOIN motion.motion d ON d.id = p.motion
+  LEFT JOIN motion.docket d ON d.id = p.motion
   LEFT JOIN document_motion.adoption a ON a.motion = d.id AND a.document = p.document
-  LEFT JOIN document.version v ON v.id = p.version AND v.document = p.document;
+  LEFT JOIN document.versions v ON v.id = p.version AND v.document = p.document;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES ('document:document:adopt', 'document_motion.adopts(jsonb)', 'document-motion');

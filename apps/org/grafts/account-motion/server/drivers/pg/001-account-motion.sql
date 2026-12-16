@@ -22,14 +22,14 @@ BEGIN ATOMIC
         THEN 'the capital''s terms replace the latest, ' || g.policy || ', which apply from ' || to_char(g."from", 'YYYY-MM-DD')
           || ': a rule replacing them names them and applies on or after that day'
     END AS r
-    FROM motion.action m
-    LEFT JOIN LATERAL (SELECT t.policy, t."from" FROM account.terms t ORDER BY t."from" DESC, t.adopted DESC, t.id DESC LIMIT 1) g ON true
+    FROM motion.actions m
+    LEFT JOIN LATERAL (SELECT t.policy, t."from" FROM account.adopted_terms t ORDER BY t."from" DESC, t.adopted DESC, t.id DESC LIMIT 1) g ON true
     WHERE m.motion = payload ->> 'motion' AND m.kind = 'policy' AND m.args ->> 'kind' = 'rule'
       AND account.reads(motion.marked(m.args ->> 'wording'))
     UNION ALL
     SELECT t.policy || ' are the capital''s terms: later terms replace them, and none end them'
-    FROM motion.action m
-    JOIN account.terms t ON t.policy = m.args ->> 'policy'
+    FROM motion.actions m
+    JOIN account.adopted_terms t ON t.policy = m.args ->> 'policy'
     WHERE m.motion = payload ->> 'motion' AND m.kind = 'end'
   ) x
   WHERE r IS NOT NULL
@@ -47,12 +47,12 @@ BEGIN ATOMIC
   SELECT CASE
     WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion, 'is cited')
     WHEN NOT EXISTS (
-      SELECT FROM policy.policy r JOIN motion.action m ON m.motion = r.motion AND m.n = r.n
+      SELECT FROM policy.policy r JOIN motion.actions m ON m.motion = r.motion AND m.n = r.n
       WHERE r.id = p.policy AND r.motion = d.id AND r.kind = 'rule' AND m.kind = 'policy'
     ) THEN d.id || ' adopted no rule ' || coalesce(p.policy, '')
   END
   FROM (SELECT payload ->> 'motion' AS motion, payload ->> 'policy' AS policy) p
-  LEFT JOIN motion.motion d ON d.id = p.motion;
+  LEFT JOIN motion.docket d ON d.id = p.motion;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES ('account:terms:adopt', 'account_motion.adopts(jsonb)', 'account-motion');
@@ -72,7 +72,7 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT f FROM (
     SELECT account.subscribe_flaw((m.args ->> 'shares')::integer, cella.verdict_date()) AS f, m.n
-    FROM motion.action m
+    FROM motion.actions m
     WHERE m.motion = payload ->> 'motion' AND m.kind = 'admit' AND m.args ->> 'shares' ~ '^[0-9]{1,9}$'
   ) x
   WHERE f IS NOT NULL

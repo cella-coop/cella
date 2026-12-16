@@ -6,6 +6,7 @@ import { authors, motion, motions, kinds, listing, procedures } from '../drivers
 import type { Stance } from '../../shared/models/motion.ts'
 import * as forms from './forms.ts'
 import { contract } from './contract.ts'
+import { queries } from './queries.ts'
 
 // The feat's server side as the shell mounts it: the motions, a new
 // one with what it decides, a stance and a message as the acting member,
@@ -22,7 +23,7 @@ export const slice: Slice = {
     'motion:policy:adopt',
     'motion:policy:end',
   ],
-  queries: contract,
+  queries: { ...contract, ...queries },
   collections: {
     motions: {
       list: listing,

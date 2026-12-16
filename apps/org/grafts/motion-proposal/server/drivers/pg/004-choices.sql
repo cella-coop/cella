@@ -93,7 +93,7 @@ BEGIN ATOMIC
   SELECT x.* FROM motion_proposal.choices x
   LEFT JOIN policy.policy p ON p.id = x.policy
   LEFT JOIN policy.policy r ON r.replaces = p.id
-  LEFT JOIN motion.motion e ON e.id = split_part(p.ended_by, '/', 1)
+  LEFT JOIN motion.docket e ON e.id = split_part(p.ended_by, '/', 1)
   WHERE x.circle = in_force.circle AND x."from" <= in_force.day AND x.adopted < in_force.day
     AND (p.ends IS NULL OR p.ends > in_force.day OR coalesce(r.adopted, e.closed, p.adopted) >= in_force.day)
   ORDER BY x."from" DESC, x.adopted DESC, x.policy DESC LIMIT 1;
@@ -113,7 +113,7 @@ RETURN coalesce((SELECT c.method FROM motion_proposal.in_force(circle, day) c), 
 -- circle's policy's on the day it was proposed.
 CREATE OR REPLACE FUNCTION motion_proposal.credits(ref text) RETURNS integer
 LANGUAGE sql STABLE
-RETURN (SELECT c.credits FROM motion.motion d CROSS JOIN LATERAL motion_proposal.in_force(d.circle, d.proposed) c WHERE d.id = ref);
+RETURN (SELECT c.credits FROM motion.docket d CROSS JOIN LATERAL motion_proposal.in_force(d.circle, d.proposed) c WHERE d.id = ref);
 
 -- Each guard's WHENs are motion-proposal's rules, shared/models/rules.ts,
 -- compiled by its driver, but those it marks sqlOnly, and the guards it
@@ -168,7 +168,7 @@ BEGIN ATOMIC
     'pairs', CASE WHEN c.mark = 'rank' THEN (SELECT coalesce(jsonb_agg(jsonb_build_object('a', p.a, 'b', p.b, 'n', p.n) ORDER BY p.a, p.b), '[]')
                                              FROM motion_proposal.pairs(d.id) p) END,
     'chosen', o.chosen, 'tied', to_jsonb(o.tied), 'adopts', (SELECT a.proposal FROM motion_proposal.adopted(d.id) a))
-  FROM motion.motion d
+  FROM motion.docket d
   JOIN motion_proposal.choice c ON c.motion = d.id
   CROSS JOIN LATERAL motion_proposal.outcome(d.id) o
   WHERE d.id = ref AND (d.closed IS NOT NULL OR NOT motion.secret(d.id))

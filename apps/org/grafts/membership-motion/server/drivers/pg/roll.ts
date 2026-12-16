@@ -20,8 +20,8 @@ export async function roll(db: Db, motion: string, actor: string | null = null):
             d.ballot = 'secret' AS secret, t.passes, ${state} AS state,
             json_build_object('counted', t.counted, 'given', t.given, 'quorate', t.quorate,
                               'quorum', json_build_array(p.quorum_num, p.quorum_den)) AS turnout
-     FROM motion.motion d
-     JOIN motion.procedure p ON p.id = d.procedure
+     FROM motion.docket d
+     JOIN motion.followed p ON p.id = d.procedure
      CROSS JOIN LATERAL motion.tally(d.id) t
      WHERE d.id = $1`,
     [motion],
@@ -33,11 +33,11 @@ export async function roll(db: Db, motion: string, actor: string | null = null):
   const voters = await db.query<Voter>(
     `SELECT r.member AS id, r.member, mp.name, v.stance, v.receipt::int AS receipt,
             EXISTS (SELECT FROM motion.counted c WHERE c.motion = r.motion AND c.member = r.member) AS counted
-     FROM motion.roll r
-     JOIN motion.motion d ON d.id = r.motion
+     FROM motion.rolls r
+     JOIN motion.docket d ON d.id = r.motion
      LEFT JOIN person.person mp ON mp.address = r.member
      LEFT JOIN LATERAL (
-       SELECT stance, receipt FROM motion.vote x
+       SELECT stance, receipt FROM motion.votes x
        WHERE x.motion = r.motion AND x.member = r.member AND x.receipt < coalesce(d.cutoff, 9223372036854775807)
          AND d.ballot = 'open'
        ORDER BY x.receipt DESC LIMIT 1
@@ -49,14 +49,14 @@ export async function roll(db: Db, motion: string, actor: string | null = null):
   const mine = actor
     ? await db.query<{ stance: Stance; receipt: number; at: string }>(
         `SELECT v.stance, v.receipt::int AS receipt, to_char(v.at, 'YYYY-MM-DD') AS at
-         FROM motion.vote v JOIN motion.motion d ON d.id = v.motion
+         FROM motion.votes v JOIN motion.docket d ON d.id = v.motion
          WHERE v.motion = $1 AND v.member = $2 AND v.receipt < coalesce(d.cutoff, 9223372036854775807)
          ORDER BY v.receipt DESC LIMIT 1`,
         [motion, actor],
       )
     : null
   const seated = actor
-    ? (await db.query(`SELECT FROM motion.roll WHERE motion = $1 AND member = $2`, [motion, actor])).rowCount
+    ? (await db.query(`SELECT FROM motion.rolls WHERE motion = $1 AND member = $2`, [motion, actor])).rowCount
     : 0
   return {
     ...d,
@@ -74,11 +74,11 @@ export const turnout = `SELECT d.id, ${state} AS state,
     CASE WHEN d.ballot = 'open' THEN t.given || ' of ' || t.roll
          WHEN d.closed IS NULL THEN 'sealed'
          ELSE x.given || ' of ' || x.counted END AS turnout
-  FROM motion.motion d
+  FROM motion.docket d
   LEFT JOIN (
     SELECT r.motion, count(*)::int AS roll,
-           count(*) FILTER (WHERE EXISTS (SELECT FROM motion.vote v WHERE v.motion = r.motion AND v.member = r.member))::int AS given
-    FROM motion.roll r GROUP BY r.motion
+           count(*) FILTER (WHERE EXISTS (SELECT FROM motion.votes v WHERE v.motion = r.motion AND v.member = r.member))::int AS given
+    FROM motion.rolls r GROUP BY r.motion
   ) t ON t.motion = d.id
   LEFT JOIN LATERAL (
     SELECT s.given, s.counted FROM motion.tally(d.id) s WHERE d.ballot = 'secret' AND d.closed IS NOT NULL

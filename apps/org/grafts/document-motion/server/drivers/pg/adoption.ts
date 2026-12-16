@@ -8,10 +8,10 @@ export async function asked(db: Db, by: 'motion' | 'document', ids: readonly str
   const { rows } = await db.query<Asked>(
     `SELECT a.motion || '/' || a.document AS id, a.motion, d.title, a.document, a.version, encode(a.hash, 'hex') AS hash,
             (SELECT to_char(x.adopted, 'YYYY-MM-DD') FROM document.adoption x
-             JOIN document.version v ON v.id = x.version
+             JOIN document.versions v ON v.id = x.version
              WHERE x.document = a.document AND v.hash = a.hash
              ORDER BY x.receipt DESC LIMIT 1) AS adopted
-     FROM document_motion.adoption a JOIN motion.motion d ON d.id = a.motion
+     FROM document_motion.adoption a JOIN motion.docket d ON d.id = a.motion
      WHERE a.${by} = ANY($1::text[])
      ORDER BY a.motion DESC`,
     [ids],
@@ -25,7 +25,7 @@ export async function asked(db: Db, by: 'motion' | 'document', ids: readonly str
 export async function versions(db: Db): Promise<{ value: string; label: string }[]> {
   const { rows } = await db.query<{ value: string; label: string }>(
     `SELECT v.id AS value, d.title || ', version ' || v.n AS label
-     FROM document.version v JOIN document.document d ON d.id = v.document
+     FROM document.versions v JOIN document.written d ON d.id = v.document
      ORDER BY d.title, v.n DESC`,
   )
   return rows
@@ -47,7 +47,7 @@ export async function onMotion(db: Db, motions: readonly string[]): Promise<OnMo
   const full = new Map((await shown(db, [...new Set(all.map((a) => a.version))])).map((v) => [v.id, v]))
   const { rows } = await db.query<{ id: string; title: string; current: string | null }>(
     `SELECT d.id, d.title, (SELECT version FROM document.adopted x WHERE x.document = d.id) AS current
-     FROM document.document d WHERE d.id = ANY($1::text[])`,
+     FROM document.written d WHERE d.id = ANY($1::text[])`,
     [[...new Set(all.map((a) => a.document))]],
   )
   const documents = new Map(rows.map((r) => [r.id, r]))
@@ -67,9 +67,9 @@ export async function onMotion(db: Db, motions: readonly string[]): Promise<OnMo
 export async function linked(db: Db, motions: readonly string[]): Promise<OnMotion['linked'][]> {
   const { rows } = await db.query<{ motion: string; ref: string; document: string; title: string }>(
     `SELECT DISTINCT m.motion, l.ref, d.id AS document, d.title
-     FROM motion.message m
+     FROM motion.messages m
      CROSS JOIN LATERAL unnest(m.links) AS l(ref)
-     JOIN document.document d ON d.id = document_motion.linked(l.ref)
+     JOIN document.written d ON d.id = document_motion.linked(l.ref)
      WHERE m.motion = ANY($1::text[])`,
     [motions],
   )

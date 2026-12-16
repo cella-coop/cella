@@ -1,6 +1,6 @@
 +++
 title = "Returns"
-updated = 2026-12-16
+updated = 2026-12-17
 +++
 
 The year-end cycle of a worker coop's surplus: the statutes' terms for
@@ -579,6 +579,10 @@ its folders are its layers. Its package sits at its own folder, its
   27 630,00 €; the distribution and the ten credits that follow it, each
   signed by Camille, buy 270 shares (13 500 €), blocked until
   1 June 2031, and leave 14 130 € owed in cash.
+
+## Queries
+
+The grafts joining returns read it only through the queries its server api declares, `server/api/queries.ts`, never its tables: `returns.adopted_terms`, each returns terms adopted, the policy it copies and the day it applies from, and `returns.drafted`, each year's distribution, drafted, approved and distributed, views in `server/drivers/pg/013-queries.sql` reading as their reader under the tables' row-level policies, beside its analytical contract's `returns.terms_adopted` and `returns.distributions`, which read as their owner ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)). motion-returns reads them, its guards as `cella_guards`, who reads the whole. The grafts listed in `tools/joined.mjs` read its tables still.
 
 ## Analytics
 

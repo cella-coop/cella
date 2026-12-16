@@ -14,7 +14,6 @@
 export const pending = new Set([
   'account-transaction:entry:carry',
   'contact-invoice:billing:link',
-  'contact-project:project:link',
   'document-membership:version:read',
   'employment-membership:candidacy:open',
   'expense-file:expense:attach',

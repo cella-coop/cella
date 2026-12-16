@@ -21,10 +21,11 @@
 // power, Web and a lead's seat in Web as what would allow it. A feature's
 // write in a circle that has not enabled it is refused: with project
 // disabled in Web by Yusuf's own write, which Léa may not make, his
-// project of Web, a feat's write, and with contact disabled, his linking
-// a contact to one, a graft's, each naming the feature, Web, what it
-// enables and that enabling it would allow it, and each let once Web
-// enables it again; disabling one leaves what Web shows as it was, and
+// project of Web, a feat's write, naming the feature, Web, what it
+// enables and that enabling it would allow it, and let once Web enables
+// it again; with contact disabled in Web, his linking a contact to one,
+// a graft's, is let, since the link binds the contact, judged in its own
+// circle, the assembly's; disabling one leaves what Web shows as it was, and
 // hiding one changes no write. The manager, granted the power over the root, has a
 // malformed layout refused in the guard's words, and two arrangements at
 // once each log the layout the other left. A close whose effect fails for
@@ -296,11 +297,12 @@ test('a feature\'s write in a circle that has not enabled it is refused, naming 
   const { project } = settled(await start({ id: 'web-unenabled', title: 'Unenabled', circle: 'web' }, as(yusuf)))
   settled(await hide({ circle: 'web', item: 'project.projects', hidden: false }, as(yusuf)))
   const { contact } = await one<{ contact: string }>(`SELECT id AS contact FROM contact.contact ORDER BY id LIMIT 1`)
+  // The link binds its contact, so contact is judged in the contact's
+  // circle, the assembly's, never in Web's: Web disabling it refuses none.
   settled(await enable({ circle: 'web', feature: 'contact', enabled: false }, as(yusuf)))
-  assert.match(reason(await link({ project, contact }, as(yusuf))), refusal('contact', enables.replace('contact, ', '')))
-  assert.equal((await one<{ n: number }>(`SELECT count(*)::int AS n FROM contact_project.commission WHERE project = $1`, [project])).n, 0, 'nothing was linked')
-  settled(await enable({ circle: 'web', feature: 'contact', enabled: true }, as(yusuf)))
   settled(await link({ project, contact }, as(yusuf)))
+  assert.equal((await one<{ n: number }>(`SELECT count(*)::int AS n FROM contact_project.commission WHERE project = $1`, [project])).n, 1, 'the contact is linked')
+  settled(await enable({ circle: 'web', feature: 'contact', enabled: true }, as(yusuf)))
   assert.match(reason(await enable({ circle: 'web', feature: 'motion', enabled: true }, as(yusuf))), /^the circle web or the feature motion is none there is to enable \(motion is no feature a circle enables: enable one of /)
   assert.equal((await one<{ f: string }>(`SELECT circle.features('web') AS f`)).f, web)
   assert.equal((await one<{ e: string }>(`SELECT circle.enables('web') AS e`)).e, enables)

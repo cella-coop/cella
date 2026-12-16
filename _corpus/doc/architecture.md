@@ -2759,11 +2759,13 @@ holds now (`cella test e2e denial`). A command that comes to move such
 a record moves only the record, and its links stand.
 A command's binding is *enforced*, by `cella check flows`. A command is
 *enforced* for every op that registers the ends it binds
-(`circle_person.empowered` at run time; `cella test slice
-project-task`): project-task's filing, and task's creation where it
-names a project, whose actor holds `edit-task` over its task's circle
-and not `manage-project` over its project's, are refused, naming the
-project's circle. The ends it judges are those each graft registers
+(`circle_person.empowered` at run time; `cella test slice` of each
+graft that registers one): project-task's filing, and task's creation
+where it names a project, whose actor holds `edit-task` over its task's
+circle and not `manage-project` over its project's, are refused, naming
+the project's circle; so is contact-project's link whose actor holds
+`manage-project` over its project's circle and not `edit-contact` over
+its contact's, naming the contact's circle. The ends it judges are those each graft registers
 (`circle_person.register_binding`); that they are `flows.json`'s, and
 that an op registers every end it binds, no tool yet holds. A member is
 no end, as a person is: a graft's op naming a member of the coop judges

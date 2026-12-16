@@ -1,5 +1,5 @@
 import type { Analytics, Head, Value } from '@cella/org-analytics'
-import { divided, whole } from '@cella/org-db'
+import { decimal, divided, whole } from '@cella/org-db'
 import type { Margin, Margins, Watch } from '../../../shared/models/margin.ts'
 
 const n = (v: Value | undefined) => (v === null || v === undefined ? null : Number(v))
@@ -12,7 +12,12 @@ const m = (v: Value | undefined) => whole(v, true)
 // zero: a figure, not money, which rounds by the coop's mode, `divided`.
 const tenths = (x: number) => (Math.sign(x) * Math.round(Math.abs(x) * 10)) / 10
 
-// The threshold in force on a day: the latest from a day not after it.
+// A percent the port reads, `90` or `12.5`, in hundredths of a percent,
+// never through a float: 9000, 1250.
+const hundredths = (v: Value | undefined) => decimal(String(v), 2, true)
+
+// The threshold in force on a day: the latest from a day not after it,
+// each percent in hundredths of a percent.
 export async function threshold(port: Analytics, day: string): Promise<Margins['threshold']> {
   const { rows } = await port.run({
     from: { t: 'report.thresholds' },
@@ -21,7 +26,7 @@ export async function threshold(port: Analytics, day: string): Promise<Margins['
     order: ['-t.since'],
     limit: 1,
   })
-  return rows[0] ? { burn: Number(rows[0]['t.burn']), margin: Number(rows[0]['t.margin']) } : null
+  return rows[0] ? { burn: hundredths(rows[0]['t.burn']), margin: hundredths(rows[0]['t.margin']) } : null
 }
 
 // A project's watch by the threshold, in this order: its burn past the
@@ -33,11 +38,11 @@ export function watch(m: Omit<Margin, 'watch' | 'project' | 'title'>, elapsed: n
     return 'archived'
   }
   const w: Watch =
-    t && m.burn !== null && m.burn >= t.burn && (elapsed ?? 0) < 1
+    t && m.burn !== null && 100 * m.burn >= t.burn && (elapsed ?? 0) < 1
       ? 'budget spent'
       : m.forecast !== null && m.budget !== null && m.forecast > m.budget
         ? 'over budget'
-        : t && m.invoiced > 0 && (100 * m.margin) / m.invoiced < t.margin
+        : t && m.invoiced > 0 && (10_000 * m.margin) / m.invoiced < t.margin
           ? 'thin margin'
           : 'on track'
   return w

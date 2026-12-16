@@ -1,6 +1,6 @@
 +++
 title = "membership-project"
-updated = 2026-12-14
+updated = 2026-12-16
 +++
 
 Shares of a project's budget: a right granted to a member to spend up to
@@ -62,7 +62,9 @@ names the writes `shareProject` and `crewProject`, each its verb and
 the entity it writes. Its reads of each project's pot and each member's
 shares take the ids they read and answer one value for each, in their
 order, the active members a share or a seat may go to read once for the
-call.
+call. A share is in its project's currency, and one naming another is
+refused, `<project> is budgeted in <currency>, and this share is in
+<currency>`.
 
 Two shares granted at once each pass a check of what is left, and
 together may exceed it: the label is bounded, the budget the right they

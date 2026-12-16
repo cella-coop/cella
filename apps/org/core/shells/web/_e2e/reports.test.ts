@@ -145,7 +145,7 @@ test('a statement compares a span with the one before, opens a line on its accou
 test('each project\'s margin, burn and watch, on 25 October', async () => {
   const { margins: m } = await margins(port())
   assert.equal(m.day, '2026-10-25')
-  assert.deepEqual(m.threshold, { burn: 90, margin: 20 })
+  assert.deepEqual(m.threshold, { burn: 9000, margin: 2000 }, 'each percent in hundredths of a percent')
   const fixture = {
     'backup-audit': 'on track',
     'books-move': 'on track',

@@ -54,7 +54,9 @@
 // names, that nothing re-exports another package of the tree, that only a
 // node's root, a shell, imports a slice's app,
 // through names.mjs that a feat's TypeScript names no other feat by its op
-// or its schema,
+// or its schema, through floats.mjs that no slice reads an amount, a rate
+// or a quantity through a JavaScript float, through currency.mjs that a
+// command's request holding an amount its fold writes holds its currency,
 // through ui-check.mjs the client layers' rules, through tabs.mjs that a
 // record's page shows at most four tabs, its owner's, that a feat's or graft's
 // actions are named for it and declared only in its models/actions.ts,
@@ -86,7 +88,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { checkSql, placed, schemaName, undeclared, unowned, unpriced, unread, definers, executes, joined, links, unshared } from './sql-check.mjs'
+import { amounted, checkSql, placed, schemaName, undeclared, unowned, unpriced, uncarried, unread, definers, executes, joined, links, unshared } from './sql-check.mjs'
 import { agree, covered, declared, embodied, granted, mandates, unfolded, unfollowed, whole } from './powers.mjs'
 import { checkUi, mutable } from './ui-check.mjs'
 import { checkTabs } from './tabs.mjs'
@@ -100,6 +102,8 @@ import { coreTypes, plugged as fielded, socketed } from './fields.mjs'
 import { plugged, socketed as attachable } from './attachments.mjs'
 import { linksOnly, opsOf } from './linking.mjs'
 import { naming } from './names.mjs'
+import { floats, moneyNames, shownMoney } from './floats.mjs'
+import { requests, uncurrenced } from './currency.mjs'
 import { PG, slices as slicesIn } from './slices.mjs'
 import { PLURAL, plural } from './calls.mjs'
 import { check as versioned } from './events.mjs'
@@ -695,6 +699,36 @@ for (const dir of byName.values()) {
   }
 }
 
+// No float path: a slice's TypeScript and Svelte, outside its _tests/,
+// reads no amount, rate or quantity by parseFloat, Number or a unary plus,
+// but through core's money parser, @cella/org-db's money, which is no
+// slice and is not read (tools/floats.mjs). Its money is what its SQL, and
+// that of the feats it joins, types cella.amount or numeric, and what its
+// views and forms show as money.
+const sqlIn = (dir) => {
+  const pg = join(repo, dir, PG)
+  return existsSync(pg) ? readdirSync(pg).filter((f) => f.endsWith('.sql')).map((f) => readFileSync(join(pg, f), 'utf8')).join('\n') : ''
+}
+for (const dir of byName.values()) {
+  const p = place(dir)
+  const slice = p && (p.kind === 'graft' || p.kind === 'plugin' || (p.kind === 'core' && (p.feat || p.graft || feat(p))))
+  if (!slice) {
+    continue
+  }
+  const name = p.name ?? p.graft ?? (p.feat ? p.lib : basename(p.node))
+  const joins = p.kind === 'graft' || p.kind === 'plugin' ? name.split('-').map((part) => named(p.node, part)).filter(Boolean) : p.graft ? name.split('-').map((part) => join(p.node, 'core', 'feats', part)) : []
+  const names = moneyNames([dir, ...joins].map(sqlIn).join('\n'))
+  const files = sources(dir).filter((f) => !relative(dir, f).split('/').includes('_tests'))
+  for (const file of files) {
+    shownMoney(readFileSync(join(repo, file), 'utf8'), file).forEach((n) => names.add(n))
+  }
+  for (const file of files) {
+    for (const { line, how, fix } of floats(file, readFileSync(join(repo, file), 'utf8'), names)) {
+      fail(`${file}:${line}: reads ${how}, through a JavaScript float; ${fix}, never parseFloat, Number or a unary plus (architecture.md, "Money")`)
+    }
+  }
+}
+
 // The client layers' rules: CSS only in the UI core, state and effects
 // only in hooks, no module-level mutable state, no server layer imported
 // by a client one, no legacy Svelte or SvelteKit form.
@@ -1095,7 +1129,14 @@ if (sql) {
     }
   }
   const found = { powers: [], guards: [], cites: [], stances: [], personal: [], impersonal: [], columns: [], foreign: [], follows: [] }
-  errors.push(...placed(repo, apps), ...await checkSql(repo, apps, known, found), ...undeclared(found), ...unowned(found), ...unpriced(found), ...unread(found), ...definers(found), ...executes(found), ...unshared(found))
+  errors.push(...placed(repo, apps), ...await checkSql(repo, apps, known, found), ...undeclared(found), ...unowned(found), ...unpriced(found), ...uncarried(found), ...unread(found), ...definers(found), ...executes(found), ...unshared(found))
+  // A command's request holding an amount its op's fold writes holds its
+  // currency, read by the TypeScript type its handler takes, as `cella
+  // check public` reads one (tools/currency.mjs).
+  const amounts = amounted(found)
+  if (amounts.size) {
+    errors.push(...uncurrenced(amounts, requests(repo)))
+  }
   // A graft reads a feat it joins only through its published queries, and
   // a guard through its guard query, but the tables tools/joined.mjs
   // lists, the checked tree's own, a list that only shrinks.

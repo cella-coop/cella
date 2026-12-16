@@ -1,4 +1,5 @@
 import type { Upcasters, Versions } from '@cella/org-models'
+import { hundredths, whole } from '@cella/org-db'
 import { upcast } from '@cella/org-models'
 
 // The returns feat's state evolved from its domain events
@@ -140,12 +141,12 @@ const bases = ['salary', 'hours', 'equal']
 
 const text = (v: unknown) => (v === null || v === undefined ? null : String(v))
 
-const whole = (v: unknown, n: number, what: string): number => {
-  const m = Number(v)
-  if (v === null || v === undefined || v === '' || !Number.isSafeInteger(m)) {
+const counted = (v: unknown, n: number, what: string): number => {
+  try {
+    return whole(v)
+  } catch {
     throw new Error(`returns: entry ${n} names its ${what} as ${JSON.stringify(v)}, not as a whole number`)
   }
-  return m
 }
 
 const committed = (value: unknown, n: number, what: string): Committed | null => {
@@ -199,10 +200,10 @@ export function event(entry: Entry, base: string): Event | null {
         type: 'drafted',
         n: entry.n,
         distribution: String(p.distribution),
-        year: whole(p.year, entry.n, 'year'),
+        year: counted(p.year, entry.n, 'year'),
         currency: typeof p.currency === 'string' ? p.currency : base,
-        surplus: whole(p.surplus, entry.n, 'surplus'),
-        percents: kinds.map((k) => whole(p[k], entry.n, k)),
+        surplus: counted(p.surplus, entry.n, 'surplus'),
+        percents: kinds.map((k) => counted(p[k], entry.n, k)),
       }
     case 'returns:distribution:approve':
       return {
@@ -357,9 +358,9 @@ export function carried(entry: Entry): Evolved | null {
   for (const r of rows('returns.distribution')) {
     state.distributions.set(String(r.id), {
       id: String(r.id),
-      year: whole(r.year, entry.n, 'year'),
+      year: counted(r.year, entry.n, 'year'),
       currency: String(r.currency),
-      surplus: whole(r.surplus, entry.n, 'surplus'),
+      surplus: counted(r.surplus, entry.n, 'surplus'),
       approved: text(r.approved),
       distributed: text(r.distributed),
     })
@@ -368,7 +369,7 @@ export function carried(entry: Entry): Evolved | null {
     const distribution = String(r.distribution)
     const kind = String(r.kind)
     state.shares.set(shareKey(distribution, kind), {
-      distribution, kind, hundredths: Math.round(Number(r.percent) * 100), amount: whole(r.amount, entry.n, 'amount'),
+      distribution, kind, hundredths: hundredths(String(r.percent)), amount: counted(r.amount, entry.n, 'amount'),
     })
   }
   for (const r of rows('returns.part')) {

@@ -31,7 +31,7 @@ BEGIN
   INSERT INTO returns.distribution (id, year, currency, surplus, basis)
   VALUES (p ->> 'distribution', (p ->> 'year')::integer, coalesce(p ->> 'currency', cella.base()), cella.amount((p ->> 'surplus')::bigint),
           coalesce(returns.basis_of(returns.terms_for((p ->> 'year')::integer)), 'mix'))
-  ON CONFLICT (year) DO UPDATE SET surplus = excluded.surplus, basis = excluded.basis;
+  ON CONFLICT (year) DO UPDATE SET currency = excluded.currency, surplus = excluded.surplus, basis = excluded.basis;
   DELETE FROM returns.share WHERE distribution = p ->> 'distribution';
   INSERT INTO returns.share (distribution, kind, percent, amount)
   SELECT p ->> 'distribution', k.kind, k.hundredths / 100.0, cella.amount((cella.allocate(cella.amount((p ->> 'surplus')::bigint), percents))[k.n])

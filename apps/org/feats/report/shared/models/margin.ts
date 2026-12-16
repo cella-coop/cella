@@ -35,7 +35,8 @@ export interface Margin {
   watch: Watch | 'archived'
 }
 
-// The margins on a day, and the threshold in force on it.
+// The margins on a day, and the threshold in force on it, each percent in
+// hundredths of a percent, as `decimal` reads it: 9000 for 90 %.
 export interface Margins {
   day: string
   threshold: { burn: number; margin: number } | null

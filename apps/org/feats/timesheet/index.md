@@ -1,6 +1,6 @@
 +++
 title = "Timesheet"
-updated = 2026-12-15
+updated = 2026-12-16
 +++
 
 Time worked, by worker and day, member or not, and each worker's
@@ -24,7 +24,10 @@ submitted and approved apart, so approving Web's closes only Web's
 entries to new time and Brand's month stays open.
 A period is **open** until its member submits it, **submitted** until
 someone approves it, and **approved** for good. Time is written in
-minutes, since a signed request holds integers only, and shown in hours.
+minutes, since a signed request holds integers only, and shown in hours;
+hours are typed with a comma or a point and read by string into whole
+minutes by core's `minutes`, past two decimals refused, never through a
+float.
 The note says what the time was spent on, the coop's work record, not
 personal data (`003-personal.sql`): a log carries it as written and
 its fold writes it again. An entry's minutes are personal data of class

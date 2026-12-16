@@ -1,6 +1,6 @@
 +++
 title = "Project"
-updated = 2026-12-15
+updated = 2026-12-16
 +++
 
 The coop's initiatives: a piece of work a client commissioned, or one of
@@ -79,7 +79,9 @@ verdict date, read the command as the domain event its entry will be,
 on that date and by the actor, and evolve the project by project's own
 evolve. A write over an archived project, but an archive, is refused
 before evolve in its trigger's words, `<id> was archived on <day>`, a
-milestone's adding `: its milestones change no more`. A budget is
+milestone's adding `: its milestones change no more`. A budget is in
+the project's currency, one naming another refused before evolve,
+`<id> is budgeted in <currency>, and this budget is in <currency>`; it is
 judged by project's rules over what evolve leaves, before anything is
 written, in the rule's words; the guards still judge every write as the
 notary settles it. The load locks the project's row, so a milestone

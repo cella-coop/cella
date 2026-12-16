@@ -1,9 +1,10 @@
-import { defaults, exposure, levels, residual, settings, type Disclosure, type Setting } from '../../shared/models/disclosure.ts'
+import { defaults, exposure, levels, residual, settings, valued, type Disclosure, type Setting } from '../../shared/models/disclosure.ts'
 
 // The Open books form's values as typed, starting at those in force or
 // else the study's defaults, and each setting said in full: its value in
 // force, the value proposed, and whether that exposes personal data and
-// why, so a value that exposes is marked before it is proposed; last,
+// why, so a value that exposes is marked before it is proposed, each
+// read by string as its slice's models read it (`valued`); last,
 // the rule no value turns off.
 export class DisclosureState {
   readonly #disclosure: () => Disclosure
@@ -21,11 +22,11 @@ export class DisclosureState {
 
   items = $derived.by(() => {
     const standing = this.#disclosure().values
-    const typed: Record<Setting, number | boolean> = {
+    const typed: Record<Setting, number | boolean | null> = {
       share: true,
-      contributors: Number(this.contributors),
-      largest: Number(this.largest),
-      two: Number(this.two),
+      contributors: valued('contributors', this.contributors),
+      largest: valued('largest', this.largest),
+      two: valued('two', this.two),
     }
     const shown = (s: Setting, v: number | boolean | null) =>
       s === 'share' ? (v ? 'On' : 'Off') : v === null ? '—' : s === 'contributors' ? `${v}` : `${v} %`

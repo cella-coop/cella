@@ -145,9 +145,12 @@ test('the engine draws each field by its type and reads what is typed as it', ()
   assert.equal(parsed('number', '2,5'), 2.5)
   assert.deepEqual(parsed('money', '12.50 eur'), { amount: 1250, currency: 'EUR' })
   assert.deepEqual(parsed('money', '1 200'), { amount: 120000, currency: 'EUR' })
+  assert.deepEqual(parsed('money', '5000 isk'), { amount: 5000, currency: 'ISK' })
+  assert.equal(parsed('money', '12.505'), '12.505')
   assert.equal(parsed('number', 'three'), 'three')
   assert.equal(parsed('date', ' '), null)
   assert.equal(typed({ amount: 1250, currency: 'EUR' }), '12.50 EUR')
+  assert.equal(typed({ amount: 5000, currency: 'ISK' }), '5000 ISK')
   const [estimate, budget] = properties(
     [
       { id: 'fd-0001', name: 'Estimate', type: 'number', value: 3 },

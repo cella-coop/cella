@@ -3,7 +3,8 @@
 // issue, a send, a payment and a void write the invoice evolve leaves,
 // which their entries replay to, row for row; a send of a voided invoice
 // appends nothing, a write of no invoice and a second void are refused
-// before the append, and an append over an invoice another write sent
+// before the append, a payment in another currency than its invoice's is
+// refused, and an append over an invoice another write sent
 // since its load is refused. An issue of several is one entry, each
 // invoice numbered in its place; a void of several stands or falls whole.
 // Run by `cella test slice invoice`.
@@ -135,6 +136,18 @@ test('a write of no invoice, and a second void, are refused before the append', 
   assert.equal(reason(await once(annul, { invoice: 'H-2026-9999', reason: 'None' }, as(clerk), open)), 'no invoice H-2026-9999')
   assert.equal(reason(await once(payment, { invoice: 'H-2026-9999', at: '2026-10-24', amount: 100, reference: 'VIR-NONE' }, as(clerk), open)), 'no invoice H-2026-9999')
   assert.equal(seen.appends, 0, 'no refused write reached the append')
+})
+
+test('a payment naming another currency than its invoice\'s is refused, and one naming its own records', async () => {
+  const { open } = counted()
+  const made = settledOf<Issued>(await once(issue, issuing, as(clerk), open))
+  const other = 'CHF'
+  assert.equal(
+    reason(await once(payment, { invoice: made.invoice, at: '2026-10-24', amount: 100, currency: other, reference: 'VIR-OTHER' }, as(clerk), open)),
+    `${made.invoice} is owed in ${base}, and this payment is in ${other}. record it in ${base}`,
+  )
+  const paid = settledOf<Paid>(await once(payment, { invoice: made.invoice, at: '2026-10-24', amount: 100, currency: base, reference: 'VIR-OWN' }, as(clerk), open))
+  assert.equal(paid.merged, false)
 })
 
 test('an append over an invoice another write sent since its load is refused', async () => {

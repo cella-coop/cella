@@ -1,7 +1,7 @@
 // The feat's public writes, POST /api/employment/<op> once the server exists,
 // the write a graft may extend in its transaction, its reads, and its
 // slice, which the shell mounts.
-import { action, plural, type Form, type Slice } from '@cella/org-db'
+import { action, minutes, plural, type Form, type Slice } from '@cella/org-db'
 import { attach, attached, attachments } from '@cella/org-blob/api'
 import { hireWorker } from './writes.ts'
 import { employments, today, worker } from '../drivers/pg/worker.ts'
@@ -12,14 +12,20 @@ export { hireWorker, hiring } from './writes.ts'
 export { employments, today, worker } from '../drivers/pg/worker.ts'
 export { against } from '../drivers/pg/replay.ts'
 
-// Hours a week, typed as a decimal, a comma or a point, sent in whole
-// minutes.
+// Hours a week, typed as a decimal, a comma or a point, read by string
+// into whole minutes by core's `minutes`, past two decimals refused, and
+// sent in whole minutes.
 export function weekly(typed: string): number {
-  const n = Number(typed.trim().replace(',', '.'))
-  if (!typed.trim() || !Number.isFinite(n) || n <= 0 || n > 48) {
+  let n: number
+  try {
+    n = minutes(typed.trim())
+  } catch {
     throw new Error(`“${typed}” is not a number of hours a week`)
   }
-  return Math.round(n * 60)
+  if (n <= 0 || n > 48 * 60) {
+    throw new Error(`“${typed}” is not a number of hours a week`)
+  }
+  return n
 }
 
 // What the hire form sends, read into the write's input.

@@ -1,7 +1,7 @@
 import type { Upcasters, Versions } from '@cella/org-models'
 import { upcast } from '@cella/org-models'
 import type { Detail } from './project.ts'
-import { base, places } from '@cella/org-ui/models'
+import { base, minor, whole } from '@cella/org-db'
 
 // A project's state evolved from its domain events (architecture.md,
 // "Domain events over time"): a project started under the id its entry
@@ -96,11 +96,11 @@ const named = (v: unknown, n: number, what: string): string => {
 }
 
 const number = (v: unknown, n: number, what: string): number => {
-  const m = Number(v)
-  if (v === null || v === undefined || !Number.isSafeInteger(m)) {
+  try {
+    return whole(v)
+  } catch {
     throw new Error(`project: entry ${n} names its ${what} as ${JSON.stringify(v)}, not as a whole number`)
   }
-  return m
 }
 
 // The domain event an entry of the log is, or null for one that changes
@@ -213,11 +213,11 @@ const carriedMinor = (v: unknown, n: number, id: string): number | null => {
   if (v === null || v === undefined) {
     return null
   }
-  const m = /^-?\d+$/.test(String(v)) ? Number(v) : Number.NaN
-  if (!Number.isSafeInteger(m)) {
+  try {
+    return whole(v)
+  } catch {
     throw new Error(`project: entry ${n} carries ${id} with a budget of ${JSON.stringify(v)}, not in minor units; until launch a log is rebuilt, never upgraded: rebuild the database with cella db reset`)
   }
-  return m
 }
 
 // The projects the log's founding, its first entry, carries, as evolve
@@ -273,20 +273,15 @@ export function replay(entries: Iterable<Entry>, base: string): Map<string, Evol
   return state
 }
 
-// An amount as Set budget's command reads it (`budget` in `forms.ts`, by
-// `minor` of `@cella/org-db`): typed in the coop's base currency, with a
-// point or a comma, its thousands spaced or not, into whole minor units
-// of `places` decimals, more than nothing and no more than a number holds
-// exactly; null for any amount that command refuses, which no page
-// predicts.
-function typedMinor(typed: string, places: number): number | null {
-  const m = /^(\d+)(?:[.,](\d+))?$/.exec(typed.replace(/[\s  ]/g, ''))
-  const frac = m?.[2] ?? ''
-  if (!m || frac.length > places) {
+// An amount as Set budget's command reads it (`budget` in `forms.ts`), by
+// the same `minor` of `@cella/org-db`: typed in the coop's base currency;
+// null for any amount that command refuses, which no page predicts.
+function typedMinor(typed: string): number | null {
+  try {
+    return minor(typed, base)
+  } catch {
     return null
   }
-  const whole = BigInt(m[1]) * 10n ** BigInt(places) + BigInt(frac.padEnd(places, '0') || '0')
-  return whole > 0n && whole <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(whole) : null
 }
 
 // The one text a form gave a field, or null where it gave none or several.
@@ -301,7 +296,7 @@ function payload(action: string, s: Detail, by: { day: string; fields: Record<st
       return { project: s.id, archived: by.day }
     case 'budget': {
       const typed = one(by.fields.amount)
-      const amount = typed === null ? null : typedMinor(typed, places(base))
+      const amount = typed === null ? null : typedMinor(typed)
       return amount === null ? null : { project: s.id, amount, currency: s.currency }
     }
     case 'complete': {

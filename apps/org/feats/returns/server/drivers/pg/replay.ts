@@ -1,4 +1,4 @@
-import type { Db } from '@cella/org-db'
+import { whole, type Db } from '@cella/org-db'
 import type { Committed, Evolved, Made } from '../../../shared/models/evolve.ts'
 
 const fields = ['returns.part.quantity', 'returns.part.amount'] as const
@@ -44,22 +44,22 @@ export async function against(db: Db, state: Evolved): Promise<string[]> {
     `SELECT t.id, t.policy, to_char(t.adopted, 'YYYY-MM-DD') AS adopted FROM returns.terms t ORDER BY t.id`,
   )
   const { rows: distributions } = await db.query<Record<string, unknown>>(
-    `SELECT d.id, d.year, d.currency, cella.minor(d.surplus)::float8 AS surplus,
+    `SELECT d.id, d.year, d.currency, cella.minor(d.surplus) AS surplus,
        to_char(d.approved, 'YYYY-MM-DD') AS approved, to_char(d.distributed, 'YYYY-MM-DD') AS distributed
      FROM returns.distribution d ORDER BY d.id`,
   )
   const { rows: shares } = await db.query<Record<string, unknown>>(
-    `SELECT s.distribution, s.kind, (s.percent * 100)::integer AS hundredths, cella.minor(s.amount)::float8 AS amount
+    `SELECT s.distribution, s.kind, (s.percent * 100)::integer AS hundredths, cella.minor(s.amount) AS amount
      FROM returns.share s ORDER BY s.distribution, s.kind`,
   )
   const { rows: parts } = await db.query<Record<string, unknown>>(
-    `SELECT p.distribution, p.worker, p.basis, p.paid_in, p.quantity::float8 AS quantity, cella.minor(p.amount)::float8 AS amount
+    `SELECT p.distribution, p.worker, p.basis, p.paid_in, p.quantity::text AS quantity, cella.minor(p.amount) AS amount
      FROM returns.part p ORDER BY p.distribution, p.worker, p.basis`,
   )
   const differ = [
     ...compare('terms', (r) => String(r.id), terms, state.terms),
-    ...compare('distribution', (r) => String(r.id), distributions, state.distributions),
-    ...compare('share', (r) => `${r.distribution}:${r.kind}`, shares, state.shares),
+    ...compare('distribution', (r) => String(r.id), distributions.map((d) => ({ ...d, surplus: whole(d.surplus) })), state.distributions),
+    ...compare('share', (r) => `${r.distribution}:${r.kind}`, shares.map((s) => ({ ...s, amount: whole(s.amount) })), state.shares),
     ...compare('part', (r) => `${r.distribution}:${r.worker}:${r.basis}`, parts, new Map([...state.parts].map(([k, p]) => [k, written(p)]))),
   ]
   const made = new Set(

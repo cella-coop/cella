@@ -39,8 +39,8 @@ export async function time(db: Db, project: string, actor: string | null = null)
   const r = rows[0]
   const day = await today(db)
   return {
-    hours: Number(r?.hours ?? 0),
-    billable: Number(r?.billable ?? 0),
+    hours: r?.hours ?? '0',
+    billable: r?.billable ?? '0',
     spent: whole(r?.spent ?? 0),
     hourly: whole(rate[0]?.hourly, true),
     members,

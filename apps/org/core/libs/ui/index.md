@@ -1,6 +1,6 @@
 +++
 title = "UI"
-updated = 2026-12-14
+updated = 2026-12-16
 +++
 
 The shell's design system (`@cella/org-ui`): the tokens, the one shell,
@@ -121,7 +121,11 @@ ink. Components read roles, never shades:
   is formatted, each a plain helper over a value of unknown shape,
   `—` for one that is none: `count` groups a whole figure by thousands
   (1,234), `percent` reads a figure already in hundreds, suffixed `%`
-  (12.5%), `hours` a duration, suffixed ` h` (2.5 h), `weekday` a day's
+  (12.5%), `hours` a duration, suffixed ` h` (2.5 h), `exact` a decimal
+  as SQL gives it without its trailing zeros, a line's quantity or VAT
+  rate (`2.500` reads 2.5), by the string alone, and the three before it
+  from the decimal string by
+  `Intl`, never through a float, `weekday` a day's
   name alone, short (Mon), `when` a day and its wall-clock time together,
   never shifted by a time zone since the time is the scope's own clock
   (19 Nov 2026, 14:30), and `bytes` a size as a reader reads it (812

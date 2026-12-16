@@ -1,4 +1,4 @@
-import { atomic, call, type Called, type Deps, type Write } from '@cella/org-db'
+import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
 import { actions } from '../../shared/models/actions.ts'
 import type { Paid, Payment } from '../../shared/models/invoice.ts'
 import type { Open } from '../ports/index.ts'
@@ -13,7 +13,8 @@ const op = 'invoice:invoice:payment' satisfies keyof typeof actions
 // paying too much; `invoice.standing` reads the excess as a credit owed
 // to the client. The payload names the invoice's circle, read from it,
 // which the guards read; a payment of no invoice is refused in the words
-// of its guards.
+// of its guards, and one in another currency than its invoice's before
+// anything is written, as its fold refuses it.
 export const paying = (input: Payment, open: Open): Write<Paid> => {
   let receipt: number | null = null
   let currency: string | null = null
@@ -23,6 +24,9 @@ export const paying = (input: Payment, open: Open): Write<Paid> => {
     state: async (tx) => {
       const port = open(tx)
       const { s, circle } = there(await port.load(input.invoice), input.invoice)
+      if (input.currency != null && input.currency !== s.currency) {
+        throw refusal(`${input.invoice} is owed in ${s.currency}, and this payment is in ${input.currency}`, `record it in ${s.currency}`)
+      }
       currency = s.currency
       const received = await port.receive(input)
       receipt = received.receipt

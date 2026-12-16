@@ -1,4 +1,5 @@
 import type { Move, Moves, Upcasters, Versions } from '@cella/org-models'
+import { whole } from '@cella/org-db'
 import { upcast } from '@cella/org-models'
 import type { Detail, Status } from './bill.ts'
 import { status } from './status.ts'
@@ -75,7 +76,7 @@ const written = (entry: Entry, type: Event['type']): number => {
 }
 
 const text = (v: unknown) => String(v)
-const minor = (v: unknown) => (v === null || v === undefined ? null : Number(v))
+const minor = (v: unknown) => whole(v, true)
 
 // The domain event an entry of the log is, or null for one that changes
 // no bill: a record merged into a bill recorded before, or a body's save.
@@ -150,11 +151,11 @@ const carriedMinor = (v: unknown, n: number, id: string): number | null => {
   if (v === null || v === undefined) {
     return null
   }
-  const m = /^-?\d+$/.test(String(v)) ? Number(v) : Number.NaN
-  if (!Number.isSafeInteger(m)) {
+  try {
+    return whole(v)
+  } catch {
     throw new Error(`bill: entry ${n} carries ${id} with an amount of ${JSON.stringify(v)}, not in minor units; until launch a log is rebuilt, never upgraded: rebuild the database with cella db reset`)
   }
-  return m
 }
 
 // The bills the log's founding, its first entry, carries, as evolve

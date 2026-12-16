@@ -74,6 +74,9 @@ export interface Distributed extends Distribute {
 export interface Draft {
   year: number
   surplus: number
+  // The surplus's currency, which must be the one the year was first
+  // drafted in; the coop's base for a first draft naming none.
+  currency?: string | null
   work: number
   legal: number
   development: number

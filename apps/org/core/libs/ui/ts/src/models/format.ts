@@ -59,20 +59,36 @@ export const date = (iso: unknown) => {
 
 const figure = new Intl.NumberFormat(locale)
 
+// A figure as the decimal string Intl formats exactly, as SQL gives a
+// numeric or as a number writes itself, so no float holds what it shows.
+const exactly = (n: unknown) => String(n).trim() as unknown as number
+
+// A decimal as SQL gives it, without its trailing zeros, by the string
+// alone: a line's quantity, `2.500` reads 2.5, a VAT rate, `20.00` reads
+// 20; one that is no decimal shown as it is.
+export const exact = (n: unknown) => {
+  if (n === null || n === undefined || n === '') {
+    return '—'
+  }
+  const s = String(n).trim()
+  const m = /^(-?\d+)\.(\d*?)0*$/.exec(s)
+  return m ? (m[2] ? `${m[1]}.${m[2]}` : m[1]) : s
+}
+
 // A whole figure, grouped by thousands in the locale: a collection's
 // count, a tally's whole.
-export const count = (n: unknown) => (n === null || n === undefined || n === '' ? '—' : figure.format(Number(n)))
+export const count = (n: unknown) => (n === null || n === undefined || n === '' ? '—' : figure.format(exactly(n)))
 
 const pct = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 })
 
 // A fraction of a whole, already in hundreds (12.5 reads 12.5%): a
 // margin, a share, a burn.
-export const percent = (n: unknown) => (n === null || n === undefined || n === '' ? '—' : `${pct.format(Number(n))}%`)
+export const percent = (n: unknown) => (n === null || n === undefined || n === '' ? '—' : `${pct.format(exactly(n))}%`)
 
 const hoursFmt = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 })
 
 // A duration in hours: a timesheet's entry, a project's time cost.
-export const hours = (n: unknown) => (n === null || n === undefined || n === '' ? '—' : `${hoursFmt.format(Number(n))} h`)
+export const hours = (n: unknown) => (n === null || n === undefined || n === '' ? '—' : `${hoursFmt.format(exactly(n))} h`)
 
 const weekdayFmt = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' })
 

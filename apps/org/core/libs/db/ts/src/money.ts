@@ -132,6 +132,14 @@ export function hundredths(typed: string): number {
   return decimal(typed, 2)
 }
 
+// Hours typed, `7,5` or `1.25`, as whole minutes: read in hundredths of
+// an hour, refused below nothing or past two decimals, never through a
+// float. A hundredth is 0.6 of a minute, so the nearest minute is never a
+// tie: 1,01 hours is 61 minutes.
+export function minutes(typed: string): number {
+  return Math.round((decimal(typed, 2) * 3) / 5)
+}
+
 // A whole number of minor units as SQL gives it, never through a float: a
 // `bigint` or a `numeric` sum read as text, as `pg` reads both, or a
 // number already whole; refused for a fraction, for anything but digits,

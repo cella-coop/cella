@@ -112,8 +112,11 @@ export interface Payment {
   invoice: string
   // YYYY-MM-DD, the day the bank received it.
   at: string
-  // Cents.
+  // In minor units of its currency.
   amount: number
+  // Its currency, which must be its invoice's; the invoice's where it
+  // names none.
+  currency?: string | null
   method?: string
   // The bank's reference: the same one recorded twice is one payment.
   reference: string

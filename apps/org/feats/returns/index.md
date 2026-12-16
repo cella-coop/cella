@@ -298,10 +298,11 @@ generated states.
 Each action folds by `server/drivers/pg/009-folds.sql` ([folds](../../../../_corpus/doc/architecture.md#folds)):
 terms adopted by the SQL the handler runs, `returns.terms_from`,
 which must make the terms the entry names; a split drafted from the
-surplus and the percents its entry keeps, as its handler drafts it; an
-approval on its entry's day with the parts the entry keeps, each
-worker's quantity and amount as their commitments, since the divisions
-that made them read pay and time the log keeps no value of; and a
+surplus and the percents its entry keeps, as its handler drafts it,
+in the currency the entry names, which a draft again sets on the row
+with its surplus; an approval on its entry's day with the parts the
+entry keeps, each worker's quantity and amount as their commitments,
+since the divisions that made them read pay and time the log keeps no value of; and a
 distribution on its entry's day, whose entry returns-transaction
 folds.
 
@@ -371,10 +372,12 @@ are theirs alone. A body's save stays the body's.
   load in `returns.stays_approved`'s words, `the <year> surplus was
   distributed on <day>` or `approved on <day>`, and a percent below
   nothing, `<year>'s <kind> share is below nothing`. Evolve drafts it,
-  under the id and in the currency it was first drafted with, its
-  shares split from the surplus to the minor unit, and the rules judge
-  it. The append inserts a distribution not loaded, or updates the one
-  loaded only where it is still as loaded, its version, and replaces
+  under the id and in the currency it was first drafted with, a draft
+  naming another refused, `<year> was drafted in <currency>, and this
+  draft is in <currency>`, or in the one a first draft names, the base
+  where it names none, its shares split from the surplus to the minor
+  unit, and the rules judge it. The append inserts a distribution not
+  loaded, or updates the one loaded only where it is still as loaded, its version, and replaces
   its shares by evolve's; the basis of the terms governing the year,
   which evolve leaves out, is set by SQL on every draft, its surplus
   changed or not, so a redraft after new terms govern the year takes

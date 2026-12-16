@@ -283,8 +283,14 @@ Only a slice's own commands write its data, each through the notary.**
 - *proposed* (the notary): a human-only command refuses an agent, with
   a reason.
 - *proposed* (no tool yet): an agent's log entry names its operator.
-- *enforced* (`feat-check`): an amount reaches a currency: no
-  `cella.amount` on a table that reaches none.
+- *enforced* (`sql-check`): every document row and payload carries one
+  currency: no `cella.amount` on a table that carries none and reaches
+  none, or reaches two, and no fold writing an amount from its entry
+  without reading the entry's currency ([money](#money)).
+- *enforced* (`feat-check`, `tools/floats.mjs`): no float path: a
+  slice's TypeScript and Svelte, outside its `_tests/`, reads no amount,
+  rate or quantity by `parseFloat`, `Number` or a unary plus, but through
+  `@cella/org-db`'s money ([money](#money)).
 - *enforced* (`sql-check`): row-level security decides who reads a
   row, on every table ([reading](#reading)).
 
@@ -2791,15 +2797,49 @@ Currency belongs to the document, and an amount alone has no unit.
 | Currency | On each document row and payload, the org's base by default ([decided by default, 29 Nov](../update/26-11-29-a-cella-document-carries-its-currency-not-every-value-decided-by-default-and-the-money-stream-waits-for-the-architecture-pilot.md)). |
 | Minor units | `cella.amount` holds integers, its exponent from `cella.currency`: 0 for JPY, 2 for EUR, 3 for KWD. The notary holds the table from 0.14.0, and `cella.minor` unwraps an amount. |
 | Rounding | `cella.round(x, mode)`, a named mode, `half-away-from-zero`, `half-even`, `toward-zero` or `away-from-zero`; the coop's is its jurisdiction record's, `cella.rounding()`, half away from zero unless it names another, and every rounding of money to a minor unit names it, in SQL and in TypeScript (`round` in `@cella/org-db`), never an implicit `round()`. VAT rounds per line; per rate or per document, as a jurisdiction may say, is not built. |
-| Float paths | One string parser into minor units, refusing extra decimals. An importer refuses a row, never rounds it. No float reads, and formatting by `Intl` over a decimal string. |
+| Float paths | One string parser into minor units, refusing extra decimals: `@cella/org-db`'s money, `minor` for a typed amount, `decimal` for a typed rate or quantity, `whole` for an amount SQL gives. An importer refuses a row, never rounds it. No float reads, never `parseFloat`, `Number` or a unary plus over a decimal, and formatting by `Intl` over a decimal string. |
 | Allocation | Largest remainder with a fixed tie-break, so parts always sum to the whole: `cella.allocate`, built today in `core/libs/guards`, ties to the earlier part. |
 
-- *accepted* (no tool yet): every document row and payload carries one
-  currency.
-- *enforced* (`feat-check`): an amount reaches a currency: no
-  `cella.amount` on a table that reaches none ([I. Sealing](#i-sealing)).
-- *proposed* (no tool yet): no float path: no amount parsed or read
-  through a JavaScript number.
+- *enforced* (`sql-check`, `feat-check`): every document row and payload
+  carries one currency ([I. Sealing](#i-sealing)). A row's is its table's
+  `currency char(3) NOT NULL`, or, where the table carries none, that of
+  the one document its foreign keys reach, followed table to table, as an
+  invoice's lines and payments reach the invoice: a `cella.amount` on a
+  table that carries none and reaches none is refused, and so is one on a
+  table whose keys reach two documents' currencies, which its amounts
+  could name either of. A payload's is its `currency`, the document's.
+  A command's request carries it: `feat-check` reads every command's
+  request as `cella check public` reads a public one, by the TypeScript
+  type its handler takes, and refuses one holding a member its op's fold
+  gives a `cella.amount` column and no `currency` member, naming the op,
+  the member and the file. The fold registered for its op reads it
+  wherever it gives a `cella.amount` column a value from its entry, and
+  `sql-check` holds that what it reads is the entry's own, `currency`
+  read from the payload the fold is given, and that it binds: written
+  into the `currency` column of the row its amount goes onto, where its
+  table carries one, or compared with the reached document's `currency`
+  in a refusal, where it reaches one. A fold that writes an amount and
+  reads no `currency` from its entry is refused, and so is one whose only
+  `currency` is read from another object than its entry, or read from its
+  entry and neither written onto the row nor compared with the
+  document's, and an upsert whose update gives the row its amount and
+  keeps its currency, which sets `currency = excluded.currency` there
+  too. Each names the file, the line and what would fix it. A
+  column a fold sets only to NULL, a personal figure whose commitment its
+  entry keeps, takes no amount from it, and an amount written by a
+  function the fold calls is that function's, which no tool follows.
+- *enforced* (`feat-check`, `tools/floats.mjs`): no float path: no
+  amount parsed or read through a JavaScript number. In a slice's
+  TypeScript and Svelte, outside its `_tests/`, the check refuses every
+  `parseFloat`, and a `Number` or a unary plus over a value the slice
+  types as money: a column its SQL, or that of a feat it joins, types
+  `cella.amount` or `numeric`, a view's column of `kind: 'money'` and a
+  form's field of `type: 'money'`, read as a property, a string key
+  (`r['t.burn']` reads `burn`) or a form's `get('price')`. It names the
+  file, the line and the parser to use; `@cella/org-db`'s money is the
+  parser, no slice, and is not read. A count, an id or a year read by
+  `Number` passes, and so does a name built at run time, which no tool
+  sees.
 
 ### Language
 
@@ -4196,10 +4236,13 @@ DEFAULT cella.base()`, the coop's base currency, its jurisdiction
 record's ([the jurisdiction record](#the-jurisdiction-record)), or reaches a table that does by its
 foreign key, as an invoice's lines and payments reach the invoice, and
 all its amounts are in that currency. `cella check feats` refuses a `cella.amount` column on a table that
-carries no currency and reaches none, by file and line
-([enforcement](enforcement.md)). Every payload carrying an amount
-carries the currency of the row it wrote, and a fold reads an entry
-without one as the base. A log is not kept across the change, since
+carries no currency and reaches none, or reaches two documents'
+currencies, by file and line ([enforcement](enforcement.md)). Every
+payload carrying an amount carries the currency of the document it
+wrote, and a fold reads an entry without one as the base: onto the row
+where the table carries one, and against the document's where the row
+reaches it, as a payment's fold refuses an entry paying an invoice in
+another currency than the invoice's. A log is not kept across the change, since
 until launch a log is rebuilt, never upgraded: a founding carried
 before the currency, a row with none or an amount not in minor units,
 is refused, naming its entry, and the database is rebuilt by
@@ -4222,6 +4265,23 @@ reads each through `whole` (core db's `money.ts`), which takes the
 `bigint` or `numeric` `pg` gives as text and refuses a fraction or a
 value past 2^53, never `Number()`; typed money is read the other way by
 string, by `minor` ([db](../../apps/org/core/libs/db/index.md)).
+
+That money is the one parser, and every slice reads through it: its
+models, its handlers and its forms parse a typed amount by `minor`, a
+typed rate, percent or quantity by `decimal` into a whole count of its
+places, as hours are read in hundredths of an hour and a percent in
+hundredths of a percent, and read an amount an entry or a row holds by
+`whole`, never by `parseFloat`, `Number` or a unary plus over a decimal,
+each refusing extra decimals as `minor` does. Its functions run in a
+browser as on a server, so a slice's shared models, its evolve among
+them, read by the same functions as its handlers. A client layer, which
+imports no `@cella/*-db`, parses nothing itself: its form sends the text
+typed, which the handler reads, and its state reads a value typed by its
+slice's shared models. A page shows a rate or a quantity SQL gives as
+its decimal text through the kit, which formats the string by `Intl`:
+`percent`, `hours`, `count`, and `exact`, a decimal without its trailing
+zeros, `2.500` read 2.5, as a line's quantity and its VAT rate show
+([UI](../../apps/org/core/libs/ui/index.md)).
 
 ### Migrations
 

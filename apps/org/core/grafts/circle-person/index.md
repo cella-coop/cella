@@ -1,6 +1,6 @@
 +++
 title = "circle-person"
-updated = 2026-12-14
+updated = 2026-12-16
 +++
 
 Core's graft joining the circles to the people, two of org's core feats
@@ -32,9 +32,10 @@ is:
   reads. The circles' event trigger passes the people's schema by, as it
   does the register's (`circle.cored`), and `cella migrate` fails a run
   that leaves one of its tables outside them (`circle.unsecured`).
-- `002-authority.sql`: who may act, below; `circle_person.standing` and
-  `circle_person.owning`, registries, the two tables it makes, each under
-  `registry` as the circles' event trigger puts it.
+- `002-authority.sql`: who may act, below; `circle_person.standing`,
+  `circle_person.owning` and `circle_person.binding`, registries, the
+  three tables it makes, each under `registry` as the circles' event
+  trigger puts it.
 
 It binds the column and secures the tables, and alters nothing else of
 the feats it joins: `cella check feats` lets a core graft joining the
@@ -136,6 +137,19 @@ and removing one changes no other slice's authorization.
   judged over their record's own circle and never over one a handler
   put in their payload; a body's guard on its contributors reads the
   same function ([body](../../libs/body/index.md#the-live-session)).
+- `circle_person.register_binding(op, member, fn, power, owner)`: a
+  graft registers in `circle_person.binding` each end its action's link
+  binds past the record it writes: `member`, the payload's member naming
+  that end's record by its id; `fn`, `(id) → text`, the owning circle of
+  that record, or null where there is none; and `power`, the power that
+  end's feat names over its records. A payload leaving `member` out or
+  null binds no record at that end. project-task's filing binds the
+  project it files a task under, and task's creation the project a task
+  is made in, each by `manage-project`; an op registering none binds
+  nothing past its own record. `sql-check` refuses a graft's op with a
+  power that registers no end, but those `tools/bindings.mjs` lists, a
+  list that only shrinks; that an op registers every end it binds no
+  tool sees.
 - `circle_person.hosted`, on every socket's command (`server/drivers/pg/003-hosted.sql`),
   as blob's `blob:attachment:attach`, which names no power of its own:
   the actor holds the power the record's own feat names for it, as
@@ -149,25 +163,40 @@ and removing one changes no other slice's authorization.
   says by what mandate, missing or exceeded, and what would fix it
   ([sockets](../../notary/index.md#sockets)).
 - `circle_person.empowered`, on every action in `cella.power`, with
-  `hosted` the guards that read a permission's scope: the actor may use the action's
-  power on the verdict date over the record the write concerns, by a
-  seat's mandate covering its circle (`may`) or by a right
-  (`entitled`), for the amount the payload names in the action's
-  `amount` field. A limit or a budget is in the coop's base until
+  `hosted` the guards that read a permission's scope: the actor holds
+  power on the verdict date over every circle the write changes or binds
+  ([permission propagation](../../../../../_corpus/doc/architecture.md#permission-propagation)),
+  each by a seat's mandate covering it (`may`) or by a right
+  (`entitled`): the action's power over the record the write concerns,
+  for the amount the payload names in the action's `amount` field, and
+  the power each end it binds names over that end's record, with no
+  amount. A limit or a budget is in the coop's base until
   foreign exchange is built, so an amount in another currency, the
   payload's `currency`, is refused before any limit is compared,
   saying so and what would do, and allowed only by a mandate or a right
-  with no cap (`uncapped`), judged with no amount. The record's owning circle is
+  with no cap (`uncapped`), judged with no amount. The circles it judges
+  are `circle_person.owning_circles(payload)`'s, a set of each circle
+  with the power asked over it: the record's own first, then each end
+  the action binds (`circle_person.binding`), in the order of their
+  payload members' names. The record's own is
   `circle_person.owning_circle(payload)`'s: where the action's slice
   registered how to read it from the record, what that reads, and the
   payload's `circle` is never read; a write that reads no record there
   is refused, saying so. Otherwise the payload names it, `circle`, as
   its handler reads it from the record or writes it there, and one
-  naming none concerns the root's, the assembly's, as
-  `circle_person.owning_of(op, payload)` resolves it for any op: the
-  authority's `owning`, which the notary asks before it opens an
-  entry to a holder of its power, so a mandate opens the entries of the
-  writes it covers and no others ([reads](../../notary/index.md#reads)).
+  naming none concerns the root's, the assembly's. An end's is what its
+  function reads of the record its payload names there, and a write
+  binding a record that is not there is refused, saying so; an end its
+  payload names nothing at is not in the set. An op that binds nothing keeps its one circle, a
+  set of one. `circle_person.owning_of(op, payload)` resolves the set
+  for any op: the authority's `owning`, which the notary asks before it
+  opens an entry to a holder of its power, opening it only to one who
+  holds each power of the set over its circle, so a mandate opens the
+  entries of the writes it covers and no others
+  ([reads](../../notary/index.md#reads)). It judges the set in order and
+  refuses at the first circle the actor lacks its power over; refused
+  over an end, its reason says first that the write binds a record of
+  that circle.
   Refused, it
   names the mandate missing or exceeded and what would fix it, read by
   `circle_person.why_not(actor, power, cents, about, day)`, with the
@@ -192,7 +221,7 @@ and removing one changes no other slice's authorization.
   names its amount is `circle_person.refused(actor, power, cents, about,
   day)`: null where `may` or `entitled` grants it, else `why_not`'s
   reason.
-- `circle_person.judged(op, about)`: the same judgement asked before the
+- `circle_person.judged(op, about[, payload])`: the same judgement asked before the
   write, as a guard refuses as early as its terms are known ([early and
   actionable](../../../../../_corpus/doc/architecture.md#early-and-actionable)):
   what `empowered` would answer the reader (`cella.reader()`) for the
@@ -200,7 +229,9 @@ and removing one changes no other slice's authorization.
   `refused`, with no amount, since what an amount exceeds is judged once
   it is given; null where it would let it, or where no such guard
   attaches to the op. `about` null asks of no record, so a record naming
-  no circle is judged by whether the reader holds the power at all. It
+  no circle is judged by whether the reader holds the power at all.
+  Given the payload the write would carry, it judges each end the op
+  binds too, as `empowered` does, and answers the first refusal. It
   runs as its owner, reading the seats, the mandates and what bars a
   seat whole as the guard does as the guards role, and judges the reader
   alone: a scalar, it says only what making the write would say to

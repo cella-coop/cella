@@ -1,6 +1,6 @@
 +++
 title = "project-task"
-updated = 2026-12-14
+updated = 2026-12-16
 +++
 
 Which project a task is in, and which of its milestones. A task in no
@@ -37,7 +37,14 @@ assembly's, unless the write that makes it names another.
 | `task:task:create`, on a project's page | confluent | `edit-task` | task's | the task feat's creation and the filing, in one transaction under its verdict |
 
 `002-powers.sql` registers the power in `cella.power`, and the
-membership feat checks it.
+membership feat checks it. A filing binds its project too, and so does
+a task created on a project's page, the task feat's creation naming its
+`project`, so each also needs `manage-project` over the project's
+circle: `002-powers.sql` registers that end on both ops, the payload's
+`project` read by `project_task.bound(project)`, the project's owning
+circle, with `circle_person.register_binding`, and core's guard on the
+power judges both circles, the task's first ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+A task created in no project names none, and binds nothing.
 
 Its own command takes a list of items and answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):

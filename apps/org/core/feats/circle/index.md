@@ -858,10 +858,27 @@ A feature's write in a circle that has not enabled it is refused: one
 guard, `circle.enabling`, on every op a feat or a graft registers a
 power for, attached as each registers it, as the power's guard is
 ([guards](#guards)). A feat's write needs its feat enabled in the
-circle its payload names, a graft's every feat it joins but membership
-(`circle.concerns(op)`, by the owner its power is registered under).
-The guard reads that circle from the payload alone, so every handler
-names it there: every powered write of a feature it judges names its
+circle of its record, a graft's every feat it joins but membership
+(`circle.concerns(op)`, by the owner its power is registered under),
+each in the circle of its own end. The guard reads those circles from
+the notary's `cella.owning(op, payload)`, the set the power's guard
+judges ([who may act](../../grafts/circle-person/index.md#who-may-act)):
+first the circle of the record the write concerns, the payload's, or
+the record's own where its slice registered how to read it, as a body's
+save or a comment's; then the circle of each record a graft's link
+binds past it, each with the power that end's feat names over its
+records. A feat the op concerns is judged in the circle of each end
+whose power it names over its records (`cella.reading`), and every
+other in the circle of the record the write concerns: a filing,
+project-task's, needs task enabled in the task's circle and project in
+the project's, so a task of Web's filed under a project of Ops's is
+refused while Ops enables no project, as `project-task:task:file binds
+a record of ops: project is not enabled in ops, which enables task:
+enabling project in ops (enable-feature, arrange-features) would allow
+it`, and let once Ops enables it, whatever Web enables of projects. An
+op that binds nothing judges every feat it concerns in its record's
+one circle. Every handler names its record's circle in the payload:
+every powered write of a feature it judges names its
 record's circle, read from the record, or written there, inside the
 write's transaction, never as the client's request gives it, a task's
 move the task's, an invoice's sending the invoice's; and every graft's
@@ -1481,8 +1498,11 @@ The circles' own:
   migrates: each feature the op concerns (`circle.concerns`), a feat's
   own, every feat a graft joins, but core's, the motion feat's and
   membership's, the coop's register, is
-  enabled in the circle its payload names (`circle.enabled`), else the
-  first that is not, the circle and what it enables, as a reason; a
+  enabled in the circle of its own end (`circle.enabled`): of each end
+  whose power it names over its records (`cella.owning`,
+  `cella.reading`), else of the record the write concerns; else the
+  first that is not, the circle and what it enables, as a reason, an
+  end's saying first that the write binds a record of that circle; a
   payload naming no circle is refused, naming the op, unless its feat
   registers it the root's by design (`circle.rootward`)
   ([features](#features)).

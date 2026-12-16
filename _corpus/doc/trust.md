@@ -1,6 +1,6 @@
 +++
 title = "Trust"
-updated = 2026-12-14
+updated = 2026-12-16
 +++
 
 # Trust
@@ -298,7 +298,9 @@ sequenceDiagram
   the write's amount, or a right granting it, which reaches the whole
   coop: every person,
   every member or every employee, as core's person says the actor is one
-  that day. It is the one guard that reads a permission's scope; a
+  that day. A graft's command that binds records of other circles needs,
+  as well, the power each bound record's feat names over that record's
+  circle, judged the same way. It is the one guard that reads a permission's scope; a
   record's owning circle grants nothing by itself, and a seat in it
   nothing without a mandate. What is the actor's own (a profile, a device, their time, a
   claim) needs a right's power, and the feat's guard that the record is
@@ -380,7 +382,8 @@ sequenceDiagram
   through `cella.disclosed(n)`: to the entry's writer, to the person
   every commitment in it is about where it makes one, or to a holder of
   the power its action needs over the owning circle of the record its
-  write concerns, a mandate scoped to one circle opening that circle's
+  write concerns, and of each record it binds, by each one's power, a
+  mandate scoped to one circle opening that circle's
   entries and no other's. That circle is resolved before the power is
   asked, as the power's guard resolved it when the write was made: read
   from the record where the write's slice registered how, as a comment's

@@ -88,7 +88,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { amounted, checkSql, placed, schemaName, undeclared, unowned, unpriced, uncarried, unread, definers, executes, joined, links, unshared } from './sql-check.mjs'
+import { amounted, checkSql, placed, schemaName, undeclared, unowned, unpriced, uncarried, unread, definers, executes, joined, links, bindings, unshared } from './sql-check.mjs'
 import { agree, covered, declared, embodied, granted, mandates, unfolded, unfollowed, whole } from './powers.mjs'
 import { checkUi, mutable } from './ui-check.mjs'
 import { checkTabs } from './tabs.mjs'
@@ -1111,6 +1111,8 @@ let joinedCount = 0
 let joinedGrafts = 0
 // How many link tables still keep their circle.
 let linksCount = 0
+// How many graft ops still register no end they bind.
+let bindingsCount = 0
 
 if (sql) {
   const known = new Set(['cella'])
@@ -1152,6 +1154,12 @@ if (sql) {
   const linking = existsSync(linksFile) ? (await import(pathToFileURL(resolve(linksFile)).href)).pending : new Set()
   errors.push(...links(found, linking))
   linksCount = linking.size
+  // A graft's op registers each end it binds, but the ops
+  // tools/bindings.mjs lists, a list that only shrinks.
+  const bindingsFile = join(repo, 'tools/bindings.mjs')
+  const binding = existsSync(bindingsFile) ? (await import(pathToFileURL(resolve(bindingsFile)).href)).pending : new Set()
+  errors.push(...bindings(found, binding))
+  bindingsCount = binding.size
   // A reason the log keeps names no person (architecture.md, "Guards").
   errors.push(...await personal(repo, apps))
   // What a feat's, a graft's, a core library's or the shell's TypeScript
@@ -1280,4 +1288,4 @@ if (errors.length) {
   process.exit(1)
 }
 const folded = sql ? `, all ${actionCount} actions fold, all ${statusCount} statuses match their CHECK` : ''
-console.log(`feat check: ${dirs.length} packages, ${edges.length} edges, ${nodes.length} nodes, all on the tree, ${shared.length + sites.length} outside it${folded}, ${guarded.ruled.length} slices' guards from rules with ${gapCount} gaps listed and ${guarded.pending.length} pending (node tools/guards.mjs)${sql ? `, ${PLURAL.length} slices' calls plural, ${eventCount} domain events versioned, ${joinedGrafts} grafts reading ${joinedCount} of their feats' tables pending (tools/joined.mjs), ${linksCount} link tables keeping their circle pending (tools/links.mjs)` : ''}`)
+console.log(`feat check: ${dirs.length} packages, ${edges.length} edges, ${nodes.length} nodes, all on the tree, ${shared.length + sites.length} outside it${folded}, ${guarded.ruled.length} slices' guards from rules with ${gapCount} gaps listed and ${guarded.pending.length} pending (node tools/guards.mjs)${sql ? `, ${PLURAL.length} slices' calls plural, ${eventCount} domain events versioned, ${joinedGrafts} grafts reading ${joinedCount} of their feats' tables pending (tools/joined.mjs), ${linksCount} link tables keeping their circle pending (tools/links.mjs), ${bindingsCount} graft ops binding no end pending (tools/bindings.mjs)` : ''}`)

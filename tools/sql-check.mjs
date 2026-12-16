@@ -803,6 +803,31 @@ export const ends = (said) => said.replace(/^link:/, '').split(',').map((e) => e
 // commented 'record: why'. A link table still keeping its circle is
 // listed in `pending` (tools/links.mjs), and one listed and no longer
 // such is refused, so the list only shrinks.
+// A graft's op binds a record of a feat it joins past its own, so it
+// registers that end, the circle core's guard on the power judges too
+// (`circle_person.register_binding`), but the ops `pending` lists, a list
+// that only shrinks: a listed op that registers an end, or is no graft's
+// op with a power, is refused there (architecture.md, "Permission
+// propagation"). That an op registers every end it binds, and not one,
+// no tool sees.
+export function bindings(found, pending = new Set()) {
+  const out = []
+  const bound = new Set((found.bindings ?? []).map((b) => b.op))
+  const ops = (found.powers ?? []).filter((p) => p.graft)
+  for (const p of ops.filter((p) => !bound.has(p.op) && !pending.has(p.op))) {
+    out.push(`${p.path ?? p.owner}: ${p.op} registers a power and no end it binds: register the circle of each record its link binds, by circle_person.register_binding, with the power that end's feat names (architecture.md, "Permission propagation")`)
+  }
+  const graftOps = new Set(ops.map((p) => p.op))
+  for (const op of pending) {
+    if (bound.has(op)) {
+      out.push(`tools/bindings.mjs: ${op} registers an end now; take it out of pending, a list that only shrinks`)
+    } else if (!graftOps.has(op)) {
+      out.push(`tools/bindings.mjs: ${op} is no graft's op with a power; take it out of pending, a list that only shrinks`)
+    }
+  }
+  return out
+}
+
 export function links(found, pending = new Set()) {
   const out = []
   const linked = found.links ?? new Map()
@@ -1512,6 +1537,10 @@ function registersBy(call, o, fail, found) {
     folds(call, o, fail, found)
     return
   }
+  if (f === 'circle_person.register_binding') {
+    registersEnd(call, o, fail, found)
+    return
+  }
   if (f === 'cella.lets_refer' || f === 'cella.lets_ref') {
     refers(f, call, o, fail)
     return
@@ -1660,6 +1689,31 @@ function folds(call, o, fail, found) {
     fail(`registers the fold ${fn} of ${op}: a fold is a function in its owner's own schema, ${schemaOf(name)}`)
   }
   ;(found.folds ??= []).push({ op, version, fn, owner: name })
+}
+
+// `circle_person.register_binding(op, member, fn, power, owner)`: an end
+// an op binds past the record it writes, registered by a graft under its
+// own name, by a function in its own schema, each argument a literal, so
+// the check sees every op's ends (architecture.md, "Permission
+// propagation").
+function registersEnd(call, o, fail, found) {
+  const args = (call.args ?? []).map((a) => a?.A_Const?.sval?.sval)
+  if (args.length !== 5 || args.includes(undefined)) {
+    fail('calls circle_person.register_binding with an argument that is no literal string, which the check cannot see')
+    return
+  }
+  const [op, , fn, , owner] = args
+  if (o.kind !== 'graft') {
+    fail(`registers an end of ${op} by circle_person.register_binding: only a graft binds the records of the feats it joins`)
+    return
+  }
+  if (owner !== o.name) {
+    fail(`registers an end of ${op} by circle_person.register_binding as ${owner}, not as itself, ${o.name}`)
+  }
+  if (fn.split('.')[0] !== schemaOf(o.name)) {
+    fail(`registers the end ${fn} of ${op}: an end is read by a function in its graft's own schema, ${schemaOf(o.name)}`)
+  }
+  ;(found.bindings ??= []).push({ op, owner: o.name, at: found.at })
 }
 
 function statement(type, b, o, s, fail, owned, named, found) {
@@ -2067,7 +2121,7 @@ function registers(b, o, s, fail, found) {
       found.guards.push({ op: vals.op, fn: vals.fn ?? null, owner: o.name })
     }
     if (what === 'power' && vals.op) {
-      found.powers.push({ op: vals.op, power: vals.power ?? null, amount: vals.amount ?? null, owner: o.name })
+      found.powers.push({ op: vals.op, power: vals.power ?? null, amount: vals.amount ?? null, owner: o.name, ...(o.kind === 'graft' ? { graft: true, path: found.at } : {}) })
     }
     if ((what === 'reading' || what === 'reach') && !s.feats.includes(vals.what)) {
       fail(`registers who reads ${vals.what}: a ${o.kind} says who reads only ${s.feats.join(', ')}`)

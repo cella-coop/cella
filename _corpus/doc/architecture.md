@@ -2162,7 +2162,7 @@ over a circle, by a mandate on a role seated in it ([actions](#actions)).
 | | |
 |---|---|
 | A query | Needs read access on every end it shows. A link reads where every end reads; it shows to whoever reads one of its ends, an end they cannot read as Restricted, by its role alone, as a Ref resolves ([references](#references)). |
-| A command | Needs power over every circle it changes or binds: the circle of each record it writes and of each record its link binds, each by the power its feat names. |
+| A command | Needs power over every circle it changes or binds: the circle of each record it writes and of each record its link binds, each by the power its feat names. A graft registers each end its command binds with the power that end's feat names (`circle_person.register_binding`); core's guard on every command judges the actor's power over each circle in turn and refuses at the first they lack, naming it and what would fix it ([who may act](../../apps/org/core/grafts/circle-person/index.md#who-may-act)). |
 | A move | A link binding a record that moves to another circle stands. Nothing is copied or moved with it: each read of it is judged again as its reader, against the circle the record holds now. |
 | Its reads | A graft's SQL reads a feat it joins only through that feat's published queries, the views the feat declares among its calls, each reading as its reader ([queries in SQL](#queries-in-sql)), never its tables, so a graft's query reads each end as its reader does. |
 | Its guards | A guard that must judge the whole, past what any reader reads, reads the feat's guard query: an unfiltered view the feat publishes beside its published queries, which its migration grants to `cella_guards` alone. |
@@ -2189,9 +2189,20 @@ The ends a command binds, which the command row judges power over, are
 refuses a `flows.json` that differs from what the guards read, naming
 the op and the end it gained or lost, or the guards that read it now.
 
-A query, a command and a move are *accepted*: ruled on 15 Dec and not
-yet built; a command's binding is *enforced*, by `cella check flows`,
-and the power over it the command row asks is not yet judged. A graft's reads and its guards' are *enforced*: `sql-check`
+A query and a move are *accepted*: ruled on 15 Dec and not yet built.
+A command's binding is *enforced*, by `cella check flows`. A command is
+*enforced* for every op that registers the ends it binds
+(`circle_person.empowered` at run time; `cella test slice
+project-task`): project-task's filing, and task's creation where it
+names a project, whose actor holds `edit-task` over its task's circle
+and not `manage-project` over its project's, are refused, naming the
+project's circle. The ends it judges are those each graft registers
+(`circle_person.register_binding`); that they are `flows.json`'s, and
+that an op registers every end it binds, no tool yet holds. `sql-check`
+(`bindings`) refuses a graft's op with a power that registers no end,
+but those `tools/bindings.mjs` lists, which bind a record of a feat
+their graft joins and register no end for it yet, a list that only
+shrinks: a listed op that registers one is refused there. A graft's reads and its guards' are *enforced*: `sql-check`
 (`joined`) refuses every relation a graft's SQL names of a feat it
 joins, in a view, a policy or a function's body, that is neither a
 query the feat declares in its server api (`view: '<feat>.<view>'`) nor
@@ -4092,10 +4103,13 @@ can see, and review holds it.
   guard on every op a feat or a graft registers a power for, core
   circle's (`circle.enabling`), since what a circle enables is core's
   to say as who may act is; it judges each feat the op concerns, a
-  graft's every one it joins, in the circle its payload names, which
-  every such write names, its record's, a graft's the circle of the
-  feat's record it attaches to, which is also the circle the power
-  guard judges it over; it refuses a write naming none unless its feat
+  graft's every one it joins, in the circle of its own end, read from
+  the set of circles the power guard judges it over (`cella.owning`):
+  the circle of the record the write concerns, which every such write
+  names, its record's, a graft's the circle of the feat's record it
+  attaches to, and the circle of each record a graft's link binds past
+  it, each end's feat judged in its end's circle and every other feat
+  in the record's; it refuses a write naming none unless its feat
   registers its op the root's by design (`circle.rootward`), and
   refuses neither core's writes nor the motion feat's own
   ([features](../../apps/org/core/feats/circle/index.md#features)).

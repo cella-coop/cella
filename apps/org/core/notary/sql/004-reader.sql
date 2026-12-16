@@ -20,9 +20,9 @@ RETURN coalesce(current_setting('cella.writing', true), '') = 'on';
 -- power, cents, about, day) → boolean`, over a record of the circle
 -- `about` or, null, of none, which owning circles their mandates for
 -- a power cover on a day, `(actor, power, day) → text[]`, and, where it
--- gives one, the owning circle of the record an op's payload concerns,
--- `(op, payload) → text`, as the power's guard resolves it, a core
--- graft's; the powers that read a feat's
+-- gives one, every circle an op's payload changes or binds, each with
+-- the power asked over it, `(op, payload) → TABLE (circle text, power
+-- text)`, as the power's guard resolves them, a core graft's; the powers that read a feat's
 -- rows, `key` narrowing one to the rows the feat passes it, such as a
 -- file's class; and the functions a graft registers to open a feat's rows
 -- it joins to more readers, `(key, reader) → boolean`, each with, where
@@ -228,36 +228,39 @@ $$;
 REVOKE SELECT ON cella.log FROM PUBLIC;
 GRANT SELECT (n, op, actor, date, payload, receipt, guards, prev, hash, sig, cause, cause_hash, settled) ON cella.log TO PUBLIC;
 
--- The owning circle of the record an op's item concerns, as the power's
--- guard resolved it when the write was made, by the authority's
--- `owning`: read from the record where the op's slice registered how,
+-- Every circle an op's item changes or binds, each with the power asked
+-- over it, as the power's guard resolved them when the write was made, by
+-- the authority's `owning`: first the owning circle of the record it
+-- concerns, read from the record where the op's slice registered how,
 -- otherwise the circle the item names, and the root's where it names
--- none; null where the record is not there to read. Where no authority
--- gives `owning`, the circle the item names, and null where it names none.
-CREATE FUNCTION cella.owning(op text, item jsonb) RETURNS text
+-- none, by the op's power; then the circle of each record its link binds,
+-- by the power that record's feat names; a circle null where its record
+-- is not there to read. Where no authority gives `owning`, one row: the
+-- circle the item names, null where it names none, by the op's power.
+CREATE FUNCTION cella.owning(op text, item jsonb) RETURNS TABLE (circle text, power text)
 LANGUAGE plpgsql STABLE
 SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
   call text;
-  got text;
 BEGIN
-  SELECT format('SELECT %I.%I($1::%s, $2::%s)', p.nspname, p.proname, p.proargtypes[0]::regtype, p.proargtypes[1]::regtype)
+  SELECT format('SELECT o.circle, o.power FROM %I.%I($1::%s, $2::%s) o(circle, power)', p.nspname, p.proname, p.proargtypes[0]::regtype, p.proargtypes[1]::regtype)
   INTO call
   FROM cella.authority a
   CROSS JOIN LATERAL (SELECT p.oid, p.proname, p.proargtypes, n.nspname FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace WHERE p.oid = a.owning OFFSET 0) p;
   IF call IS NULL THEN
-    RETURN item ->> 'circle';
+    RETURN QUERY SELECT owning.item ->> 'circle', (SELECT w.power FROM cella.power w WHERE w.op = owning.op);
+    RETURN;
   END IF;
-  EXECUTE call INTO got USING owning.op, owning.item;
-  RETURN got;
+  RETURN QUERY EXECUTE call USING owning.op, owning.item;
 END
 $$;
 
 -- An entry's payload, its commitments opened, for the reader who may read
 -- it: who wrote it, the person every commitment in it is about where it
--- makes one, or a holder of the power its op needs over the owning circle
--- of the record each of its applied items concerns, resolved before the
--- power is asked (`owning`); null for anyone else, so an entry that
+-- makes one, or a holder of every power `owning` gives over its circle
+-- for each of its applied items, the owning circle of the record it
+-- concerns by its op's power and each record it binds by that record's,
+-- resolved before the power is asked; null for anyone else, so an entry that
 -- commits to no one opens to its writer and its power's holders alone, a
 -- mandate scoped to one circle opens that circle's entries and no
 -- other's, and an entry an item of which concerns a record whose circle
@@ -279,10 +282,10 @@ BEGIN
   IF e.actor = cella.reader()
     OR (EXISTS (SELECT FROM vault.secret s WHERE s.receipt = e.receipt)
         AND NOT EXISTS (SELECT FROM vault.secret s WHERE s.receipt = e.receipt AND s.subject <> cella.reader()))
-    OR coalesce((SELECT bool_and(CASE WHEN o.circle IS NULL THEN false ELSE cella.may(p.power, o.circle) END)
-                 FROM cella.power p, cella.items(e.form) i(item)
-                 CROSS JOIN LATERAL (SELECT cella.owning(e.op, i.item) AS circle) o
-                 WHERE p.op = e.op), false) THEN
+    OR coalesce((SELECT bool_and(CASE WHEN o.circle IS NULL OR o.power IS NULL THEN false ELSE cella.may(o.power, o.circle) END)
+                 FROM cella.items(e.form) i(item)
+                 CROSS JOIN LATERAL cella.owning(e.op, i.item) o
+                 WHERE EXISTS (SELECT FROM cella.power p WHERE p.op = e.op)), false) THEN
     RETURN cella.opened(disclosed.n);
   END IF;
   RETURN NULL;

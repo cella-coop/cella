@@ -32,11 +32,13 @@ COMMENT ON VIEW account_membership_returns_transaction.posted IS 'audience: shar
 
 COMMENT ON COLUMN account_membership_returns_transaction.posted.code IS 'not personal: a held account is summed into its parent''s code';
 
--- Each member's credit from each distribution, which the port reads to
--- withhold one too few members or one or two of them take, and no report
--- reads.
+-- Each member's credit from each distribution, its shares and its amount,
+-- which the port reads to withhold one too few members or one or two of
+-- them take on either, and no report reads.
 CREATE VIEW account_membership_returns_transaction.credits_contributions AS
-SELECT c.distribution, c.currency::text AS currency, c.member AS person, c.circle, coalesce(sum(cella.minor(c.amount)), 0)::bigint AS amount
+SELECT c.distribution, c.currency::text AS currency, c.member AS person, c.circle,
+       coalesce(sum(c.shares), 0)::bigint AS shares,
+       coalesce(sum(cella.minor(c.amount)), 0)::bigint AS amount
 FROM account_membership_returns_transaction.credit c
 GROUP BY c.distribution, c.currency::text, c.member, c.circle;
 COMMENT ON VIEW account_membership_returns_transaction.credits_contributions IS 'audience: contributions to account_membership_returns_transaction.credits, read by account';

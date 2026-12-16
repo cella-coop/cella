@@ -1,6 +1,6 @@
 +++
 title = "Payslip"
-updated = 2026-12-15
+updated = 2026-12-16
 +++
 
 Pay: each worker's salary, member or not, and a pay run each month, one
@@ -344,4 +344,4 @@ run's, so October's run holds eleven payslips, 28 200 € gross.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `payslip.months` to the analytics shell: each month's payroll summed over every payslip, and its run's days. A payslip is its member's, so no row is one member's pay. It is shared by `month` and `currency`, a run being in one currency, so each amount names it, `money: currency`, and the contributions carry it too. Each month is counted: `payslip.months_contributions` holds each person's gross pay in it, which only the port reads, to withhold a month from a reader where open books does not share it ([what is withheld](../../core/feats/analytics/index.md#what-is-withheld)). Each of its views but the contributions is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `payslip.months` to the analytics shell: each month's payroll summed over every payslip, and its run's days. A payslip is its member's, so no row is one member's pay. It is shared by `month` and `currency`, a run being in one currency, so each amount names it, `money: currency`, and the contributions carry it too. Each month is counted: `payslip.months_contributions` holds each person's part of each measure it sums, minutes, gross, employee's and employer's contributions and net, which only the port reads, to withhold a month from a reader where open books does not share it ([what is withheld](../../core/feats/analytics/index.md#what-is-withheld)). Each of its views but the contributions is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

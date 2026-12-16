@@ -420,3 +420,67 @@ test('a counted view withholds a cell below open books\' values from a reader ou
     /project_timesheet\.months_contributions is the contributions to project_timesheet\.months, which only the port reads/,
   )
 })
+
+test('a counted view withholds a cell one person dominates on any measure it sums, though its others pass', async () => {
+  // A month of payroll five people put equal gross into, which passes
+  // open books' values on gross, and whose employer's contributions or net
+  // one of them makes most of: its rows set beside the fixture's, past
+  // their triggers and the log, and taken back after, so the scenario's
+  // log still folds to it.
+  const month = '2030-01'
+  const five = ['yusuf', 'julien', 'lea', 'thomas', 'sofia'].map((n) => `${n}@lanterne.example`)
+  assert.deepEqual(await rows(`SELECT month FROM payslip.run WHERE month = '${month}'`), [], `Lanterne holds no pay run for ${month}`)
+  // Each person's employee's contributions, employer's and net, on a gross
+  // of 2,500 € each.
+  const stage = async (slips: [number, number, number][] | null) => {
+    await su.query('BEGIN')
+    await su.query('SET LOCAL cella.unbound = on')
+    await su.query('SET LOCAL session_replication_role = replica')
+    await su.query('DELETE FROM payslip.payslip WHERE month = $1', [month])
+    await su.query('DELETE FROM payslip.run WHERE month = $1', [month])
+    if (slips) {
+      await su.query(`INSERT INTO payslip.run (month, generated) VALUES ($1, '2030-01-25')`, [month])
+      for (const [i, [employee, employer, net]] of slips.entries()) {
+        await su.query(
+          `INSERT INTO payslip.payslip (month, member, minutes, gross, employee, employer, net) VALUES ($1, $2, 9000, cella.amount(250000), cella.amount($3::bigint), cella.amount($4::bigint), cella.amount($5::bigint))`,
+          [month, five[i], employee, employer, net],
+        )
+      }
+    }
+    await su.query('COMMIT')
+  }
+  const read = async (actor: string) =>
+    (
+      await scoped(analytics, reader(app, actor)).run({
+        from: { m: 'payslip.months' },
+        fields: ['m.month', 'm.gross', 'm.employer', 'm.net'],
+        where: [{ field: 'm.month', op: '=', value: month }],
+      })
+    ).rows
+  const even: [number, number, number] = [55000, 100000, 195000]
+  try {
+    // Every measure even: Hugo, in no part of it, reads it.
+    await stage(five.map(() => even))
+    const passes = (await read(hugo)).map((r) => [r['m.month'], Number(r['m.gross']), Number(r['m.employer']), Number(r['m.net'])])
+    assert.deepEqual(passes, [[month, 1250000, 500000, 975000]], 'a month that passes on every measure reads')
+
+    // Gross even, and one person's employer's contributions most of the
+    // month's: withheld from Hugo, though gross alone would pass.
+    await stage([[55000, 900000, 195000], ...five.slice(1).map(() => even)])
+    const [cell] = await rows<{ largest: number; total: number }>(
+      `SELECT max(employer)::int AS largest, sum(employer)::int AS total FROM payslip.months_contributions WHERE month = '${month}'`,
+    )
+    assert.ok(cell.largest * 100 > 50 * cell.total, 'one person makes most of the employer\'s contributions')
+    assert.deepEqual(await read(hugo), [], 'withheld from a member outside it')
+    // Camille approves the coop's payroll, so its pay is hers to read.
+    const camilles = await read(camille)
+    assert.equal(camilles.length, 1, 'read whole by its circle\'s reader')
+    assert.equal(Number(camilles[0]['m.employer']), 1300000)
+
+    // Gross even, and two people's net most of the month's.
+    await stage([[5000, 100000, 245000], [5000, 100000, 245000], ...five.slice(2).map((): [number, number, number] => [240000, 100000, 10000])])
+    assert.deepEqual(await read(hugo), [], 'withheld where two make most of the net')
+  } finally {
+    await stage(null)
+  }
+})

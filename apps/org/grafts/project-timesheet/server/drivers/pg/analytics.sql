@@ -64,17 +64,29 @@ COMMENT ON VIEW project_timesheet.forecasts IS 'audience: shared by project';
 -- the port reads to withhold a cell too few people or one or two of them
 -- make, and no report reads.
 CREATE VIEW project_timesheet.months_contributions AS
-SELECT b.project, to_char(e.day, 'YYYY-MM') AS month, e.member AS person, e.circle, coalesce(sum(e.minutes), 0)::bigint AS amount
+SELECT b.project, to_char(e.day, 'YYYY-MM') AS month, e.member AS person, e.circle,
+       coalesce(sum(e.minutes), 0)::bigint AS minutes,
+       coalesce(sum(e.minutes) FILTER (WHERE e.billable), 0)::bigint AS billable,
+       coalesce(sum(e.minutes * r.hourly / 60.0) FILTER (WHERE e.billable), 0) AS spent,
+       coalesce(sum(e.minutes * c.hourly / 60.0), 0) AS cost
 FROM project_timesheet.booking b
 JOIN timesheet.entry e ON e.id = b.entry
+LEFT JOIN LATERAL (SELECT cella.minor(x.hourly) AS hourly FROM project_timesheet.rate x WHERE x.since <= e.day ORDER BY x.since DESC LIMIT 1) r ON true
+LEFT JOIN LATERAL (SELECT cella.minor(x.hourly) AS hourly FROM project_timesheet.cost x WHERE x.since <= e.day ORDER BY x.since DESC LIMIT 1) c ON true
 GROUP BY b.project, to_char(e.day, 'YYYY-MM'), e.member, e.circle;
 COMMENT ON VIEW project_timesheet.months_contributions IS 'audience: contributions to project_timesheet.months, read by timesheet';
 COMMENT ON COLUMN project_timesheet.months_contributions.person IS 'personal: whose time it is, which only the port reads';
 
+-- A forecast's burn and spend at completion are computed from its spent,
+-- so they are withheld with its row and have no part of their own.
 CREATE VIEW project_timesheet.forecasts_contributions AS
-SELECT b.project, e.member AS person, e.circle, coalesce(sum(e.minutes), 0)::bigint AS amount
+SELECT b.project, e.member AS person, e.circle,
+       coalesce(sum(e.minutes * r.hourly / 60.0) FILTER (WHERE e.billable), 0) AS spent,
+       coalesce(sum(e.minutes * c.hourly / 60.0), 0) AS cost
 FROM project_timesheet.booking b
 JOIN timesheet.entry e ON e.id = b.entry
+LEFT JOIN LATERAL (SELECT cella.minor(x.hourly) AS hourly FROM project_timesheet.rate x WHERE x.since <= e.day ORDER BY x.since DESC LIMIT 1) r ON true
+LEFT JOIN LATERAL (SELECT cella.minor(x.hourly) AS hourly FROM project_timesheet.cost x WHERE x.since <= e.day ORDER BY x.since DESC LIMIT 1) c ON true
 GROUP BY b.project, e.member, e.circle;
 COMMENT ON VIEW project_timesheet.forecasts_contributions IS 'audience: contributions to project_timesheet.forecasts, read by timesheet';
 COMMENT ON COLUMN project_timesheet.forecasts_contributions.person IS 'personal: whose time it is, which only the port reads';

@@ -34,11 +34,13 @@ COMMENT ON VIEW returns.parts IS 'audience: shared by distribution, basis, paid_
 COMMENT ON COLUMN returns.parts.quantity IS 'money: paid_in';
 COMMENT ON COLUMN returns.parts.amount IS 'money: currency';
 
--- Each worker's part of each distribution, by basis, which the port reads
--- to withhold a basis too few workers or one or two of them take, and no
--- report reads.
+-- Each worker's part of each distribution, by basis, its quantity and its
+-- amount, which the port reads to withhold a basis too few workers or one
+-- or two of them take on either, and no report reads.
 CREATE VIEW returns.parts_contributions AS
-SELECT p.distribution, p.basis, p.paid_in::text AS paid_in, d.currency::text AS currency, p.worker AS person, p.circle, coalesce(sum(cella.minor(p.amount)), 0)::bigint AS amount
+SELECT p.distribution, p.basis, p.paid_in::text AS paid_in, d.currency::text AS currency, p.worker AS person, p.circle,
+       coalesce(sum(p.quantity), 0)::bigint AS quantity,
+       coalesce(sum(cella.minor(p.amount)), 0)::bigint AS amount
 FROM returns.part p
 JOIN returns.distribution d ON d.id = p.distribution
 GROUP BY p.distribution, p.basis, p.paid_in::text, d.currency::text, p.worker, p.circle;

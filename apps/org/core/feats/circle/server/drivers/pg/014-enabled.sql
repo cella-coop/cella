@@ -9,8 +9,10 @@
 -- row a write: at once by whoever holds it by a seat
 -- (`circle:feature:enable`), or by a motion of a circle holding it over
 -- the circle (`circle:circle:enable`). A feat's write needs its feat
--- enabled in the circle its payload names, a graft's every feat it
--- joins. Every such write names the circle of its record, as its
+-- enabled in the circle of its record, a graft's every feat it joins,
+-- each in the circle of its own end: an end a graft's link binds past
+-- the record, in that end's circle, and every other feat in the
+-- record's (`circle.ends`). Every such write names the circle of its record, as its
 -- handler reads it from the record, or writes it there, inside the
 -- write's transaction, never as the client's request gives it; a
 -- graft's names the circle of the feat's record it attaches to. A write
@@ -103,17 +105,45 @@ END;
 
 REVOKE EXECUTE ON FUNCTION circle.register_rootward(text, text) FROM PUBLIC;
 
+-- Each feature a write of `op` concerns (`circle.concerns`, in its
+-- order, `i`) with each circle it is judged in, by its payload: the
+-- circles the notary's `cella.owning` gives, the set the power's guard
+-- judges, in its order, `n`; first the circle of the record the write
+-- concerns, then that of each record a graft's link binds past it, each
+-- with the power that end's feat names over its records. A feature is
+-- judged in the circle of each end, past the first, whose power it names
+-- over its records (`cella.reading`), and otherwise in the record's, but
+-- only where the payload names a circle: a write whose record is the
+-- root's by design names none, and is judged in no circle. A circle is
+-- null where its record is not there, for the other guards to refuse.
+CREATE FUNCTION circle.ends(op text, payload jsonb) RETURNS TABLE (feat text, i bigint, circle text, n bigint)
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  WITH o AS (
+    SELECT o.circle, o.power, o.n FROM cella.owning(ends.op, ends.payload) WITH ORDINALITY o(circle, power, n)
+  ), f AS (
+    SELECT f.feat, f.i,
+      ARRAY(SELECT o.n FROM o WHERE o.n > 1 AND EXISTS (SELECT FROM cella.reading r WHERE r.owner = f.feat AND r.power = o.power)) AS bound
+    FROM circle.concerns(ends.op) WITH ORDINALITY f(feat, i)
+  )
+  SELECT f.feat, f.i, o.circle, o.n
+  FROM f JOIN o ON o.n = ANY (f.bound) OR (cardinality(f.bound) = 0 AND o.n = 1 AND ends.payload ->> 'circle' IS NOT NULL)
+  ORDER BY f.i, o.n;
+END;
+
 -- Every op a feat or a graft registers a power for: no feature it
 -- concerns (`circle.concerns`) is retired, since a retired feat, and a
 -- graft that retired with it, is built read-only; its payload names
 -- a circle, its record's, unless its feat registers it the root's by
 -- design (`circle.rootward`), and each feature it concerns is enabled in
--- that circle. Refused for a feat retired, it names the feat and that a
--- motion reinstating it would allow it; for naming no circle, it names
--- the op and says its handler names its record's circle; for a feature,
--- it names the feature and the circle, what the circle enables and that
--- enabling the feature there would allow it, by `arrange-features` over
--- the circle at once or by its motion. It names no person.
+-- the circle of its own end (`circle.ends`), in their order. Refused for
+-- a feat retired, it names the feat and that a motion reinstating it
+-- would allow it; for naming no circle, it names the op and says its
+-- handler names its record's circle; for a feature, it names the feature
+-- and the circle, what the circle enables and that enabling the feature
+-- there would allow it, by `arrange-features` over the circle at once or
+-- by its motion, an end's saying first that the op binds a record of
+-- that circle. It names no person.
 CREATE FUNCTION circle.enabling(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -128,11 +158,13 @@ BEGIN ATOMIC
      WHERE payload ->> 'circle' IS NULL
        AND EXISTS (SELECT FROM circle.concerns(cella.action()))
        AND NOT EXISTS (SELECT FROM circle.rootward r WHERE r.op = cella.action())),
-    (SELECT f.feat || ' is not enabled in ' || c.id || ', which enables ' || coalesce(nullif(circle.enables(c.id), ''), 'no feature')
-        || ': enabling ' || f.feat || ' in ' || c.id || ' (enable-feature, arrange-features) would allow it'
-     FROM circle.circle c
-     CROSS JOIN LATERAL circle.concerns(cella.action()) f(feat)
-     WHERE c.id = payload ->> 'circle' AND NOT circle.enabled(c.id, f.feat)
+    (SELECT CASE WHEN e.n > 1 THEN cella.action() || ' binds a record of ' || c.id || ': ' ELSE '' END
+        || e.feat || ' is not enabled in ' || c.id || ', which enables ' || coalesce(nullif(circle.enables(c.id), ''), 'no feature')
+        || ': enabling ' || e.feat || ' in ' || c.id || ' (enable-feature, arrange-features) would allow it'
+     FROM circle.ends(cella.action(), payload) e
+     JOIN circle.circle c ON c.id = e.circle
+     WHERE NOT circle.enabled(c.id, e.feat)
+     ORDER BY e.i, e.n
      LIMIT 1));
 END;
 

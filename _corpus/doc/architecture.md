@@ -4103,10 +4103,13 @@ can see, and review holds it.
   guard on every op a feat or a graft registers a power for, core
   circle's (`circle.enabling`), since what a circle enables is core's
   to say as who may act is; it judges each feat the op concerns, a
-  graft's every one it joins, in the circle its payload names, which
-  every such write names, its record's, a graft's the circle of the
-  feat's record it attaches to, which is also the circle the power
-  guard judges it over; it refuses a write naming none unless its feat
+  graft's every one it joins, in the circle of its own end, read from
+  the set of circles the power guard judges it over (`cella.owning`):
+  the circle of the record the write concerns, which every such write
+  names, its record's, a graft's the circle of the feat's record it
+  attaches to, and the circle of each record a graft's link binds past
+  it, each end's feat judged in its end's circle and every other feat
+  in the record's; it refuses a write naming none unless its feat
   registers its op the root's by design (`circle.rootward`), and
   refuses neither core's writes nor the motion feat's own
   ([features](../../apps/org/core/feats/circle/index.md#features)).

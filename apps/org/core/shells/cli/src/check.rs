@@ -17,6 +17,7 @@ pub fn run(repo: &Repo, steps: &Steps, part: Option<Part>, no_sql: bool) -> Resu
             Part::Fixtures,
             Part::Registry,
             Part::Public,
+            Part::Flows,
             Part::Types,
             Part::Shell,
             Part::Pruned,
@@ -66,6 +67,11 @@ pub fn run(repo: &Repo, steps: &Steps, part: Option<Part>, no_sql: bool) -> Resu
                 }
                 cmd.arg(&repo.root);
                 steps.run("public", &mut [cmd], last_line)?;
+            }
+            Part::Flows => {
+                let mut cmd = repo.node("flows.mjs");
+                cmd.arg("--check").arg(&repo.root);
+                steps.run("flows", &mut [cmd], last_line)?;
             }
             Part::Types => {
                 let mut cmd = repo.cmd("tsc");
@@ -198,4 +204,13 @@ pub fn public(repo: &Repo, steps: &Steps) -> Result {
     let mut cmd = repo.node("events.mjs");
     cmd.arg(&repo.root);
     steps.run("events", &mut [cmd], last_line)
+}
+
+/// Writes apps/org/flows.json from what the guards read: each op's ends, the
+/// feats its guards read, and the guards that read each.
+pub fn flows(repo: &Repo, steps: &Steps) -> Result {
+    repo.install(steps)?;
+    let mut cmd = repo.node("flows.mjs");
+    cmd.arg(&repo.root);
+    steps.run("flows", &mut [cmd], last_line)
 }

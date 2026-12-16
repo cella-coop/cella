@@ -2097,8 +2097,31 @@ over a circle, by a mandate on a role seated in it ([actions](#actions)).
 | Its reads | A graft's SQL reads a feat it joins only through that feat's published queries, the views the feat declares among its calls, each reading as its reader ([queries in SQL](#queries-in-sql)), never its tables, so a graft's query reads each end as its reader does. |
 | Its guards | A guard that must judge the whole, past what any reader reads, reads the feat's guard query: an unfiltered view the feat publishes beside its published queries, which its migration grants to `cella_guards` alone. |
 
+What a command binds is derived, never declared: a link binds an end
+where a guard on its op reads it. An op's ends are the feats whose
+relations its guards read, each guard's body followed through the
+functions it calls by a qualified name, every overload of each, and
+through the views it reads, but the op's own slice and the circles and
+the people, which every guard reads to judge authority and no graft
+joins. A bare name reaches only the catalog: a slice makes a function
+only in its own schema and sets no search path but the catalog's, as
+`sql-check` holds. A guard on an op is one registered on it as a
+literal row, or one motion's register functions attach to it: a guard
+registered by `motion.register_ask_guard` is on `motion:motion:propose`
+and every op `motion.register_put` lists, and one registered by
+`motion.register_cite_guard` on every op `motion.register_cite` lists,
+whichever came first. `cella flows` writes the ends to
+`apps/org/flows.json`: each op a guard binds an end of, each end it
+binds and the guards that read it.
+The ends a command binds, which the command row judges power over, are
+`flows.json`'s, so a guard that comes to read another end binds it.
+`cella check flows` (`tools/flows.mjs --check`), run by `cella check`,
+refuses a `flows.json` that differs from what the guards read, naming
+the op and the end it gained or lost, or the guards that read it now.
+
 A query, a command and a move are *accepted*: ruled on 15 Dec and not
-yet built. A graft's reads and its guards' are *enforced*: `sql-check`
+yet built; a command's binding is *enforced*, by `cella check flows`,
+and the power over it the command row asks is not yet judged. A graft's reads and its guards' are *enforced*: `sql-check`
 (`joined`) refuses every relation a graft's SQL names of a feat it
 joins, in a view, a policy or a function's body, that is neither a
 query the feat declares in its server api (`view: '<feat>.<view>'`) nor

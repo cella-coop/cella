@@ -1,26 +1,26 @@
-import { atomic, call, erasure, personal, refusal, type Called, type Deps, type Write } from '@cella/org-db'
+import { atomic, call, erasure, personal, refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
 import { decide } from '@cella/org-models'
 import { entering } from '@cella/org-person/api'
 import { actions } from '../../shared/models/actions.ts'
 import type { Add, Archive, Changed, Erase, Erased, Fields, Update } from '../../shared/models/contact.ts'
 import { breaks, event, step, versions, type Evolved, type Personal } from '../../shared/models/evolve.ts'
 import { rules } from '../../shared/models/rules.ts'
-import type { By, Contacts, Open } from '../ports/index.ts'
+import type { By, Contacts, Held, Open } from '../ports/index.ts'
 
 type Action = keyof typeof actions
 type Asked = { atomic?: boolean }
 
 // Each handler reaches the database only through the Contacts port, which
-// `open` opens on the write's transaction; the api hands it the pg driver.
-// Each add, update, archive and erase takes a list of items and runs
-// them as one call, each item's write a load, a decide, an evolve and an
-// append (architecture.md, "Handlers", "Plural calls"); the guards and
-// the triggers still judge each item as the notary settles it, the
-// authority.
+// `open` opens on the reader's connection for its load and on the write's
+// transaction for the rest; the api hands it the pg driver. Each add,
+// update, archive and erase takes a list of items and runs them as one
+// call, each item's write a load, a decide, an evolve and an append
+// (architecture.md, "Handlers", "Plural calls"); the guards and the
+// triggers still judge each item as the notary settles it, the authority.
 
 // A call of `op`, each item's write its spec, the atomic its label
 // declares or its caller asks where the label leaves it to them.
-const calling = <T>(op: Action, specs: Write<T>[], deps: Deps, asked?: boolean): Promise<Called<T>> =>
+const calling = <T, L>(op: Action, specs: Write<T, L>[], deps: Deps, asked?: boolean): Promise<Called<T>> =>
   call(deps, op, atomic(actions[op], asked), specs)
 
 // The columns a write may set, in a fixed order; nothing else reaches SQL.
@@ -79,24 +79,33 @@ const decided = (op: Action, s: Evolved): Evolved => {
   return s
 }
 
-// Loads the contact the command names, evolves it by the command's event,
-// judges it and appends what evolve left only where the contact is still
-// at the version it was loaded at. At rung 1 the server applies writes in
-// receipt order, so the last write to a field wins it, field by field. It
+// Evolves the contact the command names, as its reader loaded it, by the
+// command's event, judges it and appends what evolve left only where the
+// contact is still at the version it was loaded at. At rung 1 the server
+// applies writes in receipt order, so the last write to a field wins it,
+// field by field. It
 // returns what evolve left, the fields the write names and the contact's
 // owning circle, read from it, which the guards read; a write over no
-// contact is refused in the words of its guards.
-async function evolving(port: Contacts, op: Action, id: string, fields: Fields) {
-  const { loaded, by } = await port.load(id)
-  if (!loaded) {
-    throw refusal(`no contact ${id}`)
-  }
+// contact, or one its reader cannot read, is refused at its load.
+async function evolving(port: Contacts, op: Action, id: string, fields: Fields, loaded: Held) {
+  const by = await port.by()
   const names = given(fields)
   const next = decided(op, step(loaded.contact, happened(op, id, names, fields, by)))
   if (!(await port.append(next, loaded, own(fields)))) {
     throw refusal(`${id} moved on since it was read`)
   }
   return { next, circle: loaded.circle, names }
+}
+
+// A contact as its reader loads it, before the write's transaction: one
+// not there, or one they cannot read, refused in the same words, in its
+// guards', so a refusal never tells that a contact exists.
+export const loading = (id: string, open: Open) => async (db: Db): Promise<Held> => {
+  const held = await open(db).load(id)
+  if (!held) {
+    throw refusal(`no contact ${id}`)
+  }
+  return held
 }
 
 // What the log commits to: the fields changed and their values, each
@@ -114,7 +123,9 @@ const changed = (fields: Fields) => (v: Changed) => ({
 // name, email and phone, and one new to it is brought in with those the
 // write gives, in its transaction, its payload committing to them as
 // core's. Evolved from none and judged, it is refused naming an id the
-// coop holds already, and a person naming no address in
+// coop holds already, read in its transaction, which sees every contact,
+// since an id must be free of all of them, not only of those its writer
+// reads; and a person naming no address in
 // `contact.person_is_core`'s words.
 const adding = (input: Add, open: Open): Write<Changed> => {
   const { id, person, ...rest } = input
@@ -128,7 +139,8 @@ const adding = (input: Add, open: Open): Write<Changed> => {
     state: async (tx) => {
       const op = 'contact:contact:add'
       const port = open(tx)
-      const { loaded, by } = await port.load(id)
+      const loaded = await port.load(id)
+      const by = await port.by()
       if (loaded) {
         throw refusal(`a contact ${id} exists already: give it another id`)
       }
@@ -164,11 +176,12 @@ export async function add(items: readonly Add[], deps: Deps, open: Open, o: Aske
   return calling('contact:contact:add', items.map((i) => adding(i, open)), deps, o.atomic)
 }
 
-const updating = (input: Update, open: Open): Write<Changed> => ({
+const updating = (input: Update, open: Open): Write<Changed, Held> => ({
   op: 'contact:contact:update' satisfies Action,
   request: input,
-  state: async (tx) => {
-    const { circle, names } = await evolving(open(tx), 'contact:contact:update', input.id, input.fields)
+  load: loading(input.id, open),
+  state: async (tx, _, loaded) => {
+    const { circle, names } = await evolving(open(tx), 'contact:contact:update', input.id, input.fields, loaded)
     return { contact: input.id, fields: names, circle }
   },
   payload: changed(input.fields),
@@ -180,13 +193,14 @@ export async function update(items: readonly Update[], deps: Deps, open: Open, o
 
 // Hides the contact from lists; it stays for the books, and the invoices
 // that name it are untouched.
-const archiving = (input: Archive, open: Open): Write<Changed> => {
+const archiving = (input: Archive, open: Open): Write<Changed, Held> => {
   const fields: Fields = { archived: true }
   return {
     op: 'contact:contact:archive' satisfies Action,
     request: input,
-    state: async (tx) => {
-      const { circle, names } = await evolving(open(tx), 'contact:contact:archive', input.id, fields)
+    load: loading(input.id, open),
+    state: async (tx, _, loaded) => {
+      const { circle, names } = await evolving(open(tx), 'contact:contact:archive', input.id, fields, loaded)
       return { contact: input.id, fields: names, circle }
     },
     payload: changed(fields),
@@ -203,11 +217,12 @@ export async function archive(items: readonly Archive[], deps: Deps, open: Open,
 // later value for them. A company is refused by contact's rules before it
 // is written, and `contact.erases` judges it again. The payload names the
 // contact's circle, read from it, which the guards read.
-const erasing = (input: Erase, open: Open): Write<Erased> => ({
+const erasing = (input: Erase, open: Open): Write<Erased, Held> => ({
   op: 'contact:contact:erase' satisfies Action,
   request: input,
-  state: async (tx) => {
-    const { next, circle } = await evolving(open(tx), 'contact:contact:erase', input.id, {})
+  load: loading(input.id, open),
+  state: async (tx, _, loaded) => {
+    const { next, circle } = await evolving(open(tx), 'contact:contact:erase', input.id, {}, loaded)
     return { contact: input.id, person: next.person, circle }
   },
   payload: (v) => ({

@@ -1,6 +1,6 @@
 import type { Db } from '@cella/org-db'
 import type { CommentPost } from '../../shared/models/comment.ts'
-import type { Evolved } from '../../shared/models/evolve.ts'
+import type { Evolved, EvolvedMilestone } from '../../shared/models/evolve.ts'
 
 // What project's handlers need of storage, said by what the feat does and
 // never by how a system does it (architecture.md, "Ports and drivers").
@@ -18,10 +18,16 @@ export interface Projects {
   // in, the one named or the assembly, and the coop's base currency, with
   // who writes and the verdict date.
   claim(project: string, circle: string | null): Promise<{ taken: boolean; circle: string; base: string; by: By }>
-  // Locks a project's row and reads it as evolve holds it, with its
-  // milestones, and the coop's base currency, with who writes and the
-  // verdict date; the project null where there is none.
-  load(project: string): Promise<{ project: Evolved | null; base: string; by: By }>
+  // Reads a project as evolve holds it, with its milestones, as the
+  // connection it is opened on reads: opened on the reader's, before the
+  // write's transaction, null where there is none or its reader cannot
+  // read it.
+  load(project: string): Promise<Evolved | null>
+  // Locks a project's row and reads its milestones as they stand under the
+  // lock, so the next one added takes the next number, with the coop's
+  // base currency, who writes and the verdict date, as the write's
+  // transaction reads them.
+  hold(project: string): Promise<{ milestones: EvolvedMilestone[]; base: string; by: By }>
   // Writes the project evolve left: a creation, `from` null, inserted; any
   // other only where the project is still as archived as `from` was
   // loaded, its version, its budget, icon and archive day where `next`
@@ -51,13 +57,18 @@ export interface Threads {
   // is no such comment.
   resolve(comment: number, resolved: boolean): Promise<Of | null>
   // A comment's project and circle, or null where there is no such
-  // comment.
+  // comment; opened on the reader's connection, null too where they cannot
+  // read it.
   of(comment: number): Promise<Of | null>
+  // A project's owning circle, as the reader's connection reads it: null
+  // where there is no such project or its reader cannot read it.
+  project(project: string): Promise<string | null>
   // Turns a person's reaction to a comment on or off.
   react(comment: number, person: string, emoji: string, on: boolean): Promise<void>
 }
 
-// Opens each port on the transaction a write hands its state, so its
-// statements run inside the notary's transaction.
+// Opens each port on a connection: on the reader's for a load, which reads
+// as they do, and on the transaction a write hands its state for the rest,
+// so its statements run inside the notary's transaction.
 export type OpenProjects = (tx: Db) => Projects
 export type OpenThreads = (tx: Db) => Threads

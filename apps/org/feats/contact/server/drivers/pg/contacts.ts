@@ -27,24 +27,30 @@ const column = (field: Personal, v: unknown) => (field === 'address' && v !== nu
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
-// The Contacts port over `contact.contact`, on a write's transaction.
+// The Contacts port over `contact.contact`, on the reader's connection for
+// a load and on a write's transaction for the rest.
 export const postgres: Open = (tx: Db): Contacts => ({
+  // Under the row-level policies of whoever the connection reads as, so a
+  // contact its reader cannot read is none.
   async load(id) {
-    const { rows } = await tx.query<{ c: Row | null } & By>(
-      `SELECT (SELECT row_to_json(r) FROM (
-         SELECT c.circle, c.id, c.kind, c.person, c.form, c.parent, c.tags, c.client, c.archived,
-           c.name IS NOT NULL AS name, c.email IS NOT NULL AS email, c.phone IS NOT NULL AS phone, c.address IS NOT NULL AS address,
-           ${version} AS version
-         FROM contact.contact c WHERE c.id = $1) r) AS c, ${by}`,
+    const { rows } = await tx.query<Row>(
+      `SELECT c.circle, c.id, c.kind, c.person, c.form, c.parent, c.tags, c.client, c.archived,
+         c.name IS NOT NULL AS name, c.email IS NOT NULL AS email, c.phone IS NOT NULL AS phone, c.address IS NOT NULL AS address,
+         ${version} AS version
+       FROM contact.contact c WHERE c.id = $1`,
       [id],
     )
-    const { c, actor, today } = rows[0]
-    if (!c) {
-      return { loaded: null, by: { actor, today } }
+    if (!rows[0]) {
+      return null
     }
-    const { circle, version: v, name, email, phone, address, ...rest } = c
+    const { circle, version: v, name, email, phone, address, ...rest } = rows[0]
     const contact: Evolved = { ...rest, name: kept(name), email: kept(email), phone: kept(phone), address: kept(address), commitments: [] }
-    return { loaded: { contact, version: v, circle }, by: { actor, today } }
+    return { contact, version: v, circle }
+  },
+
+  async by() {
+    const { rows } = await tx.query<By>(`SELECT ${by}`)
+    return rows[0]
   },
 
   // Each column is one the port names, never a value, so only its value

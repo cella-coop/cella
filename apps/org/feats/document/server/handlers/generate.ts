@@ -5,9 +5,9 @@ import { canonical, edits, type Fragment } from '@cella/org-body/models'
 import { actions } from '../../shared/models/actions.ts'
 import { fill } from '../../shared/models/generated.ts'
 import type { Frontier, Generate, Generated } from '../../shared/models/document.ts'
-import { evolved, found, generated, hex, judged } from './documents.ts'
+import { evolved, generated, hex, judged, loading } from './documents.ts'
 import { embedding, merged, snapshot } from './loro.ts'
-import type { Open } from '../ports/index.ts'
+import type { Loaded, Open } from '../ports/index.ts'
 
 const op = 'document:document:generate' satisfies keyof typeof actions
 
@@ -23,8 +23,10 @@ const op = 'document:document:generate' satisfies keyof typeof actions
 // the day the motion's change applies and the day the binding version
 // reads, so a generation never goes back.
 //
-// The document is loaded with its generated row and binding version, a
-// generation of one not there refused, and, in its turn on the document,
+// The document is loaded as its reader reads it, with its generated row
+// and binding version, a generation of one not there, or of one they
+// cannot read, refused in the same words, and, in its turn on the
+// document,
 // the version takes the number after the last; `document.generates`' and
 // `document.adopts`' rules judge it, so a document not generated is
 // refused before anything is written;
@@ -42,16 +44,16 @@ const op = 'document:document:generate' satisfies keyof typeof actions
 // the day it reads and the adoption's number, so the fold rebuilds each
 // row; and the draft's embeds as its Refs, which core's reference index
 // restates, read in its turn on the document, as an edit's are.
-export const generating = (input: Generate, author: string, open: Open): Write<Generated> => {
+export const generating = (input: Generate, author: string, open: Open): Write<Generated, Loaded> => {
   let made: Record<string, unknown> = {}
   return {
     op,
     request: input,
-    state: async (tx) => {
+    load: loading(open, input.document),
+    state: async (tx, _, loaded) => {
       const documents = open(tx)
-      const loaded = await documents.load({ document: input.document })
-      found(loaded, input.document)
-      const { by, adopted: base } = loaded
+      const by = await documents.by()
+      const base = loaded.adopted
       const reads = (await documents.reads(input.document, input.day)) ?? input.day
       // Its turn on the document, so the draft it patches, whose embeds it
       // restates and whose next version it numbers, is the last committed.

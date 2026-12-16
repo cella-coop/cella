@@ -28,9 +28,17 @@ export interface Payslips {
   // What each salaried member is due for a month, by member.
   dues(month: string): Promise<Due[]>
   // Reads a month's run as evolve holds it, its payslips left out, which
-  // an approval and a payment leave as they are, and its owning circle,
-  // none where there is no run, with who writes and the verdict date.
-  load(month: string): Promise<{ run: Evolved | null; circle: string | null; by: By }>
+  // an approval and a payment leave as they are, as the connection it is
+  // opened on reads: opened on the reader's, before the write's
+  // transaction, null where there is none or its reader cannot read it;
+  // on the write's transaction, which sees every run, null where there is
+  // none.
+  load(month: string): Promise<Evolved | null>
+  // Whether a payslip is there as the connection it is opened on reads:
+  // opened on the reader's, false where its reader cannot read it.
+  there(payslip: string): Promise<boolean>
+  // Who writes and the verdict date, as the write's transaction reads them.
+  by(): Promise<By>
   // Writes the run evolve left and returns its owning circle: one `from`
   // did not hold inserted with a payslip for each member it names, each
   // the figures `dues` gives that member; one it held updated only where
@@ -51,6 +59,7 @@ export interface Payslips {
   save(payslip: string, snapshot: Uint8Array): Promise<{ circle: string; snapshot: unknown } | null>
 }
 
-// Opens the port on the transaction a write hands its state, so its
-// statements run inside the notary's transaction.
+// Opens the port on a connection: on the reader's for a load, which reads
+// as they do, and on the transaction a write hands its state for the rest,
+// so its statements run inside the notary's transaction.
 export type Open = (tx: Db) => Payslips

@@ -228,9 +228,11 @@ test('a suspended member\'s device and a non-member\'s are refused: nothing is a
   await su.query(`UPDATE membership.member SET status = 'suspended' WHERE address = $1`, [thomas])
   try {
     const suspended = await update({ id: 'nuvola', fields: { tags: ['suspended'] } }, as(thomas))
-    assert.match(reason(suspended), /the actor holds no mandate for edit-contact/)
+    // A suspended member reads no contact and no document, so an update of
+    // one and a comment on the other are refused as of a record not there.
+    assert.equal(reason(suspended), 'no contact nuvola')
     const silenced = await comment({ version: 'rate-card-2027@2', quote: 'from 4 800 €', text: 'Suspended.' }, as(thomas))
-    assert.match(reason(silenced), /the actor holds no mandate for edit-document/)
+    assert.equal(reason(silenced), 'no version rate-card-2027@2')
   } finally {
     await su.query(`UPDATE membership.member SET status = 'active' WHERE address = $1`, [thomas])
   }
@@ -239,7 +241,9 @@ test('a suspended member\'s device and a non-member\'s are refused: nothing is a
   // enrolled, and holds no mandate.
   const outsider = { db: reader(app, ines), actor: ines, sign: sign(ines) }
   assert.match(reason(await add({ id: 'ondine-bis', name: 'Atelier Ondine' }, outsider)), /the actor holds no mandate for edit-contact/)
-  assert.match(reason(await comment({ version: 'rate-card-2027@2', quote: 'from 4 800 €', text: 'Hello' }, outsider)), /the actor holds no mandate for edit-document/)
+  // Nor does she read the rate card, so her comment on it is refused as
+  // one on a version not there.
+  assert.equal(reason(await comment({ version: 'rate-card-2027@2', quote: 'from 4 800 €', text: 'Hello' }, outsider)), 'no version rate-card-2027@2')
   assert.equal(await head(), before)
 })
 

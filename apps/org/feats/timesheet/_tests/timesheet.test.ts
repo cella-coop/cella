@@ -344,7 +344,16 @@ test('an append over a month another write approved since its load is refused', 
   )
   assert.equal(reason(await correct({ entry: entry.id, minutes: 30 }, as(worker), open)), `entry ${entry.id} moved on since it was read`)
   const { rows: left } = await db.query(`SELECT e.minutes, p.approved FROM timesheet.entry e, timesheet.period p WHERE e.id = $1 AND p.member = e.member AND p.month = '2026-11'`, [entry.id])
-  assert.deepEqual(left, [{ minutes: 60, approved: null }], 'the refusal rolled the other write back with it')
+  assert.deepEqual(
+    left.map((r) => ({ ...r, approved: r.approved !== null })),
+    [{ minutes: 60, approved: true }],
+    'the other write stands, and the refused correction changed nothing',
+  )
+  // The month put back as the tests after this one take it, open, past
+  // the trigger that keeps an approval.
+  await db.query('SET session_replication_role = replica')
+  await db.query(`UPDATE timesheet.period SET approved = NULL, approver = NULL WHERE member = $1 AND month = '2026-11'`, [worker])
+  await db.query('RESET session_replication_role')
 })
 
 // A call of several items is one entry, signed once (architecture.md,

@@ -124,8 +124,12 @@ inside the notary's transaction `write` opens
   kind no socket plugs is refused in the rule's words. The append
   inserts the field under the number the load reserved.
 - **A fill** loads the record's circle from its feat's holder
-  (`cella.host`), and refuses a record of a kind that takes no custom
-  fields, or none there is, before anything is filled. Inside it,
+  (`cella.host`), first as its filler reads the record, before the
+  write's transaction, under every row-level policy they read by, then
+  again inside it, and refuses a record of a kind that takes no custom
+  fields, or none there is, or one its filler cannot read, before
+  anything is filled, in the same words, so a refusal never tells that a
+  record exists. Inside it,
   `filling` reserves the fill's number from `field.filled`, reads the
   command as the domain event its entry will be, evolves the fill from
   none and appends it; the field's key refuses a field there is not.
@@ -142,7 +146,8 @@ words of `field.fills`' first rule. Neither command loads a field or a fill befo
 each adds a row of its own id, so neither checks a version.
 
 The handlers reach the database only through one port, `Fields`
-(`server/ports/`), opened on the write's transaction: `claim` reserves
+(`server/ports/`), opened on the filler's connection for a fill's load
+and on the write's transaction for the rest: `claim` reserves
 a field's number with the verdict date and its kind's socket, `define`
 inserts the field evolve made, `host` reads a record's circle,
 `reserve` a fill's number, and `fill` inserts the fill evolve made. Its

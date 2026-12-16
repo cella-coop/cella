@@ -391,17 +391,25 @@ entry will be, each personal value a commitment the notary makes as it
 settles, evolves it on what it loaded by person's evolve, decides by
 person's rules over what evolve left, and appends it, each personal
 value written as the command gives it and the log keeping its
-commitment.
+commitment. A command naming a person or a device loads it as its actor
+reads it, before the write's transaction, under every row-level policy
+they read by, and reads the verdict date inside it; one the actor
+cannot read is refused as one not there, in the same words, so a
+refusal never tells that it exists. An enrolment, which names a new
+device, and `entering` and `enrolling`, whose person is no reader yet,
+load inside the write's transaction.
 
-- `profile` (confluent): loads the person; one the coop does not know,
-  or another than the actor, is refused as `person.own_profile` refuses
-  them. Evolve sets the given fields, name, email or phone, a name taken
+- `profile` (confluent): loads the person as the actor reads them, then
+  again on the write's transaction; another than the actor, or one the
+  coop does not know or the actor cannot read, is refused as
+  `person.own_profile` refuses them. Evolve sets the given fields, name, email or phone, a name taken
   away refused, and the append sets them; it submits `{ person, fields,
   values }`, each value marked personal, so the log keeps a commitment
   to it.
-- `forget` (ordered): loads the person; another's details are refused
-  as `person.forgets` refuses them. Evolve erases their contact details,
-  their email and phone, from what it loaded, and the append writes
+- `forget` (ordered): loads the person as the actor reads them;
+  another's details are refused as `person.forgets` refuses them.
+  Evolve erases their contact details, their email and phone, from what
+  it loaded, and the append writes
   nothing of its own: it submits `{ person, erasure }`, the erasure of
   the person's own contact details, which the notary carries out as it
   settles.
@@ -416,11 +424,13 @@ commitment.
   the label as its commitment and `by` the signing device. Enrolment
   stays ordered against revocation, so a stolen key enrols no device
   that outlives its revocation.
-- `revokeDevice` (ordered): loads the device; none, another person's or
-  one revoked before today is refused as `person.revokes` refuses it,
-  and one revoked today already is a retry, which writes nothing and
-  answers no day. Evolve revokes it on the verdict date, and the append
-  sets its `revoked` only where it is still current.
+- `revokeDevice` (ordered): loads the device as the actor reads it;
+  none, another person's or one revoked before today is refused as
+  `person.revokes` refuses it, and one revoked today already is a
+  retry, which writes nothing and answers no day. Evolve revokes it on
+  the verdict date, and the append sets its `revoked` only where it is
+  still current, so one another write revoked since its load is
+  refused.
 - `entering`, no write of its own: what an invitation, a hire or a
   person contact runs in its transaction to bring a person in, with the
   email and phone a contact gives, telling the feat whether the person
@@ -449,8 +459,10 @@ named for its op as `tools/calls.mjs` names it: `profile`, `forget`,
 They reach the database only through the `People` port
 (`server/ports/`, [ports and
 drivers](../../../../../_corpus/doc/architecture.md#ports-and-drivers)),
-opened on the write's transaction: `load` the person and the devices a
-command names, as evolve holds them, with the verdict date, then
+opened on the actor's connection for a load and on the write's
+transaction for the rest: `load` the person and the devices a command
+names, as evolve holds them, as the connection reads them, `today` the
+verdict date, then
 `profile` a person's given fields, `enter` a person new to the scope,
 `enrol` a device and `revoke` one, each as evolve left it, and each
 saying whether it changed a row. Its pg driver,

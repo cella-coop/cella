@@ -2,7 +2,8 @@ import type { Db } from '@cella/org-db'
 import type { Defined } from '../../../shared/models/field.ts'
 import type { Claim, Fields, Open } from '../../ports/index.ts'
 
-// The Fields port over `field.field` and `field.value`, on a write's
+// The Fields port over `field.field` and `field.value`, on the reader's
+// connection for a fill's load and for the rest on a write's
 // transaction.
 export const postgres: Open = (tx: Db): Fields => ({
   async claim(kind) {

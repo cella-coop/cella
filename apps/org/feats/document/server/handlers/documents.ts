@@ -1,12 +1,12 @@
-import { refusal } from '@cella/org-db'
+import { refusal, type Db } from '@cella/org-db'
 import { decide } from '@cella/org-models'
 import { event, evolve, versions, type Evolved } from '../../shared/models/evolve.ts'
 import { rules } from '../../shared/models/rules.ts'
-import type { By, Loaded } from '../ports/index.ts'
+import type { By, Loaded, Open } from '../ports/index.ts'
 
 // What document's handlers share as each loads, decides, evolves and
 // appends (architecture.md, "Handlers"): the document the load must
-// find, the decide by document's rules, and the command read as the
+// find, as its reader loads it, the decide by document's rules, and the command read as the
 // domain event its entry will be. The guards still judge the write as
 // the notary settles it, the authority.
 
@@ -20,6 +20,27 @@ export const found = (loaded: Loaded, document: string) => {
     throw refusal(`no document ${document}`)
   }
   return d
+}
+
+// A document as its reader loads it, before the write's transaction, with
+// the version named where one is: one not there, or one they cannot read,
+// refused in the same words, so a refusal never tells that a document
+// exists.
+export const loading = (open: Open, document: string, version?: string) => async (db: Db): Promise<Loaded> => {
+  const loaded = await open(db).load({ document, version })
+  found(loaded, document)
+  return loaded
+}
+
+// A version and its document as its reader loads them, before the write's
+// transaction: one not there, or one they cannot read, refused in the
+// same words.
+export const loadingVersion = (open: Open, version: string) => async (db: Db): Promise<Loaded> => {
+  const loaded = await open(db).load({ version })
+  if (!loaded.state.versions.has(version)) {
+    throw refusal(`no version ${version}`)
+  }
+  return loaded
 }
 
 // The document where it is generated, as `document.handmade` and

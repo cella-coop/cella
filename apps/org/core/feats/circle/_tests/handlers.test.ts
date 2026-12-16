@@ -135,7 +135,7 @@ test('an amendment of no role is refused at its load, and of one another write c
   assert.equal(reason(await amendRole({ role: 'nowhere', name: 'None', motion: 'm-9' })), 'no role nowhere. Amend a role there is.')
   const open = meddled((tx) => tx.query(`UPDATE circle.role SET name = 'Chef' WHERE id = 'cook'`))
   assert.match(reason(await amendRole({ role: 'cook', holders: 1, motion: 'm-10' }, open)), /^the cook role moved on since it was read/)
-  assert.deepEqual(await table(`SELECT name, holders FROM circle.role WHERE id = 'cook'`), [{ name: 'Cook', holders: null }], 'the refusal rolled the other write back with it')
+  assert.deepEqual(await table(`SELECT name, holders FROM circle.role WHERE id = 'cook'`), [{ name: 'Chef', holders: null }], 'the other write stands, and the refused one wrote nothing')
 })
 
 test('the end of a seat another write ended since its load is refused', async () => {

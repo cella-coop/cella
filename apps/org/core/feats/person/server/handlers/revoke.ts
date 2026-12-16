@@ -2,32 +2,39 @@ import { atomic, call, refusal, type Called, type Db, type Deps, type Write } fr
 import { day } from '@cella/org-models'
 import { actions } from '../../shared/models/actions.ts'
 import type { Revoke, Revoked } from '../../shared/models/device.ts'
+import type { Evolved } from '../../shared/models/evolve.ts'
 import type { Open } from '../ports/index.ts'
 import { held, ownDevice, revokedHere } from '../../shared/models/rules.ts'
 import { decided, evolved, refusing, short } from './evolved.ts'
 
 const op = 'person:device:revoke' satisfies keyof typeof actions
 
-// Revokes a device on the verdict date. Load: the device and the verdict
-// date. Decide: none, another person's or one revoked before today
-// refused in `person.revokes`' words, and one revoked today already a
-// retry, which writes nothing and answers no day; the revocation read as
-// the event its entry will be, evolved and judged by person's rules.
-// Append: the device revoked where it is still current. Signed from
-// another of the person's devices: the keyring reads the write's own
-// state, so a device revoking itself is no longer current when the
-// notary checks it.
-const revocation = (input: Revoke, actor: string, open: Open): Write<Revoked> => ({
+// Revokes a device on the verdict date. Load: the device, as its revoker
+// reads it, before the write's transaction, none refused there; then the
+// verdict date, on the write's transaction. Decide: another person's or
+// one revoked before today refused in `person.revokes`' words, and one
+// revoked today already a retry, which writes nothing and answers no day;
+// the revocation read as the event its entry will be, evolved and judged
+// by person's rules. Append: the device revoked where it is still
+// current, so one another write revoked since its load is refused.
+// Signed from another of the person's devices: the keyring reads the
+// write's own state, so a device revoking itself is no longer current
+// when the notary checks it.
+const revocation = (input: Revoke, actor: string, open: Open): Write<Revoked, Evolved> => ({
   op,
   request: input,
-  state: async (tx) => {
-    const key = String(input.key ?? '').toLowerCase()
-    const people = open(tx)
-    const { state, today } = await people.load({ devices: [key] })
-    const was = state.devices.get(key)
-    if (!was) {
+  load: async (db) => {
+    const state = await open(db).load({ devices: [String(input.key ?? '').toLowerCase()] })
+    if (!state.devices.size) {
       throw refusing(held, { named: short(input.key) })
     }
+    return state
+  },
+  state: async (tx, _, state) => {
+    const key = String(input.key ?? '').toLowerCase()
+    const people = open(tx)
+    const today = await people.today()
+    const was = state.devices.get(key)!
     if (was.address !== actor) {
       throw refusing(ownDevice, { named: short(key) })
     }
@@ -63,7 +70,8 @@ export function revokeDevice(items: readonly Revoke[], deps: Deps, open: Open, o
 export async function revoking(tx: Db, input: { address: string; key: string }, open: Open): Promise<{ revoked: string }> {
   const key = String(input.key ?? '').trim().toLowerCase()
   const people = open(tx)
-  const { state, today } = await people.load({ devices: [key] })
+  const state = await people.load({ devices: [key] })
+  const today = await people.today()
   const was = state.devices.get(key)
   if (!was || was.address !== input.address) {
     throw refusal(`no device ${short(key)} is enrolled for the address named`)

@@ -64,9 +64,11 @@ left out; `projects(db)` returns every one.
 Setting a budget is ordered because a share spends it: a budget lowered
 while a share is granted could leave the shares above it, which the
 `membership-project` graft's guard refuses. Every other write commutes.
-A write over a project not there, or a milestone it has not, is refused
-by its handler before its payload is built, in its guard's words:
-`no project <id>`, `<project> has no milestone <n>`.
+A write over a project not there, or a milestone it has not, or over one
+its actor cannot read, is refused by its handler as it loads it, before
+its payload is built, in the same words, its guard's: `no project <id>`,
+`<project> has no milestone <n>`, so a refusal never tells that a
+project exists.
 `002-powers.sql` registers each power in `cella.power`, and the
 membership feat checks it; `005-body.sql` and `006-comments.sql`
 register the body's and the threads'.
@@ -74,8 +76,11 @@ register the body's and the threads'.
 Each of a project's handlers loads, decides, evolves and appends, as
 expense's do ([handlers](../../../../_corpus/doc/architecture.md#handlers)).
 A milestone's add and completion, a budget, an archive and an icon load
-the project the command names, with its milestones, and the write's
-verdict date, read the command as the domain event its entry will be,
+the project the command names, with its milestones, as their reader,
+before the write's transaction, under every row-level policy they read
+by; inside it they lock the project's row and read its milestones again
+under the lock, and the write's verdict date, read the command as the
+domain event its entry will be,
 on that date and by the actor, and evolve the project by project's own
 evolve. A write over an archived project, but an archive, is refused
 before evolve in its trigger's words, `<id> was archived on <day>`, a
@@ -84,22 +89,25 @@ the project's currency, one naming another refused before evolve,
 `<id> is budgeted in <currency>, and this budget is in <currency>`; it is
 judged by project's rules over what evolve leaves, before anything is
 written, in the rule's words; the guards still judge every write as the
-notary settles it. The load locks the project's row, so a milestone
-added takes the number after the last the load read, and two added at
-once take two. The append writes the budget, the icon and the archive
+notary settles it. Since the milestones are read under the project's
+lock, a milestone added takes the number after the last there, and two
+added at once take two. The append writes the budget, the icon and the archive
 day only where evolve changed them, inserts the milestone evolve added
 and sets the completion day evolve gave; it applies only where the
 project is still as archived as it was loaded, its version, so an
 append over a project another write archived since changes nothing and
 is refused, `<id> moved on since it was read`. A creation has no
-project to load: its claim reads whether the id is taken, names the
+project to load: inside the transaction its claim reads whether the id is taken, names the
 circle the command names or the assembly's and the coop's base
 currency, and the append inserts the project evolve makes from none,
 started on the verdict date. A body's save and a comment stay writes of
-their own. Each command maps each item to its write and runs them as
-one call (core db's `call`), the atomic its label declares: each item
-in its own savepoint, so one item's load sees what the items before it
-wrote. The collection's actions call each command with one item
+their own; each loads the project or the comment it names as its reader
+first, and what it writes it reads again inside the transaction. Each
+command maps each item to its write and runs them as one call (core
+db's `call`), the atomic its label declares: each item in its own
+savepoint. Each item loads before the call's transaction, so no item's
+load sees what another wrote, and a second archive of one project in a
+call is refused as an append over a project archived since its load. The collection's actions call each command with one item
 through core db's `plural`, so a form's post is the write it always
 was, and a client's call of several is one call; the importer calls
 `create` with one line's item, so each line stands or is refused
@@ -108,11 +116,14 @@ alone.
 The handlers reach the database only through two ports
 (`server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
-each opened on the write's transaction: `Projects`, to claim a new
-project's id, load a project as evolve holds it, append what evolve
-left, and lock and save its body; and `Threads`, to post a comment with its
-mentions, resolve or reopen a root, read a comment's project and
-circle, and turn a reaction on or off. Their pg driver,
+each opened on the reader's connection for a load and on the write's
+transaction for the rest: `Projects`, to claim a new project's id,
+load a project as evolve holds it, as its reader reads it, lock it and
+read its milestones with who writes, the verdict date and the coop's
+base currency, append what evolve left, and lock and save its body; and
+`Threads`, to post a comment with its mentions, resolve or reopen a
+root, read a comment's project and circle or a project's circle, and
+turn a reaction on or off. Their pg driver,
 `server/drivers/pg/projects.ts` and
 `server/drivers/pg/threads.ts`, holds their SQL; the api binds
 each handler to it (`server/api/writes.ts`), so the shell, the
@@ -240,7 +251,7 @@ project`) holds that each handler writes the project evolve leaves,
 which its entries replay to, row for row; that a write over a project
 or a milestone not there, or over an archived project, is refused
 before the append; that an append over a project another write
-archived since its load is refused, rolling that write back with it;
+archived since its load is refused, the other write standing;
 that a call of several milestones is one entry, applying each item that
 stands and naming each refused one by its place; that a call of budgets
 one item of which is refused applies none and is no entry; and that

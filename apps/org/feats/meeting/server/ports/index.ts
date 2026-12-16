@@ -18,6 +18,13 @@ export interface Meetings {
   // left uncommitted, and who writes and the verdict date; the meeting
   // null where there is none.
   load(meeting: string): Promise<{ meeting: Evolved | null; by: By }>
+  // A meeting's circle, as the connection the port is opened on reads it:
+  // opened on the reader's, before the write's transaction, null where
+  // there is none or its reader cannot read it.
+  read(meeting: string): Promise<{ circle: string } | null>
+  // An item's circle, its meeting's, read as `read` reads, null where the
+  // meeting has no such item or its reader cannot read it.
+  item(meeting: string, item: number): Promise<{ circle: string } | null>
   // Reserves the number of an item an add will put on an agenda.
   reserve(): Promise<number>
   // Writes what evolve changed from `from` to `next`: a schedule, `from`
@@ -34,6 +41,7 @@ export interface Meetings {
   body(meeting: string, snapshot: Uint8Array): Promise<{ circle: string; snapshot: unknown } | undefined>
 }
 
-// Opens the port on the transaction a write hands its state, so its
-// statements run inside the notary's transaction.
+// Opens the port on a connection: on the reader's for a read, which reads
+// as they do, and on the transaction a write hands its state for the rest,
+// so its statements run inside the notary's transaction.
 export type Open = (tx: Db) => Meetings

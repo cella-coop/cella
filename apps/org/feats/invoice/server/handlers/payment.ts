@@ -2,28 +2,30 @@ import { atomic, call, refusal, type Called, type Deps, type Write } from '@cell
 import { actions } from '../../shared/models/actions.ts'
 import type { Paid, Payment } from '../../shared/models/invoice.ts'
 import type { Open } from '../ports/index.ts'
-import { there } from './decided.ts'
+import { loading, type Loaded } from './decided.ts'
 
 const op = 'invoice:invoice:payment' satisfies keyof typeof actions
 
-// Records money received, with a receipt: the invoice loaded, which a
-// payment, a row of its own, leaves as evolve holds it, and the payment
-// appended. A bank reference already recorded for the invoice merges: the
-// payment stands once, and `merged` says so. Nothing is refused for
-// paying too much; `invoice.standing` reads the excess as a credit owed
-// to the client. The payload names the invoice's circle, read from it,
-// which the guards read; a payment of no invoice is refused in the words
-// of its guards, and one in another currency than its invoice's before
-// anything is written, as its fold refuses it.
-export const paying = (input: Payment, open: Open): Write<Paid> => {
+// Records money received, with a receipt: the invoice loaded as its
+// reader, which a payment, a row of its own, leaves as evolve holds it,
+// and the payment appended. What it reads of the invoice, its currency
+// and circle, no write changes, so it has no version to append over. A
+// bank reference already recorded for the invoice merges: the payment
+// stands once, and `merged` says so. Nothing is refused for paying too
+// much; `invoice.standing` reads the excess as a credit owed to the
+// client. The payload names the invoice's circle, read from it, which the
+// guards read; a payment of no invoice is refused in the words of its
+// guards, and one in another currency than its invoice's before anything
+// is written, as its fold refuses it.
+export const paying = (input: Payment, open: Open): Write<Paid, Loaded> => {
   let receipt: number | null = null
   let currency: string | null = null
   return {
     op,
     request: input,
-    state: async (tx) => {
+    load: loading(input.invoice, open),
+    state: async (tx, _, { s, circle }) => {
       const port = open(tx)
-      const { s, circle } = there(await port.load(input.invoice), input.invoice)
       if (input.currency != null && input.currency !== s.currency) {
         throw refusal(`${input.invoice} is owed in ${s.currency}, and this payment is in ${input.currency}`, `record it in ${s.currency}`)
       }

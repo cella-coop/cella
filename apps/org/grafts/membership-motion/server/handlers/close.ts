@@ -21,9 +21,10 @@ export async function close(input: Close, deps: Deps, open: Open): Promise<Settl
   return write(deps, {
     op: w.op,
     request: w.request,
-    state: async (tx, proof) => {
+    load: w.load,
+    state: async (tx, proof, loaded) => {
       await hold(tx, await open(tx).locks(input.motion))
-      return w.state(tx, proof)
+      return w.state(tx, proof, loaded)
     },
     payload: (v) => w.payload(v),
   })

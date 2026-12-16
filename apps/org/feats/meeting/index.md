@@ -314,10 +314,16 @@ The handlers (`server/handlers/meeting.ts`, and the body's save
 in `body.ts`) reach the database only through one port, `Meetings`
 (`server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
-opened on the write's transaction: to count a day's meetings of a
+opened on the reader's connection to read what a write names and on
+the write's transaction for the rest: to count a day's meetings of a
 circle, to reserve an item's number, to load a meeting with its agenda
 as evolve holds it and append what evolve changed, and to lock and save
-its body. Its pg driver, `server/drivers/pg/meetings.ts`, holds
+its body. Every write naming a meeting or an item loads it as its
+reader first, before its transaction, and refuses one they cannot read
+in the words it refuses one not there (`no meeting <id>`, `<meeting>
+has no item <n>`), so a refusal never tells that a meeting exists; the
+write then loads it again inside its transaction, as it changes it. Its
+pg driver, `server/drivers/pg/meetings.ts`, holds
 their SQL; the api binds each handler to it
 (`server/api/writes.ts`), `adding` and `minuting` among them,
 so the shell, `meeting-motion` and `document-meeting` running them in

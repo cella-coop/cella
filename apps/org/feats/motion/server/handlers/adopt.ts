@@ -2,10 +2,10 @@ import { atomic, call, type Called, type Deps, type Write } from '@cella/org-db'
 import type { Kind } from '@cella/org-policy'
 import * as register from '@cella/org-policy/api'
 import { actions } from '../../shared/models/actions.ts'
-import { acted } from '../../shared/models/evolve.ts'
+import { acted, empty, type Evolved } from '../../shared/models/evolve.ts'
 import type { Adopt, Adopted, End, Ended } from '../../shared/models/motion.ts'
 import type { Open } from '../ports/index.ts'
-import { evolved, happened } from './evolved.ts'
+import { evolved, happened, reading } from './evolved.ts'
 
 // The adoption of the policy a passed motion carries, as a write a graft
 // may extend in its transaction, as the motion feat does with the mandate a
@@ -19,14 +19,18 @@ import { evolved, happened } from './evolved.ts'
 // `motion.adopts` holds it to what the motion carries; that the motion
 // passed is the guard of the graft that counts its roll. It reaches the
 // database only through the Motions port, which `open` opens on the
-// write's transaction, and the register's own writes.
-export function adopting(input: Adopt, open: Open): Write<Adopted> {
+// reader's connection for its load and on the write's transaction for
+// the rest, and the register's own writes. A motion its reader cannot
+// read loads as none, as one not there: the write adopts nothing, and
+// `motion.adopts` refuses it in the words it refuses that.
+export function adopting(input: Adopt, open: Open): Write<Adopted, Evolved | null> {
   return {
     op: 'motion:policy:adopt',
     request: input,
-    state: async (tx) => {
+    load: (db) => open(db).load(input.motion),
+    state: async (tx, _, s) => {
       const motions = open(tx)
-      const { state, by } = await motions.load(input.motion)
+      const { state, by } = await reading(motions, s ?? empty())
       const action = state.actions.get(acted(input))
       if (!action || action.kind !== 'policy') {
         return { policy: '', motion: input.motion, n: input.n, applies: '', hash: '' }
@@ -76,14 +80,17 @@ export async function adopt(items: readonly Adopt[], deps: Deps, open: Open, o: 
 // graft may extend, as the motion feat does with the mandate an ended
 // mandate policy revokes: the action read from the motion loaded, the
 // register ends it on the verdict date, by that action, through its
-// published write. `motion.ends` holds it to what the motion carries.
-export function ending(input: End, open: Open): Write<Ended> {
+// published write. The motion is loaded as its reader reads it, before
+// the write's transaction, one they cannot read as none, so the write
+// ends nothing and `motion.ends` refuses it as it refuses one not there;
+// it holds the write to what the motion carries.
+export function ending(input: End, open: Open): Write<Ended, Evolved | null> {
   return {
     op: 'motion:policy:end',
     request: input,
-    state: async (tx) => {
-      const { state } = await open(tx).load(input.motion)
-      const action = state.actions.get(acted(input))
+    load: (db) => open(db).load(input.motion),
+    state: async (tx, _, s) => {
+      const action = s?.actions.get(acted(input))
       const policy = action?.kind === 'end' ? action.args.policy : null
       if (typeof policy !== 'string' || !policy) {
         return { policy: '', motion: input.motion, n: input.n, ends: '' }

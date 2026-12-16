@@ -2,7 +2,7 @@ import { atomic, call, refusal, type Called, type Deps, type Write } from '@cell
 import { actions } from '../../shared/models/actions.ts'
 import type { Close, Closed } from '../../shared/models/period.ts'
 import type { Open } from '../ports/index.ts'
-import { evolved, judged, loaded, perioded } from './books.ts'
+import { evolved, judged, loaded, perioded, there } from './books.ts'
 
 const op = 'account:period:close' satisfies keyof typeof actions
 
@@ -12,11 +12,15 @@ const op = 'account:period:close' satisfies keyof typeof actions
 // open, its version. The update takes the period's row, so a post into
 // it waits for the close or is refused after it. The payload names the
 // period's circle, read from it, which the guards read; a month the
-// books do not hold is refused at the load, in `account.closes`' words,
+// books do not hold, or one its closer cannot read, is refused as they
+// load it, before the write's transaction, in `account.closes`' words,
 // and one closed already in the trigger's, before evolve would refuse it.
+// The books' periods are read again inside the transaction, which sees
+// every one, since the rules judge the month over every period before it.
 const closing = (input: Close, open: Open): Write<Closed> => ({
   op,
   request: input,
+  load: there('period', input.month, open, `no period ${input.month}`),
   state: async (tx) => {
     const books = open(tx)
     const { periods, by } = await books.loadPeriods()

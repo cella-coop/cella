@@ -2,14 +2,17 @@ import { atomic, call, personal, type Called, type Deps, type Write } from '@cel
 import { actions } from '../../shared/models/actions.ts'
 import type { Cast, Vote } from '../../shared/models/motion.ts'
 import { ownStance, seals } from '../../shared/models/rules.ts'
+import type { Evolved } from '../../shared/models/evolve.ts'
 import type { Open } from '../ports/index.ts'
-import { decided, evolved, happened, moved, opened, pending } from './evolved.ts'
+import { decided, evolved, happened, loading, moved, opened, pending, reading } from './evolved.ts'
 
 const op = 'motion:motion:vote'
 
 // A member's stance, received now; their stance with the highest receipt
 // counts. On a secret ballot the stance is personal, so the log keeps its commitment
-// and the vault the stance. The motion loaded, evolve gives the stance by
+// and the vault the stance. The motion loaded inside the write's transaction, since a founder
+// votes on the motions of a coop whose seats cover no read yet
+// (architecture.md, "Handlers"), evolve gives the stance by
 // the write's receipt, `own_stance`'s and `seals`' rules judge it, and the
 // append writes it only where the motion is still open, its version. A
 // stance on no motion, on a closed one or for another member is refused
@@ -22,8 +25,9 @@ export function voting(input: Vote, open: Open): Write<Cast> {
     op,
     request: input,
     state: async (tx) => {
+      const s = await loading(input.motion, open)(tx)
       const motions = open(tx)
-      const { state, receipt, by } = await motions.load(input.motion)
+      const { state, receipt, by } = await reading(motions, s)
       const m = opened(state, input.motion)
       secret = m.ballot === 'secret'
       decided(ownStance, op, { member: input.member, actor: by.actor })

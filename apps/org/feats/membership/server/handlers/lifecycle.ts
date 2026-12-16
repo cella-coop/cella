@@ -1,11 +1,11 @@
 import { atomic, call, personal, refusal, type Called, type Deps, type Write } from '@cella/org-db'
 import { enrolling, entering } from '@cella/org-person/api'
 import { actions } from '../../shared/models/actions.ts'
-import { evolve } from '../../shared/models/evolve.ts'
+import { evolve, type Evolved } from '../../shared/models/evolve.ts'
 import type { Accept, Accepted, Applied, Apply, End, Ended, Invite, Invited, Link, Withdraw } from '../../shared/models/member.ts'
 import { known } from '../../shared/models/rules.ts'
 import type { Open } from '../ports/index.ts'
-import { happened, moving, stale } from './member.ts'
+import { happened, loading, moving, stale } from './member.ts'
 
 type Action = keyof typeof actions
 type Asked = { atomic?: boolean }
@@ -13,14 +13,20 @@ type Asked = { atomic?: boolean }
 // A call of `op`, each item the write `each` makes of it, atomic as its
 // label declares or its caller asks where the label leaves it to them
 // (architecture.md, "Plural calls").
-const calling = <I, T>(op: Action, items: readonly I[], deps: Deps, o: Asked, each: (input: I) => Write<T>): Promise<Called<T>> =>
+const calling = <I, T, L>(op: Action, items: readonly I[], deps: Deps, o: Asked, each: (input: I) => Write<T, L>): Promise<Called<T>> =>
   call(deps, op, atomic(actions[op], o.atomic), items.map(each))
 
 // Each handler reaches the database only through the Members port, which
-// `open` opens on the write's transaction; the api hands it the pg driver.
-// An invitation, an application and each move load the membership,
-// evolve it by membership's evolve and append it (architecture.md,
-// "Handlers"); a link and an acceptance change no membership.
+// `open` opens on the reader's connection for a load and on the write's
+// transaction for the rest; the api hands it the pg driver. An
+// invitation, an application and each move load the membership, evolve
+// it by membership's evolve and append it (architecture.md, "Handlers");
+// a link and an acceptance change no membership. An application, a link
+// and each move load it as their reader, before the write's transaction,
+// a membership they cannot read loading as none; an invitation, which
+// makes one, reads that none is there inside its transaction, and an
+// acceptance, whose invitee reads nothing until it enrols their device,
+// reads the link inside it too.
 
 // The invitation: a person invited on the verdict date, holding nothing,
 // and the link it is taken up by, if it comes with one. Someone the coop
@@ -42,7 +48,8 @@ export function inviting(input: Invite, open: Open): Write<Invited> {
     state: async (tx) => {
       const op = 'membership:member:invite'
       const members = open(tx)
-      const { member: s, by } = await members.load(input.address)
+      const s = await members.load(input.address)
+      const by = await members.by()
       if (s) {
         throw new Error(`${input.address} is a member's address already`)
       }
@@ -65,22 +72,26 @@ export async function invite(items: readonly Invite[], deps: Deps, open: Open, o
   return calling('membership:member:invite', items, deps, o, (i) => inviting(i, open))
 }
 
-// The application, an employee asking to join by their own right: evolve
-// invites the applicant on the verdict date, holding nothing, or marks
-// the invitation they hold already with the day they applied, once, and
-// the append writes it. Someone who is or was a member, or has applied
-// already, is refused before the notary. It is a write only
-// membership-motion's `apply` runs, in the transaction that puts
-// the motion to admit them: `membership.applies` checks the write made
-// the row, and that graft's guard that it put the motion.
-export function applying(input: Apply, open: Open): Write<Applied> {
+// The application, an employee asking to join by their own right: the
+// applicant's membership, none where they were never invited, loaded as
+// they read it, before the write's transaction; evolve invites the
+// applicant on the verdict date, holding nothing, or marks the
+// invitation they hold already with the day they applied, once, and the
+// append writes it only where the membership is still as loaded, its
+// version. Someone who is or was a member, or has applied already, is
+// refused before the notary. It is a write only membership-motion's
+// `apply` runs, in the transaction that puts the motion to admit them:
+// `membership.applies` checks the write made the row, and that graft's
+// guard that it put the motion.
+export function applying(input: Apply, open: Open): Write<Applied, Evolved | null> {
   return {
     op: 'membership:member:apply' satisfies Action,
     request: input,
-    state: async (tx) => {
+    load: (db) => open(db).load(input.member),
+    state: async (tx, _, s) => {
       const op = 'membership:member:apply'
       const members = open(tx)
-      const { member: s, by } = await members.load(input.member)
+      const by = await members.by()
       if (s && (s.status !== 'invited' || s.applied !== null)) {
         throw new Error(`${input.member} is or was a member, or has applied already: one applies once`)
       }
@@ -112,17 +123,23 @@ export function digest(link: string): string {
 
 // A new link for someone invited, under the power to invite, as a lost
 // link is replaced or an imported member is first given one; someone the
-// coop never invited is refused before the notary, and `membership.links`
-// checks the rest.
+// coop never invited, or one its inviter cannot read, is refused before
+// the notary, in the same words, and `membership.links` checks the rest.
+// The membership is loaded as its inviter reads it, then read again
+// inside the write's transaction, as the link is recorded.
 export function linking(input: Link, open: Open): Write<Link> {
   const link = digest(input.link)
+  const none = () => new Error(`no one invited is ${input.member}`)
   return {
     op: 'membership:member:link' satisfies Action,
     request: input,
+    load: async (db) => {
+      await loading(input.member, open, none)(db)
+    },
     state: async (tx) => {
       const members = open(tx)
-      if (!(await members.load(input.member)).member) {
-        throw new Error(`no one invited is ${input.member}`)
+      if (!(await members.load(input.member))) {
+        throw none()
       }
       await members.link(input.member, link)
       return { member: input.member, link }
@@ -198,18 +215,19 @@ function ending<O extends 'membership:member:suspend' | 'membership:member:exclu
   op: O,
   input: End | Withdraw,
   open: Open,
-): Write<Ended> {
+): Write<Ended, Evolved> {
+  // Someone who is no member withdrawing is refused before the notary; a
+  // carried write naming no one is refused in `membership.ends`' words,
+  // which name no one, and is forgone, letting the motion's next action
+  // go. A membership its actor cannot read is refused as one not there.
+  const none = () =>
+    op === 'membership:member:withdraw' ? new Error(`${input.member} is no member`) : refusal(known.refuse.reason, known.refuse.fix)
   return {
     op,
     request: input,
-    state: async (tx) => {
-      // Someone who is no member withdrawing is refused before the notary;
-      // a carried write naming no one is refused in `membership.ends`'
-      // words, which name no one, and is forgone, letting the motion's
-      // next action go.
-      const none = () =>
-        op === 'membership:member:withdraw' ? new Error(`${input.member} is no member`) : refusal(known.refuse.reason, known.refuse.fix)
-      const next = await moving(open(tx), op, { member: input.member }, none)
+    load: loading(input.member, open, none),
+    state: async (tx, _, s) => {
+      const next = await moving(open(tx), op, { member: input.member }, s)
       return { member: input.member, on: (op === 'membership:member:suspend' ? next.suspended : next.exited) ?? '' }
     },
     payload: (v) => ({ member: v.member, ...('motion' in input ? { motion: input.motion } : {}) }),
@@ -229,12 +247,13 @@ export async function suspend(items: readonly End[], deps: Deps, open: Open, o: 
 // refused before evolve, in the lifecycle trigger's words, even that
 // day. The membership-motion graft's guard checks the cited motion asks
 // it.
-function reinstating(input: End, open: Open): Write<Ended> {
+function reinstating(input: End, open: Open): Write<Ended, Evolved> {
   return {
     op: 'membership:member:reinstate',
     request: input,
-    state: async (tx) => {
-      const next = await moving(open(tx), 'membership:member:reinstate', { member: input.member }, () => refusal(known.refuse.reason, known.refuse.fix))
+    load: loading(input.member, open, () => refusal(known.refuse.reason, known.refuse.fix)),
+    state: async (tx, _, s) => {
+      const next = await moving(open(tx), 'membership:member:reinstate', { member: input.member }, s)
       return { member: input.member, on: next.reinstated ?? '' }
     },
     payload: (v) => ({ member: v.member, motion: input.motion }),

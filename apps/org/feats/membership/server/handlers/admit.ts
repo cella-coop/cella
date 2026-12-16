@@ -1,36 +1,48 @@
 import { atomic, call, refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
 import { actions } from '../../shared/models/actions.ts'
+import type { Evolved } from '../../shared/models/evolve.ts'
 import type { Admit, Admitted } from '../../shared/models/member.ts'
 import { known } from '../../shared/models/rules.ts'
 import type { Open } from '../ports/index.ts'
-import { moving } from './member.ts'
+import { loading, moving } from './member.ts'
 
 const op = 'membership:member:admit'
 
 // Each handler reaches the database only through the Members port, which
-// `open` opens on the write's transaction; the api hands it the pg driver.
+// `open` opens on the reader's connection for its load and on the write's
+// transaction for the rest; the api hands it the pg driver.
+
+// An address no membership holds, or one its reader cannot read, refused
+// in its rule's words, as `membership.admitted` says them.
+const none = () => refusal(known.refuse.reason, known.refuse.fix)
 
 // Makes an invited member active, since the verdict date, with their
-// shares: loads the membership, evolves it by the admission and appends
-// it (`moving`). A member admitted already, even that day, suspended or
-// exited is refused before evolve, in the lifecycle trigger's words, and
-// an address no membership holds in its rule's, as `membership.admitted`
-// says them. A graft that
-// admits as part of another write, as the close of the motion that
-// admits, runs this inside that write's transaction.
-export async function admitting(tx: Db, input: Admit, open: Open): Promise<Admitted> {
-  const next = await moving(open(tx), op, { member: input.member, shares: input.shares }, () => refusal(known.refuse.reason, known.refuse.fix))
+// shares, from the membership as it was loaded: evolves it by the
+// admission and appends it (`moving`). A member admitted already, even
+// that day, suspended or exited is refused before evolve, in the
+// lifecycle trigger's words.
+const admitted = async (tx: Db, input: Admit, open: Open, s: Evolved): Promise<Admitted> => {
+  const next = await moving(open(tx), op, { member: input.member, shares: input.shares }, s)
   return { member: input.member, since: next.since ?? '' }
 }
 
-// The admission as a write of its own, citing the motion. The guards on
-// this op decide: `membership.admitted` that the write did so, the
-// membership-motion graft's that the cited motion admits, and
-// membership-motion's that it closed and passed on its roll.
-const admission = (input: Admit, open: Open): Write<Admitted> => ({
+// The admission inside another write's transaction, the membership loaded
+// on it: a graft that admits as part of another write, as the close of
+// the motion that admits, runs this.
+export async function admitting(tx: Db, input: Admit, open: Open): Promise<Admitted> {
+  return admitted(tx, input, open, await loading(input.member, open, none)(tx))
+}
+
+// The admission as a write of its own, citing the motion, the membership
+// loaded as its reader. The guards on this op decide:
+// `membership.admitted` that the write did so, the membership-motion
+// graft's that the cited motion admits, and membership-motion's that it
+// closed and passed on its roll.
+const admission = (input: Admit, open: Open): Write<Admitted, Evolved> => ({
   op,
   request: input,
-  state: (tx) => admitting(tx, input, open),
+  load: loading(input.member, open, none),
+  state: (tx, _, s) => admitted(tx, input, open, s),
   payload: () => ({ ...input }),
 })
 

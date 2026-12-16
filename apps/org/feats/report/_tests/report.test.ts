@@ -44,8 +44,9 @@ const budgets: Save = {
 const reason = (out: { state: string; reason?: string }) => (out.state === 'refused' ? (out.reason ?? '') : out.state)
 
 // The pg driver, each append it makes counted, and `after` run after each
-// load, as another write landing between the two.
-const counted = (after?: (tx: Db) => Promise<unknown>) => {
+// load, as another write landing between the two: on the test's
+// connection, since a load runs before the write's transaction.
+const counted = (after?: () => Promise<unknown>) => {
   const seen = { appends: 0 }
   const open: Open = (tx) => {
     const port = postgres(tx)
@@ -53,7 +54,7 @@ const counted = (after?: (tx: Db) => Promise<unknown>) => {
       ...port,
       load: async (id) => {
         const loaded = await port.load(id)
-        await after?.(tx)
+        await after?.()
         return loaded
       },
       append: async (...args) => {
@@ -172,21 +173,21 @@ test('another member\'s report, a built-in one and one breaking what the table h
 })
 
 test('an append over a report another write saved since its load is refused', async () => {
-  const moved = counted((tx) => tx.query(`UPDATE report.report SET caption = 'moved' WHERE id = 'hours-by-month'`))
+  const moved = counted(() => db.query(`UPDATE report.report SET caption = 'moved' WHERE id = 'hours-by-month'`))
   assert.equal(
     reason(await write(as(camille), handled({ ...budgets, id: 'hours-by-month', title: 'Hours' }, camille, moved.open))),
     'hours-by-month was saved by another write since it was read: read it again and save it',
   )
-  assert.equal((await row('hours-by-month')).caption, 'Each month\'s hours', 'the refusal rolled the other write back with it')
+  assert.equal((await row('hours-by-month')).caption, 'moved', 'the other write stands')
   assert.equal((await row('hours-by-month')).title, 'Hours by month')
-  const raced = counted((tx) =>
-    tx.query(`INSERT INTO report.report (id, title, definition, owner, saved) VALUES ('raced', 'Raced', '{"from": {"p": "project.projects"}}', $1, '2026-10-30')`, [sofia]),
+  const raced = counted(() =>
+    db.query(`INSERT INTO report.report (id, title, definition, owner, saved) VALUES ('raced', 'Raced', '{"from": {"p": "project.projects"}}', $1, '2026-10-30')`, [sofia]),
   )
   assert.equal(
     reason(await write(as(camille), handled({ ...budgets, id: 'raced', title: 'Raced' }, camille, raced.open))),
     'raced was saved by another write since it was read: read it again and save it',
   )
-  assert.equal(await report(db, 'raced'), null)
+  assert.equal((await report(db, 'raced'))?.owner, sofia, 'the other write stands')
 })
 
 // The port, its catalog the one view the saves here read.

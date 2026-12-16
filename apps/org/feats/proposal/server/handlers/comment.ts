@@ -1,15 +1,38 @@
 import type { Outcome } from '@cella/org-actions'
-import { refusal, write, type Deps } from '@cella/org-db'
+import { refusal, write, type Db, type Deps } from '@cella/org-db'
 import { thread } from '@cella/org-body/models'
 import type { actions } from '../../shared/models/actions.ts'
 import type { CommentDone, CommentPost, CommentPosted, CommentReact, CommentResolve } from '../../shared/models/comment.ts'
-import type { OpenThreads } from '../ports/index.ts'
+import type { Of, OpenThreads } from '../ports/index.ts'
 
 type Action = keyof typeof actions
 type Out<O extends Action, T> = Promise<Outcome<(typeof actions)[O], T>>
 
+// The proposal a post names, as its reader loads it: its owning circle.
+const onProposal = (proposal: string, open: OpenThreads) => async (db: Db): Promise<string> => {
+  const circle = await open(db).proposal(proposal)
+  if (!circle) {
+    throw refusal(`no proposal ${proposal}`)
+  }
+  return circle
+}
+
+// The comment a resolve or a reaction names, as its reader loads it.
+const ofComment = (comment: number, open: OpenThreads) => async (db: Db): Promise<Of> => {
+  const of = await open(db).of(comment)
+  if (!of) {
+    throw refusal(`no comment ${comment}`)
+  }
+  return of
+}
+
 // Each handler reaches the database only through the Threads port, which
-// `open` opens on the write's transaction; the api hands it the pg driver.
+// `open` opens on the reader's connection for its load and on the write's
+// transaction for the rest; the api hands it the pg driver. A command
+// naming a proposal or a comment loads it as its reader first, one not
+// there, or one they cannot read, refused in the same words, so a refusal
+// never tells that it exists; what it writes it reads again inside the
+// transaction.
 
 // Posts a comment on a proposal as the actor, under its write's receipt, in
 // the proposal's circle, which the payload names for the power's guard: a
@@ -23,6 +46,7 @@ export async function postComment(input: CommentPost, deps: Deps, open: OpenThre
   return write(deps, {
     op: 'proposal:comment:post' satisfies Action,
     request: input,
+    load: onProposal(input.proposal, open),
     state: async (tx) => {
       const { comment, circle } = await open(tx).post(input, deps.actor, mentions)
       return { proposal: input.proposal, comment, circle }
@@ -37,6 +61,7 @@ export async function resolveComment(input: CommentResolve, deps: Deps, open: Op
   return write(deps, {
     op: 'proposal:comment:resolve' satisfies Action,
     request: input,
+    load: ofComment(input.comment, open),
     state: async (tx) => {
       const of = await open(tx).resolve(input.comment, input.resolved)
       if (!of) {
@@ -56,6 +81,7 @@ export async function reactToComment(input: CommentReact, deps: Deps, open: Open
   return write(deps, {
     op: 'proposal:comment:react' satisfies Action,
     request: input,
+    load: ofComment(input.comment, open),
     state: async (tx) => {
       const threads = open(tx)
       const of = await threads.of(input.comment)

@@ -9,11 +9,14 @@ const columns = ['name', 'email', 'phone'] as const
 // commitment is the log's, which no write needs.
 const held = (v: string | null): Committed | null => (v === null ? null : { commitment: '', n: 0 })
 
-// The People port over `person.*`, each statement on the transaction it
-// is opened on, which `write` hands a handler's state.
+// The People port over `person.*`, each statement on the connection it
+// is opened on: the reader's for a load, and for the rest the
+// transaction `write` hands a handler's state.
 export const postgres = (tx: Db): People => ({
+  // Under the row-level policies of whoever the connection reads as, so a
+  // person its reader cannot read is none; every reader reads the devices
+  // (the keyring's policy).
   async load(only) {
-    const { rows } = await tx.query<{ today: string }>(`SELECT to_char(cella.verdict_date(), 'YYYY-MM-DD') AS today`)
     const people = new Map<string, PersonRow>()
     if (only.person !== undefined) {
       const { rows: found } = await tx.query<{ address: string; name: string | null; email: string | null; phone: string | null }>(
@@ -36,7 +39,12 @@ export const postgres = (tx: Db): People => ({
         devices.set(d.key, { ...d, label: held(d.label)! })
       }
     }
-    return { state: { people, devices, commitments: new Map() }, today: rows[0].today }
+    return { people, devices, commitments: new Map() }
+  },
+
+  async today() {
+    const { rows } = await tx.query<{ today: string }>(`SELECT to_char(cella.verdict_date(), 'YYYY-MM-DD') AS today`)
+    return rows[0].today
   },
 
   async profile(next, given) {

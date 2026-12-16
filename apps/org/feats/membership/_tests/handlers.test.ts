@@ -30,6 +30,7 @@ const fabien = 'fabien@handlers.example'
 const hana = 'hana@handlers.example'
 const iris = 'iris@handlers.example'
 const nora = 'nora@handlers.example'
+const gil = 'gil@handlers.example'
 const as = (actor: string): Deps => ({ db, actor, sign: signer(scope, actor, fixture(actor, 'laptop')) })
 
 // The pg driver, each append it makes counted, and `after` run after each
@@ -75,12 +76,13 @@ before(async () => {
   await db.connect()
   await db.query(`SET cella.clock = '2026-10-24'`)
   await db.query(`SET cella.scope = '${scope}'`)
-  await db.query(`INSERT INTO person.person (address, name) VALUES ($1, 'Camille'), ($2, 'Fabien'), ($3, 'Hana'), ($4, 'Iris'), ($5, 'Nora')`, [
+  await db.query(`INSERT INTO person.person (address, name) VALUES ($1, 'Camille'), ($2, 'Fabien'), ($3, 'Hana'), ($4, 'Iris'), ($5, 'Nora'), ($6, 'Gil')`, [
     camille,
     fabien,
     hana,
     iris,
     nora,
+    gil,
   ])
   // Camille signs, and Nora holds a device, as admitting someone invited asks.
   for (const who of [camille, nora]) {
@@ -92,8 +94,9 @@ before(async () => {
        ($2, 'suspended', '2024-01-10', 10, '2024-01-01', '2026-11-02'),
        ($3, 'active', '2024-01-10', 10, '2024-01-01', NULL),
        ($4, 'active', '2024-01-10', 10, '2024-01-01', NULL),
-       ($5, 'invited', NULL, 0, '2026-10-01', NULL)`,
-    [camille, fabien, hana, iris, nora],
+       ($5, 'invited', NULL, 0, '2026-10-01', NULL),
+       ($6, 'active', '2024-01-10', 10, '2024-01-01', NULL)`,
+    [camille, fabien, hana, iris, nora, gil],
   )
   await db.query(`INSERT INTO circle.circle (id, name, assembly) VALUES ('ag', 'ag', true) ON CONFLICT DO NOTHING`)
   const root = (await db.query<{ id: string }>('SELECT circle.assembly() AS id')).rows[0].id
@@ -111,19 +114,21 @@ after(async () => {
 
 test('an admission, a credit and a suspension write what membership\'s evolve leaves', async () => {
   await inside(async () => {
-    const { member: loaded, by } = await postgres(db).load(nora)
+    const loaded = await postgres(db).load(nora)
+    const by = await postgres(db).by()
     const admitted = await admitting(db, { member: nora, shares: 3, motion: 'm-handlers' }, postgres)
     assert.equal(admitted.since, '2026-10-24')
     const want = evolve(loaded, happened('membership:member:admit', { member: nora, shares: 3 }, by))
-    assert.deepEqual((await postgres(db).load(nora)).member, want)
+    assert.deepEqual(await postgres(db).load(nora), want)
     assert.equal(await crediting(db, nora, 2, postgres), 5)
-    assert.deepEqual((await postgres(db).load(nora)).member, { ...want, shares: 5 })
+    assert.deepEqual(await postgres(db).load(nora), { ...want, shares: 5 })
   })
-  const { member: before, by } = await postgres(db).load(iris)
+  const before = await postgres(db).load(iris)
+  const by = await postgres(db).by()
   const out = await suspend([{ member: iris, motion: 'm-handlers' }], as(camille), postgres)
   assert.equal(out.refused.length, 0, out.refused[0]?.reason)
   assert.ok(out.entry !== null, 'the call is an entry')
-  assert.deepEqual((await postgres(db).load(iris)).member, evolve(before, happened('membership:member:suspend', { member: iris }, { ...by, actor: camille })))
+  assert.deepEqual(await postgres(db).load(iris), evolve(before, happened('membership:member:suspend', { member: iris }, { ...by, actor: camille })))
 })
 
 test('a move its lifecycle does not make, and a member not there, are refused before the append', async () => {
@@ -140,21 +145,22 @@ test('a move its lifecycle does not make, and a member not there, are refused be
 })
 
 test('an append over a membership another write moved since its load is refused, and a credit of shares is never lost', async () => {
-  const { open } = counted((tx) => tx.query(`UPDATE membership.member SET status = 'exited', exited = cella.verdict_date(), exit = 'excluded' WHERE address = $1`, [hana]))
-  assert.equal(reason(await suspend([{ member: hana, motion: 'm-handlers' }], as(camille), open)), 'the membership moved on since it was read')
-  assert.equal((await postgres(db).load(hana)).member?.status, 'active', 'the refusal rolled back the write between, with its own')
+  const { open } = counted(() => db.query(`UPDATE membership.member SET status = 'exited', exited = '2026-10-24', exit = 'excluded' WHERE address = $1`, [gil]))
+  assert.equal(reason(await suspend([{ member: gil, motion: 'm-handlers' }], as(camille), open)), 'the membership moved on since it was read')
+  assert.equal((await postgres(db).load(gil))?.status, 'exited', 'the other write stands')
   await inside(async () => {
     const credited = counted((tx) => tx.query('UPDATE membership.member SET shares = shares + 4 WHERE address = $1', [camille]))
     await assert.rejects(crediting(db, camille, 2, credited.open), /the membership moved on since it was read/)
-    assert.equal((await postgres(db).load(camille)).member?.shares, 14, 'the credit made between stands')
+    assert.equal((await postgres(db).load(camille))?.shares, 14, 'the credit made between stands')
   })
 })
 
 test('a call suspending two, one suspended already, suspends the other as one entry', async () => {
-  const { member: before, by } = await postgres(db).load(hana)
+  const before = await postgres(db).load(hana)
+  const by = await postgres(db).by()
   const out = await suspend([{ member: fabien, motion: 'm-handlers' }, { member: hana, motion: 'm-handlers' }], as(camille), postgres)
   assert.deepEqual(out.applied, [{ member: hana, on: '2026-10-24' }])
   assert.deepEqual(out.refused, [{ item: 0, reason: 'the member is suspended already, since 2026-11-02', fix: null }])
   assert.ok(out.entry !== null, 'the call is one entry')
-  assert.deepEqual((await postgres(db).load(hana)).member, evolve(before, happened('membership:member:suspend', { member: hana }, { ...by, actor: camille })))
+  assert.deepEqual(await postgres(db).load(hana), evolve(before, happened('membership:member:suspend', { member: hana }, { ...by, actor: camille })))
 })

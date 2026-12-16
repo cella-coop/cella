@@ -10,13 +10,11 @@ export interface By {
 // A document as a write loads it: the state evolve starts from, holding
 // the document, its generated row and its binding version's adoption,
 // and the version named, each where there is one; the binding version;
-// the named version's hash, the database's; and the verdict date and
-// receipt.
+// and the named version's hash, the database's.
 export interface Loaded {
   state: Evolved
   adopted: string | null
   hash: string | null
-  by: By
 }
 
 // What the database computed of what an append wrote: the digest of the
@@ -36,8 +34,13 @@ export interface Documents {
   // circle, and the verdict date and receipt.
   claim(id: string, circle: string | null): Promise<{ state: Evolved; circle: string; by: By }>
   // Loads the document named, or the version named and its document, as
-  // evolve holds them, with its generated row and binding version.
+  // evolve holds them, with its generated row and binding version, as
+  // the connection it is opened on reads: opened on the reader's, before
+  // the write's transaction, the state holds none of what its reader
+  // cannot read.
   load(at: { document?: string; version?: string }): Promise<Loaded>
+  // The verdict date and receipt, as the write's transaction reads them.
+  by(): Promise<By>
   // Reserves the number the next update, comment or adoption is written
   // under.
   number(of: 'update' | 'comment' | 'adoption'): Promise<number>
@@ -71,7 +74,8 @@ export interface Documents {
   append(next: Evolved, from: Loaded, text?: string): Promise<Wrote | null>
 }
 
-// Opens the port on the transaction a write hands its state, so its
-// statements run inside the notary's transaction; an edit and a comment
-// open it on the database too, for what they read before their write.
+// Opens the port on a connection: on the reader's for a load, which reads
+// as they do, and for what an edit and a comment read before their write;
+// on the transaction a write hands its state for the rest, so its
+// statements run inside the notary's transaction.
 export type Open = (tx: Db) => Documents

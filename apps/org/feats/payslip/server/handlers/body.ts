@@ -8,15 +8,22 @@ type Action = keyof typeof actions
 // One record's save: the merged snapshot an editor's browser signs,
 // with who contributed since the last save, each of whom the feat's
 // guard asks holds `discuss` in the record's circle, as the saver must.
-// Its `base`, the hash of the saved body the browser merged, goes in the
-// payload with `replaced`, the hash of the body it replaces, read under
-// the row's lock; the feat's guard refuses the save where they differ.
+// The payslip is loaded as its saver reads it first, one they cannot
+// read refused as one not there. Its `base`, the hash of the saved body
+// the browser merged, goes in the payload with `replaced`, the hash of
+// the body it replaces, read under the row's lock; the feat's guard
+// refuses the save where they differ.
 const saving = (input: BodySave, open: Open): Write<BodySaved> => {
   let snapshot: unknown = null
   let replaced = ''
   return {
     op: 'payslip:body:save' satisfies Action,
     request: input,
+    load: async (db) => {
+      if (!(await open(db).there(input.payslip))) {
+        throw refusal(`no payslip ${input.payslip}`)
+      }
+    },
     state: async (tx) => {
       const payslips = open(tx)
       replaced = await payslips.lock(input.payslip)

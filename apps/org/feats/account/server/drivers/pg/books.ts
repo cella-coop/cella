@@ -29,7 +29,8 @@ const bodies: Record<Bodied, { circle: string; lock: string; save: string }> = {
   },
 }
 
-// The Books port over `account.*`, on a write's transaction.
+// The Books port over `account.*`, on a write's transaction, and on the
+// reader's connection for a load's `circle`.
 export const postgres: Open = (tx: Db): Books => ({
   async loadPeriods() {
     const { rows } = await tx.query<{ periods: Kept[] } & By>(

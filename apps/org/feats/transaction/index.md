@@ -323,16 +323,19 @@ among them, and the counter at another number.
 write each. A command maps each item to its spec and runs them as one
 call (core db's `call`), the atomic its label declares, `post` the
 caller's too: item by item, each in its own savepoint, so one item's
-load sees the journal the items before it posted, and each posts under
+posting reads the journal the items before it posted, and each posts under
 the next number.
 
 Each posting loads, decides, evolves and appends
 ([handlers](../../../../_corpus/doc/architecture.md#handlers)), in
 `record` (`server/handlers/record.ts`), which post, pay and
 adjust share and a graft's posting calls through transaction's published
-write. The load reads the journal's counter, the coop's base currency
-and the verdict date, and for a correction the entry it corrects with
-its lines, refused where there is none. Decide reads the entry as the
+write. A correction loads the entry it corrects, with its lines, as its
+reader, before the write's transaction (`loading`), so one its reader
+cannot read is refused as one not there, in the same words, `no entry
+<id>`; inside the transaction the posting reads the journal's counter,
+the coop's base currency and the verdict date, which only the whole
+gives. Decide reads the entry as the
 domain event its write's entry in the log will be, posted under the
 journal's next id, a person's figure as the commitment the notary
 makes, and evolves the journal by it with transaction's evolve
@@ -343,18 +346,21 @@ refused before evolve in the triggers' own words. Transaction's rules
 judge what evolve leaves, a payment's and a correction's. The append
 writes the entry evolve made, under its id, and its lines, a person's
 line with the figure the command names, which the log keeps only as its
-commitment. An entry's version is the journal's counter as loaded: an
+commitment. An entry's version is the journal's counter as read: an
 append over a journal another posting moved since is refused as a
 serialization failure, and `write` runs the whole write again on the
 moved journal. Only transaction writes journal lines. A body's save
-(`server/handlers/body.ts`) stays the body's: it locks the
-entry's body and saves it.
+(`server/handlers/body.ts`) stays the body's: it loads the entry as
+its saver, refused in the same words where they cannot read it, then
+locks the entry's body and saves it.
 
 The handlers, `codes` and a body's save among them, reach the database
 only through one port, `Entries` (`server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
-opened on the write's transaction, and `codes`' on whatever connection
-its caller hands it: to load the journal, append an entry evolve made,
+opened on the reader's connection for a load and on the write's
+transaction for the rest, and `codes`' on whatever connection its caller
+hands it: to load an entry, read the journal's head, append an entry
+evolve made,
 read the codes roles stand for, and lock an entry's body and save it.
 Its pg driver, `server/drivers/pg/entries.ts`, holds their SQL;
 the api binds the handlers to it (`server/api/writes.ts`), so

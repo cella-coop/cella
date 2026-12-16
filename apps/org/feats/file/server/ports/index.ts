@@ -9,11 +9,21 @@ export interface Claim {
   today: string
 }
 
+// A file as its reader loads it: its id and its owning circle.
+export interface Held {
+  id: string
+  circle: string
+}
+
 // What file's handlers need of storage, said by what the feat does and
 // never by how a system does it (architecture.md, "Ports and drivers").
 // Its pg driver, `drivers/pg/files.ts`, implements it. The bytes are its
 // blob's, which blob's own `storing` stores.
 export interface Files {
+  // Reads a file's id and owning circle as the connection it is opened
+  // on reads: opened on the reader's, before the write's transaction, null
+  // where there is none or its reader cannot read it.
+  load(file: string): Promise<Held | null>
   // Reserves a file's number and names its circle, with the verdict date.
   claim(): Promise<Claim>
   // Inserts the file evolve made, in the circle claimed, pointing at the
@@ -27,6 +37,7 @@ export interface Files {
   save(file: string, snapshot: Uint8Array): Promise<{ circle: string; snapshot: unknown } | null>
 }
 
-// Opens the port on the transaction a write hands its state, so its
-// statements run inside the notary's transaction.
+// Opens the port on a connection: on the reader's for a load, which reads
+// as they do, and on the transaction a write hands its state for the rest,
+// so its statements run inside the notary's transaction.
 export type Open = (tx: Db) => Files

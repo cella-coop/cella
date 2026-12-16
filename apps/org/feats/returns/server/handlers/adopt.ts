@@ -4,16 +4,17 @@ import { actions } from '../../shared/models/actions.ts'
 import { empty, event, evolve, versions } from '../../shared/models/evolve.ts'
 import { rules, type Adopting } from '../../shared/models/rules.ts'
 import type { Adopt, Adopted } from '../../shared/models/terms.ts'
-import type { Open } from '../ports/index.ts'
+import type { Open, Rule } from '../ports/index.ts'
 
 const op = 'returns:terms:adopt' satisfies keyof typeof actions
 
 // Copies the work share rule a passed motion adopted into the terms its
 // values make, citing the motion: motion-returns carries it once the
 // adoption settles. It loads, decides, evolves and appends
-// (architecture.md, "Handlers"): the terms copied from the rule and the
-// day it was adopted are loaded, a rule copied already refused there in
-// `returns.terms_from`'s words; the adoption, read as the domain event
+// (architecture.md, "Handlers"): the day the rule was adopted is loaded
+// as its reader, before the write's transaction, one they cannot read
+// loading as none, and the terms copied from it read in the transaction,
+// a rule copied already refused there in `returns.terms_from`'s words; the adoption, read as the domain event
 // its entry will be, evolves the terms adopted the day the rule was, and
 // returns' rules judge them adopted on the verdict date; the append
 // copies them by `returns.terms_from`, which reads the values evolve
@@ -25,12 +26,13 @@ const op = 'returns:terms:adopt' satisfies keyof typeof actions
 // rule, and membership-motion's that it passed. Adopted terms never
 // change. It reaches the database only through the Returns port. Each
 // is one item's write, which `adopt` calls.
-const adopting = (input: Adopt, open: Open): Write<Adopted> => ({
+const adopting = (input: Adopt, open: Open): Write<Adopted, Rule | null> => ({
   op,
   request: input,
-  state: async (tx) => {
+  load: (db) => open(db).loadRule(input.policy),
+  state: async (tx, _, rule) => {
     const port = open(tx)
-    const { terms: copied, rule, by } = await port.loadRule(input.policy)
+    const { terms: copied, by } = await port.copied(input.policy)
     if (copied) {
       throw refusal(`${input.policy} are copied into terms already`)
     }

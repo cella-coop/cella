@@ -1,8 +1,8 @@
-import { refusal } from '@cella/org-db'
+import { refusal, type Db } from '@cella/org-db'
 import { day, decide } from '@cella/org-models'
 import { empty, event, evolve, versions, type Charted, type Evolved, type Kept } from '../../shared/models/evolve.ts'
 import { rules, type Perioded } from '../../shared/models/rules.ts'
-import type { By } from '../ports/index.ts'
+import type { Bodied, By, Open } from '../ports/index.ts'
 
 // What account's handlers share as each loads, decides, evolves and
 // appends (architecture.md, "Handlers"): the command read as the domain
@@ -61,5 +61,14 @@ export const perioded = (s: Evolved, month: string, by: By): Perioded => {
     held: all.length,
     spanned: all.length === 0 ? 0 : months(all[all.length - 1]) - months(all[0]) + 1,
     today: day(by.today),
+  }
+}
+
+// A record of the books as its reader loads it, before the write's
+// transaction: none, or one they cannot read, refused in `words`, the
+// same for both, so a refusal never tells that a record exists.
+export const there = (record: Bodied, key: string, open: Open, words: string) => async (db: Db): Promise<void> => {
+  if ((await open(db).circle(record, key)) === null) {
+    throw refusal(words)
   }
 }

@@ -28,7 +28,8 @@ const enrolment = (input: Enrol, actor: string, open: Open): Write<Enrolled> => 
     const key = keyed(input.key)
     const by = String(proof.device ?? '').toLowerCase()
     const people = open(tx)
-    const { state, today } = await people.load({ devices: [key, by] })
+    const state = await people.load({ devices: [key, by] })
+    const today = await people.today()
     const was = state.devices.get(key)
     if (was) {
       if (was.address === actor && was.enrolled_by === by && was.enrolled === today) {

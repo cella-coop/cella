@@ -439,9 +439,22 @@ which no evolve holds.
 and `end`, each take a list, and the specs `proposing`, `voting`,
 `closing`, `posting`, `adopting` and `ending` are one item's write
 each. A command maps each item to its spec and runs them as one call
-(core db's `call`), the atomic its label declares: item by item, each
-in its own savepoint, so one item's load sees what the items before it
-wrote, and two proposals in one call take two numbers. A graft
+(core db's `call`), the atomic its label declares: a message's motion
+loaded as its reader before the call's transaction, then item by item,
+each in its own savepoint, so a proposal's number reads what the items
+before it wrote, and two proposals in one call take two numbers. A
+stance and a close load their motion inside the transaction, item by
+item, so a second close of one motion in a call is refused as the
+motion closed: a founder votes on and closes the motions of a coop that
+has installed nothing, whose seats cover no read yet
+([handlers](../../../../_corpus/doc/architecture.md#handlers)). A
+message, an adoption and an end load the motion they name as their
+reader, under their row-level policies: one they cannot read loads as
+none, refused in the words one not there is (`no motion m-2026-099`),
+or, for an adoption and an end, adopting or ending nothing, which their
+guard refuses as it refuses a motion not there, so a refusal never
+tells that a motion exists. A proposal, which makes one, reads its
+number inside its transaction. A graft
 extending a write extends its spec, as membership-motion's `propose`
 and `close` do, and a reaction giving one stance, as motion-proposal's
 ballot does, calls `vote` with one item (`single`). The collection's
@@ -462,9 +475,11 @@ The handlers, the circles' `adopt`, `end` and `putting` among them,
 reach the database only through one port, `Motions`
 (`server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
-opened on the write's transaction, and `putting`'s on the reader's
-connection: to take the lock on the numbering and load a proposal's
-number and procedure, load a motion as evolve holds it, insert a
+opened on the reader's connection to load a motion as evolve holds it,
+as its reader reads it, and for `putting`, and on the write's
+transaction for the rest: to take the lock on the numbering and load a
+proposal's number and procedure, read the coop's procedures, the
+write's receipt and who writes, insert a
 proposed motion and its actions and fix its roll, append a stance, a
 message or a close where the motion is still open, count its roll, ask
 `motion.replacement_flaw`, copy a procedure policy's values, read a

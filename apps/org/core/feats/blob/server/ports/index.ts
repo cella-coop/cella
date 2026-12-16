@@ -38,11 +38,13 @@ export interface Blobs {
   attach(next: AttachmentRow): Promise<boolean>
   // What the feat keeping a record, by its Ref, says of attaching to it:
   // its owning circle, the class its attachments ride on and the person
-  // it concerns, none for the coop's own; null for a record of a kind
-  // that takes no attachments, or none there is.
+  // it concerns, none for the coop's own, as the connection it is opened
+  // on reads; null for a record of a kind that takes no attachments, or
+  // none there is, or, opened on the reader's, one its reader cannot read.
   host(record: string): Promise<{ circle: string; class: Class; subject: string | null } | null>
 }
 
-// Opens the port on the transaction a write hands its state, so its
-// statements run inside the notary's transaction.
+// Opens the port on a connection: on the reader's for an attach's load,
+// which reads as they do, and on the transaction a write hands its state
+// for the rest, so its statements run inside the notary's transaction.
 export type Open = (tx: Db) => Blobs

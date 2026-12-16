@@ -11,7 +11,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { atomic, single, type Called, type Db, type Deps } from '@cella/org-db'
+import { atomic, single, type Called, type Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
 import { replay, type Changed, type Entry } from '../shared/models/index.ts'
 import { actions } from '../shared/models/actions.ts'
@@ -39,8 +39,9 @@ const settledOf = <T>(out: { state: string; reason?: string; value?: T }): T => 
 }
 
 // The pg driver, each append it makes counted, and `after` run after each
-// load, as another write landing between the two.
-const counted = (after?: (tx: Db) => Promise<unknown>) => {
+// load, as another write landing between the two: on the test's
+// connection, since a load runs before the write's transaction.
+const counted = (after?: () => Promise<unknown>) => {
   const seen = { appends: 0 }
   const open: Open = (tx) => {
     const port = postgres(tx)
@@ -48,7 +49,7 @@ const counted = (after?: (tx: Db) => Promise<unknown>) => {
       ...port,
       load: async (id) => {
         const loaded = await port.load(id)
-        await after?.(tx)
+        await after?.()
         return loaded
       },
       append: async (...args) => {
@@ -149,9 +150,9 @@ test('an erasure of a company is refused by contact\'s rule before the append', 
 })
 
 test('an append over a contact another write moved since its load is refused', async () => {
-  const { open } = counted((tx) => tx.query(`UPDATE contact.contact SET tags = '{moved}' WHERE id = 'mill'`))
+  const { open } = counted(() => db.query(`UPDATE contact.contact SET tags = '{moved}' WHERE id = 'mill'`))
   assert.equal(reason(await update({ id: 'mill', fields: { client: 'inactive' } }, as, open)), 'mill moved on since it was read')
-  assert.deepEqual((await row('mill')).tags, ['print'], 'the refusal rolled the other write back with it')
+  assert.deepEqual((await row('mill')).tags, ['moved'], 'the other write stands')
   assert.equal((await row('mill')).client, 'active')
 })
 

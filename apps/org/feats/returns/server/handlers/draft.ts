@@ -1,13 +1,15 @@
 import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
 import { actions } from '../../shared/models/actions.ts'
 import { kinds, type Draft, type Drafted } from '../../shared/models/distribution.ts'
-import type { Open } from '../ports/index.ts'
+import type { Loaded, Open } from '../ports/index.ts'
 import { appended, decided, holding, stays } from './distribution.ts'
 
 const op = 'returns:distribution:draft' satisfies keyof typeof actions
 
 // Drafts a year's split, or drafts it again while it is not approved:
-// loaded by its year, one approved or distributed refused at the load;
+// loaded by its year as its reader, before the write's transaction, one
+// they cannot read loading as none, one approved or distributed refused
+// on what it loaded;
 // evolved by the draft, under the id and in the currency it was first
 // drafted with, a draft naming another refused, its shares split from
 // the surplus to the cent as `cella.allocate` splits it; judged by
@@ -20,12 +22,13 @@ const op = 'returns:distribution:draft' satisfies keyof typeof actions
 // through the Returns port.
 // The payload names the distribution's circle, as its row holds it,
 // which the guards read. Each is one item's write, which `draft` calls.
-const drafting = (input: Draft, open: Open): Write<Drafted> => ({
+const drafting = (input: Draft, open: Open): Write<Drafted, Loaded | null> => ({
   op,
   request: input,
-  state: async (tx) => {
+  load: (db) => open(db).load({ year: input.year }),
+  state: async (tx, _, held) => {
     const port = open(tx)
-    const { loaded: held, base, by } = await port.load({ year: input.year })
+    const { base, by } = await port.by()
     if (held) {
       stays(held.distribution)
     }

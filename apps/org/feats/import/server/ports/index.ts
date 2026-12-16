@@ -9,10 +9,20 @@ export interface Claim {
   today: string
 }
 
+// A run as its reader loads it: its id and its owning circle.
+export interface Held {
+  id: string
+  circle: string
+}
+
 // What import's handlers need of storage, said by what the feat does
 // and never by how a system does it (architecture.md, "Ports and
 // drivers"). Its pg driver, `drivers/pg/runs.ts`, implements it.
 export interface Runs {
+  // Reads a run's id and owning circle as the connection it is opened on
+  // reads: opened on the reader's, before the write's transaction, null
+  // where there is none or its reader cannot read it.
+  load(run: string): Promise<Held | null>
   // Reserves a run's number and names its circle, with the verdict date.
   claim(): Promise<Claim>
   // Inserts the run evolve made, in the circle claimed. False where it
@@ -26,6 +36,7 @@ export interface Runs {
   save(run: string, snapshot: Uint8Array): Promise<{ circle: string; snapshot: unknown } | null>
 }
 
-// Opens the port on the transaction a write hands its state, so its
-// statements run inside the notary's transaction.
+// Opens the port on a connection: on the reader's for a load, which reads
+// as they do, and on the transaction a write hands its state for the rest,
+// so its statements run inside the notary's transaction.
 export type Open = (tx: Db) => Runs

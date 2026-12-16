@@ -131,12 +131,13 @@ adopts a proposal.
 The handlers reach the database only through two ports (`server/ports/`,
 [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
-each opened on the write's transaction: `Proposals`, to draft a
-proposal with its drafter as its first author, read or lock its circle,
+each opened on the reader's connection for a load and on the write's
+transaction for the rest: `Proposals`, to draft a proposal with its
+drafter as its first author, read or lock its circle,
 freeze its next revision, publish, withdraw or adopt it, add an author,
 and lock and save its body; and `Threads`, to post a comment with its
 mentions, resolve or reopen a root, read a comment's proposal and
-circle, and turn a reaction on or off. Their pg driver,
+circle or a proposal's circle, and turn a reaction on or off. Their pg driver,
 `server/drivers/pg/proposals.ts` and `server/drivers/pg/threads.ts`,
 holds their SQL; the api binds each handler to it
 (`server/api/writes.ts`), so
@@ -184,10 +185,17 @@ one ([early and actionable](../../../../_corpus/doc/architecture.md#early-and-ac
 An adopted or withdrawn proposal takes no change (`proposal.final_flaw`):
 a new proposal takes it further.
 
-A change, revision, author or adoption of a proposal not there, and a
-resolve or reaction on a comment not there, are refused by their
-handlers before the payload is built, in the guards' words:
-`no proposal <id>`, `no comment <id>`.
+A change, revision, author, adoption, body's save or comment of a
+proposal not there, and a resolve or reaction on a comment not there,
+or on one its actor cannot read, are refused by their handlers before
+the payload is built, in the same words, the guards': `no proposal
+<id>`, `no comment <id>`. Each handler loads the proposal or the
+comment it names as its reader, before the write's transaction, under
+every row-level policy they read by, so a refusal never tells that a
+proposal exists; what it writes it reads again inside the transaction,
+where its guard judges the whole. An adoption, an effect of a passing
+motion's close that no reader asks for, loads in the close's
+transaction.
 
 Each guard's conditions are proposal's rules, declared once as data in
 `shared/models/rules.ts` ([guards from

@@ -306,7 +306,9 @@ test('Hugo, Brand\'s lead, may not approve Thomas\'s time, which is Web\'s; Yusu
   settled(await log({ member: thomas, day: '2026-10-30', minutes: 420, billable: true, circle: 'web' }, as(thomas)))
   settled(await submit({ member: thomas, month: '2026-10', circle: 'web' }, as(thomas)))
   const astray = await approve({ member: thomas, month: '2026-10', circle: 'web' }, as(hugo))
-  assert.match(reason(astray), /the actor holds approve-time by no mandate covering web's records/)
+  // Web's months are not Hugo's to read, so his approval is refused as one
+  // of a month not there, telling nothing of Thomas's.
+  assert.equal(reason(astray), "the member has no timesheet for 2026-10 in web")
   settled(await approve({ member: thomas, month: '2026-10', circle: 'web' }, as(yusuf)))
 })
 
@@ -320,7 +322,7 @@ test('Thomas\'s time for Brand in October is a month of its own: Web\'s approved
   assert.match(reason(late), /the member's 2026-10 in web was approved on 2026-11-02: it takes no new entries/)
   settled(await submit({ member: thomas, month: '2026-10', circle: 'brand' }, as(thomas)))
   const astray = await approve({ member: thomas, month: '2026-10', circle: 'brand' }, as(yusuf))
-  assert.match(reason(astray), /the actor holds approve-time by no mandate covering brand's records/)
+  assert.equal(reason(astray), 'the member has no timesheet for 2026-10 in brand')
   settled(await approve({ member: thomas, month: '2026-10', circle: 'brand' }, as(hugo)))
 })
 

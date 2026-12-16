@@ -78,26 +78,36 @@ const decided = (op: Action | undefined, next: Evolved, entry: Entry, named: str
 const moved = (id: string): Error =>
   Object.assign(new Error(`the journal moved on since it was read: ${id} is no longer its next entry`), { code: '40001' })
 
-// Posts an entry and its lines inside a write's transaction: the journal
-// loaded, the entry evolved on it under the journal's next id, judged, and
-// appended only where the journal's counter is still as loaded, its
-// version. Whether its accounts and period take it is the
-// account-transaction graft's. The writes that post, this feat's own and
-// the grafts', share it, a graft's through transaction's published write;
-// `op` names this feat's own, whose rules judge it. Its currency is the
-// one the entry names, the coop's base where it names none, which it
-// returns. It reaches the database only through the Entries port, opened
-// on the write's transaction.
-export async function record(tx: Db, entry: Entry, corrects: string | undefined, open: OpenEntries, op?: Action): Promise<Posted> {
-  const entries = open(tx)
-  const { journal, base } = await entries.load(corrects ?? null)
-  if (corrects && !journal.entries.has(corrects)) {
-    throw refusal(`no entry ${corrects}`)
+// An entry as its reader loads it, before the write's transaction: one
+// not there, or one they cannot read, refused in the same words, so a
+// refusal never tells that an entry exists.
+export const loading = (entry: string, open: OpenEntries) => async (db: Db): Promise<Evolved> => {
+  const e = await open(db).load(entry)
+  if (!e) {
+    throw refusal(`no entry ${entry}`)
   }
+  return e
+}
+
+// Posts an entry and its lines inside a write's transaction: the journal's
+// head read, the entry evolved on it under the journal's next id, with the
+// entry it corrects, if any, as its reader loaded it, judged, and appended
+// only where the journal's counter is still as read, its version. Whether
+// its accounts and period take it is the account-transaction graft's. The
+// writes that post, this feat's own and the grafts', share it, a graft's
+// through transaction's published write; `op` names this feat's own, whose
+// rules judge it. Its currency is the one the entry names, the coop's base
+// where it names none, which it returns. It reaches the database only
+// through the Entries port, opened on the write's transaction.
+export async function record(tx: Db, entry: Entry, corrected: Evolved | undefined, open: OpenEntries, op?: Action): Promise<Posted> {
+  const entries = open(tx)
+  const { last, base } = await entries.head()
+  const journal: Journal = { entries: new Map(corrected ? [[corrected.id, corrected]] : []), last, commitments: [] }
+  const corrects = corrected?.id ?? null
   const id = following(journal.last)
   triggered(id, entry, base)
-  const next = evolved(journal, id, happened(id, entry, corrects ?? null, base), base)
-  decided(op, next, entry, corrects ?? null)
+  const next = evolved(journal, id, happened(id, entry, corrects, base), base)
+  decided(op, next, entry, corrects)
   const appended = await entries.append(next, journal.last, entry.lines.map((l) => l.cents))
   if (!appended) {
     throw moved(id)

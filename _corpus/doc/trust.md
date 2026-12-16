@@ -368,8 +368,8 @@ sequenceDiagram
   on who wrote it. What a command decides on it loads before that
   transaction, as its reader, under these policies: a record they cannot
   read is refused as a missing one is, in the same words, so a refusal
-  never tells that a record exists. Expense's handlers load so, and
-  every other slice's still load inside the write's transaction
+  never tells that a record exists. Every feat's and core feat's
+  handlers load so, and a graft's still load inside the write's transaction
   ([handlers](architecture.md#handlers)). The guards role reads
   everything. The statements,
   rubric by rubric, an entry's amount, a project's burn, a

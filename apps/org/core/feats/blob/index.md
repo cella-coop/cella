@@ -139,9 +139,12 @@ inside the notary's transaction the command calling them opens
   anything is stored, in words that say what would fix it (`breaks`).
   The append inserts the blob with the name and bytes it was given.
 - **An attach**, `blob:attachment:attach`, loads the record's circle,
-  class and subject from its feat's holder (`cella.host`), and refuses
-  a record of a kind that takes no attachments, or none there is,
-  before anything is stored. Inside it, `attaching` loads as a store
+  class and subject from its feat's holder (`cella.host`), first as its
+  attacher reads the record, before the write's transaction, under
+  every row-level policy they read by, then again inside it, and
+  refuses a record of a kind that takes no attachments, or none there
+  is, or one its attacher cannot read, before anything is stored, in
+  the same words, so a refusal never tells that a record exists. Inside it, `attaching` loads as a store
   does, and reserves the attachment's number from `blob.attached` with
   the attachments socket of the record's kind. It reads the attach as
   the event its entry will be, evolves the blob and its attachment from
@@ -158,7 +161,8 @@ attachment before it, since each adds rows of its own ids, so neither
 checks a version.
 
 The handlers reach the database only through one port, `Blobs`
-(`server/ports/`), opened on the write's transaction: `claim` reserves
+(`server/ports/`), opened on the attacher's connection for an attach's
+load and on the write's transaction for the rest: `claim` reserves
 a blob's number with its BLAKE3 and the verdict date, `store` inserts
 the blob evolve made, `reserve` an attachment's number with its
 record's socket, `attach` inserts the attachment evolve made, and

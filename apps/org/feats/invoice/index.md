@@ -273,10 +273,12 @@ specs `issuing`, `sending`, `paying` and `voiding`, one item's write
 each, which a graft composes with its own state into one write. A
 command maps each item to its spec and runs them as one call (core db's
 `call`), the atomic its label declares: item by item, each in its own
-savepoint, so one item's load sees what the items before it wrote, an
-issue the number the item before it spent, a second payment of one
-bank reference in a call merges into the first, and a second void of
-one invoice is refused as a second void always is.
+savepoint, so an issue spends the number after the one the item before
+it spent, and a second payment of one bank reference in a call merges
+into the first. A send, payment or void loads before the call's
+transaction, so no item's load sees what another wrote, and a second
+send or void of one invoice in a call is refused as an append over an
+invoice moved since its load.
 
 - `issue` (bounded): issues the invoice and its lines on the series'
   next number, amounts and VAT computed in SQL from the lines by the
@@ -302,13 +304,19 @@ applied although their labels never wait.
 
 Each item writes by load, decide, evolve and append
 ([handlers](../../../../_corpus/doc/architecture.md#handlers)), as
-expense's do, inside the notary's transaction `write` opens:
+expense's do, its load as its reader and the rest inside the notary's
+transaction `write` opens:
 
-- **Load** reads the invoice the command names as evolve holds it, its
-  circle, and the write's verdict date; a send, payment or void of an
-  invoice not there is refused here, before its payload is built, in its
-  guards' words: `no invoice <id>`. An issue has no state to load: the
-  load spends the series' next number (`invoice.spend`), prices its
+- **Load** reads the invoice the command names as evolve holds it, and
+  its circle, as the actor reads it, before the write's transaction,
+  under every row-level policy they read by; a send, payment, void or
+  body's save of an invoice not there, or of one the actor cannot read,
+  is refused here, before its payload is built, in its guards' words,
+  `no invoice <id>`, so a refusal never tells that an invoice exists.
+  Inside the transaction a send or a void reads the write's verdict
+  date. A payment reads only the invoice's currency and circle, which no
+  write changes, so it has no version to append over. An issue has no
+  state to load: inside the transaction it spends the series' next number (`invoice.spend`), prices its
   lines, sums its amounts, fills in its due day thirty days after issue
   where the request named none, and names the seller as the coop's
   particulars name it then (`invoice.seller`), its circle, the root's,
@@ -339,9 +347,11 @@ expense's does.
 They reach the database only through the `Invoices` port
 (`server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers)),
-opened on the write's transaction: `claim` spends an issue's number,
-prices its lines and names its seller, circle and currency, `load` reads
-an invoice and the verdict date, `append` writes the next state,
+opened on the reader's connection for `load` and on the write's
+transaction for the rest: `claim` spends an issue's number, prices its
+lines and names its seller, circle and currency, `load` reads an
+invoice as the reader reads it, `by` who writes and the verdict date,
+`append` writes the next state,
 `receive` a payment, merging into one recorded under the same bank
 reference, and `lock` and `save` its body. Its pg driver,
 `server/drivers/pg/invoices.ts`, holds their SQL; the api binds each
@@ -365,8 +375,10 @@ handler, signed by a member holding its power in the root, writes the
 invoice evolve leaves, which its entries replay to, row for row; a send
 of one sent keeps its first day, and of one voided appends nothing; a
 write of no invoice and a second void are refused before the append;
-and an append over an invoice another write sent since its load is
-refused, rolling that write back with it. An issue of several is one
+an append over an invoice another write sent since its load is
+refused, that write standing; and a command on an invoice its actor
+cannot read, its body's save among them, is refused as one on an
+invoice not there, in the same words, logging nothing. An issue of several is one
 entry, each invoice numbered in its place, a refused one spending no
 number; a void of several that one item's refusal rolls back applies
 none and is no entry, that item refused by its place with its reason

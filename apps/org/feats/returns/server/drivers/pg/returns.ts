@@ -1,8 +1,8 @@
 import { whole, type Db } from '@cella/org-db'
 import type { Copied, Split, Yearly } from '../../../shared/models/evolve.ts'
-import type { Bodied, By, Loaded, Made, Open, Returns, Rule } from '../../ports/index.ts'
+import type { Bodied, By, Held, Loaded, Made, Open, Returns, Rule } from '../../ports/index.ts'
 
-// Who writes and the verdict date, as each load reads them.
+// Who writes and the verdict date, as a write's transaction reads them.
 const by = `coalesce(current_setting('cella.actor', true), '') AS actor, to_char(cella.verdict_date(), 'YYYY-MM-DD') AS today`
 
 // Each bodied record's statements, keyed on the record: the lock that
@@ -46,22 +46,30 @@ const same = (a: Loaded, b: Loaded): boolean => {
 }
 
 // The Returns port over `returns.terms`, `returns.distribution`,
-// `returns.share` and `returns.part`, on a write's transaction.
+// `returns.share` and `returns.part`, on the reader's connection for a
+// load and on a write's transaction for the rest.
 export const postgres: Open = (tx: Db): Returns => ({
   // What the rule would make its terms of, read as `returns.terms_from`
-  // reads it: a rule of the register that marks a value of this feat's.
+  // reads it: a rule of the register that marks a value of this feat's,
+  // under the row-level policies of whoever the connection reads as.
   async loadRule(policy) {
-    const { rows } = await tx.query<{ terms: Copied | null; rule: Rule | null } & By>(
+    const { rows } = await tx.query<Rule>(
+      `SELECT to_char(p.adopted, 'YYYY-MM-DD') AS adopted FROM policy.policy p
+       WHERE p.id = $1 AND p.kind = 'rule' AND returns.reads(returns.marked_by(p.id))`,
+      [policy],
+    )
+    return rows[0] ?? null
+  },
+
+  async copied(policy) {
+    const { rows } = await tx.query<{ terms: Copied | null } & By>(
       `SELECT (SELECT row_to_json(r) FROM (
                  SELECT t.id, t.policy, to_char(t.adopted, 'YYYY-MM-DD') AS adopted FROM returns.terms t WHERE t.policy = $1) r) AS terms,
-              (SELECT row_to_json(r) FROM (
-                 SELECT to_char(p.adopted, 'YYYY-MM-DD') AS adopted FROM policy.policy p
-                 WHERE p.id = $1 AND p.kind = 'rule' AND returns.reads(returns.marked_by(p.id))) r) AS rule,
               ${by}`,
       [policy],
     )
-    const { terms, rule, actor, today } = rows[0]
-    return { terms, rule, by: { actor, today } }
+    const { terms, actor, today } = rows[0]
+    return { terms, by: { actor, today } }
   },
 
   async appendTerms(policy) {
@@ -69,10 +77,22 @@ export const postgres: Open = (tx: Db): Returns => ({
     return rows[0]?.terms ?? ''
   },
 
+  // Under the row-level policies of whoever the connection reads as, so a
+  // distribution its reader cannot read is none.
   async load(key) {
+    return read(tx, key)
+  },
+
+  async by() {
     const { rows } = await tx.query<{ base: string } & By>(`SELECT cella.base() AS base, ${by}`)
     const { base, actor, today } = rows[0]
-    return { loaded: await read(tx, key), base, by: { actor, today } }
+    return { base, by: { actor, today } }
+  },
+
+  // Under the row-level policies of whoever the connection reads as.
+  async loadBodied(record, id) {
+    const { rows } = await tx.query<Held>(`SELECT id, circle FROM returns.${record} WHERE id = $1`, [id])
+    return rows[0] ?? null
   },
 
   // A new distribution inserted, passed over where one of its year lands

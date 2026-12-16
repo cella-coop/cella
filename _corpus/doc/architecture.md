@@ -1526,6 +1526,23 @@ currency, the root's and the coop's base where the claim names none, and the app
 expense evolve makes from none. The guards still judge the write as the
 notary settles it, the authority.
 
+Every feat's and core feat's handlers load so, as expense's do: each
+command naming a record loads it through its slice's port as its
+reader, and one not there, or one its actor cannot read, is refused
+there in the words a missing one's refusal gives, `no bill <id>`, `no
+motion <id>`, before any payload is built. What the paragraphs below
+call a handler's load is this load, but for what must be read inside
+the transaction: the verdict date and who writes, a number reserved, a
+row locked so what follows it takes the next number, and the totals a
+rule sums over the whole, which the state reads there. A write whose
+state locks its record and reads it again, as a body's save does,
+loads it as its reader first and is refused there as one not there. A
+write whose actor is no reader yet, as the founding, a sign-in and an
+enrolment are, names no record its actor reads, and loads inside its
+transaction. So do a motion's stance and close: a founder votes on and
+closes the motions of a coop that has installed nothing, whose seats
+cover no read yet.
+
 Task's handlers are built the same way. A move, a completion and a
 change load the task the command names and evolve it by the command's
 event; a move to done is refused before evolve, a completion's to
@@ -2685,8 +2702,8 @@ yet, a list that only shrinks: a listed op that registers one, or is
 declared to bind only a member, is refused there. That a declared
 member names a member of the coop, and that the op binds nothing else,
 no tool sees. A command's load as its reader is built in core's write
-path and expense's handlers, every other slice's still loading inside
-the write's transaction. A graft's reads and its guards' are *enforced*: `sql-check`
+path and every feat's and core feat's handlers, a graft's still loading
+inside the write's transaction. A graft's reads and its guards' are *enforced*: `sql-check`
 (`joined`) refuses every relation a graft's SQL names of a feat it
 joins, in a view, a policy or a function's body, that is neither a
 query the feat declares in its server api (`view: '<feat>.<view>'`) nor

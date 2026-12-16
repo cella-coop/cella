@@ -4,10 +4,18 @@ import type { Evolved } from '../../shared/models/evolve.ts'
 
 // What circle's handlers need of storage, said by what the feat does and
 // never by how a system does it (architecture.md, "Ports and drivers").
-// Each load returns what the command names as evolve holds it, with who
-// writes and the verdict date, and `append` writes what evolve left of
-// it. Its pg driver, `drivers/pg/circles.ts`, implements it.
+// Each load returns what the command names as evolve holds it, on the
+// write's transaction with who writes and the verdict date, and `append`
+// writes what evolve left of it. Its pg driver, `drivers/pg/circles.ts`,
+// implements it.
 export interface Circles {
+  // Loads the circle named as evolve holds it, as the connection it is
+  // opened on reads: opened on the reader's, before the write's
+  // transaction, null where there is none or its reader cannot read it.
+  load(id: string): Promise<Evolved | null>
+  // Who writes and the verdict date, as the write's transaction reads
+  // them.
+  by(): Promise<By>
   // Loads the circle named, none where there is none, held against every
   // other write of it where `lock`.
   circle(id: string, lock: boolean): Promise<{ held: Evolved; by: By }>
@@ -33,8 +41,10 @@ export interface Circles {
   // Holds the circles named, in their ids' order, for a write about to
   // touch them.
   hold(circles: string[]): Promise<void>
-  // Loads the role named, none where there is none.
-  role(id: string): Promise<{ held: Evolved; by: By }>
+  // Loads the role named, none where there is none, as the connection it
+  // is opened on reads: opened on the reader's, before the write's
+  // transaction, none where its reader cannot read it.
+  role(id: string): Promise<Evolved>
   // Loads the seats running, none ended yet, under the names given: a
   // person's membership of the circle where it names no role, their
   // tenure of the role where it does, and a role's membership where it
@@ -81,6 +91,7 @@ export interface Named {
   role: string | null
 }
 
-// Opens the port on the transaction a write hands its state, so its
-// statements run inside the notary's transaction.
+// Opens the port on a connection: on the reader's for a load, which reads
+// as they do, and on the transaction a write hands its state for the
+// rest, so its statements run inside the notary's transaction.
 export type Open = (tx: Db) => Circles

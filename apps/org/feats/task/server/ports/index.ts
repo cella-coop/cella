@@ -18,9 +18,12 @@ export interface Tasks {
   // with who writes and the verdict date.
   claim(): Promise<{ task: string; circle: string; by: By }>
   // Reads a task as evolve holds it, its title left uncommitted, and its
-  // owning circle, with who writes and the verdict date; the task null
-  // where there is none.
-  load(task: string): Promise<{ task: Evolved | null; circle: string | null; by: By }>
+  // owning circle, as the connection it is opened on reads: opened on the
+  // reader's, before the write's transaction, null where there is none or
+  // its reader cannot read it.
+  load(task: string): Promise<{ task: Evolved; circle: string } | null>
+  // Who writes and the verdict date, as the write's transaction reads them.
+  by(): Promise<By>
   // Writes the task evolve left: a creation, `from` null, inserted in
   // `circle` with its title; a move, a completion or a change only where
   // the task is still in the status `from` was loaded in, its status and
@@ -49,13 +52,18 @@ export interface Threads {
   // Resolves a root on the verdict date, or reopens it; null where there
   // is no such comment.
   resolve(comment: number, resolved: boolean): Promise<Of | null>
-  // A comment's task and circle, or null where there is no such comment.
+  // A comment's task and circle, or null where there is no such comment;
+  // opened on the reader's connection, null too where they cannot read it.
   of(comment: number): Promise<Of | null>
+  // A task's owning circle, as the reader's connection reads it: null
+  // where there is no such task or its reader cannot read it.
+  task(task: string): Promise<string | null>
   // Turns a person's reaction to a comment on or off.
   react(comment: number, person: string, emoji: string, on: boolean): Promise<void>
 }
 
-// Opens each port on the transaction a write hands its state, so its
-// statements run inside the notary's transaction.
+// Opens each port on a connection: on the reader's for a load, which reads
+// as they do, and on the transaction a write hands its state for the rest,
+// so its statements run inside the notary's transaction.
 export type OpenTasks = (tx: Db) => Tasks
 export type OpenThreads = (tx: Db) => Threads

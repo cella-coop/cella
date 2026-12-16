@@ -1,9 +1,9 @@
-import { refusal } from '@cella/org-db'
+import { refusal, type Db } from '@cella/org-db'
 import { day, decide } from '@cella/org-models'
 import type { actions } from '../../shared/models/actions.ts'
 import { event, evolve, shareKey, versions, type Evolved, type Yearly } from '../../shared/models/evolve.ts'
 import { rules, type Distributing } from '../../shared/models/rules.ts'
-import type { By, Loaded, Returns } from '../ports/index.ts'
+import type { By, Loaded, Open, Returns } from '../ports/index.ts'
 
 type Action = keyof typeof actions
 
@@ -24,13 +24,15 @@ export const stays = (d: Yearly): void => {
 }
 
 // The distribution an approval or a distribution names, with its shares,
-// refused in its guards' words where there is none.
-export async function loaded(port: Returns, id: string): Promise<{ held: Loaded; base: string; by: By }> {
-  const { loaded: held, base, by } = await port.load({ id })
+// as its reader loads it, before the write's transaction: one not there,
+// or one they cannot read, refused in its guards' words, the same for
+// both, so a refusal never tells that a distribution exists.
+export const loading = (id: string, open: Open) => async (db: Db): Promise<Loaded> => {
+  const held = await open(db).load({ id })
   if (!held) {
     throw refusal(`no distribution ${id}`)
   }
-  return { held, base, by }
+  return held
 }
 
 // What returns' rules judge of a distribution as evolve leaves it, by the

@@ -19,18 +19,29 @@ type Attaching = Write<Attached> & { op: typeof op }
 // the file's bytes in base64, so their signature covers the content; the
 // log commits to its name and BLAKE3, never its bytes. Circle-person's
 // guard judges the power the record's feat names, and `blob.attaches` the
-// rest. Load: the record's circle, class and subject; a record of a kind
-// that takes no attachments, or none there is, is refused before anything
-// is stored. Decide, evolve and append: `attaching`.
+// rest. Load: the record's circle, class and subject, as its attacher
+// reads the record, before the write's transaction, then again on the
+// write's transaction, which no version guards; a record of a kind that
+// takes no attachments, or none there is, or one its attacher cannot
+// read, is refused before anything is stored, in the same words, so a
+// refusal never tells that a record exists. Decide, evolve and append:
+// `attaching`.
+const unfit = 'the record takes no attachments, or there is no such record: attach to a record whose feat plugs the attachments socket'
+
 const attachment = (input: Attach, deps: Deps, open: Open): Attaching => {
   let stored: Attached | null = null
   return {
     op,
     request: { record: input.record, name: input.file.name, type: input.file.type, bytes: Buffer.from(input.file.bytes).toString('base64') },
+    load: async (db) => {
+      if (!(await open(db).host(input.record))) {
+        throw refusal(unfit)
+      }
+    },
     state: async (tx) => {
       const host = await open(tx).host(input.record)
       if (!host) {
-        throw refusal('the record takes no attachments, or there is no such record: attach to a record whose feat plugs the attachments socket')
+        throw refusal(unfit)
       }
       stored = await attaching(tx, input.record, host.circle, { ...input.file, class: host.class, subject: host.subject }, deps.actor, open)
       return stored

@@ -74,13 +74,23 @@ export function define(items: readonly Define[], deps: Deps, open: Open, o: Aske
 // Sets a field's value on a record, by its Ref, in one write, field's own
 // command through the field socket, in the record's circle as its feat
 // finds it (`cella.host`); a value of null clears it. Load: the record's
-// circle. Decide: a record of a kind that takes no custom fields, or none
-// there is, is refused before anything is filled; circle-person's guard
-// judges the power the record's feat names, and `field.fills` the rest.
-// Evolve and append: `filling`.
-const setting = (input: Fill, open: Open): Write<Filled> => ({
+// circle, as its filler reads the record, before the write's transaction,
+// then again on the write's transaction, which no version guards.
+// Decide: a record of a kind that takes no custom fields, or none there
+// is, or one its filler cannot read, is refused before anything is
+// filled, in the same words, so a refusal never tells that a record
+// exists; circle-person's guard judges the power the record's feat
+// names, and `field.fills` the rest. Evolve and append: `filling`.
+const setting = (input: Fill, open: Open): Write<Filled, string> => ({
   op: 'field:value:fill' satisfies Action,
   request: input,
+  load: async (db) => {
+    const circle = await open(db).host(input.record)
+    if (!circle) {
+      throw refusing(plugged, { socket: null })
+    }
+    return circle
+  },
   state: async (tx) => {
     const circle = await open(tx).host(input.record)
     if (!circle) {

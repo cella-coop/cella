@@ -15,9 +15,13 @@ export interface Loaded {
 
 export interface Reports {
   // Reads a member's report under an id as evolve holds it, with its
-  // version and circle, null where there is none; whether the feat draws
-  // a report under that id itself; and the write's verdict date.
-  load(id: string): Promise<{ loaded: Loaded | null; drawn: boolean; today: string }>
+  // version and circle, as the connection it is opened on reads: opened on
+  // the reader's, before the write's transaction, null where there is none
+  // or its reader cannot read it.
+  load(id: string): Promise<Loaded | null>
+  // Whether the feat draws a report under an id itself, and the write's
+  // verdict date, as the write's transaction reads them.
+  by(id: string): Promise<{ drawn: boolean; today: string }>
   // Writes the report a save evolved: one from none, `from` null,
   // inserted only where no report holds its id still; one saved again,
   // its title, caption, definition and day, only where it is still at the
@@ -32,6 +36,7 @@ export interface Reports {
   body(report: string, snapshot: Uint8Array): Promise<{ circle: string; snapshot: unknown } | null>
 }
 
-// Opens the port on the transaction a write hands its state, so its
-// statements run inside the notary's transaction.
+// Opens the port on a connection: on the reader's for a load, which reads
+// as they do, and on the transaction a write hands its state for the rest,
+// so its statements run inside the notary's transaction.
 export type Open = (tx: Db) => Reports

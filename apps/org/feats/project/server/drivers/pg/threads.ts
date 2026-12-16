@@ -2,7 +2,8 @@ import type { Db } from '@cella/org-db'
 import type { Of, OpenThreads, Threads } from '../../ports/index.ts'
 
 // The Threads port over `project.comment`, `project.mention` and
-// `project.reaction`, on a write's transaction.
+// `project.reaction`, on the reader's connection for a load and on a
+// write's transaction for the rest.
 export const postgres: OpenThreads = (tx: Db): Threads => ({
   async post(input, author, mentions) {
     const { rows } = await tx.query<{ id: string; circle: string }>(
@@ -36,6 +37,11 @@ export const postgres: OpenThreads = (tx: Db): Threads => ({
   async of(comment) {
     const { rows } = await tx.query<Of>('SELECT project, circle FROM project.comment WHERE id = $1', [comment])
     return rows[0] ?? null
+  },
+
+  async project(project) {
+    const { rows } = await tx.query<{ circle: string }>('SELECT circle FROM project.project WHERE id = $1', [project])
+    return rows[0]?.circle ?? null
   },
 
   async react(comment, person, emoji, on) {

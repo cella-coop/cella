@@ -188,7 +188,7 @@ test('an append over a task another write moved since its load is refused', asyn
   const made = settledOf<Created>(await once(create, { title: 'Collect the proofs' }, as(editor), postgres))
   const { open } = counted((tx) => tx.query(`UPDATE task.task SET status = 'review' WHERE id = $1`, [made.task]))
   assert.equal(reason(await once(move, { task: made.task, status: 'active' }, as(editor), open)), `${made.task} moved on since it was read`)
-  assert.equal((await row(made.task)).status, 'next', 'the refusal rolled the other write back with it')
+  assert.equal((await row(made.task)).status, 'review', 'the other write stands')
 })
 
 // A call of several items is one entry, signed once (architecture.md,

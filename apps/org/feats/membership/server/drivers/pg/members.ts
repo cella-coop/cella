@@ -28,16 +28,24 @@ const evolved = `m.address, m.status, to_char(m.since, 'YYYY-MM-DD') AS since, m
 // the verdict date.
 const by = `coalesce(current_setting('cella.actor', true), '') AS actor, to_char(cella.verdict_date(), 'YYYY-MM-DD') AS today`
 
-// The Members port over `membership.*`, on a write's transaction.
+// The Members port over `membership.*`, on the reader's connection for a
+// load and on a write's transaction for the rest.
 export const postgres: Open = (tx: Db): Members => ({
+  // Under the row-level policies of whoever the connection reads as, so a
+  // membership its reader cannot read is none.
   async load(address) {
-    const { rows } = await tx.query<{ m: Evolved | null; active: boolean } & By>(
-      `SELECT (SELECT row_to_json(r) FROM (SELECT ${evolved} FROM membership.member m WHERE m.address = $1) r) AS m,
-         membership.active($1, cella.verdict_date()) AS active, ${by}`,
-      [address],
-    )
-    const { m, active, actor, today } = rows[0]
-    return { member: m, active, by: { actor, today } }
+    const { rows } = await tx.query<Evolved>(`SELECT ${evolved} FROM membership.member m WHERE m.address = $1`, [address])
+    return rows[0] ?? null
+  },
+
+  async by() {
+    const { rows } = await tx.query<By>(`SELECT ${by}`)
+    return rows[0]
+  },
+
+  async active(address) {
+    const { rows } = await tx.query<{ active: boolean }>('SELECT membership.active($1, cella.verdict_date()) AS active', [address])
+    return rows[0].active
   },
 
   async append(next, from) {

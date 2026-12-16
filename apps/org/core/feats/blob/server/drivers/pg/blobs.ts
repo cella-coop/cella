@@ -2,7 +2,8 @@ import type { Db } from '@cella/org-db'
 import type { Attachment, Class, Held } from '../../../shared/models/blob.ts'
 import type { Blobs, Claim, Open, Reserved } from '../../ports/index.ts'
 
-// The Blobs port over `blob.blob` and `blob.attachment`, on a write's
+// The Blobs port over `blob.blob` and `blob.attachment`, on the reader's
+// connection for an attach's load and for the rest on a write's
 // transaction. The app reads neither table, so the id and the BLAKE3 are
 // taken before the row is written, the BLAKE3 by the database, as the
 // column generated from the bytes computes it.

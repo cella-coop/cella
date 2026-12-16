@@ -89,14 +89,14 @@ test('scope: Yusuf budgets Brand\'s project, and the page names what his mandate
   assert.match(reason, new RegExp(`^the actor holds set-budget by no mandate covering brand's records: mandate ${await copy('web', 'lead', 'set-budget')} grants it to lead in web over web's records, issued by [a-z-]+; a tenure of a role holding it there, .*lead in brand .*would allow it$`))
 })
 
-test('suspended: Thomas, suspended, marks a client, and the page says his mandate grants to an active member alone', async () => {
+test('suspended: Thomas, suspended, marks a client he no longer reads, and the page says there is no such contact', async () => {
   // The host stages the suspension around the notary, as only a superuser
   // may, and lifts it again, so the log folds as it stood.
   await su.query('SET cella.unbound = on')
   await su.query(`UPDATE membership.member SET status = 'suspended', suspended = '2026-10-20' WHERE address = $1`, [thomas])
   try {
     const reason = refused(await shell.act('/contacts/halles-roux', 'client', { client: 'lead' }, thomas))
-    assert.match(reason, /^the actor holds no mandate for [a-z-]+: mandate \d+ grants it to [a-z-]+ in [a-z-]+, on a seat that does not count there: (its seats are its active members', their membership being suspended|membership has suspended them or let them go); a seat that counts would allow it$/)
+    assert.equal(reason, 'no contact halles-roux')
   } finally {
     await su.query(`UPDATE membership.member SET status = 'active', suspended = NULL WHERE address = $1`, [thomas])
     await su.query('SET cella.unbound = off')

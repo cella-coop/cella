@@ -48,8 +48,9 @@ const minuting = (input: Minute, actor: string, open: Open): Write<Minuted> => {
   return {
     op,
     request: input,
-    state: async (tx, proof) => {
-      const minuted = await w.state(tx, proof)
+    load: w.load,
+    state: async (tx, proof, loaded) => {
+      const minuted = await w.state(tx, proof, loaded)
       const port = open(tx)
       const { minutes: kept, by } = await port.load(input.meeting)
       if (kept) {

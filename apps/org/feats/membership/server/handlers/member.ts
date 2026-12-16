@@ -1,15 +1,16 @@
 import type { Moves } from '@cella/org-models'
-import { refusal } from '@cella/org-db'
+import { refusal, type Db } from '@cella/org-db'
 import type { actions } from '../../shared/models/actions.ts'
 import { event, evolve, versions, type Evolved } from '../../shared/models/evolve.ts'
 import { status } from '../../shared/models/status.ts'
-import type { By, Members } from '../ports/index.ts'
+import type { By, Members, Open } from '../ports/index.ts'
 
 type Action = keyof typeof actions
 
 // What membership's handlers share: each makes or moves a membership by a
-// load, an evolve and an append (architecture.md, "Handlers"), and the
-// guards still judge the write as the notary settles it, the authority.
+// load, an evolve and an append (architecture.md, "Handlers"), a move
+// loading as its reader, and the guards still judge the write as the
+// notary settles it, the authority.
 
 // The command read as the domain event its entry will be, by the actor
 // on the verdict date.
@@ -25,22 +26,26 @@ export const stale = () => refusal('the membership moved on since it was read')
 const since = (s: Evolved) =>
   ({ suspended: s.suspended, exited: s.exited, active: s.since, invited: s.invited })[s.status]
 
-// Moves the membership the command names along its lifecycle: loads it,
-// refuses a move its lifecycle does not make from the status loaded, in
-// the trigger's words, evolves it by the command's event and appends
-// what evolve left only where it is still as loaded. `none` is what a
-// command naming no membership is refused by. It returns what evolve
-// left.
-export async function moving(
-  port: Members,
-  op: Action,
-  payload: { member: string } & Record<string, unknown>,
-  none: () => Error,
-): Promise<Evolved> {
-  const { member: s, by } = await port.load(payload.member)
+// A membership as its reader loads it, before the write's transaction:
+// one no one holds, or one they cannot read, refused by `none`, the same
+// words either way, so a refusal never tells that a membership exists.
+// A graft running a move inside its own write's transaction loads on it.
+export const loading = (member: string, open: Open, none: () => Error) => async (db: Db): Promise<Evolved> => {
+  const s = await open(db).load(member)
   if (!s) {
     throw none()
   }
+  return s
+}
+
+// Moves the membership the command names along its lifecycle, from `s`,
+// as it was loaded: refuses a move its lifecycle does not make from the
+// status loaded, in the trigger's words, evolves it by the command's
+// event and appends what evolve left only where it is still as loaded,
+// its version, so a load another write moved past is refused as stale.
+// It returns what evolve left.
+export async function moving(port: Members, op: Action, payload: { member: string } & Record<string, unknown>, s: Evolved): Promise<Evolved> {
+  const by = await port.by()
   const move = (status.moves as Moves)[op]
   if (!move.from.includes(s.status)) {
     const day = since(s)

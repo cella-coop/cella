@@ -12,10 +12,16 @@ const by = `current_setting('cella.actor') AS actor, to_char(cella.verdict_date(
 const columns = `p.id, p.title, p.circle, p.summary, to_char(p.started, 'YYYY-MM-DD') AS started, to_char(p.due, 'YYYY-MM-DD') AS due,
   p.currency, cella.minor(p.budget)::text AS budget, to_char(p.archived, 'YYYY-MM-DD') AS archived, p.icon`
 
+// A project's milestones, `$1` its id, as evolve holds them, in order.
+const milestones = `coalesce((SELECT json_agg(json_build_object('circle', m.circle, 'project', m.project, 'n', m.n, 'title', m.title,
+    'due', to_char(m.due, 'YYYY-MM-DD'), 'completed', to_char(m.completed, 'YYYY-MM-DD')) ORDER BY m.n)
+  FROM project.milestone m WHERE m.project = $1), '[]')`
+
 type Loaded = Omit<Evolved, 'budget' | 'milestones'> & { budget: string | null }
 
-// The Projects port over `project.project` and `project.milestone`, on a
-// write's transaction.
+// The Projects port over `project.project` and `project.milestone`, on
+// the reader's connection for a load and on a write's transaction for the
+// rest.
 export const postgres: OpenProjects = (tx: Db): Projects => ({
   async claim(project, circle) {
     const { rows } = await tx.query<{ taken: boolean; circle: string; base: string } & By>(
@@ -26,20 +32,26 @@ export const postgres: OpenProjects = (tx: Db): Projects => ({
     return { ...claim, by: { actor, today } }
   },
 
-  // The project's row locked first, so the milestones read after it,
-  // in a statement of their own, are those the last write holding it
-  // left: two milestones added at once take two numbers.
+  // Under the row-level policies of whoever the connection reads as, so a
+  // project its reader cannot read is none, and its milestones those they
+  // read.
   async load(project) {
-    const { rows: held } = await tx.query<Loaded>(`SELECT ${columns} FROM project.project p WHERE p.id = $1 FOR UPDATE`, [project])
-    const { rows } = await tx.query<{ milestones: EvolvedMilestone[]; base: string } & By>(
-      `SELECT coalesce((SELECT json_agg(json_build_object('circle', m.circle, 'project', m.project, 'n', m.n, 'title', m.title,
-           'due', to_char(m.due, 'YYYY-MM-DD'), 'completed', to_char(m.completed, 'YYYY-MM-DD')) ORDER BY m.n)
-         FROM project.milestone m WHERE m.project = $1), '[]') AS milestones, ${by}`,
+    const { rows } = await tx.query<Loaded & { milestones: EvolvedMilestone[] }>(
+      `SELECT ${columns}, ${milestones} AS milestones FROM project.project p WHERE p.id = $1`,
       [project],
     )
-    const { milestones, base, actor, today } = rows[0]
-    const p = held[0]
-    return { project: p ? { ...p, budget: whole(p.budget, true), milestones } : null, base, by: { actor, today } }
+    const p = rows[0]
+    return p ? { ...p, budget: whole(p.budget, true) } : null
+  },
+
+  // The project's row locked first, so the milestones read after it, in a
+  // statement of their own, are those the last write holding it left: two
+  // milestones added at once take two numbers.
+  async hold(project) {
+    await tx.query('SELECT FROM project.project WHERE id = $1 FOR UPDATE', [project])
+    const { rows } = await tx.query<{ milestones: EvolvedMilestone[]; base: string } & By>(`SELECT ${milestones} AS milestones, ${by}`, [project])
+    const { milestones: held, base, actor, today } = rows[0]
+    return { milestones: held, base, by: { actor, today } }
   },
 
   async append(next, from) {

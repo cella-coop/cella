@@ -41,7 +41,7 @@ const paragraph = (text: string) => ({ type: 'paragraph' as const, runs: [{ text
 
 // The pg driver, each append it makes counted, and `after` run after each
 // load, as another write landing between the two.
-const counted = (after?: (tx: Db) => Promise<unknown>) => {
+const counted = (after?: () => Promise<unknown>) => {
   const seen = { appends: 0 }
   const open: Open = (tx) => {
     const port = postgres(tx)
@@ -49,7 +49,7 @@ const counted = (after?: (tx: Db) => Promise<unknown>) => {
       ...port,
       load: async (at) => {
         const loaded = await port.load(at)
-        await after?.(tx)
+        await after?.()
         return loaded
       },
       append: async (...args) => {
@@ -152,12 +152,12 @@ test('a write of no document, a version it does not hold, a comment on no versio
 test('an adoption whose document another adoption moved since its load is refused', async () => {
   settledOf(await create([{ title: 'Rate card', blocks: [paragraph('Solidarity: 380 €')] }], as(writer), postgres))
   const saved = settledOf<Saved>(await version([{ document: 'rate-card' }], as(writer), postgres))
-  const { open } = counted((tx) =>
-    tx.query(`INSERT INTO document.adoption (receipt, document, version, base, adopted) VALUES (cella.receipt(), 'rate-card', $1, NULL, cella.verdict_date())`, [saved.version]),
+  const { open } = counted(() =>
+    db.query(`INSERT INTO document.adoption (receipt, document, version, base, adopted) VALUES (cella.receipt(), 'rate-card', $1, NULL, cella.verdict_date())`, [saved.version]),
   )
   assert.equal(reason(await adopt([{ document: 'rate-card', version: saved.version, base: null, motion: 'm-test-003' }], as(writer), open)), 'rate-card moved on since it was read')
   const { rows } = await db.query(`SELECT version FROM document.adoption WHERE document = 'rate-card'`)
-  assert.deepEqual(rows, [], 'the refusal rolled the other write back with it')
+  assert.deepEqual(rows, [{ version: saved.version }], 'the other write stands, and the refused one wrote nothing')
 })
 
 test('a call of several is one entry, applying each item that stands where it is not atomic and none where it is', async () => {

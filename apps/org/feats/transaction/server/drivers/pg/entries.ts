@@ -1,37 +1,41 @@
 import { whole, type Db } from '@cella/org-db'
 import type { Evolved, EvolvedLine, Side } from '../../../shared/models/index.ts'
-import type { Entries, OpenEntries } from '../../ports/index.ts'
+import type { Entries, Head, OpenEntries } from '../../ports/index.ts'
 
 // An entry as the load reads it, its lines' amounts in minor units as
 // text, null for a person's.
 type Read = Omit<Evolved, 'lines'> & { lines: { n: number; account: string; side: Side; amount: string | null; person: string | null }[] }
 
 // The Entries port over `transaction.entry`, `transaction.line` and
-// `transaction.journal`, on a write's transaction.
+// `transaction.journal`, on the reader's connection for a load and on a
+// write's transaction for the rest.
 export const postgres: OpenEntries = (tx: Db): Entries => ({
-  // A person's figure the load leaves uncommitted, as evolve reads only
+  // Under the row-level policies of whoever the connection reads as, so an
+  // entry its reader cannot read is none, and its lines as they read them;
+  // a person's figure the load leaves uncommitted, as evolve reads only
   // that it is there.
-  async load(corrects) {
-    const { rows } = await tx.query<{ last: number; base: string; today: string; corrected: Read | null }>(
-      `SELECT j.last, cella.base() AS base, to_char(cella.verdict_date(), 'YYYY-MM-DD') AS today,
-         (SELECT row_to_json(r) FROM (
-            SELECT e.id, to_char(e.date, 'YYYY-MM-DD') AS date, e.label, e.corrects, e.currency,
-              coalesce((SELECT json_agg(json_build_object('n', l.n, 'account', l.account, 'side', l.side,
-                  'amount', CASE WHEN l.person IS NULL THEN cella.minor(l.amount)::text END, 'person', l.person) ORDER BY l.n)
-                FROM transaction.line l WHERE l.entry = e.id), '[]') AS lines
-            FROM transaction.entry e WHERE e.id = $1) r) AS corrected
-       FROM transaction.journal j`,
-      [corrects],
+  async load(entry) {
+    const { rows } = await tx.query<Read>(
+      `SELECT e.id, to_char(e.date, 'YYYY-MM-DD') AS date, e.label, e.corrects, e.currency,
+         coalesce((SELECT json_agg(json_build_object('n', l.n, 'account', l.account, 'side', l.side,
+             'amount', CASE WHEN l.person IS NULL THEN cella.minor(l.amount)::text END, 'person', l.person) ORDER BY l.n)
+           FROM transaction.line l WHERE l.entry = e.id), '[]') AS lines
+       FROM transaction.entry e WHERE e.id = $1`,
+      [entry],
     )
-    const { last, base, today, corrected } = rows[0]
-    const entries = new Map<string, Evolved>()
-    if (corrected) {
-      const lines = corrected.lines.map(
-        (l): EvolvedLine => ({ ...l, amount: l.person === null ? whole(l.amount) : { commitment: null, n: 0 } }),
-      )
-      entries.set(corrected.id, { ...corrected, lines })
+    const e = rows[0]
+    if (!e) {
+      return null
     }
-    return { journal: { entries, last, commitments: [] }, base, today }
+    const lines = e.lines.map((l): EvolvedLine => ({ ...l, amount: l.person === null ? whole(l.amount) : { commitment: null, n: 0 } }))
+    return { ...e, lines }
+  },
+
+  async head() {
+    const { rows } = await tx.query<Head>(
+      `SELECT j.last, cella.base() AS base, to_char(cella.verdict_date(), 'YYYY-MM-DD') AS today FROM transaction.journal j`,
+    )
+    return rows[0]
   },
 
   // The insert reads the counter as the statement starts, and the

@@ -5,7 +5,7 @@ import { actions } from '../../shared/models/actions.ts'
 import { breaks, event, step, versions, type Evolved } from '../../shared/models/evolve.ts'
 import { ordered, type Save, type Stored } from '../../shared/models/report.ts'
 import { rules, type Saving } from '../../shared/models/rules.ts'
-import type { Open } from '../ports/index.ts'
+import type { Loaded, Open } from '../ports/index.ts'
 
 const op = 'report:report:save' satisfies keyof typeof actions
 
@@ -53,20 +53,22 @@ const decided = (r: Evolved, drawn: boolean, actor: string, today: string): Evol
 
 // Saves the actor's custom report on the verdict date, or saves it again
 // over their own. It is a load, a decide, an evolve and an append
-// (architecture.md, "Handlers"): it loads the report the id names,
-// evolves the save over it, judges what evolve leaves, so a built-in
+// (architecture.md, "Handlers"): it loads the report the id names as its
+// reader, before the write's transaction, one they cannot read loading as
+// none, evolves the save over it, judges what evolve leaves, so a built-in
 // report or another member's is refused before anything is written, and
 // appends it only where no report holds the id still or, saved again,
 // only where it is still at the version it was loaded at. The guard still
 // judges the write as the notary settles it, the authority. The payload
 // names the report's circle, read from its row as the append leaves it,
 // which the guards read.
-export const saving = (input: Save, actor: string, open: Open): Write<Stored> => ({
+export const saving = (input: Save, actor: string, open: Open): Write<Stored, Loaded | null> => ({
   op,
   request: { id: input.id, title: input.title, caption: input.caption, definition: input.definition },
-  state: async (tx) => {
+  load: (db) => open(db).load(input.id),
+  state: async (tx, _, loaded) => {
     const port = open(tx)
-    const { loaded, drawn, today } = await port.load(input.id)
+    const { drawn, today } = await port.by(input.id)
     const next = decided(step(loaded?.report ?? null, happened(input, actor, today)), drawn, actor, today)
     const circle = await port.append(next, loaded)
     if (!circle) {
@@ -102,7 +104,7 @@ const checked = (input: Save, catalog: Catalog): { reasons: string[]; saved: Sav
 // saved. The catalog is read once, before the call is signed.
 export async function save(items: readonly Save[], deps: Deps, port: Analytics, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Stored>> {
   const catalog = await port.catalog()
-  const specs = items.map((input): Write<Stored> => {
+  const specs = items.map((input): Write<Stored, Loaded | null> => {
     const { reasons, saved } = checked(input, catalog)
     const spec = saving(saved, deps.actor, open)
     return reasons.length

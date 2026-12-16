@@ -302,25 +302,32 @@ as `document-meeting` begins a meeting's minutes, and `generating`,
 which a graft runs once a motion's adoption or ending of a policy
 settles. A command maps each item to the write its command makes of
 one and runs them as one call (core db's `call`), the atomic its label
-declares: item by item, each in its own savepoint, so one item's load
-sees what the items before it wrote, and a second adoption of one
-document from one base in a call is refused as its base refuses it. An
-edit's and a comment's reads before the write, the draft an update
-imports onto and the version a quote anchors in, are made for every
-item before the call is signed. Each item writes by load, decide,
-evolve and append
-([handlers](../../../../_corpus/doc/architecture.md#handlers)), inside
-the notary's transaction `write` opens:
+declares: item by item, each in its own savepoint. Each item loads
+before the call's transaction, so no item's load sees what another
+wrote, and a second adoption of one document from one base in a call is
+refused as an append over a document moved since its load. An edit's
+and a comment's reads before the write, the draft an update imports
+onto and the version a quote anchors in, are made for every item before
+the call is signed. Each item writes by load, decide, evolve and append
+([handlers](../../../../_corpus/doc/architecture.md#handlers)), its
+load as its reader and the rest inside the notary's transaction `write`
+opens:
 
 - **Load** reads, as evolve holds them, the document the command names,
   or the version a comment names and its document, with its generated
   row, its binding version, the latest adoption's, and the version an
-  adoption names, and the write's verdict date and receipt; an edit, a
-  version, an adoption or a generation of a document not there, and a
-  comment on a version not there, are refused here, `no document <id>`
-  or `no version <id>`. A creation loads the id it claims, its title's
-  slug where it names none, and the circle it names, or the root's; a
-  taken id is refused, `a document <id> exists already`. It reserves
+  adoption names, as the actor reads them, before the write's
+  transaction, under every row-level policy they read by; an edit, a
+  version, an adoption or a generation of a document not there, or of
+  one the actor cannot read, and a comment on a version not there, or
+  on one they cannot read, are refused here in the same words, `no
+  document <id>` or `no version <id>`, so a refusal never tells that a
+  record exists. An edit and a version, which no version guards, read
+  the document again on the write's transaction. Inside the transaction
+  each reads the write's verdict date and receipt. A creation loads the
+  id it claims, its title's slug where it names none, and the circle it
+  names, or the root's, inside the transaction; a taken id is refused,
+  `a document <id> exists already`. It reserves
   the numbers of the rows the command makes: an update's, a comment's
   and an adoption's from their identities, and a version's the one after
   its document's last, read in the write's turn on the document
@@ -400,14 +407,16 @@ authority.
 The handlers reach the database only through one port, `Documents`
 (`server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
-opened on the write's transaction: `claim` and `load` read a document,
-or a version and its document, as evolve holds them, with the verdict
-date and receipt, `number` and `next` reserve a row's number, `hold`
+opened on the reader's connection for `load` and on the write's
+transaction for the rest: `load` reads a document, or a version and
+its document, as evolve holds them, as the reader reads them, `claim`
+the id a creation claims, with the verdict date and receipt, `by` the
+verdict date and receipt, `number` and `next` reserve a row's number, `hold`
 takes the write's turn on the document, `updates`, `numbered` and
 `since` read its draft, `reads` the day a generation reads, `kinds` the
 kinds of record some slice keeps, and `append` writes the next state.
-An edit and a comment open it on the database too, for the draft and
-the version they read before their write (`snapshot`). Its pg driver,
+An edit and a comment open it on the reader's connection too, for the
+draft and the version they read before their write (`snapshot`). Its pg driver,
 `server/drivers/pg/documents.ts`, holds their SQL; the api binds
 each handler, and `draft` and `merged`, to it
 (`server/api/writes.ts`), so the shell, the `document-meeting`

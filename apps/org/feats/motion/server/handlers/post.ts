@@ -2,14 +2,16 @@ import { atomic, call, personal, type Called, type Deps, type Write } from '@cel
 import { actions } from '../../shared/models/actions.ts'
 import { posts } from '../../shared/models/rules.ts'
 import type { Post, Posted } from '../../shared/models/thread.ts'
+import type { Evolved } from '../../shared/models/evolve.ts'
 import type { Open } from '../ports/index.ts'
-import { decided, evolved, happened, moved, opened, pending } from './evolved.ts'
+import { decided, evolved, happened, loading, moved, opened, pending, reading } from './evolved.ts'
 
 const op = 'motion:message:post' satisfies keyof typeof actions
 
 // A message on a motion's deliberation, received now, as the acting
 // member, perhaps answering another. The motion and the message it
-// answers loaded, evolve posts it by the write's receipt, holding a reply
+// answers loaded as its poster reads them, before the write's
+// transaction, evolve posts it by the write's receipt, holding a reply
 // to an earlier message of the same motion, `posts`' rules judge it, and
 // the append writes it only where the motion is still open, its version:
 // a message on no motion, on a closed one or as another member is refused
@@ -21,14 +23,16 @@ const op = 'motion:message:post' satisfies keyof typeof actions
 // link a document, and that the actor sits in the motion's circle. The
 // text is the author's words: the log commits to it and the vault keeps
 // it. It reaches the database only through the Motions port, which
-// `open` opens on the write's transaction.
-export function posting(input: Post, open: Open): Write<Posted> {
+// `open` opens on the reader's connection for its load and on the
+// write's transaction for the rest.
+export function posting(input: Post, open: Open): Write<Posted, Evolved> {
   return {
     op,
     request: { motion: input.motion, member: input.member, reply: input.reply, body: input.body },
-    state: async (tx) => {
+    load: loading(input.motion, open, input.reply),
+    state: async (tx, _, s) => {
       const motions = open(tx)
-      const { state, receipt, by } = await motions.load(input.motion, input.reply)
+      const { state, receipt, by } = await reading(motions, s)
       const m = opened(state, input.motion)
       decided(posts, op, {
         numbered: String(receipt), message: receipt, member: input.member, motion: m.id, reply: input.reply, named: input.motion, replying: input.reply, actor: by.actor,

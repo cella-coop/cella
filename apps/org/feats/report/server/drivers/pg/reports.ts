@@ -6,23 +6,30 @@ import type { Open, Reports } from '../../ports/index.ts'
 // changes apart, hashed, so any save over it changes it.
 const version = `md5(row(r.circle, r.title, r.caption, r.definition::text, r.owner, r.saved)::text)`
 
-// The Reports port over `report.report`, on a write's transaction.
+// The Reports port over `report.report`, on the reader's connection for a
+// load and on a write's transaction for the rest.
 export const postgres: Open = (tx: Db): Reports => ({
+  // Under the row-level policies of whoever the connection reads as, so a
+  // report its reader cannot read is none.
   async load(id) {
-    const { rows } = await tx.query<{ r: (Evolved & { version: string; circle: string }) | null; drawn: boolean; today: string }>(
-      `SELECT (SELECT row_to_json(x) FROM (
-         SELECT r.id, r.title, r.caption, r.definition, r.owner, to_char(r.saved, 'YYYY-MM-DD') AS saved, r.circle, ${version} AS version
-         FROM report.report r WHERE r.id = $1) x) AS r,
-       EXISTS (SELECT FROM report.drawn d WHERE d.id = $1) AS drawn,
-       to_char(cella.verdict_date(), 'YYYY-MM-DD') AS today`,
+    const { rows } = await tx.query<Evolved & { version: string; circle: string }>(
+      `SELECT r.id, r.title, r.caption, r.definition, r.owner, to_char(r.saved, 'YYYY-MM-DD') AS saved, r.circle, ${version} AS version
+       FROM report.report r WHERE r.id = $1`,
       [id],
     )
-    const { r, drawn, today } = rows[0]
-    if (!r) {
-      return { loaded: null, drawn, today }
+    if (!rows[0]) {
+      return null
     }
-    const { version: v, circle, ...report } = r
-    return { loaded: { report, version: v, circle }, drawn, today }
+    const { version: v, circle, ...report } = rows[0]
+    return { report, version: v, circle }
+  },
+
+  async by(id) {
+    const { rows } = await tx.query<{ drawn: boolean; today: string }>(
+      `SELECT EXISTS (SELECT FROM report.drawn d WHERE d.id = $1) AS drawn, to_char(cella.verdict_date(), 'YYYY-MM-DD') AS today`,
+      [id],
+    )
+    return rows[0]
   },
 
   async append(next, from) {

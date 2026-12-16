@@ -1,8 +1,16 @@
 import type { Db } from '@cella/org-db'
-import type { Claim, Files, Open } from '../../ports/index.ts'
+import type { Claim, Files, Held, Open } from '../../ports/index.ts'
 
-// The Files port over `file.file`, on a write's transaction.
+// The Files port over `file.file`, on the reader's connection for a load
+// and on a write's transaction for the rest.
 export const postgres: Open = (tx: Db): Files => ({
+  // Under the row-level policies of whoever the connection reads as, so a
+  // file its reader cannot read is none.
+  async load(file) {
+    const { rows } = await tx.query<Held>('SELECT id, circle FROM file.file WHERE id = $1', [file])
+    return rows[0] ?? null
+  },
+
   async claim() {
     const { rows } = await tx.query<Claim>(
       `SELECT 'fi-' || to_char(nextval('file.number'), 'FM9999999999999990000') AS file,

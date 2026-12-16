@@ -23,17 +23,23 @@ const op = 'returns:distribution:distribute' satisfies keyof typeof actions
 // authority: that the split was approved (`returns.distributes`), by that
 // motion (motion-returns's), and that the entry posts exactly the split
 // (`posted`), which they alone check. One item's write.
-export function distributing(input: Distribute, open: Open): Write<Distributed & { entry: string }> {
-  const w = spec(input)
+export function distributing(input: Distribute, open: Open) {
+  return posting(spec(input), input, open)
+}
+
+// Returns' spec, loaded as its reader by its own load, then posted.
+function posting<L>(w: Write<Distributed, L>, input: Distribute, open: Open): Write<Distributed & { entry: string }, L> {
   // The entry it posts, which its payload keeps for its fold.
   let posting: Entry | null = null
   return {
     op: w.op,
     request: w.request,
-    state: async (tx, proof) => {
-      // Returns' spec refuses no such distribution, one not approved and
-      // one distributed already, before anything is posted.
-      const value = await w.state(tx, proof)
+    load: w.load,
+    state: async (tx, proof, loaded) => {
+      // Returns' spec, loaded as its reader by its own load, refuses no
+      // such distribution, one not approved and one distributed already,
+      // before anything is posted.
+      const value = await w.state(tx, proof, loaded)
       const books = open(tx)
       const { lines: rows, linked, by } = await books.load(input.distribution)
       const was = linked.get(input.distribution)

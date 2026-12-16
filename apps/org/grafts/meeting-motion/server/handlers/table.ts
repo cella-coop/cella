@@ -22,11 +22,12 @@ const tabling = (input: Table, actor: string, open: Open): Write<Put> => {
   return {
     op,
     request: input,
-    state: async (tx, proof) => {
+    load: w.load,
+    state: async (tx, proof, loaded) => {
       if (!item.title?.trim()) {
         throw refusal(`the item tabling ${motion} has no title`, 'name the item')
       }
-      const added = await w.state(tx, proof)
+      const added = await w.state(tx, proof, loaded)
       const e = event({ n: 0, op, actor, date: '', payload: { item: added.item, meeting: added.meeting, motion }, v: versions })!
       await open(tx).append(evolve(new Map(), e).get(added.item)!)
       return { ...added, motion }

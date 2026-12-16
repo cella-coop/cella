@@ -6,7 +6,11 @@
 // row only where every object it reads is declared shared or shows them
 // none; a member of the scope reads the structure whole, and a
 // non-member seated in a circle no more of it than a person with no
-// seat. No slice opts in: the slices are read from the tree and
+// seat. Every link table a graft declares has its own case: a reader of
+// one end reads no row of it, sees the link through core's
+// `circle.linked` and its other end only as Restricted, and each read
+// is judged again once a record it names moves to another circle. No
+// slice opts in: the slices are read from the tree and
 // their objects from the database, and a slice whose schema the database
 // lacks, or a schema no slice owns, fails. What Lanterne leaves empty
 // denies nothing, and is named unproven. An entry that commits to no one
@@ -360,6 +364,182 @@ test('a view reading as its reader passes only where every row it shows is owed 
     await su.query(`DROP VIEW public.denial_past, public.denial_kept, public.denial_owned, public.denial_above, public.denial_unlocked, public.denial_left, public.denial_joined;
       DROP FUNCTION public.denial_keyed(text); DROP TABLE public.denial_open, public.denial_empty, public.denial_denied`)
   }
+})
+
+// A link, read by a reader of exactly one of its ends, generated for
+// every link table a graft declares, which no graft opts into or out of:
+// on a row of it, a person Lanterne seats reads the table's row only
+// where they read every end, and core's `circle.linked` shows them the
+// link where they read any, so a reader of one end sees the link from it
+// and its other end, which shows them no row, only as Restricted. A link
+// stands when a record it names moves to another circle, and each read
+// of it is judged again against the circle the record holds now: each
+// end whose record some person reads in one circle and not in another is
+// placed where they read it, the other ends where they read them not and
+// then where they do, and moved where they read it no longer, the table
+// and `circle.linked` read as them before the move and after it. A
+// record that reads alike wherever it lies, as a pay run does, no move
+// judges, and its link is named so. Every record is placed and moved past
+// the triggers, as a fold writes a row, in a transaction rolled back. A
+// link table Lanterne leaves empty denies nothing, and is named unproven.
+type End = { column: string; table: string; key: string; type: string }
+
+// The link tables each slice's SQL declares, commented
+// `'link: <column> = <schema>.<table>.<key>, …'`.
+const linksOf = (sql: string): string[] =>
+  readdirSync(sql)
+    .filter((f) => f.endsWith('.sql'))
+    .flatMap((f) => [...readFileSync(join(sql, f), 'utf8').matchAll(/COMMENT ON TABLE ([a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*) IS\s+'link:/g)].map((m) => m[1]))
+const declaredLinks = [...tree].flatMap(([, { name, sql }]) => linksOf(sql).map((link) => ({ name, link })))
+
+// The ends a link table declares, each with its key's type, so a key is
+// read by its index.
+async function ending(link: string): Promise<End[]> {
+  const said: string = (await su.query(`SELECT obj_description($1::regclass, 'pg_class') AS said`, [link])).rows[0].said
+  const out: End[] = []
+  for (const part of said.slice('link:'.length).split(',')) {
+    const [, column, table, key] = part.trim().match(/^([a-z_][a-z0-9_]*)\s*=\s*([a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*)\.([a-z_][a-z0-9_]*)$/) ?? []
+    assert.ok(column, `${link} declares an end it cannot parse: ${part.trim()}`)
+    const type: string = (await su.query(`SELECT format_type(a.atttypid, a.atttypmod) AS type FROM pg_attribute a WHERE a.attrelid = $1::regclass AND a.attname = $2`, [table, key])).rows[0].type
+    out.push({ column, table, key, type })
+  }
+  return out
+}
+
+// What `actor` reads, as the app's role, inside the superuser's
+// transaction, so the records it placed past the triggers are read where
+// they now are; an error rolls back to before it, and is thrown.
+async function seeing<T>(actor: string, run: () => Promise<T>): Promise<T> {
+  await su.query('SAVEPOINT seeing; SET LOCAL ROLE cella_app')
+  try {
+    await su.query(`SELECT set_config('cella.actor', $1, true)`, [actor])
+    const out = await run()
+    await su.query('RESET ROLE; RELEASE SAVEPOINT seeing')
+    return out
+  } catch (e) {
+    await su.query('ROLLBACK TO SAVEPOINT seeing; RESET ROLE')
+    throw e
+  }
+}
+
+// How many rows of `from` match the link `row`, as the superuser reads.
+async function matching(from: string, ends: End[], row: string[]): Promise<number> {
+  const where = ends.map((e, j) => `l.${e.column} = $${j + 1}::${e.type}`).join(' AND ')
+  return (await su.query(`SELECT count(*)::int AS n FROM ${from} l WHERE ${where}`, row)).rows[0].n
+}
+
+// The record `key` of `end` placed in `circle`.
+const place = (end: End, key: string, circle: string) => su.query(`UPDATE ${end.table} SET circle = $1 WHERE ${end.key} = $2::${end.type}`, [circle, key])
+
+// The circles in which `actor` reads the record `key` of `end`, and
+// those in which they do not, each found by placing it there.
+async function placings(end: End, key: string, actor: string, circles: string[]): Promise<{ read: string[]; unread: string[] }> {
+  const out = { read: [] as string[], unread: [] as string[] }
+  for (const circle of circles) {
+    await su.query('SAVEPOINT placed')
+    try {
+      await place(end, key, circle)
+      const n = await seeing(actor, async () => (await su.query(`SELECT count(*)::int AS n FROM ${end.table} WHERE ${end.key} = $1::${end.type}`, [key])).rows[0].n)
+      out[n ? 'read' : 'unread'].push(circle)
+    } finally {
+      await su.query('ROLLBACK TO SAVEPOINT placed')
+    }
+  }
+  return out
+}
+
+for (const { name, link } of declaredLinks.filter(({ name }) => walk.slice(name))) {
+  test(`${name}'s link ${link} shows a reader of one end its other only as Restricted, and is judged again where a record it names moves`, async (t) => {
+    const ends = await ending(link)
+    const columns = ends.map((e) => `${e.column}::text`).join(', ')
+    const row: string[] | undefined = (
+      await su.query({ text: `SELECT ${columns} FROM ${link} WHERE ${ends.map((e) => `${e.column} IS NOT NULL`).join(' AND ')} ORDER BY ${columns} LIMIT 1`, rowMode: 'array' })
+    ).rows[0]
+    if (!row) {
+      t.diagnostic(`unproven, Lanterne leaves it empty: ${link}`)
+      return t.skip(`unproven: Lanterne seeds no row of ${link}`)
+    }
+    const people: string[] = (
+      await su.query(`SELECT holder AS person FROM circle.tenure WHERE until IS NULL UNION SELECT member FROM circle.seat WHERE until IS NULL ORDER BY 1`)
+    ).rows.map((r) => r.person)
+    const circles: string[] = (await su.query(`SELECT id FROM circle.circle ORDER BY id`)).rows.map((r) => r.id)
+    const linked = `circle.linked(NULL::${link})`
+    // What `person` reads of the link where its records lie now: the
+    // table shows it where they read every end, `circle.linked` where
+    // they read any, and an end they do not read shows them no row, so
+    // it is Restricted to them.
+    const holds = async (person: string, where: string): Promise<boolean[]> => {
+      const read: boolean[] = []
+      for (const [j, e] of ends.entries()) {
+        read.push((await seeing(person, async () => (await su.query(`SELECT count(*)::int AS n FROM ${e.table} WHERE ${e.key} = $1::${e.type}`, [row[j]])).rows[0].n)) > 0)
+      }
+      const said = `${person}, who reads ${ends.map((e, j) => `${read[j] ? '' : 'not '}${e.table} ${row[j]}`).join(' and ')} ${where},`
+      const [every, any] = [read.every(Boolean), read.some(Boolean)]
+      assert.equal(await seeing(person, () => matching(link, ends, row)), every ? 1 : 0, `${said} ${every ? 'reads' : 'reads no row of'} ${link}`)
+      assert.equal(await seeing(person, () => matching(linked, ends, row)), any ? 1 : 0, `${said} ${any ? 'sees' : 'sees nothing of'} the link through circle.linked`)
+      return read
+    }
+    let restricted = ends.length === 1
+    let rejudged = false
+    // Whether any end's record reads by its circle to some person: one
+    // that reads alike wherever it lies, as a pay run does, no move judges.
+    let follows = false
+    const placed: string[] = []
+    await su.query('BEGIN')
+    try {
+      await su.query('SET LOCAL session_replication_role = replica')
+      for (const person of people) {
+        const lies: { read: string[]; unread: string[] }[] = []
+        for (const [j, e] of ends.entries()) lies.push(await placings(e, row[j], person, circles))
+        placed.push(`${person}: ${ends.map((e, j) => `${e.table} read in ${lies[j].read.length} circles of ${circles.length}`).join(', ')}`)
+        if ((await holds(person, 'where Lanterne places them')).filter(Boolean).length === 1) restricted = true
+        for (const [z, moving] of ends.entries()) {
+          const { read, unread } = lies[z]
+          if (!read.length || !unread.length) continue
+          follows = true
+          // The other ends where the person reads them not, and then
+          // where they do, each where it can; the record `moving` placed
+          // where they read it, then moved where they read it no longer.
+          for (const others of ['unread', 'read'] as const) {
+            await su.query('SAVEPOINT judged')
+            try {
+              for (const [j, e] of ends.entries()) if (j !== z) await place(e, row[j], lies[j][others][0] ?? lies[j][others === 'read' ? 'unread' : 'read'][0])
+              await place(moving, row[z], read[0])
+              const before = await holds(person, `with ${moving.table} ${row[z]} in ${read[0]}`)
+              await place(moving, row[z], unread[0])
+              assert.equal(await matching(link, ends, row), 1, `${link}'s link stands as ${moving.table} ${row[z]} moves from ${read[0]} to ${unread[0]}`)
+              const after = await holds(person, `once ${moving.table} ${row[z]} moves to ${unread[0]}`)
+              rejudged = true
+              if ([before, after].some((r) => r.filter(Boolean).length === 1)) restricted = true
+            } finally {
+              await su.query('ROLLBACK TO SAVEPOINT judged')
+            }
+          }
+        }
+        if (restricted && rejudged) {
+          t.diagnostic(`${person} reads ${row.join(', ')} by one end, and its moves are judged again`)
+          return
+        }
+      }
+      if (restricted && !follows) {
+        t.diagnostic(`no record of ${link}'s ends reads by its circle to a person Lanterne seats, so no move judges it again: ${placed.join('; ')}`)
+        return
+      }
+      assert.fail(
+        `no person Lanterne seats ${rejudged ? `reads exactly one end of ${link}` : `reads a record of ${link} in some circles and not in others`}, so its denial is unproven: ${placed.join('; ')}`,
+      )
+    } finally {
+      await su.query('ROLLBACK')
+    }
+  })
+}
+
+// Every link table the database holds is one a slice's SQL declares, so
+// none escapes the case above.
+test('every link table the database holds is declared in a slice\'s SQL, so each has its generated case', { skip: !walk.whole && 'the tree whole, read on a whole walk alone' }, async () => {
+  const held: string[] = (await su.query(`SELECT p.polrelid::regclass::text AS link FROM pg_policy p WHERE p.polname = 'ends_links' ORDER BY 1`)).rows.map((r) => r.link)
+  assert.ok(held.length, 'some graft declares a link table')
+  assert.deepEqual(held.filter((l) => !declaredLinks.some(({ link }) => link === l)), [], 'a link table no slice\'s SQL declares has no generated case')
 })
 
 // A member of the scope, who holds the member role seated in the

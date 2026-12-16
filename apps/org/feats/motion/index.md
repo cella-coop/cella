@@ -898,7 +898,7 @@ its folders are its layers. Its package sits at its own folder, its
 | `server/api/` | api | its slice, its writes bound to the pg driver, its forms, its circles' slice and its analytical contract; `./api` |
 | `client/hooks/` | hooks | the state classes of the New form, a motion's thread, the circles' form and open books, and their hooks |
 | `client/components/` | components | `Card`, the motion's card any body embeds, and its blocks: `Create`, `Text`, `Vote`, `Effects`, `Close`, `Discussion`, and the circles' `Put`, `Revise`, `Granted`, `Mandates`, `Policies` and `OpenBooks` |
-| `client/api/views/` | app | the `motions` collection and its circles' part, which the shell mounts; `./app` |
+| `client/api/views/` | app | its views by core's specs, the `motions` collection and its page, and its circles' part, which the shell mounts by spec; `./app` |
 
 ## Domain
 

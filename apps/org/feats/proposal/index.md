@@ -1,6 +1,6 @@
 +++
 title = "Proposal"
-updated = 2026-12-15
+updated = 2026-12-16
 +++
 
 An idea put to the coop, apart from any motion that decides it: drafted
@@ -277,7 +277,7 @@ its folders are its layers. Its package sits at its own folder, its
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Proposals` and `Threads` ports over `proposal.*`, its reads of `proposal.*`, its body's, its comments' and its Inbox's mentions, its rules compiled to its guards' SQL, and its folded proposals compared for replay equality |
 | `server/api/` | api | its slice, its writes bound to the pg driver, its forms, its body's and its threads' mounts, and its analytical contract; `./api` |
 | `client/components/` | components | `Actions`, `Comments`, `Create`, `History` and `Revisions` |
-| `client/api/views/` | app | the `proposals` collection the shell mounts; `./app` |
+| `client/api/views/` | app | its views by core's specs, the `proposals` collection, its card and its page, which the shell mounts by spec; `./app` |
 
 Its migrations kept their names and order as they moved from `core/sql/`,
 and so their ids, `org:proposal/001-proposal.sql` and on.

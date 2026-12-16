@@ -1,6 +1,6 @@
 +++
 title = "File"
-updated = 2026-12-15
+updated = 2026-12-16
 +++
 
 The files the coop keeps: its own papers, members' receipts and members'
@@ -268,7 +268,7 @@ its folders are its layers. Its package sits at its own folder, its
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Files` port over `file.file`, its reads of files and their bytes, its body's reads, its rules compiled to its guards' SQL, and its folded state compared for replay equality |
 | `server/api/` | api | its slice, its writes bound to the pg driver, the form a graft reads a file from, its body's mount and its analytical contract; `./api` |
 | `client/components/` | components | `Upload`, `Kept` and `Preview`, its embed |
-| `client/api/views/` | app | the `files` collection the shell mounts; `./app` |
+| `client/api/views/` | app | its views by core's specs, the `files` collection and its page, which the shell mounts by spec; `./app` |
 
 ## Lanterne
 

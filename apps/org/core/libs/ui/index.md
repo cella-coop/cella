@@ -2010,10 +2010,14 @@ Core's four view specs are constructors in `models/view.ts`, each
 returning a typed handle (`ViewHandle`): `collection`, `page`,
 `card` and `dashboard`, a page, a card and a dashboard naming their
 collection by its handle; `mounted` composes a slice's handles into the
-`App` the shell renders, with the collections of others it extends,
-which no spec holds, as the slice exports them beside its handles,
-refusing one of a collection the slice does not declare and a second of one spec for a collection ([the client's
-api](../../../../../_corpus/doc/architecture.md#the-clients-api)).
+`App` the shell renders, with the collections of others it extends and
+its settings pages, which no spec holds, as the slice exports them
+beside its handles, refusing one of a collection the slice does not
+declare and a second of one spec for a collection ([the client's
+api](../../../../../_corpus/doc/architecture.md#the-clients-api)). Only
+`mounted` builds an `App`'s collections: no slice's client app builds
+them by hand, which `cella check feats` refuses, and a graft's `App`
+holds only what it extends.
 
 `App`, `Owned`, `Added`, `View`, `Page`, `Column`, `Prop`, `Link`, `Event`,
 `Block`, `Embed` and `EmbedPlug` describe a slice's client side; an `Embed` is what a

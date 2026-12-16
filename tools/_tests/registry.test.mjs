@@ -122,6 +122,15 @@ test('a slice exporting the collections it extends beside its views is mounted w
   assert.match(made.client, /mounted\('task', task, taskExtensions\)/)
 })
 
+test('a slice exporting its settings pages beside its views is mounted with them', () => {
+  const repo = tree()
+  writeFileSync(join(repo, 'apps/org/feats/task/src/app/index.ts'), 'export const settings = {}\nexport const views = []\n')
+  const made = registry(read(repo), app(['motion', 'task', 'report'], ['motion-task', 'report-task', 'motion-report']))
+  assert.deepEqual(made.errors, [])
+  assert.match(made.client, /import \{ views as task, settings as taskSettings \} from '@cella\/org-task\/app'/)
+  assert.match(made.client, /mounted\('task', task, undefined, taskSettings\)/)
+})
+
 test('a feat or a graft the tree lacks is refused, core named as a feat with it', () => {
   const errors = refusals(['motion', 'circle'], ['motion-meeting'])
   assert.ok(errors.some((e) => /names the feat circle, which apps\/org\/feats\/ does not hold: remove it, or name a feat above core/.test(e)))
@@ -655,10 +664,25 @@ test('an embed is matched however the app assembles its collections: imported, s
   assert.deepEqual(errors(), [])
 })
 
+test('an embed is matched on views declared by core\'s specs, the collection imported from a module beside them', () => {
+  const repo = tree()
+  const feat = (f) => join(repo, `apps/org/feats/${f}/src/app`)
+  const errors = () => registry(read(repo), app(['motion', 'task'], ['motion-task'])).errors
+  const twice = "the feats motion and task both offer the embed kind motions on core's embed socket, each its collection motions's page's embed: rename one's collection, or drop its embed"
+  const spec = "import { collection, page, card } from '@cella/org-ui'\n"
+  writeFileSync(join(feat('motion'), 'collections.ts'), `${spec}export const motions = collection('motions', { title: 'Motions' })\n`)
+  writeFileSync(join(feat('motion'), 'index.ts'), `${spec}import { motions } from './collections.ts'\nconst embed = { label: 'Motion' }\nconst motionPage = page(motions, { eyebrow: 'Motion', embed })\nexport const views = [motions, motionPage]\nexport * as circles from './circles.ts'\n`)
+  writeFileSync(join(feat('task'), 'index.ts'), `${spec}const tasks = collection('tasks', {})\nexport const views = Object.freeze([tasks, card(tasks, ['title']), page(tasks, {})])\n`)
+  assert.deepEqual(errors(), [])
+  assert.deepEqual(read(repo).feats.get('motion').pkg.embeds, ['motions'])
+  writeFileSync(join(feat('task'), 'index.ts'), `${spec}const motions = collection('motions', {})\nexport const views = [motions, page(motions, { embed: { label: 'X' } })]\n`)
+  assert.deepEqual(errors(), [twice])
+})
+
 test('an app whose embeds the registry cannot read is refused, naming the feat and what it cannot read', () => {
   const repo = tree()
   const index = join(repo, 'apps/org/feats/task/src/app/index.ts')
-  const refusal = (what) => `the feat task's app offers what the registry cannot read for core's embed socket: ${what}. Write its collections and each one's page as objects, in its app's modules, so its embeds are matched`
+  const refusal = (what) => `the feat task's app offers what the registry cannot read for core's embed socket: ${what}. Declare its views by core's specs, each page's fields an object and its collection named by a string, in its app's modules, so its embeds are matched`
   const errors = (source) => {
     writeFileSync(index, source)
     return registry(read(repo), app(['motion', 'task'], ['motion-task'])).errors
@@ -668,6 +692,11 @@ test('an app whose embeds the registry cannot read is refused, naming the feat a
   assert.deepEqual(errors("const k = 'tasks'\nexport const app = { name: 'task', collections: { [k]: { page: {} } } }\n"), [refusal('its collections names a member by [k]')])
   assert.deepEqual(errors("const page = () => ({})\nexport const app = { name: 'task', collections: { tasks: { page: page() } } }\n"), [refusal("its collection tasks's page is page()")])
   assert.deepEqual(errors("export const app = { name: 'task', collections: { tasks: { ...view(), page: {} } } }\n"), [refusal('its collection tasks spreads view()')])
+  // Views by core's specs the registry cannot follow.
+  assert.deepEqual(errors("import { made } from '@cella/org-ui'\nexport const views = made()\n"), [refusal('its views are made()')])
+  assert.deepEqual(errors("import { tasks } from '@cella/org-ui'\nexport const views = [tasks]\n"), [refusal("its view tasks is no call of core's specs")])
+  assert.deepEqual(errors("import { collection, page } from '@cella/org-ui'\nconst tasks = collection('tasks', {})\nconst fields = () => ({})\nexport const views = [tasks, page(tasks, fields())]\n"), [refusal("its page page(tasks, fields())'s fields are fields()")])
+  assert.deepEqual(errors("import { collection, page } from '@cella/org-ui'\nconst k = 'tasks'\nconst tasks = collection(k, {})\nexport const views = [tasks, page(tasks, { embed: {} })]\n"), [refusal("its page page(tasks, { embed: {} })'s collection is tasks")])
   // Uninstalled, task is not read.
   assert.deepEqual(registry(read(repo), app(['motion'], [])).errors, [])
 })

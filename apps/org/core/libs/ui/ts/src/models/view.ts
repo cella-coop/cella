@@ -495,6 +495,10 @@ export interface Jump {
   kind: string
 }
 
+// What the shell renders of a slice: the collections it owns, which only
+// `mounted` builds, from the slice's views by core's specs, and no slice
+// writes by hand (`cella check feats`); the collections of others it
+// extends; and its settings pages.
 export interface App {
   name: string
   collections?: Record<string, Owned>
@@ -546,12 +550,13 @@ export const dashboard = (of: CollectionHandle, views: Preset[]): DashboardHandl
 // The App the shell renders from a slice's handles, by spec: each
 // collection its view, its page its items' page, its card the fields its
 // look's cards show and its dashboard the views it offers; and the
-// collections of others it extends, which no spec holds, as it exports
-// them beside its handles (`extensions`). It refuses a
+// collections of others it extends and its settings pages, which no spec
+// holds, as it exports them beside its handles (`extensions`,
+// `settings`). It refuses a
 // collection declared twice, a handle whose collection the slice does not
 // declare among them, and a second page, card or dashboard of one
 // collection, each naming what fixes it.
-export function mounted(name: string, handles: readonly ViewHandle[], extensions?: Record<string, Added>): App {
+export function mounted(name: string, handles: readonly ViewHandle[], extensions?: Record<string, Added>, settings?: Record<string, SettingsPage>): App {
   const collections: Record<string, Owned> = {}
   const owned = new Map<CollectionHandle, Owned>()
   for (const h of handles) {
@@ -586,7 +591,7 @@ export function mounted(name: string, handles: readonly ViewHandle[], extensions
       o.view = { ...o.view, views: h.views }
     }
   }
-  return { name, collections, ...(extensions ? { extends: extensions } : {}) }
+  return { name, collections, ...(extensions ? { extends: extensions } : {}), ...(settings ? { settings } : {}) }
 }
 
 // An account a statement's line gathers, with its figure in each column,

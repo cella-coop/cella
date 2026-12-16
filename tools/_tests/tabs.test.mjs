@@ -64,6 +64,17 @@ test('an extension placing a block in a tab of its own is refused by name', () =
   assert.match(found[1], /or leave its collection a jump in Related/)
 })
 
+test('the extensions a slice exports beside its views are read as an App literal\'s', () => {
+  const beside = (tab) => ({
+    file: 'apps/org/feats/membership/client/api/views/index.ts',
+    text: `export const views = Object.freeze([])
+export const extensions = { people: { page: { blocks: [{ tab: '${tab}', block: Doing }] } } }
+`,
+  })
+  assert.deepEqual(problems([owner(four), beside('membership')]), [])
+  assert.match(problems([owner(four), beside('tasks')])[0], /membership places a block in the people page's tab tasks, which its owner, person, does not name/)
+})
+
 test('a block mapped into a tab is read as placed there', () => {
   const mapped = extension(`{ blocks: [Doing].map((block) => ({ tab: 'tasks', block })) }`)
   assert.match(problems([owner(four), mapped])[0], /places a block in the people page's tab tasks/)

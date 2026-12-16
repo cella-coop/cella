@@ -346,6 +346,13 @@ its public models and its api.**
   Every feat's and graft's package is laid out, a `src/` in one refused
   by its path, but a graft `tools/layers.mjs` lists pending, a list
   that only shrinks.
+- *enforced* (`feat-check`, `tools/specs.mjs`): **the shell mounts a
+  feat's views by core's specs**, `collection`, `page`, `card` and
+  `dashboard` in `@cella/org-ui`: a feat's `./app` exports their
+  handles as `views`, with what it extends, `extensions`, and its
+  settings pages, `settings`, beside them, and no client app builds an
+  `App`'s collections by hand, which `mounted` alone does
+  ([the client's api](_corpus/doc/architecture.md#the-clients-api)).
 - *enforced* (`feat-check`'s exports): a slice's package exports only
   `./models`, `./api`, `./bindings` and `./app`, a core lib's `.`, each
   export's target inside the layer its key names.

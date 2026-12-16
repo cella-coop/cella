@@ -1,6 +1,6 @@
 +++
 title = "Import"
-updated = 2026-12-15
+updated = 2026-12-16
 +++
 
 What a coop brings in from the tools it leaves, the five to eight a small
@@ -232,7 +232,7 @@ its folders are its layers. Its package sits at its own folder, its
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Runs` port over `import.run`, its reads of runs, its body's reads, its rules compiled to its guards' SQL, and its folded state compared for replay equality |
 | `server/api/` | api | its slice, its writes bound to the pg driver, its body's mount and its analytical contract; `./api` |
 | `client/components/` | components | `Create` and `Lines`: the form that runs a file, and the panel of a run's lines |
-| `client/api/views/` | app | the `imports` collection the shell mounts; `./app` |
+| `client/api/views/` | app | its views by core's specs, the `imports` collection and its page, which the shell mounts by spec; `./app` |
 
 ## Lanterne
 

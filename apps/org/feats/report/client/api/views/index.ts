@@ -1,4 +1,4 @@
-import { lazy, icons, type App } from '@cella/org-ui'
+import { lazy, icons, collection, page, type ViewHandle } from '@cella/org-ui'
 import { kindTone, type Drawn, type Report } from '../../../shared/models/report.ts'
 import type { Statement as Sheet } from '../../../shared/models/statement.ts'
 import type { Federation as Figures } from '../../../shared/models/federation.ts'
@@ -34,50 +34,49 @@ function moves(d: Drawn): { label: string; sub?: string; href: string }[] {
 // at, or why it drew nothing.
 const read = (d: Drawn) => (d.failed ? d.failed : d.head ? `read at the log's entry ${d.head.n}` : '')
 
-// The feat's client side: the saved reports, each page saying what its
-// report reads and opening on what it draws through the port, its
-// figures' panels, and saving a member's own.
-export const app: App = {
-  name: 'report',
-  collections: {
-    reports: {
-      view: {
-        title: 'Reports',
-        caption: 'The financial statements, the project margins, the federation figures and the members’ own, read through the analytics shell',
-        icon: icons.ChartLine,
-        create: Save,
-        columns: [
-          { key: 'title', label: 'Report', kind: 'title', role: 'title', value: (r: Report) => r.title },
-          { key: 'caption', label: 'About', role: 'sub', value: (r: Report) => r.caption },
-          { key: 'kind', label: 'Kind', kind: 'badge', role: 'meta', value: (r: Report) => r.kind, tone: (r: Report) => kindTone(r.kind) },
-          { key: 'owner', label: 'Saved by', role: 'hidden', value: (r: Report) => r.owner },
-          { key: 'saved', label: 'Saved on', kind: 'date', role: 'hidden', value: (r: Report) => r.saved },
-        ],
-        // Read one at a time, so a list, by kind, by title.
-        look: { layout: 'list', by: 'kind', sort: { field: 'title', dir: 'asc' }, lanes: { kind: ['income', 'balance', 'margins', 'federation', 'custom'] } },
-      },
-      page: {
-        eyebrow: 'Report',
-        title: (d: Drawn) => d.report.title,
-        subtitle: (d: Drawn) => d.report.id,
-        summary: (d: Drawn) => [d.report.caption, read(d)].filter(Boolean).join('; '),
-        properties: (d: Drawn) => [
-          { label: 'Kind', value: d.report.kind, kind: 'badge' },
-          { label: 'Read at entry', value: d.head?.n ?? null, kind: 'mono', lead: 'read at entry' },
-          ...(d.report.owner
-            ? [
-                { label: 'Saved by', value: d.report.owner, kind: 'person' as const, lead: 'saved by' },
-                { label: 'Saved on', value: d.report.saved, kind: 'date' as const, lead: 'saved' },
-              ]
-            : []),
-        ],
-        related: moves,
-        // What it reads and when, then what it drew, the data central to
-        // it, in panels; each kind's panels draw only for a report of it.
-        layout: 'panels',
-        body: Body,
-        blocks: [Statement, Margins, Federation, Custom],
-      },
-    },
-  },
-}
+// The saved reports.
+const reports = collection<Report>('reports', {
+  title: 'Reports',
+  caption: 'The financial statements, the project margins, the federation figures and the members’ own, read through the analytics shell',
+  icon: icons.ChartLine,
+  create: Save,
+  columns: [
+    { key: 'title', label: 'Report', kind: 'title', role: 'title', value: (r: Report) => r.title },
+    { key: 'caption', label: 'About', role: 'sub', value: (r: Report) => r.caption },
+    { key: 'kind', label: 'Kind', kind: 'badge', role: 'meta', value: (r: Report) => r.kind, tone: (r: Report) => kindTone(r.kind) },
+    { key: 'owner', label: 'Saved by', role: 'hidden', value: (r: Report) => r.owner },
+    { key: 'saved', label: 'Saved on', kind: 'date', role: 'hidden', value: (r: Report) => r.saved },
+  ],
+  // Read one at a time, so a list, by kind, by title.
+  look: { layout: 'list', by: 'kind', sort: { field: 'title', dir: 'asc' }, lanes: { kind: ['income', 'balance', 'margins', 'federation', 'custom'] } },
+})
+
+// Each page saying what its report reads and opening on what it draws
+// through the port, its figures' panels, and saving a member's own.
+// What it reads, the report with its body and its kind's panel, is
+// untyped, as an App's page's is.
+const reportPage = page<any>(reports, {
+  eyebrow: 'Report',
+  title: (d: Drawn) => d.report.title,
+  subtitle: (d: Drawn) => d.report.id,
+  summary: (d: Drawn) => [d.report.caption, read(d)].filter(Boolean).join('; '),
+  properties: (d: Drawn) => [
+    { label: 'Kind', value: d.report.kind, kind: 'badge' },
+    { label: 'Read at entry', value: d.head?.n ?? null, kind: 'mono', lead: 'read at entry' },
+    ...(d.report.owner
+      ? [
+          { label: 'Saved by', value: d.report.owner, kind: 'person' as const, lead: 'saved by' },
+          { label: 'Saved on', value: d.report.saved, kind: 'date' as const, lead: 'saved' },
+        ]
+      : []),
+  ],
+  related: moves,
+  // What it reads and when, then what it drew, the data central to
+  // it, in panels; each kind's panels draw only for a report of it.
+  layout: 'panels',
+  body: Body,
+  blocks: [Statement, Margins, Federation, Custom],
+})
+
+// The feat's client side, by core's specs, which the shell mounts.
+export const views: ViewHandle[] = [reports, reportPage]

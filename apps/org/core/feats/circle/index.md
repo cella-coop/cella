@@ -1668,7 +1668,7 @@ each file in its layer, and no `src/`.
 | `server/api/` | api | its slice and forms, each handler bound to the pg driver; `./api` |
 | `client/components/` | components | `Chain`, `Roles`, `Structure` and `View`, and a mandate's cap and scope in words |
 | `client/api/` | bindings | `cap`, for another slice's client; `./bindings` |
-| `client/api/views/` | app | the `circles` and `mandates` collections the shell mounts; `./app` |
+| `client/api/views/` | app | its views by core's specs, the `circles` and `mandates` collections, the page of each and a circle's card, which the shell mounts by spec; `./app` |
 
 Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
 that queries it.

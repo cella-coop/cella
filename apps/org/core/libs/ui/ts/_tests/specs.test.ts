@@ -42,6 +42,12 @@ test('the collections of others it extends mount beside its own, as it exports t
   assert.equal(mounted('note', [notes]).extends, undefined)
 })
 
+test('its settings pages mount beside its views, as it exports them', () => {
+  const settings = { account: { subgroup: 'Personal' as const, title: 'Account', icon, block: icon } }
+  assert.equal(mounted('note', [notes], undefined, settings).settings, settings)
+  assert.equal(mounted('note', [notes]).settings, undefined)
+})
+
 test('a page of a collection the slice does not declare is refused by name', () => {
   assert.throws(() => mounted('note', [notePage]), /note declares a page of notes, a collection it does not declare among its views/)
 })

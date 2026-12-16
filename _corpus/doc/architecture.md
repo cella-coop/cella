@@ -395,14 +395,14 @@ its public models and its api.**
   only shrinks.
 - *proposed* (`feat-check`): other slices reach a feat only through its
   public models, sockets, plugs and view handles.
-- *proposed* (`feat-check`): the shell mounts a feat's views by core's
-  specs, card, collection, page and dashboard. Expense's `./app`
-  exports its views so, `views`, its handles, which the registry mounts
-  by spec ([the client's api](#the-clients-api)), and so do the finance
-  feats', account's, bill's, invoice's, payslip's, transaction's and
-  returns', and the work feats', project's, task's and timesheet's;
-  every other slice's still exports an `App` object, which the registry
-  lists as it is ([the shell](#the-shell)), until it moves.
+- *enforced* (`feat-check`, `tools/specs.mjs`): **the shell mounts a
+  feat's views by core's specs**, card, collection, page and dashboard.
+  Every feat's `./app`, core's feats' and the log's with them, exports
+  its views so, `views`, its handles, which the registry and the shell
+  mount by spec ([the client's api](#the-clients-api)); a module of a
+  package's app layer that builds an `App`'s collections by hand is
+  refused, naming its line and the specs that declare each collection
+  instead (`tools/_tests/specs.test.mjs`).
 - *enforced* (`feat-check`): client layers import models, never a
   server layer.
 - *proposed* (`ui-check`): hooks export only `use*` hooks as values,
@@ -491,13 +491,13 @@ its public models and its api.**
   does not export, a socket it takes from anywhere but its barrel among
   them, a use of `plug` it cannot follow, and a socket two plugs of
   one plugin name; and it matches each
-  installed feat's embed plug, its collection page's `embed`, on core's
-  one embed socket, following a collection or a page to the object the
-  app's modules declare it as, by a name, an import from a module
-  beside it or a spread, refusing two feats that offer one embed kind,
-  a collection's name, and an app whose collections it cannot read so,
-  a call, a computed key or a name from outside its package, naming
-  what it cannot read. Each refusal names the plugin or
+  installed feat's embed plug, its page's `embed`, on core's one embed
+  socket, following each of its `views` to the call of core's spec that
+  makes it, and a page to its fields and its collection's name, by a
+  name, an import from a module beside it or a spread, refusing two
+  feats that offer one embed kind, a collection's name, and an app whose
+  views it cannot read so, a call that is no spec's, fields made by a
+  call or a collection named by no string, naming what it cannot read. Each refusal names the plugin or
   the feats, the plug and the socket, and says what would fix it:
   export the socket from the host's models, or drop the plug. `cella
   check registry` refuses the same. No slice declares a bridge yet; the
@@ -1867,9 +1867,13 @@ views and plugs.
   dashboard of one. No spec holds a collection of another's that a
   slice extends: a slice declaring its views exports those beside them,
   `extensions`, which the registry mounts with them, as timesheet's
-  extension of core's people. Expense's views are declared so, and the
-  finance and work feats'; the other slices' `./app` still exports an
-  `App` object, mounted as it is.
+  extension of core's people, and so are its settings pages,
+  `settings`, as core person's Account. Every feat's views are declared
+  so; a feat that owns no collection, as membership and employment,
+  exports no handle and its extensions beside. A graft owns no
+  collection and exports only what it extends, an `App` holding no
+  collections; only `mounted` builds an `App`'s collections, and
+  `cella check feats` refuses a client app that builds them by hand.
 - **Plugs** are what the feat offers, typed in core's types and its
   own, never naming a peer. A feat may plug straight into core's
   sockets; a plugin or a graft ties it to another feat's.
@@ -5501,10 +5505,11 @@ two halves of one **slice**, matched by name:
   core person's Account; and how an invitation's link is taken up
   (`joins`), whom it invites and the write that takes it up, which the
   membership feat alone serves.
-- from `./app`, its client side (`App` in `@cella/org-ui`), or its
-  views by core's specs, `views`, and the collections it extends,
-  `extensions`, which the registry mounts into the same `App` ([the
-  client's api](#the-clients-api)): for each
+- from `./app`, its client side: a feat's views by core's specs,
+  `views`, the collections it extends, `extensions`, and its settings
+  pages, `settings`, which the registry mounts into the `App` the shell
+  renders (`App` in `@cella/org-ui`), or a graft's `App`, which holds
+  only what it extends ([the client's api](#the-clients-api)): for each
   collection it owns, a view (its columns, its New form, the status
   badge its header shows) and a page (its title, its Properties, Related and Activity cards, its
   blocks and its header writes); for each collection it extends, columns

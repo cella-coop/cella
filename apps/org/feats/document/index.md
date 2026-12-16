@@ -1,6 +1,6 @@
 +++
 title = "Document"
-updated = 2026-12-15
+updated = 2026-12-16
 +++
 
 The coop's texts: statutes, internal rules, rate cards, policies and
@@ -651,7 +651,7 @@ its folders are its layers. Its package sits at its own folder, its
 | `server/api/` | api | its slice, its writes and the draft's readers bound to the pg driver, the live relay and its analytical contract; `./api` |
 | `client/hooks/` | hooks | `useDraft` and `useQuote`, and the lazy loading of the editor |
 | `client/components/` | components | the draft and its live editor, the New form, the New version dialog, the comment box and the version history |
-| `client/api/views/` | app | the `documents` collection the shell mounts; `./app` |
+| `client/api/views/` | app | its views by core's specs, the `documents` collection and its page, which the shell mounts by spec; `./app` |
 
 ## Lanterne
 

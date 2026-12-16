@@ -1,6 +1,6 @@
 +++
 title = "Log"
-updated = 2026-12-14
+updated = 2026-12-16
 +++
 
 A signed, hash-chained log in CBOR, with an envelope every entry extends. It becomes the notary's log: receipts, verdicts and signed batches of confluent writes, checked by their hashes and signatures and never replayed to rebuild the state, which a scope restores from its backup ([trust](../../../../../_corpus/doc/trust.md#one-server)).
@@ -41,4 +41,7 @@ its receipt, hashes and signatures among its properties, and its deciding
 guards, the panel it opens on (`panels`, with no body, [record page
 layout](../../../../../_corpus/doc/architecture.md#record-page-layout)). An entry keeps
 nothing of what a write was about but these ids, its op and its actor,
-so the list says no amount, title or name.
+so the list says no amount, title or name. Its `./app` declares the
+Activity collection and an entry's page by core's specs, `views`,
+which the shell mounts by spec ([the client's
+api](../../../../../_corpus/doc/architecture.md#the-clients-api)).

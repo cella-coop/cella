@@ -313,7 +313,7 @@ its folders are its layers. Its package sits at its own folder, its
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Staff` port over `employment.*`, its reads of each person's employment and the day, its rules compiled to its guards' SQL, and its folded workers compared for replay equality |
 | `server/api/` | api | its slice on core's people, its writes bound to the pg driver and its analytical contract; `./api` |
 | `client/components/` | components | `Hire`, `Contract` and `Panels`: the hire form, with the worker's first device, the Work panel saying a person's contract, and the Work tab's plugs |
-| `client/api/views/` | app | what it adds to core's `people` collection; `./app` |
+| `client/api/views/` | app | its views by core's specs: it owns no collection of its own, so declares none, and extends core's people, `extensions`, with the Worker chip, the job and contract columns, the Hire form and the contract, overview and Work tab's blocks on their page; `./app` |
 
 ## Lanterne
 

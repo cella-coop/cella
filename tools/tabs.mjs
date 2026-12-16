@@ -6,8 +6,9 @@
 // the record. The feat check runs it over every slice's client app, the
 // modules of its app layer that declare an `App` or its views by core's
 // specs, read by their syntax: an `App` literal's `collections` and
-// `extends`, each one's `page`, and each `page(<collection>, { … })`
-// whose collection the module declares by `collection('<name>', …)`, its
+// `extends`, each one's `page`, each `page(<collection>, { … })`
+// whose collection the module declares by `collection('<name>', …)`, and
+// each page of its `extensions` beside its views; its
 // `tabs` and every block's `tab`.
 
 import { readdirSync, readFileSync, statSync } from 'node:fs'
@@ -152,6 +153,15 @@ export function pages(file, text) {
     })
   }
   const handles = collections(source)
+  const extend = (slice, extensions) => {
+    for (const [collection, e] of props(extensions)) {
+      const page = prop(e, 'page')
+      if (!collection || !page || !ts.isObjectLiteralExpression(page)) {
+        continue
+      }
+      extended.push({ file, slice, collection, tabs: Boolean(prop(page, 'tabs')), placed: placed(page), blocks: entries(prop(page, 'blocks')), imports })
+    }
+  }
   const called = (n, name) => ts.isCallExpression(n) && ts.isIdentifier(n.expression) && n.expression.text === name
   const visit = (n) => {
     if (called(n, 'page') && n.arguments.length === 2 && ts.isIdentifier(n.arguments[0]) && handles.has(n.arguments[0].text) && ts.isObjectLiteralExpression(n.arguments[1])) {
@@ -167,13 +177,12 @@ export function pages(file, text) {
         }
         own(slice, collection, page)
       }
-      for (const [collection, e] of props(prop(n, 'extends'))) {
-        const page = prop(e, 'page')
-        if (!collection || !page || !ts.isObjectLiteralExpression(page)) {
-          continue
-        }
-        extended.push({ file, slice, collection, tabs: Boolean(prop(page, 'tabs')), placed: placed(page), blocks: entries(prop(page, 'blocks')), imports })
-      }
+      extend(slice, prop(n, 'extends'))
+    }
+    // The collections of others a slice declaring its views by core's
+    // specs extends, exported beside them: `const extensions = { … }`.
+    if (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.name.text === 'extensions' && n.initializer && ts.isObjectLiteralExpression(n.initializer)) {
+      extend(file.match(/(?:feats|grafts)\/([^/]+)\//)?.[1] ?? file, n.initializer)
     }
     ts.forEachChild(n, visit)
   }
@@ -229,7 +238,7 @@ export function problems(sources) {
 // The modules of a package's client app: every `.ts` under its app layer,
 // `src/app/` or a laid-out package's `client/api/views/`,
 // but a state class.
-const modules = (repo, dir, out = []) => {
+export const modules = (repo, dir, out = []) => {
   let names
   try {
     names = readdirSync(join(repo, dir))

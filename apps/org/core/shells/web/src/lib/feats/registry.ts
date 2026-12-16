@@ -2,17 +2,17 @@
 // edit it by hand (_corpus/doc/architecture.md, "IV. Composition").
 import type { App, Tie } from '@cella/org-ui'
 import { mounted } from '@cella/org-ui'
-import { app as membership, seats as membershipSeats } from '@cella/org-membership/app'
-import { app as motion, circles as motionCircles } from '@cella/org-motion/app'
-import { app as document } from '@cella/org-document/app'
-import { app as meeting, circles as meetingCircles } from '@cella/org-meeting/app'
-import { app as contact } from '@cella/org-contact/app'
+import { views as membership, extensions as membershipExtensions, seats as membershipSeats } from '@cella/org-membership/app'
+import { views as motion, circles as motionCircles } from '@cella/org-motion/app'
+import { views as document } from '@cella/org-document/app'
+import { views as meeting, circles as meetingCircles } from '@cella/org-meeting/app'
+import { views as contact } from '@cella/org-contact/app'
 import { views as project } from '@cella/org-project/app'
 import { views as task } from '@cella/org-task/app'
 import { views as timesheet, extensions as timesheetExtensions } from '@cella/org-timesheet/app'
-import { app as employment } from '@cella/org-employment/app'
-import { app as file } from '@cella/org-file/app'
-import { app as imports } from '@cella/org-import/app'
+import { views as employment, extensions as employmentExtensions } from '@cella/org-employment/app'
+import { views as file } from '@cella/org-file/app'
+import { views as imports } from '@cella/org-import/app'
 import { views as invoice } from '@cella/org-invoice/app'
 import { views as account } from '@cella/org-account/app'
 import { views as returns } from '@cella/org-returns/app'
@@ -20,8 +20,8 @@ import { views as transaction } from '@cella/org-transaction/app'
 import { views as expense } from '@cella/org-expense/app'
 import { views as bill } from '@cella/org-bill/app'
 import { views as payslip } from '@cella/org-payslip/app'
-import { app as report } from '@cella/org-report/app'
-import { app as proposal } from '@cella/org-proposal/app'
+import { views as report } from '@cella/org-report/app'
+import { views as proposal } from '@cella/org-proposal/app'
 import { app as employmentMembershipMotion } from '@cella/org-graft-employment-membership-motion/app'
 import { app as documentMembership } from '@cella/org-graft-document-membership/app'
 import { app as membershipMotion, circles as membershipMotionCircles } from '@cella/org-graft-membership-motion/app'
@@ -61,20 +61,20 @@ import { app as expenseFile } from '@cella/org-graft-expense-file/app'
 import { tie as timesheetEmployment } from '@cella/org-plugin-timesheet-employment/app'
 
 export const installed: App[] = [
-  membership,
+  mounted('membership', membership, membershipExtensions),
   membershipSeats.app,
-  motion,
+  mounted('motion', motion),
   motionCircles.app,
-  document,
-  meeting,
+  mounted('document', document),
+  mounted('meeting', meeting),
   meetingCircles.app,
-  contact,
+  mounted('contact', contact),
   mounted('project', project),
   mounted('task', task),
   mounted('timesheet', timesheet, timesheetExtensions),
-  employment,
-  file,
-  imports,
+  mounted('employment', employment, employmentExtensions),
+  mounted('file', file),
+  mounted('import', imports),
   mounted('invoice', invoice),
   mounted('account', account),
   mounted('returns', returns),
@@ -82,8 +82,8 @@ export const installed: App[] = [
   mounted('expense', expense),
   mounted('bill', bill),
   mounted('payslip', payslip),
-  report,
-  proposal,
+  mounted('report', report),
+  mounted('proposal', proposal),
   employmentMembershipMotion,
   documentMembership,
   membershipMotion,

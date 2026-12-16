@@ -2,19 +2,24 @@
 // agent's mandate granted, renewed and revoked and its device enrolled
 // and revoked, served at POST /api/circle-person/<verb> on an agent's
 // page, its forms grant, renew, recall, enrol and unenrol, since the
-// page's own revoke is a device's; its query; who operates an
-// agent, which the shells name in its writes; its replay equality,
-// `against`; and its slice, which the shell mounts.
+// page's own revoke is a device's, and each support mandate granted and
+// ended by the motion it cites; its queries; who operates an agent, which
+// the shells name in its writes; its replay equality, `against` and
+// `supported`; and its slice, which the shell mounts.
 import { plural, type Slice } from '@cella/org-db'
 import { enrolDevice, grantMandate, renewMandate, revokeMandate, unenrolDevice } from './writes.ts'
 import { contract } from './contract.ts'
 
-export { enrolDevice, grantMandate, renewMandate, revokeMandate, unenrolDevice } from './writes.ts'
+export { endSupport, enrolDevice, grantMandate, grantSupport, renewMandate, revokeMandate, unenrolDevice } from './writes.ts'
 export { operating } from '../drivers/pg/mandates.ts'
-export { against } from '../drivers/pg/replay.ts'
+export { against, supported } from '../drivers/pg/replay.ts'
 
 export const slice: Slice = {
   name: 'circle-person',
+  // Its public ops, which other slices guard on, run or react to, and
+  // whose requests only expand (tools/public.mjs): the support mandate's,
+  // which membership-motion carries out and guards.
+  public: ['circle-person:support:end', 'circle-person:support:grant'],
   queries: contract,
   extends: {
     people: {

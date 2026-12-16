@@ -34,4 +34,12 @@ export const guards: Guard[] = [
     fn: 'circle_person.revokes',
     sqlOnly: 'authority: whether the actor answers for the agent\'s operator on the day, as a grant\'s, read by the notary over the seats',
   },
+  {
+    fn: 'circle_person.supports',
+    sqlOnly: 'authority: whether a support mandate\'s terms are sound on the day, a circle, a person the coop knows, a role and an end at most 30 days on, read by the notary over the circles and the people; that a motion carries it is membership-motion\'s',
+  },
+  {
+    fn: 'circle_person.unsupports',
+    sqlOnly: 'authority: whether the write ended the support mandate on the day, read by the notary; that a motion carries it is membership-motion\'s',
+  },
 ]

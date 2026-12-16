@@ -1794,6 +1794,9 @@ importers:
       '@cella/org-db':
         specifier: workspace:*
         version: link:../../core/libs/db/ts
+      '@cella/org-graft-circle-person':
+        specifier: workspace:*
+        version: link:../../core/grafts/circle-person
       '@cella/org-membership':
         specifier: workspace:*
         version: link:../../feats/membership

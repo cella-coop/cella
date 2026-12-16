@@ -16,6 +16,7 @@
     "@cella/org-membership": "workspace:*",
     "@cella/org-person": "workspace:*",
     "svelte": "5.57.2",
-    "@cella/org-circle": "workspace:*"
+    "@cella/org-circle": "workspace:*",
+    "@cella/org-graft-circle-person": "workspace:*"
   }
 }

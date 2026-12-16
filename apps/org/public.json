@@ -50,6 +50,20 @@
     "record": "85a8e6044d5b911a",
     "type": "65d35a87b798e3b8"
   },
+  "circle-person:support:end": {
+    "circle": "51c1583386809e63",
+    "motion": "1e38aaa933af042b",
+    "person": "97f7bb22a092457b",
+    "role": "007b614d9ec87113"
+  },
+  "circle-person:support:grant": {
+    "circle": "51c1583386809e63",
+    "motion": "1e38aaa933af042b",
+    "organisation": "c772c8bd62560283",
+    "person": "97f7bb22a092457b",
+    "role": "007b614d9ec87113",
+    "until": "f99b71db3db68ffe"
+  },
   "circle:circle:amend": {
     "circle": "51c1583386809e63",
     "motion": "1e38aaa933af042b",

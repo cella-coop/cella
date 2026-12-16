@@ -3,7 +3,8 @@ import { ordered, type Actions } from '@cella/org-actions'
 // Each command's label, and whether a call of several items stands or
 // falls together (architecture.md, "Plural calls"): each agent's mandate
 // is its own, so one refused keeps none of the others from standing, and
-// so is each device enrolled.
+// so is each device enrolled; what a motion carries, a support mandate's
+// grant or end, stands or falls whole.
 export const actions = {
   // ordered against revoke: a grant made before a revocation must not
   // survive it; the agent's operator's
@@ -19,6 +20,13 @@ export const actions = {
   // ordered against the agent's writes, the next of which its key no
   // longer signs; the agent's operator's
   'circle-person:device:unenrol': ordered({ power: 'keep-agents', atomic: false }),
+  // ordered against the writes its holder makes in the circle, which it
+  // allows from its verdict; granted by the motion it cites, which stands
+  // or falls whole
+  'circle-person:support:grant': ordered({ power: 'seat-member', atomic: true }),
+  // ordered against its holder's writes, the next of which it refuses;
+  // ended by the motion it cites
+  'circle-person:support:end': ordered({ power: 'seat-member', atomic: true }),
 } satisfies Actions
 
 // The longest term an agent's mandate holds, in whole days past the day
@@ -50,4 +58,24 @@ export interface Enrol {
 export interface Unenrol {
   agent: string
   key: string
+}
+
+// A support mandate's grant, by the motion it cites: the circle the role
+// is held in, the person by address, the role, the organisation they act
+// for, and the day it ends, exclusive, `YYYY-MM-DD`.
+export interface Support {
+  circle: string
+  person: string
+  role: string
+  organisation: string
+  until: string
+  motion: string
+}
+
+// A support mandate's end, by the motion it cites.
+export interface Unsupport {
+  circle: string
+  person: string
+  role: string
+  motion: string
 }

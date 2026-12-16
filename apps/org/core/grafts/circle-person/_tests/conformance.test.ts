@@ -12,7 +12,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
 import { unheld, unlisted } from '@cella/org-db'
 import { replays, type Written } from '@cella/org-models'
-import { evolve, rules, upcasters, versions, type AgentMandate, type Event } from '../shared/models/index.ts'
+import { evolve, none, rules, upcasters, versions, type Event } from '../shared/models/index.ts'
 import { guards } from '../server/drivers/pg/rules.ts'
 
 const dir = new URL('../server/drivers/pg/', import.meta.url)
@@ -48,12 +48,17 @@ const log: Written<Event>[] = [
   { v: 1, event: { type: 'mandated', n: 1, agent: 'scribe@conformance', circle: 'assembly', scope: null, term: 1, date: '2041-02-03' } },
   { v: 1, event: { type: 'renewed', n: 2, agent: 'scribe@conformance', date: '2041-02-04' } },
   { v: 1, event: { type: 'withdrawn', n: 3, agent: 'scribe@conformance', date: '2041-02-05' } },
+  { v: 1, event: { type: 'supported', n: 4, person: 'aide@conformance', circle: 'web', role: 'lead', organisation: 'Helpdesk', until: '2041-02-20', date: '2041-02-06' } },
+  { v: 1, event: { type: 'unsupported', n: 5, person: 'aide@conformance', circle: 'web', role: 'lead', date: '2041-02-07' } },
 ]
 
 test('its fixture log replays through every upcaster chain into evolve', () => {
-  const fold = (events: readonly Event[]) => events.reduce((m, e) => evolve(m, e), new Map<string, AgentMandate>())
+  const fold = (events: readonly Event[]) => events.reduce((m, e) => evolve(m, e), none())
   const mandates = replays({ versions, upcasters, fold }, log)
-  assert.deepEqual([...mandates.values()], [
+  assert.deepEqual([...mandates.supports.values()], [
+    { person: 'aide@conformance', circle: 'web', role: 'lead', organisation: 'Helpdesk', granted: '2041-02-06', until: '2041-02-20', revoked: '2041-02-07' },
+  ])
+  assert.deepEqual([...mandates.agents.values()], [
     { agent: 'scribe@conformance', circle: 'assembly', scope: null, term: 1, granted: '2041-02-03', renewed: '2041-02-04', until: '2041-02-06', revoked: '2041-02-05' },
   ])
 })

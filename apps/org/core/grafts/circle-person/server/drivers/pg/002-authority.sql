@@ -74,22 +74,70 @@ LANGUAGE sql STABLE
 RETURN EXISTS (SELECT FROM circle.seated(sits_in.circle, sits_in.day) s WHERE s = sits_in.person)
   AND circle_person.counts(sits_in.person, sits_in.circle, sits_in.day);
 
+-- The support mandates: a named outside person's hold on one role in one
+-- circle, which a motion grants until a day at most 30 days on and a
+-- later motion ends (`005-support.sql` keeps its commands), one row per
+-- person, who holds one at a time. While it holds, `holds` reads it
+-- beside the seats, clamped to its circle; it is no seat.
+CREATE TABLE circle_person.support_mandate (
+  circle text NOT NULL REFERENCES circle.circle,
+  person text PRIMARY KEY REFERENCES person.person,
+  role text NOT NULL REFERENCES circle.grantee,
+  organisation text NOT NULL CHECK (btrim(organisation) <> ''),
+  granted date NOT NULL,
+  until date NOT NULL,
+  revoked date,
+  CHECK (until > granted AND until <= granted + 30)
+);
+
+COMMENT ON COLUMN circle_person.support_mandate.person IS 'not personal: the person''s pseudonymous address';
+COMMENT ON COLUMN circle_person.support_mandate.organisation IS 'not personal: the support organisation''s name';
+
+-- Support is held by people: a row for an agent is refused.
+CREATE FUNCTION circle_person.outside() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF NOT EXISTS (SELECT FROM person.person p WHERE p.address = NEW.person AND p.kind = 'person') THEN
+    RAISE EXCEPTION 'a support mandate is held by a person, and the one it names is an agent'
+      USING ERRCODE = 'triggered_action_exception';
+  END IF;
+  RETURN NEW;
+END
+$$;
+
+CREATE TRIGGER outside BEFORE INSERT OR UPDATE ON circle_person.support_mandate
+  FOR EACH ROW EXECUTE FUNCTION circle_person.outside();
+
+GRANT SELECT, INSERT, UPDATE ON circle_person.support_mandate TO cella_app;
+GRANT SELECT ON circle_person.support_mandate TO cella_guards;
+
+-- Its holder reads their own, beside core's row-level policy, which opens
+-- it to its circle's readers, so what they may do there reads back.
+CREATE POLICY own ON circle_person.support_mandate FOR SELECT TO cella_app USING (person = (SELECT cella.reader()));
+COMMENT ON POLICY own ON circle_person.support_mandate IS 'shared: a support person reads their own support mandate';
+
 -- The mandates in force a person holds on a day by their seats, each
--- with the circle of the seat it is held by: on every seat that counts
--- and has begun and not ended, its role's and the participant role's,
+-- with the circle of the seat it is held by, `within` null: on every
+-- seat that counts and has begun and not ended, its role's and the participant role's,
 -- which every seat holds beside its own, so a seat with no role still
 -- holds the participant's, once for each circle the person sits in. A
 -- mandate on a circle's role, a `*` role as held in one circle, is held
 -- by a seat in that role, or any seat for the participant's, in that
 -- circle alone. A mandate of the template, on a `*` role scoped `own`
 -- (`circle.templated`), is held by no seat: each circle holds its own
--- copy of it from the day it was created. It is the one place the seats
--- and the mandates are joined: `may` and `covered` ask it, `why_not`
--- reads the same seats and mandates, and a person's page lists it.
-CREATE FUNCTION circle_person.holds(person text, day date) RETURNS TABLE (mandate bigint, circle text)
+-- copy of it from the day it was created. Beside the seats, a support
+-- mandate in force holds its role's mandates in its circle, as a tenure of
+-- the role would, where the person's seat there would count, and never
+-- the participant's: it is no seat. Each is clamped to that circle,
+-- `within`, so it reaches that circle's records alone, whatever its scope
+-- (`reaches`): one scoped over every circle reaches that circle's, and
+-- one scoped over another circle reaches none. It is the one place the
+-- seats and the mandates are joined: `may` and `covered` ask it,
+-- `why_not` reads the same seats and mandates, and a person's page lists
+-- it.
+CREATE FUNCTION circle_person.holds(person text, day date) RETURNS TABLE (mandate bigint, circle text, within text)
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT DISTINCT m.id, p.circle
+  SELECT DISTINCT m.id, p.circle, NULL::text
   FROM circle.seat p
   JOIN circle.mandate m ON m.grantee = p.role OR m.grantee = 'participant'
     OR m.grantee = circle.circle_role(p.circle, p.role) OR m.grantee = circle.circle_role(p.circle, 'participant')
@@ -100,13 +148,37 @@ BEGIN ATOMIC
     AND (p.until IS NULL OR p.until > holds.day)
     AND (m."from" IS NULL OR m."from" <= holds.day)
     AND (m.until IS NULL OR m.until > holds.day)
+    AND (m.revoked IS NULL OR m.revoked > holds.day)
+  UNION
+  SELECT m.id, s.circle, s.circle
+  FROM circle_person.support_mandate s
+  JOIN circle.mandate m ON m.grantee = s.role OR m.grantee = circle.circle_role(s.circle, s.role)
+  WHERE s.person = holds.person
+    AND NOT circle.templated(m.grantee, m.scope)
+    AND circle_person.counts(s.person, s.circle, holds.day)
+    AND s.granted <= holds.day
+    AND s.until > holds.day
+    AND (s.revoked IS NULL OR s.revoked > holds.day)
+    AND (m."from" IS NULL OR m."from" <= holds.day)
+    AND (m.until IS NULL OR m.until > holds.day)
     AND (m.revoked IS NULL OR m.revoked > holds.day);
 END;
 
+-- Whether a mandate held in the circle `held` reaches a record of the
+-- circle `about`: its scope covers it from there (`circle.covers`), and
+-- where `holds` clamps it to one circle, `within`, as a support mandate's,
+-- the record is that circle's. `about` null asks of no record, and any
+-- mandate answers it.
+CREATE FUNCTION circle_person.reaches(scope text, held text, within text, about text) RETURNS boolean
+LANGUAGE sql IMMUTABLE
+RETURN circle.covers(reaches.scope, reaches.held, reaches.about)
+  AND (reaches.within IS NULL OR reaches.about IS NULL OR reaches.about = reaches.within);
+
 -- Whether a person may use a power over a record of the circle `about`
 -- on a day: a mandate they hold (`holds`) grants it, whose scope covers
--- the record's owning circle from its seat's circle (`circle.covers`),
--- within its limit for `cents` when the write carries an amount.
+-- the record's owning circle from its seat's circle, as a support mandate's its
+-- circle alone (`reaches`), within its limit for `cents` when the write
+-- carries an amount.
 -- Ownership grants nothing by itself, and a seat in the circle nothing
 -- without a mandate; `about` null asks of no record. The participant's
 -- are found on any seat, and the guard that knows the circle a write
@@ -121,7 +193,7 @@ BEGIN ATOMIC
     SELECT FROM circle_person.holds(may.actor, may.day) h
     JOIN circle.mandate m ON m.id = h.mandate
     WHERE m.power = may.power
-      AND circle.covers(m.scope, h.circle, may.about)
+      AND circle_person.reaches(m.scope, h.circle, h.within, may.about)
       AND (m."limit" IS NULL OR may.cents IS NULL OR may.cents <= cella.minor(m."limit"))
   );
 END;
@@ -137,7 +209,7 @@ BEGIN ATOMIC
     SELECT DISTINCT c.id
     FROM circle_person.holds(covered.actor, covered.day) h
     JOIN circle.mandate m ON m.id = h.mandate
-    JOIN circle.circle c ON circle.covers(m.scope, h.circle, c.id)
+    JOIN circle.circle c ON circle_person.reaches(m.scope, h.circle, h.within, c.id)
     WHERE m.power = covered.power
     ORDER BY c.id
   );
@@ -198,7 +270,7 @@ BEGIN ATOMIC
     SELECT FROM circle_person.holds(uncapped.actor, uncapped.day) h
     JOIN circle.mandate m ON m.id = h.mandate
     WHERE m.power = uncapped.power AND m."limit" IS NULL AND m.budget IS NULL
-      AND circle.covers(m.scope, h.circle, uncapped.about)
+      AND circle_person.reaches(m.scope, h.circle, h.within, uncapped.about)
   ) OR EXISTS (
     SELECT FROM circle_person.rights(uncapped.actor, uncapped.day) r
     WHERE r.power = uncapped.power AND r."limit" IS NULL
@@ -723,7 +795,7 @@ BEGIN ATOMIC
         SELECT FROM circle_person.holds(unoperated.actor, unoperated.day) h
         JOIN circle.mandate m ON m.id = h.mandate
         WHERE m.issuer = o.operating AND m.power = unoperated.power
-          AND circle.covers(m.scope, h.circle, unoperated.about)
+          AND circle_person.reaches(m.scope, h.circle, h.within, unoperated.about)
           AND (m."limit" IS NULL OR unoperated.cents IS NULL OR unoperated.cents <= cella.minor(m."limit")))
         THEN 'the actor is an agent operated by ' || o.operating || ', which issued no mandate it holds for ' || unoperated.power
           || ' over ' || coalesce(unoperated.about, 'the whole coop') || '''s records'

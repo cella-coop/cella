@@ -107,6 +107,25 @@
       "bill_transaction.paid(jsonb)"
     ]
   },
+  "circle-person:support:end": {
+    "motion": [
+      "membership_motion.ends_support(jsonb)",
+      "motion.carried(jsonb)",
+      "motion.mandated(jsonb)",
+      "motion.operated(jsonb)"
+    ]
+  },
+  "circle-person:support:grant": {
+    "membership": [
+      "membership_motion.supports(jsonb)"
+    ],
+    "motion": [
+      "membership_motion.supports(jsonb)",
+      "motion.carried(jsonb)",
+      "motion.mandated(jsonb)",
+      "motion.operated(jsonb)"
+    ]
+  },
   "circle:circle:amend": {
     "motion": [
       "membership_motion.amends(jsonb)",
@@ -431,7 +450,8 @@
       "document_motion.asks(jsonb)"
     ],
     "membership": [
-      "membership_motion.asks(jsonb)"
+      "membership_motion.asks(jsonb)",
+      "membership_motion.support_asks(jsonb)"
     ],
     "policy": [
       "account_motion.subscribes(jsonb)",

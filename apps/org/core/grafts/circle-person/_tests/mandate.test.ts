@@ -178,5 +178,5 @@ test('the log its commands wrote folds and replays to the same mandates, row for
   )
   assert.ok(rows.length >= 6)
   const log: Entry[] = rows.map((r) => ({ n: Number(r.n), op: r.op, actor: r.actor, date: r.date, payload: r.payload, v: versions }))
-  assert.deepEqual(await against(db, replay(log), [scribe, clerk]), [])
+  assert.deepEqual(await against(db, replay(log).agents, [scribe, clerk]), [])
 })

@@ -1,6 +1,6 @@
 +++
 title = "How an agent authenticates to the MCP shell: a research memo, 12 December"
-updated = 2026-12-17
+updated = 2026-12-18
 +++
 
 # How an agent authenticates to the MCP shell
@@ -250,7 +250,7 @@ operator stands beside it.
 |---|---|---|
 | `cella-agent-operator` | answered by the operator's approval of v94: an operator is a person, a role or a circle, built on the agents stream (#2, #4), awaiting its landing | no: clear it from the dash as settled |
 | `cella-human-only-commands` | ruled 7 Dec ~20:40 CET: "this should be a userland question, all set by coop policy"; built as the coop's rules on the agents stream (#3), awaiting its landing | no: clear it as settled |
-| `cella-support-mandate` | open: support people are named outside **people**, signing with their own device keys in the browser, so A's model already covers how they sign; what is open is the mandate's scope and end | no: decide it after, as its own item; it reuses the end date proposed here |
+| `cella-support-mandate` | support people are named outside **people**, signing with their own device keys in the browser, so A's model already covers how they sign; the mandate's scope and end are built by this stream's second change: one role in one circle, until a day at most 30 days on, granted and ended by motion ([support mandates](../../apps/org/core/grafts/circle-person/index.md#support-mandates)) | no: decided after, as its own item |
 
 ## Recommendation
 

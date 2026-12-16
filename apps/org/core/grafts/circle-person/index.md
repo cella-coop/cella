@@ -37,6 +37,8 @@ is:
   trigger puts a table naming its owning circle; the agents' mandates,
   `circle_person.agent_mandate`, under `circle` too, and core's agent
   check that reads them ([the agent's mandate](#the-agents-mandate));
+  the support mandates, `circle_person.support_mandate`, under `circle`
+  too, which `holds` reads ([support mandates](#support-mandates));
   `circle_person.standing`, `circle_person.owning`,
   `circle_person.binding` and `circle_person.unbound`, registries, each
   under `registry` as the circles' event trigger puts it.
@@ -44,6 +46,10 @@ is:
   guards, folds and versions, and its published query,
   `circle_person.agent_mandates` ([the agent's
   mandate](#the-agents-mandate)).
+- `005-support.sql`: the support mandate's two commands, their guards,
+  folds and versions, and its published query,
+  `circle_person.support_mandates` ([support
+  mandates](#support-mandates)).
 
 It binds the column and secures the tables, and alters nothing else of
 the feats it joins: `cella check feats` lets a core graft joining the
@@ -224,6 +230,97 @@ the forms `enrol` and `unenrol`, since the page's own `revoke` is a
 person's of their own device and the mandate's revocation is served at
 `/revoke`.
 
+## Support mandates
+
+A support mandate lets a named outside person, someone at a support
+organisation, act in one circle as one role does, for a few days, by a
+motion of the coop ([operations](../../../../../_corpus/doc/architecture.md#who-may-run-it)).
+There is no backdoor and no shared credential: the person signs every
+write with their own device key, as anyone does, and every write is an
+entry of the log naming them. Their key has no end date: what ends is
+the mandate, as an agent's ([the agent's mandate](#the-agents-mandate)).
+
+- `circle_person.support_mandate`, one row per person, since a person
+  holds one support mandate at a time, one role in one circle: its
+  owning circle, `circle`, the circle the role is held in; the
+  `person`, by address; the `role`, one of the circle's own or a `*`
+  role, never the participant's; the support `organisation`, by name;
+  `granted`, the verdict date of the motion that grants it; `until`,
+  exclusive, as every mandate's, after `granted` and at most 30 days on;
+  and `revoked`, the day a motion ended it, from which it holds no more.
+  A new grant on the same circle and role replaces the row, a past end
+  with it, so a motion granting it again renews it, before its end or
+  after; one naming another circle or role is refused while the first
+  holds, until a motion ends it or its day passes. Its trigger,
+  `circle_person.outside`, refuses a row for an agent, SQLSTATE `09000`:
+  support is held by people. Beside core's row-level policy, which opens
+  it to its circle's readers, its `own` policy lets its holder read their
+  own.
+- `holds` reads it beside the seats: while it is in force, and the
+  person's seat in its circle would count (`counts`), its holder holds
+  the mandates the role holds there, each with that circle as the circle
+  it is held in, as a tenure of the role would give them, and each
+  clamped to that circle, `within`, as `reaches` judges for `may`,
+  `covered`, `uncapped` and an agent's operator alike: a mandate of the
+  role scoped over every circle reaches by support that circle's records
+  alone, and one scoped over another circle reaches none. So what it
+  reaches is the role's mandates and their scopes within its one circle,
+  no more: a role the
+  coop makes holding `read` alone is read-only diagnostics, one holding
+  the powers it gives an admin, admin. It is no seat: it puts its holder
+  on no roll and in no `circle.seat`, so they vote on nothing, and it
+  gives them none of the participant's powers, which a seat holds. `may`,
+  `covered` and the authority every read asks follow from `holds`, so
+  what a support person reads and writes past their rights is the role's
+  and no more, and from the day it ends, nothing.
+- `circle_person.support_flaw(circle, person, role, until, day)`: why a
+  support mandate on those terms is not sound on the day, or null: the
+  circle is one there is and not the assembly, whose seats are members'
+  alone; the person is one the coop knows and no agent; the role is the
+  circle's own or a `*` role, and not `participant`; the person holds no
+  support mandate on the day in another circle or role; and `until` is a
+  day after `day` and at most 30 days on. Its reasons name the circle, the
+  role and the days, and never the person.
+- `circle_person.support_unheld(circle, person, role, day)`: why no
+  support mandate on those terms holds on the day to end, or null.
+
+Two commands keep it, each citing the motion that carries it, under the
+collective mandate a seat is given by, `seat-member`, so whichever
+circle may seat people in the circle may grant support there; both are
+ordered, since they change who may act, and atomic, since what a motion
+carries stands or falls together (`shared/models/actions.ts`):
+
+| Command | What it does |
+|---|---|
+| `circle-person:support:grant` | grants the person the role in the circle, from the verdict date until the day the motion names, the organisation they act for beside it; `circle_person.supports` judges the terms by `support_flaw` on the verdict date and that this write granted it so |
+| `circle-person:support:end` | ends it on the verdict date, so its holder's next write that day is refused; `circle_person.unsupports` judges that one held and this write ended it |
+
+That a motion carries each, and that its holder is no active member,
+since a member acts by their seats, is membership-motion's to judge, as
+it carries them out: its `support` and `end-support` actions
+([membership-motion](../../../grafts/membership-motion/index.md#support)).
+Each command's entry folds by its slice's fold (`fold_support`,
+`fold_unsupport`) and makes a domain event at version 1, `supported` and
+`unsupported`, which `shared/models/evolve.ts` evolves into the same
+support mandates; its handler, `server/handlers/support.ts`, loads the
+mandate through its port, evolves it by the write's event and appends
+what evolve leaves, its driver `server/drivers/pg/supports.ts`. Two
+motions granting one person support at once take their turns: the load
+first takes the person's lock for the rest of its transaction
+(`pg_advisory_xact_lock`), so the second reads, and `support_flaw`
+judges, what the first committed, and refuses it while the first holds;
+and the write itself replaces the person's row only where they hold no
+support mandate in another circle or role on the day, so a grant that
+reached it unjudged is refused too, never written over the first.
+
+Its query `supports`, `GET /api/circle-person/supports?circle=<id>`,
+reads the published view `circle_person.support_mandates`, each support
+mandate with the verdict date it is read on as `today`, which its
+circle's readers read, and its holder their own. A person contact
+brings an outside person in ([contact](../../../feats/contact/index.md)),
+but no write enrols their first device yet, so a support person signs
+only with a device the coop already knows.
+
 ## Human-only commands
 
 Which commands only a person makes is the coop's, a rule its assembly
@@ -307,7 +404,14 @@ and removing one changes no other slice's authorization.
   `*` role scoped `own` (`circle.templated`), is held by no seat: each
   circle holds its own copy of it, on its circle's role, from the day
   it was created ([the default
-  bundle](../../feats/circle/index.md#the-default-bundle)). It is the one
+  bundle](../../feats/circle/index.md#the-default-bundle)). Beside the
+  seats, a support mandate in force holds its role's mandates in its
+  circle, as a tenure of the role would, where the person's seat there
+  would count, and never the participant's ([support
+  mandates](#support-mandates)), each clamped to that circle, `within`,
+  null for a seat's; `circle_person.reaches(scope, held, within,
+  about)` says whether a mandate so held reaches a record of `about`. It
+  is the one
   place the seats and mandates are joined: `may` and `covered` ask it,
   `why_not` and expense-membership's `allows` read the same mandates,
   and a person's page lists it,
@@ -465,15 +569,17 @@ and removing one changes no other slice's authorization.
   so refused unavailable, with the reason ([the UI
   core](../../libs/ui/index.md)).
 
-Its six guards, who may act, who may act on a socket's command, core's
-agent check, and who grants, renews and revokes an agent's mandate, are
+Its eight guards, who may act, who may act on a socket's command, core's
+agent check, who grants, renews and revokes an agent's mandate, and
+what grants and ends a support mandate, are
 the authority the notary reads, so they come from no rule: its package,
 `@cella/org-graft-circle-person`, at its own folder, is laid out as every
 feat's is, and holds its rules, none, in `shared/models/rules.ts`, and
 its pg driver, `server/drivers/pg/rules.ts`, lists
 `circle_person.empowered`, `circle_person.hosted`, `circle_person.human`,
-`circle_person.grants`, `circle_person.renews` and
-`circle_person.revokes` `sqlOnly`, with why ([guards from
+`circle_person.grants`, `circle_person.renews`,
+`circle_person.revokes`, `circle_person.supports` and
+`circle_person.unsupports` `sqlOnly`, with why ([guards from
 rules](../../../../../_corpus/doc/architecture.md#guards-from-rules)).
 `_tests/conformance.test.ts` (`cella test conformance
 circle-person`) holds every guard it registers listed so, and replays a
@@ -493,18 +599,29 @@ write and its renewal are refused, and the trigger refuses a renewal
 written directly; a revoked mandate refuses its next write and its
 renewal; a scoped mandate refuses a power over another circle's records
 and lets its rights; and the log its commands wrote folds and replays
-to the same mandates, row for row (`replay.ts`). And the e2e scenarios
-on Lanterne, `mcp` among them ([the MCP
+to the same mandates, row for row (`replay.ts`); and
+`_tests/support.test.ts`: a support mandate gives its holder the role's
+mandates in its circle and no seat, no participant's power and no
+other circle's, a mandate of the role scoped over every circle or over
+another circle reaching through it only its own circle's records, by
+`may`, `covered` and `uncapped` alike; a second grant in another circle
+or role is refused while the first holds, and the same terms renew it;
+past its end, or once ended, it gives nothing; terms in
+the assembly, for an agent, in the participant role, a role of another
+circle, or past 30 days are refused, naming no person; and its log folds
+and replays to the same support mandates. And the e2e scenarios on
+Lanterne, `mcp` and `support` among them ([the MCP
 shell](../../shells/mcp/index.md#tests)).
 
 ## Calls
 
-Circle-person declares four commands, the agent's mandate's grant,
-renewal and revocation and the agent's device's enrolment, each plural,
-its label naming `atomic: false`, and exports `./api` beside
-`./models`: its writes, `grantMandate`, `renewMandate`, `revokeMandate`
-and `enrolDevice`, each taking a list and answering
-`Called`; its query, `mandates`; `operating`, an agent's operator as
-its writes name it; `against`, its replay equality; and its slice,
-which the web shell mounts ([plural
-calls](../../../../../_corpus/doc/architecture.md#plural-calls)).
+Circle-person declares six commands, each plural: the agent's
+mandate's grant, renewal and revocation and the agent's device's
+enrolment, each label naming `atomic: false`, and the support mandate's
+grant and end, each naming `atomic: true`, as what a motion carries is.
+It exports `./api` beside `./models`: its writes, `grantMandate`,
+`renewMandate`, `revokeMandate`, `enrolDevice`, `grantSupport` and
+`endSupport`, each taking a list and answering `Called`; its queries,
+`mandates` and `supports`; `operating`, an agent's operator as its
+writes name it; `against` and `supported`, its replay equality; and its
+slice, which the web shell mounts ([plural calls](../../../../../_corpus/doc/architecture.md#plural-calls)).

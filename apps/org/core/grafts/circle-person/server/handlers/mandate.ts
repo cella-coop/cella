@@ -1,6 +1,6 @@
 import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
 import { actions, TERM, type Grant, type Kept } from '../../shared/models/actions.ts'
-import { evolve, holds, versions, event, type AgentMandate } from '../../shared/models/evolve.ts'
+import { evolve, holds, none, versions, event, type AgentMandate } from '../../shared/models/evolve.ts'
 import type { Open } from '../ports/index.ts'
 
 // What each write logs: the agent, its owning circle, which core's guard
@@ -29,7 +29,7 @@ function term(given: Grant['term']): number {
 // the verdict date, and appends what evolve leaves.
 const evolved = (was: AgentMandate | null, agent: string, op: keyof typeof actions, today: string, payload: Record<string, unknown>): AgentMandate => {
   const e = event({ n: 0, op, actor: '', date: today, payload: { agent, ...payload }, v: versions })!
-  return evolve(new Map(was ? [[agent, was]] : []), e).get(agent)!
+  return evolve({ ...none(), agents: new Map(was ? [[agent, was]] : []) }, e).agents.get(agent)!
 }
 
 // Loads, evolves and appends (architecture.md, "Handlers") each of the

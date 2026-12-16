@@ -4,6 +4,7 @@ import { admitting, excludeMember, reinstateMember, suspendMember } from '@cella
 import { addSeat, amending, arranging, create, enabling, hiding, install, makeRole, remaking, removeSeat, retire, seatRole, seating, showing, unseatRole } from '@cella/org-circle/api'
 import { actions } from '@cella/org-circle/models'
 import { circles } from '@cella/org-motion/api'
+import { endSupport, grantSupport } from '@cella/org-graft-circle-person/api'
 import { event, evolve, kept, versions } from '../../shared/models/evolve.ts'
 import type { Open } from '../ports/index.ts'
 
@@ -167,6 +168,17 @@ const writes: Record<string, { op: Permission; run: (a: Args, motion: string, de
   'unseat-role': {
     op: 'circle:role:unseat',
     run: (a, motion, deps) => single(unseatRole)({ circle: String(a.circle), role: String(a.role), motion }, deps),
+  },
+  // Support a motion grants a named outside person in a circle, as a role,
+  // for an organisation, until a day; and its end.
+  support: {
+    op: 'circle-person:support:grant',
+    run: (a, motion, deps) =>
+      single(grantSupport)({ circle: String(a.circle), person: String(a.member), role: String(a.role), organisation: String(a.organisation ?? ''), until: String(a.until ?? ''), motion }, deps),
+  },
+  'end-support': {
+    op: 'circle-person:support:end',
+    run: (a, motion, deps) => single(endSupport)({ circle: String(a.circle), person: String(a.member), role: String(a.role), motion }, deps),
   },
 }
 

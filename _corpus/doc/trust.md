@@ -550,6 +550,16 @@ makes no claim that the host cannot forge a vote.
   past its end or revoked is renewed by no one, and only a new grant
   restores it, so a taken key keeps nothing its operator let run out
   ([agents](architecture.md#every-agent-has-an-operator)).
+- **Support signs as a person does too.** Someone at a support
+  organisation acts in a coop only under a support mandate, a motion's
+  grant of one role in one circle to them by name, until a day at most
+  30 days on, which a later motion ends sooner; they sign every write
+  with their own device key, in the browser as anyone does, so no
+  credential is shared and every write is an entry naming them. Their
+  key has no end date: what ends is the mandate, and a motion granting
+  it again renews it ([support
+  mandates](../../apps/org/core/grafts/circle-person/index.md#support-mandates)).
+  No write enrols an outside person's first device yet.
 
 ## What a motion adopts
 

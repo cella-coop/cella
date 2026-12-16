@@ -273,8 +273,12 @@ Only a slice's own commands write its data, each through the notary.**
 - *enforced* (`cella test e2e refs`): a Ref resolves as the viewer: its
   title and card only if they may read it, otherwise restricted; its
   Linked from too ([references](#references)).
-- *proposed* (the notary): a support mandate is time-limited and
-  revocable.
+- *enforced* (the notary at run time, by `circle_person.supports`,
+  `membership_motion.supports` and `circle_person.holds`; `cella test e2e
+  support`): a support mandate is time-limited and revocable: a motion
+  grants a named outside person one role in one circle until a day at
+  most 30 days on, and a later motion ends it; from either day they hold
+  nothing by it ([who may run it](#who-may-run-it)).
 - *enforced* (`writes`, `sql-check`): only `transaction` writes journal
   lines. Writes stay home refuses every other slice's insert, update,
   delete or trigger on `transaction.entry`, `transaction.line` or
@@ -3323,7 +3327,7 @@ motion and revocable by motion, so no one votes on every detail.
 | | |
 |---|---|
 | Security fixes | A signed release arrives, and the coop's server rebuilds its own composition through the same pipeline, as its upgrade policy allows. |
-| Support access | A support mandate, granted by motion: scoped to a role, read-only diagnostics or admin, time-limited and revocable, held by named people at the support organisation, who sign in as external identities. Every action is logged. No backdoor, no shared credentials. |
+| Support access | A support mandate, granted by motion: a named outside person at a support organisation holds one role in one circle, the role's mandates and their scopes and no more, so a role holding `read` alone is read-only diagnostics and one holding an admin's powers admin, until a day at most 30 days on; a later motion ends it sooner, and one granting it again renews it. It is no seat, so it gives no vote. Its holder signs every write with their own device key, as anyone does, and every write is an entry naming them. No backdoor, no shared credentials ([support mandates](../../apps/org/core/grafts/circle-person/index.md#support-mandates)). |
 | One cella | The pipeline is `cella install`, `cella upgrade` and `cella retire`, beside the slices' calls in the same tool. |
 
 ## Locales
@@ -3678,7 +3682,7 @@ stay as they are. Grouped, with where each stands:
 | 10–15, 19, 27–28 | Plugins and their generated barrels, the registry's effects, custom fields, public contracts, attachments, posting | on main: the registry wiring a plugin's effects and plugs, and the checks that keep `plugins/` memoryless ([how a plugin acts](#how-a-plugin-acts)), and public contracts' fingerprints (`cella check public`); attachments, core's blob and its socket ([attachments](#attachments)), and custom fields, core's field store and engine and task's socket ([custom fields](#custom-fields)); not yet: any plugin, the generated barrels and posting ([plugins](#plugins)) |
 | 16–18, 30 | The rule builder, the SQL compiler, conformance, lifecycles | on main: the builder and its SQL compiler, the conformance suite and `cella test conformance`, and every slice's guards from rules ([guards from rules](#guards-from-rules)), and lifecycles: every status a command moves declared as one, bill's, expense's, membership's, proposal's and meeting's, its SQL held to it by conformance ([lifecycles](#lifecycles)) |
 | 21–22 | Plural calls; domain event versions | on main: the notary logs a call of several items as one entry, signed once, every slice's calls take and return arrays, core's feats and grafts, feats and grafts, but proposal's and motion-proposal's, which `tools/calls.mjs` lists pending until the motion stream removes them, and the web shell's transports answer them ([plural calls](#plural-calls)); and every domain event carries a version, frozen once written and stamped on its entry ([domain events over time](#domain-events-over-time)) |
-| 23–26, 29 | The pipeline, upgrade policy, support mandates, one `cella`, a scaffold | on main: one `cella`, developer commands in a developer build alone ([the cli shell](#the-cli-shell)); not yet: the rest ([operations](#operations)) |
+| 23–26, 29 | The pipeline, upgrade policy, support mandates, one `cella`, a scaffold | on main: one `cella`, developer commands in a developer build alone ([the cli shell](#the-cli-shell)), and support mandates, granted and ended by motion ([who may run it](#who-may-run-it)); not yet: the pipeline, upgrade policy and a scaffold ([operations](#operations)) |
 | 31–34 | Agents, human-only commands, the mcp shell, the agent feat | on main: an agent as a core person of kind `agent`, with its operator, bounded by it and named in its entries; human-only commands as the coop's rules, adopted by motion, which the notary holds against an agent ([human-only commands](#human-only-commands)); the agent's mandate, which its operator grants and revokes and the agent renews by its own key ([every agent has an operator](#every-agent-has-an-operator)); the agent's device, which its operator enrols and revokes by a signed write; and the mcp shell over stdio, `cella mcp`, signing by the agent's own key, which the operating system's keystore keeps ([MCP](#mcp)); not yet: a write that brings an agent in, a template a new coop adopts them from, and the agent feat ([agents](#agents)) |
 | 35 | Meeting becomes event, in office, its grafts renamed | not yet: `meeting` and its grafts keep today's names |
 | 36–44 | Currency, jurisdictions, i18n, language and formats, Spain, foreign currencies, several jurisdictions, standards, shaken at install | not yet, in the order of [locales](#locales); foreign currencies and several jurisdictions later |

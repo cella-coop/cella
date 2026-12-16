@@ -57,9 +57,9 @@ after(async () => {
   await db.end()
 })
 
-test('the graft registers admitting, suspending, reinstating and excluding a member, seating one or a role, creating and amending a circle, arranging the coop\'s features, showing a group, hiding a menu item and enabling a feature in a circle, and making and amending a role', async () => {
+test('the graft registers admitting, suspending, reinstating and excluding a member, seating one or a role, creating and amending a circle, arranging the coop\'s features, showing a group, hiding a menu item and enabling a feature in a circle, and making and amending a role, and granting and ending support', async () => {
   const { rows } = await db.query(`SELECT kind FROM motion.carries WHERE owner = 'membership-motion' ORDER BY kind`)
-  assert.deepEqual(rows.map((r) => r.kind), ['admit', 'amend-circle', 'amend-role', 'arrange-features', 'circle', 'enable-feature', 'exclude', 'hide-item', 'install-feat', 'reinstate', 'retire-feat', 'role', 'seat', 'seat-role', 'show-group', 'suspend', 'unseat', 'unseat-role'])
+  assert.deepEqual(rows.map((r) => r.kind), ['admit', 'amend-circle', 'amend-role', 'arrange-features', 'circle', 'enable-feature', 'end-support', 'exclude', 'hide-item', 'install-feat', 'reinstate', 'retire-feat', 'role', 'seat', 'seat-role', 'show-group', 'support', 'suspend', 'unseat', 'unseat-role'])
 })
 
 test('a proposal asks of each member what can become of them', async () => {

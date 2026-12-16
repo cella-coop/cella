@@ -3608,7 +3608,7 @@ timesheet, membership, payslip, contact, account, document, employment,
 import, file, project, motion, report, returns, transaction and meeting
 too, each held the same way: every feat's code sits in its layers at its
 own folder, its SQL in its pg driver. L7 is held by
-`sql-check` and done for thirty grafts, employment-project-timesheet,
+`sql-check` and done for thirty-three grafts, employment-project-timesheet,
 membership-payslip, motion's six, account-motion, document-motion,
 employment-membership-motion, membership-motion, motion-proposal and
 motion-returns, the document and meeting grafts, document-meeting,
@@ -3618,16 +3618,18 @@ membership-project, membership-task and project-task, the timesheet
 and payslip grafts, employment-payslip, employment-timesheet,
 membership-timesheet and payslip-timesheet, the posting grafts
 bill-transaction, expense-transaction, invoice-transaction,
-payslip-transaction and returns-transaction, and the pairs
-account-returns, contact-invoice, expense-file and expense-membership,
-which read no table of a feat they join, only its published queries;
-account-transaction reads their tables only in its analytical contract;
-expense-project, invoice-project, payslip-returns, project-timesheet and
-returns-timesheet read one table each, for the sums and shares they show
-every reader who may see them, since Postgres reads a reader's query
-nested in an owner's view as the view's reader: the other six still
-read 22 of their feats' tables, and that contract three, each listed
-beside its graft in `tools/joined.mjs`, a list that only shrinks
+payslip-transaction and returns-transaction, the pairs account-returns,
+contact-invoice, expense-file and expense-membership, and the
+membership pairs account-membership, account-membership-returns and
+employment-membership, which read no table of a feat they join, only
+its published queries; account-transaction reads their tables only in
+its analytical contract; expense-project, invoice-project,
+payslip-returns, project-timesheet and returns-timesheet read one table
+each, for the sums and shares they show every reader who may see them,
+since Postgres reads a reader's query nested in an owner's view as the
+view's reader: the other three still read 12 of their feats' tables,
+and that contract three, each listed beside its graft in
+`tools/joined.mjs`, a list that only shrinks
 ([permission propagation](#permission-propagation)).
 
 #### Replay equality

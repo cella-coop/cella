@@ -13,15 +13,16 @@ FROM account.terms t;
 GRANT SELECT ON account.adopted_terms TO cella_app, cella_guards;
 
 -- The chart's and the books' published queries (architecture.md,
--- "Queries in SQL"): each account, held or not, each month of the books
--- and each rubric of the statements, as their reader reads them, under their row-level policies,
+-- "Queries in SQL"): each account, held or not, each month of the books,
+-- each rubric of the statements and each of the statutes' capital terms,
+-- as their reader reads them, under their row-level policies,
 -- which a graft joining the account feat reads it through, never its
 -- tables (architecture.md, "Permission propagation").
 CREATE VIEW account.accounts WITH (security_invoker = true) AS
-SELECT a.code, a.label, a.kind, a.parent, a.holder, a.cash, a.circle
+SELECT a.code, a.label, a.kind, a.parent, a.holder, a.cash, a.frozen, a.circle
 FROM account.account a;
 
-COMMENT ON VIEW account.accounts IS 'query: each account of the chart, held or not, its kind, parent and holder, as its reader reads it';
+COMMENT ON VIEW account.accounts IS 'query: each account of the chart, held or not, its kind, parent and holder and whether it is frozen, as its reader reads it';
 
 CREATE VIEW account.months WITH (security_invoker = true) AS
 SELECT p.month, p.closed, p.circle
@@ -37,7 +38,15 @@ FROM account.rubric r;
 
 COMMENT ON VIEW account.sheets IS 'query: each rubric of each statement''s sheet, the same for every reader';
 
-GRANT SELECT ON account.accounts, account.months, account.sheets TO cella_app, cella_guards;
+-- Each of the statutes' capital terms adopted, the clauses a share's
+-- value and its subscription and repayment are read from.
+CREATE VIEW account.adopted WITH (security_invoker = true) AS
+SELECT t.id, t."from" AS applies, t.currency, t.share, t.minimum, t.instalments, t.delay, t.repayments, t.adopted, t.circle
+FROM account.terms t;
+
+COMMENT ON VIEW account.adopted IS 'query: each of the statutes'' capital terms adopted, the day they apply from, the value of a share and the terms of subscribing and repaying it';
+
+GRANT SELECT ON account.accounts, account.months, account.sheets, account.adopted TO cella_app, cella_guards;
 
 -- A line check reads its month FOR SHARE, so a post and a concurrent
 -- close are serialised, and Postgres asks UPDATE of a locking read

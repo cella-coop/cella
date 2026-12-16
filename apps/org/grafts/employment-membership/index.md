@@ -138,6 +138,10 @@ chain into its evolve. `open` reads the actor, which only a write has,
 so the people scenario proves it (`cella test e2e people`): a candidacy
 refused for someone else, and for one who has not applied.
 
+## Reads
+
+It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)), never their tables: the workers through employment's `employment.contracts` and the members through membership's `membership.roster`, each reading as its reader, so `path` shows a person's hire and membership only to whoever reads them. Its guards, `serves` and `opens`, read them through the same queries as `cella_guards`, who reads every worker and member, so they need no guard query. `_tests/reads.test.ts` holds that a reader in no circle reads no one's path, and a worker reads their own.
+
 ## Shell
 
 Adds to each person their stage on the way to membership, a hidden column

@@ -1,10 +1,10 @@
 import type { Query } from '@cella/org-db'
 
-// The chart's and the books' published queries, each a view reading as
-// its reader, `server/drivers/pg/017-queries.sql`, which a graft joining
-// the account feat reads it through, never its tables, and the web shell
-// serves as any query: a graft's read shows a record only to whoever
-// reads it (architecture.md, "Queries in SQL", "Permission propagation").
+// The chart's, the books' and the capital terms' published queries,
+// each a view reading as its reader, `server/drivers/pg/017-queries.sql`,
+// which a graft joining the account feat reads it through, never its
+// tables, and the web shell serves as any query (architecture.md,
+// "Queries in SQL", "Permission propagation").
 export const queries: Record<string, Query> = {
   adopted_terms: {
     view: 'account.adopted_terms',
@@ -15,7 +15,7 @@ export const queries: Record<string, Query> = {
   accounts: {
     view: 'account.accounts',
     by: [],
-    columns: ['code', 'label', 'kind', 'parent', 'holder', 'cash', 'circle'],
+    columns: ['code', 'label', 'kind', 'parent', 'holder', 'cash', 'frozen', 'circle'],
     order: ['code'],
   },
   sheets: {
@@ -29,5 +29,11 @@ export const queries: Record<string, Query> = {
     by: [],
     columns: ['month', 'closed', 'circle'],
     order: ['month'],
+  },
+  adopted: {
+    view: 'account.adopted',
+    by: [],
+    columns: ['id', 'applies', 'currency', 'share', 'minimum', 'instalments', 'delay', 'repayments', 'adopted', 'circle'],
+    order: ['id'],
   },
 }

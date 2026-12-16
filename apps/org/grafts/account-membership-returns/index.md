@@ -41,6 +41,8 @@ frozen, or who is no member, is paid it all.
 
 `split` reads as its reader, each worker's row as their part does (`server/drivers/pg/002-reads.sql`).
 
+It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)), never their tables: the statements through returns' `returns.statement`, the terms through `returns.adopted`, the capital accounts through account's `account.accounts` and the members through membership's `membership.roster`, each reading as its reader, so `split` shows a worker's row only to whoever reads their statement, and an associate's capital account only where its reader reads it. `_tests/reads.test.ts` holds that a reader in no circle, whose statement none is, reads no split.
+
 ## Calls
 
 The graft declares no command. Its read of whose each statement is,

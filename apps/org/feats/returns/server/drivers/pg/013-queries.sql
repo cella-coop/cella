@@ -25,10 +25,11 @@ FROM returns.part t;
 GRANT SELECT ON returns.allotted TO cella_app, cella_guards;
 
 -- The returns feat's published queries (architecture.md, "Queries in
--- SQL"): each distribution, each share of its split and each of the
--- statutes' terms adopted, as their reader reads them, under their
--- row-level policies, which a graft joining the returns feat reads it
--- through, never its tables (architecture.md, "Permission propagation").
+-- SQL"): each distribution, each share of its split, each of the
+-- statutes' terms adopted and each worker's statement, as their reader
+-- reads them, under their row-level policies, which a graft joining the
+-- returns feat reads it through, never its tables (architecture.md,
+-- "Permission propagation").
 CREATE VIEW returns.booked WITH (security_invoker = true) AS
 SELECT d.id, d.year, d.surplus, d.distributed, d.circle
 FROM returns.distribution d;
@@ -48,3 +49,7 @@ FROM returns.terms t;
 COMMENT ON VIEW returns.adopted IS 'query: each of the statutes'' terms adopted, the year they apply from, their weights and their highest rate of interest';
 
 GRANT SELECT ON returns.booked, returns.split, returns.adopted TO cella_app, cella_guards;
+
+-- Each worker's statement for a year, made with the feat in
+-- `001-returns.sql` and reading as its reader since `004-reads.sql`.
+COMMENT ON VIEW returns.statement IS 'query: each worker''s statement for a year, their part of the work share in all and by basis';

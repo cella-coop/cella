@@ -16,12 +16,12 @@ SELECT s.distribution, s.year, s.worker, s.amount AS part, t.capital AS percent,
        x.associate, k.shares, k.shares * v.value AS capital, s.amount - k.shares * v.value AS cash,
        (make_date(s.year + 1, 6, 1) + interval '5 years')::date AS until
 FROM returns.statement s
-JOIN returns.terms t ON t.id = returns.terms_for(s.year)
+JOIN returns.adopted t ON t.id = returns.terms_for(s.year)
 JOIN LATERAL (SELECT account_membership.value(cella.verdict_date()) AS value) v ON v.value IS NOT NULL
 CROSS JOIN LATERAL (
   SELECT EXISTS (
-    SELECT FROM membership.member m
-    JOIN account.account a ON a.holder = m.address AND a.parent = account.code('paid-capital') AND NOT a.frozen
+    SELECT FROM membership.roster m
+    JOIN account.accounts a ON a.holder = m.address AND a.parent = account.code('paid-capital') AND NOT a.frozen
     WHERE m.address = s.worker AND m.status = 'active'
   ) AS associate
 ) x

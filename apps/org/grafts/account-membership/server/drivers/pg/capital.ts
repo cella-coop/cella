@@ -24,7 +24,7 @@ export const holders = 'SELECT account AS id, name AS holder FROM account_member
 export async function statutes(db: Db): Promise<Statutes | null> {
   const { rows } = await db.query<Statutes>(
     `SELECT c.id AS terms, c.currency, cella.minor(c.share) AS share, c.minimum, c.instalments, c.delay, c.repayments
-     FROM account.terms c WHERE c.id = account.capital_for(cella.verdict_date())`,
+     FROM account.adopted c WHERE c.id = account.capital_for(cella.verdict_date())`,
   )
   return rows[0] ? { ...rows[0], share: whole(rows[0].share) } : null
 }

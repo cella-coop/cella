@@ -33,8 +33,8 @@ SELECT x.address, x.name,
          ELSE 'employee'
        END AS stage
 FROM person.person x
-LEFT JOIN employment.worker w ON w.address = x.address
-LEFT JOIN membership.member m ON m.address = x.address
+LEFT JOIN employment.contracts w ON w.address = x.address
+LEFT JOIN membership.roster m ON m.address = x.address
 LEFT JOIN employment_membership.candidacy c ON c.worker = x.address
 WHERE w.address IS NOT NULL OR m.address IS NOT NULL;
 
@@ -57,7 +57,7 @@ BEGIN ATOMIC
         || (w.start + interval '1 year')::date::text
   END
   FROM (SELECT payload ->> 'member' AS member) p
-  LEFT JOIN employment.worker w ON w.address = p.member;
+  LEFT JOIN employment.contracts w ON w.address = p.member;
 END;
 
 -- employment-membership:candidacy:open — the worker opened their own
@@ -84,8 +84,8 @@ BEGIN ATOMIC
     SELECT payload ->> 'worker' AS worker, (payload ->> 'from')::date AS "from", (payload ->> 'to')::date AS "to",
            (payload ->> 'shares')::integer AS shares
   ) p
-  LEFT JOIN employment.worker w ON w.address = p.worker
-  LEFT JOIN membership.member m ON m.address = p.worker
+  LEFT JOIN employment.contracts w ON w.address = p.worker
+  LEFT JOIN membership.roster m ON m.address = p.worker
   LEFT JOIN employment_membership.candidacy c ON c.worker = p.worker;
 END;
 

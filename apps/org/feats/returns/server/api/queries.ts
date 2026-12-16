@@ -42,4 +42,10 @@ export const queries: Record<string, Query> = {
     columns: ['id', 'applies', 'salary', 'hours', 'equal', 'capital', 'interest', 'adopted', 'circle'],
     order: ['id'],
   },
+  statement: {
+    view: 'returns.statement',
+    by: [],
+    columns: ['id', 'distribution', 'year', 'worker', 'circle', 'amount', 'salary', 'hours', 'equal'],
+    order: ['id'],
+  },
 }

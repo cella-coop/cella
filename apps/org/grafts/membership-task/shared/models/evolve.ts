@@ -7,8 +7,7 @@ import { upcast } from '@cella/org-models'
 // `member`, the last assignment of a task winning and one naming no
 // member taking the task from whoever had it. The task is the task feat's
 // evolve's to make and the member membership's; this evolve makes only
-// the assignment. An assignment's circle, which no entry names, it leaves
-// out. The fold stays the authority: its test holds a log folded by it
+// the assignment. The fold stays the authority: its test holds a log folded by it
 // and replayed by this evolve equal, row for row, as every e2e scenario
 // folded holds its log (`_e2e/fold.ts`).
 

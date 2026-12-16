@@ -1,6 +1,6 @@
 +++
 title = "expense-project"
-updated = 2026-12-16
+updated = 2026-12-17
 +++
 
 The project an expense was spent for, to bill on to its client; an
@@ -14,10 +14,15 @@ pending, per currency, never one sum of unlike currencies; its
 `totals`, the reports', reads the base's alone until foreign exchange
 is built. `spent` sums every expense filed on a project for every reader, declared `audience: shared by project`.
 
-Every record names its owning circle, `circle`, a foreign key into
-core's circles ([owning
-circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
-assembly's, unless the write that makes it names another.
+`rebill` is a link table ([link
+tables](../../../../_corpus/doc/architecture.md#link-tables)): its rows link
+an expense to the project it was spent for and are no records of their
+own, so it keeps no circle of its own and declares its ends, `expense =
+expense.expense.id, project = project.project.id`. It takes core's
+policy `ends`, so a filing reads where the expense and the project both
+read, each under its own feat's row-level policies, in its own circle. A
+filing's write names the expense's circle, the one its power is asked
+over.
 
 ## Actions
 
@@ -133,4 +138,4 @@ Thomas's train to Clairval's site, Chloé's coffee to Nuvola's retainer.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `expense_project.rebills` to the analytics shell: which project each expense is rebilled to; and `expense_project.totals`, each project's expenses, approved and reimbursed or still pending, in cents. `expense_project.rebills` is scoped by `circle`, the circle that owns each row, and `expense_project.totals` is shared by `project`. `expense_project.totals` is counted: `expense_project.totals_contributions` holds what each person filed on each project, approved and pending each apart, read by expense's powers, which only the port reads, to withhold a project from a reader where open books does not share it ([what is withheld](../../core/feats/analytics/index.md#what-is-withheld)). Each of its views but the contributions is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `expense_project.rebills` to the analytics shell: which project each expense is rebilled to; and `expense_project.totals`, each project's expenses, approved and reimbursed or still pending, in cents. `expense_project.rebills` shows each end's circle, `circle`, the expense's, and `project_circle`, the project's, and is scoped by `circle`, so a filing shows in its expense's circle, never always the assembly's; and `expense_project.totals` is shared by `project`. `expense_project.totals` is counted: `expense_project.totals_contributions` holds what each person filed on each project, approved and pending each apart, read by expense's powers, which only the port reads, to withhold a project from a reader where open books does not share it ([what is withheld](../../core/feats/analytics/index.md#what-is-withheld)). Each of its views but the contributions is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

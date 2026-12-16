@@ -4,8 +4,7 @@ import type { Charge } from '../../../shared/models/evolve.ts'
 // Replay equality (architecture.md, "Replay equality"): each way the
 // charges `db`, a folded scope, holds differ from `state`, evolved from
 // its log: an invoice linked on one side alone, or to another project on
-// its other. Every column but a charge's circle.
-// Where `only` names invoices, those alone.
+// its other. Where `only` names invoices, those alone.
 export async function against(db: Db, state: Map<string, Charge>, only?: string[]): Promise<string[]> {
   const { rows } = await db.query<Charge>(`SELECT invoice, project FROM invoice_project.charge WHERE $1::text[] IS NULL OR invoice = ANY($1) ORDER BY invoice`, [only ?? null])
   const held = new Map(rows.map((r) => [r.invoice, r]))

@@ -2,11 +2,13 @@ CREATE SCHEMA contact_project;
 
 -- Which contact a project is for. A project without a row here is the
 -- coop's own, not invalid.
+-- A link, no record of its own: it keeps no circle and reads where
+-- its project and its contact both read, by core's policy ends.
 CREATE TABLE contact_project.commission (
-  circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
   project text PRIMARY KEY,
   contact text NOT NULL
 );
+COMMENT ON TABLE contact_project.commission IS 'link: project = project.project.id, contact = contact.contact.id';
 
 CREATE INDEX ON contact_project.commission (contact);
 

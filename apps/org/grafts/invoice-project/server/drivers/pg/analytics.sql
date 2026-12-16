@@ -1,8 +1,11 @@
 -- The invoice-project graft's analytical contract: which project each
--- invoice charges.
+-- invoice charges, and each end's circle, the invoice's and the
+-- project's.
 CREATE VIEW invoice_project.charges AS
-SELECT c.invoice, c.project, c.circle
-FROM invoice_project.charge c;
+SELECT c.invoice, c.project, i.circle, p.circle AS project_circle
+FROM invoice_project.charge c
+JOIN invoice.invoice i ON i.id = c.invoice
+JOIN project.project p ON p.id = c.project;
 COMMENT ON VIEW invoice_project.charges IS 'audience: scoped by circle';
 
 -- What each project invoiced, net of VAT and of its voided invoices, in

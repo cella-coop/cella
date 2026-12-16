@@ -81,8 +81,8 @@ test('replay starts from the shares and crews the founding carried', async () =>
   const carried = {
     tables: [
       { table: 'membership_project.share', rows: [{ circle, id: 9311, project: 'evolved-book', member: sacha, currency: base, amount: '30000', granted: '2041-01-20' }] },
-      { table: 'membership_project.lead', rows: [{ circle, project: 'evolved-book', member: sacha }] },
-      { table: 'membership_project.member', rows: [{ circle, project: 'evolved-book', member: sacha }, { circle, project: 'evolved-site', member: camille }] },
+      { table: 'membership_project.lead', rows: [{ project: 'evolved-book', member: sacha }] },
+      { table: 'membership_project.member', rows: [{ project: 'evolved-book', member: sacha }, { project: 'evolved-site', member: camille }] },
     ],
   }
   const founding = entry(1, 'membership-motion:scope:found', { carried })

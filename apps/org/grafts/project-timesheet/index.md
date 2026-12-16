@@ -43,10 +43,18 @@ to no project is the coop's own time, not invalid. Declared by
 
 The app role may select and insert bookings; the guards role may select.
 
-Every record names its owning circle, `circle`, a foreign key into
-core's circles ([owning
-circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
-assembly's, unless the write that makes it names another.
+The rate and the cost are records of their own, commented `'record:
+…'`: each names its owning circle, `circle`, a foreign key into core's
+circles ([owning
+circle](../../../../_corpus/doc/architecture.md#sql)), the root's, the
+assembly's, unless the write that makes it names another. `booking` is a
+link table ([link
+tables](../../../../_corpus/doc/architecture.md#link-tables)): its rows link an entry to
+the project its time is for and are no records of their own, so it keeps
+no circle of its own and declares its ends, `entry = timesheet.entry.id,
+project = project.project.id`. It takes core's policy `ends`, so a
+booking reads where the entry and the project both read, each under its
+own feat's row-level policies, in its own circle.
 
 ## Actions
 

@@ -4,8 +4,7 @@ import type { Rebill } from '../../../shared/models/rebill.ts'
 // Replay equality (architecture.md, "Replay equality"): each way the
 // filings `db`, a folded scope, holds differ from `state`, evolved from
 // its log: an expense filed on one side alone, or under another project
-// on its other. Every column but a filing's circle.
-// Where `only` names expenses, those alone.
+// on its other. Where `only` names expenses, those alone.
 export async function against(db: Db, state: Map<string, Rebill>, only?: string[]): Promise<string[]> {
   const { rows } = await db.query<Rebill>(`SELECT expense, project FROM expense_project.rebill WHERE $1::text[] IS NULL OR expense = ANY($1) ORDER BY expense`, [only ?? null])
   const held = new Map(rows.map((r) => [r.expense, r]))

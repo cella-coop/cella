@@ -11,17 +11,9 @@
 export const pending = new Set([
   'bill_transaction.posting',
   'contact_invoice.billing',
-  'contact_project.commission',
   'expense_file.receipt',
-  'expense_project.rebill',
   'expense_transaction.posting',
-  'invoice_project.charge',
   'invoice_transaction.posting',
-  'membership_project.lead',
-  'membership_project.member',
-  'membership_task.assignment',
   'payslip_transaction.posting',
-  'project_task.filing',
-  'project_timesheet.booking',
   'returns_transaction.distribution',
 ])

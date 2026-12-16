@@ -4,8 +4,7 @@ import type { Assignee } from '../../../shared/models/evolve.ts'
 // Replay equality (architecture.md, "Replay equality"): each way the
 // assignments `db`, a folded scope, holds differ from `state`, evolved
 // from its log: a task assigned on one side alone, or to another member
-// on its other. Every column but an assignment's circle.
-// Where `only` names tasks, those alone.
+// on its other. Where `only` names tasks, those alone.
 export async function against(db: Db, state: Map<string, Assignee>, only?: string[]): Promise<string[]> {
   const { rows } = await db.query<Assignee>(`SELECT task, member FROM membership_task.assignment WHERE $1::text[] IS NULL OR task = ANY($1) ORDER BY task`, [only ?? null])
   const held = new Map(rows.map((r) => [r.task, r]))

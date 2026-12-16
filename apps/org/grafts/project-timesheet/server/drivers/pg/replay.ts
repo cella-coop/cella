@@ -4,8 +4,7 @@ import type { Booking } from '../../../shared/models/evolve.ts'
 // Replay equality (architecture.md, "Replay equality"): each way the
 // bookings `db`, a folded scope, holds differ from `state`, evolved from
 // its log: an entry booked on one side alone, or to another project on
-// its other. Every column but a booking's circle.
-// Where `only` names entries, those alone.
+// its other. Where `only` names entries, those alone.
 export async function against(db: Db, state: Map<string, Booking>, only?: string[]): Promise<string[]> {
   const { rows } = await db.query<Booking>(
     `SELECT entry::text AS entry, project FROM project_timesheet.booking WHERE $1::text[] IS NULL OR entry::text = ANY($1) ORDER BY entry`,

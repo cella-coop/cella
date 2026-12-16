@@ -59,7 +59,7 @@ test('a log folded by the SQL fold and replayed by evolve gives the same commiss
 
 test('replay starts from the commissions the founding carried', async () => {
   const { circle } = (await db.query<{ circle: string }>('SELECT circle.assembly() AS circle')).rows[0]
-  const carried = { tables: [{ table: 'contact_project.commission', rows: [{ circle, project: 'evolved-book', contact: 'evolved-shop' }, { circle, project: 'evolved-fair', contact: 'evolved-shop' }] }] }
+  const carried = { tables: [{ table: 'contact_project.commission', rows: [{ project: 'evolved-book', contact: 'evolved-shop' }, { project: 'evolved-fair', contact: 'evolved-shop' }] }] }
   const founding = entry(1, 'membership-motion:scope:found', { carried })
   const logged = [founding, entry(2, 'contact-project:project:link', { project: 'evolved-fair', contact: 'evolved-press', circle })]
   const state = replay(logged)

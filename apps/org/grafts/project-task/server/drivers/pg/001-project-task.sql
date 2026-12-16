@@ -3,12 +3,14 @@ CREATE SCHEMA project_task;
 -- Which project a task is in, and which of its milestones, if any. A task
 -- with no row here stands alone, which is not invalid; it is in one
 -- project at a time, and the last filing wins.
+-- A link, no record of its own: it keeps no circle and reads where
+-- its task and its project both read, by core's policy ends.
 CREATE TABLE project_task.filing (
-  circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
   task text PRIMARY KEY,
   project text NOT NULL,
   milestone integer
 );
+COMMENT ON TABLE project_task.filing IS 'link: task = task.task.id, project = project.project.id';
 
 CREATE INDEX ON project_task.filing (project);
 

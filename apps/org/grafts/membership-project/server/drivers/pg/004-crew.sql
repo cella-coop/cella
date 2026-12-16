@@ -1,19 +1,21 @@
 -- Who runs a project day to day, its lead and its members, independent
 -- of who wrote its log: at most one lead, as many members as join it,
 -- both active members as membership-task's assignee is one. The last
--- crew written replaces the whole of it.
+-- crew written replaces the whole of it. Links, no records of their own:
+-- they keep no circle and read where their project and their member both
+-- read, by core's policy ends.
 CREATE TABLE membership_project.lead (
-  circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
   project text PRIMARY KEY,
   member text NOT NULL
 );
+COMMENT ON TABLE membership_project.lead IS 'link: project = project.project.id, member = membership.member.address';
 
 CREATE TABLE membership_project.member (
-  circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
   project text NOT NULL,
   member text NOT NULL,
   PRIMARY KEY (project, member)
 );
+COMMENT ON TABLE membership_project.member IS 'link: project = project.project.id, member = membership.member.address';
 
 CREATE INDEX ON membership_project.member (member);
 

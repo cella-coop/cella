@@ -7,9 +7,8 @@ import { upcast } from '@cella/org-models'
 // `project`, from the part of the timesheet feat's log its fold reads. The
 // entry is the timesheet feat's evolve's to make, from the same log; this
 // evolve makes only the booking, and a log naming no project, the coop's
-// own time, books nothing. A booking's circle, which no entry names, it
-// leaves out; so too the rates, which no action writes, the founding
-// alone carrying them. The fold stays the authority: its test holds a log
+// own time, books nothing. It leaves out the rates, which no action
+// writes, the founding alone carrying them. The fold stays the authority: its test holds a log
 // folded by it and replayed by this evolve equal, row for row, as every
 // e2e scenario folded holds its log (`_e2e/fold.ts`).
 

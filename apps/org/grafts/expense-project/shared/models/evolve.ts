@@ -6,8 +6,7 @@ import type { Rebill } from './rebill.ts'
 // (architecture.md, "One command"): the project each expense is filed
 // under, by the expense its entry names, read by expense-project's own
 // payload keys, `expense` and `project`, the last filing of an expense
-// winning. A filing's circle, which no entry names, it leaves out. The
-// fold stays the authority: its test holds a log folded by it and
+// winning. The fold stays the authority: its test holds a log folded by it and
 // replayed by this evolve equal, row for row, as every e2e scenario
 // folded holds its log (`_e2e/fold.ts`).
 

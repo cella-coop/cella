@@ -1,6 +1,6 @@
 +++
 title = "membership-task"
-updated = 2026-12-16
+updated = 2026-12-17
 +++
 
 Who does a task. A task without an assignee is unassigned, not invalid.
@@ -16,10 +16,14 @@ or an unassign, is refused by its handler before anything is written,
 in the words of its guard, `membership_task.assigns`: `no task <id>`. The app role may select, insert, update and delete;
 the guards role may select.
 
-Every record names its owning circle, `circle`, a foreign key into
-core's circles ([owning
-circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
-assembly's, unless the write that makes it names another.
+`assignment` is a link table ([link
+tables](../../../../_corpus/doc/architecture.md#link-tables)): its rows
+link a task to its assignee and are no records of their own, so it keeps
+no circle of its own and declares its ends, `task = task.task.id, member
+= membership.member.address`. It takes core's policy `ends`, so an
+assignment reads where the task and the member both read, each under its
+own feat's row-level policies, in its own circle. An assignment's write
+names the task's circle, the one its power is asked over.
 
 ## Actions
 
@@ -137,4 +141,4 @@ to the October close and the overdue Mauve invoice.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `membership_task.assignments` to the analytics shell: who each task is assigned to. It is scoped by `circle`, the circle that owns each row. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `membership_task.assignments` to the analytics shell: who each task is assigned to. It shows each end's circle, `circle`, the task's, and `member_circle`, the membership's, and is scoped by `circle`, so an assignment shows in its task's circle, never always the assembly's. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

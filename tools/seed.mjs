@@ -55,6 +55,21 @@ try {
     throw new Error(`${basename(dir)} was not founded: ${outcome.state === 'refused' ? outcome.reason : outcome.state}`)
   }
   console.log(`seed: ${said} into ${db.database}, founded as log entry ${outcome.entry}`)
+  // The founding fills every table at once, and leaves the planner no
+  // statistics of them until autovacuum's own analyze gets there, which
+  // on a loaded host races the reads that follow, and a template cloned
+  // first keeps none: a plan sized to empty tables explodes against
+  // Lanterne's, as a link table's policy reading its every end does under
+  // a join (`_e2e/reads.test.ts` says the same of its own load). The seed
+  // analyzes once the tables it filled, as a live scope's autovacuum
+  // would. The notary's own it leaves: its log holds the founding alone,
+  // and read at one entry the planner scans it for each record whose
+  // makers `cella.made` reads, rather than its index, the founding's
+  // whole state each time; the log grows from here.
+  const { rows: filled } = await db.query(
+    `SELECT format('%I.%I', schemaname, tablename) AS t FROM pg_tables WHERE schemaname NOT IN ('cella', 'pg_catalog', 'information_schema')`,
+  )
+  await db.query(`ANALYZE ${filled.map((r) => r.t).join(', ')}`)
 } finally {
   await db.end()
 }

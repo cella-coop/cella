@@ -1,6 +1,6 @@
 +++
 title = "invoice-project"
-updated = 2026-12-16
+updated = 2026-12-17
 +++
 
 Which project an invoice bills work of. An invoice that names no project
@@ -21,10 +21,15 @@ is not invalid; it still says what it bills in its label. Declared by
 
 The app role may select, insert and update; the guards role may select.
 
-Every record names its owning circle, `circle`, a foreign key into
-core's circles ([owning
-circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
-assembly's, unless the write that makes it names another.
+`charge` is a link table ([link
+tables](../../../../_corpus/doc/architecture.md#link-tables)): its rows link
+an invoice to the project it bills and are no records of their own, so
+it keeps no circle of its own and declares its ends, `invoice =
+invoice.invoice.id, project = project.project.id`. It takes core's
+policy `ends`, so a charge reads where the invoice and the project both
+read, each under its own feat's row-level policies, in its own circle. A
+link's write names the invoice's circle, the one its power is asked
+over.
 
 ## Actions
 
@@ -133,4 +138,4 @@ Solidaire's voided invoice and its reissue at the solidarity rate.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `invoice_project.charges` to the analytics shell: which project each invoice charges; and `invoice_project.totals`, what each project invoiced, net of VAT and of its voided invoices. `invoice_project.charges` is scoped by `circle`, the circle that owns each row, and `invoice_project.totals` is shared by `project`. Each of its views is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `invoice_project.charges` to the analytics shell: which project each invoice charges; and `invoice_project.totals`, what each project invoiced, net of VAT and of its voided invoices. `invoice_project.charges` shows each end's circle, `circle`, the invoice's, and `project_circle`, the project's, and is scoped by `circle`, so a charge shows in its invoice's circle, never always the assembly's; and `invoice_project.totals` is shared by `project`. Each of its views is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

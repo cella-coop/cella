@@ -7,9 +7,8 @@ import { upcast } from '@cella/org-models'
 // project, read by project-task's own payload keys, `task`, `project` and
 // `milestone`, the last filing of a task winning. The task is the task
 // feat's evolve's to make, from the same creation; this evolve makes only
-// the filing, and a creation naming no project files nothing. A filing's
-// circle, which no entry names, it leaves out. The folds stay the
-// authority: its test holds a log folded by them and replayed by this
+// the filing, and a creation naming no project files nothing. The folds
+// stay the authority: its test holds a log folded by them and replayed by this
 // evolve equal, row for row, as every e2e scenario folded holds its log
 // (`_e2e/fold.ts`).
 

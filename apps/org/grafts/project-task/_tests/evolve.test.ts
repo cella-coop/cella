@@ -64,8 +64,7 @@ test('a log folded by the SQL folds and replayed by evolve files the same tasks,
 })
 
 test('replay starts from the filings the founding carried', async () => {
-  const { circle } = (await db.query<{ circle: string }>('SELECT circle.assembly() AS circle')).rows[0]
-  const carried = { tables: [{ table: 'project_task.filing', rows: [{ circle, task: 't-9302', project: 'evolving', milestone: 1 }, { circle, task: 't-9303', project: 'evolving', milestone: null }] }] }
+  const carried = { tables: [{ table: 'project_task.filing', rows: [{ task: 't-9302', project: 'evolving', milestone: 1 }, { task: 't-9303', project: 'evolving', milestone: null }] }] }
   const founding = entry(1, 'membership-motion:scope:found', { carried })
   const logged = [founding, entry(2, 'project-task:task:file', { task: 't-9303', project: 'reevolving' })]
   const state = replay(logged)

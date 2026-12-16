@@ -100,16 +100,314 @@ export function contract(index, own) {
   return main || parts.length ? { main, parts } : null
 }
 
-// A plugin's package, where it has one: its name, its tie and its effects.
-function plugin(dir) {
+// A plugin's package, where it has one: its name, its tie, its effects
+// and the sockets it plugs, read from every source of the package, its
+// scripts of every kind and its components' scripts, its tests left out.
+function plugin(dir, name) {
   const file = join(dir, 'package.json')
   if (!existsSync(file)) {
     return null
   }
   const manifest = JSON.parse(readFileSync(file, 'utf8'))
   const layer = (key, own) => (typeof manifest.exports?.[key] === 'string' ? contract(join(dir, manifest.exports[key]), own)?.main === 'const' : false)
-  return { name: manifest.name, app: layer('./app', 'tie'), api: layer('./api', 'plugin') }
+  const sources = files(dir).filter((f) => SOURCE.test(f) && !/\.d\.[cm]?ts$/.test(f) && !/\/_tests\//.test(f.slice(dir.length)))
+  const plugs = sources.flatMap((f) => plugsOf(f, `@cella/plugin/${name}/client`))
+  return { name: manifest.name, app: layer('./app', 'tie'), api: layer('./api', 'plugin'), plugs }
 }
+
+// The sockets a plugin's module plugs, read from its syntax and never
+// run, a Svelte component's from each of its scripts: each call of
+// core's `plug`, however the module binds it (its own name, an alias,
+// `ui.plug` off the kit's namespace, a name a `const` gives either or
+// destructures off the namespace), with a type argument or without, and
+// each plug it writes by hand, an object with a `socket`. Each is its
+// first argument, the socket: its name as the module binds it and, where
+// it imports it from its client barrel, by name or off a namespace, the
+// name the barrel exports it under, or null where it takes it from
+// anywhere else. Any other use of plug or of the kit's namespace, which
+// the registry cannot follow (passed, exported, read by a computed key),
+// is listed as unread, which the registry refuses.
+export function plugsOf(file, barrel) {
+  const ts = createRequire(import.meta.url)('typescript')
+  return scripts(ts, file).flatMap((sf) => plugsIn(ts, sf, barrel))
+}
+
+function plugsIn(ts, sf, barrel) {
+  const bare = (n) => (n && (ts.isAsExpression(n) || ts.isSatisfiesExpression(n) || ts.isParenthesizedExpression(n) || ts.isNonNullExpression(n) || ts.isTypeAssertionExpression(n)) ? bare(n.expression) : n)
+  const named = (n) => (ts.isIdentifier(n) || ts.isStringLiteral(n) ? n.text : null)
+  // The names the module binds to core's plug and ui, and to its barrel's
+  // sockets and the barrel itself.
+  const plugs = new Set()
+  const uis = new Set()
+  const bound = new Map()
+  const barrels = new Set()
+  for (const st of sf.statements) {
+    if (!ts.isImportDeclaration(st) || !st.importClause?.namedBindings || st.importClause.isTypeOnly || !ts.isStringLiteral(st.moduleSpecifier)) {
+      continue
+    }
+    const from = st.moduleSpecifier.text
+    const nb = st.importClause.namedBindings
+    if (ts.isNamespaceImport(nb)) {
+      if (from === '@cella/org-ui') {
+        uis.add(nb.name.text)
+      } else if (from === barrel) {
+        barrels.add(nb.name.text)
+      }
+      continue
+    }
+    for (const el of nb.elements.filter((e) => !e.isTypeOnly)) {
+      if (from === '@cella/org-ui' && named(el.propertyName ?? el.name) === 'plug') {
+        plugs.add(el.name.text)
+      } else if (from === barrel) {
+        bound.set(el.name.text, named(el.propertyName ?? el.name))
+      }
+    }
+  }
+  // A member read off a namespace, `ns.x` or `ns['x']`: the namespace and
+  // the name.
+  const member = (n) => {
+    const e = bare(n)
+    const of = e && (ts.isPropertyAccessExpression(e) || ts.isElementAccessExpression(e)) ? bare(e.expression) : null
+    if (!of || !ts.isIdentifier(of)) {
+      return null
+    }
+    const name = ts.isPropertyAccessExpression(e) ? e.name.text : ts.isStringLiteralLike(e.argumentExpression) ? e.argumentExpression.text : null
+    return name ? [of.text, name] : null
+  }
+  const isPlug = (n) => {
+    const e = bare(n)
+    const m = member(e)
+    return Boolean((e && ts.isIdentifier(e) && plugs.has(e.text)) || (m && uis.has(m[0]) && m[1] === 'plug'))
+  }
+  const socketOf = (n) => {
+    const e = bare(n)
+    const m = member(e)
+    if (e && ts.isIdentifier(e)) {
+      return { local: e.text, socket: bound.get(e.text) ?? null }
+    }
+    return m && barrels.has(m[0]) ? { local: `${m[0]}.${m[1]}`, socket: m[1] } : { local: e ? e.getText(sf) : 'nothing', socket: null }
+  }
+  const walk = (node, visit) => {
+    visit(node)
+    ts.forEachChild(node, (c) => walk(c, visit))
+  }
+  // A name a `const` gives core's plug or the kit's namespace binds it
+  // too, as does one destructured off the namespace, `const { plug:
+  // attach } = ui`, its rest the namespace still.
+  const bind = (set, name) => !set.has(name) && Boolean(set.add(name))
+  for (let grew = true; grew; ) {
+    grew = false
+    walk(sf, (n) => {
+      const init = ts.isVariableDeclaration(n) && n.initializer ? bare(n.initializer) : null
+      if (init && ts.isIdentifier(n.name)) {
+        grew = (isPlug(init) && bind(plugs, n.name.text)) || (ts.isIdentifier(init) && uis.has(init.text) && bind(uis, n.name.text)) || grew
+      } else if (init && ts.isObjectBindingPattern(n.name) && ts.isIdentifier(init) && uis.has(init.text)) {
+        for (const el of n.name.elements.filter((e) => ts.isIdentifier(e.name))) {
+          const key = el.propertyName ? named(el.propertyName) : el.name.text
+          grew = (el.dotDotDotToken ? bind(uis, el.name.text) : key === 'plug' && bind(plugs, el.name.text)) || grew
+        }
+      }
+    })
+  }
+  // Every other reference to plug or the namespace is one the registry
+  // cannot follow: a plug-bound name is only called or given a name by a
+  // `const` the module keeps; the namespace is only read by a literal
+  // member, given a name, or destructured by literal keys into names.
+  const out = []
+  const outer = (n) => (n.parent && bare(n.parent) !== n.parent && n.parent.expression === n ? outer(n.parent) : n)
+  const kept = (decl) => !ts.isVariableStatement(decl.parent.parent) || !decl.parent.parent.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)
+  const called = (n) => {
+    const o = outer(n)
+    const p = o.parent
+    return (ts.isCallExpression(p) && p.expression === o) || (ts.isVariableDeclaration(p) && p.initializer === o && ts.isIdentifier(p.name) && kept(p))
+  }
+  const read = (n) => {
+    const o = outer(n)
+    const p = o.parent
+    if ((ts.isPropertyAccessExpression(p) || ts.isElementAccessExpression(p)) && p.expression === o) {
+      const m = member(p)
+      return Boolean(m) && (m[1] !== 'plug' || called(p))
+    }
+    if (ts.isVariableDeclaration(p) && p.initializer === o && kept(p)) {
+      return ts.isIdentifier(p.name) || (ts.isObjectBindingPattern(p.name) && p.name.elements.every((e) => ts.isIdentifier(e.name) && (!e.propertyName || named(e.propertyName) !== null)))
+    }
+    return false
+  }
+  const typed = (n) => Boolean(n) && (ts.isTypeNode(n) || typed(n.parent))
+  const declares = (n) => {
+    const p = n.parent
+    return (
+      ts.isImportSpecifier(p) || ts.isNamespaceImport(p) || ts.isImportClause(p) || ((ts.isPropertyAccessExpression(p) || ts.isPropertyAssignment(p) || ts.isMethodDeclaration(p) || ts.isVariableDeclaration(p) || ts.isParameter(p) || ts.isFunctionDeclaration(p)) && p.name === n) || (ts.isBindingElement(p) && (p.name === n || p.propertyName === n))
+    )
+  }
+  walk(sf, (n) => {
+    if (!ts.isIdentifier(n) || !(plugs.has(n.text) || uis.has(n.text)) || declares(n) || typed(n)) {
+      return
+    }
+    if (ts.isExportSpecifier(n.parent) || !(plugs.has(n.text) ? called(n) : read(n))) {
+      const at = outer(n).parent
+      out.push({ unread: at.getText(sf).replace(/\s+/g, ' ').slice(0, 60) })
+    }
+  })
+  walk(sf, (n) => {
+    if (ts.isCallExpression(n) && isPlug(n.expression)) {
+      out.push(socketOf(n.arguments[0]))
+    } else if (ts.isObjectLiteralExpression(n)) {
+      for (const p of n.properties) {
+        if (ts.isShorthandPropertyAssignment(p) && p.name.text === 'socket') {
+          out.push(socketOf(p.name))
+        } else if (ts.isPropertyAssignment(p) && named(p.name) === 'socket') {
+          out.push(socketOf(p.initializer))
+        }
+      }
+    }
+  })
+  return out
+}
+
+// The embed kinds a feat's app offers on core's one embed socket: each
+// collection of its exported `app` whose page declares an `embed`, by
+// the collection's name, read from its syntax and never run. It follows
+// a name to the object it binds, in its module or imported from one
+// beside it, and an object's spreads; what it cannot read so (a call, a
+// computed key, a name bound outside the package) it lists as unread,
+// which the registry refuses rather than pass unmatched.
+export function embedsOf(file) {
+  const out = { kinds: [], unread: [] }
+  if (!file || !existsSync(file)) {
+    return out
+  }
+  const ts = createRequire(import.meta.url)('typescript')
+  const parsed = new Map()
+  const source = (f) => parsed.get(f) ?? parsed.set(f, scripts(ts, f)[0] ?? ts.createSourceFile(f, '', ts.ScriptTarget.Latest, true)).get(f)
+  const bare = (n) => (n && (ts.isAsExpression(n) || ts.isSatisfiesExpression(n) || ts.isParenthesizedExpression(n) || ts.isNonNullExpression(n)) ? bare(n.expression) : n)
+  const key = (p) => (p.name && (ts.isIdentifier(p.name) || ts.isStringLiteral(p.name) || ts.isNumericLiteral(p.name)) ? p.name.text : null)
+  const shown = (at) => (at ? bare(at.node).getText(at.sf).replace(/\s+/g, ' ').slice(0, 60) : 'a method')
+  // The expression a module binds a name to, by its own declaration or
+  // its import from a module beside it; and the one a module exports
+  // under a name, by its declaration, its `export { a as b }` or its
+  // re-export from a module beside it.
+  const bound = (sf, name, depth) => {
+    if (depth > 16) {
+      return null
+    }
+    for (const st of sf.statements) {
+      if (ts.isVariableStatement(st)) {
+        const d = st.declarationList.declarations.find((x) => ts.isIdentifier(x.name) && x.name.text === name && x.initializer)
+        if (d) {
+          return { sf, node: d.initializer }
+        }
+      }
+      const nb = ts.isImportDeclaration(st) ? st.importClause?.namedBindings : null
+      const el = nb && ts.isNamedImports(nb) ? nb.elements.find((x) => x.name.text === name) : null
+      const there = el && beside(sf.fileName, st.moduleSpecifier.text)
+      if (el) {
+        return there ? exported(source(there), (el.propertyName ?? el.name).text, depth + 1) : null
+      }
+    }
+    return null
+  }
+  const exported = (sf, name, depth) => {
+    for (const st of sf.statements) {
+      if (!ts.isExportDeclaration(st) || st.isTypeOnly) {
+        continue
+      }
+      const there = st.moduleSpecifier ? beside(sf.fileName, st.moduleSpecifier.text) : null
+      const el = st.exportClause && ts.isNamedExports(st.exportClause) ? st.exportClause.elements.find((x) => x.name.text === name) : null
+      if (el) {
+        const as = (el.propertyName ?? el.name).text
+        return st.moduleSpecifier ? (there ? exported(source(there), as, depth + 1) : null) : bound(sf, as, depth + 1)
+      }
+      const all = !st.exportClause && there ? exported(source(there), name, depth + 1) : null
+      if (all) {
+        return all
+      }
+    }
+    return bound(sf, name, depth)
+  }
+  // The object literal an expression is, following the names it reads.
+  const object = (at, depth = 0) => {
+    const e = at && bare(at.node)
+    if (e && ts.isIdentifier(e)) {
+      const b = bound(at.sf, e.text, depth + 1)
+      return b ? object(b, depth + 1) : null
+    }
+    return e && ts.isObjectLiteralExpression(e) ? { sf: at.sf, obj: e } : null
+  }
+  // An object's members by name, its spreads followed, the last winning.
+  const members = (at, what) => {
+    const all = new Map()
+    for (const p of at.obj.properties) {
+      if (ts.isSpreadAssignment(p)) {
+        const spread = object({ sf: at.sf, node: p.expression })
+        if (spread) {
+          members(spread, what).forEach((v, k) => all.set(k, v))
+        } else {
+          out.unread.push(`${what} spreads ${shown({ sf: at.sf, node: p.expression })}`)
+        }
+      } else if (ts.isShorthandPropertyAssignment(p)) {
+        all.set(p.name.text, { sf: at.sf, node: p.name })
+      } else if (key(p) === null) {
+        out.unread.push(`${what} names a member by ${p.name ? p.name.getText(at.sf) : 'nothing'}`)
+      } else {
+        all.set(key(p), ts.isPropertyAssignment(p) ? { sf: at.sf, node: p.initializer } : null)
+      }
+    }
+    return all
+  }
+  const sf = source(file)
+  const declared = exported(sf, 'app', 0)
+  const app = declared && object(declared)
+  if (!declared) {
+    return out
+  }
+  if (!app) {
+    out.unread.push(`its app is ${shown(declared)}`)
+    return out
+  }
+  const listed = members(app, 'its app').get('collections')
+  const collections = listed && object(listed)
+  if (listed && !collections) {
+    out.unread.push(`its collections are ${shown(listed)}`)
+  }
+  for (const [name, at] of collections ? members(collections, 'its collections') : []) {
+    const collection = object(at)
+    const page = collection && members(collection, `its collection ${name}`).get('page')
+    const read = page && object(page)
+    if (!collection) {
+      out.unread.push(`its collection ${name} is ${shown(at)}`)
+    } else if (page && !read) {
+      out.unread.push(`its collection ${name}'s page is ${shown(page)}`)
+    } else if (read && members(read, `its collection ${name}'s page`).has('embed')) {
+      out.kinds.push(name)
+    }
+  }
+  return out
+}
+
+// A module's source as TypeScript reads it: a script by its extension,
+// a Svelte component by each of its `<script>` blocks.
+function scripts(ts, file) {
+  const text = readFileSync(file, 'utf8')
+  if (file.endsWith('.svelte')) {
+    return [...text.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map((m) => ts.createSourceFile(file, m[1], ts.ScriptTarget.Latest, true, ts.ScriptKind.TS))
+  }
+  const kind = /\.tsx$/.test(file) ? ts.ScriptKind.TSX : /\.jsx$/.test(file) ? ts.ScriptKind.JSX : /\.[cm]?js$/.test(file) ? ts.ScriptKind.JS : ts.ScriptKind.TS
+  return [ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, kind)]
+}
+
+// The module a relative specifier names from a file, by its path as
+// written or with `.ts` or `/index.ts`; null for a package's.
+function beside(from, spec) {
+  if (!spec.startsWith('.')) {
+    return null
+  }
+  const path = join(dirname(from), spec)
+  return [path, `${path}.ts`, join(path, 'index.ts')].find((f) => SOURCE.test(f) && existsSync(f)) ?? null
+}
+
+// What a module's source is written in: a script or a Svelte component.
+const SOURCE = /\.(svelte|[cm]?[jt]sx?)$/
 
 // A slice's package, where it has one: its name and its two layers.
 function pkg(dir) {
@@ -123,7 +421,10 @@ function pkg(dir) {
   // shares plugs.
   const models = typeof manifest.exports?.['./models'] === 'string' ? join(dir, manifest.exports['./models']) : null
   const sockets = models ? [...socketsOf(models)] : []
-  return { name: manifest.name, api: layer('./api', 'slice'), app: layer('./app', 'app'), bindings: Boolean(manifest.exports?.['./bindings']), sockets: [...new Set(sockets)].sort() }
+  // The embed kinds its app offers on core's embed socket, and what of
+  // its app the registry cannot read for them.
+  const { kinds: embeds, unread } = typeof manifest.exports?.['./app'] === 'string' ? embedsOf(join(dir, manifest.exports['./app'])) : { kinds: [], unread: [] }
+  return { name: manifest.name, api: layer('./api', 'slice'), app: layer('./app', 'app'), bindings: Boolean(manifest.exports?.['./bindings']), sockets: [...new Set(sockets)].sort(), embeds, unread }
 }
 
 // The sockets a module exports, by the names it exports them under: each
@@ -190,7 +491,7 @@ export function read(repo) {
   }
   const grafts = new Map(slices(join(root, 'grafts')).map((name) => [name, { pkg: pkg(join(root, 'grafts', name)) }]))
   const plugins = slices(join(root, 'plugins'))
-  const ties = new Map(plugins.map((name) => [name, plugin(join(root, 'plugins', name, 'ts'))]))
+  const ties = new Map(plugins.map((name) => [name, plugin(join(root, 'plugins', name, 'ts'), name)]))
   // The public ops, the domain events a host lets a plugin hook.
   const file = join(repo, 'apps/org/public.json')
   const events = existsSync(file) ? Object.keys(JSON.parse(readFileSync(file, 'utf8'))).sort() : []
@@ -241,6 +542,7 @@ export function registry(tree, app, from = 'apps/org/app.toml') {
       errors.push(`the graft ${name} joins ${name.split('-').join(', ')}, every one installed, and ${from} leaves it out: add it to its grafts`)
     }
   }
+  errors.push(...unmatched(tree, installed))
   if (errors.length) {
     return { errors }
   }
@@ -295,6 +597,49 @@ export function registry(tree, app, from = 'apps/org/app.toml') {
     server: file('api', 'slice', 'Slice', '@cella/org-db', ['Plugin', 'plugin']),
     barrels: barrels(tree, installed, from, app.coop),
   }
+}
+
+// The plugs a build would leave unmatched, each naming what would fix it:
+// a plugin's plug whose socket its host's models do not export, as its
+// client barrel exports them, one it takes from anywhere but the barrel
+// among them, and a use of plug it cannot follow; a socket one plugin
+// plugs twice; an installed feat's app
+// whose embeds the registry cannot read; and two installed feats
+// offering one embed kind on core's embed socket (architecture.md,
+// "IV. Composition").
+export function unmatched(tree, installed) {
+  const errors = []
+  for (const name of built(tree, installed)) {
+    const host = name.split('-')[1]
+    const sockets = tree.feats.get(host).pkg.sockets
+    const seen = new Set()
+    for (const { local, socket, unread } of tree.ties?.get(name)?.plugs ?? []) {
+      if (unread) {
+        errors.push(`the plugin ${name} uses core's plug where the registry cannot follow it, in ${unread}: call plug, or a name a const gives it, in the module that imports it`)
+      } else if (socket === null) {
+        errors.push(`the plugin ${name} plugs ${local}, which it takes from no socket of its barrel @cella/plugin/${name}/client: plug one of ${host}'s sockets${sockets.length ? ` (${sockets.join(', ')})` : `, of which its models export none`}, or drop the plug`)
+      } else if (!sockets.includes(socket)) {
+        errors.push(`the plugin ${name} plugs ${socket}, which ${host}'s models do not export as a socket: export the socket from ${host}'s models, or drop the plug`)
+      } else if (seen.has(socket)) {
+        errors.push(`the plugin ${name} plugs ${host}'s socket ${socket} twice: plug each socket once`)
+      }
+      seen.add(socket ?? local)
+    }
+  }
+  const kinds = new Map()
+  for (const name of installed) {
+    for (const what of tree.feats.get(name)?.pkg?.unread ?? []) {
+      errors.push(`the feat ${name}'s app offers what the registry cannot read for core's embed socket: ${what}. Write its collections and each one's page as objects, in its app's modules, so its embeds are matched`)
+    }
+    for (const kind of tree.feats.get(name)?.pkg?.embeds ?? []) {
+      if (kinds.has(kind)) {
+        errors.push(`the feats ${kinds.get(kind)} and ${name} both offer the embed kind ${kind} on core's embed socket, each its collection ${kind}'s page's embed: rename one's collection, or drop its embed`)
+      } else {
+        kinds.set(kind, name)
+      }
+    }
+  }
+  return errors
 }
 
 // The plugins a coop builds: each of `plugins/`, named by two feats, whose

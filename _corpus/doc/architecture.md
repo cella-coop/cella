@@ -466,9 +466,27 @@ its public models and its api.**
   a coop that installed a feat by motion is rebuilt from an `app.toml`
   naming it before it is served again. A feat the build carries and the
   database has not installed is available, and passes.
-- *proposed* (the registry): the registry checks every plug and bridge
-  before deploy, an unmatched plug failing the build; no slice declares
-  either yet.
+- *enforced* (`cella check registry`, `tools/registry.mjs`;
+  `registry.test.mjs`): **an unmatched plug fails the build.** Before
+  it writes the registry, `cella registry` matches each plug of every
+  plugin it builds, in any source of the plugin's package, a script of
+  any kind or a component's script, its tests left out, against the
+  sockets its host's models export, as the plugin's client barrel
+  exports them (`socketsOf`), and refuses a plug whose socket the host
+  does not export, a socket it takes from anywhere but its barrel among
+  them, a use of `plug` it cannot follow, and a socket two plugs of
+  one plugin name; and it matches each
+  installed feat's embed plug, its collection page's `embed`, on core's
+  one embed socket, following a collection or a page to the object the
+  app's modules declare it as, by a name, an import from a module
+  beside it or a spread, refusing two feats that offer one embed kind,
+  a collection's name, and an app whose collections it cannot read so,
+  a call, a computed key or a name from outside its package, naming
+  what it cannot read. Each refusal names the plugin or
+  the feats, the plug and the socket, and says what would fix it:
+  export the socket from the host's models, or drop the plug. `cella
+  check registry` refuses the same. No slice declares a bridge yet; the
+  check names one once a slice does ([open](#open)).
 - *proposed* (`ui-check`): no string keys: every reference across
   slices, to a view, a domain event or a socket, is an import.
 - *enforced* (`circle.installs`, `membership_motion.installs`; `cella
@@ -1808,7 +1826,20 @@ transaction is a graft.
 
 The shapes the registry takes, as its tests write them, with a
 meeting and a task; `plugins/timesheet-employment` is the one built,
-a client side alone.
+a client side alone. `cella registry` reads each plug from the
+syntax of every source of the plugin's package, a script of any kind
+or a component's script, never running it: every call of core's `plug`,
+however the plugin binds it (its own name, an alias, `ui.plug` off
+the kit's namespace, a name a `const` gives either or destructures off
+the namespace), with a type argument or without, and every plug
+written by hand, an object with a `socket`. Any other use of `plug`
+or of the kit's namespace, one it cannot follow (passed as a value,
+exported, read by a computed key), is refused, saying where. It reads the plug's socket as the plugin imports it from its
+client barrel, by name or off the barrel's namespace, a socket taken
+from anywhere else refused, and matches it against the sockets the host's models export
+(`socketsOf`), each named once in a plugin; a plug into a socket its
+host lacks fails the build before it is written
+([IV. Composition](#iv-composition)).
 
 ```ts
 // the host's models: a socket on its page, with the props each plug is drawn with
@@ -2106,7 +2137,7 @@ optimistic updates.
 | | |
 |---|---|
 | No hand-written routes | Views mount on core's four specs: card, collection, page and dashboard. `ui-check` refuses a route's own `load`. |
-| Typed plugs | Each plug meets its socket at build, matched by type. |
+| Typed plugs | Each plug meets its socket at build, matched by type. `cella registry` refuses a plugin's plug whose socket its host's models do not export, a socket one plugin plugs twice, and two feats offering one embed kind, before the type check runs ([IV. Composition](#iv-composition)). |
 | Optimistic updates | Decide and evolve from `shared/models` run in the browser, so the screen moves at once. The notary confirms or refuses. |
 | No SQL | The shell writes none. |
 
@@ -3018,7 +3049,9 @@ Unplanned, and answered by no clause yet:
   names each member's capital account in the books, and account in
   capital's four larger grafts.
 - **Bridges**: how a bridge declares a split weight, a weight column
-  per link or a count-once flag.
+  per link or a count-once flag; and how it is declared at all, since
+  `cella registry` matches every plug before a build and names a
+  bridge only once a slice declares one.
 - **Saved dashboard views**: whether they are commands through the
   notary.
 - **Circle templates**: a bundle a circle adopts, holding sheet schemas,

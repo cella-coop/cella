@@ -10,7 +10,12 @@
 // whose feats it does not install, and --check refuses a barrel it no
 // longer makes; and it lists each plugin it builds in both registries,
 // its tie on the client and its effects on the server, and none whose
-// host it does not install, --check refusing a registry still naming one. It writes the feats the build carries, which migrate
+// host it does not install, --check refusing a registry still naming one.
+// It refuses an unmatched plug: a plugin's plug whose socket its host's
+// models do not export, a socket one plugin plugs twice, and two feats
+// offering one embed kind, each by name, however the plugin binds plug
+// and its socket, and passes the tree's own
+// timesheet-employment. It writes the feats the build carries, which migrate
 // holds the installs to, and --check refuses a stale list. The tree's
 // own feats hold France's data and Spain's, each read under its record,
 // and Telar's app.toml makes a build of its own, its country Spain.
@@ -22,7 +27,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { BARRELS, BASES, BUILT, CLIENT, DATA, RECORD, SERVER, based, currencies, judged, jurisdictionData, parse, read, registry } from '../registry.mjs'
+import { BARRELS, BASES, BUILT, CLIENT, DATA, RECORD, SERVER, based, currencies, judged, jurisdictionData, parse, read, registry, unmatched } from '../registry.mjs'
 import { rates } from '../../apps/org/core/libs/vat/ts/src/index.ts'
 
 const tool = new URL('../registry.mjs', import.meta.url).pathname
@@ -474,4 +479,155 @@ test('Telar\'s app.toml makes a build of its own, refused nothing, its libraries
   assert.match(lib, /^export const country = 'ES'$/m)
   assert.match(lib, /^export const base = 'EUR'$/m)
   assert.equal(rates[telar.jurisdiction.country].standard, '21')
+})
+
+// The plugin task-motion's tie, its source as written: its plugs, each
+// importing its socket from its client barrel, or from elsewhere.
+function tied(repo, source) {
+  writeFileSync(join(repo, 'apps/org/plugins/task-motion/ts/src/app/index.ts'), source)
+  return repo
+}
+const barrel = "import { plug } from '@cella/org-ui'\nimport { agendaActions, slots as places, QuickCreate } from '@cella/plugin/task-motion/client'\n"
+
+test('a plugin plugging only sockets its host exports, each once, is refused nothing', () => {
+  const repo = tied(plugged(), `${barrel}// plug(hidden, …) in a comment is no plug\nexport const tie = { name: 'task-motion', plugs: [plug(agendaActions, QuickCreate), plug(places, QuickCreate, 'Slot')] }\n`)
+  assert.deepEqual(registry(read(repo), app(['motion', 'task'], ['motion-task'])).errors, [])
+})
+
+test('a plugin plugging a socket its host does not export is refused, naming the plugin, the plug and the host', () => {
+  const lacking = tied(plugged(), `${barrel}export const tie = { name: 'task-motion', plugs: [plug(QuickCreate, QuickCreate)] }\n`)
+  assert.deepEqual(registry(read(lacking), app(['motion', 'task'], ['motion-task'])).errors, [
+    "the plugin task-motion plugs QuickCreate, which motion's models do not export as a socket: export the socket from motion's models, or drop the plug",
+  ])
+  // A socket taken from anywhere but its barrel, the host's unexported one.
+  const elsewhere = tied(plugged(), `import { plug } from '@cella/org-ui'\nimport { hidden } from '@cella/org-motion/models'\nexport const tie = { name: 'task-motion', plugs: [plug(hidden, X)] }\n`)
+  assert.deepEqual(registry(read(elsewhere), app(['motion', 'task'], ['motion-task'])).errors, [
+    "the plugin task-motion plugs hidden, which it takes from no socket of its barrel @cella/plugin/task-motion/client: plug one of motion's sockets (agendaActions, agendaItems, slots), or drop the plug",
+  ])
+})
+
+test('a plug is matched however the plugin binds plug and its socket: aliased, off a namespace, with a type argument or written by hand', () => {
+  const refused = (source) => registry(read(tied(plugged(), source)), app(['motion', 'task'], ['motion-task'])).errors
+  const hidden = "the plugin task-motion plugs hidden, which it takes from no socket of its barrel @cella/plugin/task-motion/client: plug one of motion's sockets (agendaActions, agendaItems, slots), or drop the plug"
+  const lacking = "the plugin task-motion plugs QuickCreate, which motion's models do not export as a socket: export the socket from motion's models, or drop the plug"
+  const outside = "import { hidden } from '@cella/org-motion/models'\n"
+  // plug aliased, and given a local name of its own.
+  assert.deepEqual(refused(`import { plug as attach } from '@cella/org-ui'\n${outside}export const tie = { name: 'task-motion', plugs: [attach(hidden, View)] }\n`), [hidden])
+  assert.deepEqual(refused(`import { plug } from '@cella/org-ui'\n${outside}const attach = plug\nconst fix = attach\nexport const tie = { name: 'task-motion', plugs: [fix(hidden, View)] }\n`), [hidden])
+  // plug off ui's namespace, and called with a type argument.
+  assert.deepEqual(refused(`import * as ui from '@cella/org-ui'\n${outside}export const tie = { name: 'task-motion', plugs: [ui.plug(hidden, View), ui['plug'](hidden, View)] }\n`), [hidden, hidden])
+  assert.deepEqual(refused(`import { plug as attach } from '@cella/org-ui'\n${outside}export const tie = { name: 'task-motion', plugs: [attach<{ id: string }>(hidden, View)] }\n`), [hidden])
+  // A plug written by hand, its socket by key and by shorthand.
+  assert.deepEqual(refused(`${outside}const socket = hidden\nexport const tie = { name: 'task-motion', plugs: [{ socket: hidden, component: View }, { socket, component: View }] }\n`), [hidden, hidden.replace('plugs hidden', 'plugs socket')])
+  // A socket off the barrel's namespace, or aliased from it, is matched by the name the barrel exports.
+  assert.deepEqual(refused(`import { plug } from '@cella/org-ui'\nimport * as task from '@cella/plugin/task-motion/client'\nexport const tie = { name: 'task-motion', plugs: [plug(task.agendaActions, task.QuickCreate), plug(task.QuickCreate, task.QuickCreate)] }\n`), [lacking])
+  assert.deepEqual(refused(`import { plug as attach } from '@cella/org-ui'\nimport { slots as places, QuickCreate } from '@cella/plugin/task-motion/client'\nexport const tie = { name: 'task-motion', plugs: [attach<{}>(places, QuickCreate), attach(QuickCreate, QuickCreate)] }\n`), [lacking])
+  // plug destructured off ui's namespace, or off a name given the namespace, or its rest.
+  assert.deepEqual(refused(`import * as ui from '@cella/org-ui'\n${outside}const { plug: attach } = ui\nexport const tie = { name: 'task-motion', plugs: [attach(hidden, View)] }\n`), [hidden])
+  assert.deepEqual(refused(`import * as ui from '@cella/org-ui'\n${outside}const kit = ui\nconst { Card, ...rest } = kit\nconst { plug } = rest\nexport const tie = { name: 'task-motion', plugs: [plug(hidden, Card)] }\n`), [hidden])
+  // A use of plug or the namespace it cannot follow is refused, saying where.
+  const unread = (at) => `the plugin task-motion uses core's plug where the registry cannot follow it, in ${at}: call plug, or a name a const gives it, in the module that imports it`
+  assert.deepEqual(refused(`import { plug } from '@cella/org-ui'\nexport const tie = { name: 'task-motion', plugs: [make(plug)] }\n`), [unread('make(plug)')])
+  assert.deepEqual(refused(`import { plug } from '@cella/org-ui'\nexport const attach = plug\nexport const tie = { name: 'task-motion', plugs: [] }\n`), [unread('attach = plug')])
+  assert.deepEqual(refused(`import { plug } from '@cella/org-ui'\nexport { plug as attach }\nexport const tie = { name: 'task-motion', plugs: [] }\n`), [unread('plug as attach')])
+  assert.deepEqual(refused(`import * as ui from '@cella/org-ui'\nconst k = 'plug'\nexport const tie = { name: 'task-motion', plugs: [ui[k](hidden, View)] }\n`), [unread('ui[k]')])
+  assert.deepEqual(refused(`import * as ui from '@cella/org-ui'\nexport const tie = { name: 'task-motion', plugs: [Reflect.get(ui, 'plug')(hidden, View)] }\n`), [unread("Reflect.get(ui, 'plug')")])
+  assert.deepEqual(refused(`import * as ui from '@cella/org-ui'\nconst { plug: { call } } = ui\nexport const tie = { name: 'task-motion', plugs: [] }\n`), [unread('{ plug: { call } } = ui')])
+  // A type of plug, and the namespace's other members, are no use of it.
+  assert.deepEqual(refused(`import * as ui from '@cella/org-ui'\nimport { plug } from '@cella/org-ui'\nimport { agendaActions, QuickCreate } from '@cella/plugin/task-motion/client'\ntype P = ReturnType<typeof plug>\nconst x: typeof ui.plug = plug\nexport const tie: ui.Tie = { name: 'task-motion', plugs: [x(agendaActions, ui.Card ?? QuickCreate)] }\n`), [])
+  // A function of another module named plug is no plug.
+  assert.deepEqual(refused(`import { plug } from './own.ts'\n${outside}export const tie = { name: 'task-motion', plugs: [] }\nplug(hidden)\n`), [])
+})
+
+test('a plug in any source of the plugin is matched: a .tsx module, a component\'s script, a module beside its tie', () => {
+  const repo = tied(plugged(), `${barrel}export const tie = { name: 'task-motion', plugs: [plug(agendaActions, QuickCreate)] }\n`)
+  const dir = join(repo, 'apps/org/plugins/task-motion/ts/src')
+  writeFileSync(join(dir, 'app/more.tsx'), `import { plug } from '@cella/org-ui'\nimport { QuickCreate } from '@cella/plugin/task-motion/client'\nexport const more = plug<{}>(QuickCreate, QuickCreate)\n`)
+  mkdirSync(join(dir, 'parts'))
+  writeFileSync(join(dir, 'parts/Panel.svelte'), `<script lang="ts">\n  import * as ui from '@cella/org-ui'\n  import { hidden } from '@cella/org-motion/models'\n  const p = ui.plug(hidden, View)\n</script>\n<p>{p}</p>\n`)
+  mkdirSync(join(dir, '_tests'))
+  writeFileSync(join(dir, '_tests/tie.test.ts'), `import { plug } from '@cella/org-ui'\nplug(nowhere, View)\n`)
+  assert.deepEqual(registry(read(repo), app(['motion', 'task'], ['motion-task'])).errors, [
+    "the plugin task-motion plugs QuickCreate, which motion's models do not export as a socket: export the socket from motion's models, or drop the plug",
+    "the plugin task-motion plugs hidden, which it takes from no socket of its barrel @cella/plugin/task-motion/client: plug one of motion's sockets (agendaActions, agendaItems, slots), or drop the plug",
+  ])
+})
+
+test('a plugin plugging one socket twice is refused, naming the socket', () => {
+  const repo = tied(plugged(), `${barrel}export const tie = { name: 'task-motion', plugs: [plug(agendaActions, QuickCreate), plug(agendaActions, QuickCreate, 'Again')] }\n`)
+  assert.deepEqual(registry(read(repo), app(['motion', 'task'], ['motion-task'])).errors, ["the plugin task-motion plugs motion's socket agendaActions twice: plug each socket once"])
+})
+
+test('a plugin the coop does not build is not matched', () => {
+  const repo = tied(plugged(), `${barrel}export const tie = { name: 'task-motion', plugs: [plug(QuickCreate, QuickCreate)] }\n`)
+  assert.deepEqual(registry(read(repo), app(['motion'], [])).errors, [])
+})
+
+test('two feats offering one embed kind on core\'s embed socket are refused, naming both and the kind', () => {
+  const repo = tree()
+  const page = (embed) => `export const app = { name: 'x', collections: { motions: { view: {}, page: { eyebrow: 'X'${embed ? ", embed: { label: 'X' }" : ''} } }, tasks: { page: {} } } }\n`
+  writeFileSync(join(repo, 'apps/org/feats/motion/src/app/index.ts'), `${page(true)}export * as circles from './circles.ts'\n`)
+  writeFileSync(join(repo, 'apps/org/feats/task/src/app/index.ts'), page(false))
+  assert.deepEqual(registry(read(repo), app(['motion', 'task'], ['motion-task'])).errors, [])
+  writeFileSync(join(repo, 'apps/org/feats/task/src/app/index.ts'), page(true))
+  assert.deepEqual(registry(read(repo), app(['motion', 'task'], ['motion-task'])).errors, [
+    "the feats motion and task both offer the embed kind motions on core's embed socket, each its collection motions's page's embed: rename one's collection, or drop its embed",
+  ])
+  // Uninstalled, task offers nothing.
+  assert.deepEqual(registry(read(repo), app(['motion'], [])).errors, [])
+})
+
+test('an embed is matched however the app assembles its collections: imported, spread, re-exported or shorthand', () => {
+  const repo = tree()
+  const feat = (f) => join(repo, `apps/org/feats/${f}/src/app`)
+  const errors = () => registry(read(repo), app(['motion', 'task'], ['motion-task'])).errors
+  const twice = "the feats motion and task both offer the embed kind motions on core's embed socket, each its collection motions's page's embed: rename one's collection, or drop its embed"
+  // motion's collection imported from a module beside its app, its page a name, its embed shorthand.
+  writeFileSync(join(feat('motion'), 'motions.ts'), "const embed = { label: 'Motion' }\nconst page = { eyebrow: 'Motion', embed }\nexport const motions = { view: {}, page } satisfies object\n")
+  writeFileSync(join(feat('motion'), 'index.ts'), "import { motions } from './motions.ts'\nexport const app = { name: 'motion', collections: { motions } }\nexport * as circles from './circles.ts'\n")
+  // task's collections spread from an object re-exported through a module beside it.
+  writeFileSync(join(feat('task'), 'own.ts'), "const all = { motions: { page: { ...{ embed: { label: 'X' } } } } }\nexport { all as collections }\n")
+  writeFileSync(join(feat('task'), 'shared.ts'), "export * from './own.ts'\n")
+  writeFileSync(join(feat('task'), 'index.ts'), "import { collections as theirs } from './shared'\nconst app = { name: 'task', collections: { ...theirs, tasks: { page: {} } } }\nexport { app }\n")
+  assert.deepEqual(errors(), [twice])
+  writeFileSync(join(feat('task'), 'own.ts'), "export const collections = { motions: { page: {} } }\n")
+  assert.deepEqual(errors(), [])
+})
+
+test('an app whose embeds the registry cannot read is refused, naming the feat and what it cannot read', () => {
+  const repo = tree()
+  const index = join(repo, 'apps/org/feats/task/src/app/index.ts')
+  const refusal = (what) => `the feat task's app offers what the registry cannot read for core's embed socket: ${what}. Write its collections and each one's page as objects, in its app's modules, so its embeds are matched`
+  const errors = (source) => {
+    writeFileSync(index, source)
+    return registry(read(repo), app(['motion', 'task'], ['motion-task'])).errors
+  }
+  assert.deepEqual(errors("import { made } from '@cella/org-ui'\nexport const app = { name: 'task', collections: made() }\n"), [refusal('its collections are made()')])
+  assert.deepEqual(errors("import { tasks } from '@cella/org-ui'\nexport const app = { name: 'task', collections: { tasks } }\n"), [refusal('its collection tasks is tasks')])
+  assert.deepEqual(errors("const k = 'tasks'\nexport const app = { name: 'task', collections: { [k]: { page: {} } } }\n"), [refusal('its collections names a member by [k]')])
+  assert.deepEqual(errors("const page = () => ({})\nexport const app = { name: 'task', collections: { tasks: { page: page() } } }\n"), [refusal("its collection tasks's page is page()")])
+  assert.deepEqual(errors("export const app = { name: 'task', collections: { tasks: { ...view(), page: {} } } }\n"), [refusal('its collection tasks spreads view()')])
+  // Uninstalled, task is not read.
+  assert.deepEqual(registry(read(repo), app(['motion'], [])).errors, [])
+})
+
+test('the tool refuses an unmatched plug and writes nothing, and --check refuses it too', () => {
+  const repo = tied(plugged(), `${barrel}export const tie = { name: 'task-motion', plugs: [plug(QuickCreate, QuickCreate)] }\n`)
+  writeFileSync(join(repo, 'apps/org/app.toml'), 'coop = "Test"\nfeats = ["motion", "task"]\ngrafts = ["motion-task"]\n' + FR)
+  for (const args of [[tool, repo], [tool, '--check', repo]]) {
+    const run = spawnSync(process.execPath, args, { encoding: 'utf8' })
+    assert.equal(run.status, 1)
+    assert.match(run.stderr, /registry: the plugin task-motion plugs QuickCreate, which motion's models do not export as a socket/)
+  }
+  assert.ok(!existsSync(join(repo, CLIENT)))
+  rmSync(repo, { recursive: true, force: true })
+})
+
+test('the tree\'s own plugin, timesheet-employment, plugs employment\'s panels, and the tree\'s embeds are one feat\'s each', () => {
+  const held = read(fileURLToPath(new URL('../..', import.meta.url)))
+  assert.deepEqual(held.ties.get('timesheet-employment').plugs, [{ local: 'panels', socket: 'panels' }])
+  assert.ok(held.feats.get('employment').pkg.sockets.includes('panels'))
+  assert.deepEqual(held.feats.get('motion').pkg.embeds, ['motions'])
+  const all = [...held.feats.keys()].filter((f) => held.feats.get(f).pkg)
+  assert.deepEqual(unmatched(held, new Set(all)), [])
 })

@@ -412,6 +412,12 @@ its public models and its api.**
   a feat or a graft the tree lacks, a `builtin` feat left out, a graft
   without its feats, or one whose feats are all installed left out
   ([IV. Composition](_corpus/doc/architecture.md#iv-composition)).
+- *enforced* (`cella check registry`, `tools/registry.mjs`): **An
+  unmatched plug fails the build.** The registry refuses a plugin's
+  plug whose socket its host's models do not export, a socket one
+  plugin plugs twice, an app whose embeds it cannot read, and two feats
+  offering one embed kind on core's embed socket, naming the plugin or
+  the feats, the plug and the socket ([IV. Composition](_corpus/doc/architecture.md#iv-composition)).
 - *enforced* (`circle.installs`, `membership_motion.installs`): **A coop
   installs a feat, or a whole category, by motion**, core's
   `circle:circle:install`, its entry in the log; core and a feat its

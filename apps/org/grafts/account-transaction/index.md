@@ -1,6 +1,6 @@
 +++
 title = "account-transaction"
-updated = 2026-12-14
+updated = 2026-12-16
 +++
 
 A transaction's lines post to accounts. The graft resolves each line's
@@ -122,11 +122,37 @@ opens those the chart lacked as `opening` did, then the entry as the
 journal keeps it, by `transaction.fold_record`. Its payload keeps the
 accounts asked for with their labels, beside those it opened.
 
+Its evolve, `shared/models/evolve.ts`, makes the same carries from its
+own domain event, `carried`, a carry's: the entry, its date and the
+accounts it opened, by entry, from no carry, since the founding carries
+the journal and the chart, never a carry. The graft holds no table of
+its own: the accounts are the account feat's evolve's to open and the
+entry the transaction feat's to post, each handed the part of a carry
+it makes, read by this graft's own keys, `opening`, the accounts it
+asked to open with their labels, and `posting`, the entry with its
+date, label and lines. It refuses, as the journal's keys do, an entry
+carried twice. A carry's entry carries the version of `carried`,
+registered in `006-folds.sql` beside account's `opened` and the
+journal's `posted` ([domain events over
+time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+and replay equality holds each carry equal to the fold over every e2e
+scenario folded and in its slice test: its entry in the journal on its
+date, and each account it opened in the chart, of its class's kind
+([replay
+equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+
 ## Handlers
 
-`carry` opens the
+`carrying`, one item's write of `carry`, opens the
 accounts through the account feat's `opening`, then records the entry
-through the transaction feat's `record`.
+through the transaction feat's `record`, each a published write; loads
+the circle and the date the journal holds the entry on, with who writes
+and the verdict date; reads the command as its domain event, `carried`,
+and evolves the carry by it; and judges what evolve made by
+account-transaction's rules against the entry loaded, refusing in the
+rule's own words. It appends nothing, the graft holding no table. The
+guard, `carries`, judges the write again as the notary settles it, the
+authority, and alone checks the entry's lines and the accounts' kinds.
 
 ## Tests
 
@@ -134,7 +160,12 @@ through the transaction feat's `record`.
 statement sums a span's entries, its result the income less the expenses,
 two months adding up to both; the balance sheet balances at every end,
 its result of the period the income statement's; a line's accounts add
-up to it.
+up to it. `_tests/evolve.test.ts`: a fixture log folded by its fold and
+replayed by its evolve gives the same carries, each entry in the journal
+on its date and each account it opened in the chart, and evolve refuses
+an entry carried twice. `_tests/conformance.test.ts` replays a fixture
+log holding `carried` at every version through its upcaster chain into
+its evolve.
 
 ## Reads
 
@@ -148,11 +179,11 @@ and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | its actions, a balance and its tone, and its rules |
+| `shared/models/` | models | its actions, a balance and its tone, its rules, and its evolve |
 | `server/ports/` | interfaces | `Entries`, what its handler needs of storage |
 | `server/handlers/` | handlers | `carry`, taking a list, handed the port, and `carrying`, one item's write |
-| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Entries` port, the circle an entry is booked in; its reads of balances, ledgers and entries; and its rules compiled to its guards' SQL |
-| `server/api/` | api | its slice, its FEC importer, its write bound to the pg driver (`writes.ts`) and its analytical contract; `./api` |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Entries` port, the circle and the date an entry is booked on; its reads of balances, ledgers and entries; its rules compiled to its guards' SQL; and its replay equality, `against` |
+| `server/api/` | api | its slice, its FEC importer, its write bound to the pg driver (`writes.ts`), its analytical contract and `against`; `./api` |
 | `client/components/` | components | `Balance`, `Entries`, `Month` and `Movements` |
 | `client/api/views/` | app | its extension of the accounts, periods and transactions collections, which the shell mounts; `./app` |
 

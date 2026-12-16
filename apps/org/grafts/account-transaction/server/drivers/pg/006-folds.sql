@@ -22,3 +22,6 @@ SELECT cella.lets_fold('account-transaction:entry:carry', 1, 'account_transactio
 -- (architecture.md, "Domain events over time").
 SELECT cella.lets_version('account-transaction:entry:carry', 'opened', 1);
 SELECT cella.lets_version('account-transaction:entry:carry', 'posted', 1);
+-- And its own, `carried`, the entry carried over with the accounts it
+-- opened, which its evolve makes (shared/models/evolve.ts).
+SELECT cella.lets_version('account-transaction:entry:carry', 'carried', 1);

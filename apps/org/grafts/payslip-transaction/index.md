@@ -1,6 +1,6 @@
 +++
 title = "payslip-transaction"
-updated = 2026-12-14
+updated = 2026-12-16
 +++
 
 A pay run's approval and its payment post balanced entries, in the same
@@ -77,11 +77,50 @@ the event it is. What a graft above kept of a payment's lines its own
 fold of the payment rebuilds, from the personal figures the payload
 keeps as `kept`.
 
+Its evolve, `shared/models/evolve.ts`, makes the same links from its own
+domain events, `accrued`, an approval's, and `disbursed`, a payment's,
+each the entry and the run's month its payload names, from the links
+the founding carried, a run carried over from before the books among
+them; the entry itself is the transaction feat's evolve's to post from
+the same payload, and what a graft above kept is that graft's. It
+refuses, as the fold does, an approval or a payment whose entry keeps
+no posting, and an entry or a run's event linked twice. The payslip
+feat's two ops' entries carry the version of each, registered in
+`003-folds.sql` beside the journal's `posted` ([domain events over
+time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+and replay equality holds the evolve equal to the fold over every e2e
+scenario folded and in its slice test ([replay
+equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+
+## Tests
+
+`_tests/folds.test.ts` (`cella test slice payslip-transaction`): a
+run's accrual and its payment fold the entries their payloads keep,
+each linked as its event, and one that keeps none is refused.
+`_tests/evolve.test.ts`: a fixture log folded by its folds and replayed
+by its evolve gives the same links, row for row, from the links the
+founding carried; evolve refuses an approval keeping no posting and a
+run accrued twice. `_tests/conformance.test.ts` replays a fixture log
+holding `accrued` and `disbursed` at every version through its upcaster
+chain into its evolve.
+
 ## Handlers
 
-`approve` and `pay` wrap the payslip feat's specs: the run's state, then
-the entry through the transaction feat's `record`, then the posting, then
-`cella.submit` once. `pay`'s entry carries, beside the event's own lines,
+`approve` and `pay` wrap the payslip feat's specs: the run moved by the
+payslip feat's own handler, then the posting, then `cella.submit` once.
+The posting loads, decides, evolves and appends, as expense's handlers
+do ([handlers](../../../../_corpus/doc/architecture.md#handlers)), in
+`server/handlers/post.ts`: it loads the event's lines,
+`payslip_transaction.lines`, and the run's postings, with the verdict
+date, an event the run posted already refused there; records the entry
+in the run's currency through the transaction feat's published write,
+`record`; reads the command as its domain event, `accrued` or
+`disbursed`, by the actor on the verdict date, and evolves the postings
+loaded by it; judges the link evolve made by payslip-transaction's
+rules, refusing in the rule's own words; and appends the link only where
+no other write linked the run's event since the load. The guards judge
+the write again as the notary settles it, the authority, and alone
+check that the entry's lines are the event's. `pay`'s entry carries, beside the event's own lines,
 those `added(month)` answers: the lines of each function a graft above
 registered, a function of the run's month answering lines, in the order
 of their owners and names, each answered naming the graft that added it,
@@ -106,11 +145,11 @@ and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | an entry a run posted, and its rules |
+| `shared/models/` | models | an entry a run posted, its rules, and its evolve; `./models` |
 | `server/ports/` | interfaces | `Books`, what its handlers need of storage |
 | `server/handlers/` | handlers | `approve` and `pay`, handed the port |
-| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Books` port, an event's lines, those the grafts above added, the posting that links its entry and what they keep of it; its reads of a run's postings; and its rules compiled to its guards' SQL |
-| `server/api/` | api | its slice, its writes bound to the pg driver (`writes.ts`) and its analytical contract; `./api` |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Books` port, an event's lines and the run's postings loaded, those the grafts above added, the posting that links its entry appended and what they keep of it; its reads of a run's postings; its rules compiled to its guards' SQL; and its replay equality, `against` |
+| `server/api/` | api | its slice, its writes bound to the pg driver (`writes.ts`), its analytical contract and `against`; `./api` |
 | `client/api/views/` | app | its extension of the payslips collection, which the shell mounts; `./app` |
 
 `approve` and `pay` reach the database only through the `Books` port, opened on

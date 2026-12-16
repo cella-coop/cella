@@ -23,3 +23,6 @@ SELECT cella.lets_fold('returns:distribution:distribute', 1, 'returns_transactio
 -- folds make of an entry, which the notary stamps on each entry of the op
 -- (architecture.md, "Domain events over time").
 SELECT cella.lets_version('returns:distribution:distribute', 'posted', 1);
+-- And its own, `booked`, the entry its fold links to the distribution,
+-- which its evolve makes (shared/models/evolve.ts).
+SELECT cella.lets_version('returns:distribution:distribute', 'booked', 1);

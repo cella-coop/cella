@@ -9,6 +9,7 @@ import { contract } from './contract.ts'
 
 export { distribute, distributed } from './writes.ts'
 export { posted } from '../drivers/pg/posted.ts'
+export { against } from '../drivers/pg/replay.ts'
 export type { Posted } from '../../shared/models/posted.ts'
 
 export const slice: Slice = {

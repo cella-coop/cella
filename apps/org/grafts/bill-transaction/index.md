@@ -1,6 +1,6 @@
 +++
 title = "bill-transaction"
-updated = 2026-12-14
+updated = 2026-12-16
 +++
 
 A bill's approval and its payment post balanced entries, in the same
@@ -70,20 +70,53 @@ label and lines as its payload keeps them, posted again by the
 transaction feat's `transaction.fold_record`, and linked as the charge
 or the payment.
 
+Its evolve, `shared/models/evolve.ts`, makes the same links from its own
+domain events, `charged`, an approval's, and `settled`, a payment's, each
+the entry and the bill its payload names, from the links the founding
+carried; the entry itself is the transaction feat's evolve's to post
+from the same payload. It refuses, as the fold does, an approval or a
+payment whose entry keeps no posting, and an entry or a bill's event
+linked twice. The bill feat's two ops' entries carry the version of
+each, registered in `002-folds.sql` beside the journal's `posted`
+([domain events over
+time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+and replay equality holds the evolve equal to the fold over every e2e
+scenario folded and in its slice test ([replay
+equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+
 ## Tests
 
 `_tests/folds.test.ts` (`cella test slice bill-transaction`): a
 bill's approval and its payment fold the entries their payloads keep,
 each linked as its event, and the fold refuses a repeat posting of the
 same event and a payload that keeps no posting.
+`_tests/evolve.test.ts`: a fixture log folded by its folds and replayed
+by its evolve gives the same links, row for row, from the links the
+founding carried; evolve refuses an approval keeping no posting and a
+bill charged twice. `_tests/conformance.test.ts` replays a fixture log
+holding `charged` and `settled` at every version through its upcaster
+chain into its evolve.
 
 ## Handlers
 
-`approve` and `pay` wrap the bill feat's specs: the bill's state, then
-the entry through the transaction feat's `record`, then the posting,
-then `cella.submit` once, the payload carrying the entry as the
-journal shows it (`logged`). A refusal by any guard or trigger rolls
-all of it back.
+`approve` and `pay` wrap the bill feat's specs: the bill moved by its
+own load, decide, evolve and append, then the posting, then
+`cella.submit` once, the payload carrying the entry as the journal
+shows it (`logged`). The posting loads, decides, evolves and appends,
+as expense's handlers do
+([handlers](../../../../_corpus/doc/architecture.md#handlers)), in
+`server/handlers/post.ts`: it loads the event's lines,
+`bill_transaction.lines`, and the bill's postings, with the verdict
+date, an event the bill posted already refused there; records the entry
+in the bill's currency through the transaction feat's published write,
+`record`; reads the command as its domain event, `charged` or `settled`,
+by the actor on the verdict date, and evolves the postings loaded by
+it; judges the link evolve made by bill-transaction's rules, refusing
+in the rule's own words; and appends the link only where no other write
+linked the bill's event since the load. One of no amount posts nothing.
+The guards judge the write again as the notary settles it, the
+authority, and alone check that the entry's lines are the event's. A
+refusal by any guard or trigger rolls all of it back.
 
 ## Code
 
@@ -93,11 +126,11 @@ and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | a posting as a bill's page shows it, and its rules |
+| `shared/models/` | models | a posting as a bill's page shows it, its rules, and its evolve; `./models` |
 | `server/ports/` | interfaces | `Books`, what its handlers need of storage |
 | `server/handlers/` | handlers | `approve` and `pay`, handed the port |
-| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Books` port, an event's lines and the posting that links its entry; its reads of a bill's postings; and its rules compiled to its guards' SQL |
-| `server/api/` | api | its slice, its writes bound to the pg driver (`writes.ts`) and its analytical contract; `./api` |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Books` port, an event's lines and the bill's postings loaded and the posting that links its entry appended; its reads of a bill's postings; its rules compiled to its guards' SQL; and its replay equality, `against` |
+| `server/api/` | api | its slice, its writes bound to the pg driver (`writes.ts`), its analytical contract and `against`; `./api` |
 | `client/components/` | components | `Books` |
 | `client/api/views/` | app | its extension of the bills collection, which the shell mounts; `./app` |
 

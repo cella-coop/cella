@@ -4,6 +4,7 @@ import type { actions } from '@cella/org-account/models'
 import { codes, logged, record } from '@cella/org-transaction/api'
 import type { Entry } from '@cella/org-transaction/models'
 import type { Repaid, Repay } from '../../shared/models/capital.ts'
+import { event, evolve, versions } from '../../shared/models/evolve.ts'
 import type { Open } from '../ports/index.ts'
 
 const op = 'account:capital:repay' satisfies keyof typeof actions
@@ -16,7 +17,12 @@ const op = 'account:capital:repay' satisfies keyof typeof actions
 // circle of the departed member's capital accounts it repays, read from
 // them, which the guards read: of one circle all, as their withdrawal
 // held them. A repayment not drawn up is refused before, in `repays`'
-// words, as is one of a member who holds no capital account.
+// words, as is one of a member who holds no capital account. Once the
+// entry is recorded, the member's rows loaded as evolve holds them evolve
+// by the command read as its domain event, `repaid`, by the actor on the
+// verdict date, which pays the repayment on that day, and the repayment
+// evolve made is appended, refused where another write paid it since the
+// load.
 export async function repay(input: Repay, deps: Deps, open: Open): Promise<Outcome<(typeof actions)[typeof op], Repaid>> {
   // The entry it posts, which its payload keeps for its fold.
   let posting: Entry | null = null
@@ -46,7 +52,12 @@ export async function repay(input: Repay, deps: Deps, open: Open): Promise<Outco
         currency,
       }
       const { entry } = await record(tx, posting)
-      await holdings.appendRepaid(input.member, input.n, entry)
+      const { theirs, by } = await holdings.load(input.member)
+      const e = event({ n: 0, op, actor: by.actor, date: by.today, payload: { member: input.member, n: input.n, entry, currency, posting: logged(posting) }, v: versions }, currency)!
+      const next = evolve(theirs, e).repayments.get(`${input.member} ${input.n}`)!
+      if (!(await holdings.appendRepaid(next))) {
+        throw refusal(`the member's repayment ${input.n} was paid since it was read`)
+      }
       return { member: input.member, n: input.n, currency, amount: whole(cents), entry, circle }
     },
     payload: (v) => ({ ...v, ...(posting ? { posting: logged(posting) } : {}) }),

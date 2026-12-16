@@ -13,6 +13,7 @@ import { contract } from './contract.ts'
 export { draw, pay, paying, repay, subscribe, subscribed, subscribing, withdraw, withdrawing, withdrawn, withdrawnOwn, withdrawOwn } from './writes.ts'
 export { account } from '../drivers/pg/draw.ts'
 export { called } from '../drivers/pg/capital.ts'
+export { against } from '../drivers/pg/replay.ts'
 export type { Called, Payment, Repayment } from '../../shared/models/capital.ts'
 
 const theirs = (member: string | undefined) => {

@@ -4,10 +4,9 @@ import type { Evolved } from '../../../shared/models/evolve.ts'
 // Replay equality (architecture.md, "Replay equality"): each way the
 // memberships `db`, a folded scope, holds differ from `state`, evolved
 // from its log: a membership on one side alone, or one whose row, every
-// column but its circle, is unlike its other. The shares of each member
-// `credited` names, which an extender credited (`membership.fold_credit`),
-// are its graft's to evolve, and left out.
-export async function against(db: Db, state: Map<string, Evolved>, credited: ReadonlySet<string> = new Set()): Promise<string[]> {
+// column but its circle, is unlike its other, the shares an extender
+// credited among them (`membership.fold_credit`).
+export async function against(db: Db, state: Map<string, Evolved>): Promise<string[]> {
   const { rows } = await db.query<Record<string, unknown> & { address: string }>(
     `SELECT m.address, m.status, to_char(m.since, 'YYYY-MM-DD') AS since, m.shares, to_char(m.invited, 'YYYY-MM-DD') AS invited,
        to_char(m.applied, 'YYYY-MM-DD') AS applied, to_char(m.suspended, 'YYYY-MM-DD') AS suspended,
@@ -17,7 +16,7 @@ export async function against(db: Db, state: Map<string, Evolved>, credited: Rea
   const held = new Map(rows.map((r) => [r.address, r]))
   const differ: string[] = []
   for (const m of state.values()) {
-    const keys = Object.keys(m).filter((k) => k !== 'shares' || !credited.has(m.address)).sort()
+    const keys = Object.keys(m).sort()
     const want = JSON.stringify(m, keys)
     const row = held.get(m.address)
     const got = row ? JSON.stringify(row, keys) : 'nothing'

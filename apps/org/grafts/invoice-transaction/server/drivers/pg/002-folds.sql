@@ -53,3 +53,8 @@ SELECT cella.lets_fold('invoice:invoice:void', 1, 'invoice_transaction.fold_void
 SELECT cella.lets_version('invoice:invoice:issue', 'posted', 1);
 SELECT cella.lets_version('invoice:invoice:payment', 'posted', 1);
 SELECT cella.lets_version('invoice:invoice:void', 'posted', 1);
+-- And its own, `billed`, `received` and `credited`, the entry its fold links to
+-- the invoice's event, which its evolve makes (shared/models/evolve.ts).
+SELECT cella.lets_version('invoice:invoice:issue', 'billed', 1);
+SELECT cella.lets_version('invoice:invoice:payment', 'received', 1);
+SELECT cella.lets_version('invoice:invoice:void', 'credited', 1);

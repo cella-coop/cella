@@ -32,3 +32,9 @@ SELECT cella.lets_fold('returns:part:employ', 1, 'account_membership_returns_tra
 -- folds make of an entry, which the notary stamps on each entry of the op
 -- (architecture.md, "Domain events over time").
 SELECT cella.lets_version('returns:part:employ', 'posted', 1);
+-- And its own, which its evolve makes (shared/models/evolve.ts), a
+-- part's `employed`, and membership's `credited`, what the member holds
+-- once it credits them, which membership's evolve applies as this
+-- graft's `crediting` hands it.
+SELECT cella.lets_version('returns:part:employ', 'employed', 1);
+SELECT cella.lets_version('returns:part:employ', 'credited', 1);

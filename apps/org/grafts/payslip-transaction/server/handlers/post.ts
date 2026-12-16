@@ -1,51 +1,76 @@
 import type { Refused, Settled } from '@cella/org-actions'
-import { whole, personal, write, type Db, type Deps, type Write } from '@cella/org-db'
+import { refusal, whole, personal, write, type Db, type Deps, type Write } from '@cella/org-db'
 import { approving, paying } from '@cella/org-payslip/api'
 import type { Ran, Run } from '@cella/org-payslip/models'
+import { day, decide } from '@cella/org-models'
 import { logged, record } from '@cella/org-transaction/api'
 import type { Entry } from '@cella/org-transaction/models'
+import { event, evolve, versions } from '../../shared/models/evolve.ts'
+import { rules } from '../../shared/models/rules.ts'
 import type { Books, Open } from '../ports/index.ts'
 
-type Event = 'accrual' | 'payment'
+type Posts = 'accrual' | 'payment'
+
+const ops: Readonly<Record<Posts, string>> = { accrual: 'payslip:run:approve', payment: 'payslip:run:pay' }
 
 // A personal figure a graft above kept of a payment's lines, by its
 // personal column and its subject.
 type Kept = { field: string; subject: string; cents: number }
 
-// Posts what a run's event puts in the books: the lines are
-// `payslip_transaction.lines`, asked of the Books port, and on a payment
-// those the grafts above registered beside them, `payslip_transaction.added`,
-// each naming whose figure it is where it is a person's;
-// recorded through the transaction feat in the run's currency and linked
-// in `posting`, after
-// which each graft above keeps what it added, `payslip_transaction.keep`,
-// answering the personal figures it kept.
+// Posts what a run's event puts in the books, once the payslip feat has
+// moved the run: the event's lines, `payslip_transaction.lines`, and the
+// run's postings loaded, an event it posted already refused there, and on
+// a payment the lines the grafts above registered beside them,
+// `payslip_transaction.added`, each naming whose figure it is where it is
+// a person's; the entry recorded through the transaction feat's published
+// write, in the run's currency; the command read as its domain event,
+// `accrued` or `disbursed`, by the actor on the verdict date, and evolved
+// on the postings loaded; judged by payslip-transaction's rules over the
+// link evolve made, in the rule's words; and appended only where no other
+// write linked the event since the load, after which each graft above
+// keeps what it added, `payslip_transaction.keep`, answering the personal
+// figures it kept. The guards, `payslip_transaction.accrued` and `paid`,
+// judge it again as the notary settles it, the authority, and alone check
+// that the entry's lines are the event's.
 // The accrual is dated the run's last day, so it lands in the month the
 // pay is for; the payment the day it was paid. A run the write did not
 // move posts nothing, and the feat's guard refuses it.
-async function posted(tx: Db, books: Books, v: Ran, event: Event): Promise<{ entry: string; posting: Entry; kept: Kept[] } | null> {
+async function posted(tx: Db, books: Books, v: Ran, posts: Posts): Promise<{ entry: string; posting: Entry; kept: Kept[] } | null> {
   if (!v.day) {
     return null
   }
-  const rows = await books.lines(v.month, event)
-  const added = event === 'payment' ? await books.added(v.month) : []
+  const { lines: rows, linked, by } = await books.load(v.month, posts)
+  for (const l of linked.values()) {
+    if (l.event === posts) {
+      throw refusal(`${v.month}'s ${posts} is posted already, by ${l.entry}`)
+    }
+  }
+  const added = posts === 'payment' ? await books.added(v.month) : []
   const lines = [
     ...rows.map((r) => ({ account: r.account, side: r.side, cents: whole(r.cents) })),
     ...added.map((r) => ({ account: r.account, side: r.side, cents: whole(r.cents), ...(r.person ? { person: r.person } : {}) })),
   ]
-  const date = event === 'accrual' ? (rows[0]?.day ?? v.day) : v.day
-  const label = event === 'accrual' ? `Payroll, ${v.month}` : `Payroll paid, ${v.month}`
+  const date = posts === 'accrual' ? (rows[0]?.day ?? v.day) : v.day
+  const label = posts === 'accrual' ? `Payroll, ${v.month}` : `Payroll paid, ${v.month}`
   const posting = { date, label, lines, currency: v.currency }
   const { entry } = await record(tx, posting)
-  await books.link(entry, v.month, event)
+  const e = event({ n: 0, op: ops[posts], actor: by.actor, date: by.today, payload: { month: v.month, entry, posting: logged(posting) }, v: versions })!
+  const next = evolve(linked, e).get(entry)!
+  const refused = decide(rules, ops[posts], { run: v.month, entry: next.entry, dated: day(posting.date), due: day(date) })
+  if (refused) {
+    throw refusal(refused.refuse.reason, refused.refuse.fix)
+  }
+  if (!(await books.append(next))) {
+    throw refusal(`${v.month}'s ${posts} was posted since it was read`)
+  }
   const kept =
-    event === 'payment'
+    posts === 'payment'
       ? (await books.keep(v.month, entry)).map((k) => ({ field: k.field, subject: k.subject, cents: whole(k.cents) }))
       : []
   return { entry, posting, kept }
 }
 
-function posting(w: Write<Ran>, event: Event, open: Open): Write<Ran & { entry: string | null }> {
+function posting(w: Write<Ran>, posts: Posts, open: Open): Write<Ran & { entry: string | null }> {
   // The entry it posts and the personal figures the grafts above kept of
   // it, which its payload keeps for their folds, each as its commitment.
   let made: { posting: Entry; kept: Kept[] } | null = null
@@ -54,7 +79,7 @@ function posting(w: Write<Ran>, event: Event, open: Open): Write<Ran & { entry: 
     request: w.request,
     state: async (tx, proof) => {
       const value = await w.state(tx, proof)
-      const done = await posted(tx, open(tx), value, event)
+      const done = await posted(tx, open(tx), value, posts)
       made = done
       return { ...value, entry: done?.entry ?? null }
     },

@@ -6,11 +6,12 @@ import { stale } from './member.ts'
 // member holds, and returns what they hold after: loads the membership,
 // adds them and appends it only where its shares are still as loaded, so
 // two credits at once never lose one; a member who is not active on the
-// verdict date is refused. It is no action of its own, and no event of
-// membership's evolve: the write that runs it and its guards decide how
-// many, as a credit of the shares a part of the work share buys does, and
-// its graft's fold credits them. It reaches the database only through the
-// Members port, which the api hands it.
+// verdict date is refused. It is no action of its own: the write that runs
+// it and its guards decide how many, as a credit of the shares a part of
+// the work share buys does, its graft's fold credits them and
+// membership's evolve applies them as `credited`, handed by that graft.
+// It reaches the database only through the Members port, which the api
+// hands it.
 export async function crediting(tx: Db, member: string, shares: number, open: Open): Promise<number> {
   const port = open(tx)
   const { member: s, active } = await port.load(member)

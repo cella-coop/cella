@@ -9,6 +9,7 @@ import { plan, withheld } from '../drivers/pg/plan.ts'
 
 export { spread } from './writes.ts'
 export { plan, withheld } from '../drivers/pg/plan.ts'
+export { against } from '../drivers/pg/replay.ts'
 export type { Instalment, Plan, Withheld } from '../../shared/models/plan.ts'
 
 const spreading = (form: Form, member: string | undefined) => {

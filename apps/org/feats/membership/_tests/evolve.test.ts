@@ -5,14 +5,16 @@
 // moves a membership by its lifecycle's step, refusing a move from a
 // status not its as the trigger refuses it, leaves alone one a settled
 // write could not have moved, as its fold does, and refuses an
-// invitation of someone there and an event on someone not; replay starts
-// from the memberships the founding carried. Run by
+// invitation of someone there and an event on someone not; a credit a
+// graft hands it sets what a member holds only while they are active, as
+// `membership.active` reads it; replay starts from the memberships the
+// founding carried. Run by
 // `cella test slice membership`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { evolve, replay, versions, type Entry, type Evolved } from '../shared/models/index.ts'
+import { credited, evolve, replay, versions, type Entry, type Evolved } from '../shared/models/index.ts'
 
 const db = new pg.Client()
 const [ana, bo, cy, dan] = ['ana@evolved.example', 'bo@evolved.example', 'cy@evolved.example', 'dan@evolved.example']
@@ -122,4 +124,18 @@ test('replay starts from the memberships the founding carried', () => {
   const state = replay([founding, entry(2, 'suspend', ana, '2041-02-07')])
   const { circle: _, ...held } = row
   assert.deepEqual(state.get(ana), { ...held, status: 'suspended', suspended: '2041-02-07' })
+})
+
+test('a credit a graft hands it sets what the member holds only on a day membership.active finds them active', async () => {
+  const state = replay(log())
+  const days = ['2041-02-04', '2041-02-05', '2041-02-07', '2041-02-08', '2041-02-10', '2041-02-11', '2041-02-12', '2041-02-13', '2041-02-14']
+  for (const m of members) {
+    for (const d of days) {
+      const { rows } = await db.query<{ active: boolean }>('SELECT membership.active($1, $2::date) AS active', [m, d])
+      const after = evolve(state.get(m) ?? null, credited(99, m, d, 7))
+      assert.equal(after.shares === 7, rows[0].active, `${m} on ${d}`)
+    }
+  }
+  const handed = replay([...log(), entry(17, 'admit', cy, '2041-02-15', { shares: 1, motion: 'm-2041-010' })], (e) => (e.n === 17 ? [credited(e.n, ana, e.date, 5)] : []))
+  assert.equal(handed.get(ana)?.shares, 5)
 })

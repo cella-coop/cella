@@ -3,16 +3,19 @@
 // rules, compiled, token for token and in order, but those SQL alone
 // writes; and over generated states, the compiled SQL, run by Postgres,
 // refuses and allows as `decide` does in TypeScript, by the same rule
-// (core db's suite). Run by `cella test conformance
+// (core db's suite); and a fixture log holding each of its domain events
+// at every version replays through its upcaster chain into its evolve
+// (core models' `replays`). Run by `cella test conformance
 // account-membership-transaction`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
-import { day } from '@cella/org-models'
+import { day, replays, type Written } from '@cella/org-models'
 import { disagreeing, seedOf, unheld, unlisted, vary } from '@cella/org-db'
 import { rules, type Drawer, type Leaver, type Payer, type Repayee, type Subscriber } from '../shared/models/index.ts'
+import { empty, evolve, upcasters, versions, type Event } from '../shared/models/evolve.ts'
 import { guards } from '../server/drivers/pg/rules.ts'
 
 const dir = new URL('../server/drivers/pg/', import.meta.url)
@@ -111,4 +114,30 @@ test('over generated states, the compiled SQL refuses and allows as decide does,
   for (const g of guards) {
     assert.deepEqual(await disagreeing<object>(db, rules, g, states), [], g.fn)
   }
+})
+
+// Account-membership-transaction's fixture log: each of its domain events
+// at every version, from 1 to its latest, as the log wrote it: a member
+// subscribes, pays in and draws, leaves, is repaid, then erased.
+const lea = 'lea@lanterne.example'
+const commit = (n: number) => ({ commitment: 'ab'.repeat(32), n })
+const log: Written<Event>[] = [
+  { v: 1, event: { type: 'subscribed', n: 1, member: lea, account: '101309', shares: 20, entry: 'je-1', currency: 'EUR', amount: 100000 } },
+  { v: 1, event: { type: 'paid', n: 2, member: lea, entry: 'je-2', currency: 'EUR', amount: commit(2) } },
+  { v: 1, event: { type: 'drew', n: 3, member: lea, entry: 'je-3', currency: 'EUR', amount: commit(3) } },
+  { v: 1, event: { type: 'withdrawn', n: 4, member: lea, entry: 'je-4', currency: 'EUR', cancelled: commit(4), repayments: [{ n: 1, due: '2042-11-30', cents: 40000 }] } },
+  { v: 1, event: { type: 'repaid', n: 5, member: lea, repayment: 1, entry: 'je-5', date: '2042-12-01' } },
+  { v: 1, event: { type: 'erased', n: 6, member: lea } },
+]
+
+test('its fixture log replays through every upcaster chain into evolve', () => {
+  const fold = (events: readonly Event[]) => events.reduce((s, e) => evolve(s, e), empty())
+  const capital = replays({ versions, upcasters, fold }, log)
+  assert.deepEqual([...capital.subscriptions.values()], [
+    { member: lea, account: '101309', shares: 20, entry: 'je-1', currency: 'EUR', amount: 100000, cancelled: { commitment: null, n: 4 } },
+  ])
+  assert.deepEqual([...capital.paid.values()], [{ entry: 'je-2', member: lea, currency: 'EUR', via: 'bank', committed: { commitment: null, n: 2 } }])
+  assert.deepEqual([...capital.draws.values()], [{ entry: 'je-3', member: lea, currency: 'EUR', committed: { commitment: null, n: 3 } }])
+  assert.deepEqual([...capital.repayments.values()], [{ member: lea, n: 1, due: '2042-11-30', currency: 'EUR', amount: 40000, entry: 'je-5', paid: '2042-12-01' }])
+  assert.deepEqual([...capital.withdrawals.values()], [{ member: lea, entry: 'je-4' }])
 })

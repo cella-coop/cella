@@ -1,6 +1,6 @@
 +++
 title = "returns-transaction"
-updated = 2026-12-14
+updated = 2026-12-16
 +++
 
 A year's distribution in the books: distributing an approved split posts
@@ -77,11 +77,34 @@ A distribution folds by `returns_transaction.fold_distribute`
 returns feat's fold has distributed the split: the entry posting it,
 as its payload keeps it, linked to the distribution.
 
+Its evolve, `shared/models/evolve.ts`, makes the same links from its own
+domain event, `booked`, the distribution and the entry its payload
+names, from the links the founding carried; the entry itself is the
+transaction feat's evolve's to post from the same payload. It refuses,
+as the fold does, a distribution whose entry keeps no posting, and a
+distribution or an entry linked twice. The returns feat's distribution
+entries carry the version of `booked`, registered in `004-folds.sql`
+beside the journal's `posted` ([domain events over
+time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+and replay equality holds the evolve equal to the fold over every e2e
+scenario folded and in its slice test ([replay
+equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+
 ## Handlers
 
 `distribute` (ordered, `approve-distribution` by motion) wraps the returns feat's
-`distributing`: the distribution marked, then its entry through the
-transaction feat's `record`, linked here. It cites the motion that
+`distributing`: the distribution marked, then its posting, which loads,
+decides, evolves and appends, as expense's handlers do
+([handlers](../../../../_corpus/doc/architecture.md#handlers)): it loads
+the split's lines, `returns_transaction.lines`, and the distribution's
+entry, with the verdict date, one posted already refused there; records
+the entry through the transaction feat's published write, `record`;
+reads the command as its domain event, `booked`, by the actor on the
+verdict date, and evolves what it loaded by it; judges the link evolve
+made by returns-transaction's rules, refusing in the rule's own words;
+and appends the link only where no other write linked the distribution
+since the load. The guards judge the write again as the notary settles
+it, the authority, and alone check that the entry posts the split. It cites the motion that
 approved the split, and `motion-returns`'s guards check it.
 
 ## Reactions
@@ -98,7 +121,14 @@ approved the split, and `motion-returns`'s guards check it.
 returns-transaction`): a distribution's lines; its entry posts the
 split, and is refused when it misses a line or posts any beside it; the
 legal reserve's 15 % is owed while it is under the highest capital, and
-no longer once it reaches it.
+no longer once it reaches it. `_tests/folds.test.ts`: a distribution
+folds the entry its payload keeps, and one that keeps none is refused.
+`_tests/evolve.test.ts`: a fixture log folded by its fold and replayed
+by its evolve gives the same links, row for row, from the links the
+founding carried; evolve refuses a distribution keeping no posting and
+one posted twice. `_tests/conformance.test.ts` replays a fixture log
+holding `booked` at every version through its upcaster chain into its
+evolve.
 
 ## Code
 
@@ -108,11 +138,11 @@ and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | where a distribution stands in the books, and its rules |
+| `shared/models/` | models | where a distribution stands in the books, its rules, and its evolve; `./models` |
 | `server/ports/` | interfaces | `Books`, what its handlers need of storage |
 | `server/handlers/` | handlers | `distribute` and its reaction `distributed`, handed the port |
-| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Books` port, a distribution's lines and the link to its entry; its reads of where a distribution stands; and its rules compiled to its guards' SQL |
-| `server/api/` | api | its slice, its write and reaction bound to the pg driver (`writes.ts`) and its analytical contract; `./api` |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Books` port, a distribution's lines and entry loaded and the link to its entry appended; its reads of where a distribution stands; its rules compiled to its guards' SQL; and its replay equality, `against` |
+| `server/api/` | api | its slice, its write and reaction bound to the pg driver (`writes.ts`), its analytical contract and `against`; `./api` |
 | `client/components/` | components | `Distribute` |
 | `client/api/views/` | app | its extension of the distributions collection, which the shell mounts; `./app` |
 

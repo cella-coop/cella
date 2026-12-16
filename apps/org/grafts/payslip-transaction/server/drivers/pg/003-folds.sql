@@ -40,3 +40,7 @@ SELECT cella.lets_fold('payslip:run:pay', 1, 'payslip_transaction.fold_pay(jsonb
 -- (architecture.md, "Domain events over time").
 SELECT cella.lets_version('payslip:run:approve', 'posted', 1);
 SELECT cella.lets_version('payslip:run:pay', 'posted', 1);
+-- And its own, `accrued` and `disbursed`, the entry its fold links to the
+-- run's event, which its evolve makes (shared/models/evolve.ts).
+SELECT cella.lets_version('payslip:run:approve', 'accrued', 1);
+SELECT cella.lets_version('payslip:run:pay', 'disbursed', 1);

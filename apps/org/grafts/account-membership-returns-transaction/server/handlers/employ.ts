@@ -1,9 +1,10 @@
-import { whole, done, personal, write, type Deps, type Done, type Write } from '@cella/org-db'
+import { whole, done, personal, refusal, write, type Deps, type Done, type Write } from '@cella/org-db'
 import type { actions } from '@cella/org-returns/models'
 import { crediting } from '@cella/org-membership/api'
 import { logged, record } from '@cella/org-transaction/api'
 import type { Entry } from '@cella/org-transaction/models'
 import type { Credited, Employ } from '../../shared/models/returns.ts'
+import { event, evolve, versions } from '../../shared/models/evolve.ts'
 import type { Open } from '../ports/index.ts'
 
 const op = 'returns:part:employ' satisfies keyof typeof actions
@@ -18,7 +19,10 @@ const op = 'returns:part:employ' satisfies keyof typeof actions
 // `account_membership_returns_transaction.employs` reads the shares
 // from the row this write made and decides, the returns feat's guard
 // that the split is distributed, and motion-returns's that the motion
-// approved it.
+// approved it. The member's credit of the distribution, loaded as evolve
+// holds it, evolves by the command read as its domain event, `employed`,
+// by the actor on the verdict date, and the credit evolve made is
+// appended, refused where another write credited the part since the load.
 export function employing(input: Employ, open: Open): Write<Credited> {
   // The entry it posts, which its payload keeps for its fold.
   let posting: Entry | null = null
@@ -28,7 +32,8 @@ export function employing(input: Employ, open: Open): Write<Credited> {
     state: async (tx) => {
       const credits = open(tx)
       const p = await credits.part(input.distribution, input.member)
-      if (await credits.credited(input.distribution, input.member)) {
+      const { theirs, by } = await credits.load(input.distribution, input.member)
+      if (theirs.has(`${input.distribution} ${input.member}`)) {
         throw new Error(`the member was credited the shares of their part of ${input.distribution} already`)
       }
       if (!p || !p.account) {
@@ -47,9 +52,16 @@ export function employing(input: Employ, open: Open): Write<Credited> {
         currency: p.currency,
       }
       const { entry } = await record(tx, posting)
-      const currency = await credits.credit({ distribution: input.distribution, member: input.member, account: p.account, shares: p.shares, cents, until: p.until, entry })
+      const e = event(
+        { n: 0, op, actor: by.actor, date: by.today, payload: { distribution: input.distribution, member: input.member, account: p.account, currency: p.currency, until: p.until, entry, posting: logged(posting) }, v: versions },
+        p.currency,
+      )!
+      const next = evolve(theirs, e).get(`${input.distribution} ${input.member}`)!
+      if (!(await credits.appendCredit(next, p.shares, cents))) {
+        throw refusal(`the member's part of ${input.distribution} was credited since it was read`)
+      }
       const holds = await crediting(tx, input.member, p.shares)
-      return { ...input, account: p.account, shares: p.shares, currency, amount: cents, until: p.until, entry, holds }
+      return { ...input, account: p.account, shares: p.shares, currency: next.currency, amount: cents, until: p.until, entry, holds }
     },
     // The shares and their amount are the member's: the log keeps their
     // commitments, and the entry's lines as theirs (`logged`); what they

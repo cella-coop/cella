@@ -11,6 +11,7 @@ import { contract } from './contract.ts'
 
 export { employed, figures, owed } from '../drivers/pg/returns.ts'
 export { credited, employ, employing } from './writes.ts'
+export { against } from '../drivers/pg/replay.ts'
 export type { Credited, Employ, Employed, Figure, Movement, Owed } from '../../shared/models/returns.ts'
 
 export const slice: Slice = {

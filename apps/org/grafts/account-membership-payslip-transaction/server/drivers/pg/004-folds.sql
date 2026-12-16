@@ -47,3 +47,10 @@ $$;
 
 SELECT cella.lets_fold('account:capital:spread', 1, 'account_membership_payslip_transaction.fold_spread(jsonb)', 'account-membership-payslip-transaction');
 SELECT cella.lets_fold('payslip:run:pay', 1, 'account_membership_payslip_transaction.fold_pay(jsonb)', 'account-membership-payslip-transaction');
+
+-- The version of each domain event its evolve makes, which the notary
+-- stamps on each entry of the op (architecture.md, "Domain events over
+-- time"; shared/models/evolve.ts): a spread's `spread`, and a run's
+-- payment's `withheld`.
+SELECT cella.lets_version('account:capital:spread', 'spread', 1);
+SELECT cella.lets_version('payslip:run:pay', 'withheld', 1);

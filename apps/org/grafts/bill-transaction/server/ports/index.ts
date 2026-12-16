@@ -1,5 +1,6 @@
 import type { Db } from '@cella/org-db'
 import type { Line } from '@cella/org-transaction/models'
+import type { Link, Posts } from '../../shared/models/evolve.ts'
 
 // A line a bill event puts in the books, its cents as Postgres returns
 // them.
@@ -9,14 +10,23 @@ export interface Row {
   cents: string
 }
 
+// Who writes, and the write's verdict date, as the notary reads them.
+export interface By {
+  actor: string
+  today: string
+}
+
 // What bill-transaction's handlers need of storage, said by what the
 // graft does and never by how a system does it (architecture.md, "Ports
 // and drivers"). Its pg driver, `drivers/pg/books.ts`, implements it.
 export interface Books {
-  // The lines a bill's charge or payment posts, `bill_transaction.lines`.
-  lines(bill: string, event: 'charge' | 'payment'): Promise<Row[]>
-  // Links the entry recorded to the bill and the event it posts.
-  link(entry: string, bill: string, event: 'charge' | 'payment'): Promise<void>
+  // Reads what a bill's charge or payment posts: its lines,
+  // `bill_transaction.lines`, and the entries its events posted as evolve
+  // holds them, by entry, with who writes and the verdict date.
+  load(bill: string, event: Posts): Promise<{ lines: Row[]; linked: Map<string, Link>; by: By }>
+  // Writes the link evolve made, only where the bill's event has none
+  // still: false where another write linked it since the load.
+  append(next: Link): Promise<boolean>
 }
 
 // Opens the port on the transaction a write hands its state, so its

@@ -8,6 +8,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
+import { parts } from '../server/drivers/pg/parts.ts'
 
 const db = new pg.Client()
 const rows = async <R>(sql: string, values: unknown[] = []) => (await db.query(sql, values)).rows as R[]
@@ -73,6 +74,18 @@ test('the portion divides by the minutes of approved months in the year alone', 
     { worker: 'ana@x', basis: 'hours', quantity: '600', cents: '600000' },
     { worker: 'ben@x', basis: 'hours', quantity: '300', cents: '300000' },
   ])
+})
+
+test('the shares by time worked read as their reader: one who reads neither the distribution nor a worker\'s time reads none', async () => {
+  assert.deepEqual((await parts(db, ['2025']))[0].map((p) => p.member), ['ana@x', 'ben@x'])
+  await db.query('BEGIN')
+  try {
+    await db.query('SET LOCAL ROLE cella_app')
+    await db.query(`SELECT set_config('cella.actor', 'nobody@x', true)`)
+    assert.deepEqual(await parts(db, ['2025']), [[]])
+  } finally {
+    await db.query('ROLLBACK')
+  }
 })
 
 test('approving makes the parts in that write, which both guards take', async () => {

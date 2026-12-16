@@ -3,7 +3,10 @@
 -- spent at the billing rate and what all of it cost at the cost rate, in
 -- exact cents, which a report rounds once over the months it sums; and
 -- both rates by the day they apply from. An entry is its member's, so no
--- row is one member's time.
+-- row is one member's time. Each reads as its owner, so it reads project's
+-- analytical contract, never its published queries, and timesheet's
+-- table, which timesheet publishes no view of that reads as its owner
+-- (tools/joined.mjs).
 CREATE VIEW project_timesheet.months AS
 SELECT b.project, to_char(e.day, 'YYYY-MM') AS month,
        coalesce(sum(e.minutes), 0)::bigint AS minutes,
@@ -34,21 +37,23 @@ COMMENT ON VIEW project_timesheet.costs IS 'audience: scoped by circle';
 -- spend and cost are in the coop's base, the rates' only currency, so its
 -- budget and its burn are read only for a project budgeted in the base:
 -- one in another currency has neither, never a share of unlike
--- currencies, until foreign exchange is built.
+-- currencies, until foreign exchange is built. A project's own columns
+-- are read by `any_value`, one value per project: Postgres sees no key
+-- through `project.projects`, a view.
 CREATE VIEW project_timesheet.forecasts AS
-SELECT p.id AS project, cella.verdict_date() AS day, CASE WHEN p.currency = cella.base() THEN cella.minor(p.budget)::bigint END AS budget,
+SELECT p.id AS project, cella.verdict_date() AS day, CASE WHEN any_value(p.currency) = cella.base() THEN any_value(p.budget) END AS budget,
        coalesce(cella.round(sum(t.minutes::numeric * t.hourly) FILTER (WHERE t.billable) / 60.0, cella.rounding()), 0)::bigint AS spent,
        coalesce(cella.round(sum(t.minutes::numeric * t.cost) / 60.0, cella.rounding()), 0) AS cost,
-       CASE WHEN cella.minor(p.budget) > 0 AND p.currency = cella.base()
-            THEN round(100.0 * coalesce(cella.round(sum(t.minutes::numeric * t.hourly) FILTER (WHERE t.billable) / 60.0, cella.rounding()), 0) / cella.minor(p.budget), 1) END AS burn,
-       project_timesheet.elapsed(p.started, p.due, p.archived, bool_and(g.milestones > 0 AND g.completed = g.milestones), cella.verdict_date()) AS elapsed,
-       CASE WHEN project_timesheet.elapsed(p.started, p.due, p.archived, bool_and(g.milestones > 0 AND g.completed = g.milestones), cella.verdict_date()) > 0
+       CASE WHEN any_value(p.budget) > 0 AND any_value(p.currency) = cella.base()
+            THEN round(100.0 * coalesce(cella.round(sum(t.minutes::numeric * t.hourly) FILTER (WHERE t.billable) / 60.0, cella.rounding()), 0) / any_value(p.budget), 1) END AS burn,
+       project_timesheet.elapsed(any_value(p.started), any_value(p.due), any_value(p.archived), bool_and(g.milestones > 0 AND g.completed = g.milestones), cella.verdict_date()) AS elapsed,
+       CASE WHEN project_timesheet.elapsed(any_value(p.started), any_value(p.due), any_value(p.archived), bool_and(g.milestones > 0 AND g.completed = g.milestones), cella.verdict_date()) > 0
             THEN cella.round(coalesce(cella.round(sum(t.minutes::numeric * t.hourly) FILTER (WHERE t.billable) / 60.0, cella.rounding()), 0)
-                       / project_timesheet.elapsed(p.started, p.due, p.archived, bool_and(g.milestones > 0 AND g.completed = g.milestones), cella.verdict_date()), cella.rounding()) END AS forecast
-FROM project.project p
+                       / project_timesheet.elapsed(any_value(p.started), any_value(p.due), any_value(p.archived), bool_and(g.milestones > 0 AND g.completed = g.milestones), cella.verdict_date()), cella.rounding()) END AS forecast
+FROM project.projects p
 CROSS JOIN LATERAL (
   SELECT count(*) AS milestones, count(*) FILTER (WHERE m.completed IS NOT NULL) AS completed
-  FROM project.milestone m WHERE m.project = p.id
+  FROM project.milestones m WHERE m.project = p.id
 ) g
 LEFT JOIN (
   SELECT b.project, e.minutes / 60.0 AS hours, e.minutes, e.billable, r.hourly, c.hourly AS cost

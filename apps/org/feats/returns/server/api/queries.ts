@@ -17,4 +17,10 @@ export const queries: Record<string, Query> = {
     columns: ['circle', 'id', 'year', 'currency', 'surplus', 'basis', 'approved', 'distributed', 'body'],
     order: ['id'],
   },
+  allotted: {
+    view: 'returns.allotted',
+    by: ['distribution'],
+    columns: ['circle', 'distribution', 'worker', 'basis', 'quantity', 'paid_in', 'amount'],
+    order: ['worker', 'basis'],
+  },
 }

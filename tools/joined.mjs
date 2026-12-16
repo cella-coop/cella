@@ -17,8 +17,6 @@ export const pending = new Map([
   ['bill-transaction', ['bill.bill', 'transaction.entry', 'transaction.line']],
   ['contact-invoice', ['contact.contact', 'invoice.invoice', 'invoice.standing']],
   ['employment-membership', ['employment.worker', 'membership.member']],
-  ['employment-payslip', ['employment.worker', 'payslip.payslip', 'payslip.salary']],
-  ['employment-timesheet', ['employment.worker']],
   ['expense-file', ['expense.expense', 'file.file']],
   ['expense-membership', ['expense.expense']],
   // Its shared sums alone, `spent`, which read as their owner, every
@@ -30,11 +28,16 @@ export const pending = new Map([
   // reader's, as `spent` reads expense's.
   ['invoice-project', ['invoice.invoice']],
   ['invoice-transaction', ['invoice.invoice', 'invoice.payment', 'transaction.entry', 'transaction.line']],
-  ['membership-timesheet', ['membership.member']],
-  ['payslip-returns', ['payslip.salary', 'returns.distribution', 'returns.part']],
-  ['payslip-timesheet', ['payslip.payslip', 'timesheet.entry', 'timesheet.sheet']],
+  // Its share before an approval alone, `work_share`, which reads as its
+  // owner, a worker's whoever reads the distribution.
+  ['payslip-returns', ['returns.distribution']],
   ['payslip-transaction', ['payslip.payslip', 'payslip.run', 'transaction.entry', 'transaction.line']],
-  ['project-timesheet', ['project.milestone', 'project.progress', 'project.project', 'timesheet.entry']],
-  ['returns-timesheet', ['returns.distribution', 'returns.part', 'timesheet.entry', 'timesheet.period']],
+  // Its sums of a project's time alone, `burn` and its analytical
+  // contract's, which read as their owner, every reader's, as `spent`
+  // reads expense's.
+  ['project-timesheet', ['timesheet.entry']],
+  // Its share before an approval alone, `time_share`, as payslip-returns's
+  // `work_share` reads it.
+  ['returns-timesheet', ['returns.distribution']],
   ['returns-transaction', ['returns.distribution', 'returns.share', 'transaction.entry', 'transaction.line']],
 ])

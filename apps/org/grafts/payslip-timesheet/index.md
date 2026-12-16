@@ -97,6 +97,10 @@ by its member's minutes, its entry committing to them.
 `_tests/conformance.test.ts` replays a fixture log holding `timed` and
 `erased` at every version through its upcaster chain into its evolve.
 
+## Reads
+
+payslip-timesheet reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): payslip's `payslip.slips` and timesheet's `timesheet.logged` and `timesheet.sheet`, each reading as its reader, so the minutes a run reads show only to whoever reads the payslip. Its guard reads them as `cella_guards`, whom the feats' row-level policies let read the whole, so it needs no feat's guard query.
+
 ## Shell
 
 Replaces the payslip feat's generate with this one.

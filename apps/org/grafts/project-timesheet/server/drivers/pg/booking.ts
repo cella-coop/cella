@@ -5,12 +5,12 @@ import type { Time } from '../../../shared/models/booking.ts'
 
 // Each entry's project, by entry, which the timesheets group by, and
 // its id, by which the project's page jumps to its time.
-export const projectOf = 'SELECT b.entry::text AS id, p.title AS project, b.project AS project_id FROM project_timesheet.booking b JOIN project.project p ON p.id = b.project'
+export const projectOf = 'SELECT b.entry::text AS id, p.title AS project, b.project AS project_id FROM project_timesheet.booking b JOIN project.portfolio p ON p.id = b.project'
 
 // What each project's time spent of its budget, by project, nothing where
 // it has no time.
 export const burns = `SELECT p.id, coalesce(b.hours, 0) AS hours, coalesce(b.spent, 0) AS used
-  FROM project.project p LEFT JOIN project_timesheet.burn b ON b.project = p.id`
+  FROM project.portfolio p LEFT JOIN project_timesheet.burn b ON b.project = p.id`
 
 // Each project's time, by member and its latest entries, and the circles
 // the acting member may log time on it for today: those they sit in, the
@@ -36,7 +36,7 @@ export async function time(db: Db, projects: readonly string[], actor: string | 
     [projects],
   )
   const { rows: found } = await db.query<{ id: string; archived: boolean; circle: string | null }>(
-    'SELECT id, archived IS NOT NULL AS archived, circle FROM project.project WHERE id = ANY($1::text[])',
+    'SELECT id, archived IS NOT NULL AS archived, circle FROM project.portfolio WHERE id = ANY($1::text[])',
     [projects],
   )
   const { rows: rate } = await db.query<{ hourly: string | null }>(

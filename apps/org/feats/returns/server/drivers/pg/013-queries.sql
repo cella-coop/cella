@@ -16,3 +16,10 @@ SELECT t.circle, t.id, t.year, t.currency, t.surplus, t.basis, t.approved, t.dis
 FROM returns.distribution t;
 
 GRANT SELECT ON returns.adopted_terms, returns.drafted TO cella_app, cella_guards;
+
+-- Each worker's part of a distribution's work share, by its basis.
+CREATE VIEW returns.allotted WITH (security_invoker = true) AS
+SELECT t.circle, t.distribution, t.worker, t.basis, t.quantity, t.paid_in, t.amount
+FROM returns.part t;
+
+GRANT SELECT ON returns.allotted TO cella_app, cella_guards;

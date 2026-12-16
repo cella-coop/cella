@@ -9,9 +9,9 @@ BEGIN ATOMIC
   FROM generate_series(1, 12) AS m (n)
   CROSS JOIN LATERAL (
     SELECT DISTINCT ON (x.member) x.member, x.until, x.currency
-    FROM payslip.salary x
-    WHERE x."from" <= make_date(currencies.year, m.n, 1)
-    ORDER BY x.member, x."from" DESC
+    FROM payslip.salaries x
+    WHERE x.since <= make_date(currencies.year, m.n, 1)
+    ORDER BY x.member, x.since DESC
   ) s
   WHERE s.until IS NULL OR s.until >= make_date(currencies.year, m.n, 1);
 END;
@@ -31,9 +31,9 @@ BEGIN ATOMIC
   FROM generate_series(1, 12) AS m (n)
   CROSS JOIN LATERAL (
     SELECT DISTINCT ON (x.member) x.member, x.until, cella.minor(x.gross) AS gross
-    FROM payslip.salary x
-    WHERE x."from" <= make_date(basis.year, m.n, 1)
-    ORDER BY x.member, x."from" DESC
+    FROM payslip.salaries x
+    WHERE x.since <= make_date(basis.year, m.n, 1)
+    ORDER BY x.member, x.since DESC
   ) s
   WHERE (s.until IS NULL OR s.until >= make_date(basis.year, m.n, 1))
     AND cardinality(payslip_returns.currencies(basis.year)) <= 1
@@ -57,7 +57,7 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   WITH paid AS (
     SELECT b.member, b.cents, row_number() OVER (ORDER BY b.member) AS n
-    FROM returns.distribution d
+    FROM returns.drafted d
     CROSS JOIN LATERAL payslip_returns.basis(d.year) b
     WHERE d.id = ref AND b.cents > 0
   ),
@@ -65,16 +65,16 @@ BEGIN ATOMIC
     SELECT e.member, row_number() OVER (ORDER BY e.member) AS n
     FROM (
       SELECT DISTINCT x.member
-      FROM returns.distribution d
-      JOIN payslip.salary x ON (x."from" > make_date(d.year, 1, 1) AND x."from" <= make_date(d.year, 12, 31))
+      FROM returns.drafted d
+      JOIN payslip.salaries x ON (x.since > make_date(d.year, 1, 1) AND x.since <= make_date(d.year, 12, 31))
         OR ((x.until IS NULL OR x.until >= make_date(d.year, 1, 1))
-          AND x."from" = (SELECT max(y."from") FROM payslip.salary y WHERE y.member = x.member AND y."from" <= make_date(d.year, 1, 1)))
+          AND x.since = (SELECT max(y.since) FROM payslip.salaries y WHERE y.member = x.member AND y.since <= make_date(d.year, 1, 1)))
       WHERE d.id = ref
     ) e
   ),
   split AS (
     SELECT
-      (SELECT c[1] FROM returns.distribution d, payslip_returns.currencies(d.year) c WHERE d.id = ref) AS paid_in,
+      (SELECT c[1] FROM returns.drafted d, payslip_returns.currencies(d.year) c WHERE d.id = ref) AS paid_in,
       CASE WHEN returns.portion(ref, 'salary') > 0 AND EXISTS (SELECT FROM paid)
         THEN cella.allocate(cella.amount(returns.portion(ref, 'salary')), (SELECT array_agg(p.cents ORDER BY p.n) FROM paid p)) END AS salary,
       CASE WHEN returns.portion(ref, 'equal') > 0 AND EXISTS (SELECT FROM employed)
@@ -89,7 +89,7 @@ BEGIN ATOMIC
   -- distribution's circle, a graft's reach and a write, which divides
   -- the whole.
   SELECT p.member, p.basis, p.quantity, p.paid_in, p.cents
-  FROM parts p, returns.distribution d
+  FROM parts p, returns.drafted d
   WHERE d.id = ref
     AND ((SELECT circle.whole()) OR d.circle = ANY ((SELECT cella.circles('returns'))::text[]) OR p.member = cella.reader() OR cella.reaches('returns', p.member));
 END;
@@ -118,15 +118,15 @@ BEGIN ATOMIC
     WHEN EXISTS (
       (SELECT v.worker, v.basis, v.quantity, v.paid_in, v.cents FROM payslip_returns.division(d.id) v)
       EXCEPT ALL
-      (SELECT p.worker, p.basis, p.quantity, p.paid_in::text, cella.minor(p.amount) FROM returns.part p WHERE p.distribution = d.id AND p.basis IN ('salary', 'equal'))
+      (SELECT p.worker, p.basis, p.quantity, p.paid_in::text, cella.minor(p.amount) FROM returns.allotted p WHERE p.distribution = d.id AND p.basis IN ('salary', 'equal'))
     ) OR EXISTS (
-      (SELECT p.worker, p.basis, p.quantity, p.paid_in::text, cella.minor(p.amount) FROM returns.part p WHERE p.distribution = d.id AND p.basis IN ('salary', 'equal'))
+      (SELECT p.worker, p.basis, p.quantity, p.paid_in::text, cella.minor(p.amount) FROM returns.allotted p WHERE p.distribution = d.id AND p.basis IN ('salary', 'equal'))
       EXCEPT ALL
       (SELECT v.worker, v.basis, v.quantity, v.paid_in, v.cents FROM payslip_returns.division(d.id) v)
     ) THEN d.id || '''s parts by pay and in equal parts are not its work share divided among those with a salary in ' || d.year
   END
   FROM (SELECT payload ->> 'distribution' AS distribution) x
-  JOIN returns.distribution d ON d.id = x.distribution;
+  JOIN returns.drafted d ON d.id = x.distribution;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES ('returns:distribution:approve', 'payslip_returns.divides(jsonb)', 'payslip-returns');

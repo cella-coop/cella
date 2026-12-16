@@ -1,6 +1,6 @@
 +++
 title = "Employment"
-updated = 2026-12-16
+updated = 2026-12-17
 +++
 
 A person's employment, member or not: the job, the contract, the days it
@@ -311,7 +311,7 @@ its folders are its layers. Its package sits at its own folder, its
 | `server/ports/` | interfaces | `Staff`, what its handler needs of storage |
 | `server/handlers/` | handlers | `hire`, a call of hires, and `hiring`, one hire's write, handed its port |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Staff` port over `employment.*`, its reads of each person's employment and the day, its rules compiled to its guards' SQL, and its folded workers compared for replay equality |
-| `server/api/` | api | its slice on core's people, its writes bound to the pg driver and its analytical contract; `./api` |
+| `server/api/` | api | its slice on core's people, its writes bound to the pg driver, its published query and its analytical contract; `./api` |
 | `client/components/` | components | `Hire`, `Contract` and `Panels`: the hire form, with the worker's first device, the Work panel saying a person's contract, and the Work tab's plugs |
 | `client/api/views/` | app | its views by core's specs: it owns no collection of its own, so declares none, and extends core's people, `extensions`, with the Worker chip, the job and contract columns, the Hire form and the contract, overview and Work tab's blocks on their page; `./app` |
 
@@ -323,6 +323,10 @@ before the assembly admitted them, Paul until he left on 30 November
 2025, and Inès, a junior developer hired on 1 September 2025, employed
 and not yet a member, her contract attached to her worker record by
 Camille as manager.
+
+## Queries
+
+Its published query ([queries in SQL](../../../../_corpus/doc/architecture.md#queries-in-sql)), `server/drivers/pg/008-queries.sql`, reads as its reader reads it, under the worker's row-level policies: `employment.staff`, each worker's job, contract, days and weekly minutes by address, their name core person's. A graft joining the employment feat reads it only through it, never its table ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): employment-payslip and employment-timesheet, their guards as `cella_guards`, who reads the whole, so employment publishes no guard query. Whether a worker is employed on a day, or in a month, is `employment.employed` and `employment.employed_in`, which a graft calls. It is declared among its calls, in `server/api/queries.ts`, and the web shell serves it as any query. The grafts listed in `tools/joined.mjs` read its table still.
 
 ## Analytics
 

@@ -1,8 +1,6 @@
--- Whose time an entry is, as a guard on its log rather than a trigger on
--- the timesheet feat's table: a graft refuses a feat's write by a guard on
--- the op, which the notary runs.
-DROP TRIGGER worker ON timesheet.entry;
-DROP FUNCTION employment_timesheet.whose();
+-- Whose time an entry is, as a guard on its log: a graft refuses a feat's
+-- write by a guard on the op, which the notary runs. It reads employment's
+-- published query as cella_guards, who reads the whole.
 
 -- Its guard's WHENs are employment-timesheet's rules,
 -- shared/models/rules.ts, compiled by its driver;
@@ -22,7 +20,7 @@ BEGIN ATOMIC
       THEN 'the member is not employed on ' || p.day::text || ': a worker logs time while employed'
   END
   FROM (SELECT payload ->> 'member' AS member, (payload ->> 'day')::date AS day) p
-  LEFT JOIN employment.worker w ON w.address = p.member;
+  LEFT JOIN employment.staff w ON w.address = p.member;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES

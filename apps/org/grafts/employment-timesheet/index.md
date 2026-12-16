@@ -45,6 +45,10 @@ worker's entries within their employment, one of no worker's left to the
 members, and the guard on the feat's log. Whose the actor is, the
 `people` scenario; a correction from an entry's page, `participation`.
 
+## Reads
+
+employment-timesheet reads employment only through its published query, `employment.staff`, never its table ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)), and only in its guard, as `cella_guards`, whom employment's row-level policies let read the whole, so it needs no guard query. It shows nothing of its own.
+
 ## Calls
 
 The graft declares no command and exports no `./api`: its rules and

@@ -65,6 +65,10 @@ member suspended or gone is refused; an active member, one invited and a
 stranger are not this graft's to refuse; the guard is on the log and no
 trigger on the entries.
 
+## Reads
+
+membership-timesheet reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): membership's `membership.roster`, in its guard, as `cella_guards`, whom membership's row-level policies let read the whole, so it needs no guard query; and timesheet's `timesheet.periods`, in the months waiting on a member's approval, which reads as its reader, so a month shows only to whoever reads it.
+
 ## Calls
 
 The graft declares no command and answers no query by id: the inbox's

@@ -142,7 +142,9 @@ upcaster chain into its evolve.
 
 ## Reads
 
-`costed` reads as its reader, each booked entry as its time does; `burn`, a project's time at the coop's rates, sums the whole for every member, declared `audience: shared by project`, and so reads the tables and never `costed`, whose rows a view over it reads as their reader too (`server/drivers/pg/002-cost.sql`, `server/drivers/pg/003-reads.sql`).
+`costed` reads as its reader, each booked entry as its time does; `burn`, a project's time at the coop's rates, sums the whole for every member, declared `audience: shared by project`, and so reads timesheet's table and never `costed`, whose rows a view over it reads as their reader too (`server/drivers/pg/002-cost.sql`, `server/drivers/pg/003-reads.sql`).
+
+project-timesheet reads the feats it joins only through their published queries, never their tables, but for the sums it shares ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): project's `project.portfolio` and `project.progress` and timesheet's `timesheet.logged`, each reading as its reader, so a booked entry and a project's forecast show only to whoever reads them, and its trigger judges a booking by them as its writer. `burn` and its analytical contract's views, which share a project's time with every reader as their audiences declare, read as their owner: they read project's analytical contract, `project.projects` and `project.milestones`, and timesheet's table, `timesheet.entry`, listed in `tools/joined.mjs`, since Postgres reads a reader's query nested in an owner's view as the view's reader and timesheet publishes no view of its entries that reads as its owner.
 
 ## Shell
 

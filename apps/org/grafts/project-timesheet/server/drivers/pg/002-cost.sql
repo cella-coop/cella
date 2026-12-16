@@ -20,12 +20,13 @@ SELECT b.project, e.id AS entry, e.member, e.day, e.minutes / 60.0 AS hours, e.b
        e.minutes,
        (SELECT cella.minor(c.hourly) FROM project_timesheet.cost c WHERE c.since <= e.day ORDER BY c.since DESC LIMIT 1) AS cost
 FROM project_timesheet.booking b
-JOIN timesheet.entry e ON e.id = b.entry;
+JOIN timesheet.logged e ON e.id = b.entry;
 
 -- Each project's time, and now what it cost the coop: every hour, billable
 -- or not, at the cost rate, in cents. It sums every entry booked on the
--- project, so it reads the tables as `costed` does and never `costed`,
--- which reads as its reader wherever it is read from.
+-- project, so it reads timesheet's table as its owner, never `costed` nor
+-- timesheet's `timesheet.logged`, which read as their reader wherever they
+-- are read from, an owner's view too (tools/joined.mjs).
 CREATE OR REPLACE VIEW project_timesheet.burn AS
 SELECT project,
        sum(hours)::numeric(8, 2) AS hours,
@@ -70,7 +71,7 @@ BEGIN ATOMIC
          CASE WHEN p.budget IS NOT NULL AND cella.minor(p.budget) > 0 AND p.currency = cella.base() THEN round(100.0 * coalesce(b.spent, 0) / cella.minor(p.budget), 1) END,
          x.elapsed,
          CASE WHEN x.elapsed > 0 THEN cella.round(coalesce(b.spent, 0) / x.elapsed, cella.rounding()) END
-  FROM project.project p
+  FROM project.portfolio p
   JOIN project.progress g ON g.id = p.id
   LEFT JOIN project_timesheet.burn b ON b.project = p.id
   CROSS JOIN LATERAL (

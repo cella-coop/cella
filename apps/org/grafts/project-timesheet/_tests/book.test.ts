@@ -11,6 +11,7 @@ import pg from 'pg'
 import type { Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
 import { logEntry } from '../server/api/index.ts'
+import { projectOf } from '../server/drivers/pg/booking.ts'
 
 const db = new pg.Client()
 const scope = 'test.example'
@@ -68,4 +69,20 @@ test('a call of several books each entry alone, as the log declares, in one entr
   assert.deepEqual(out.refused.map((r) => r.item), [1])
   assert.match(out.refused[0].reason, /catalogue was archived on 2026-09-30: it takes no time/)
   assert.deepEqual((await booked()).map((b) => b.project), ['shop', 'shop'])
+})
+
+test('a booked entry and its project read as their reader: one who reads neither the time nor the project reads none', async () => {
+  const costed = async () => (await db.query('SELECT entry FROM project_timesheet.costed')).rows
+  const projects = async () => (await db.query(projectOf)).rows
+  assert.notDeepEqual(await costed(), [])
+  assert.notDeepEqual(await projects(), [])
+  await db.query('BEGIN')
+  try {
+    await db.query('SET LOCAL ROLE cella_app')
+    await db.query(`SELECT set_config('cella.actor', 'nobody@test.example', true)`)
+    assert.deepEqual(await costed(), [])
+    assert.deepEqual(await projects(), [])
+  } finally {
+    await db.query('ROLLBACK')
+  }
 })

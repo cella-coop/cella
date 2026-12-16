@@ -130,3 +130,25 @@ test('each worker\'s salary in force on the people list keeps its own currency, 
     ])
   })
 })
+
+// What `run` reads as the app for one who holds no mandate here, through
+// the row-level policies the feats' published queries read under.
+const asNobody = async <T>(run: () => Promise<T>): Promise<T> => {
+  await db.query('BEGIN')
+  try {
+    await db.query('SET LOCAL ROLE cella_app')
+    await db.query(`SELECT set_config('cella.actor', 'nobody@lanterne.example', true)`)
+    return await run()
+  } finally {
+    await db.query('ROLLBACK')
+  }
+}
+
+test('a worker\'s payslips and salaries read as their reader: one who reads neither the worker nor the pay reads none', async () => {
+  const slips = async () => (await db.query(`SELECT month, member FROM employment_payslip.slip`)).rows
+  const paid = async () => (await db.query(salaries)).rows
+  assert.notDeepEqual(await slips(), [])
+  assert.notDeepEqual(await paid(), [])
+  assert.deepEqual(await asNobody(slips), [])
+  assert.deepEqual(await asNobody(paid), [])
+})

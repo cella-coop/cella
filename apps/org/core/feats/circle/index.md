@@ -1661,13 +1661,13 @@ each file in its layer, and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | the circle, its seats, its actions, its rules and its evolve; `./models` |
+| `shared/models/` | models | the circle, its seats, its actions, its rules, its evolve and a mandate's cap in words; `./models` |
 | `server/ports/` | interfaces | `Circles`, what its handlers need of storage |
 | `server/handlers/` | handlers | the circle's, the role's, the seat's and the layout's writes, each a call of items, `seating` and `hold`, each handed the port |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Circles` port over `circle.*`, its reads of `circle.*` and its rules' guards |
 | `server/api/` | api | its slice and forms, each handler bound to the pg driver; `./api` |
 | `client/components/` | components | `Chain`, `Roles`, `Structure` and `View`, and a mandate's cap and scope in words |
-| `client/api/` | bindings | `cap`, for another slice's client; `./bindings` |
+| `client/api/` | bindings | nothing yet: a mandate's cap in words, `cap`, is its public models', in `shared/models/words.ts`; `./bindings` |
 | `client/api/views/` | app | its views by core's specs, the `circles` and `mandates` collections, the page of each and a circle's card, which the shell mounts by spec; `./app` |
 
 Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript

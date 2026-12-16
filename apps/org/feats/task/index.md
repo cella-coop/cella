@@ -284,7 +284,7 @@ of done is the completion), and each custom field defined on its
 tasks in its circle a property under them, drawn and edited by core
 field's engine, filled by field's `field:value:fill`; one who holds
 `arrange-features` over its circle defines another below them
-(`Define`, core field's form);
+(`define`, the form core field offers);
 its assignee and project are set in its Details, and its main area
 opens on its body in core body's editor over the live session, read-only
 for one who may read the task and not discuss it. Under it, past a

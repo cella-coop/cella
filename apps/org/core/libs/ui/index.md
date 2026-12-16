@@ -1837,8 +1837,11 @@ name)` from `@cella/org-ui/models`, a plain value its plugs are keyed
 by, never a string ([how a plugin
 acts](../../../../../_corpus/doc/architecture.md#how-a-plugin-acts)). A
 plugin's client side, a `Tie` named `<owner>-<host>`, holds its plugs,
-each `plug(socket, component, label?)`: the owner's component that
-fills the socket, drawn with the socket's props. `plugging(ties)` makes
+each `plug(socket, offer)`: the plug its owner offers in its
+`./bindings`, `offer(component, label?)`, whose component fills the
+socket, drawn with the socket's props, and stays the owner's; a slice
+plugging its own component into a socket writes `plug(socket,
+component, label?)`. `plugging(ties)` makes
 the plugs the root holds, keyed by socket, refusing as the shell loads
 a plug into a socket its tie's host does not declare and two ties of
 one name. The root's layout hands them down with `providePlugins(plugs)`,

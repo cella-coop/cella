@@ -168,7 +168,8 @@ own, its value drawn by its type, and edited in the property's popover,
 text, a number, a sum or a day, posted to `field:value:fill` by the
 page's action named `write`, with the field it fills. A feat with a
 socket adds them to its page's properties; a field defined since shows there at once, with
-no value. Its form `Define` (`./bindings`) defines a field on the
+no value. Its form `Define`, which field offers in its `./bindings` as the plug
+`define` and a feat draws as its `offer`, defines a field on the
 page's kind, offering the types its socket accepts. *accepted*: list
 columns, filters, sorts and analytics over custom fields, and field
 plugs, a slice's own values keyed by the record's Ref, drawn the same

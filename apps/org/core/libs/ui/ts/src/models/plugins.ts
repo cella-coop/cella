@@ -24,8 +24,28 @@ export interface Plug<P extends Record<string, any> = any> {
   owner?: string
 }
 
-export const plug = <P extends Record<string, any>>(socket: Socket<P>, component: Component<P>, label?: string): Plug<P> =>
-  label === undefined ? { socket, component } : { socket, component, label }
+// What a feat offers a socket it never names, in its `./bindings`: its
+// component, drawn with props in core's types and its own, and what to
+// call it. Another slice imports the offer, never the component, and a
+// plugin or a graft ties it to a host's socket that draws it with those
+// props, `plug(socket, offer)` (architecture.md, "The client's api").
+export interface Offer<P extends Record<string, any> = any> {
+  readonly offer: Component<P>
+  readonly label?: string
+}
+
+export const offer = <P extends Record<string, any>>(component: Component<P>, label?: string): Offer<P> =>
+  label === undefined ? { offer: component } : { offer: component, label }
+
+const isOffer = <P extends Record<string, any>>(part: Component<P> | Offer<P>): part is Offer<P> => typeof part === 'object' && part !== null && 'offer' in part
+
+export function plug<P extends Record<string, any>>(socket: Socket<P>, offered: Offer<P>): Plug<P>
+export function plug<P extends Record<string, any>>(socket: Socket<P>, component: Component<P>, label?: string): Plug<P>
+export function plug<P extends Record<string, any>>(socket: Socket<P>, part: Component<P> | Offer<P>, label?: string): Plug<P> {
+  const component: Component<P> = isOffer(part) ? part.offer : part
+  const named = isOffer(part) ? part.label : label
+  return named === undefined ? { socket, component } : { socket, component, label: named }
+}
 
 // A plugin's client side: its name, `<owner>-<host>`, and its plugs.
 export interface Tie {

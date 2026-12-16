@@ -827,7 +827,7 @@ stands, or once closed the mandate it granted and its parent; for each
 end or replacement of a mandate's policy, that mandate and every one
 below it its close revokes the same day (`circle.under`), or once
 closed those it revoked; each by its power, its grantee and its issuer
-by name, and its cap in the words of core circle's `cap` (`./bindings`), linking to
+by name, and its cap in the words of core circle's `cap` (`./models`), linking to
 its own page and its chain.
 
 A motion's state is open, passed or rejected: open until its close,

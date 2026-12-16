@@ -363,6 +363,13 @@ its public models and its api.**
   what another slice's client shares of it, a card or a word, sits in
   its `./bindings`. The check resolves each import through a
   dependency's alias and the package's `imports`.
+- *enforced* (`feat-check`, `tools/faces.mjs`): **Other slices reach a
+  feat only through its public models, sockets, plugs and view
+  handles.** Of a feat's `./bindings`, a core feat's as any other's,
+  a graft, a plugin or another feat imports only a view handle, a plug it offers (`offer` in
+  `@cella/org-ui`) or a socket, never its component or hook, which
+  stay its own ([the client's
+  api](_corpus/doc/architecture.md#the-clients-api)).
 - *enforced* (`ui-check`, the shell's registry): **A slice's UI is its
   own.** A feat mounts its collections in the shell through its `./api`
   and `./app` slices; a graft extends only the collections of the feats

@@ -393,8 +393,17 @@ its public models and its api.**
   feat's and graft's package is laid out, a `src/` in one refused by
   its path, but a graft `tools/layers.mjs` lists pending, a list that
   only shrinks.
-- *proposed* (`feat-check`): other slices reach a feat only through its
-  public models, sockets, plugs and view handles.
+- *enforced* (`feat-check`, `tools/faces.mjs`): **other slices reach a
+  feat only through its public models, sockets, plugs and view
+  handles.** Of a feat's client, a core feat's as any other's, another
+  slice imports only its `./bindings`, and of those only what core's
+  constructors make: a view handle, a plug it offers (`offer`) or a
+  socket. An import of its component, its hook or any other export of
+  its bindings, in a graft's, a plugin's or another feat's code, core's
+  grafts' too, through the feat's package or a plugin's client barrel,
+  generated, is refused, naming the import,
+  what it is and the plug or handle to import instead
+  ([the client's api](#the-clients-api); `tools/_tests/faces.test.mjs`).
 - *enforced* (`feat-check`, `tools/specs.mjs`): **the shell mounts a
   feat's views by core's specs**, card, collection, page and dashboard.
   Every feat's `./app`, core's feats' and the log's with them, exports
@@ -1876,9 +1885,22 @@ views and plugs.
   `cella check feats` refuses a client app that builds them by hand.
 - **Plugs** are what the feat offers, typed in core's types and its
   own, never naming a peer. A feat may plug straight into core's
-  sockets; a plugin or a graft ties it to another feat's.
+  sockets; a plugin or a graft ties it to another feat's. A plug for a
+  socket it never names is an offer, `offer(component, label)` in
+  `@cella/org-ui` (`models/plugins.ts`), which its `./bindings` exports
+  and a plugin or a graft ties to the host's socket, `plug(socket,
+  offer)`, as timesheet offers `hoursFor` and `timesheet-employment`
+  ties it to employment's `panels`. A core feat's offer is every
+  feat's to draw where its records need it, as core is every feat's to
+  reach: blob offers its attachments block, `attachments`, and field its
+  form defining a field, `define`, each drawn by the feat's own component
+  as its `offer`.
 - **Private**: another slice imports a view only as a typed handle for
-  the shell to render; components and hooks stay private.
+  the shell to render, a component only as a plug, and a socket as
+  itself; components and hooks stay private. `cella check feats`
+  refuses an import of any other export of a feat's bindings, naming
+  the plug or handle to import instead ([III.
+  Layering](#iii-layering)).
 
 ```ts
 // expense/client/api/views/index.ts, in outline
@@ -1996,7 +2018,7 @@ in its slice's `public`; only those can be hooked.
 | | |
 |---|---|
 | Server | A plugin is its effects, each `on(event, run)`: the op of one of its host's public writes, and what to do once an entry of it has settled. The shell hears every entry a write settles, the decision's and each effect's in its transaction, however deep an effect it is, and once that transaction has committed runs each effect hooked to one of them, given the entry, its op and its request, and `call`: the decision's is the one its writer signed, but an in-transaction effect's own is never separately signed. |
-| Client | A plugin is its plugs, each `plug(socket, component)`: a socket its host declares in its `./models` with `socket(feat, name)` from `@cella/org-ui/models`, and the owner's component that fills it, from the owner's `./bindings`. The root puts every plug in Svelte context, keyed by its socket, an import and never a string, each knowing its owner, and the host's component reads a socket's plugs with `usePlugins(socket)`, each drawn with the props the socket names. |
+| Client | A plugin is its plugs, each `plug(socket, offer)`: a socket its host declares in its `./models` with `socket(feat, name)` from `@cella/org-ui/models`, and the plug the owner offers to fill it, `offer(component, label)` in the owner's `./bindings`, whose component stays the owner's. The root puts every plug in Svelte context, keyed by its socket, an import and never a string, each knowing its owner, and the host's component reads a socket's plugs with `usePlugins(socket)`, each drawn with the props the socket names. |
 | Data | The owner serves it and the socket passes it. The owner extends the collection the host's page draws with its own read and actions, its slice and its app each declaring the extension, as any feat extends a collection, so only the owner reads its schema; a socket on a record's page passes `{ person, data }`, the record and the owner's own part of it, which the page hands each of its blocks as `parts`, read as `parts(plug.owner)`. The plugin holds only the plug: `timesheet-employment`'s `hoursFor` draws the months timesheet serves on core's people in employment's `panels`. |
 | Never | A plugin reacts to the host's domain events, not its data. It never calls the host's commands, so every write it makes lands in the owner's slice. |
 

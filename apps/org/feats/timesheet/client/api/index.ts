@@ -1,8 +1,12 @@
-import { lazy } from '@cella/org-ui'
+import { lazy, offer } from '@cella/org-ui'
 import type { Months } from '../../shared/models/timesheet.ts'
 
-// What the feat shares of its client: `HoursFor`, a person's months with
-// their Submit or Approve, the plug a host's socket draws with the
-// person and the months the feat serves on core's people
-// (architecture.md, "How a plugin acts").
-export const HoursFor = lazy<{ person: string; data: Months | undefined }>(() => import('../components/HoursFor.svelte'))
+// What the feat shares of its client: `hoursFor`, its plug, a person's
+// months with their Submit or Approve, offered to a socket that draws it
+// with the person and the months the feat serves on core's people; a
+// plugin ties it to its host's (architecture.md, "How a plugin acts").
+// Its component stays its own.
+export const hoursFor = offer<{ person: string; data: Months | undefined }>(
+  lazy(() => import('../components/HoursFor.svelte')),
+  'Timesheets',
+)

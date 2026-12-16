@@ -6,7 +6,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { Component } from 'svelte'
-import { plug, plugging, socket } from '../src/models/plugins.ts'
+import { offer, plug, plugging, socket } from '../src/models/plugins.ts'
 import { listed, type Outcome } from '../src/models/outcome.ts'
 
 const component = (name: string) => ({ name }) as unknown as Component<any>
@@ -76,4 +76,10 @@ test('an outcome lists what reacted to what reacted, however deep, with its reas
     [2, true, false],
     ['no title', true, false],
   ])
+})
+
+test("a feat's offer ties to a host's socket as its component would, with its label", () => {
+  const months = component('Months')
+  assert.deepEqual(plug(hours, offer(months, 'Timesheets')), plug(hours, months, 'Timesheets'))
+  assert.deepEqual(plug(hours, offer(months)), plug(hours, months), 'an offer with no label ties with none')
 })

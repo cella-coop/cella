@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Form } from '@cella/org-ui'
-  import { Define } from '@cella/org-field/bindings'
+  import { define } from '@cella/org-field/bindings'
   import type { Task } from '../../shared/models/task.ts'
   import { socket } from '../../shared/models/fields.ts'
 
@@ -9,6 +9,8 @@
   // Beside it, core field's form defining another custom field on its
   // circle's tasks, of a type its socket accepts.
   let { data }: { data: Task; id: string } = $props()
+  // Core field's form, the plug field offers.
+  const Define = define.offer
 </script>
 
 {#if data.status !== 'done'}

@@ -1560,7 +1560,11 @@ repayment and withdrawal each load the member's capital rows as evolve
 holds them and the verdict date, open the capital account by account's
 `holding` where it subscribes and record the entry by transaction's
 `record`, evolve the rows by its own event and append what evolve made,
-refused where another write appended them since the load; their rules
+each amount loaded as whole minor units read through `whole`, never a
+float; a subscription, a payment in, a repayment and a withdrawal are
+refused where another write appended them since the load, and a draw
+appends the row of the entry it has just recorded, which no other write
+holds, so its append checks nothing; their rules
 stay the guards', which read the amount the payload only commits to
 from the row the write appended
 ([account-membership-transaction's

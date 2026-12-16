@@ -1,6 +1,7 @@
 import type { Upcasters, Versions } from '@cella/org-models'
 import { upcast } from '@cella/org-models'
 import { erased } from '@cella/org-account/models'
+import { whole } from '@cella/org-db'
 
 // Account-membership-transaction's state evolved from its own domain
 // events (architecture.md, "One command"): a member's capital, their
@@ -177,7 +178,7 @@ export function event(entry: Entry, base: string): Event | null {
   const currency = text(p.currency) ?? base
   switch (type) {
     case 'subscribed':
-      return { type, n, member, account: String(p.account), shares: Number(p.shares), entry: entered, currency, amount: Number(p.amount) }
+      return { type, n, member, account: String(p.account), shares: Number(p.shares), entry: entered, currency, amount: whole(p.amount) }
     case 'paid':
     case 'drew':
       return { type, n, member, entry: entered, currency, amount: committed(p.amount, n, `the amount ${member} ${type === 'paid' ? 'paid in' : 'drew'}`) }
@@ -191,7 +192,7 @@ export function event(entry: Entry, base: string): Event | null {
         entry: entered,
         currency,
         cancelled: committed(p.cancelled, n, `what ${member}'s exit cancelled`),
-        repayments: ((p.repayments as { n: number; due: string; cents: number }[] | undefined) ?? []).map((r) => ({ n: Number(r.n), due: String(r.due), cents: Number(r.cents) })),
+        repayments: ((p.repayments as { n: number; due: string; cents: number }[] | undefined) ?? []).map((r) => ({ n: Number(r.n), due: String(r.due), cents: whole(r.cents) })),
       }
   }
 }
@@ -336,7 +337,7 @@ export function carried(entry: Entry): Capital | null {
       shares: Number(r.shares),
       entry: String(r.entry),
       currency: String(r.currency),
-      amount: r.amount === null || r.amount === undefined ? null : Number(r.amount),
+      amount: whole(r.amount, true),
       cancelled: committed(r.cancelled, entry.n, `what ${member}'s exit cancelled`),
     })
   }
@@ -354,7 +355,7 @@ export function carried(entry: Entry): Capital | null {
       n: Number(r.n),
       due: String(r.due),
       currency: String(r.currency),
-      amount: Number(r.amount),
+      amount: whole(r.amount),
       entry: text(r.entry),
       paid: text(r.paid),
     })

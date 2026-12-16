@@ -15,7 +15,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import type { Write } from '@cella/org-db'
+import { whole, type Write } from '@cella/org-db'
 import { freezing } from '@cella/org-account/api'
 import { subscribing, withdrawing } from '@cella/org-graft-account-membership-transaction/api'
 
@@ -130,7 +130,7 @@ test('a payment in moves what it pays from 1012 to her account; beyond what she 
     await db.query('BEGIN')
     const { rows } = await db.query<{ id: string }>(`INSERT INTO transaction.entry (date, label) VALUES ('2026-10-31', 'Capital paid in') RETURNING id`)
     const entry = rows[0].id
-    const posted = lines ?? (await db.query(`SELECT account, side, cents FROM account_membership_transaction.paying('101302', $1)`, [cents])).rows.map((l) => [l.account, l.side, Number(l.cents)])
+    const posted = lines ?? (await db.query(`SELECT account, side, cents FROM account_membership_transaction.paying('101302', $1)`, [cents])).rows.map((l) => [l.account, l.side, whole(l.cents)])
     for (const [n, [account, side, c]] of posted.entries()) {
       await db.query('INSERT INTO transaction.line (entry, n, account, side, amount) VALUES ($1, $2, $3, $4, cella.amount($5))', [entry, n + 1, account, side, c])
     }
@@ -181,7 +181,7 @@ test('draws add up against the limit, and the guard refuses one not the actor\'s
   const r = await one<{ r: string }>('SELECT account_membership_transaction.draws($1) AS r', [{ member: hugo, amount: commitment, entry: beyond }])
   assert.match(r.r, /may draw only on their own account/)
   const left = await one<{ drawn: string; allowance: string }>('SELECT drawn, allowance FROM account_membership_transaction.drawn WHERE member = $1', [hugo])
-  assert.ok(Number(left.drawn) > Number(left.allowance))
+  assert.ok(whole(left.drawn) > whole(left.allowance))
 })
 
 test('Hugo\'s capital account holds 600 €, twelve shares a past year\'s work share bought him', async () => {

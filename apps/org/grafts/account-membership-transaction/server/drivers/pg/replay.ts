@@ -1,4 +1,4 @@
-import type { Db } from '@cella/org-db'
+import { whole, type Db } from '@cella/org-db'
 import type { Capital, Committed } from '../../../shared/models/evolve.ts'
 
 const fields = {
@@ -50,7 +50,7 @@ const bare = <T extends object>(m: Map<string, T>, drop: keyof T) =>
 // one by, or of the founding, are compared.
 export async function against(db: Db, state: Capital): Promise<string[]> {
   const { rows: subscriptions } = await db.query<Record<string, unknown>>(
-    `SELECT s.member, s.account, s.shares, s.entry, s.currency, cella.minor(s.amount)::float8 AS amount FROM account_membership_transaction.subscription s ORDER BY s.member`,
+    `SELECT s.member, s.account, s.shares, s.entry, s.currency, cella.minor(s.amount) AS amount FROM account_membership_transaction.subscription s ORDER BY s.member`,
   )
   const { rows: paid } = await db.query<Record<string, unknown>>(
     `SELECT p.entry, p.member, p.currency, p.via FROM account_membership_transaction.paid p WHERE p.via = 'bank' ORDER BY p.entry, p.member`,
@@ -59,17 +59,17 @@ export async function against(db: Db, state: Capital): Promise<string[]> {
     `SELECT d.entry, d.member, d.currency FROM account_membership_transaction.draw d ORDER BY d.entry`,
   )
   const { rows: repayments } = await db.query<Record<string, unknown>>(
-    `SELECT r.member, r.n, to_char(r.due, 'YYYY-MM-DD') AS due, r.currency, cella.minor(r.amount)::float8 AS amount, r.entry, to_char(r.paid, 'YYYY-MM-DD') AS paid
+    `SELECT r.member, r.n, to_char(r.due, 'YYYY-MM-DD') AS due, r.currency, cella.minor(r.amount) AS amount, r.entry, to_char(r.paid, 'YYYY-MM-DD') AS paid
      FROM account_membership_transaction.repayment r ORDER BY r.member, r.n`,
   )
   const { rows: withdrawals } = await db.query<Record<string, unknown>>(
     `SELECT w.member, w.entry FROM account_membership_transaction.withdrawal w ORDER BY w.member`,
   )
   const differ = [
-    ...compare('subscription', (r) => String(r.member), subscriptions, bare(state.subscriptions, 'cancelled')),
+    ...compare('subscription', (r) => String(r.member), subscriptions.map((r) => ({ ...r, amount: whole(r.amount, true) })), bare(state.subscriptions, 'cancelled')),
     ...compare('payment in', (r) => `${r.entry} ${r.member}`, paid, bare(new Map([...state.paid].filter(([, p]) => p.via === 'bank')), 'committed')),
     ...compare('draw', (r) => String(r.entry), draws, bare(state.draws, 'committed')),
-    ...compare('repayment', (r) => `${r.member} ${r.n}`, repayments, state.repayments),
+    ...compare('repayment', (r) => `${r.member} ${r.n}`, repayments.map((r) => ({ ...r, amount: whole(r.amount) })), state.repayments),
     ...compare('withdrawal', (r) => String(r.member), withdrawals, state.withdrawals),
   ]
   const made = new Set<string>()

@@ -1,4 +1,4 @@
-import type { Db } from '@cella/org-db'
+import { whole, type Db } from '@cella/org-db'
 import type { Line } from '@cella/org-transaction/models'
 import type { DrawMade, PaidIn, RepaymentDue, Subscription, Withdrawal } from '../../../shared/models/evolve.ts'
 import type { By, Drawing, Holdings, Leaving, Open, Paying, Repaying, Subscribing } from '../../ports/index.ts'
@@ -16,14 +16,14 @@ export const postgres: Open = (tx: Db): Holdings => ({
   async load(member) {
     const { rows } = await tx.query<Rows>(
       `SELECT coalesce((SELECT json_agg(json_build_object('member', s.member, 'account', s.account, 'shares', s.shares, 'entry', s.entry, 'currency', s.currency,
-                                                'amount', cella.minor(s.amount)::float8, 'cancelled', NULL))
+                                                'amount', cella.minor(s.amount), 'cancelled', NULL))
                          FROM account_membership_transaction.subscription s WHERE s.member = $1), '[]') AS subscriptions,
               coalesce((SELECT json_agg(json_build_object('entry', p.entry, 'member', p.member, 'currency', p.currency, 'via', p.via, 'committed', NULL))
                          FROM account_membership_transaction.paid p WHERE p.member = $1), '[]') AS paid,
               coalesce((SELECT json_agg(json_build_object('entry', d.entry, 'member', d.member, 'currency', d.currency, 'committed', NULL))
                          FROM account_membership_transaction.draw d WHERE d.member = $1), '[]') AS draws,
               coalesce((SELECT json_agg(json_build_object('member', r.member, 'n', r.n, 'due', to_char(r.due, 'YYYY-MM-DD'), 'currency', r.currency,
-                                                'amount', cella.minor(r.amount)::float8, 'entry', r.entry, 'paid', to_char(r.paid, 'YYYY-MM-DD')) ORDER BY r.n)
+                                                'amount', cella.minor(r.amount), 'entry', r.entry, 'paid', to_char(r.paid, 'YYYY-MM-DD')) ORDER BY r.n)
                          FROM account_membership_transaction.repayment r WHERE r.member = $1), '[]') AS repayments,
               coalesce((SELECT json_agg(json_build_object('member', w.member, 'entry', w.entry))
                          FROM account_membership_transaction.withdrawal w WHERE w.member = $1), '[]') AS withdrawals,
@@ -33,10 +33,10 @@ export const postgres: Open = (tx: Db): Holdings => ({
     const r = rows[0]
     return {
       theirs: {
-        subscriptions: new Map(r.subscriptions.map((x) => [x.member, x])),
+        subscriptions: new Map(r.subscriptions.map((x) => [x.member, { ...x, amount: whole(x.amount, true) }])),
         paid: new Map(r.paid.map((x) => [`${x.entry} ${x.member}`, x])),
         draws: new Map(r.draws.map((x) => [x.entry, x])),
-        repayments: new Map(r.repayments.map((x) => [`${x.member} ${x.n}`, x])),
+        repayments: new Map(r.repayments.map((x) => [`${x.member} ${x.n}`, { ...x, amount: whole(x.amount) }])),
         withdrawals: new Map(r.withdrawals.map((x) => [x.member, x])),
       },
       by: { actor: r.actor, today: r.today },
@@ -59,11 +59,10 @@ export const postgres: Open = (tx: Db): Holdings => ({
   },
 
   async appendDraw(next, cents) {
-    const { rowCount } = await tx.query(
-      `INSERT INTO account_membership_transaction.draw (entry, member, currency, amount) VALUES ($1, $2, $3, cella.amount($4)) ON CONFLICT DO NOTHING`,
+    await tx.query(
+      `INSERT INTO account_membership_transaction.draw (entry, member, currency, amount) VALUES ($1, $2, $3, cella.amount($4))`,
       [next.entry, next.member, next.currency, cents],
     )
-    return rowCount === 1
   },
 
   async loadPay(member) {

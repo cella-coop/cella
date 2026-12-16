@@ -20,8 +20,9 @@ const op = 'account:account:draw' satisfies keyof typeof actions
 // capital account is refused before, in `draws`' words. Once the entry
 // is recorded, the member's rows loaded as evolve holds them evolve by
 // the command read as its domain event, `drew`, by the actor on the
-// verdict date, and the draw evolve made is appended, refused where
-// another write recorded its entry since the load.
+// verdict date, and the draw evolve made is appended: its entry is the
+// one this write has just recorded, which no other write holds, so its
+// append checks nothing.
 export async function draw(input: Draw, deps: Deps, open: Open): Promise<Outcome<(typeof actions)[typeof op], Drawn>> {
   // The entry it posts, which its payload keeps for its fold.
   let posting: Entry | null = null
@@ -51,9 +52,7 @@ export async function draw(input: Draw, deps: Deps, open: Open): Promise<Outcome
       const { theirs, by } = await holdings.load(input.member)
       const e = event({ n: 0, op, actor: by.actor, date: by.today, payload: { member: input.member, entry, currency, posting: logged(posting) }, v: versions }, currency)!
       const next = evolve(theirs, e).draws.get(entry)!
-      if (!(await holdings.appendDraw(next, input.cents))) {
-        throw refusal(`${entry} was recorded as a draw since it was read`)
-      }
+      await holdings.appendDraw(next, input.cents)
       return { member: input.member, currency, amount: input.cents, entry, circle }
     },
     // The amount is the member's capital: the log keeps its commitment,

@@ -260,10 +260,16 @@ account by the account feat's `holding` and records the entry in the
 journal by the transaction feat's `record`, each a published write;
 reads the command as its domain event, by the actor on the verdict
 date, and evolves the rows loaded by it; and appends the rows evolve
-made, a payment in's and a draw's amount as the write knows it, refused
-where another write appended them since the load: a subscription or a
-withdrawal of the member's, a draw's or a payment's entry, or a
-repayment paid. Its rules are judged by its guards as the notary
+made, a payment in's and a draw's amount as the write knows it. Every
+amount it loads, and every amount replay reads back, is a whole number
+of minor units, `cella.minor(amount)`, read through `whole` (core db's
+`money.ts`), never cast to a float nor read by `Number()`, as
+[architecture](../../../../_corpus/doc/architecture.md#money) holds all
+money. An append is refused where another write appended its rows since
+the load: a subscription or a withdrawal of the member's, a payment's
+entry, or a repayment paid. A draw appends the row of the entry it has
+just recorded by `record` in the same write, which no other write can
+hold, so its append checks nothing. Its rules are judged by its guards as the notary
 settles the write, the authority, since each reads what the payload
 only commits to from the row the write appended, and the member's
 capital in the books, the journal's.

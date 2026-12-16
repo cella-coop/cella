@@ -86,9 +86,9 @@ export interface Holdings {
   load(member: string): Promise<{ theirs: Theirs; by: By }>
   // Reads what a draw on the member's account needs.
   loadDraw(member: string): Promise<Drawing>
-  // Records the member's draw evolve made, so many cents, only where no
-  // other write recorded its entry: false where one did since the load.
-  appendDraw(next: DrawMade, cents: number): Promise<boolean>
+  // Records the member's draw evolve made, so many cents: its entry is
+  // the one the write has just recorded, which no other write holds.
+  appendDraw(next: DrawMade, cents: number): Promise<void>
   // Reads what a payment on the member's subscription needs.
   loadPay(member: string): Promise<Paying>
   // The lines that pay so much in on a subscription's capital account,

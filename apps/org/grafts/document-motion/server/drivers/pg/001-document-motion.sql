@@ -2,16 +2,19 @@ CREATE SCHEMA document_motion;
 
 -- What a motion asks to adopt: a document's content, named by its
 -- canonical hash (the BLAKE3 of the version's canonical JSON), and the
--- version the proposer read it in. The motion is named by id and the
--- document and version by theirs, with no foreign key into either feat.
-CREATE TABLE document_motion.adoption (
-  circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
-  motion text NOT NULL,
-  document text NOT NULL,
-  version text NOT NULL,
-  hash bytea NOT NULL CHECK (length(hash) = 32),
-  PRIMARY KEY (motion, document)
-);
+-- version the proposer read it in. One row an action of the `adopt` kind
+-- that names a version. Writes stay home: the action is the motion
+-- feat's row, which this graft reads rather than copying it, and a
+-- version never changes, so the hash the database gave it is the content
+-- the members consent to, read as the action names it. That the action
+-- names a version is `asks`, the guard on the proposal. The graft keeps
+-- no table of it, so it holds no circle of its own: it reads as its
+-- reader, where the action and the version both read.
+CREATE VIEW document_motion.adoption WITH (security_invoker = true) AS
+SELECT m.motion, v.document, v.id AS version, v.hash
+FROM motion.action m
+JOIN document.version v ON v.id = m.args ->> 'version'
+WHERE m.kind = 'adopt';
 
 -- Each guard's WHENs, in this file and those after it, are
 -- document-motion's rules, shared/models/rules.ts, compiled by its
@@ -45,5 +48,4 @@ INSERT INTO cella.guard (op, fn, owner) VALUES ('document:document:adopt', 'docu
 SELECT motion.register_cite('document:document:adopt', 'adopt-document', 'document-motion');
 
 GRANT USAGE ON SCHEMA document_motion TO cella_app, cella_guards;
-GRANT SELECT, INSERT ON document_motion.adoption TO cella_app;
-GRANT SELECT ON document_motion.adoption TO cella_guards;
+GRANT SELECT ON document_motion.adoption TO cella_app, cella_guards;

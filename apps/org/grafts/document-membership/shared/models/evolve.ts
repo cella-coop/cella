@@ -6,11 +6,10 @@ import type { Marked, Read } from './reading.ts'
 // (architecture.md, "One command"): each member's reading of a version,
 // by the version and the member its entry names, read by
 // document-membership's own payload keys, `version` and `member`, on the
-// entry's day, a member's first reading of a version keeping its day. A
-// reading's circle, which no entry names, it leaves out. The fold stays
-// the authority: its test holds a log folded by it and replayed by this
-// evolve equal, row for row, as every e2e scenario folded holds its log
-// (`_e2e/fold.ts`).
+// entry's day, a member's first reading of a version keeping its day. The
+// fold stays the authority: its test holds a log folded by it and
+// replayed by this evolve equal, row for row, as every e2e scenario
+// folded holds its log (`_e2e/fold.ts`).
 
 // An entry of the log, as evolve reads it: `v` the version of each
 // domain event its op makes, as the notary stamped it when it was

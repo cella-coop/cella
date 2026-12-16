@@ -40,12 +40,12 @@ export const postgres: Open = (tx: Db): Weighing => ({
     return rows[0]?.circle
   },
 
-  async consider(circle, motion, proposal, revision) {
+  async consider(motion, proposal, revision) {
     const { rows } = await tx.query<{ considered: string }>(
-      `INSERT INTO motion_proposal.consideration (circle, motion, proposal, revision, considered)
-       VALUES ($1, $2, $3, $4, cella.verdict_date())
+      `INSERT INTO motion_proposal.consideration (motion, proposal, revision, considered)
+       VALUES ($1, $2, $3, cella.verdict_date())
        ON CONFLICT DO NOTHING RETURNING to_char(considered, 'YYYY-MM-DD') AS considered`,
-      [circle, motion, proposal, revision],
+      [motion, proposal, revision],
     )
     return rows[0]?.considered
   },

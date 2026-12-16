@@ -80,8 +80,7 @@ test('replay equality names a row folded that evolve does not hold', async () =>
 })
 
 test('replay starts from the rows the founding carried', async () => {
-  const { circle } = (await db.query<{ circle: string }>('SELECT circle.assembly() AS circle')).rows[0]
-  const carried = { tables: [{ table: 'membership_motion.replaced', rows: [{ motion: 'm-9301', circle, op: 'circle:circle:show', subject: 'ag', what: 'money', was: true }] }] }
+  const carried = { tables: [{ table: 'membership_motion.replaced', rows: [{ motion: 'm-9301', op: 'circle:circle:show', subject: 'ag', what: 'money', was: true }] }] }
   const founding = entry(1, 'membership-motion:scope:found', { carried })
   const logged = [founding, { ...log[0], n: 2 }]
   const state = replay(logged)

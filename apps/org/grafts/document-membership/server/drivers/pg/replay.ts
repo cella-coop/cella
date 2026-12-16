@@ -5,8 +5,7 @@ import type { Marked } from '../../../shared/models/reading.ts'
 // Replay equality (architecture.md, "Replay equality"): each way the
 // readings `db`, a folded scope, holds differ from `state`, evolved from
 // its log: a reading on one side alone, or on another day on its other.
-// Every column but a reading's circle. Where `only` names versions, those
-// alone.
+// Where `only` names versions, those alone.
 export async function against(db: Db, state: Map<string, Marked>, only?: string[]): Promise<string[]> {
   const { rows } = await db.query<Marked>(
     `SELECT version, member, to_char(read, 'YYYY-MM-DD') AS read FROM document_membership.reading WHERE $1::text[] IS NULL OR version = ANY($1) ORDER BY version, member`,

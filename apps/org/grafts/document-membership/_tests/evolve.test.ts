@@ -57,8 +57,7 @@ test('a log folded by the SQL fold and replayed by evolve gives the same reading
 })
 
 test('replay starts from the readings the founding carried', async () => {
-  const { circle } = (await db.query<{ circle: string }>('SELECT circle.assembly() AS circle')).rows[0]
-  const carried = { tables: [{ table: 'document_membership.reading', rows: [{ circle, version: 'rules@9401', member: ines, read: '2041-03-01' }] }] }
+  const carried = { tables: [{ table: 'document_membership.reading', rows: [{ version: 'rules@9401', member: ines, read: '2041-03-01' }] }] }
   const founding = entry(1, 'membership-motion:scope:found', '2041-04-01', { carried })
   const logged = [
     founding,

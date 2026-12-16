@@ -17,11 +17,10 @@ export interface Considering {
   closed: Day | null
   // The day the payload names it weighed, as written.
   considered: string | null
-  // The consideration, by its motion, its revision, its day and circle.
+  // The consideration, by its motion, its revision and its day.
   consideration: string | null
   weighed: number | null
   on: Day | null
-  held: string | null
   // The revision, the day as a day, and the circle the payload names, and
   // the motion's circle.
   revision: number | null
@@ -143,7 +142,6 @@ export const rules = [
         .and(s.weighed.eq(s.revision))
         .and(s.on.eq(s.today))
         .and(s.on.eq(s.dated))
-        .and(s.held.eq(s.circle))
         .and(s.named.exists().not().or(s.circle.eq(s.named))),
     refuse: { reason: 'the motion weighs the proposal otherwise than its payload names', fix: 'Weigh it at the revision, on the day and in the circle the payload names.' },
   }),

@@ -4,8 +4,8 @@ import type { Kept } from '../../../shared/models/evolve.ts'
 // Replay equality (architecture.md, "Replay equality"): each way the
 // minutes `db`, a folded scope, holds differ from `state`, evolved from
 // its log: minutes on one side alone, or kept in another document on its
-// other. Every column but the minutes' circle. Where `only` names
-// meetings, those alone.
+// other. Where `only` names meetings,
+// those alone.
 export async function against(db: Db, state: Map<string, Kept>, only?: string[]): Promise<string[]> {
   const { rows } = await db.query<Kept>(
     `SELECT meeting, document FROM document_meeting.minutes WHERE $1::text[] IS NULL OR meeting = ANY($1) ORDER BY meeting`,

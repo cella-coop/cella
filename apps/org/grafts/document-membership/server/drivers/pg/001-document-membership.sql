@@ -3,14 +3,16 @@ CREATE SCHEMA document_membership;
 -- A member's reading of a document's version, on a day: what joining asks
 -- of a new member, to read the texts the coop adopted. The version is
 -- named by id and the member by address, with no foreign key into either
--- feat. A member reads a version once; a later version is read anew.
+-- feat. A member reads a version once; a later version is read anew. A
+-- link, no record of its own: it keeps no circle and reads where its
+-- version and its member both read, by core's policy ends.
 CREATE TABLE document_membership.reading (
-  circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
   version text NOT NULL,
   member text NOT NULL,
   read date NOT NULL,
   PRIMARY KEY (version, member)
 );
+COMMENT ON TABLE document_membership.reading IS 'link: version = document.version.id, member = membership.member.address';
 
 -- The texts each member is to read: every document's binding version, its
 -- latest adoption, with the day they read it, or none.

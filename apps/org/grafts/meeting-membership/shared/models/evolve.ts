@@ -6,8 +6,7 @@ import { statuses, type Status } from './attendance.ts'
 // (architecture.md, "One command"): each member's mark at a meeting, by
 // the meeting and the member its entry names, read by
 // meeting-membership's own payload keys, `meeting`, `member` and
-// `status`, made on the entry's day by its actor, the last winning. A
-// mark's circle, which no entry names, it leaves out. The fold stays the
+// `status`, made on the entry's day by its actor, the last winning. The fold stays the
 // authority: its test holds a log folded by it and replayed by this
 // evolve equal, row for row, as every e2e scenario folded holds its log
 // (`_e2e/fold.ts`).
@@ -25,7 +24,7 @@ export interface Entry {
 }
 
 // A member's mark at a meeting as evolve makes it: as
-// `meeting_membership.attendance` holds it but its circle.
+// `meeting_membership.attendance` holds it.
 export interface Marked {
   meeting: string
   member: string

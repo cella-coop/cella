@@ -9,9 +9,8 @@ import type { Shown } from '../../../shared/models/changes.ts'
 // terms and a role's amended, each term from the one in force. What each
 // replaces is the value in force while the motion is open, and once it
 // closed the one its effect replaced (`was`), as this graft kept it in
-// `membership_motion.replaced` when the effect settled, read under that
-// row's row-level policy, so whoever reads the motion and its roll reads
-// it, or none where no effect of it stands, as a forgone one. A policy's text
+// `membership_motion.replaced` when the effect settled, a link read where
+// its motion reads, so whoever reads the motion reads it, or none where no effect of it stands, as a forgone one. A policy's text
 // is no change of these: its diff is the policy register's to draw.
 export async function changes(db: Db, motion: string): Promise<Shown[]> {
   const { rows } = await db.query<{

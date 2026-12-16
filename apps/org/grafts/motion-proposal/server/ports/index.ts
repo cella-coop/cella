@@ -31,7 +31,7 @@ export interface Weighing {
   circleOf(motion: string): Promise<string | undefined>
   // Has a motion weigh a proposal at a revision, on the verdict date: the
   // day it is weighed, or none where it is weighed already.
-  consider(circle: string, motion: string, proposal: string, revision: number): Promise<string | undefined>
+  consider(motion: string, proposal: string, revision: number): Promise<string | undefined>
   // The proposals a closed, passing motion adopts, in the order its
   // actions name them.
   adopting(motion: string): Promise<Adopting[]>

@@ -6,8 +6,7 @@ import { upcast } from '@cella/org-models'
 // they are kept in, by the meeting a minute's entry names and the
 // document the creation it carries starts, read by document-meeting's own
 // payload keys, `meeting` and `created`; a minute carrying no creation,
-// as each after the first does, keeps nothing. The minutes' circle, which
-// no entry names, it leaves out. The fold stays the authority: its test
+// as each after the first does, keeps nothing. The fold stays the authority: its test
 // holds a log folded by it and replayed by this evolve equal, row for
 // row, as every e2e scenario folded holds its log (`_e2e/fold.ts`).
 

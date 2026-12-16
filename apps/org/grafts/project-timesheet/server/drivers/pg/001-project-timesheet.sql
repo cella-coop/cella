@@ -21,6 +21,7 @@ CREATE TABLE project_timesheet.rate (
   currency char(3) NOT NULL DEFAULT cella.base() CONSTRAINT rate_in_base CHECK (currency = cella.base()),
   hourly cella.amount NOT NULL
 );
+COMMENT ON TABLE project_timesheet.rate IS 'record: the hourly rate a project''s budget is spent at, from a day on';
 
 -- Both sides resolve: the entry exists, and its project exists and is not
 -- archived.

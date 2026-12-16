@@ -9,6 +9,7 @@ CREATE TABLE account_membership_transaction.subscription (
   shares integer NOT NULL CHECK (shares > 0),
   entry text NOT NULL UNIQUE
 );
+COMMENT ON TABLE account_membership_transaction.subscription IS 'record: a capital line, the shares a member subscribed and the entry that called them';
 
 -- What a member drew on their account, and the entry that paid it.
 CREATE TABLE account_membership_transaction.draw (
@@ -18,6 +19,7 @@ CREATE TABLE account_membership_transaction.draw (
   currency char(3) NOT NULL DEFAULT cella.base() CHECK (currency ~ '^[A-Z]{3}$'),
   amount cella.amount NOT NULL
 );
+COMMENT ON TABLE account_membership_transaction.draw IS 'record: a capital line, what a member drew on their account';
 
 CREATE INDEX ON account_membership_transaction.draw (member);
 

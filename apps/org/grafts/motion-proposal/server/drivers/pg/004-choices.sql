@@ -14,6 +14,7 @@ CREATE TABLE motion_proposal.choices (
   adopted date NOT NULL,
   CHECK ((credits IS NOT NULL) = (method = 'quadratic'))
 );
+COMMENT ON TABLE motion_proposal.choices IS 'record: a choice policy its circle adopted, its values copied here at adoption';
 
 GRANT SELECT ON motion_proposal.choices TO cella_app, cella_guards;
 GRANT INSERT ON motion_proposal.choices TO cella_app;

@@ -10,6 +10,7 @@ CREATE TABLE expense_invoice_project_timesheet.threshold (
   burn numeric NOT NULL CHECK (burn > 0),
   margin numeric NOT NULL CHECK (margin < 100)
 );
+COMMENT ON TABLE expense_invoice_project_timesheet.threshold IS 'record: when a project is watched, from a day on';
 
 -- Each project's margin on a day, in cents: what it invoiced, net of VAT
 -- and of its voided invoices, less what its time cost the coop and its

@@ -17,6 +17,7 @@ CREATE TABLE account_membership_returns_transaction.credit (
   entry text NOT NULL,
   PRIMARY KEY (distribution, member)
 );
+COMMENT ON TABLE account_membership_returns_transaction.credit IS 'record: a capital line, an associate''s part of a year''s work share employed in shares';
 
 -- The associates whose part of a distributed split buys shares and who
 -- are not credited yet, in the order of their capital accounts: whom the

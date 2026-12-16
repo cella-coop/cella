@@ -12,6 +12,7 @@ CREATE TABLE membership_project.share (
   amount cella.amount NOT NULL,
   granted date NOT NULL
 );
+COMMENT ON TABLE membership_project.share IS 'record: a share of a project''s budget granted to a member, a right to spend up to its amount';
 
 CREATE INDEX ON membership_project.share (project);
 

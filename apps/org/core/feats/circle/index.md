@@ -311,7 +311,16 @@ once per query; a write's transaction reads the whole
 which `read` opens nothing of
 ([architecture](../../../../../_corpus/doc/architecture.md#sql)). One that
 names none is a registry, the same in every scope, and takes the policy
-`registry`, which every reader reads. `circle.unsecured()` names each
+`registry`, which every reader reads. A graft's link table names none
+too and declares its ends, commented `'link: <column> =
+<schema>.<table>.<key>, …'`; as the comment is made, `circle.scoped`
+drops `registry` for the policy `ends`, an AND of one `EXISTS` per end,
+each reading the end's table as its reader, under that end's own
+row-level policies, so a row reads where every end reads; a write's
+transaction reads the whole, and the guards role too. It refuses a link
+declared on a table that names a circle
+([link tables](../../../../../_corpus/doc/architecture.md#link-tables)).
+`circle.unsecured()` names each
 table of a slice not enabled and forced, or with no policy the app role
 reads it by, and `cella migrate` fails a run that leaves any
 ([reading](../../../../../_corpus/doc/architecture.md#reading)).

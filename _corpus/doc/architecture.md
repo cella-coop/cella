@@ -303,13 +303,13 @@ feats.**
   cannot read shown as Restricted; a command needs power over every
   circle it changes or binds; a link binding a record that moves
   circle stands, each read judged again as its reader
-  ([permissions](#permissions)).
+  ([permission propagation](#permission-propagation)).
 - *enforced* (`sql-check`, `tools/joined.mjs`): a graft's SQL reads a
   feat it joins only through that feat's published queries, never its
   tables, and a guard that must judge the whole through the feat's
   guard query, which only `cella_guards` may read, but the tables
   `tools/joined.mjs` lists, a list that only shrinks
-  ([permissions](#permissions)).
+  ([permission propagation](#permission-propagation)).
 - *enforced* (`feat-check`): core grafts join core feats ([core
   grafts](#core-grafts)).
 - *enforced* (`cella check registry`, the shell's registry as it
@@ -2060,16 +2060,38 @@ calling it through a socket ([open](#open), decided by default).
 export const plugs = [plug(receipts, Receipts)]
 ```
 
-### Permissions
+### Permission propagation
 
-A graft's permissions come from the records it links. A link grants
-nothing of its own: who may read it and who may make it follow from
-the records at its ends, each judged by its own feat's row-level
-policies and powers, in its own circle.
+A graft's permissions come from the records it links, by **permission
+propagation**. A link grants nothing of its own: who may read it and
+who may make it follow from the records at its ends, each judged by its
+own feat's row-level policies and powers, in its own circle.
+
+In its canonical terms, the rule is information flow's. A record's
+label is who may read it; a link's label is the join of its records'
+labels, so its readers are the intersection of theirs, and a row
+reached two ways reads where either way does: readers intersect along
+a path and unite across paths (Denning, the lattice model of secure
+information flow, 1976; Myers and Liskov, the decentralized label model, 1997; the
+security semiring of Green, Karvounarakis and Tannen, provenance
+semirings, 2007, and of Foster, Green and Tannen, annotated XML, 2008).
+A command's power is its integrity dual (Biba, 1977): reading a link
+needs read access on every end, and making one needs power over every
+circle it binds.
+
+Readability is per record, power per circle. A record reads, by
+default, where its circle's mandates let it, and a policy widens or
+narrows that record by record: open books opens a circle's accounts to
+its members
+([open books](../../apps/org/core/feats/circle/index.md#open-books)),
+a graft's reach, `cella.reach`, opens the rows it names to whoever it
+names, and a personal record reads to its own person alone
+([reading](#reading)). Power is never a record's: a command's is held
+over a circle, by a mandate on a role seated in it ([actions](#actions)).
 
 | | |
 |---|---|
-| A query | Needs read access on every end it shows. A link shows to whoever reads one of its ends; an end they cannot read shows as Restricted, by its role alone, as a Ref resolves ([references](#references)). |
+| A query | Needs read access on every end it shows. A link reads where every end reads; it shows to whoever reads one of its ends, an end they cannot read as Restricted, by its role alone, as a Ref resolves ([references](#references)). |
 | A command | Needs power over every circle it changes or binds: the circle of each record it writes and of each record its link binds, each by the power its feat names. |
 | A move | A link binding a record that moves to another circle stands. Nothing is copied or moved with it: each read of it is judged again as its reader, against the circle the record holds now. |
 | Its reads | A graft's SQL reads a feat it joins only through that feat's published queries, the views the feat declares among its calls, each reading as its reader ([queries in SQL](#queries-in-sql)), never its tables, so a graft's query reads each end as its reader does. |
@@ -2096,6 +2118,37 @@ those tables as [I. Sealing](#i-sealing) allows, under their row-level
 policies. A core graft names the tables of the core feats it joins to
 put them under the circles' row-level policies ([core
 grafts](#core-grafts)), and the rule is a graft's of feats.
+
+#### Link tables
+
+A graft's table is one of three kinds, and its migration says which. A
+**link table**, whose rows link records of the feats it joins and are
+no records of their own, as `contact_project.commission` links a
+project to the contact it is for, names no circle and declares its
+ends instead, commented `'link: <column> = <schema>.<table>.<key>,
+…'`: each end a column of its row, and the table and key of the record
+it names in a feat the graft joins. It takes core's policy ends:
+`circle.scoped` makes the policy `ends` as the comment is made, an AND
+of one `EXISTS` per end, each reading the end's table as its reader,
+under that end's own row-level policies, so a row reads where every end
+reads, and an end left null reads where the others do. A write's
+transaction reads the whole, and so does the guards role. A **record of
+its own**, whose rows are records the graft keeps, as a ballot or a
+capital line, names its owning circle as a feat's does, under core's
+policy `circle` or a policy of its own, and is commented `'record:
+why'`. A **registry** names none and is commented `'registry: why'`
+([ownership](#ownership)).
+
+*Enforced*: `sql-check` (`links`) refuses a graft's table that is none
+of the three, a link table that names a circle, one that carries a
+reading policy of its own, an end that names no column of its row or no
+table of a feat the graft joins, and a link declared in a feat's or a
+core's SQL; and `circle.scoped` refuses, as the comment is made, a link
+declared on a table that names a circle. A link table that keeps its
+circle today, and core's policy `circle` with it, is listed in
+`tools/links.mjs`, a list that only shrinks: one listed and no longer
+such is refused there, and each graft leaves it as its link drops its
+circle.
 
 ### Order
 
@@ -2845,7 +2898,7 @@ must match the database. Then feat by feat.
 | L4. Evolve | today's SQL folds into evolve in `shared/models` | replay equality |
 | L5. Plural calls | every command and query takes and returns arrays | calls take and return arrays |
 | L6. Shells | the shells generate each transport from the api, and hand-written routes go | `ui-check` refuses a route's own load |
-| L7. Read path | a graft's reads of the feats it joins move to their published queries, and its guards' to their guard queries ([permissions](#permissions)) | `sql-check` refuses a graft's read of a joined feat's table |
+| L7. Read path | a graft's reads of the feats it joins move to their published queries, and its guards' to their guard queries ([permission propagation](#permission-propagation)) | `sql-check` refuses a graft's read of a joined feat's table |
 
 L1 to L3 are done for expense: its package is laid out ([laid
 out](#laid-out)), its SQL behind its ports ([ports and drivers, laid
@@ -2896,7 +2949,7 @@ own folder, its SQL in its pg driver. L7 is held by
 membership-payslip, which read no table of a feat they join: the other
 forty still read 126 of their feats' tables, each listed beside its
 graft in `tools/joined.mjs`, a list that only shrinks
-([permissions](#permissions)).
+([permission propagation](#permission-propagation)).
 
 #### Replay equality
 
@@ -3431,7 +3484,7 @@ longer than seven shows its first five. A record nothing links to shows
 no Linked from ([panels](../../apps/org/core/libs/ui/index.md#panels)).
 
 A graft's link resolves as a Ref does (*accepted*,
-[permissions](#permissions)): it shows to whoever reads one of its
+[permission propagation](#permission-propagation)): it shows to whoever reads one of its
 ends, and an end they cannot read shows as Restricted, by its role
 alone. A link whose record moves to another circle stands, and each
 read of it is judged again as its reader.
@@ -3722,8 +3775,10 @@ makes is held to it by tooling, never by hand:
   is made.** Core's circles do it (`circle.scoped`): a table that names
   its owning circle takes the policy `circle`; a registry, which names
   none and holds the same rows in every scope, takes `registry`, which
-  every reader reads; the guards role reads the whole of each. A slice
-  never disables nor unforces it.
+  every reader reads; a graft's link table, which names none and
+  declares its ends, takes `ends`, which reads a row where every end
+  reads ([link tables](#link-tables)); the guards role reads the whole
+  of each. A slice never disables nor unforces it.
 - **Every policy a slice makes that reads is of a known pattern.** A
   permissive policy for `SELECT` or `ALL`, but the guards role's, is an
   OR of terms that each open no more than a mandate, the reader's own
@@ -3845,7 +3900,7 @@ A graft reads the feats it joins only through their published queries,
 which read as their reader, never their tables, and a guard that must
 judge the whole reads a feat's guard query, which only `cella_guards`
 may read (*enforced*, but the tables `tools/joined.mjs` lists,
-[permissions](#permissions)), so a graft's query shows each end only
+[permission propagation](#permission-propagation)), so a graft's query shows each end only
 to whoever reads it.
 
 ## Guards
@@ -3965,7 +4020,9 @@ its handler reads it, the row does not keep. No row's circle is read
 live from another feat's record or from an author's seats. A table its migrations fill,
 the same in every scope, such as `motion.cites` or `account.rubric`, is
 a registry and names none: it is commented `'registry: why'`.
-`feat-check` refuses a table that is neither.
+`feat-check` refuses a table that is neither, but a graft's link table,
+which names no circle and reads where its ends read ([link
+tables](#link-tables)).
 
 A graft's schema holds the junction, with keys into each feat's tables; no
 foreign key crosses a feat, and the keys out of a schema are a

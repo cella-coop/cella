@@ -37,6 +37,7 @@ pub fn run(repo: &Repo, steps: &Steps, command: Release) -> Result {
             deploy,
             urls,
             scope,
+            after,
         } => qualify(
             repo,
             steps,
@@ -53,6 +54,7 @@ pub fn run(repo: &Repo, steps: &Steps, command: Release) -> Result {
                         host,
                         urls: &urls,
                         scope,
+                        after: after.as_deref(),
                     }),
             },
         ),
@@ -80,13 +82,15 @@ pub fn run(repo: &Repo, steps: &Steps, command: Release) -> Result {
             host,
             urls,
             scope,
-        } => crate::deploy::run(repo, &rev, &deploy, &host, &urls, scope),
+            after,
+        } => crate::deploy::run(repo, &rev, &deploy, &host, &urls, scope, after.as_deref()),
         Release::Follow {
             deploy,
             host,
             urls,
             scope,
             remote,
+            after,
         } => crate::deploy::follow(
             repo,
             &Follow {
@@ -94,6 +98,7 @@ pub fn run(repo: &Repo, steps: &Steps, command: Release) -> Result {
                 host: &host,
                 urls: &urls,
                 scope,
+                after: after.as_deref(),
             },
             remote.as_deref(),
         ),
@@ -110,6 +115,7 @@ pub fn run(repo: &Repo, steps: &Steps, command: Release) -> Result {
                 host: &host,
                 urls: &urls,
                 scope: false,
+                after: None,
             },
             remote.as_deref(),
             lag,

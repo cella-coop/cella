@@ -731,6 +731,10 @@ pub enum Release {
         /// The followed host's URLs serve scopes, no demo
         #[arg(long, requires = "follow")]
         scope: bool,
+
+        /// Run this command by sh -c once the followed host is switched and proven live, as cella release deploy --after does
+        #[arg(long, value_name = "COMMAND", requires = "follow")]
+        after: Option<String>,
     },
     /// Print the verdict recorded against a commit; exits 0 on a pass
     Verdict {
@@ -757,6 +761,10 @@ pub enum Release {
         /// The URLs serve scopes, no demo, as cella smoke --scope checks them
         #[arg(long)]
         scope: bool,
+
+        /// Run this command by sh -c once a switch is proven live, never after a switch back, a wait or nothing to do; CELLA_RELEASE, CELLA_RELEASE_HOST and CELLA_RELEASE_URLS in its environment, its failure said and the switch left standing
+        #[arg(long, value_name = "COMMAND")]
+        after: Option<String>,
     },
     /// Deploy the newest commit of main whose verdict is a pass where the host runs another, in one idempotent pass; it stores nothing
     Follow {
@@ -779,6 +787,10 @@ pub enum Release {
         /// Read main and the verdicts as this remote holds them, fetched first
         #[arg(long, value_name = "NAME")]
         remote: Option<String>,
+
+        /// Run this command by sh -c once a switch is proven live, as cella release deploy --after does
+        #[arg(long, value_name = "COMMAND")]
+        after: Option<String>,
     },
     /// Say what a host runs and what main has qualified; with --lag, one line only where the host has been behind main's newest release for HOURS or more, and why follow has not moved it
     Status {

@@ -353,12 +353,26 @@ switch proven live or on nothing to do and 1 on a refusal or a switch
 back, and holds no credential: it reaches the host by the ssh name
 `NAME`, whose login is root's, as the caller's ssh config gives it.
 
+`--after COMMAND` runs `COMMAND` once a switch is proven live, by `sh
+-c` where the deploy runs, with the release's commit, the host and each
+URL, a space between them, in its environment as `CELLA_RELEASE`,
+`CELLA_RELEASE_HOST` and `CELLA_RELEASE_URLS` (the operator, 15 Dec: "If
+deploy succeeds, have an agent on the box also QA it"). The agent, its
+brief and its unit are the box's, declared in the workshop's host
+config; cella only starts it, and what it finds is a fix, never a switch
+back of a release its proof passed. It runs never after a switch back, a
+wait or nothing to do, and since follow switches only where what runs
+differs, a release is checked once, with nothing stored to say so. Its
+failure is said in the deploy's output and leaves the switch standing,
+the deploy exiting 0 all the same.
+
 `cella release follow --deploy PATH --host NAME --url URL` keeps a host
 on the newest release, in one idempotent pass (the operator, 16 Dec):
 it reads what the host should run, the newest commit of main whose
 verdict is a pass, derived from the verdicts and ordered by main; reads
 what the host runs as a deploy reads it; and where the two differ it
-deploys the first as `cella release deploy` does, and where they match
+deploys the first as `cella release deploy` does, its `--after` passed
+on, and where they match
 it does nothing and says so. It compares the two commits only for
 equality, never by ancestry: what the host runs need not be on main, so
 one a rewrite of main's history took off it is replaced as any other is,
@@ -366,8 +380,8 @@ and no history rewrite strands a host. Where no commit of main has
 passed it does nothing and says so. With `--remote` it reads main and
 the verdicts as that remote holds them, fetched first. It stores
 nothing, so a second run does nothing. It runs on an event and on a
-timer: `cella release qualify --follow NAME`, given the same `--deploy`
-and `--url`, runs it for the host once it records a pass, and never on
+timer: `cella release qualify --follow NAME`, given the same `--deploy`,
+`--url` and `--after`, runs it for the host once it records a pass, and never on
 a failure, so a qualified commit reaches the host as it is judged; the
 box's hourly timer, declared in the workshop's host config, calls it as
 a backstop.

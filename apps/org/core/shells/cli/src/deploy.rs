@@ -3,7 +3,8 @@
 //! (operations.md, Releases). Nothing records what runs: what the host runs
 //! is read from what runs, and the systems it was switched back from from
 //! its generations. A switch waits until every name the new system serves
-//! resolves to the host, read again on each run and never kept.
+//! resolves to the host, read again on each run and never kept. `--after`
+//! runs a command once a switch is proven live, and never otherwise.
 //! `cella release follow` deploys main's newest qualified commit where the
 //! host runs another, comparing the two for equality alone.
 //! `cella release status` says how long a host has been behind main's
@@ -123,13 +124,17 @@ pub trait Host {
     fn switch(&self, system: &str) -> Result;
     /// `cella smoke` on `url`.
     fn smoke(&self, url: &str) -> Result;
+    /// Runs `command` where the deploy runs, once `release` is proven live
+    /// at `urls`.
+    fn after(&self, command: &str, release: &str, urls: &[String]) -> Result;
 }
 
-/// A deploy's terms: the release and the URLs proving it live, and how
-/// long and how often their apps are asked.
+/// A deploy's terms: the release and the URLs proving it live, how long
+/// and how often their apps are asked, and the command run once it is.
 pub struct Deploy<'a> {
     pub rev: &'a str,
     pub urls: &'a [String],
+    pub after: Option<&'a str>,
     pub patience: Duration,
     pub pause: Duration,
 }
@@ -144,6 +149,7 @@ pub fn run(
     host: &str,
     urls: &[String],
     scope: bool,
+    after: Option<&str>,
 ) -> Result {
     repo.checkout("deploying a release")?;
     release(
@@ -152,19 +158,21 @@ pub fn run(
         &Deploy {
             rev,
             urls,
+            after,
             patience: PATIENCE,
             pause: PAUSE,
         },
     )
 }
 
-/// The host a follow keeps on main's newest release, and the deployment
-/// that builds it.
+/// The host a follow keeps on main's newest release, the deployment that
+/// builds it, and the command run after each switch proven live.
 pub struct Follow<'a> {
     pub deploy: &'a Path,
     pub host: &'a str,
     pub urls: &'a [String],
     pub scope: bool,
+    pub after: Option<&'a str>,
 }
 
 /// `cella release follow`: main and the verdicts read from the checkout,
@@ -179,6 +187,7 @@ pub fn follow(repo: &Repo, f: &Follow, remote: Option<&str>) -> Result {
         &Deploy {
             rev: "",
             urls: f.urls,
+            after: f.after,
             patience: PATIENCE,
             pause: PAUSE,
         },
@@ -225,6 +234,7 @@ pub fn pass(root: &Path, host: &dyn Host, main: &str, d: &Deploy) -> Result {
         &Deploy {
             rev: &newest,
             urls: d.urls,
+            after: d.after,
             patience: d.patience,
             pause: d.pause,
         },
@@ -236,7 +246,8 @@ fn say(step: &str, what: &str) {
 }
 
 /// Deploys `d.rev` to `host`: exit 0 on a switch proven live or on nothing
-/// to do, 1 on a refusal or a switch back.
+/// to do, 1 on a refusal or a switch back. `d.after` runs after a switch
+/// proven live alone, its failure said and the switch left standing.
 pub fn release(root: &Path, host: &dyn Host, d: &Deploy) -> Result {
     let sha = git(
         root,
@@ -295,6 +306,18 @@ pub fn release(root: &Path, host: &dyn Host, d: &Deploy) -> Result {
     match proven {
         Ok(()) => {
             say("live", &format!("{sha} on {}", d.urls.join(", ")));
+            if let Some(command) = d.after {
+                match host.after(command, &sha, d.urls) {
+                    Ok(()) => say("after", command),
+                    Err(fail) => say(
+                        "after FAILED",
+                        &format!(
+                            "{command}: {}; the switch stands",
+                            fail.msg.unwrap_or_else(|| format!("exit {}", fail.code))
+                        ),
+                    ),
+                }
+            }
             Ok(())
         }
         Err(fail) => {
@@ -765,6 +788,16 @@ impl Host for Ssh<'_> {
             )
         })
     }
+
+    fn after(&self, command: &str, release: &str, urls: &[String]) -> Result {
+        Steps::exec(
+            Command::new("sh")
+                .args(["-c", command])
+                .env("CELLA_RELEASE", release)
+                .env("CELLA_RELEASE_HOST", self.host)
+                .env("CELLA_RELEASE_URLS", urls.join(" ")),
+        )
+    }
 }
 
 /// A commit as an app or a system says it: one word on its first line,
@@ -810,7 +843,7 @@ mod tests {
         Deploy, Generations, Host, behind, commit, dns, git, lagging, pass, release, running,
     };
     use crate::release::{NOTES, epoch, passed};
-    use crate::run::Result;
+    use crate::run::{Fail, Result};
     use std::cell::{Cell, RefCell};
     use std::collections::{BTreeMap, BTreeSet};
     use std::fs;
@@ -831,6 +864,8 @@ mod tests {
         serves: BTreeMap<String, Vec<String>>,
         /// What each name resolves to.
         records: RefCell<BTreeMap<String, BTreeSet<IpAddr>>>,
+        /// Whether the command run after a proven switch fails.
+        after_fails: bool,
     }
 
     impl Fake {
@@ -847,6 +882,7 @@ mod tests {
                 steps: RefCell::new(Vec::new()),
                 serves: BTreeMap::new(),
                 records: RefCell::new(BTreeMap::new()),
+                after_fails: false,
             }
         }
 
@@ -928,6 +964,13 @@ mod tests {
             self.step(format!("smoke {url}"));
             Ok(())
         }
+        fn after(&self, command: &str, release: &str, urls: &[String]) -> Result {
+            self.step(format!("after {command} {release} {}", urls.join(" ")));
+            if self.after_fails {
+                return Err(Fail::new("the check found nothing to read"));
+            }
+            Ok(())
+        }
     }
 
     fn scratch(name: &str) -> PathBuf {
@@ -973,6 +1016,7 @@ mod tests {
         Deploy {
             rev,
             urls,
+            after: None,
             patience: Duration::ZERO,
             pause: Duration::ZERO,
         }
@@ -1260,6 +1304,88 @@ mod tests {
         assert_eq!(host.builds.get(), 0);
         assert!(host.steps.borrow().is_empty());
         untouched(&root);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    fn afters(host: &Fake) -> Vec<String> {
+        host.steps
+            .borrow()
+            .iter()
+            .filter(|s| s.starts_with("after "))
+            .cloned()
+            .collect()
+    }
+
+    #[test]
+    fn after_runs_once_after_a_switch_proven_live_and_never_otherwise() {
+        let root = scratch("after");
+        let a = commit_file(&root, "a");
+        let b = commit_file(&root, "b");
+        verdict(&root, &b, "pass");
+        let urls = urls();
+        let qa = Deploy {
+            after: Some("qa"),
+            ..deploy(&b, &urls)
+        };
+        // A switch proven live runs it once, after the smoke, with the
+        // release and each URL.
+        let host = Fake::on(&a, true);
+        release(&root, &host, &qa).unwrap();
+        assert_eq!(
+            host.steps.borrow().last().unwrap(),
+            &format!("after qa {b} https://demo.cella.coop")
+        );
+        // Nothing to do runs nothing.
+        release(&root, &host, &qa).unwrap();
+        assert_eq!(afters(&host).len(), 1);
+        // A switch back runs nothing, nor does the pass over that follows.
+        let host = Fake::on(&a, false);
+        assert!(release(&root, &host, &qa).is_err());
+        release(&root, &host, &qa).unwrap();
+        assert!(afters(&host).is_empty());
+        // A wait on DNS runs nothing.
+        let mut host = Fake::on(&a, true);
+        host.serves
+            .insert(b.clone(), vec!["demo.cella.coop".into()]);
+        release(&root, &host, &qa).unwrap();
+        assert!(host.steps.borrow().is_empty());
+        // A follow runs it after the pass that switches, and not again on
+        // the next, which finds the host on the release.
+        let host = Fake::on(&a, true);
+        let follow = Deploy {
+            after: Some("qa"),
+            ..deploy("", &urls)
+        };
+        pass(&root, &host, "main", &follow).unwrap();
+        pass(&root, &host, "main", &follow).unwrap();
+        assert_eq!(
+            afters(&host),
+            vec![format!("after qa {b} https://demo.cella.coop")]
+        );
+        untouched(&root);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_failed_after_leaves_the_switch_standing() {
+        let root = scratch("after-fails");
+        let a = commit_file(&root, "a");
+        let b = commit_file(&root, "b");
+        verdict(&root, &b, "pass");
+        let urls = urls();
+        let mut host = Fake::on(&a, true);
+        host.after_fails = true;
+        let qa = Deploy {
+            after: Some("qa"),
+            ..deploy(&b, &urls)
+        };
+        release(&root, &host, &qa).unwrap();
+        let gens = host.gens.borrow();
+        assert_eq!(gens.running, system(&b), "the host runs the release");
+        assert_eq!(gens.list.len(), 2, "nothing switched back");
+        assert!(gens.switched_back().is_empty());
+        drop(gens);
+        assert_eq!(afters(&host).len(), 1);
         let _ = fs::remove_dir_all(&root);
     }
 

@@ -294,6 +294,7 @@ fn a_release_is_deployed_proven_switched_back_and_refused_on_a_stand_in_host() {
                 urls: &urls,
                 patience: Duration::from_secs(10),
                 pause: Duration::from_millis(100),
+                after: None,
             },
         )
     };

@@ -102,6 +102,9 @@ pub fn run(repo: &Repo, steps: &Steps, command: Release) -> Result {
             },
             remote.as_deref(),
         ),
+        Release::Rollback { host, urls, scope } => {
+            crate::deploy::roll_back(repo, &host, &urls, scope)
+        }
         Release::Status {
             deploy,
             host,

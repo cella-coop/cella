@@ -243,9 +243,11 @@ main: a release is a commit of main whose recorded verdict is a pass,
 and a host switches to one by `cella release deploy`, which builds the
 deployment's flake with its `cella` input overridden to that commit.
 Nothing records what a host runs: it is read from what runs, and undone
-by the host's own NixOS generations (the operator, 16 Dec: nothing
-stored that can be derived). Main moves freely between releases; a host
-follows nothing until a release is deployed to it.
+by the host's own NixOS generations, `cella release rollback` (the
+operator, 16 Dec: nothing stored that can be derived). No release writes
+a commit or a tag, to cella or to the deployment. Main moves freely
+between releases; a host follows nothing until a release is deployed to
+it.
 
 A release is judged before it deploys, not when it merges. A merge waits
 on the org's check, the e2e scenarios its change reaches in Chromium and
@@ -402,6 +404,31 @@ failed before it switched. With `--lag HOURS` it prints nothing until
 the host has been behind for that long and then one line, for the
 box's health probe to call and the doctor to read; it exits 0 either way and
 copies, switches and stores nothing.
+
+`cella release rollback --host NAME --url URL` switches a host back a
+generation, building nothing and needing no deployment: it switches to
+the system of the newest generation before the profile's current one
+that the host does not run and was not switched back from, which it
+reads from the host's generations alone. It refuses, switching nothing,
+where the profile's current generation is itself a switch back, its system
+the one two generations before it with another between, as a deploy's
+switch back and a rollback leave it: the host runs the last system proven
+live already, and its generations cannot tell a deploy's switch back from
+a rollback's, so a second rollback is a switch by hand. It refuses too
+where there is no such generation. It says what the host runs and
+the generation it goes back to, dumps the cluster by the running
+system's `/etc/cella/dump` as a deploy does by the new one's, makes that
+system the profile's next generation, switches to it and proves it live
+as a deploy does: each `--url`'s `/_cella/release` answering the commit
+the system names in its `/etc/cella/release`, then `cella smoke`, or
+`cella smoke` alone where it names none, its cella predating the
+command. So the system it left is one switched back from, which neither
+a deploy nor follow tries again, and the host stays on the generation it
+went back to until a new commit of cella or of the deployment is
+deployed. Where the proof fails it switches to what it ran, as a deploy
+does. It writes no commit and no tag, keeps no state, waits on no DNS,
+since every name the older system serves it served before, and exits 0
+on a switch proven live, 1 on a refusal or a switch back.
 
 Lanterne's demo at demo.cella.coop runs from the workshop's flake,
 which `cella release deploy` builds with its `cella` input overridden to

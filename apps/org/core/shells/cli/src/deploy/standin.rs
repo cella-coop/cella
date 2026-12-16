@@ -1,14 +1,14 @@
-//! `cella release deploy` on a deployment standing in for a host: the real
-//! command, its ssh host, its `nix build --override-input`, `nix copy`,
-//! dump, generation switch and proof by a real URL, run against a host
-//! that is a directory. A stand-in ssh runs each script here with the
+//! `cella release deploy` and `cella release rollback` on a deployment
+//! standing in for a host: the real commands, their ssh host, its `nix build
+//! --override-input`, `nix copy`, dump, generation switch and proof by a real
+//! URL, run against a host that is a directory. A stand-in ssh runs each script here with the
 //! host's paths, `/nix/var/nix/profiles`, `/run/current-system` and
 //! `/root/`, mapped into that directory, and serves `nix copy` from this
 //! store, which is the host's too; the deployment is a flake whose host
 //! `standin` is built from its `cella` input, and the host's app answers on
 //! a port of its own from the system it runs.
 
-use super::{Deploy, Host, Ssh, git, release, running};
+use super::{Deploy, Host, Ssh, git, release, rollback, running};
 use crate::release::{NOTES, passed};
 use crate::repo::Repo;
 use std::cell::RefCell;
@@ -213,7 +213,7 @@ fn untouched(root: &Path) {
 }
 
 #[test]
-fn a_release_is_deployed_proven_switched_back_and_refused_on_a_stand_in_host() {
+fn a_release_is_deployed_proven_switched_back_refused_and_rolled_back_on_a_stand_in_host() {
     let dir = std::env::temp_dir().join(format!("cella-standin-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     let (cella, deployment, host, bin) = (
@@ -276,7 +276,7 @@ fn a_release_is_deployed_proven_switched_back_and_refused_on_a_stand_in_host() {
     };
     let ssh = Ssh {
         repo: &checkout,
-        deploy: &deployment,
+        deploy: Some(&deployment),
         host: "standin",
         scope: false,
         agent: Agent::config_builder()
@@ -375,11 +375,108 @@ fn a_release_is_deployed_proven_switched_back_and_refused_on_a_stand_in_host() {
     assert_eq!(log(&host).len(), said);
     assert_eq!(ssh.generations().unwrap(), gens);
 
-    // What runs is read from the app, else from the running system.
+    // A rollback is given no deployment, as `cella release rollback` is.
+    let bare = Ssh {
+        repo: &checkout,
+        deploy: None,
+        host: "standin",
+        scope: false,
+        agent: ssh.agent.clone(),
+    };
+    let roll = |patience: Duration| {
+        rollback(
+            &bare,
+            &Deploy {
+                rev: "",
+                urls: &urls,
+                patience,
+                pause: Duration::from_millis(100),
+                after: None,
+            },
+        )
+    };
+
+    // After a failed deploy the host runs the last system proven live, and
+    // there is nothing to go back to.
+    let said = log(&host).len();
+    let msg = roll(Duration::from_secs(10)).unwrap_err().msg.unwrap();
+    assert!(msg.contains("nothing to go back to"), "{msg}");
+    assert!(
+        !log(&host)[said..].iter().any(|l| l.contains("--set")),
+        "nothing is switched"
+    );
+
+    // e is proven live after b: a rollback dumps the cluster by the running
+    // system's dump, switches back to b's system by the real generation
+    // switch and proves it by b's release at the URL and the smoke.
+    git(&cella, &["rm", "-q", "broken"]).unwrap();
+    let e = commit(&cella, &[("e", "e")], "e");
+    qualify(&cella, &e);
+    deploy(&e).unwrap();
+    let at_e = ssh.build(&e).unwrap();
+    assert_eq!(running(&ssh, &urls), Some((e.clone(), "by its app")));
+    let said = log(&host).len();
+    roll(Duration::from_secs(10)).unwrap();
+    let gens = ssh.generations().unwrap();
+    assert_eq!(gens.running, at_b, "the host runs b's system again");
+    assert_eq!(
+        gens.list[4..],
+        [(5, at_e.clone()), (6, at_b.clone())],
+        "b's system as the profile's next generation"
+    );
+    assert_eq!(gens.current, 6);
+    assert_eq!(running(&ssh, &urls), Some((b.clone(), "by its app")));
+    let rolled = &log(&host)[said..];
+    let dumped = rolled
+        .iter()
+        .position(|l| l.contains(&format!("{at_e}/etc/cella/dump")));
+    let switched = rolled.iter().position(|l| {
+        l == &format!("nix-env -p /nix/var/nix/profiles/system --set {at_b} && {at_b}/bin/switch-to-configuration switch")
+    });
+    assert!(
+        dumped.is_some() && dumped < switched,
+        "dumped before the switch: {rolled:?}"
+    );
+    assert!(
+        !rolled.iter().any(|l| l.contains("nix-store --serve")),
+        "a rollback copies nothing: {rolled:?}"
+    );
+    assert_eq!(dumps(&host).len(), 3, "the newest three dumps are kept");
+
+    // The system it left is one switched back from: a deploy of e builds
+    // and switches nothing, and a second rollback is refused.
+    let said = log(&host).len();
+    deploy(&e).unwrap();
+    assert_eq!(log(&host).len(), said + 1, "only the generations read");
+    let msg = roll(Duration::from_secs(10)).unwrap_err().msg.unwrap();
+    assert!(msg.contains("nothing to go back to"), "{msg}");
+    assert_eq!(ssh.generations().unwrap(), gens);
+
+    // f is proven live after b; a rollback to b whose app never answers is
+    // switched to f again, what ran.
+    let f = commit(&cella, &[("f", "f")], "f");
+    qualify(&cella, &f);
+    deploy(&f).unwrap();
+    let at_f = ssh.build(&f).unwrap();
     silent.store(true, Ordering::SeqCst);
+    let fail = roll(Duration::from_secs(1)).unwrap_err();
+    assert_eq!(fail.code, 1);
+    let msg = fail.msg.unwrap();
+    assert!(
+        msg.contains("did not answer") && msg.contains("switched back"),
+        "{msg}"
+    );
+    let gens = ssh.generations().unwrap();
+    assert_eq!(gens.running, at_f, "the host runs what it ran");
+    assert_eq!(
+        gens.list[6..],
+        [(7, at_f.clone()), (8, at_b.clone()), (9, at_f.clone())]
+    );
+
+    // What runs is read from the app, else from the running system.
     assert_eq!(
         running(&ssh, &urls),
-        Some((b.clone(), "by its running system"))
+        Some((f.clone(), "by its running system"))
     );
 
     untouched(&cella);

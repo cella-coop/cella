@@ -792,6 +792,20 @@ pub enum Release {
         #[arg(long, value_name = "COMMAND")]
         after: Option<String>,
     },
+    /// Switch a host back a generation, to the newest system before the current one it neither runs nor was switched back from, and prove it live; it builds nothing and writes no commit or tag
+    Rollback {
+        /// The host: the ssh name that reaches it as root
+        #[arg(long, value_name = "NAME")]
+        host: String,
+
+        /// Each URL the host serves an app at, proven live by its /_cella/release and cella smoke
+        #[arg(long = "url", value_name = "URL", required = true)]
+        urls: Vec<String>,
+
+        /// The URLs serve scopes, no demo, as cella smoke --scope checks them
+        #[arg(long)]
+        scope: bool,
+    },
     /// Say what a host runs and what main has qualified; with --lag, one line only where the host has been behind main's newest release for HOURS or more, and why follow has not moved it
     Status {
         /// The deployment's flake the host is built from, a checkout with no changes, such as the workshop's

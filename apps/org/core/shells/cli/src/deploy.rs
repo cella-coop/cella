@@ -10,6 +10,9 @@
 //! `cella release status` says how long a host has been behind main's
 //! newest release, from the verdicts' times, and why, derived as a deploy
 //! would find it.
+//! `cella release rollback` switches a host back a generation and proves it
+//! live, so the system it left is one switched back from; a release writes
+//! no commit and no tag.
 
 use std::collections::BTreeSet;
 use std::net::{IpAddr, ToSocketAddrs};
@@ -60,6 +63,25 @@ impl Generations {
         back
     }
 
+    /// The generation `cella release rollback` goes back to: the newest
+    /// before the profile's current one whose system the host does not run
+    /// and was not switched back from; none where the current generation is
+    /// itself a switch back, its system the one two before it with another
+    /// between, as a deploy's switch back and a rollback leave it.
+    pub fn previous(&self) -> Option<&(u32, String)> {
+        if let Some(at) = self.list.iter().position(|(n, _)| *n == self.current)
+            && at >= 2
+            && self.list[at - 2].1 == self.list[at].1
+            && self.list[at - 1].1 != self.list[at].1
+        {
+            return None;
+        }
+        let back = self.switched_back();
+        self.list.iter().rev().find(|(n, system)| {
+            *n < self.current && *system != self.running && !back.contains(system.as_str())
+        })
+    }
+
     /// Reads what `READ` prints on the host: `system-<n>-link <system>`
     /// lines, `profile system-<n>-link` and `running <system>`.
     fn parse(text: &str) -> Result<Self> {
@@ -106,6 +128,9 @@ pub trait Host {
     /// The commit the host's running system was built from, its
     /// `/etc/cella/release`.
     fn built(&self) -> Option<String>;
+    /// The commit `system`, one of the host's generations, was built from,
+    /// its `/etc/cella/release`.
+    fn release_of(&self, system: &str) -> Option<String>;
     /// The names `system`'s Caddy serves, its `/etc/cella/names`: none
     /// where it has no such file.
     fn names(&self, system: &str) -> Result<BTreeSet<String>>;
@@ -154,7 +179,7 @@ pub fn run(
     repo.checkout("deploying a release")?;
     release(
         &repo.root,
-        &Ssh::new(repo, deploy, host, scope),
+        &Ssh::new(repo, Some(deploy), host, scope),
         &Deploy {
             rev,
             urls,
@@ -182,7 +207,7 @@ pub fn follow(repo: &Repo, f: &Follow, remote: Option<&str>) -> Result {
     let main = main(&repo.root, remote)?;
     pass(
         &repo.root,
-        &Ssh::new(repo, f.deploy, f.host, f.scope),
+        &Ssh::new(repo, Some(f.deploy), f.host, f.scope),
         &main,
         &Deploy {
             rev: "",
@@ -301,7 +326,7 @@ pub fn release(root: &Path, host: &dyn Host, d: &Deploy) -> Result {
     let before = gens.running;
     let proven = host.switch(&system).and_then(|()| {
         say("switch", &system);
-        prove(host, d, &sha)
+        prove(host, d, Some(&sha))
     });
     match proven {
         Ok(()) => {
@@ -327,6 +352,72 @@ pub fn release(root: &Path, host: &dyn Host, d: &Deploy) -> Result {
             say("switched back", &before);
             Err(Fail::new(format!(
                 "{sha} was not proven live ({why}); the host is switched back to {before}, and this system is not tried again"
+            )))
+        }
+    }
+}
+
+/// `cella release rollback`: the host reached by ssh, given no deployment,
+/// since a rollback builds nothing.
+pub fn roll_back(repo: &Repo, host: &str, urls: &[String], scope: bool) -> Result {
+    repo.checkout("rolling back a release")?;
+    rollback(
+        &Ssh::new(repo, None, host, scope),
+        &Deploy {
+            rev: "",
+            urls,
+            after: None,
+            patience: PATIENCE,
+            pause: PAUSE,
+        },
+    )
+}
+
+/// Switches `host` back a generation, to `Generations::previous`, and
+/// proves it live as a deploy proves a release, switching to what ran where
+/// the proof fails, so the system it left is one switched back from either
+/// way. Exit 0 on a switch proven live, 1 on a refusal or a switch back.
+pub fn rollback(host: &dyn Host, d: &Deploy) -> Result {
+    let gens = host.generations()?;
+    match running(host, d.urls) {
+        Some((commit, by)) => say("runs", &format!("{commit}, {by}")),
+        None => say("runs", UNKNOWN),
+    }
+    let Some((n, system)) = gens.previous() else {
+        return Err(Fail::new(
+            "the host has no generation before its current one that it does not run and was not switched back from, so there is nothing to go back to; nothing is switched",
+        ));
+    };
+    let sha = host.release_of(system);
+    say(
+        "back to",
+        &format!(
+            "generation {n}, {system}, {}",
+            sha.as_deref().unwrap_or("naming no release")
+        ),
+    );
+    let file = host.dump(&gens.running)?;
+    say("dump", &file);
+    let before = &gens.running;
+    let proven = host.switch(system).and_then(|()| {
+        say("switch", system);
+        prove(host, d, sha.as_deref())
+    });
+    match proven {
+        Ok(()) => {
+            say(
+                "live",
+                &format!("generation {n}'s system on {}", d.urls.join(", ")),
+            );
+            Ok(())
+        }
+        Err(fail) => {
+            let why = fail.msg.unwrap_or_else(|| "the switch failed".to_owned());
+            say("FAIL", &why);
+            host.switch(before)?;
+            say("switched back", before);
+            Err(Fail::new(format!(
+                "generation {n}'s system was not proven live ({why}); the host is switched back to {before}"
             )))
         }
     }
@@ -413,7 +504,7 @@ fn unresolved(host: &dyn Host, system: &str, running: &str) -> Result<Vec<Unreso
 pub fn status(repo: &Repo, f: &Follow, remote: Option<&str>, lag: Option<u64>) -> Result {
     repo.checkout("reading a host's release")?;
     let main = main(&repo.root, remote)?;
-    let host = Ssh::new(repo, f.deploy, f.host, f.scope);
+    let host = Ssh::new(repo, Some(f.deploy), f.host, f.scope);
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| d.as_secs() as i64);
@@ -609,8 +700,16 @@ fn dns(site: &str) -> Option<String> {
 }
 
 /// Each URL's app answering the release, asked again while its servers
-/// start, then `cella smoke` on each once.
-fn prove(host: &dyn Host, d: &Deploy, sha: &str) -> Result {
+/// start, then `cella smoke` on each once; `cella smoke` alone where the
+/// system names no release.
+fn prove(host: &dyn Host, d: &Deploy, sha: Option<&str>) -> Result {
+    let Some(sha) = sha else {
+        say(
+            "runs",
+            "unknown: the system names no release, so cella smoke alone proves it",
+        );
+        return d.urls.iter().try_for_each(|url| host.smoke(url));
+    };
     for url in d.urls {
         let start = Instant::now();
         loop {
@@ -643,17 +742,18 @@ fn prove(host: &dyn Host, d: &Deploy, sha: &str) -> Result {
 /// What the host prints of its system profile, for `Generations::parse`.
 const READ: &str = r#"cd /nix/var/nix/profiles && for l in system-*-link; do echo "$l $(readlink -f "$l")"; done; echo "profile $(readlink system)"; echo "running $(readlink -f /run/current-system)""#;
 
-/// The host reached by ssh as root, built from the deployment's flake.
+/// The host reached by ssh as root, built from the deployment's flake,
+/// which a rollback, building nothing, is not given.
 struct Ssh<'a> {
     repo: &'a Repo,
-    deploy: &'a Path,
+    deploy: Option<&'a Path>,
     host: &'a str,
     scope: bool,
     agent: Agent,
 }
 
 impl<'a> Ssh<'a> {
-    fn new(repo: &'a Repo, deploy: &'a Path, host: &'a str, scope: bool) -> Self {
+    fn new(repo: &'a Repo, deploy: Option<&'a Path>, host: &'a str, scope: bool) -> Self {
         Self {
             repo,
             deploy,
@@ -689,8 +789,12 @@ impl Host for Ssh<'_> {
     }
 
     fn built(&self) -> Option<String> {
+        self.release_of("/run/current-system")
+    }
+
+    fn release_of(&self, system: &str) -> Option<String> {
         let out = self
-            .ssh("cat /run/current-system/etc/cella/release")
+            .ssh(&format!("cat {system}/etc/cella/release"))
             .output()
             .ok()?;
         out.status
@@ -731,16 +835,19 @@ impl Host for Ssh<'_> {
     }
 
     fn build(&self, rev: &str) -> Result<String> {
-        let changed = git(self.deploy, &["status", "--porcelain"])?;
+        let Some(deploy) = self.deploy else {
+            return Err(Fail::new("no deployment is given to build the host from"));
+        };
+        let changed = git(deploy, &["status", "--porcelain"])?;
         if !changed.is_empty() {
             return Err(Fail::new(format!(
                 "the deployment at {} has changes, and a deploy builds a commit; commit or drop them:\n{changed}",
-                self.deploy.display()
+                deploy.display()
             )));
         }
         let flake = format!(
             "{}#nixosConfigurations.\"{}\".config.system.build.toplevel",
-            self.deploy.display(),
+            deploy.display(),
             self.host
         );
         let cella = format!("git+file://{}?rev={rev}", self.repo.root.display());
@@ -840,7 +947,8 @@ fn git(root: &Path, args: &[&str]) -> Result<String> {
 #[cfg(test)]
 mod tests {
     use super::{
-        Deploy, Generations, Host, behind, commit, dns, git, lagging, pass, release, running,
+        Deploy, Generations, Host, behind, commit, dns, git, lagging, pass, release, rollback,
+        running,
     };
     use crate::release::{NOTES, epoch, passed};
     use crate::run::{Fail, Result};
@@ -866,6 +974,8 @@ mod tests {
         records: RefCell<BTreeMap<String, BTreeSet<IpAddr>>>,
         /// Whether the command run after a proven switch fails.
         after_fails: bool,
+        /// A commit whose app never answers, even switched back to.
+        dead: Option<String>,
     }
 
     impl Fake {
@@ -883,6 +993,7 @@ mod tests {
                 serves: BTreeMap::new(),
                 records: RefCell::new(BTreeMap::new()),
                 after_fails: false,
+                dead: None,
             }
         }
 
@@ -915,6 +1026,9 @@ mod tests {
                 .running
                 .strip_prefix("/nix/store/")
                 .map(str::to_owned)
+        }
+        fn release_of(&self, system: &str) -> Option<String> {
+            system.strip_prefix("/nix/store/").map(str::to_owned)
         }
         fn names(&self, system: &str) -> Result<BTreeSet<String>> {
             let rev = system.strip_prefix("/nix/store/").unwrap();
@@ -957,7 +1071,8 @@ mod tests {
             let rev = to.strip_prefix("/nix/store/").unwrap().to_owned();
             // A switch back runs what ran, whose app answers again.
             let back = gens.list.len() > 2 && gens.list[gens.list.len() - 3].1 == to;
-            *self.app.borrow_mut() = (self.live || back).then_some(rev);
+            *self.app.borrow_mut() =
+                ((self.live || back) && self.dead.as_deref() != Some(rev.as_str())).then_some(rev);
             Ok(())
         }
         fn smoke(&self, url: &str) -> Result {
@@ -1173,6 +1288,114 @@ mod tests {
             vec!["b"]
         );
         assert!(Generations::parse("system-1-link /nix/store/a\n").is_err());
+    }
+
+    #[test]
+    fn a_rollback_goes_back_to_the_newest_system_neither_run_nor_switched_back_from() {
+        let gens = |list: &[&str], current: u32| Generations {
+            list: (1..).zip(list.iter().map(|s| (*s).to_owned())).collect(),
+            current,
+            running: list[current as usize - 1].to_owned(),
+        };
+        let previous = |g: &Generations| g.previous().map(|(n, _)| *n);
+        assert_eq!(previous(&gens(&["a", "b"], 2)), Some(1));
+        // b was switched back from, and a runs: c goes on to a.
+        assert_eq!(previous(&gens(&["x", "a", "b", "a", "c"], 5)), Some(4));
+        // After a deploy's switch back the host runs the last system proven
+        // live, and there is nothing to go back to.
+        assert_eq!(previous(&gens(&["a", "b", "a"], 3)), None);
+        // Nor where an older generation proven live stands before it: c
+        // failed and b was switched back to, so a is not gone back to.
+        assert_eq!(previous(&gens(&["a", "b", "c", "b"], 4)), None);
+        // A rollback leaves the same generations, so a second one refuses.
+        assert_eq!(previous(&gens(&["x", "a", "b", "a"], 4)), None);
+        assert_eq!(previous(&gens(&["a"], 1)), None);
+        // Below a --rollback, the generations above the current are not
+        // gone back to.
+        assert_eq!(previous(&gens(&["a", "b", "c"], 2)), Some(1));
+    }
+
+    /// The tags of the checkout: a release writes none.
+    fn tags(root: &Path) -> String {
+        git(root, &["for-each-ref", "refs/tags"]).unwrap()
+    }
+
+    #[test]
+    fn a_rollback_switches_back_a_generation_proven_live_and_no_deploy_undoes_it() {
+        let root = scratch("rollback");
+        let a = commit_file(&root, "a");
+        verdict(&root, &a, "pass");
+        let b = commit_file(&root, "b");
+        verdict(&root, &b, "pass");
+        let host = Fake::on(&a, true);
+        let urls = urls();
+        release(&root, &host, &deploy(&b, &urls)).unwrap();
+        host.steps.borrow_mut().clear();
+        rollback(&host, &deploy("", &urls)).unwrap();
+        assert_eq!(
+            host.gens.borrow().list,
+            vec![(1, system(&a)), (2, system(&b)), (3, system(&a))],
+            "the host is on its previous generation's system, as the profile's next"
+        );
+        assert_eq!(host.gens.borrow().running, system(&a));
+        assert_eq!(host.app.borrow().as_deref(), Some(a.as_str()));
+        assert_eq!(
+            *host.steps.borrow(),
+            vec![
+                "dump".to_owned(),
+                format!("switch {}", system(&a)),
+                "smoke https://demo.cella.coop".to_owned(),
+            ],
+            "the cluster is dumped before the switch, and smoked once after"
+        );
+        // The system it left is one switched back from: neither a deploy
+        // nor follow tries it again.
+        release(&root, &host, &deploy(&b, &urls)).unwrap();
+        pass(&root, &host, "main", &deploy("", &urls)).unwrap();
+        assert_eq!(host.steps.borrow().len(), 3);
+        assert_eq!(host.builds.get(), 3);
+        // Nothing is left to go back to, and nothing is switched.
+        let fail = rollback(&host, &deploy("", &urls)).unwrap_err();
+        assert_eq!(fail.code, 1);
+        assert!(fail.msg.unwrap().contains("nothing to go back to"));
+        assert_eq!(host.steps.borrow().len(), 3);
+        untouched(&root);
+        assert_eq!(tags(&root), "", "a release writes no tag");
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_rollback_not_proven_live_switches_to_what_ran() {
+        let root = scratch("rollback-back");
+        let a = commit_file(&root, "a");
+        let b = commit_file(&root, "b");
+        verdict(&root, &b, "pass");
+        let mut host = Fake::on(&a, true);
+        host.dead = Some(a.clone());
+        let urls = urls();
+        release(&root, &host, &deploy(&b, &urls)).unwrap();
+        let fail = rollback(&host, &deploy("", &urls)).unwrap_err();
+        assert_eq!(fail.code, 1);
+        let msg = fail.msg.unwrap();
+        assert!(
+            msg.contains("did not answer") && msg.contains("switched back"),
+            "{msg}"
+        );
+        let gens = host.gens.borrow();
+        assert_eq!(gens.running, system(&b), "the host runs what it ran");
+        assert_eq!(
+            gens.list,
+            vec![
+                (1, system(&a)),
+                (2, system(&b)),
+                (3, system(&a)),
+                (4, system(&b))
+            ]
+        );
+        assert_eq!(host.app.borrow().as_deref(), Some(b.as_str()));
+        drop(gens);
+        untouched(&root);
+        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]

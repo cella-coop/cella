@@ -1,6 +1,6 @@
 +++
 title = "motion-returns"
-updated = 2026-12-14
+updated = 2026-12-16
 +++
 
 A year's distribution and the motion of the assembly that approves its
@@ -81,7 +81,7 @@ refuses otherwise, saying what it found.
 
 On `motion:policy:adopt`, in the adoption's transaction: a rule whose values
 are named for the returns feat is copied into terms by the returns
-feat's `adopt`, an effect citing the adoption, its actor whoever signed it,
+feat's `adoptTerms`, called with one item, an effect citing the adoption, its actor whoever signed it,
 and citing the motion (`server/handlers/terms.ts`). Any other policy is copied
 nothing, and no write is made.
 

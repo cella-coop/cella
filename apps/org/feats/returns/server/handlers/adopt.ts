@@ -1,7 +1,6 @@
-import type { Outcome } from '@cella/org-actions'
-import { refusal, write, type Deps } from '@cella/org-db'
+import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
 import { day, decide } from '@cella/org-models'
-import type { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/actions.ts'
 import { empty, event, evolve, versions } from '../../shared/models/evolve.ts'
 import { rules, type Adopting } from '../../shared/models/rules.ts'
 import type { Adopt, Adopted } from '../../shared/models/terms.ts'
@@ -24,31 +23,36 @@ const op = 'returns:terms:adopt' satisfies keyof typeof actions
 // `returns.adopts` that they divide the whole work share and govern no
 // year already approved, motion-returns's that the motion adopted the
 // rule, and membership-motion's that it passed. Adopted terms never
-// change. It reaches the database only through the Returns port.
-export async function adopt(input: Adopt, deps: Deps, open: Open): Promise<Outcome<(typeof actions)[typeof op], Adopted>> {
-  return write(deps, {
-    op,
-    request: input,
-    state: async (tx) => {
-      const port = open(tx)
-      const { terms: copied, rule, by } = await port.loadRule(input.policy)
-      if (copied) {
-        throw refusal(`${input.policy} are copied into terms already`)
-      }
-      const made = rule ? input.policy.replaceAll('/', '-') : ''
-      const e = event({ n: 0, op, actor: by.actor, date: by.today, payload: { policy: input.policy, terms: made, adopted: rule?.adopted ?? '' }, v: versions }, '')
-      const t = evolve(empty(), e!).terms.get(made)
-      const state: Adopting = { id: t?.id ?? null, adopted: t ? day(t.adopted) : null, terms: made || null, today: day(by.today) }
-      const refused = decide(rules, op, state)
-      if (refused) {
-        throw refusal(`${refused.refuse.reason}. ${refused.refuse.fix}`)
-      }
-      const terms = await port.appendTerms(input.policy)
-      if (terms !== made) {
-        throw refusal(`${input.policy} makes ${terms || 'no terms'}, where ${made || 'none'} were read`)
-      }
-      return { ...input, terms, adopted: t?.adopted ?? '' }
-    },
-    payload: (v) => ({ ...v }),
-  })
+// change. It reaches the database only through the Returns port. Each
+// is one item's write, which `adopt` calls.
+const adopting = (input: Adopt, open: Open): Write<Adopted> => ({
+  op,
+  request: input,
+  state: async (tx) => {
+    const port = open(tx)
+    const { terms: copied, rule, by } = await port.loadRule(input.policy)
+    if (copied) {
+      throw refusal(`${input.policy} are copied into terms already`)
+    }
+    const made = rule ? input.policy.replaceAll('/', '-') : ''
+    const e = event({ n: 0, op, actor: by.actor, date: by.today, payload: { policy: input.policy, terms: made, adopted: rule?.adopted ?? '' }, v: versions }, '')
+    const t = evolve(empty(), e!).terms.get(made)
+    const state: Adopting = { id: t?.id ?? null, adopted: t ? day(t.adopted) : null, terms: made || null, today: day(by.today) }
+    const refused = decide(rules, op, state)
+    if (refused) {
+      throw refusal(`${refused.refuse.reason}. ${refused.refuse.fix}`)
+    }
+    const terms = await port.appendTerms(input.policy)
+    if (terms !== made) {
+      throw refusal(`${input.policy} makes ${terms || 'no terms'}, where ${made || 'none'} were read`)
+    }
+    return { ...input, terms, adopted: t?.adopted ?? '' }
+  },
+  payload: (v) => ({ ...v }),
+})
+
+// Copies rules into terms, a call of adoptions, whole or not: terms
+// adopted together bind together.
+export async function adopt(items: readonly Adopt[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Adopted>> {
+  return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => adopting(i, open)))
 }

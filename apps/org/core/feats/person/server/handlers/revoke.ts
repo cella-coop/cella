@@ -1,4 +1,4 @@
-import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
+import { atomic, call, refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
 import { day } from '@cella/org-models'
 import { actions } from '../../shared/models/actions.ts'
 import type { Revoke, Revoked } from '../../shared/models/device.ts'
@@ -16,7 +16,7 @@ const op = 'person:device:revoke' satisfies keyof typeof actions
 // another of the person's devices: the keyring reads the write's own
 // state, so a device revoking itself is no longer current when the
 // notary checks it.
-const revoking = (input: Revoke, actor: string, open: Open): Write<Revoked> => ({
+const revocation = (input: Revoke, actor: string, open: Open): Write<Revoked> => ({
   op,
   request: input,
   state: async (tx) => {
@@ -48,5 +48,31 @@ const revoking = (input: Revoke, actor: string, open: Open): Write<Revoked> => (
 
 // Revokes devices, a call of them, each its own.
 export function revokeDevice(items: readonly Revoke[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Revoked>> {
-  return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => revoking(i, deps.actor, open)))
+  return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => revocation(i, deps.actor, open)))
+}
+
+// Revokes a device of the address named, inside a child's write, as
+// `enrolling` enrols one: whoever answers for an agent revokes its
+// device, an agent having no other device to revoke it from. Load: the
+// device and the verdict date, one not enrolled, of another address or
+// revoked already refused. Evolve: the device revoked today, as the
+// child's entry will revoke it. Append: it revoked where it is still
+// current. The child's guard checks who may, and that its write revoked
+// it.
+export async function revoking(tx: Db, input: { address: string; key: string }, open: Open): Promise<{ revoked: string }> {
+  const key = String(input.key ?? '').trim().toLowerCase()
+  const people = open(tx)
+  const { state, today } = await people.load({ devices: [key] })
+  const was = state.devices.get(key)
+  if (!was || was.address !== input.address) {
+    throw refusal(`no device ${short(key)} is enrolled for the address named`)
+  }
+  if (was.revoked !== null) {
+    throw refusal(`device ${short(key)} was revoked on ${was.revoked} already`)
+  }
+  const next = evolved(state, { op: '', actor: '', date: today, payload: {} }, { revoked: { key } }).devices.get(key)!
+  if (!(await people.revoke(next))) {
+    throw refusal(`device ${short(key)} was not revoked by this write`)
+  }
+  return { revoked: today }
 }

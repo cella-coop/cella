@@ -48,6 +48,21 @@ test('a device enrolled by another is named by it, a profile writes its fields\'
   assert.deepEqual(await one(`SELECT to_char(revoked, 'YYYY-MM-DD') AS revoked FROM person.device WHERE key = decode($1, 'hex')`, [phone]), { revoked: '2026-10-27' })
 })
 
+test('an agent\'s device its operator enrols folds as a first device does, and its operator\'s revocation holds', async () => {
+  const scribe = 'scribe@lanterne.example'
+  const key = 'cc'.repeat(32)
+  await fold('fold_enrolling', 9, 'circle-person:device:enrol', { agent: scribe, circle: 'assembly', key, label: commit('9') }, '2026-10-28')
+  assert.deepEqual(await one(`SELECT address, label, to_char(enrolled, 'YYYY-MM-DD') AS enrolled, enrolled_by FROM person.device WHERE key = decode($1, 'hex')`, [key]), {
+    address: scribe,
+    label: 'redacted',
+    enrolled: '2026-10-28',
+    enrolled_by: null,
+  })
+  assert.deepEqual(await one(`SELECT cella.committed('person.device.label', $1, 'redacted') AS c`, [scribe]), { c: '9'.repeat(64) })
+  await fold('fold_revoke', 10, 'circle-person:device:unenrol', { agent: scribe, circle: 'assembly', key, revoked: '2026-10-29' }, '2026-10-29')
+  assert.deepEqual(await one(`SELECT to_char(revoked, 'YYYY-MM-DD') AS revoked FROM person.device WHERE key = decode($1, 'hex')`, [key]), { revoked: '2026-10-29' })
+})
+
 test('a value the log keeps plain refuses to fold, naming its field', async () => {
   await assert.rejects(
     fold('fold_profile', 8, 'person:person:profile', { person: camille, fields: ['phone'], values: { phone: '+33 6 00 00 00 00' } }),

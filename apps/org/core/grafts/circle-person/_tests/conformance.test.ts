@@ -1,7 +1,9 @@
 // circle-person's conformance: every guard it registers is one its pg
 // driver lists, from its rules or SQL's alone, and each guard's WHENs are
-// its rules, compiled (core db's suite). Its one guard is SQL's alone, so
-// no state is generated for it. Run by `cella test conformance
+// its rules, compiled (core db's suite); its guards are SQL's alone, so
+// no state is generated for them; and a fixture log holding each of its
+// domain events at every version replays through its upcaster chain into
+// its evolve (core models' `replays`). Run by `cella test conformance
 // circle-person`.
 
 import { after, before, test } from 'node:test'
@@ -9,7 +11,8 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
 import { unheld, unlisted } from '@cella/org-db'
-import { rules } from '../shared/models/index.ts'
+import { replays, type Written } from '@cella/org-models'
+import { evolve, rules, upcasters, versions, type AgentMandate, type Event } from '../shared/models/index.ts'
 import { guards } from '../server/drivers/pg/rules.ts'
 
 const dir = new URL('../server/drivers/pg/', import.meta.url)
@@ -37,4 +40,20 @@ test('every guard circle-person registers is listed, from rules or sqlOnly', asy
 
 test('each guard\'s WHENs are its rules, compiled, in order', () => {
   assert.deepEqual(unheld(sql, rules, guards), [])
+})
+
+// Circle-person's fixture log: each of its domain events at every
+// version, from 1 to its latest, as the log wrote it.
+const log: Written<Event>[] = [
+  { v: 1, event: { type: 'mandated', n: 1, agent: 'scribe@conformance', circle: 'assembly', scope: null, term: 1, date: '2041-02-03' } },
+  { v: 1, event: { type: 'renewed', n: 2, agent: 'scribe@conformance', date: '2041-02-04' } },
+  { v: 1, event: { type: 'withdrawn', n: 3, agent: 'scribe@conformance', date: '2041-02-05' } },
+]
+
+test('its fixture log replays through every upcaster chain into evolve', () => {
+  const fold = (events: readonly Event[]) => events.reduce((m, e) => evolve(m, e), new Map<string, AgentMandate>())
+  const mandates = replays({ versions, upcasters, fold }, log)
+  assert.deepEqual([...mandates.values()], [
+    { agent: 'scribe@conformance', circle: 'assembly', scope: null, term: 1, granted: '2041-02-03', renewed: '2041-02-04', until: '2041-02-06', revoked: '2041-02-05' },
+  ])
 })

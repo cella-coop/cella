@@ -266,6 +266,7 @@ it.
 |---|---|---|
 | person | `keep-profile` | their profile (`person:person:profile`) and erasing their contact details (`person:person:forget`) |
 | person | `keep-devices` | enrolling and revoking their devices (`person:device:enrol`, `:revoke`) |
+| person | `keep-agents` | granting and revoking the mandates of the agents they answer for, and an agent renewing its own (`circle-person:mandate:grant`, `:revoke`, `:renew`); held to those by circle-person's guards ([the agent's mandate](../../grafts/circle-person/index.md#the-agents-mandate)) |
 | person | `upload-file` | uploading a file of the coop's (`file:file:upload`) |
 | person | `accept-invitation` | taking up their invitation (`membership:member:accept`) |
 | person | `file-record` | filing a record of their own on their member record (`blob:attachment:attach`, through membership's attachments socket) |
@@ -2034,7 +2035,7 @@ their tenure, and Camille sits there as a member.
 
 | Right, given by the form | Power |
 |---|---|
-| Every person | `keep-profile`, `keep-devices`, `upload-file`, `accept-invitation`, `file-record`, `mark-read`, `record-import`, `withdraw-membership`, `erase-own-data` |
+| Every person | `keep-profile`, `keep-devices`, `keep-agents`, `upload-file`, `accept-invitation`, `file-record`, `mark-read`, `record-import`, `withdraw-membership`, `erase-own-data` |
 | Every member | `draw-account`, `spread-capital`, `mark-attendance`, `save-report` |
 | Every employee | `log-time`, `claim-expense`, `apply-membership` |
 

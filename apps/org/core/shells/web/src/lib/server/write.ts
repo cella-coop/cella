@@ -1,5 +1,6 @@
 import { ensue, heard, lent, type Action, type Called, type Done, type Form, type Refusal, type Upload } from '@cella/org-db'
 import { about, scope } from '@cella/org-log/api'
+import { operating } from '@cella/org-graft-circle-person/api'
 import type { Fields, Plural } from './called.ts'
 import { using } from './db.ts'
 import { changed, watched } from './presence.ts'
@@ -125,11 +126,14 @@ async function begin(who: Poster, write: Action, data: Fields | Plural, id?: str
   const form = plural ? null : await fields(data as Fields)
   const items = plural ? await Promise.all(plural.items.map(async (i) => ({ form: await fields(i.fields), id: i.id }))) : []
   const address = await using(who.actor, scope)
+  // An agent's every write names its operator, as the notary asks
+  // (architecture.md, "Every agent has an operator"); a person's none.
+  const operator = await using(who.actor, (db) => operating(db, who.actor))
   if (!address) {
     return failed(503, 'the database names no scope', write.op)
   }
   const started = relay(owner(who), { scope: address, actor: who.actor, device: who.device }, async (sign): Promise<Answer> => {
-    const deps = reacting({ ...lent((fn) => using(who.actor, fn)), actor: who.actor, sign })
+    const deps = reacting({ ...lent((fn) => using(who.actor, fn)), actor: who.actor, sign, ...(operator ? { operator } : {}) })
     const hearing = heard(deps)
     let done: Done
     let called: Answered | undefined

@@ -41,6 +41,8 @@ before(async () => {
   await db.query(`INSERT INTO circle.mandate (grantee, issuer, power, policy, "from") VALUES ('operator-keeper', $1, 'keep-profile', 'm-test/operator', '2025-01-01')`, [root])
   await db.query(`INSERT INTO circle.tenure (circle, holder, role) VALUES ($1, $2, 'operator-keeper'), ($1, $3, 'operator-keeper')`, [root, ada, bot])
   await db.query(`INSERT INTO circle_person.operator (agent, person) VALUES ($1, $2)`, [bot, ada])
+  // Every agent's write needs its operator's mandate in force (circle-person, "Agents").
+  await db.query(`INSERT INTO circle_person.agent_mandate (agent, term, granted, until) VALUES ($1, 1, '2026-10-24', '2026-10-26')`, [bot])
 })
 
 after(async () => {

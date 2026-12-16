@@ -1,6 +1,6 @@
 +++
 title = "How an agent authenticates to the MCP shell: a research memo, 12 December"
-updated = 2026-12-12
+updated = 2026-12-17
 +++
 
 # How an agent authenticates to the MCP shell
@@ -33,6 +33,35 @@ flowchart LR
   end
   W -. "never" .-> E
 ```
+
+## The pick
+
+The operator picked A, refined, on 16 Dec 2026 ("yes, send it"), having
+asked whether a persistent key is best practice: the anti-pattern is a
+persistent bearer secret, not a persistent key.
+
+1. **The agent's key is kept in the operating system's keystore**, the
+   Secret Service, the macOS Keychain or Windows' DPAPI, never in a
+   plain file, and the server never holds it. The keystore is readable
+   by any program running as the person, so the key is not
+   non-exportable: only hardware makes a key that cannot be read out,
+   and hardware holds P-256, which the notary does not verify yet
+   (corrected and ruled on 18 Dec 2026). The notary verifying P-256, so
+   a TPM, a Secure Enclave or a passkey holds a person's or an agent's
+   key, is a stream of its own, held after the refactor.
+2. **Its authority is a short-lived mandate.** Its operator grants it,
+   scoped and with an end, as a support mandate is time-limited; it is
+   renewed silently by proof of possession of the key, with no person
+   signing in again, and revoked at once by its operator or a motion.
+3. **Every write is signed by that key**, as a person's is.
+4. **B follows when a hosted client needs it**: OAuth 2.1 with tokens
+   bound to the key by DPoP, as MCP's authorization builds on.
+5. **Never C.**
+
+The pick replaces the end date on a key's enrolment that the
+[recommendation](#recommendation) proposes: the key stays, and what
+ends is the mandate. The [docs diff](#the-docs-diff-proposed) lands
+with the MCP shell's change, read with this pick.
 
 ## What the standards say
 
@@ -236,6 +265,8 @@ identity federation is the standard to watch for it.
 ## The docs diff, proposed
 
 Not applied; each hunk lands with the change that builds it.
+
+Applied by the MCP shell's change, 17 Dec, as [the pick](#the-pick) reads it.
 
 ```diff
 --- trust.md, Keys and addresses

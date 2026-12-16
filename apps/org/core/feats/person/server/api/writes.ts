@@ -17,4 +17,5 @@ export const enrolDevice = (items: Enrol[], deps: Deps, o: Asked = {}) => handle
 export const revokeDevice = (items: Revoke[], deps: Deps, o: Asked = {}) => handlers.revokeDevice(items, deps, postgres, o)
 export const entering = (tx: Db, input: Enter) => handlers.entering(tx, input, postgres)
 export const enrolling = (tx: Db, input: Enrol) => handlers.enrolling(tx, input, postgres)
+export const revoking = (tx: Db, input: { address: string; key: string }) => handlers.revoking(tx, input, postgres)
 export const forget = (items: Forget[], deps: Deps, o: Asked = {}) => handlers.forget(items, deps, postgres, o)

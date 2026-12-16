@@ -541,6 +541,11 @@ CREATE TRIGGER operates BEFORE INSERT OR UPDATE ON circle_person.operator
 
 GRANT SELECT ON circle_person.operator TO cella_app, cella_guards;
 
+-- An agent reads its own operator, beside core's row-level policy, so
+-- the shell its session writes through names it in each of its writes.
+CREATE POLICY own ON circle_person.operator FOR SELECT TO cella_app USING (agent = (SELECT cella.reader()));
+COMMENT ON POLICY own ON circle_person.operator IS 'shared: an agent reads its own operator, which each of its writes names';
+
 -- An agent's operator as a write names it, `person:<address>`,
 -- `role:<id>` or `circle:<id>`; null for a person, or an agent with none.
 CREATE FUNCTION circle_person.operator_of(agent text) RETURNS text
@@ -557,6 +562,120 @@ CREATE FUNCTION circle_person.agent(actor text) RETURNS boolean
 LANGUAGE sql STABLE
 RETURN EXISTS (SELECT FROM person.person p WHERE p.address = agent.actor AND p.kind = 'agent');
 
+-- Whether an actor answers for an agent's operator on a day: the person
+-- operating it; a holder of the operating role, by a seat in it that
+-- counts; a seat of the operating circle that counts. An agent never
+-- answers for another.
+CREATE FUNCTION circle_person.answers(actor text, agent text, day date) RETURNS boolean
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT EXISTS (
+    SELECT FROM circle_person.operator o
+    LEFT JOIN circle.grantee g ON g.id = o.grantee
+    WHERE o.agent = answers.agent
+      AND NOT circle_person.agent(answers.actor)
+      AND (o.person = answers.actor
+        OR (g.kind = 'role' AND EXISTS (
+          SELECT FROM circle.seat s
+          WHERE s.member = answers.actor AND s.role = g.id
+            AND (s.since IS NULL OR s.since <= answers.day) AND (s.until IS NULL OR s.until > answers.day)
+            AND circle_person.counts(s.member, s.circle, answers.day)))
+        OR (g.kind = 'circle' AND circle_person.sits_in(answers.actor, g.id, answers.day)))
+  );
+END;
+
+-- Each agent's mandate, one row per agent: its operator's grant of
+-- authority to act at all, short-lived, renewed by the agent itself and
+-- revoked by its operator. It is no mandate of a policy's
+-- (`circle.mandate`), which grants a power: an agent's powers are still
+-- its seats' and rights', bounded by its operator's (`unoperated`), and
+-- this says only whether it may write today, and over which circle's
+-- records. `scope` is a circle, or none for the whole coop; `term` the
+-- whole days it holds past the day it is granted or renewed, 1 to 7;
+-- `until` the first day it no longer holds, as every mandate's, its last
+-- grant's or renewal's day, `granted` or `renewed`, plus its term and
+-- one; `revoked` the day its operator revoked it, from which it holds no
+-- more. A new grant replaces the row, a past revocation with it.
+CREATE TABLE circle_person.agent_mandate (
+  circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
+  agent text PRIMARY KEY REFERENCES person.person,
+  scope text REFERENCES circle.circle,
+  term int NOT NULL DEFAULT 1 CHECK (term BETWEEN 1 AND 7),
+  granted date NOT NULL,
+  renewed date,
+  until date NOT NULL,
+  revoked date,
+  CHECK (until = coalesce(renewed, granted) + term + 1),
+  CHECK (renewed IS NULL OR renewed >= granted)
+);
+
+COMMENT ON COLUMN circle_person.agent_mandate.agent IS 'not personal: the agent''s pseudonymous address';
+
+-- A mandate is an agent's, and a lapsed or revoked one is renewed by no
+-- one: past its end, only its operator's new grant restores it, so a
+-- key that was taken cannot keep a mandate its operator let run out.
+CREATE FUNCTION circle_person.lapses() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF NOT EXISTS (SELECT FROM person.person p WHERE p.address = NEW.agent AND p.kind = 'agent') THEN
+    RAISE EXCEPTION 'an agent''s mandate is an agent''s, and % is a person of another kind', NEW.agent
+      USING ERRCODE = 'triggered_action_exception';
+  END IF;
+  IF TG_OP = 'UPDATE' AND NEW.granted = OLD.granted AND NEW.renewed IS DISTINCT FROM OLD.renewed
+    AND (OLD.until <= NEW.renewed OR OLD.revoked <= NEW.renewed) THEN
+    RAISE EXCEPTION 'the agent''s mandate holds no more, and a mandate past its end or revoked is renewed by no one: its operator grants it again'
+      USING ERRCODE = 'triggered_action_exception';
+  END IF;
+  RETURN NEW;
+END
+$$;
+
+CREATE TRIGGER lapses BEFORE INSERT OR UPDATE ON circle_person.agent_mandate
+  FOR EACH ROW EXECUTE FUNCTION circle_person.lapses();
+
+GRANT SELECT, INSERT, UPDATE ON circle_person.agent_mandate TO cella_app;
+GRANT SELECT ON circle_person.agent_mandate TO cella_guards;
+
+-- An agent reads its own mandate, beside core's row-level policy, which
+-- opens it to its owning circle's readers, so it renews it before it ends.
+CREATE POLICY own ON circle_person.agent_mandate FOR SELECT TO cella_app USING (agent = (SELECT cella.reader()));
+COMMENT ON POLICY own ON circle_person.agent_mandate IS 'shared: an agent reads its own mandate, to renew it before it ends';
+
+-- Why an actor may not write on a day by its agent's mandate, or null
+-- where it may, or where the actor is no agent: it holds none, or one
+-- past its end, or one revoked by the day. Every command an agent makes
+-- asks it, its renewal among them, so a lapsed mandate cannot renew. It
+-- names no person.
+CREATE FUNCTION circle_person.unmandated(actor text, day date) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT CASE
+    WHEN NOT circle_person.agent(unmandated.actor) THEN NULL
+    WHEN m.agent IS NULL
+      THEN 'the agent holds no agent''s mandate in force: its operator granting it one would allow it'
+    WHEN m.revoked IS NOT NULL AND m.revoked <= unmandated.day
+      THEN 'the agent holds no agent''s mandate in force: its operator revoked it on '
+        || to_char(m.revoked, 'YYYY-MM-DD') || ', and its operator granting it again would allow it'
+    WHEN m.until <= unmandated.day
+      THEN 'the agent holds no agent''s mandate in force: it ended on ' || to_char(m.until, 'YYYY-MM-DD')
+        || ', unrenewed, and its operator granting it again would allow it'
+  END
+  FROM (SELECT unmandated.actor AS actor) a
+  LEFT JOIN circle_person.agent_mandate m ON m.agent = a.actor;
+END;
+
+-- Why an agent's mandate does not cover a record of the circle `about`,
+-- or null where it does: one scoped to a circle covers that circle's
+-- records alone. `about` null asks of no record, and any scope answers
+-- it. It names the circles, never a person.
+CREATE FUNCTION circle_person.unscoped(actor text, about text) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT 'the actor is an agent whose mandate covers ' || m.scope || '''s records alone, and the write concerns '
+    || unscoped.about || '''s: its operator granting it a mandate over ' || unscoped.about || ', or the whole coop, would allow it'
+  FROM circle_person.agent_mandate m
+  WHERE m.agent = unscoped.actor AND m.scope IS NOT NULL AND unscoped.about IS NOT NULL AND unscoped.about <> m.scope;
+END;
+
 -- Why an agent's operator does not give it a power over a record of the
 -- circle `about` on a day, or null where it does, or where the actor is
 -- no agent. A right every person holds is the agent's own, as anyone's
@@ -565,13 +684,17 @@ RETURN EXISTS (SELECT FROM person.person p WHERE p.address = agent.actor AND p.k
 -- mandate in force granted to it covering the record's circle, within
 -- its limit; a circle, by having issued a mandate the agent holds that
 -- covers it. With no operator, an agent uses no power but its rights.
--- It names the role or the circle, never a person.
+-- A power by a mandate over a record of a circle its agent's mandate's
+-- scope does not cover is refused before them (`unscoped`). It names the
+-- role or the circle, never a person.
 CREATE FUNCTION circle_person.unoperated(actor text, power text, cents bigint, about text, day date) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN NOT circle_person.agent(unoperated.actor)
       OR circle_person.entitled(unoperated.actor, unoperated.power, unoperated.cents, unoperated.day) THEN NULL
+    WHEN circle_person.unscoped(unoperated.actor, unoperated.about) IS NOT NULL
+      THEN circle_person.unscoped(unoperated.actor, unoperated.about)
     WHEN o.agent IS NULL
       THEN 'the actor is an agent with no operator: an agent acts only for the person, role or circle that answers for it, and an operator giving it '
         || unoperated.power || ' would allow it'
@@ -702,11 +825,14 @@ END;
 -- its operator, `operator`, as `operator_of` says, or is refused
 -- (`unnamed`), so every entry an agent makes names who answers for it;
 -- and one for a command the coop's rules make human-only is refused on
--- the verdict date, as `reserved` says.
+-- the verdict date, as `reserved` says; and every one, its renewal
+-- among them, is refused where the agent holds no agent's mandate in
+-- force on the verdict date (`unmandated`).
 CREATE FUNCTION circle_person.human(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 RETURN coalesce(
   cella.action() || ' is an agent''s write, and ' || circle_person.unnamed(cella.actor(), payload),
+  cella.action() || ' is an agent''s write, and ' || circle_person.unmandated(cella.actor(), cella.verdict_date()),
   circle_person.reserved(cella.actor(), cella.action(), cella.verdict_date())
 );
 
@@ -723,13 +849,15 @@ RETURN coalesce(
 -- seats, the mandates and what bars a seat whole, as the guard reads them
 -- as the guards role, and it judges the reader alone (`cella.reader()`):
 -- a scalar, it says only what making the write would say to them.
--- A command the coop's rules keep from agents is judged first, whatever
--- its power (`reserved`).
+-- An agent holding no agent's mandate in force is judged first
+-- (`unmandated`), then a command the coop's rules keep from agents,
+-- whatever its power (`reserved`).
 CREATE FUNCTION circle_person.judged(op text, about text, payload jsonb DEFAULT NULL) RETURNS text
 LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path = pg_catalog, pg_temp
 BEGIN ATOMIC
   SELECT coalesce(
+    circle_person.unmandated(cella.reader(), cella.verdict_date()),
     circle_person.reserved(cella.reader(), judged.op, cella.verdict_date()),
     (SELECT coalesce(
        circle_person.acting(cella.reader(), p.power, NULL, judged.about, cella.verdict_date()),

@@ -34,10 +34,16 @@ is:
   that leaves one of its tables outside them (`circle.unsecured`).
 - `002-authority.sql`: who may act, below, and the agents' operators,
   above, `circle_person.operator`, under `circle` as the circles' event
-  trigger puts a table naming its owning circle; `circle_person.standing`,
-  `circle_person.owning`, `circle_person.binding` and
-  `circle_person.unbound`, registries, each
+  trigger puts a table naming its owning circle; the agents' mandates,
+  `circle_person.agent_mandate`, under `circle` too, and core's agent
+  check that reads them ([the agent's mandate](#the-agents-mandate));
+  `circle_person.standing`, `circle_person.owning`,
+  `circle_person.binding` and `circle_person.unbound`, registries, each
   under `registry` as the circles' event trigger puts it.
+- `004-mandate.sql`: the agent's mandate's three commands, their power,
+  guards, folds and versions, and its published query,
+  `circle_person.agent_mandates` ([the agent's
+  mandate](#the-agents-mandate)).
 
 It binds the column and secures the tables, and alters nothing else of
 the feats it joins: `cella check feats` lets a core graft joining the
@@ -58,7 +64,9 @@ so it is kept here.
   `person`, and `grantee`, a role or a circle, each a foreign key, the
   keys a slice may hold. Its trigger (`circle_person.operates`) refuses a row whose agent
   is no agent, or whose person is an agent, saying so, SQLSTATE `09000`.
-  No write brings an agent in yet, and so none writes this table.
+  No write brings an agent in yet, and so none writes this table. Beside
+  core's row-level policy, its `own` policy lets an agent read its own
+  row, so the shell its session writes through names its operator.
 - `circle_person.operator_of(agent)`: the agent's operator as a write
   names it, `person:<address>`, `role:<id>` or `circle:<id>`, or null for
   a person, or an agent with none.
@@ -70,10 +78,17 @@ so it is kept here.
   operator gives it: a person operating it holds it too (`refused`); a
   role operating it is granted it by a mandate in force covering the
   record's circle, within its limit; a circle operating it issued the
-  mandate the agent holds it by. An agent with no operator uses no power
+  mandate the agent holds it by. A power held by a mandate over a record
+  of a circle its agent's mandate's scope does not cover is refused
+  before them, by `unscoped` ([the agent's
+  mandate](#the-agents-mandate)). An agent with no operator uses no power
   but its rights. Its reasons name the role or circle that operates the
   agent and what would fix it, never a person: a person operating one is
   "its operator, a person".
+- `circle_person.answers(actor, agent, day)`: whether the actor answers
+  for the agent's operator on the day: the person operating it; a holder
+  of the operating role, by a seat in it that counts; a seat of the
+  operating circle that counts. An agent never answers for another.
 - `circle_person.acting(actor, power, cents, about, day)`: `refused`,
   then `unoperated`: what `empowered` and `judged` answer, so an agent
   previews what the notary will say.
@@ -85,7 +100,11 @@ so it is kept here.
   refuses, whatever its command, a power or none, as a vote and an
   action a motion cites have none, so every entry an agent makes names
   its operator as it stood on the verdict; `write` names it
-  (`Deps.operator`, [db](../../db/index.md)). `circle_person.empowered`,
+  (`Deps.operator`, [db](../../db/index.md)), which the web shell hands
+  it from this graft's api, `operating`, for an agent's session, so an
+  agent writes through `/api` as a person does. It refuses, too, every
+  command of an agent `unmandated` refuses, its renewal among them
+  ([the agent's mandate](#the-agents-mandate)). `circle_person.empowered`,
   below, then judges a power with its operator's, by `acting`; a vote's
   and a cited action's are the motion feat's to bound by the operator,
   as it alone reads the roll and what a motion cites (`motion.operated`,
@@ -95,6 +114,115 @@ The operator's own powers are read on the verdict date, as the agent's
 are: a role's tenure ending changes who answers for its agent, not what
 the agent may do, and a mandate revoked from the role is revoked from
 its agent the same day.
+
+## The agent's mandate
+
+An agent writes only under its agent's mandate: its operator's grant of
+authority to act at all, short-lived, renewed by the agent itself and
+revoked by its operator ([every agent has an
+operator](../../../../../_corpus/doc/architecture.md#every-agent-has-an-operator)).
+Its key has no end date; what ends is the mandate. It is no mandate of
+a policy's (`circle.mandate`), which grants a power: an agent's powers
+are still its seats' and rights', bounded by its operator's
+(`unoperated`), and this says only whether it may write on the verdict
+date, and over which circle's records.
+
+- `circle_person.agent_mandate`, one row per agent: its owning circle,
+  `circle`, the agent's own; the `agent`; its `scope`, a circle, or null
+  for the whole coop; its `term`, the whole days it holds past the day
+  it is granted or renewed, 1 to 7, 1 by default; `granted` and
+  `renewed`, those days; `until`, exclusive, as every mandate's: the
+  first day it no longer holds, its last grant's or renewal's day plus
+  its term and one; and `revoked`, the day its operator revoked it, from
+  which it holds no more. A new grant replaces the row, a past
+  revocation with it. Its trigger, `circle_person.lapses`, refuses a row
+  for a person of another kind, and a renewal of a mandate past its end
+  or revoked, SQLSTATE `09000`: only a new grant restores it, so a key
+  that was taken cannot keep a mandate its operator let run out. Beside
+  core's row-level policy, which opens it to its owning circle's
+  readers, its `own` policy lets an agent read its own, to renew it
+  before it ends.
+- `circle_person.unmandated(actor, day)`: why the actor may not write on
+  the day by its agent's mandate, or null where it may or the actor is
+  no agent: it holds none, or one past its end, or one revoked by the
+  day, the reason naming the day and that its operator granting it
+  again would allow it, never a person. Core's agent check,
+  `circle_person.human`, asks it of every command an agent makes, its
+  renewal among them, so a lapsed mandate cannot renew.
+- `circle_person.unscoped(actor, about)`: why the agent's mandate does
+  not cover a record of the circle `about`, or null where it does: one
+  scoped to a circle covers that circle's records alone, and `about`
+  null asks of no record. `unoperated` asks it first after a right, so a
+  scoped mandate refuses a power held by a mandate over another circle's
+  records, while a right, its renewal's `keep-agents` and its own
+  profile's among them, reaches past the scope. Its reason names the
+  circles, never a person.
+
+Three commands keep it, each ordered against a revocation, so a grant or
+a renewal made before one does not survive it, plural and not atomic,
+since each agent's mandate is its own (`shared/models/actions.ts`). Each
+needs `keep-agents`, a right every person holds, "to grant, renew and
+revoke the mandates of the agents they answer for", which both
+jurisdictions offer and Lanterne and Telar adopt with their statutes
+([rights](../../feats/circle/index.md#rights)); whose agent it is, its
+guard judges:
+
+| Command | Who | What it does |
+|---|---|---|
+| `circle-person:mandate:grant` | whoever answers for the agent's operator on the verdict date (`answers`), never an agent (`circle_person.grants`) | sets its scope and term, from the day, and clears a past revocation; a term over 7 is refused |
+| `circle-person:mandate:renew` | the agent itself, signed by its own key, which proves it holds the key; no person signs (`circle_person.renews`) | moves `until` to the day plus its term and one, only while its mandate is in force |
+| `circle-person:mandate:revoke` | whoever answers for the agent's operator (`circle_person.revokes`) | marks `revoked` the day, so the agent's next write that day is refused |
+
+A refusal names who keeps the mandate as a role or a circle, "the
+person operating it", "a holder of" a role, "a seat of" a circle
+(`circle_person.answerer`), never a person. Each command's entry folds
+by its slice's fold (`fold_grant`, `fold_renew`, `fold_revoke`), and
+makes a domain event at version 1, `mandated`, `renewed` and
+`withdrawn`, which `shared/models/evolve.ts` evolves into the same
+mandates; its handler, `server/handlers/mandate.ts`, loads the agent and
+its mandate through its port, `server/ports/`, evolves them by the
+write's event and appends what evolve leaves, its driver
+`server/drivers/pg/mandates.ts`.
+
+The web shell serves them at `POST /api/circle-person/grant`, `/renew`
+and `/revoke`, on an agent's page in the people collection, by the forms
+`grant`, `renew` and `recall`, since the page's own `revoke` is a
+device's. Its query `mandates`, `GET
+/api/circle-person/mandates?agent=<address>`, reads the published view
+`circle_person.agent_mandates`, each agent's mandate with the verdict
+date it is read on as `today`, which the agent reads of its own and its
+circle's readers of theirs; `cella mcp` reads it to renew its agent's
+mandate before it ends ([the MCP
+shell](../../shells/mcp/index.md#the-session)).
+
+## The agent's device
+
+An agent signs with its own device key, which the operating system's
+keystore keeps where the agent runs and `cella mcp` names as it starts
+([the keystore](../../shells/mcp/index.md#the-keystore)); whoever
+answers for its operator enrols it, as a person's current key enrols
+their own next one, since an agent has no key of its own to enrol by,
+and revokes it, as a person revokes theirs from another of their own.
+
+| Command | Who | What it does |
+|---|---|---|
+| `circle-person:device:enrol` | whoever answers for the agent's operator on the verdict date, never an agent (`circle_person.enrols`, by `unanswered`) | enrols the key it names, 32 bytes in hex, under the agent's address, on the day and by no device, its label `cella mcp` unless it names one, by person's published write (`enrolling`); a key enrolled already, to anyone, is refused |
+| `circle-person:device:unenrol` | as an enrolment (`circle_person.unenrols`) | revokes the agent's device the key names on the day, by person's published write (`revoking`), so the keyring refuses the next write it signs and every session it would open; a key that is not the agent's, or revoked already, is refused |
+
+Each is ordered, as every enrolment and revocation is, plural and not
+atomic, and needs `keep-agents`, the right that keeps an agent's
+mandate. Since an agent answers for no one, a key that was taken
+enrols, and revokes, no other. An enrolment's entry names the agent, its
+owning circle and the key, its label as a commitment, and folds by
+person's `person.fold_enrolling`, its domain event person's `enrolled`;
+a revocation's names the agent, its circle, the key and the day, and
+folds by `person.fold_revoke`, its domain event person's `revoked`; each
+at version 1, which person's evolve makes from what the entry carries.
+Their handler is `server/handlers/device.ts`. The web shell serves them
+at `POST /api/circle-person/enrol` and `/unenrol`, on an agent's page, by
+the forms `enrol` and `unenrol`, since the page's own `revoke` is a
+person's of their own device and the mandate's revocation is served at
+`/revoke`.
 
 ## Human-only commands
 
@@ -114,13 +242,14 @@ the actor is an agent is the people's, so the refusal is kept here.
 - `circle_person.human`, core's agent check, the guard on every
   command, each registered with its fold, a power or none, as a vote has
   none: `unnamed` for the entry's actor and payload
-  ([agents](#agents)), then `reserved` for its actor and command on the
-  verdict date. It attaches to every
+  ([agents](#agents)), then `unmandated` for its actor on the verdict
+  date ([the agent's mandate](#the-agents-mandate)), then `reserved` for
+  its actor and command on the verdict date. It attaches to every
   command folded before this graft migrated and, by its trigger on
   `cella.fold` (`circle_person.attach_human`), to every one after;
   `sql-check` lets this graft alone register it so.
-- `circle_person.judged` asks `reserved` first, so an agent previews the
-  same refusal before it makes the write.
+- `circle_person.judged` asks `unmandated` first, then `reserved`, so an
+  agent previews the same refusal before it makes the write.
 
 Cella keeps no command from an agent of its own: a coop that adopted no
 such rule refuses an agent nothing here.
@@ -336,25 +465,46 @@ and removing one changes no other slice's authorization.
   so refused unavailable, with the reason ([the UI
   core](../../libs/ui/index.md)).
 
-Its three guards, who may act, who may act on a socket's command and
-core's agent check, are the authority the notary reads, so they come
-from no rule: its package, `@cella/org-graft-circle-person`, at its own
-folder, is laid out as every feat's is, and holds its rules, none, in
-`shared/models/rules.ts`, and its pg driver, `server/drivers/pg/rules.ts`,
-lists `circle_person.empowered`, `circle_person.hosted` and
-`circle_person.human` `sqlOnly`, with why ([guards from
+Its six guards, who may act, who may act on a socket's command, core's
+agent check, and who grants, renews and revokes an agent's mandate, are
+the authority the notary reads, so they come from no rule: its package,
+`@cella/org-graft-circle-person`, at its own folder, is laid out as every
+feat's is, and holds its rules, none, in `shared/models/rules.ts`, and
+its pg driver, `server/drivers/pg/rules.ts`, lists
+`circle_person.empowered`, `circle_person.hosted`, `circle_person.human`,
+`circle_person.grants`, `circle_person.renews` and
+`circle_person.revokes` `sqlOnly`, with why ([guards from
 rules](../../../../../_corpus/doc/architecture.md#guards-from-rules)).
 `_tests/conformance.test.ts` (`cella test conformance
-circle-person`) holds every guard it registers listed so.
+circle-person`) holds every guard it registers listed so, and replays a
+fixture log holding each of its domain events at every version through
+its upcaster chain into its evolve.
 
 Its tests are the membership feat's (`counts.test.ts`, `may.test.ts`,
 `holds.test.ts`, `rights.test.ts`, `why-not.test.ts`, `agents.test.ts`), which run it with
-membership's standing registered, and the e2e scenarios on Lanterne.
+membership's standing registered; its own, run by `cella test slice
+circle-person`, among them `_tests/mandate.test.ts`: an agent holding no
+mandate writes nothing, and its operator's grant lets it; a grant or a
+revocation by someone who does not answer for its operator is refused,
+naming no person, while a holder of its operating role answers; a term
+over 7 is refused; the agent renews its own mandate by its own key
+before its end, and a person's renewal is refused; past its end its
+write and its renewal are refused, and the trigger refuses a renewal
+written directly; a revoked mandate refuses its next write and its
+renewal; a scoped mandate refuses a power over another circle's records
+and lets its rights; and the log its commands wrote folds and replays
+to the same mandates, row for row (`replay.ts`). And the e2e scenarios
+on Lanterne, `mcp` among them ([the MCP
+shell](../../shells/mcp/index.md#tests)).
 
 ## Calls
 
-Circle-person declares no command and exports no `./api`: its rules and
-guards are its SQL alone, so it has no call to take a list. It is held
-by `tools/calls.mjs` as it stands, so a call it gains is held plural
-from its first ([plural
+Circle-person declares four commands, the agent's mandate's grant,
+renewal and revocation and the agent's device's enrolment, each plural,
+its label naming `atomic: false`, and exports `./api` beside
+`./models`: its writes, `grantMandate`, `renewMandate`, `revokeMandate`
+and `enrolDevice`, each taking a list and answering
+`Called`; its query, `mandates`; `operating`, an agent's operator as
+its writes name it; `against`, its replay equality; and its slice,
+which the web shell mounts ([plural
 calls](../../../../../_corpus/doc/architecture.md#plural-calls)).

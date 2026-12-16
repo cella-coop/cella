@@ -1316,6 +1316,21 @@ and core's agent check on every command refuses one naming none or
 another than its own
 ([circle-person](../../apps/org/core/grafts/circle-person/index.md#agents)).
 
+An agent writes only under **the agent's mandate**, its operator's
+grant of authority to act at all, short-lived. Whoever answers for its
+operator grants it for one to seven whole days, over one circle's
+records or the whole coop's; the agent renews it before it ends, signed
+by its own key, with no person signing in; and whoever answers for its
+operator revokes it, the agent's next write seeing it. Its key has no
+end date: what ends is the mandate. Core's agent check refuses every
+command of an agent holding none in force on the verdict date, its
+renewal among them, so a mandate past its end or revoked is renewed by
+no one and only a new grant restores it; and a mandate scoped to a
+circle refuses a power held by a mandate over another circle's records,
+while a right reaches past it. It grants no power: an agent's powers are
+still its seats' and rights', bounded by its operator's
+([circle-person](../../apps/org/core/grafts/circle-person/index.md#the-agents-mandate)).
+
 | Operator | Who answers on a day | What the agent may hold | A typical agent |
 |---|---|---|---|
 | a person | that person | a subset of the person's own powers, delegated, never more | a member's personal assistant |
@@ -2831,7 +2846,7 @@ query's schema, and every command at `POST /api/<feat>/<verb>`
 | Refusals | Calls are plural: 200 when anything applied, 422 when nothing did, each refusal with its rule's reason and fix. |
 | Retries | Every command takes an idempotency key, so a retry never writes twice. |
 | No versions | Public contracts only expand ([Evolution](#v-evolution)), so there is no `/v2`. A fingerprint replaces it. |
-| Tokens | Each token is scoped by a circle mandate. |
+| Sessions | No token is issued: a client with no page opens a session as a browser does, its device signing the server's challenge (`/session`), and what it may do is its holder's powers and mandates on the verdict date, read by the notary; every write is signed by the holder's key. |
 
 ```
 POST /expense/submit
@@ -2903,10 +2918,10 @@ names it in its `cella-description` header, so a client that keeps the
 description reads it again only when it changed.
 
 ```
-core/shells/rest/       built per coop
-├── routes.ts           generated: /<slice>/<call>
-├── openapi.json        generated from the Standard Schema shapes
-└── tokens.ts           each token scoped by a circle mandate
+core/shells/web/        serves it under /api/
+├── src/routes/api/     /api/<slice>/<call>, from the slice registry
+├── src/lib/server/openapi.ts   openapi.json, from the Standard Schema shapes
+└── src/lib/server/session.ts   a session opened by a device's signed challenge
 expense/server/api/     the calls it serves
 ```
 
@@ -3173,28 +3188,33 @@ signed.
 
 ### MCP
 
-Tools for agents: the served commands and queries as a few broad MCP
-tools, their descriptions and schemas from the Standard Schema shapes,
-each agent acting as itself ([agents](#agents)).
+Tools for agents: the served commands and queries as three broad MCP
+tools, `calls`, `call` and `ask`, read from the coop's own description
+of its calls, `openapi.json`, so one shell serves every coop, each agent
+acting as itself ([agents](#agents),
+[the MCP shell](../../apps/org/core/shells/mcp/index.md)).
 
 | | |
 |---|---|
 | Why MCP | It fits cella's case: remote agents, authentication per agent, and the coop in control. A local agent with a shell can use `cella`. Both are generated from the same calls. |
 | Lean | Few broad tools: plural calls and paginated results keep the surface small. |
-| As itself | Each agent signs in with its own key, and the notary checks its mandates and its operator. |
+| As itself | Each agent signs in and signs every write with its own key, and the notary checks its operator and its agent's mandate ([every agent has an operator](#every-agent-has-an-operator)). |
+| Transport | stdio: `cella mcp` runs beside the agent and holds its key, as MCP has a stdio server take its credentials from its environment. The operating system's keystore keeps the key, the Secret Service on Linux, never a plain file, across the shell's restarts and the machine's, and the shell signs with it unextractable in its own process; any program running as the person can read it out of the keystore, so it is not non-exportable, which only hardware makes a key, and hardware's P-256 the notary does not verify yet. Its operator enrols it once (`circle-person:device:enrol`) and revokes it (`circle-person:device:unenrol`); the server holds no agent's key. B follows when a hosted client needs it: an OAuth 2.1 resource server whose token names only the agent and the coop, bound to the agent's key, every write still carrying that key's signature ([how an agent authenticates](26-12-07-mcp-auth.md#the-pick)). |
 
 ```json
 {
-  "name": "expense_submit",
-  "description": "Submit expenses. Refuses one with no receipt.",
-  "inputSchema": { "type": "object", "properties": { "items": { "type": "array" } } }
+  "name": "call",
+  "description": "Makes a command as this agent, signed by its own key: POST /api/<feat>/<verb>. …",
+  "inputSchema": { "type": "object", "properties": { "feat": { "type": "string" }, "verb": { "type": "string" }, "items": { "type": "array" } }, "required": ["feat", "verb"] }
 }
 ```
 
 ```
-core/shells/mcp/        built per coop
-├── tools.ts            generated: a tool per served call
-└── tokens.ts           each agent's token, scoped to its mandates
+core/shells/mcp/        one for every coop, run beside the agent
+├── src/main.ts         the entry: its server and agent, the key, the loop
+├── src/tools.ts        calls, call and ask
+├── src/sessions.ts     each agent's session, opened by its key; its mandate renewed before it ends, read by the notary at each verdict
+└── src/keystore.ts     the key, kept by the OS keystore, behind a seam that signs and never exports
 expense/server/api/     the calls it serves
 ```
 
@@ -3659,7 +3679,7 @@ stay as they are. Grouped, with where each stands:
 | 16–18, 30 | The rule builder, the SQL compiler, conformance, lifecycles | on main: the builder and its SQL compiler, the conformance suite and `cella test conformance`, and every slice's guards from rules ([guards from rules](#guards-from-rules)), and lifecycles: every status a command moves declared as one, bill's, expense's, membership's, proposal's and meeting's, its SQL held to it by conformance ([lifecycles](#lifecycles)) |
 | 21–22 | Plural calls; domain event versions | on main: the notary logs a call of several items as one entry, signed once, every slice's calls take and return arrays, core's feats and grafts, feats and grafts, but proposal's and motion-proposal's, which `tools/calls.mjs` lists pending until the motion stream removes them, and the web shell's transports answer them ([plural calls](#plural-calls)); and every domain event carries a version, frozen once written and stamped on its entry ([domain events over time](#domain-events-over-time)) |
 | 23–26, 29 | The pipeline, upgrade policy, support mandates, one `cella`, a scaffold | on main: one `cella`, developer commands in a developer build alone ([the cli shell](#the-cli-shell)); not yet: the rest ([operations](#operations)) |
-| 31–34 | Agents, human-only commands, the mcp shell, the agent feat | on main: an agent as a core person of kind `agent`, with its operator, bounded by it and named in its entries; human-only commands as the coop's rules, adopted by motion, which the notary holds against an agent ([human-only commands](#human-only-commands)); not yet: a write that brings an agent in, a template a new coop adopts them from, the mcp shell and the agent feat ([agents](#agents)) |
+| 31–34 | Agents, human-only commands, the mcp shell, the agent feat | on main: an agent as a core person of kind `agent`, with its operator, bounded by it and named in its entries; human-only commands as the coop's rules, adopted by motion, which the notary holds against an agent ([human-only commands](#human-only-commands)); the agent's mandate, which its operator grants and revokes and the agent renews by its own key ([every agent has an operator](#every-agent-has-an-operator)); the agent's device, which its operator enrols and revokes by a signed write; and the mcp shell over stdio, `cella mcp`, signing by the agent's own key, which the operating system's keystore keeps ([MCP](#mcp)); not yet: a write that brings an agent in, a template a new coop adopts them from, and the agent feat ([agents](#agents)) |
 | 35 | Meeting becomes event, in office, its grafts renamed | not yet: `meeting` and its grafts keep today's names |
 | 36–44 | Currency, jurisdictions, i18n, language and formats, Spain, foreign currencies, several jurisdictions, standards, shaken at install | not yet, in the order of [locales](#locales); foreign currencies and several jurisdictions later |
 | later | Rules a coop adopts by motion written in CEL, sharing the builder's evaluator, compiler and conformance | *proposed* |
@@ -6680,8 +6700,9 @@ is an actor, by their address (`cella.actor()`): a person, the one kind
 built. An agent, an AI, is a person of kind `agent` with an operator
 who answers for it, holding no more than its operator gives it
 ([agents](#agents)); a service, automation, is held as an agent is.
-An agent is built as a person and its operator, and no write brings one
-in yet; a service is not built; neither holds a participant role unless
+An agent is built as a person, its operator, its agent's mandate and
+its device, which its operator enrols and revokes, and no write brings
+one in yet; a service is not built; neither holds a participant role unless
 a procedure says so.
 
 Every action is `POST /api/<feat>/<verb>` and maps to one permission, its
@@ -6864,7 +6885,8 @@ adopted with the statutes and reaches the whole coop: no mandate is
 issued under it.
 What was once the actor's own is a right's power, and the guard that it
 is their own stays the feat's: a person keeps their profile and devices
-(`keep-profile`, `keep-devices`), uploads a file (`upload-file`), takes
+(`keep-profile`, `keep-devices`), keeps the mandates of the agents they
+answer for (`keep-agents`), uploads a file (`upload-file`), takes
 up an invitation (`accept-invitation`), files a record of their own
 (`file-record`), marks a text read (`mark-read`) and records an import
 (`record-import`); a member withdraws from the coop

@@ -3,6 +3,7 @@ packages:
   - "apps/**/feats/*"
   - "apps/**/grafts/*"
   - "apps/*/core/shells/web"
+  - "apps/*/core/shells/mcp"
   - "apps/site"
   - "packages/*"
 minimumReleaseAgeExclude:

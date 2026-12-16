@@ -222,6 +222,30 @@
       "n": "12886f9d00055adf"
     }
   },
+  "circle-person:mandated": {
+    "1": {
+      "agent": "473287f8298dba71",
+      "circle": "473287f8298dba71",
+      "date": "473287f8298dba71",
+      "n": "12886f9d00055adf",
+      "scope": "f0da4c9ce1e9612a",
+      "term": "12886f9d00055adf"
+    }
+  },
+  "circle-person:renewed": {
+    "1": {
+      "agent": "473287f8298dba71",
+      "date": "473287f8298dba71",
+      "n": "12886f9d00055adf"
+    }
+  },
+  "circle-person:withdrawn": {
+    "1": {
+      "agent": "473287f8298dba71",
+      "date": "473287f8298dba71",
+      "n": "12886f9d00055adf"
+    }
+  },
   "circle-policy:granted": {
     "1": {
       "applies": "473287f8298dba71",

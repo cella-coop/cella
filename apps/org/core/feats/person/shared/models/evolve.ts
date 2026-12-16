@@ -89,12 +89,14 @@ type Column = (typeof columns)[number]
 
 // What a feat's write brought of a person, read by person's own keys: the
 // person it entered, new to the scope, by their address and the
-// commitments to their name and the email and phone it gave; and the
-// first device it enrolled, by its key and its label's commitment. The
-// shell that replays reads them from the feat's payload.
+// commitments to their name and the email and phone it gave; the device
+// it enrolled, by its key and its label's commitment; and the device it
+// revoked, by its key. The shell that replays reads them from the feat's
+// payload.
 export interface Hosted {
   entered?: { address: string; name: unknown; email?: unknown; phone?: unknown } | null
   enrolled?: { address: string; key: string; label: unknown } | null
+  revoked?: { key: string } | null
 }
 export type Hosts = (entry: Entry) => Hosted | null
 
@@ -234,6 +236,9 @@ export function events(entry: Entry, hosts: Hosts = () => null): Event[] {
   }
   if (hosted?.enrolled) {
     made.push(enrolling(n, date, hosted.enrolled.address, hosted.enrolled.key, hosted.enrolled.label, null))
+  }
+  if (hosted?.revoked) {
+    made.push({ type: 'revoked', n, key: hex(hosted.revoked.key, n, 'device key'), date })
   }
   return made
 }

@@ -152,6 +152,17 @@ pub enum Command {
         demo: bool,
     },
 
+    /// The MCP shell beside an agent: the coop's calls as tools over stdio, each write signed by the agent's own key, which the Secret Service keeps
+    Mcp {
+        /// The coop's server, such as https://lanterne.cella.coop; CELLA_SERVER unless given
+        #[arg(long, value_name = "URL")]
+        server: Option<String>,
+
+        /// The agent it acts as, by its address; CELLA_AGENT unless given
+        #[arg(long, value_name = "ADDRESS")]
+        agent: Option<String>,
+    },
+
     /// The demo: its template, built from nothing, and the copies of it a scope is served from
     Demo {
         #[command(subcommand)]
@@ -673,8 +684,8 @@ mod tests {
     ];
 
     /// A developer build has every developer command, and a host's none of
-    /// them, nor `analytics query`: `cella check rust` runs this test in
-    /// both builds.
+    /// them, nor `analytics query`, and both every admin and user command:
+    /// `cella check rust` runs this test in both builds.
     #[test]
     fn developer_commands_exist_only_in_a_developer_build() {
         let cli = Cli::command();
@@ -714,6 +725,12 @@ mod tests {
             assert!(
                 has(every),
                 "`cella {every}` is an admin or a user command, in every build"
+            );
+        }
+        for user in ["mcp"] {
+            assert!(
+                has(user),
+                "`cella {user}` is a user command, in every build"
             );
         }
     }

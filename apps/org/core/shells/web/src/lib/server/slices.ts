@@ -4,13 +4,14 @@ import { slice as log } from '@cella/org-log/api'
 import { slice as person } from '@cella/org-person/api'
 import { slice as circle } from '@cella/org-circle/api'
 import { slice as circlePolicy } from '@cella/org-graft-circle-policy/api'
+import { slice as circlePerson } from '@cella/org-graft-circle-person/api'
 import { feats, plugins, root } from './feats/index.ts'
 
 // The server sides the shell mounts: core's, the people, the circles, the
 // register their policies join and the log, then every slice above core
 // (`feats/`), each feat's collections, each graft's extensions of the
 // feats it joins and the root's own.
-export const slices: Slice[] = [person, circle, circlePolicy, log, ...feats]
+export const slices: Slice[] = [person, circle, circlePolicy, circlePerson, log, ...feats]
 
 // The effects every plugin hooks, refused as the shell loads where one
 // ties a feat no slice mounts or hooks an event its host does not declare

@@ -502,6 +502,91 @@ export interface App {
   settings?: Record<string, SettingsPage>
 }
 
+// A slice's views by core's four specs, each a typed handle the shell
+// mounts the same way for every slice (_corpus/doc/architecture.md, "The
+// client's api"): a collection, the rows a feat owns; a page, one of its
+// items; a card, the fields a row shows as a board's or a gallery's card;
+// and a dashboard, the views over its rows offered as tabs before the
+// viewer's own. A page, a card and a dashboard name their collection by
+// its handle, never by a string.
+export interface CollectionHandle<R = any> {
+  spec: 'collection'
+  name: string
+  view: View<R>
+}
+
+export interface PageHandle<T = any> {
+  spec: 'page'
+  collection: CollectionHandle
+  page: Page<T>
+}
+
+export interface CardHandle {
+  spec: 'card'
+  collection: CollectionHandle
+  fields: string[]
+}
+
+export interface DashboardHandle {
+  spec: 'dashboard'
+  collection: CollectionHandle
+  views: Preset[]
+}
+
+export type ViewHandle = CollectionHandle | PageHandle | CardHandle | DashboardHandle
+
+export const collection = <R>(name: string, view: View<R>): CollectionHandle<R> => ({ spec: 'collection', name, view })
+
+export const page = <T = any>(of: CollectionHandle, page: Page<T>): PageHandle<T> => ({ spec: 'page', collection: of, page })
+
+export const card = (of: CollectionHandle, fields: string[]): CardHandle => ({ spec: 'card', collection: of, fields })
+
+export const dashboard = (of: CollectionHandle, views: Preset[]): DashboardHandle => ({ spec: 'dashboard', collection: of, views })
+
+// The App the shell renders from a slice's handles, by spec: each
+// collection its view, its page its items' page, its card the fields its
+// look's cards show and its dashboard the views it offers. It refuses a
+// collection declared twice, a handle whose collection the slice does not
+// declare among them, and a second page, card or dashboard of one
+// collection, each naming what fixes it.
+export function mounted(name: string, handles: readonly ViewHandle[]): App {
+  const collections: Record<string, Owned> = {}
+  const owned = new Map<CollectionHandle, Owned>()
+  for (const h of handles) {
+    if (h.spec !== 'collection') {
+      continue
+    }
+    if (collections[h.name]) {
+      throw new Error(`${name} declares the collection ${h.name} twice: declare it once`)
+    }
+    const o: Owned = { view: h.view }
+    collections[h.name] = o
+    owned.set(h, o)
+  }
+  const seen = new Set<string>()
+  for (const h of handles) {
+    if (h.spec === 'collection') {
+      continue
+    }
+    const o = owned.get(h.collection)
+    if (!o) {
+      throw new Error(`${name} declares a ${h.spec} of ${h.collection.name}, a collection it does not declare among its views: add the collection's handle beside it`)
+    }
+    if (seen.has(`${h.spec} ${h.collection.name}`)) {
+      throw new Error(`${name} declares a second ${h.spec} of ${h.collection.name}: declare one`)
+    }
+    seen.add(`${h.spec} ${h.collection.name}`)
+    if (h.spec === 'page') {
+      o.page = h.page
+    } else if (h.spec === 'card') {
+      o.view = { ...o.view, look: { ...o.view.look, cards: h.fields } }
+    } else {
+      o.view = { ...o.view, views: h.views }
+    }
+  }
+  return { name, collections }
+}
+
 // An account a statement's line gathers, with its figure in each column,
 // linking to its ledger.
 export interface SheetAccount {

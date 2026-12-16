@@ -4,9 +4,11 @@
 // of its own; what its owner gives no tab is a jump in the drawer's
 // Related, which the shell draws from every collection whose rows name
 // the record. The feat check runs it over every slice's client app, the
-// modules under `src/app/` that declare an `App`, read by their syntax:
-// an `App` literal's `collections` and `extends`, each one's `page`,
-// its `tabs` and every block's `tab`.
+// modules of its app layer that declare an `App` or its views by core's
+// specs, read by their syntax: an `App` literal's `collections` and
+// `extends`, each one's `page`, and each `page(<collection>, { … })`
+// whose collection the module declares by `collection('<name>', …)`, its
+// `tabs` and every block's `tab`.
 
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
@@ -104,6 +106,25 @@ function lazied(e) {
   return spec && ts.isStringLiteral(spec) ? spec.text : undefined
 }
 
+// The collections a module declares by core's spec, by the name each
+// handle is bound to: `const expenses = collection('expenses', { … })`.
+export function collections(source) {
+  const out = new Map()
+  for (const s of source.statements) {
+    if (!ts.isVariableStatement(s)) {
+      continue
+    }
+    for (const d of s.declarationList.declarations) {
+      const e = d.initializer
+      const name = e && ts.isCallExpression(e) && ts.isIdentifier(e.expression) && e.expression.text === 'collection' ? e.arguments[0] : undefined
+      if (ts.isIdentifier(d.name) && name && (ts.isStringLiteral(name) || ts.isNoSubstitutionTemplateLiteral(name))) {
+        out.set(d.name.text, name.text)
+      }
+    }
+  }
+  return out
+}
+
 // What one module declares: the pages it owns, with their tabs and the
 // tabs its own blocks sit in, and the pages it extends, with whether it
 // declares tabs there and the tabs its blocks sit in. For the layout
@@ -115,7 +136,27 @@ export function pages(file, text) {
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
   const imports = imported(source)
   const literal = (e) => (e && (ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e)) ? e.text : e ? null : undefined)
+  const own = (slice, collection, page) => {
+    const tabs = prop(page, 'tabs')
+    const body = prop(page, 'body')
+    owned.push({
+      file,
+      slice,
+      collection,
+      tabs: tabs ? declared(tabs) : [],
+      placed: placed(page),
+      layout: literal(prop(page, 'layout')),
+      body: body ? (ts.isIdentifier(body) ? body.text : null) : undefined,
+      blocks: entries(prop(page, 'blocks')),
+      imports,
+    })
+  }
+  const handles = collections(source)
+  const called = (n, name) => ts.isCallExpression(n) && ts.isIdentifier(n.expression) && n.expression.text === name
   const visit = (n) => {
+    if (called(n, 'page') && n.arguments.length === 2 && ts.isIdentifier(n.arguments[0]) && handles.has(n.arguments[0].text) && ts.isObjectLiteralExpression(n.arguments[1])) {
+      own(file.match(/(?:feats|grafts)\/([^/]+)\//)?.[1] ?? file, handles.get(n.arguments[0].text), n.arguments[1])
+    }
     if (ts.isObjectLiteralExpression(n) && (prop(n, 'collections') || prop(n, 'extends'))) {
       const name = prop(n, 'name')
       const slice = name && ts.isStringLiteral(name) ? name.text : file
@@ -124,19 +165,7 @@ export function pages(file, text) {
         if (!collection || !page || !ts.isObjectLiteralExpression(page)) {
           continue
         }
-        const tabs = prop(page, 'tabs')
-        const body = prop(page, 'body')
-        owned.push({
-          file,
-          slice,
-          collection,
-          tabs: tabs ? declared(tabs) : [],
-          placed: placed(page),
-          layout: literal(prop(page, 'layout')),
-          body: body ? (ts.isIdentifier(body) ? body.text : null) : undefined,
-          blocks: entries(prop(page, 'blocks')),
-          imports,
-        })
+        own(slice, collection, page)
       }
       for (const [collection, e] of props(prop(n, 'extends'))) {
         const page = prop(e, 'page')

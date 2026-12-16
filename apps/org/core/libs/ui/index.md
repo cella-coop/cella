@@ -2006,6 +2006,14 @@ scrolls, so the arrows scroll it (`scroller` in `models/keys.ts`).
 
 ## Types
 
+Core's four view specs are constructors in `models/view.ts`, each
+returning a typed handle (`ViewHandle`): `collection`, `page`,
+`card` and `dashboard`, a page, a card and a dashboard naming their
+collection by its handle; `mounted` composes a slice's handles into the
+`App` the shell renders, refusing one of a collection the slice does
+not declare and a second of one spec for a collection ([the client's
+api](../../../../../_corpus/doc/architecture.md#the-clients-api)).
+
 `App`, `Owned`, `Added`, `View`, `Page`, `Column`, `Prop`, `Link`, `Event`,
 `Block`, `Embed` and `EmbedPlug` describe a slice's client side; an `Embed` is what a
 slice draws inside another's item outside its body (a document a

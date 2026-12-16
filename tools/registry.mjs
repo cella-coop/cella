@@ -90,12 +90,21 @@ export function parse(text) {
 
 // What one layer of a package exports to the shell: its own (`slice` or
 // `app`, `const` or, for a slice, `port`, a function of the analytics
-// port) and its namespace parts, each holding its own of the same name.
+// port, and for an app, `views`, its views by core's specs, which the
+// registry mounts with `mounted`) and its namespace parts, each holding
+// its own of the same name.
 export function contract(index, own) {
   const text = readFileSync(index, 'utf8')
-  const mine = (t) =>
-    new RegExp(`export\\s+const\\s+${own}\\b`).test(t) || new RegExp(`export\\s*\\{[^}]*\\b${own}\\b(?!\\s+as)[^}]*\\}`).test(t)
-  const main = mine(text) ? 'const' : own === 'slice' && /export\s+function\s+slice\s*\(/.test(text) ? 'port' : null
+  const exported = (t, name) =>
+    new RegExp(`export\\s+const\\s+${name}\\b`).test(t) || new RegExp(`export\\s*\\{[^}]*\\b${name}\\b(?!\\s+as)[^}]*\\}`).test(t)
+  const mine = (t) => exported(t, own)
+  const main = mine(text)
+    ? 'const'
+    : own === 'slice' && /export\s+function\s+slice\s*\(/.test(text)
+      ? 'port'
+      : own === 'app' && exported(text, 'views')
+        ? 'views'
+        : null
   const parts = [...text.matchAll(/export\s+\*\s+as\s+(\w+)\s+from\s+'(\.[^']+)'/g)]
     .filter((m) => existsSync(join(dirname(index), m[2])) && mine(readFileSync(join(dirname(index), m[2]), 'utf8')))
     .map((m) => m[1])
@@ -555,17 +564,21 @@ export function registry(tree, app, from = 'apps/org/app.toml') {
     const imports = []
     const entries = []
     let port = false
+    let views = false
     slices.forEach((s, i) => {
       const c = s.pkg?.[layer]
       if (!c) {
         return
       }
       const a = alias(names[i])
-      const specs = [...(c.main ? [`${own} as ${a}`] : []), ...c.parts.map((p) => `${p} as ${a}${capital(p)}`)]
+      const specs = [...(c.main === 'views' ? [`views as ${a}`] : c.main ? [`${own} as ${a}`] : []), ...c.parts.map((p) => `${p} as ${a}${capital(p)}`)]
       imports.push(`import { ${specs.join(', ')} } from '${s.pkg.name}/${layer}'`)
       if (c.main === 'port') {
         port = true
         entries.push(`${a}(port)`)
+      } else if (c.main === 'views') {
+        views = true
+        entries.push(`mounted('${names[i]}', ${a})`)
       } else if (c.main) {
         entries.push(a)
       }
@@ -581,6 +594,7 @@ export function registry(tree, app, from = 'apps/org/app.toml') {
       '// edit it by hand (_corpus/doc/architecture.md, "IV. Composition").',
       `import type { ${[type, held].sort().join(', ')} } from '${from_}'`,
       ...(port ? ["import { port } from '../analytics.ts'"] : []),
+      ...(views ? [`import { mounted } from '${from_}'`] : []),
       ...imports,
       '',
       `export const installed: ${type}[] = [`,

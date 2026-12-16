@@ -102,6 +102,17 @@ test('a whole app.toml writes both registries, parts after their slice and the p
   assert.doesNotMatch(made.client, /report-task|reportTask|\(port\)/, 'a graft with no client side stays off the client')
 })
 
+test("a slice whose app exports its views by core's specs is mounted by spec, the others listed as their App", () => {
+  const repo = tree()
+  writeFileSync(join(repo, 'apps/org/feats/task/src/app/index.ts'), 'export const views = []\n')
+  const made = registry(read(repo), app(['motion', 'task', 'report'], ['motion-task', 'report-task', 'motion-report']))
+  assert.deepEqual(made.errors, [])
+  assert.match(made.client, /import \{ mounted \} from '@cella\/org-ui'/)
+  assert.match(made.client, /import \{ views as task \} from '@cella\/org-task\/app'/)
+  assert.match(made.client, /installed: App\[\] = \[\n {2}motion,\n {2}motionCircles\.app,\n {2}mounted\('task', task\),\n {2}report,\n {2}motionTask,\n\]/)
+  assert.doesNotMatch(registry(read(tree()), app(['motion', 'task', 'report'], ['motion-task', 'report-task', 'motion-report'])).client, /mounted/, 'no slice declaring views, no mount')
+})
+
 test('a feat or a graft the tree lacks is refused, core named as a feat with it', () => {
   const errors = refusals(['motion', 'circle'], ['motion-meeting'])
   assert.ok(errors.some((e) => /names the feat circle, which apps\/org\/feats\/ does not hold: remove it, or name a feat above core/.test(e)))

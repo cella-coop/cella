@@ -86,3 +86,18 @@ test('a feat with no app/index.ts (a core collection, membership and employment,
     rmSync(repo, { recursive: true, force: true })
   }
 })
+
+test("a record page declared by core's spec is held to mount a body as an App literal's is", () => {
+  const { repo, dir } = tree(false)
+  try {
+    writeFileSync(
+      join(repo, dir, 'src', 'app', 'index.ts'),
+      `const notes = collection<Note>('notes', { title: 'Notes', columns: [] })\nconst notePage = page<Note>(notes, { eyebrow: 'Note', title: (n) => n.title })\nexport const views = [notes, notePage]\n`,
+    )
+    assert.deepEqual(embodied(repo, feat(dir)), [
+      `${join(repo, dir, 'src', 'app', 'index.ts')}: note's notes has a record page but mounts no body: every record has one, by cella scaffold body note, or by hand where note keeps more than one kind's`,
+    ])
+  } finally {
+    rmSync(repo, { recursive: true, force: true })
+  }
+})

@@ -77,3 +77,26 @@ test('tabs the check cannot read are refused', () => {
   const computed = { ...owner(four), text: owner(four).text.replace(/tabs: \[[^\]]*\]/, 'tabs: declared') }
   assert.match(problems([computed])[0], /declares its tabs other than as a list of \{ id, label \} literals/)
 })
+
+// A page by core's spec: `page(<handle>, { … })` of a collection the
+// module declares by `collection('<name>', …)`.
+const specced = (tabs) => ({
+  file: 'apps/org/feats/expense/client/api/views/index.ts',
+  text: `import { collection, page } from '@cella/org-ui'
+import Claim from '../../components/Claim.svelte'
+const expenses = collection('expenses', { title: 'Expenses', columns: [] })
+const expensePage = page(expenses, {
+  eyebrow: 'Expense',
+  title: (e) => e.label,
+  tabs: [${tabs.map((t) => `{ id: '${t}', label: '${t}' }`).join(', ')}],
+  blocks: [{ tab: 'receipts', block: Claim }],
+})
+export const views = [expenses, expensePage]
+`,
+})
+
+test("a page declared by core's spec is read as its collection's, its tabs held as an App literal's", () => {
+  assert.deepEqual(problems([specced(['overview', 'receipts'])]), [])
+  assert.match(problems([specced(['overview', 'receipts', 'postings', 'notes', 'more'])])[0], /expense's expenses page declares 5 tabs/)
+  assert.match(problems([specced(['overview'])])[0], /expense places a block of the expenses page in the tab receipts, which the page does not declare/)
+})

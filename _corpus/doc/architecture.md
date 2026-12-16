@@ -396,9 +396,11 @@ its public models and its api.**
 - *proposed* (`feat-check`): other slices reach a feat only through its
   public models, sockets, plugs and view handles.
 - *proposed* (`feat-check`): the shell mounts a feat's views by core's
-  specs, card, collection, page and dashboard. Today a slice mounts its
-  collections and pages through its `./app`, which the shell's
-  registry lists ([the shell](#the-shell)).
+  specs, card, collection, page and dashboard. Expense's `./app`
+  exports its views so, `views`, its handles, which the registry mounts
+  by spec ([the client's api](#the-clients-api)); every other slice's
+  still exports an `App` object, which the registry lists as it is
+  ([the shell](#the-shell)), until it moves.
 - *enforced* (`feat-check`): client layers import models, never a
   server layer.
 - *proposed* (`ui-check`): hooks export only `use*` hooks as values,
@@ -1847,7 +1849,21 @@ The client's api is what the shell mounts and other slices reach:
 views and plugs.
 
 - **Views** follow core's specs, card, collection, page and dashboard,
-  so the shell mounts and renders every feat's views the same way.
+  so the shell mounts and renders every feat's views the same way. Each
+  spec is a constructor in `@cella/org-ui` (`models/view.ts`) that
+  returns a typed handle: `collection('<name>', view)`, the rows a feat
+  owns, its columns, its New form and its look; `page(collection,
+  page)`, one of its items; `card(collection, fields)`, the fields a
+  row shows as a board's or a gallery's card; and `dashboard(collection,
+  views)`, the views over its rows offered as tabs before the viewer's
+  own. A page, a card and a dashboard name their collection by its
+  handle, never by a string. A slice's `client/api/views` exports its
+  handles as `views`, and the registry mounts them by spec
+  (`mounted`), into the same `App` the shell renders, refusing a
+  page, a card or a dashboard of a collection the slice does not
+  declare, a collection declared twice and a second page, card or
+  dashboard of one. Expense's views are declared so; the other slices'
+  `./app` still exports an `App` object, mounted as it is.
 - **Plugs** are what the feat offers, typed in core's types and its
   own, never naming a peer. A feat may plug straight into core's
   sockets; a plugin or a graft ties it to another feat's.
@@ -1855,10 +1871,11 @@ views and plugs.
   the shell to render; components and hooks stay private.
 
 ```ts
-// expense/client/api/views/collection/expenses.ts
-export const expenses = collection('expense', {
-  page: { actions: Status, tabs: [{ id: 'receipts', socket: receipts }] },
-})
+// expense/client/api/views/index.ts, in outline
+const expenses = collection<Expense>('expenses', { title: 'Expenses', columns, create: Capture })
+const expensePage = page<Expense>(expenses, { eyebrow: 'Expense', actions: Status, tabs })
+const expenseCard = card(expenses, ['member', 'total', 'day'])
+export const views: ViewHandle[] = [expenses, expensePage, expenseCard]
 
 // expense/client/api/plugs/index.ts
 // A Claims tab on core's person page, listing that person's claims.
@@ -5478,7 +5495,9 @@ two halves of one **slice**, matched by name:
   core person's Account; and how an invitation's link is taken up
   (`joins`), whom it invites and the write that takes it up, which the
   membership feat alone serves.
-- from `./app`, its client side (`App` in `@cella/org-ui`): for each
+- from `./app`, its client side (`App` in `@cella/org-ui`), or its
+  views by core's specs, `views`, which the registry mounts into the
+  same `App` ([the client's api](#the-clients-api)): for each
   collection it owns, a view (its columns, its New form, the status
   badge its header shows) and a page (its title, its Properties, Related and Activity cards, its
   blocks and its header writes); for each collection it extends, columns

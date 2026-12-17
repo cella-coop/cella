@@ -3004,11 +3004,16 @@ subcommand's name.
 **How it reaches a scope.** A terminal knows one scope or several, each
 by its person's address and its server's URL, `cella scope add
 ana@lanterne.coop https://lanterne.coop`, kept in the user's config
-directory, one of them the default and `--scope` naming another; a
-person in two coops holds an address, and a key, in each, since a
-device key is enrolled in one scope's keyring. Every call goes over
-HTTPS to the scope's `/api/`, as a client with no page does ([keys and
-addresses](trust.md#keys-and-addresses)): each run opens a session by
+directory, `cella/scopes.json` under `XDG_CONFIG_HOME`, else
+`~/.config`; the first added is the default, `cella scope use` makes
+another so, `cella scope list` lists them with each one's enrolled key,
+and `--scope` names another for one run. Adding one asks its server
+which scope it serves, `GET /session`, and refuses an address of
+another scope, or a URL that is not HTTPS but on the machine's own
+loopback. A person in two coops holds an address, and a key, in each,
+since a device key is enrolled in one scope's keyring. Every call goes
+over HTTPS to the scope's server, as a client with no page does ([keys
+and addresses](trust.md#keys-and-addresses)): a run opens a session by
 signing the server's challenge ([a session's
 opening](signatures.md#a-sessions-opening)) and keeps its cookie in
 memory alone, so no bearer secret is left on disk, at the cost of one
@@ -3017,30 +3022,44 @@ is the one the run checks every message it signs against.
 
 **How a person's key comes to the terminal.** `cella device enrol
 --label <label>` makes a fresh Ed25519 key held as the operator picked
-for an agent's on 16 Dec 2026: in the operating system's keystore, never
-a file, the server never holding it. It is enrolled by the person's
-current key, as trust rules: the terminal prints a link holding the new
-key's public half and its label, the person opens it in a browser where
-they are signed in, which shows the key's fingerprint for them to
-compare with the terminal's and signs `person:device:enrol` with that
-browser's device ([person](../../apps/org/core/feats/person/index.md#devices)),
-and the terminal waits until the keyring holds its key. It is revoked
-by `person:device:revoke`, from the terminal itself, `cella device
-revoke`, or from any other of the person's devices when the terminal is
-lost; revocation is ordered and the keyring read under the log's head
+for an agent's on 16 Dec 2026: its seed in the operating system's
+keystore under the service `cella` and the person's address, never a
+file, the server never holding it. It is enrolled by the person's
+current key, as trust rules, by the pairing a new browser's sign-in
+offers ([person](../../apps/org/core/feats/person/index.md#devices)):
+the terminal prints the link to the person's Account settings holding
+the new key's public half and its label,
+`/settings/account?enrol=<key>&label=<label>`, and the key's pairing
+code; the person opens the link in a browser where they are signed in,
+types the code the terminal shows, which that page derives from the key
+again and never takes from the link, and Enrol signs
+`person:device:enrol` with that browser's device. The terminal waits,
+signing the server's challenge every two seconds, until a session
+opens, which it does once the keyring holds its key, for ten minutes
+unless `--wait` says otherwise. A key made and not yet enrolled stays
+in the keystore, so `cella device enrol` run again prints the same link.
+It is revoked by `person:device:revoke`, signed by another of the
+person's devices, since a device never revokes itself
+([person](../../apps/org/core/feats/person/index.md#actions)): `cella
+device revoke` prints the link to Account settings, where the person
+revokes it, waits until its key opens no session, and only then takes
+the key from the keystore and the scope's line; a key no session opens
+by already, revoked from elsewhere or never enrolled, it takes at once.
+When the terminal is lost, any other of the person's devices revokes
+it. Revocation is ordered and the keyring read under the log's head
 lock, so the next write that key signs is refused, and every session it
-opened ends. The fork is where the key lives. *An Ed25519 seed in the
-OS keystore*, the Secret Service, the macOS Keychain or Windows' DPAPI:
-the notary verifies it as it verifies a browser's, and the cella process
-signs with it; a process of the person's own session can read it out on
-Linux, as a browser's IndexedDB key is the browser's to guard. *A key
-bound to hardware*, a TPM, the Secure Enclave or a FIDO2 key, which no
-process can read out: most hold P-256 and not Ed25519, so the notary
-would verify a second curve, a signed type of its own in
-[signatures](signatures.md), with every device's line naming its curve.
-**Recommended: the OS keystore now**, hardware where the operator asks
-for it, as the agent's key ([agents](#agents)) shares this seam: `cella
-mcp` and the user commands hold a key the same way.
+opened ends. The fork was where the key lives. *An Ed25519 seed in the
+OS keystore*, the Secret Service, the macOS Keychain or Windows'
+credential store: the notary verifies it as it verifies a browser's,
+and the cella process signs with it; a process of the person's own
+session can read it out on Linux, as a browser's IndexedDB key is the
+browser's to guard. *A key bound to hardware*, a TPM, the Secure
+Enclave or a FIDO2 key, which no process can read out: most hold P-256
+and not Ed25519, so the notary would verify a second curve, a signed
+type of its own in [signatures](signatures.md), with every device's
+line naming its curve. **Built: the OS keystore**, hardware where the
+operator asks for it, as the agent's key ([agents](#agents)) shares
+this seam: `cella mcp` and the user commands hold a key the same way.
 
 **How a call is signed and sent.** `cella expense submit --expense e1`
 posts to `POST /api/expense/submit` with an `Idempotency-Key` the run
@@ -3111,9 +3130,9 @@ signed.
 2. Built: a dry run, a command's post with `?dry`, decides without the
    notary and signs nothing; `cella test e2e dry` holds that it writes
    no entry and answers as the real call's refusal would.
-3. `cella scope add|list|use` and `cella device enrol|revoke`, the key
-   in the OS keystore; a scenario enrols a terminal's key from a signed-in
-   browser and revokes it.
+3. Built: `cella scope add|list|use` and `cella device enrol|revoke`,
+   the key in the OS keystore; `cella test e2e terminal` enrols a
+   terminal's key from a signed-in browser and revokes it from there.
 4. `cella <slice> <call>` from the scope's description: signed in,
    posted, signed by `cella_guards::sign`, printed; plural by a repeated
    record flag or `--items`; a scenario where a member submits expenses

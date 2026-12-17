@@ -11,8 +11,10 @@ pub mod cli;
 mod data;
 mod db;
 mod demo;
+mod device;
 pub mod fold;
 mod key;
+mod keychain;
 #[cfg(feature = "dev")]
 mod overlap;
 #[cfg(feature = "dev")]
@@ -21,10 +23,12 @@ mod preview;
 mod pruned;
 #[cfg(feature = "dev")]
 mod reach;
+mod remote;
 mod repo;
 pub mod run;
 #[cfg(feature = "dev")]
 mod scaffold;
+mod scope;
 #[cfg(feature = "dev")]
 mod secret;
 mod shell;
@@ -48,6 +52,8 @@ pub fn dispatch(command: Command, verbose: bool) -> Result {
         Command::Key {
             command: Key::Init { path, vault: true },
         } => key::vault(&path),
+        Command::Scope { command } => scope::run(command),
+        Command::Device { command } => device::run(command),
         #[cfg(feature = "dev")]
         Command::Check { part, no_sql } => check::run(&Repo::find()?, &steps, part, no_sql),
         #[cfg(feature = "dev")]

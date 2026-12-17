@@ -11,6 +11,6 @@ export { parts, type Part } from '../drivers/pg/parts.ts'
 export const slice: Slice = {
   name: 'payslip-returns',
   extends: {
-    distributions: { item: parts },
+    distributions: { item: async (db, distribution) => (await parts(db, [distribution]))[0] },
   },
 }

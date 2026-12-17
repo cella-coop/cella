@@ -1,6 +1,6 @@
 +++
 title = "account-motion"
-updated = 2026-12-14
+updated = 2026-12-17
 +++
 
 The statutes' capital terms, a rule the members adopt by motion, and the
@@ -97,6 +97,12 @@ and citing the motion (`server/handlers/terms.ts`). Any other policy is copied
 nothing, and no write is made. The adoption's request names the motion's
 action, `n`, so the reaction reads the policy it adopted.
 
+The graft declares no command of its own, so no label of its declares
+`atomic`; its reaction calls the account feat's plural write with one
+item. Its read of adoptions takes the ids it reads, of terms or of
+motions, and answers one list for each, in their order, read in one
+query ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)).
+
 ## Tests
 
 `_tests/terms.test.ts` (`cella test slice account-motion`): a
@@ -122,7 +128,7 @@ and no `src/`.
 | `shared/models/` | models | an adoption, and its rules |
 | `server/ports/` | interfaces | `Policies`, what its reaction needs of storage |
 | `server/handlers/` | handlers | `adopted`, the reaction to an adoption, handed the port |
-| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Policies` port, whether a policy is a rule the account feat reads; its read of adoptions; and its rules compiled to its guards' SQL |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Policies` port, whether a policy is a rule the account feat reads; its read of adoptions, by the terms or the motions it is handed; and its rules compiled to its guards' SQL |
 | `server/api/` | api | its slice and its reaction bound to the pg driver (`writes.ts`); `./api` |
 | `client/api/views/` | app | its extension of the terms and motions collections, which the shell mounts; `./app` |
 

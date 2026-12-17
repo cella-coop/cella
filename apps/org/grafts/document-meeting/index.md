@@ -30,6 +30,20 @@ for each item of the agenda, as the actor's edit. After that, the
 minutes are the document already kept. From then on they are written as
 any document is, live, by the `edit` write, and saved as versions.
 
+Beginning the minutes takes a list of items and answers one shape,
+`Called` ([plural
+calls](../../../../_corpus/doc/architecture.md#plural-calls)): what
+applied, the items' values in the call's order; what was refused, each
+item by its place with its reason and fix; and the one entry that logged
+the call. The graft has no label of its own: its command is the meeting
+feat's, atomic as its label declares, `false`, so a call begins the
+minutes of every meeting it can. Its api names the write `minute`, the
+meeting feat's command it replaces, and its action is `plural`
+(`@cella/org-db`). Its reads by id, `onMeeting` of meetings and
+`onDocument` of documents, take the ids they read and answer one value
+for each, in their order, the meetings' summaries read once for the
+call.
+
 ## Guards
 
 - `document_meeting.keeps`, on `meeting:meeting:minute`: a write naming
@@ -93,7 +107,7 @@ and no `src/`.
 |---|---|---|
 | `shared/models/` | models | a meeting's minutes, its rules and its evolve |
 | `server/ports/` | interfaces | `Minuting`, what its write needs of storage |
-| `server/handlers/` | handlers | `minute`, handed the port |
+| `server/handlers/` | handlers | `minute`, taking a list and handed the port |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Minuting` port (`minuting.ts`), the minutes a meeting keeps loaded and the minutes appended; its reads of minutes; its rules compiled to its guard's SQL; and its replay equality, `against` |
 | `server/api/` | api | its slice, its analytical contract, its write bound to the pg driver (`writes.ts`) and `against`; `./api` |
 | `client/components/` | components | `Minutes` |

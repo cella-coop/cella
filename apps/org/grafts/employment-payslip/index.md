@@ -1,6 +1,6 @@
 +++
 title = "employment-payslip"
-updated = 2026-12-14
+updated = 2026-12-17
 +++
 
 Whose pay is: a worker's, member or not. The payslip feat holds the
@@ -42,6 +42,14 @@ people list in its own currency, an ISK one beside a EUR one.
 ## Reads
 
 `slip` reads as its reader, each worker's payslips as their pay does (`server/drivers/pg/002-reads.sql`).
+
+## Calls
+
+The graft declares no command. Its read of a worker's pay, `pay`, takes
+the workers it reads and answers each one's latest salary and payslips,
+in their order, in two queries for the call however many workers it is
+handed. It is held by `tools/calls.mjs` ([plural
+calls](../../../../_corpus/doc/architecture.md#plural-calls)).
 
 ## Shell
 

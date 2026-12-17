@@ -1,27 +1,40 @@
-// calls: a listed slice's calls take and return arrays (architecture.md,
-// "Plural calls"). Each command its models/actions.ts declares names
-// `atomic` on its label, `true`, `false` or `'caller'`, and its api's
-// function of that verb, `<verb>` for its own entity and `<verb><Entity>`
-// for another, as `saveBody` saves a body, a hyphenated verb's later
-// words after the entity, as `saveBodyPeriod` saves a period's body, one
-// repeating the entity named once, as report's `save-body` is
-// `saveBody`, takes a list as its first argument and answers a call's
-// result, `{ applied, refused, entry }`, as the compiler sees it. A
-// command its own handlers never name that a graft's handlers write is
-// that graft's call, held once the graft is listed, a reaction's write
-// among them; and a listed graft's
-// api answers for each command of a feat it joins that its slice serves
-// in the feat's place, its handlers writing it, as bill-transaction's
-// `approve` replaces bill's. A slice joins the list once its calls are
-// plural, and the list only grows.
+// calls: every slice's calls take and return arrays (architecture.md,
+// "Plural calls"), core's feats and grafts, feats and grafts, but those
+// listed in `pending` below. Each command its models/actions.ts declares
+// names `atomic` on its label, `true`, `false` or `'caller'`, and its
+// api's function of that verb, `<verb>` for its own entity and
+// `<verb><Entity>` for another, as `saveBody` saves a body, a hyphenated
+// verb's later words after the entity, as `saveBodyPeriod` saves a
+// period's body, one repeating the entity named once, as report's
+// `save-body` is `saveBody`, takes a list as its first argument and
+// answers a call's result, `{ applied, refused, entry }`, as the compiler
+// sees it. A command its own handlers never name that a graft's handlers
+// write is that graft's call, held as the graft's, a reaction's write
+// among them; and a graft's api answers for each command of a feat it
+// joins that its slice serves in the feat's place, its handlers writing
+// it, as bill-transaction's `approve` replaces bill's. A slice on
+// `pending` whose calls are plural is refused there, and so is a name on
+// it that is no slice, so the list only shrinks; a new slice is held
+// from its first commit.
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { basename, dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { home } from './layers.mjs'
+import { slices } from './slices.mjs'
 
-export const PLURAL = ['apps/org/core/feats/blob', 'apps/org/core/feats/circle', 'apps/org/core/feats/field', 'apps/org/core/feats/person', 'apps/org/feats/account', 'apps/org/feats/bill', 'apps/org/feats/contact', 'apps/org/feats/document', 'apps/org/feats/employment', 'apps/org/feats/expense', 'apps/org/feats/file', 'apps/org/feats/import', 'apps/org/feats/invoice', 'apps/org/feats/membership', 'apps/org/feats/motion', 'apps/org/feats/payslip', 'apps/org/feats/project', 'apps/org/feats/report', 'apps/org/feats/returns', 'apps/org/feats/task', 'apps/org/feats/timesheet', 'apps/org/feats/transaction', 'apps/org/grafts/account-membership-payslip-transaction', 'apps/org/grafts/account-membership-returns-transaction', 'apps/org/grafts/account-membership-transaction', 'apps/org/grafts/account-transaction', 'apps/org/grafts/bill-transaction', 'apps/org/grafts/contact-invoice', 'apps/org/grafts/contact-project', 'apps/org/grafts/document-membership', 'apps/org/grafts/employment-membership', 'apps/org/grafts/expense-file', 'apps/org/grafts/expense-project', 'apps/org/grafts/expense-transaction', 'apps/org/grafts/invoice-project', 'apps/org/grafts/invoice-transaction', 'apps/org/grafts/membership-motion', 'apps/org/grafts/membership-project', 'apps/org/grafts/membership-task', 'apps/org/grafts/payslip-transaction', 'apps/org/grafts/project-task', 'apps/org/grafts/returns-transaction']
+// The slices whose calls are not yet plural: proposal and
+// motion-proposal, which the motion stream removes after the refactor.
+export const pending = new Set(['apps/org/feats/proposal', 'apps/org/grafts/motion-proposal'])
+
+// Where a node keeps its slices: its core's feats and grafts, its feats
+// and grafts.
+const KINDS = ['core/feats', 'core/grafts', 'feats', 'grafts']
+
+// Every slice of each app's tree, by its path from the repository.
+export const tree = (repo) =>
+  slices(join(repo, 'apps')).flatMap((app) => KINDS.flatMap((kind) => slices(join(repo, 'apps', app, kind)).map((s) => `apps/${app}/${kind}/${s}`)))
 
 // The values `atomic` takes.
 const ATOMIC = [true, false, 'caller']
@@ -90,7 +103,7 @@ export function written(root, owner, ops) {
 
 // Each label naming no `atomic`, or one of another value.
 export function unatomic(labels) {
-  return labels.filter((l) => !ATOMIC.includes(l.atomic)).map((l) => `${l.file}: ${l.op} declares ${l.atomic === undefined ? 'no atomic' : `atomic ${JSON.stringify(l.atomic)}`}: a listed slice's command declares atomic true, false or 'caller' on its label (architecture.md, "Plural calls")`)
+  return labels.filter((l) => !ATOMIC.includes(l.atomic)).map((l) => `${l.file}: ${l.op} declares ${l.atomic === undefined ? 'no atomic' : `atomic ${JSON.stringify(l.atomic)}`}: a slice's command declares atomic true, false or 'caller' on its label (architecture.md, "Plural calls")`)
 }
 
 // Each command whose api function is missing, takes one item first, or
@@ -110,7 +123,7 @@ export function unplural(repo, api, ops, where = api) {
     const name = fn(op)
     const symbol = exported.get(name)
     if (!symbol) {
-      out.push(`${where}: ${op} has no function ${name} in its api, which a listed slice's command is called by`)
+      out.push(`${where}: ${op} has no function ${name} in its api, which a slice's command is called by`)
       continue
     }
     const type = checker.getTypeOfSymbolAtLocation(symbol, source)
@@ -123,7 +136,7 @@ export function unplural(repo, api, ops, where = api) {
       const first = s.getParameters()[0]
       const taken = first && checker.getTypeOfSymbolAtLocation(first, source)
       if (!taken || !(checker.isArrayType(taken) || checker.isTupleType(taken))) {
-        out.push(`${where}: ${name}, ${op}'s, takes ${taken ? checker.typeToString(taken) : 'nothing'} first, not a list of items: a listed slice's calls take arrays (architecture.md, "Plural calls")`)
+        out.push(`${where}: ${name}, ${op}'s, takes ${taken ? checker.typeToString(taken) : 'nothing'} first, not a list of items: a slice's calls take arrays (architecture.md, "Plural calls")`)
       }
       const answered = checker.getAwaitedType(s.getReturnType()) ?? s.getReturnType()
       const props = new Set(checker.getPropertiesOfType(answered).map((p) => p.getName()))
@@ -134,29 +147,40 @@ export function unplural(repo, api, ops, where = api) {
         return t && checker.isArrayType(t)
       })
       if (missing.length || !listed) {
-        out.push(`${where}: ${name}, ${op}'s, answers ${checker.typeToString(answered)}, not a call's result, { applied, refused, entry }, its applied and refused lists: a listed slice's calls return arrays (architecture.md, "Plural calls")`)
+        out.push(`${where}: ${name}, ${op}'s, answers ${checker.typeToString(answered)}, not a call's result, { applied, refused, entry }, its applied and refused lists: a slice's calls return arrays (architecture.md, "Plural calls")`)
       }
     }
   }
   return out
 }
 
-// What each listed slice declares and its api answers.
-export async function plural(repo, listed = PLURAL) {
+// What each of `held`, slices by their paths, declares and its api
+// answers.
+export async function plural(repo, held) {
   const out = []
-  for (const dir of listed) {
+  for (const dir of held) {
     const root = join(repo, dir)
+    // A slice holding no package, as a retired graft keeping its
+    // migrations alone, has no call to hold.
+    if (!existsSync(join(root, 'package.json'))) {
+      continue
+    }
     const file = join(root, home(root, 'models'), 'actions.ts')
     // A graft that only serves its feats' commands declares none of its own.
     const { actions } = existsSync(file) ? await import(pathToFileURL(file).href) : { actions: {} }
     const labels = Object.entries(actions ?? {}).map(([op, l]) => ({ op, atomic: l.atomic, file: join(dir, home(root, 'models'), 'actions.ts') }))
     out.push(...unatomic(labels))
     const api = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).exports?.['./api']
-    if (!api) {
-      out.push(`${dir}: exports no ./api, which a listed slice's calls are`)
+    // A slice exporting no ./api and declaring no command, whose rules and
+    // guards are its SQL alone, has no call to hold.
+    if (!api && !labels.length) {
       continue
     }
-    // A command a graft writes is its call, held once the graft is listed.
+    if (!api) {
+      out.push(`${dir}: exports no ./api, which a slice declaring a command answers by`)
+      continue
+    }
+    // A command a graft writes is its call, held as the graft's.
     const theirs = grafted(join(root, home(root, 'handlers')), join(dirname(dirname(root)), 'grafts'), labels.map((l) => l.op))
     // A graft's api answers for the commands of the feats it joins that
     // it serves in their place, each atomic as its feat's label declares.
@@ -174,4 +198,22 @@ export async function plural(repo, listed = PLURAL) {
     out.push(...unplural(repo, join(root, api), [...new Set([...labels.map((l) => l.op).filter((op) => !theirs.includes(op)), ...served])], join(dir, dirname(api))))
   }
   return out
+}
+
+// Every slice of the tree held plural but those on `left`, and each on
+// `left` held not yet so: one whose calls take and return arrays, or a
+// name that is no slice, is refused, so the list only shrinks. Answers
+// the refusals and how many slices are held.
+export async function check(repo, left = pending) {
+  const all = tree(repo)
+  const held = all.filter((d) => !left.has(d))
+  const errors = await plural(repo, held)
+  for (const dir of left) {
+    if (!all.includes(dir)) {
+      errors.push(`tools/calls.mjs: ${dir} is pending and is no slice of the tree; take it out of pending, a list that only shrinks`)
+    } else if (!(await plural(repo, [dir])).length) {
+      errors.push(`tools/calls.mjs: ${dir} takes and returns arrays and is still pending; take it out of pending, a list that only shrinks`)
+    }
+  }
+  return { errors, held: held.length, pending: left.size }
 }

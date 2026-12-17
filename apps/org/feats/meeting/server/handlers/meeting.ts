@@ -1,14 +1,17 @@
-import type { Outcome } from '@cella/org-actions'
-import { personal, refusal, write, type Deps, type Write } from '@cella/org-db'
+import { atomic, call, personal, refusal, type Called, type Deps, type Write } from '@cella/org-db'
 import { day, decide } from '@cella/org-models'
-import type { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/actions.ts'
 import { event, evolve, versions, type Evolved } from '../../shared/models/evolve.ts'
 import type { Add, Added, Minute, Minuted, Move, Moved, Remove, Removed, Schedule, Scheduled, Settle, Settled } from '../../shared/models/meeting.ts'
 import { rules } from '../../shared/models/rules.ts'
 import type { By, Meetings, Open } from '../ports/index.ts'
 
 type Action = keyof typeof actions
-type Out<O extends Action, T> = Promise<Outcome<(typeof actions)[O], T>>
+type Asked = { atomic?: boolean }
+
+// A call of `op`, its items' writes, atomic as its label declares
+// (architecture.md, "Plural calls").
+const calling = <T>(op: Action, writes: Write<T>[], deps: Deps, o: Asked): Promise<Called<T>> => call(deps, op, atomic(actions[op], o.atomic), writes)
 
 // Each handler reaches the database only through the Meetings port,
 // which `open` opens on the write's transaction; the api hands it the pg
@@ -85,27 +88,30 @@ const evolving = async (port: Meetings, op: Action, s: Evolved, by: By, payload:
 // the actor's power reaches it, are the grafts' guards on the op. The
 // payload names the circle the meeting is written in, as its row holds
 // it, which the guards read.
-export async function schedule(input: Schedule, deps: Deps, open: Open): Out<'meeting:meeting:schedule', Scheduled> {
-  return write(deps, {
-    op: 'meeting:meeting:schedule' satisfies Action,
-    request: input,
-    state: async (tx) => {
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(input.day) || !/^\d{2}:\d{2}$/.test(input.time)) {
-        throw new Error(`“${input.day} ${input.time}” is not a day and a time`)
-      }
-      const op = 'meeting:meeting:schedule'
-      const port = open(tx)
-      const base = `${input.circle}-${input.day}`
-      const { taken, by } = await port.claim(base)
-      const id = taken ? `${base}-${taken + 1}` : base
-      const named = { meeting: id, circle: input.circle, title: input.title, at: `${input.day}T${input.time}`, place: input.place ?? '', link: input.link || null }
-      const next = evolve(null, happened(op, named, by))
-      await port.append(next, null)
-      return { meeting: id, circle: next.circle, at: next.at }
-    },
-    // What the meeting is and where it meets, which its fold writes.
-    payload: (v) => ({ ...v, title: input.title, place: input.place ?? '', link: input.link || null }),
-  })
+const scheduling = (input: Schedule, open: Open): Write<Scheduled> => ({
+  op: 'meeting:meeting:schedule' satisfies Action,
+  request: input,
+  state: async (tx) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(input.day) || !/^\d{2}:\d{2}$/.test(input.time)) {
+      throw new Error(`“${input.day} ${input.time}” is not a day and a time`)
+    }
+    const op = 'meeting:meeting:schedule'
+    const port = open(tx)
+    const base = `${input.circle}-${input.day}`
+    const { taken, by } = await port.claim(base)
+    const id = taken ? `${base}-${taken + 1}` : base
+    const named = { meeting: id, circle: input.circle, title: input.title, at: `${input.day}T${input.time}`, place: input.place ?? '', link: input.link || null }
+    const next = evolve(null, happened(op, named, by))
+    await port.append(next, null)
+    return { meeting: id, circle: next.circle, at: next.at }
+  },
+  // What the meeting is and where it meets, which its fold writes.
+  payload: (v) => ({ ...v, title: input.title, place: input.place ?? '', link: input.link || null }),
+})
+
+// Schedules meetings, a call of them, each standing alone.
+export async function schedule(items: readonly Schedule[], deps: Deps, open: Open, o: Asked = {}): Promise<Called<Scheduled>> {
+  return calling('meeting:meeting:schedule', items.map((i) => scheduling(i, open)), deps, o)
 }
 
 // Adds an item at the end of the agenda: its number reserved, placed
@@ -135,79 +141,89 @@ export const adding = (input: Add, open: Open): Write<Added> => ({
   payload: (v) => ({ ...v, pos: String(v.pos), presenter: personal('meeting.item.presenter', String(v.item), v.presenter) }),
 })
 
-export async function add(input: Add, deps: Deps, open: Open): Out<'meeting:item:add', Added> {
-  return write(deps, adding(input, open))
+// Adds items to agendas, a call of them, each standing alone.
+export async function add(items: readonly Add[], deps: Deps, open: Open, o: Asked = {}): Promise<Called<Added>> {
+  return calling('meeting:item:add', items.map((i) => adding(i, open)), deps, o)
 }
 
 // Moves an item to an index of the agenda as it was loaded: its position
 // becomes the midpoint of its new neighbours', so only its own row
 // changes. The payload names the item's circle, its meeting's, which the
-// guards read.
-export async function move(input: Move, deps: Deps, open: Open): Out<'meeting:item:move', Moved> {
-  return write(deps, {
-    op: 'meeting:item:move' satisfies Action,
-    request: input,
-    state: async (tx) => {
-      const port = open(tx)
-      const { s, by } = await loaded(port, input.meeting)
-      has(s, input.item)
-      unfixed(s)
-      const others = s.agenda.filter((i) => i.id !== input.item).map((i) => i.pos)
-      const to = Math.max(0, Math.min(input.to, others.length))
-      const before = others[to - 1]
-      const after = others[to]
-      const pos = before !== undefined && after !== undefined ? (before + after) / 2 : before !== undefined ? before + 1 : after !== undefined ? after - 1 : 1
-      const next = await evolving(port, 'meeting:item:move', s, by, { item: input.item, pos: String(pos) })
-      return { meeting: next.id, circle: next.circle, item: input.item, pos }
-    },
-    // The position as its text, since a payload holds no float.
-    payload: (v) => ({ ...v, pos: String(v.pos) }),
-  })
+// guards read. Each item of a call loads the agenda the items before it
+// left.
+const moving = (input: Move, open: Open): Write<Moved> => ({
+  op: 'meeting:item:move' satisfies Action,
+  request: input,
+  state: async (tx) => {
+    const port = open(tx)
+    const { s, by } = await loaded(port, input.meeting)
+    has(s, input.item)
+    unfixed(s)
+    const others = s.agenda.filter((i) => i.id !== input.item).map((i) => i.pos)
+    const to = Math.max(0, Math.min(input.to, others.length))
+    const before = others[to - 1]
+    const after = others[to]
+    const pos = before !== undefined && after !== undefined ? (before + after) / 2 : before !== undefined ? before + 1 : after !== undefined ? after - 1 : 1
+    const next = await evolving(port, 'meeting:item:move', s, by, { item: input.item, pos: String(pos) })
+    return { meeting: next.id, circle: next.circle, item: input.item, pos }
+  },
+  // The position as its text, since a payload holds no float.
+  payload: (v) => ({ ...v, pos: String(v.pos) }),
+})
+
+// Moves items, a call of moves, each standing alone.
+export async function move(items: readonly Move[], deps: Deps, open: Open, o: Asked = {}): Promise<Called<Moved>> {
+  return calling('meeting:item:move', items.map((i) => moving(i, open)), deps, o)
 }
 
 // Removes an item from the agenda. The payload names the item's circle,
 // its meeting's, which the guards read.
-export async function remove(input: Remove, deps: Deps, open: Open): Out<'meeting:item:remove', Removed> {
-  return write(deps, {
-    op: 'meeting:item:remove' satisfies Action,
-    request: input,
-    state: async (tx) => {
-      const port = open(tx)
-      const { s, by } = await loaded(port, input.meeting)
-      has(s, input.item)
-      unfixed(s)
-      const next = await evolving(port, 'meeting:item:remove', s, by, { item: input.item })
-      return { meeting: next.id, circle: next.circle, item: input.item }
-    },
-    payload: (v) => ({ ...v }),
-  })
+const removing = (input: Remove, open: Open): Write<Removed> => ({
+  op: 'meeting:item:remove' satisfies Action,
+  request: input,
+  state: async (tx) => {
+    const port = open(tx)
+    const { s, by } = await loaded(port, input.meeting)
+    has(s, input.item)
+    unfixed(s)
+    const next = await evolving(port, 'meeting:item:remove', s, by, { item: input.item })
+    return { meeting: next.id, circle: next.circle, item: input.item }
+  },
+  payload: (v) => ({ ...v }),
+})
+
+// Removes items, a call of removals, each standing alone.
+export async function remove(items: readonly Remove[], deps: Deps, open: Open, o: Asked = {}): Promise<Called<Removed>> {
+  return calling('meeting:item:remove', items.map((i) => removing(i, open)), deps, o)
 }
 
 // Holds or cancels a scheduled meeting on the verdict date. Ordered: the
 // first to settle stands, and the second is refused, in the words of the
 // feat's trigger where it was settled before it was loaded, and as moved
 // on where it was settled since. A hold before the meeting's day is
-// refused in its guard's words.
+// refused in its guard's words. A call settles each meeting it names
+// alone.
 function settle(op: 'meeting:meeting:hold' | 'meeting:meeting:cancel', status: 'held' | 'cancelled') {
-  return (input: Settle, deps: Deps, open: Open): Promise<Outcome<(typeof actions)[typeof op], Settled>> =>
-    write(deps, {
-      op,
-      request: input,
-      state: async (tx) => {
-        const port = open(tx)
-        const { s, by } = await loaded(port, input.meeting)
-        if (s.status !== 'scheduled') {
-          throw refusal(`${s.id} was ${s.status} on ${s.settled}`)
-        }
-        const meets = s.at.slice(0, 10)
-        if (status === 'held' && meets > by.today) {
-          throw refusal(`${s.id} meets on ${meets}: it is not held before`, 'Hold it on its day or after.')
-        }
-        const next = await evolving(port, op, s, by, {})
-        return { meeting: next.id, circle: next.circle, status, settled: next.settled! }
-      },
-      payload: (v) => ({ ...v }),
-    })
+  const settling = (input: Settle, open: Open): Write<Settled> => ({
+    op,
+    request: input,
+    state: async (tx) => {
+      const port = open(tx)
+      const { s, by } = await loaded(port, input.meeting)
+      if (s.status !== 'scheduled') {
+        throw refusal(`${s.id} was ${s.status} on ${s.settled}`)
+      }
+      const meets = s.at.slice(0, 10)
+      if (status === 'held' && meets > by.today) {
+        throw refusal(`${s.id} meets on ${meets}: it is not held before`, 'Hold it on its day or after.')
+      }
+      const next = await evolving(port, op, s, by, {})
+      return { meeting: next.id, circle: next.circle, status, settled: next.settled! }
+    },
+    payload: (v) => ({ ...v }),
+  })
+  return (items: readonly Settle[], deps: Deps, open: Open, o: Asked = {}): Promise<Called<Settled>> =>
+    calling(op, items.map((i) => settling(i, open)), deps, o)
 }
 
 export const hold = settle('meeting:meeting:hold', 'held')
@@ -232,6 +248,7 @@ export const minuting = (input: Minute, open: Open): Write<Minuted> => ({
   payload: (v) => ({ ...v }),
 })
 
-export async function minute(input: Minute, deps: Deps, open: Open): Out<'meeting:meeting:minute', Minuted> {
-  return write(deps, minuting(input, open))
+// Begins meetings' minutes, a call of them, each standing alone.
+export async function minute(items: readonly Minute[], deps: Deps, open: Open, o: Asked = {}): Promise<Called<Minuted>> {
+  return calling('meeting:meeting:minute', items.map((i) => minuting(i, open)), deps, o)
 }

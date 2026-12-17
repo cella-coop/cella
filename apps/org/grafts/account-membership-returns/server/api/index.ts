@@ -12,7 +12,7 @@ export type { Named, Statutes } from '../../shared/models/split.ts'
 export const slice: Slice = {
   name: 'account-membership-returns',
   extends: {
-    statements: { item: named },
+    statements: { item: async (db, statement) => (await named(db, [statement]))[0] },
     people: { item: (db) => statutes(db) },
   },
 }

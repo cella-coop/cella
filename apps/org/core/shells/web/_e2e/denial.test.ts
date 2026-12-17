@@ -24,16 +24,18 @@ import { randomBytes } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import pg from 'pg'
-import { schedule } from '@cella/org-meeting/api'
+import { schedule as scheduling } from '@cella/org-meeting/api'
 import { postComment } from '@cella/org-task/api'
 import { single, write } from '@cella/org-db'
-import { table } from '@cella/org-graft-meeting-motion/api'
+import { addItem as tabling } from '@cella/org-graft-meeting-motion/api'
 import { saving } from '@cella/org-report/api'
 import { reader as lanterne, sign } from './lanterne.ts'
 import * as walk from './walk.ts'
 
 // Task's comment, posted as a call of one, answering its write's outcome.
 const post = single(postComment)
+const schedule = single(scheduling)
+const table = single(tabling)
 
 const root = join(import.meta.dirname, '../../../..')
 

@@ -1,6 +1,6 @@
 +++
 title = "motion-returns"
-updated = 2026-12-16
+updated = 2026-12-17
 +++
 
 A year's distribution and the motion of the assembly that approves its
@@ -104,6 +104,12 @@ feat's `adoptTerms`, called with one item, an effect citing the adoption, its ac
 and citing the motion (`server/handlers/terms.ts`). Any other policy is copied
 nothing, and no write is made.
 
+The graft declares no command of its own, so no label of its declares
+`atomic`. Its reads of approvals and of adoptions take the ids they
+read, of distributions, terms or motions, and answer one list for each,
+in their order, read in one query
+([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)).
+
 ## Tests
 
 `_tests/terms.test.ts` (`cella test slice motion-returns`): a
@@ -134,7 +140,7 @@ and no `src/`.
 | `shared/models/` | models | an approval, an adoption, its rules and its evolve; `./models` |
 | `server/ports/` | interfaces | `Terms`, what its reaction needs of storage |
 | `server/handlers/` | handlers | `adopted`, the reaction to an adoption, handed the port |
-| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Terms` port (`terms.ts`), whether a policy is a rule the work share's terms read; its reads of approvals, drafts and adoptions; its rules compiled to its guards' SQL; and its replay equality, `against` |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Terms` port (`terms.ts`), whether a policy is a rule the work share's terms read; its reads of approvals and adoptions, by the ids they are handed, and of drafts; its rules compiled to its guards' SQL; and its replay equality, `against` |
 | `server/api/` | api | its slice, its reaction bound to the pg driver (`writes.ts`) and `against`; `./api` |
 | `client/components/` | components | `Approve` |
 | `client/api/views/` | app | its extension of the distributions, bases and motions collections, which the shell mounts; `./app` |

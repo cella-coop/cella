@@ -1,12 +1,12 @@
 // The graft's write, which is the meeting feat's agenda item with the
 // motion it tables, its reads, and its slice, which the shell mounts.
-import { action, type Slice } from '@cella/org-db'
+import { plural, type Slice } from '@cella/org-db'
 import { forms } from '@cella/org-meeting/api'
-import { table } from './writes.ts'
+import { addItem } from './writes.ts'
 import { onMeeting, sittings } from '../drivers/pg/tabled.ts'
 import { contract } from './contract.ts'
 
-export { table } from './writes.ts'
+export { addItem } from './writes.ts'
 export { onMeeting, sittings } from '../drivers/pg/tabled.ts'
 export { against } from '../drivers/pg/replay.ts'
 
@@ -17,13 +17,13 @@ export const slice: Slice = {
   queries: contract,
   extends: {
     meetings: {
-      item: (db, meeting) => onMeeting(db, meeting),
+      item: async (db, meeting) => (await onMeeting(db, [meeting]))[0],
       actions: {
-        table: action('meeting:item:add', (form, id) => ({ ...forms.add(form, id ?? ''), motion: form.get('motion') }), table),
+        table: plural('meeting:item:add', (form, id) => ({ ...forms.add(form, id ?? ''), motion: form.get('motion') }), addItem),
       },
     },
     motions: {
-      item: (db, motion) => sittings(db, motion),
+      item: async (db, motion) => (await sittings(db, [motion]))[0],
     },
   },
 }

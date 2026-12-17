@@ -9,15 +9,17 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import type { Deps } from '@cella/org-db'
+import type { Called, Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
-import { record } from '../server/api/index.ts'
+import { recordAttendance } from '../server/api/index.ts'
 
 const db = new pg.Client()
 const scope = 'test.example'
 const actor = 'yusuf@test.example'
 const as: Deps = { db, actor, sign: signer(scope, actor, fixture(actor, 'laptop')) }
-const reason = (out: { state: string; reason?: string }) => (out.state === 'refused' ? (out.reason ?? '') : `not refused: ${out.state}`)
+// A call of one, its item refused or applied.
+const record = (input: Parameters<typeof recordAttendance>[0][number], deps: Deps) => recordAttendance([input], deps)
+const reason = (out: Called<unknown>) => out.refused[0]?.reason ?? 'not refused: applied'
 const enable = (circle: string, feat: string) => db.query('INSERT INTO circle.enabled_feature (circle, feat) VALUES ($1, $2)', [circle, feat])
 const refusal = (feat: string, circle: string, enables: string) =>
   new RegExp(`^${feat} is not enabled in ${circle}, which enables ${enables}: enabling ${feat} in ${circle} \\(enable-feature, arrange-features\\) would allow it$`)
@@ -52,8 +54,8 @@ test("attendance at a meeting of Web's is recorded only once Web enables meeting
   assert.match(reason(await record(input, as)), refusal('meeting', 'web', 'no feature'))
   await enable('web', 'meeting')
   const out = await record(input, as)
-  assert.equal(out.state, 'settled', reason(out))
-  assert.equal(out.state === 'settled' && out.value.circle, 'web')
+  assert.notEqual(out.entry, null, reason(out))
+  assert.equal(out.applied[0]?.circle, 'web')
   // A request naming Brand, which enables the feature, is refused: the
   // payload names the record's own circle, which the member did not sign.
   const brand = { ...input, circle: 'brand' }

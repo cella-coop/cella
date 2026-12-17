@@ -1,9 +1,10 @@
 import type { Db } from '@cella/org-db'
 import type { Admission } from '../../../shared/models/admission.ts'
 
-// A candidate's admission, by their address; null for anyone who is not
-// one, a member or an employee with no candidacy.
-export async function admission(db: Db, address: string): Promise<Admission | null> {
+// Each candidate's admission, by their address, for each of the
+// addresses it reads, in their order; null for anyone who is not one, a
+// member or an employee with no candidacy.
+export async function admission(db: Db, addresses: readonly string[]): Promise<(Admission | null)[]> {
   const { rows } = await db.query<Admission>(
     `SELECT a.address, a.name, a.stage, to_char(a.probation_end, 'YYYY-MM-DD') AS "probationEnd",
             a.probation_end < cella.verdict_date() AS ended, a.pledged, a.motion, a.title,
@@ -12,8 +13,9 @@ export async function admission(db: Db, address: string): Promise<Admission | nu
             a.name || ' has worked with the coop since ' || to_char(a.hired, 'FMDD FMMonth YYYY')
               || ', and their probation as a candidate ended on ' || to_char(a.probation_end, 'FMDD FMMonth YYYY')
               || '. They subscribe the ' || a.pledged || ' shares they pledged.' AS why
-     FROM employment_membership_motion.admission a WHERE a.address = $1`,
-    [address],
+     FROM employment_membership_motion.admission a WHERE a.address = ANY($1::text[])`,
+    [addresses],
   )
-  return rows[0] ?? null
+  const by = new Map(rows.map((r) => [r.address, r]))
+  return addresses.map((a) => by.get(a) ?? null)
 }

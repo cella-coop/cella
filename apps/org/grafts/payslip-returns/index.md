@@ -1,6 +1,6 @@
 +++
 title = "payslip-returns"
-updated = 2026-12-14
+updated = 2026-12-17
 +++
 
 How a surplus's work share divides among the workers by pay and in equal
@@ -72,6 +72,15 @@ supported.
 ## Reads
 
 `work_share` shows each worker's share to the worker and to whoever holds `distribute-surplus`; `division` runs as its owner over every salary, so each share it shows is the one the approval makes, whoever reads it, and keeps of them only the parts its reader reads, by the personal row's test, so called alone it shows no more than `work_share`; it is declared `audience: shared` (`server/drivers/pg/002-reads.sql`, [reading](../../../../_corpus/doc/architecture.md#reading)). `work_share` reads as its owner and filters its rows by the same test, declared `audience: shared`, which `cella check feats` holds it to.
+
+## Calls
+
+The graft declares no command: its parts are made by its trigger in the
+write that approves. Its read of how a distribution would divide,
+`parts`, takes the distributions it reads and answers each one's parts,
+in their order, in one query for the call. It is held by
+`tools/calls.mjs` ([plural
+calls](../../../../_corpus/doc/architecture.md#plural-calls)).
 
 ## Shell
 

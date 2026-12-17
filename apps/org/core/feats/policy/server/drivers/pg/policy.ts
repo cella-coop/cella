@@ -101,13 +101,16 @@ export async function standing(db: Db, circle: string, day?: string): Promise<St
   return rows
 }
 
-// The defaults a motion left, by its actions (`policy.left_by`).
-export async function leftBy(db: Db, motion: string): Promise<Left[]> {
-  const { rows } = await db.query<Left>(
-    'SELECT l.id, l.form_label AS form, l.sentence, l.policy, l.action FROM policy.left_by($1) l',
-    [motion],
+// The defaults each motion left, by its actions (`policy.left_by`), for
+// each of the motions it reads, in their order, in one query for the
+// call.
+export async function leftBy(db: Db, motions: readonly string[]): Promise<Left[][]> {
+  const { rows } = await db.query<Left & { motion: string }>(
+    `SELECT m.motion, l.id, l.form_label AS form, l.sentence, l.policy, l.action
+     FROM unnest($1::text[]) WITH ORDINALITY m(motion, n) CROSS JOIN LATERAL policy.left_by(m.motion) l ORDER BY m.n`,
+    [motions],
   )
-  return rows
+  return motions.map((id) => rows.filter((r) => r.motion === id).map(({ motion: _, ...l }) => l))
 }
 
 // The defaults of its form a circle left, or never took, on a day, today

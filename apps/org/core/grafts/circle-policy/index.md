@@ -1,6 +1,6 @@
 +++
 title = "circle-policy"
-updated = 2026-12-16
+updated = 2026-12-17
 +++
 
 Core's graft joining the circles to the policy register, two of org's
@@ -223,6 +223,16 @@ and `revoked` at every version through its upcaster chain into its
 evolve. Replay equality holds circle-policy's mandates and copies equal
 to their folds in every e2e scenario folded ([replay
 equality](../../../../../_corpus/doc/architecture.md#replay-equality)).
+
+## Calls
+
+Circle-policy declares no command: its grant and revocation are handlers
+a motion's writes run in their transaction. Its read of a mandate's
+policy, `worded`, takes the mandates it reads and answers one wording
+for each, in their order, null for one the reader cannot read, their
+sentences read once for the call. It is held by `tools/calls.mjs`
+([plural
+calls](../../../../../_corpus/doc/architecture.md#plural-calls)).
 
 ## Shell
 

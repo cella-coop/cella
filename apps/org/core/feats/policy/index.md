@@ -1,6 +1,6 @@
 +++
 title = "Policy"
-updated = 2026-12-15
+updated = 2026-12-17
 +++
 
 The register of policies (`@cella/org-policy`): every binding sentence a
@@ -228,6 +228,18 @@ write adopts and ends a policy in its transaction.
 - `leftBy(db, motion)`: `policy.left_by`, as a motion's page lists them.
 - `against(db, state)`: each way the register a folded scope holds
   differs from the one its log evolved to, as replay equality reads it.
+
+## Calls
+
+Policy declares no command: what writes the register is a motion's
+handlers, calling its writes in their transaction. Its read by motion,
+`leftBy`, takes the motions it reads and answers the defaults each left,
+in their order, in one query for the call, as motion's page reads them
+for every motion together; `sentences` takes the policies it words. Its
+reads of a circle's register, `inForce`, `inOrder`, `standing` and
+`departures`, take the circle as their scope, as circle's `kept` takes
+its collection. It is held by `tools/calls.mjs` ([plural
+calls](../../../../../_corpus/doc/architecture.md#plural-calls)).
 
 ## Tests
 

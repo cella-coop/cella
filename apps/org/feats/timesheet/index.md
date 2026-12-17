@@ -1,6 +1,6 @@
 +++
 title = "Timesheet"
-updated = 2026-12-16
+updated = 2026-12-17
 +++
 
 Time worked, by worker and day, member or not, and each worker's
@@ -59,7 +59,7 @@ stands and names each refused one; a call of approvals is approved
 whole unless its caller asks each month alone; a body's save is all or
 nothing. The api names each command's function by its verb, and by its
 entity after it where that is not the timesheet: `logEntry`,
-`correctEntry`, `submitPeriod`, `approvePeriod` and `saveBody`. Timesheet is listed in
+`correctEntry`, `submitPeriod`, `approvePeriod` and `saveBody`. Timesheet is held by
 `tools/calls.mjs`, so `cella check feats` refuses one of them that takes
 one item or answers a write's outcome. A call of several is one entry,
 signed once; a call of one is the entry it always was. Its query by id,

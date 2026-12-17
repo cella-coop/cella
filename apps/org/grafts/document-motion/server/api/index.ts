@@ -16,9 +16,9 @@ export const slice: Slice = {
   extends: {
     motions: {
       about: async (db) => ({ versions: await versions(db) }),
-      item: (db, motion) => onMotion(db, motion),
+      item: async (db, motion) => (await onMotion(db, [motion]))[0],
     },
-    documents: { item: (db, document) => onDocument(db, document) },
+    documents: { item: async (db, document) => (await onDocument(db, [document]))[0] },
   },
   on: {
     'motion:policy:adopt': changed,

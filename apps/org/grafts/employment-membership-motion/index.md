@@ -1,6 +1,6 @@
 +++
 title = "employment-membership-motion"
-updated = 2026-12-14
+updated = 2026-12-17
 +++
 
 A candidate's admission, once their probation is over: the proposal to
@@ -42,6 +42,15 @@ moves to admit them, which one and until when; once their probation is
 over and none does, the proposal to admit them, its shares the ones they
 pledged, its deadline two weeks on and its reasons written from their
 hire and probation, posted to membership-motion's `propose`.
+
+## Calls
+
+The graft declares no command: the proposal it fills in is
+membership-motion's. Its read of a candidate's admission, `admission`,
+takes the addresses it reads and answers one admission for each, in
+their order, null for anyone who is no candidate, in one query for the
+call. It is held by `tools/calls.mjs` ([plural
+calls](../../../../_corpus/doc/architecture.md#plural-calls)).
 
 ## Code
 

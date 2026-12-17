@@ -16,13 +16,14 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import type { Browser, BrowserContext, Page } from 'playwright-core'
-import { generate } from '@cella/org-graft-payslip-timesheet/api'
+import { generateRun } from '@cella/org-graft-payslip-timesheet/api'
 import * as timesheetApi from '@cella/org-timesheet/api'
 import { single, type Deps } from '@cella/org-db'
 import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 import { reader, sign } from './lanterne.ts'
 
 // Timesheet's commands, each called with one item, answering its write's outcome.
+const generate = single(generateRun)
 const approveTime = single(timesheetApi.approvePeriod)
 const logTime = single(timesheetApi.logEntry)
 const submitTime = single(timesheetApi.submitPeriod)

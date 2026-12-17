@@ -2,14 +2,15 @@
 // its slice, which the shell mounts.
 import { done as made, single, type Action, type Done, type Slice } from '@cella/org-db'
 import { forms, logEntry } from '@cella/org-timesheet/api'
-import { book } from '@cella/org-graft-project-timesheet/api'
+import { logEntry as bookEntry } from '@cella/org-graft-project-timesheet/api'
 import { weeks } from '../drivers/pg/week.ts'
 import { cell, circle, type Cell } from '../../shared/models/week.ts'
 import { harvest, toggl } from './imports.ts'
 
-// Timesheet's log, called with one cell's item, answering its write's
-// outcome.
+// Timesheet's log and project-timesheet's booking, each called with one
+// cell's item, answering its write's outcome.
 const log = single(logEntry)
+const book = single(bookEntry)
 
 export { week, weeks, monday } from '../drivers/pg/week.ts'
 

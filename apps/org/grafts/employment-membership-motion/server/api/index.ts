@@ -11,6 +11,6 @@ export { admission } from '../drivers/pg/admission.ts'
 export const slice: Slice = {
   name: 'employment-membership-motion',
   extends: {
-    people: { item: (db, member) => admission(db, member) },
+    people: { item: async (db, member) => (await admission(db, [member]))[0] },
   },
 }

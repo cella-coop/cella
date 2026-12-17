@@ -16,7 +16,7 @@ export const slice: Slice = {
   name: 'circle-policy',
   extends: {
     mandates: {
-      item: worded,
+      item: async (db, id) => (await worded(db, [id]))[0],
     },
   },
 }

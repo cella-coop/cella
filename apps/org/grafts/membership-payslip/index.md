@@ -1,6 +1,6 @@
 +++
 title = "membership-payslip"
-updated = 2026-12-14
+updated = 2026-12-17
 +++
 
 Who a pay run waits on. Approving and paying a run need powers, which
@@ -18,6 +18,13 @@ Adds to the acting member's inbox each prepared run they may approve,
 holding `approve-payroll`, and each approved run not yet paid that they
 may pay, holding `pay-payroll`, each naming its month in words, linking to the run's first payslip, whose
 page approves or pays it.
+
+## Calls
+
+The graft declares no command and answers no query by id: the inbox's
+rows are the acting member's. It is held by `tools/calls.mjs` as it
+stands, so a call it gains is held plural from its first ([plural
+calls](../../../../_corpus/doc/architecture.md#plural-calls)).
 
 ## Code
 

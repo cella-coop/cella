@@ -413,6 +413,15 @@ its public models and its api.**
   framework-free and validated by a Standard Schema. Built for every
   read the web shell makes, which `ui-check` holds by refusing a route's
   `load`.
+- *enforced* (`feat-check`, `tools/calls.mjs`): **every slice's calls
+  take and return arrays.** Each command its labels declare names
+  `atomic`, `true`, `false` or `'caller'`, and its api's function takes
+  a list first and answers `Called`, what applied and what was refused
+  with its reason and fix. The check holds every slice of the tree, a
+  new one from its first commit, but those `tools/calls.mjs` lists
+  pending, a list that only shrinks: a slice on it whose calls are
+  plural is refused there ([plural
+  calls](_corpus/doc/architecture.md#plural-calls)).
 - *enforced* (`ui-check`): **Nothing blocks while a write waits.**
   Every slice's write goes through the kit's write path, `WriteState`,
   and is `aria-busy` only past 100 ms and moves only past 400 ms, never

@@ -33,13 +33,14 @@ document's card of it too.
 
 ## Actions
 
-| Action | Label | Why |
-|---|---|---|
-| `POST /api/meeting/schedule` | confluent | a fact; a second meeting of a circle on one day is numbered |
-| `POST /api/meeting/item.add`, `.move`, `.remove` | confluent | an item's place is its own register; fixed by the hold |
-| `POST /api/meeting/hold` | ordered | held or cancelled, never both; it fixes the agenda and who came |
-| `POST /api/meeting/cancel` | ordered | as hold |
-| `POST /api/meeting/minute` | confluent | idempotent: the first day stands |
+| Action | Label | Atomic | Why |
+|---|---|---|---|
+| `POST /api/meeting/schedule` | confluent | each item alone | a fact; a second meeting of a circle on one day is numbered |
+| `POST /api/meeting/item.add`, `.move`, `.remove` | confluent | each item alone | an item's place is its own register; fixed by the hold |
+| `POST /api/meeting/hold` | ordered | each item alone | held or cancelled, never both; it fixes the agenda and who came |
+| `POST /api/meeting/cancel` | ordered | each item alone | as hold |
+| `POST /api/meeting/minute` | confluent | each item alone | idempotent: the first day stands |
+| `meeting:body:save` | confluent | all or nothing | its body's save, the whole merged snapshot ([body](#body)) |
 
 - **schedule** puts a meeting of a circle at a day and time, in a place,
   online or both.
@@ -55,6 +56,26 @@ document's card of it too.
   before its day.
 - **minute** records the day the minutes were begun; `document-meeting`
   replaces it with the write that also starts the minutes' document.
+
+Every command takes a list of items and answers one shape, `Called`
+([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+what applied, the items' values in the call's order; what was refused,
+each item by its place with its reason and fix; and the one entry that
+logged the call. Its label in `shared/models/actions.ts` declares
+`atomic`, as the table says: meetings scheduled, items added, moved or
+removed, meetings held, cancelled or minuted are each their own, so a
+call applies every one it can; a call of body saves stands or falls
+whole, as every record's body's does. A call of several is one entry,
+signed once; a call of one is the entry it always was. Its api names
+the writes by their verbs, `schedule`, `hold`, `cancel`, `minute` and
+`saveBody`, and an item's by its verb and the entity, `addItem`,
+`moveItem` and `removeItem`. The collection's actions are `plural`
+(`@cella/org-db`): a form's post calls its command with one item and
+answers its write's outcome, and a post of `items` calls it once with
+them all. Its read of meetings by id, `meeting`, takes the ids it reads
+and answers each meeting found, in their order, with its agenda, every
+agenda read in one query; `agenda` takes the meetings and answers each
+one's items, in their order.
 
 ## Public
 
@@ -222,14 +243,19 @@ states.
 
 ## Handlers
 
+Each handler takes a list of items and runs them as one call (core db's
+`call`), atomic as its label declares, each item's write built alone:
+
 - `schedule` (confluent): the id is `<circle>-<day>`, numbered after a
   dash for a second meeting that day.
-- `add`, `move`, `remove` (confluent), and `adding`, add's write.
+- `add`, `move`, `remove` (confluent), and `adding`, one item's add,
+  which a graft runs in its own write.
 - `hold`, `cancel` (ordered): set the status and the day; the second
   is refused.
-- `minute` (confluent), and `minuting`, its write: the first day stands.
+- `minute` (confluent), and `minuting`, one meeting's, which a graft
+  runs in its own write: the first day stands.
 
-Each of them loads, decides, evolves and appends, as expense's do
+Each item's write loads, decides, evolves and appends, as expense's do
 ([handlers](../../../../_corpus/doc/architecture.md#handlers)). A hold,
 a cancel, the minutes and an agenda's add, move and remove load the
 meeting the command names, with its agenda, and who writes on what
@@ -341,7 +367,7 @@ its folders are its layers. Its package sits at its own folder, its
 |---|---|---|
 | `shared/models/` | models | the meeting and its agenda, its actions, its circles' setting, its body's save, its evolve, its rules and its tones; `./models` |
 | `server/ports/` | interfaces | `Meetings`, what its handlers need of storage |
-| `server/handlers/` | handlers | `schedule`, `add` and `adding`, `move`, `remove`, `hold`, `cancel`, `minute` and `minuting`, and the body's save, each handed its port |
+| `server/handlers/` | handlers | `schedule`, `add`, `move`, `remove`, `hold`, `cancel`, `minute` and the body's save, each taking a list and handed its port, and `adding` and `minuting`, one item's write each |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Meetings` port over `meeting.meeting` and `meeting.item`, its reads of meetings and agendas, its circles' reads, its body's reads, its rules compiled to its guards' SQL and replay equality's comparison of its tables with what evolve made, `against` |
 | `server/api/` | api | its slice, its writes bound to the pg driver, its forms, its circles' reads, its body's mount and its analytical contract; `./api` |
 | `client/hooks/` | hooks | `AgendaState`, the agenda's order shown at once, and `useAgenda` |

@@ -50,7 +50,7 @@ import * as fieldApi from '@cella/org-field/api'
 import * as projectTaskApi from '@cella/org-graft-project-task/api'
 import * as membershipTaskApi from '@cella/org-graft-membership-task/api'
 import * as timesheetApi from '@cella/org-timesheet/api'
-import { book } from '@cella/org-graft-project-timesheet/api'
+import { logEntry as bookEntry } from '@cella/org-graft-project-timesheet/api'
 import * as employmentApi from '@cella/org-employment/api'
 import * as fileApi from '@cella/org-file/api'
 import * as blobApi from '@cella/org-blob/api'
@@ -58,17 +58,17 @@ import { merged } from '@cella/org-document/api'
 import * as documentApi from '@cella/org-document/api'
 import { createDoc, edits, order } from '@cella/org-body/models'
 import * as documentMembershipApi from '@cella/org-graft-document-membership/api'
-import { add as item, cancel, hold, move as moveItem, remove, saveBody as meetingBody, schedule } from '@cella/org-meeting/api'
-import { table } from '@cella/org-graft-meeting-motion/api'
-import { minute } from '@cella/org-graft-document-meeting/api'
-import { mark, record as attended } from '@cella/org-graft-meeting-membership/api'
+import * as meetingApi from '@cella/org-meeting/api'
+import * as meetingMotionApi from '@cella/org-graft-meeting-motion/api'
+import * as documentMeetingApi from '@cella/org-graft-document-meeting/api'
+import * as meetingMembershipApi from '@cella/org-graft-meeting-membership/api'
 import * as reportApi from '@cella/org-report/api'
 import type { Save } from '@cella/org-report/models'
 import type { Analytics } from '@cella/org-analytics'
 import * as accountApi from '@cella/org-account/api'
 import * as capitalApi from '@cella/org-graft-account-membership-transaction/api'
 import * as instalmentsApi from '@cella/org-graft-account-membership-payslip-transaction/api'
-import { generate } from '@cella/org-graft-payslip-timesheet/api'
+import { generateRun } from '@cella/org-graft-payslip-timesheet/api'
 import * as payslipTransactionApi from '@cella/org-graft-payslip-transaction/api'
 import * as returnsApi from '@cella/org-returns/api'
 import * as payslipApi from '@cella/org-payslip/api'
@@ -85,6 +85,8 @@ import { imported } from '../src/lib/server/feats/import.ts'
 
 // Transaction's posting grafts' commands, each called with one item,
 // answering its write's outcome.
+const book = single(bookEntry)
+const generate = single(generateRun)
 const annul = single(invoiceTransactionApi.void)
 const issue = single(invoiceTransactionApi.issue)
 const payment = single(invoiceTransactionApi.payment)
@@ -101,6 +103,20 @@ const draw = single(capitalApi.draw)
 const payIn = single(capitalApi.payCapital)
 const repay = single(capitalApi.repayCapital)
 const spread = single(instalmentsApi.spreadCapital)
+
+// Meeting's and its grafts' commands, each called with one item,
+// answering its write's outcome.
+const schedule = single(meetingApi.schedule)
+const item = single(meetingApi.addItem)
+const moveItem = single(meetingApi.moveItem)
+const remove = single(meetingApi.removeItem)
+const hold = single(meetingApi.hold)
+const cancel = single(meetingApi.cancel)
+const meetingBody = single(meetingApi.saveBody)
+const table = single(meetingMotionApi.addItem)
+const minute = single(documentMeetingApi.minute)
+const mark = single(meetingMembershipApi.markAttendance)
+const attended = single(meetingMembershipApi.recordAttendance)
 
 // Person's commands, each called with one item, answering its write's outcome.
 const enrol = single(personApi.enrolDevice)

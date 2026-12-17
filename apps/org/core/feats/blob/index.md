@@ -1,6 +1,6 @@
 +++
 title = "Blob"
-updated = 2026-12-16
+updated = 2026-12-17
 +++
 
 Core's store of uploaded bytes, and every record's attachments. A blob
@@ -100,7 +100,7 @@ uploads are, so one refused keeps none of the others from standing. A
 call of one is the entry it always was. Its api function is
 `attachAttachment`, the name `tools/calls.mjs` gives its op, and
 `attach` is the same function, by the name a host feat serves on its
-page. Blob is listed in `tools/calls.mjs`, so `feat-check` refuses its
+page. Blob is held by `tools/calls.mjs`, so `feat-check` refuses its
 command's function where it takes one item or answers one write's
 outcome.
 

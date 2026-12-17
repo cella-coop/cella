@@ -1,6 +1,6 @@
 +++
 title = "expense-membership"
-updated = 2026-12-14
+updated = 2026-12-17
 +++
 
 Whose an expense is, by name. The expense feat holds the claimant's
@@ -77,6 +77,15 @@ and names the currency of an ISK one beside them; one mandate clear of
 krónur but over its budget and another within its budget but holding
 them refuse the approval between them, and a third that is both allows
 it.
+
+## Calls
+
+The graft declares no command. Its read of whose an expense is and who
+decided it, `claim`, takes the expenses it reads and answers one for
+each, in their order, null for one it cannot read, in one query for the
+call; the inbox's rows are the acting member's. It is held by
+`tools/calls.mjs` ([plural
+calls](../../../../_corpus/doc/architecture.md#plural-calls)).
 
 ## Code
 

@@ -1,6 +1,6 @@
 +++
 title = "account-membership-returns"
-updated = 2026-12-14
+updated = 2026-12-17
 +++
 
 What of a worker's part of the work share buys shares: the split of each
@@ -40,6 +40,16 @@ frozen, or who is no member, is paid it all.
 ## Reads
 
 `split` reads as its reader, each worker's row as their part does (`server/drivers/pg/002-reads.sql`).
+
+## Calls
+
+The graft declares no command. Its read of whose each statement is,
+`named`, takes the statements it reads and answers one name for each, in
+their order, null where the worker is no member, in one query for the
+call; the work share's terms on a member's page, `statutes`, are the
+scope's, read once whoever's page it is. It is held by
+`tools/calls.mjs` ([plural
+calls](../../../../_corpus/doc/architecture.md#plural-calls)).
 
 ## Code
 

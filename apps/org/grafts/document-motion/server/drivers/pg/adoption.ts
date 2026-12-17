@@ -2,8 +2,9 @@ import type { Db } from '@cella/org-db'
 import { shown } from '@cella/org-document/api'
 import type { Adopting, Asked, OnMotion, OnDocument } from '../../../shared/models/adoption.ts'
 
-// What motions ask to adopt: a motion's, or those on a document.
-export async function asked(db: Db, by: { motion?: string; document?: string }): Promise<Asked[]> {
+// What motions ask to adopt, for each of the motions or documents it
+// reads, in their order.
+export async function asked(db: Db, by: 'motion' | 'document', ids: readonly string[]): Promise<Asked[][]> {
   const { rows } = await db.query<Asked>(
     `SELECT a.motion || '/' || a.document AS id, a.motion, d.title, a.document, a.version, encode(a.hash, 'hex') AS hash,
             (SELECT to_char(x.adopted, 'YYYY-MM-DD') FROM document.adoption x
@@ -11,11 +12,11 @@ export async function asked(db: Db, by: { motion?: string; document?: string }):
              WHERE x.document = a.document AND v.hash = a.hash
              ORDER BY x.receipt DESC LIMIT 1) AS adopted
      FROM document_motion.adoption a JOIN motion.motion d ON d.id = a.motion
-     WHERE ($1::text IS NULL OR a.motion = $1) AND ($2::text IS NULL OR a.document = $2)
+     WHERE a.${by} = ANY($1::text[])
      ORDER BY a.motion DESC`,
-    [by.motion ?? null, by.document ?? null],
+    [ids],
   )
-  return rows
+  return ids.map((id) => rows.filter((r) => r[by] === id))
 }
 
 // The versions a new motion may adopt, as its New form offers them:
@@ -30,38 +31,47 @@ export async function versions(db: Db): Promise<{ value: string; label: string }
   return rows
 }
 
-export async function onDocument(db: Db, document: string): Promise<OnDocument> {
-  return { asked: await asked(db, { document }) }
+// Each document's page, for each of the documents it reads, in their
+// order: the motions adopting it.
+export async function onDocument(db: Db, documents: readonly string[]): Promise<OnDocument[]> {
+  return (await asked(db, 'document', documents)).map((a) => ({ asked: a }))
 }
 
-// A motion's adoptions, each version in full and the version it would
-// replace.
-export async function onMotion(db: Db, motion: string): Promise<OnMotion> {
-  const adopting: Adopting[] = []
-  for (const a of await asked(db, { motion })) {
-    const [v] = await shown(db, [a.version])
-    const { rows } = await db.query<{ title: string; current: string | null }>(
-      `SELECT d.title, (SELECT version FROM document.adopted x WHERE x.document = d.id) AS current
-       FROM document.document d WHERE d.id = $1`,
-      [a.document],
-    )
-    if (v && rows[0]) {
-      adopting.push({ ...a, name: rows[0].title, canonical: v.canonical, current: rows[0].current })
-    }
-  }
-  return { adopting, linked: await linked(db, motion) }
+// Each motion's page, for each of the motions it reads, in their order:
+// its adoptions, each version in full and the version it would replace,
+// and the documents its discussion links. The versions and their
+// documents are read once for every motion together.
+export async function onMotion(db: Db, motions: readonly string[]): Promise<OnMotion[]> {
+  const asking = await asked(db, 'motion', motions)
+  const all = asking.flat()
+  const full = new Map((await shown(db, [...new Set(all.map((a) => a.version))])).map((v) => [v.id, v]))
+  const { rows } = await db.query<{ id: string; title: string; current: string | null }>(
+    `SELECT d.id, d.title, (SELECT version FROM document.adopted x WHERE x.document = d.id) AS current
+     FROM document.document d WHERE d.id = ANY($1::text[])`,
+    [[...new Set(all.map((a) => a.document))]],
+  )
+  const documents = new Map(rows.map((r) => [r.id, r]))
+  const links = await linked(db, motions)
+  return asking.map((as, i) => ({
+    adopting: as.flatMap((a): Adopting[] => {
+      const [v, d] = [full.get(a.version), documents.get(a.document)]
+      return v && d ? [{ ...a, name: d.title, canonical: v.canonical, current: d.current }] : []
+    }),
+    linked: links[i],
+  }))
 }
 
-// The documents a motion's messages link, by the reference each gives:
-// a document's id or a version's.
-export async function linked(db: Db, motion: string): Promise<OnMotion['linked']> {
-  const { rows } = await db.query<{ ref: string; document: string; title: string }>(
-    `SELECT DISTINCT l.ref, d.id AS document, d.title
+// The documents each motion's messages link, for each of the motions it
+// reads, in their order, by the reference each gives: a document's id or
+// a version's.
+export async function linked(db: Db, motions: readonly string[]): Promise<OnMotion['linked'][]> {
+  const { rows } = await db.query<{ motion: string; ref: string; document: string; title: string }>(
+    `SELECT DISTINCT m.motion, l.ref, d.id AS document, d.title
      FROM motion.message m
      CROSS JOIN LATERAL unnest(m.links) AS l(ref)
      JOIN document.document d ON d.id = document_motion.linked(l.ref)
-     WHERE m.motion = $1`,
-    [motion],
+     WHERE m.motion = ANY($1::text[])`,
+    [motions],
   )
-  return Object.fromEntries(rows.map((r) => [r.ref, { document: r.document, title: r.title }]))
+  return motions.map((id) => Object.fromEntries(rows.filter((r) => r.motion === id).map((r) => [r.ref, { document: r.document, title: r.title }])))
 }

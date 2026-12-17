@@ -11,14 +11,13 @@ import assert from 'node:assert/strict'
 import pg from 'pg'
 import type { Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
-import { generate } from '../server/api/index.ts'
+import { generateRun } from '../server/api/index.ts'
 
 const db = new pg.Client()
 const scope = 'test.example'
 const lea = 'lea@test.example'
 const thomas = 'thomas@test.example'
 const as: Deps = { db, actor: thomas, sign: signer(scope, thomas, fixture(thomas, 'laptop')) }
-const reason = (out: { state: string; reason?: string }) => (out.state === 'refused' ? (out.reason ?? '') : `not refused: ${out.state}`)
 
 before(async () => {
   await db.connect()
@@ -44,15 +43,18 @@ after(async () => {
 })
 
 test('a run is refused while a member\'s month is not approved, leaving no run', async () => {
-  assert.match(reason(await generate({ month: '2026-10' }, as)), /is open, not approved: the run waits for it/)
+  const out = await generateRun([{ month: '2026-10' }], as)
+  assert.equal(out.entry, null)
+  assert.match(out.refused[0]?.reason ?? 'not refused', /is open, not approved: the run waits for it/)
   assert.deepEqual((await db.query(`SELECT month FROM payslip.run`)).rows, [])
 })
 
 test('once approved, a run is prepared with each payslip timed by its member\'s minutes, and its entry commits to them', async () => {
   await db.query(`UPDATE timesheet.period SET submitted = '2026-10-31', approved = '2026-11-01', approver = $1 WHERE month = '2026-10'`, [thomas])
-  const out = await generate({ month: '2026-10' }, as)
-  assert.equal(out.state, 'settled', reason(out))
-  assert.equal(out.state === 'settled' && out.value.minutes, 1245)
+  const out = await generateRun([{ month: '2026-10' }], as)
+  assert.deepEqual(out.refused, [])
+  assert.notEqual(out.entry, null)
+  assert.equal(out.applied[0].minutes, 1245)
   assert.deepEqual((await db.query(`SELECT member, minutes FROM payslip.payslip ORDER BY member`)).rows, [{ member: lea, minutes: 825 }, { member: thomas, minutes: 420 }])
   const { rows } = await db.query<{ form: { timed: { member: string; minutes: Record<string, unknown> }[] } }>(`SELECT form FROM cella.log WHERE op = 'payslip:run:generate'`)
   assert.deepEqual(rows[0].form.timed.map((t) => t.member), [lea, thomas])

@@ -35,6 +35,18 @@ member reads it, and the seat guard on the action judges who adds it.
 It is a write of its own name, `table`, on a meeting's page, beside the
 feat's `item`.
 
+Tabling takes a list of items and answers one shape, `Called`
+([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+what applied, the items' values in the call's order; what was refused,
+each item by its place with its reason and fix; and the one entry that
+logged the call. The graft has no label of its own: its command is the
+meeting feat's, atomic as its label declares, `false`, so a call tables
+every motion it can. Its api names the write `addItem`, the meeting
+feat's command it runs, and its action is `plural` (`@cella/org-db`).
+Its reads by id, `onMeeting` of meetings and `sittings` of motions,
+take the ids they read and answer one value for each, in their order,
+the motions' summaries read once for the call.
+
 ## Folds
 
 The graft has no action of its own: it folds the meeting feat's
@@ -85,7 +97,7 @@ and no `src/`.
 |---|---|---|
 | `shared/models/` | models | a tabled motion, its request and its evolve |
 | `server/ports/` | interfaces | `Tabling`, what its write needs of storage |
-| `server/handlers/` | handlers | `table`, handed the port |
+| `server/handlers/` | handlers | `table`, taking a list and handed the port |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Tabling` port (`tabling.ts`), the motion's title as its member reads it and the tabling appended; its reads of tabled motions; and its replay equality, `against` |
 | `server/api/` | api | its slice, its analytical contract, its write bound to the pg driver (`writes.ts`) and `against`; `./api` |
 | `client/components/` | components | `Tabled` |

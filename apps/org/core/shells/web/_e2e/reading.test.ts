@@ -369,14 +369,14 @@ test('through the reads the shell composes, a reader who sees a motion but not t
 
   for (const member of [ines, paul]) {
     const db = reader(app, member)
-    assert.deepEqual(await asked(db, { motion }), [], `${member} reads nothing the motion adopts from the adoption's driver`)
+    assert.deepEqual(await asked(db, 'motion', [motion]), [[]], `${member} reads nothing the motion adopts from the adoption's driver`)
     assert.deepEqual((await adoptions.extends!.motions.item!(db, motion, member) as { adopting: unknown[] }).adopting, [], `nor from what it composes into the motion's page`)
-    assert.deepEqual((await onDocument(db, 'rate-card-2027')).asked, [], 'nor into the document\'s')
+    assert.deepEqual((await onDocument(db, ['rate-card-2027'])).map((d) => d.asked), [[]], 'nor into the document\'s')
   }
   const shown = await page(`/motions/${motion}`, ines)
   assert.equal(shown.status, 200, 'Inès opens the motion')
   assert.ok(!shown.text.includes(hash.slice(0, 16)), 'and reads no hash of the version it adopts on its page')
-  const chloes = await asked(reader(app, chloe), { motion })
+  const [chloes] = await asked(reader(app, chloe), 'motion', [motion])
   assert.deepEqual(chloes.map((a) => [a.version, a.hash]), [[version, hash]], 'where Chloé, who reads the document, reads both')
   assert.ok((await page(`/motions/${motion}`, chloe)).text.includes(hash.slice(0, 16)), 'and its hash on the motion\'s page')
 
@@ -388,9 +388,7 @@ test('through the reads the shell composes, a reader who sees a motion but not t
   assert.equal(names.length, 2)
   for (const [member, reads] of [[ines, ['ex-0002', 'ex-0004', 'ex-0010', 'ex-0011', 'ex-0014', 'ex-0015']], [paul, []]] as const) {
     const db = reader(app, member)
-    for (const id of ['ex-0001', 'ex-0003']) {
-      assert.equal(await claim(db, id), null, `${member} reads no claim on ${id} from the claim's driver`)
-    }
+    assert.deepEqual(await claim(db, ['ex-0001', 'ex-0003']), [null, null], `${member} reads no claim on ex-0001 or ex-0003 from the claim's driver`)
     const listed = (await db.query<{ id: string; name: string; decider_name: string | null }>(`${claims} ORDER BY id`)).rows
     assert.deepEqual(listed.map((r) => r.id).filter((id) => id < 'ex-1000'), [...reads], `${member} reads the claims of the expenses they read alone, as the expenses' list composes them`)
     for (const r of listed) {

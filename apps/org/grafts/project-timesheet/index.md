@@ -1,6 +1,6 @@
 +++
 title = "project-timesheet"
-updated = 2026-12-16
+updated = 2026-12-17
 +++
 
 Time against a project, what it spent of the budget, what it cost the
@@ -57,10 +57,24 @@ assembly's, unless the write that makes it names another.
 The feat's guards judge the entry, the graft's trigger the booking. An
 entry is booked when it is logged; moving it to another project is not
 built. `booking` (`./api`) books the entry a write logs, under that
-write's op: this graft's `book` over the feat's log, which needs
+write's op: this graft's `logEntry` over the feat's log, which needs
 `log-time`, every employee's right, member or not; the week
 `employment-project-timesheet` builds books each project's cell through
 it.
+
+## Calls
+
+Its write, `logEntry` (`./api`), named as the timesheet feat's command
+it serves, takes a list of entries, each booked to its project, and
+answers `Called`, `{ applied, refused, entry }`: each item alone, as
+timesheet's label for `timesheet:entry:log` declares, so an entry on an
+archived project is refused by its place and the others stand, in one
+entry signed once. Its read of a project's time, `time`, takes the
+projects it reads and answers one for each, in their order, the coop's
+rate, today and the circles the actor sits in read once for the call. It
+is held by `tools/calls.mjs`, which holds its api for the command it
+serves ([plural
+calls](../../../../_corpus/doc/architecture.md#plural-calls)).
 
 ## Invariants
 
@@ -94,8 +108,9 @@ equality](../../../../_corpus/doc/architecture.md#replay-equality)).
 by the timesheet feat's own load, decide, evolve and append, it loads
 the entry's booking, with the verdict date; reads the log as its domain
 event, `booked`, by the actor on the verdict date, and evolves the
-booking loaded by it; and appends the booking evolve made. `book` wraps
-the feat's `logging` so. Project-timesheet declares no rules: its
+booking loaded by it; and appends the booking evolve made. `book`, the
+handler of its `logEntry`, wraps the feat's `logging` so for each item
+of its call. Project-timesheet declares no rules: its
 trigger judges the append as the notary settles it, refusing an
 archived project. An entry is booked once, as it is logged: its evolve
 refuses a second booking of an entry it holds, as the booking's key
@@ -111,7 +126,9 @@ by its evolve gives the same bookings, row for row, from the bookings
 the founding carried, and refuses a second booking of an entry it
 holds. `_tests/book.test.ts`: time logged against a
 project is logged and booked in one write, and time against an archived
-project is refused, leaving no entry. `_tests/conformance.test.ts`
+project is refused, leaving no entry; a call of two, one on an
+archived project, books the other alone in one entry and refuses it by
+its place. `_tests/conformance.test.ts`
 replays a fixture log holding `booked` at every version through its
 upcaster chain into its evolve.
 
@@ -141,9 +158,9 @@ layer, and no `src/`.
 |---|---|---|
 | `shared/models/` | models | a project's time and burn, and its evolve; `./models` |
 | `server/ports/` | interfaces | `Bookings`, what its handlers need of storage |
-| `server/handlers/` | handlers | `book` and `booking`, the booking another write's entry is wrapped in, each handed its port |
+| `server/handlers/` | handlers | `book`, a call of its entries, and `booking`, the booking another write's entry is wrapped in, each handed its port |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Bookings` port, an entry's booking loaded and appended; its reads of each entry's project and each project's time; and its replay equality, `against` |
-| `server/api/` | api | its slice on timesheets and projects, its write and booking bound to the pg driver, its analytical contract and `against`; `./api` |
+| `server/api/` | api | its slice on timesheets and projects, its write, `logEntry`, and booking bound to the pg driver, its analytical contract and `against`; `./api` |
 | `client/components/` | components | `Time`, a project's time on its Budget tab |
 | `client/api/views/` | app | what it adds to timesheets and projects; `./app` |
 

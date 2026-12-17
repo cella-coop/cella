@@ -1,6 +1,6 @@
 +++
 title = "Person"
-updated = 2026-12-16
+updated = 2026-12-17
 +++
 
 Everyone the coop knows, by the address they sign with, and their
@@ -152,7 +152,7 @@ fields, an erasure, an enrolment and a revocation are each their own,
 so one refused keeps none of the others from standing, and a device
 whose revocation is refused never holds back the others the person
 revokes with it. A call of one is the entry it always was. Person is
-listed in `tools/calls.mjs`, so `feat-check` refuses a command of it
+held by `tools/calls.mjs`, so `feat-check` refuses a command of it
 whose api function takes one item or answers one write's outcome.
 
 Erasing all of one's own personal data, once one has left the coop, is

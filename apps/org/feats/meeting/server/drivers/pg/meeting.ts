@@ -22,22 +22,29 @@ export async function meetings(db: Db): Promise<Meeting[]> {
   return rows
 }
 
-// The items of a meeting's agenda, in order, numbered from one.
-export async function agenda(db: Db, meeting: string): Promise<Item[]> {
-  const { rows } = await db.query<Item>(
-    `SELECT id::text AS id, (row_number() OVER (ORDER BY pos, id))::int AS n, title, presenter, minutes
-     FROM meeting.item WHERE meeting = $1 ORDER BY pos, id`,
-    [meeting],
+// The items of the meetings asked, each one's agenda in order, numbered
+// from one, one list for each meeting, in their order, read in one query.
+export async function agenda(db: Db, meetings: readonly string[]): Promise<Item[][]> {
+  const { rows } = await db.query<Item & { meeting: string }>(
+    `SELECT meeting, id::text AS id, (row_number() OVER (PARTITION BY meeting ORDER BY pos, id))::int AS n, title, presenter, minutes
+     FROM meeting.item WHERE meeting = ANY($1::text[]) ORDER BY meeting, pos, id`,
+    [meetings],
   )
-  return rows
+  return meetings.map((m) => rows.filter((r) => r.meeting === m).map(({ meeting: _, ...i }) => i))
 }
 
-export async function item(db: Db, id: string): Promise<Detail | null> {
+// The meetings of the ids asked, in their order, each with its agenda,
+// one the reader cannot read or that is not there left out: the meetings
+// and their agendas one query each, whatever the number of ids.
+export async function meeting(db: Db, ids: readonly string[]): Promise<Detail[]> {
   const { rows } = await db.query<Meeting & { scheduled: string | null }>(
-    `SELECT ${columns}, to_char(m.scheduled, 'YYYY-MM-DD') AS scheduled FROM meeting.meeting m WHERE m.id = $1`,
-    [id],
+    `SELECT ${columns}, to_char(m.scheduled, 'YYYY-MM-DD') AS scheduled FROM meeting.meeting m WHERE m.id = ANY($1::text[])`,
+    [ids],
   )
-  return rows[0] ? { ...rows[0], agenda: await agenda(db, id) } : null
+  const by = new Map(rows.map((r) => [r.id, r]))
+  const found = ids.flatMap((id) => by.get(id) ?? [])
+  const agendas = await agenda(db, found.map((m) => m.id))
+  return found.map((m, k) => ({ ...m, agenda: agendas[k] }))
 }
 
 export async function offered(db: Db): Promise<Offered> {

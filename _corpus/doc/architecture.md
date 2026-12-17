@@ -1052,8 +1052,9 @@ place with its reason and fix, never an item's value. A call names
 `atomic` only of a command whose label leaves it to its caller; asked
 of any other, it is refused 400 before anything is signed. A call of
 one, by `fields` as a form posts it, is the write it always was
-(`single`). The cli shell's user commands are not built
-([the cli shell](#the-cli-shell)).
+(`single`). The cli shell's user commands are not built; how they
+would answer a plural call is [user commands](#user-commands),
+*proposed*.
 
 ### Domain events over time
 
@@ -2781,7 +2782,7 @@ you see depends only on your powers in this coop and on your build.
 
 | | |
 |---|---|
-| Dry runs | `--dry-run` runs decide without the append, so nothing is written: decide is pure. Rest could offer the same. |
+| Dry runs | `--dry-run` runs decide without the append, so nothing is written: decide is pure. Rest offers the same ([user commands](#user-commands)). |
 | One tool | User, admin and developer commands in one `cella`. Your powers in this coop, as a member, an admin or under a support mandate, decide what you see. Developer commands, like check, test and db reset, exist only in a developer build. |
 | Signed | Each command is signed with the person's key. |
 | Plural | Repeat a flag to act on several items. It prints what applied and what was refused. |
@@ -2794,11 +2795,159 @@ refused: e2: no receipt attached
 ```
 
 ```
-core/shells/cli/        built per coop
-└── commands.ts         generated: cella <slice> <call>
-core/libs/sign/         signs each command with the person's key
+core/shells/cli/        one binary for every coop
+├── src/scope.rs        the scopes this terminal knows, and the description each served
+├── src/device.rs       the person's key in the OS keystore, enrolled and revoked
+└── src/call.rs         cella <slice> <call>: signed in, posted, signed, printed
+core/libs/guards/       builds the message a device signs, as the notary checks it
 expense/server/api/     the calls it runs
 ```
+
+#### User commands
+
+*Proposed*, not yet ruled: how a slice's calls become user commands,
+`cella <slice> <call>`, signed by a person's device key. Nothing is
+built on it until the operator rules it; each fork below lays out its
+ways with what each costs, and recommends one.
+
+**Where the commands come from.** Two ways. *At build*: `cella
+registry` writes each installed call, its kind, its schema and its
+command's label into the crate, and the binary builds its subcommands
+from them. A command is then only as current as the binary, and a
+binary is one coop's: a member of two coops whose builds differ needs
+two, and the open question of per-coop builds for a native client
+([open](#open)) lands on every member's terminal. *At run time*: the
+binary reads the scope's own description, `GET /api/openapi.json`,
+signed in ([rest](#rest)), keeps it by its fingerprint, `info.version`,
+and builds its subcommands from it, reading it again only when a call
+answers with another fingerprint. One binary then serves every coop,
+showing what that coop installed, and the shape is the one the e2e
+already holds the shell to (`openapi`), so no second generator is
+written. **Recommended: at run time.** For a host's build it changes
+nothing: `cella-org` keeps the admin commands alone, and the user
+commands' code, a client of the scope's server, is in every build and
+shows nothing until a person's key is on the machine. Two costs come
+with either way. The description names no command's own fields, which
+a slice's form reads in code ([rest](#rest)), so until forms declare
+their fields as data a command's flags are free, `--<field> <value>`,
+each a text and a repeated one a list, and its help lists none, the
+server's 400 naming a field it cannot read before anything is signed.
+And two slices' names are commands already, `analytics` and `import`:
+a slice whose name is a built-in command's hangs its calls under it,
+beside the built-in subcommands, and a test of the command tree
+(`tests/help.rs`) holds that no installed call takes a built-in
+subcommand's name.
+
+**How it reaches a scope.** A terminal knows one scope or several, each
+by its person's address and its server's URL, `cella scope add
+ana@lanterne.coop https://lanterne.coop`, kept in the user's config
+directory, one of them the default and `--scope` naming another; a
+person in two coops holds an address, and a key, in each, since a
+device key is enrolled in one scope's keyring. Every call goes over
+HTTPS to the scope's `/api/`, as a client with no page does ([keys and
+addresses](trust.md#keys-and-addresses)): each run opens a session by
+signing the server's challenge ([a session's
+opening](signatures.md#a-sessions-opening)) and keeps its cookie in
+memory alone, so no bearer secret is left on disk, at the cost of one
+more round trip a run. The scope's address the session's opening names
+is the one the run checks every message it signs against.
+
+**How a person's key comes to the terminal.** `cella device enrol
+--label <label>` makes a fresh Ed25519 key held as the operator picked
+for an agent's on 16 Dec 2026: in the operating system's keystore, never
+a file, the server never holding it. It is enrolled by the person's
+current key, as trust rules: the terminal prints a link holding the new
+key's public half and its label, the person opens it in a browser where
+they are signed in, which shows the key's fingerprint for them to
+compare with the terminal's and signs `person:device:enrol` with that
+browser's device ([person](../../apps/org/core/feats/person/index.md#devices)),
+and the terminal waits until the keyring holds its key. It is revoked
+by `person:device:revoke`, from the terminal itself, `cella device
+revoke`, or from any other of the person's devices when the terminal is
+lost; revocation is ordered and the keyring read under the log's head
+lock, so the next write that key signs is refused, and every session it
+opened ends. The fork is where the key lives. *An Ed25519 seed in the
+OS keystore*, the Secret Service, the macOS Keychain or Windows' DPAPI:
+the notary verifies it as it verifies a browser's, and the cella process
+signs with it; a process of the person's own session can read it out on
+Linux, as a browser's IndexedDB key is the browser's to guard. *A key
+bound to hardware*, a TPM, the Secure Enclave or a FIDO2 key, which no
+process can read out: most hold P-256 and not Ed25519, so the notary
+would verify a second curve, a signed type of its own in
+[signatures](signatures.md), with every device's line naming its curve.
+**Recommended: the OS keystore now**, hardware where the operator asks
+for it, as the agent's key ([agents](#agents)) shares this seam: `cella
+mcp` and the user commands hold a key the same way.
+
+**How a call is signed and sent.** `cella expense submit --expense e1`
+posts to `POST /api/expense/submit` with an `Idempotency-Key` the run
+draws once, so a retry after a dropped answer writes once. The answer
+is what to sign, 202, the request made plain and the op, scope, actor
+and device; the terminal refuses to sign an op other than the one it
+called, or for another actor, device or scope than its own, builds the
+message with `cella_guards::sign`, the builder the notary checks it with,
+draws its own salt and nonce, signs with its key and posts the proof
+back; `-v` prints the request it signed. The outcome prints as the plural
+call answers it ([plural calls](#plural-calls)): a repeated record flag,
+`--expense e1 --expense e2`, makes one item each, the other flags shared
+by all, and `--items <file>` reads items that differ from a JSON file.
+
+**How a dry run decides without the append.** A dry run signs nothing:
+a signature is a write the server could append later, its nonce unspent
+while no receipt holds it, so a dry run that signed would hand a taken
+server a command to replay. *Unsigned*: the shell takes a command's
+post with `?dry`, a name coined here, and its handler loads and decides
+and returns what would apply and what would be refused, each refused
+item with its reason and fix, answering 200 or 422 as a real call
+would, the notary never reached; a guard that is SQL alone (`sqlOnly`)
+is not in it, and the answer names each it left out. *Signed, then
+rolled back*, as `cella import --dry-run` makes each action and rolls
+it back: every guard judges, but the proof outlives the run. **Recommended:
+unsigned**, which rest offers on the same `?dry` and the preview a page
+shows already reads the same decide ([rules, enforced
+twice](#rules-enforced-twice)).
+
+**What a person sees, and what a refusal prints.** The description
+lists every served call, whatever its reader may do, so the terminal
+shows a command only where the person holds its power over some circle,
+or it is every person's right: the description names each command's
+power, an expansion of it, and the terminal reads the powers the
+person's Powers tab reads, served as a query. `--all` lists the rest,
+each marked with the power it needs. Showing is a convenience: the
+notary judges every call. A refusal prints each refused item by its
+place, its reason and its fix, as the plural call answers it:
+
+```
+$ cella expense submit --expense e1 --expense e2
+applied: none, since submit is all or nothing
+refused: e1: the call is atomic and item 2 was refused
+  fix: Fix item 2, or call without it.
+refused: e2: no receipt attached
+  fix: Attach a receipt first.
+```
+
+It exits 0 where everything applied, 1 where anything was refused, and 2
+on a usage error or a 400, which prints what is wrong before anything is
+signed.
+
+**The increments**, each a lane's day, in order, once ruled:
+
+1. The description names each command's power, and the person's powers
+   are served as a query; `cella test e2e openapi` holds both.
+2. A dry run: a command's post with `?dry` decides without the notary
+   and signs nothing; a scenario holds that it writes no entry and
+   answers as the real call's refusal would.
+3. `cella scope add|list|use` and `cella device enrol|revoke`, the key
+   in the OS keystore; a scenario enrols a terminal's key from a signed-in
+   browser and revokes it.
+4. `cella <slice> <call>` from the scope's description: signed in,
+   posted, signed by `cella_guards::sign`, printed; plural by a repeated
+   record flag or `--items`; a scenario where a member submits expenses
+   from the terminal, a refusal prints its reason and fix, a dry run
+   writes nothing and a command beyond their powers is not shown.
+5. Forms declare their fields as data, so the help lists each command's
+   flags and the description names them: every slice's form, its own
+   stream.
 
 ### MCP
 
@@ -3359,7 +3508,8 @@ pending: its commands and queries take and return arrays, each command declaring
 begun for it: the web shell serves its commands and queries from its
 api through the routes every slice's are served by, with no route of
 its own, and its transports answer a plural call ([plural
-calls](#plural-calls)); the cli shell's user commands are not built. L1
+calls](#plural-calls)); the cli shell's user commands are not built,
+and how they would be is [user commands](#user-commands), *proposed*. L1
 to L3 are done for bill too: its package is
 laid out ([laid out](#laid-out)), its SQL behind its ports ([ports and
 drivers, laid out](#ports-and-drivers-laid-out)), and its guards written

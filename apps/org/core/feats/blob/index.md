@@ -1,6 +1,6 @@
 +++
 title = "Blob"
-updated = 2026-12-15
+updated = 2026-12-16
 +++
 
 Core's store of uploaded bytes, and every record's attachments. A blob
@@ -212,8 +212,9 @@ membership's `file-record`, every person's right, for its members, of
 class profile.
 
 Every record page offers the socket's block, core's `Attachments`
-(`client/api/Attachments.svelte`, blob's `./bindings`), which a
-feat that keeps attachments mounts in its record's tabs: each
+(`client/api/Attachments.svelte`), which blob offers in its
+`./bindings` as the plug `attachments`, and a feat that keeps
+attachments draws, its `offer`, in its record's tabs: each
 attachment by its name, type and size, opening its bytes, or that they
 were erased; employment's in a worker's Work tab, membership's in a
 member's Membership tab. File plugs "Save to Drive" and "Attach from

@@ -8,13 +8,14 @@
     "./app": "./client/api/views/index.ts"
   },
   "dependencies": {
-    "@cella/org-db": "workspace:*",
-    "@cella/org-models": "workspace:*",
-    "@cella/org-actions": "workspace:*",
-    "@cella/org-ui": "workspace:*",
     "@cella/org-account": "workspace:*",
+    "@cella/org-actions": "workspace:*",
+    "@cella/org-db": "workspace:*",
     "@cella/org-membership": "workspace:*",
+    "@cella/org-models": "workspace:*",
+    "@cella/org-person": "workspace:*",
     "@cella/org-transaction": "workspace:*",
+    "@cella/org-ui": "workspace:*",
     "svelte": "5.57.2"
   }
 }

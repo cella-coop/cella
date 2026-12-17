@@ -90,16 +90,28 @@ export function parse(text) {
 
 // What one layer of a package exports to the shell: its own (`slice` or
 // `app`, `const` or, for a slice, `port`, a function of the analytics
-// port) and its namespace parts, each holding its own of the same name.
+// port, and for an app, `views`, its views by core's specs, which the
+// registry mounts with `mounted`, with the collections of others it
+// extends and its settings pages where it exports them beside,
+// `extensions` and `settings`) and its namespace parts, each holding its
+// own of the same name.
 export function contract(index, own) {
   const text = readFileSync(index, 'utf8')
-  const mine = (t) =>
-    new RegExp(`export\\s+const\\s+${own}\\b`).test(t) || new RegExp(`export\\s*\\{[^}]*\\b${own}\\b(?!\\s+as)[^}]*\\}`).test(t)
-  const main = mine(text) ? 'const' : own === 'slice' && /export\s+function\s+slice\s*\(/.test(text) ? 'port' : null
+  const exported = (t, name) =>
+    new RegExp(`export\\s+const\\s+${name}\\b`).test(t) || new RegExp(`export\\s*\\{[^}]*\\b${name}\\b(?!\\s+as)[^}]*\\}`).test(t)
+  const mine = (t) => exported(t, own)
+  const main = mine(text)
+    ? 'const'
+    : own === 'slice' && /export\s+function\s+slice\s*\(/.test(text)
+      ? 'port'
+      : own === 'app' && exported(text, 'views')
+        ? 'views'
+        : null
   const parts = [...text.matchAll(/export\s+\*\s+as\s+(\w+)\s+from\s+'(\.[^']+)'/g)]
     .filter((m) => existsSync(join(dirname(index), m[2])) && mine(readFileSync(join(dirname(index), m[2]), 'utf8')))
     .map((m) => m[1])
-  return main || parts.length ? { main, parts } : null
+  const beside = main === 'views' ? ['extensions', 'settings'].filter((n) => exported(text, n)) : []
+  return main || parts.length ? { main, parts, ...(beside.length ? { beside } : {}) } : null
 }
 
 // A plugin's package, where it has one: its name, its tie, its effects
@@ -268,8 +280,10 @@ function plugsIn(ts, sf, barrel) {
 }
 
 // The embed kinds a feat's app offers on core's one embed socket: each
-// collection of its exported `app` whose page declares an `embed`, by
-// the collection's name, read from its syntax and never run. It follows
+// page among its exported `views` whose fields declare an `embed`, by
+// the name its collection's spec gives it, or each collection of its
+// exported `app` whose page declares one, by the collection's name,
+// read from its syntax and never run. It follows
 // a name to the object it binds, in its module or imported from one
 // beside it, and an object's spreads; what it cannot read so (a call, a
 // computed key, a name bound outside the package) it lists as unread,
@@ -357,7 +371,58 @@ export function embedsOf(file) {
     }
     return all
   }
+  // The call of one of core's specs an expression is, following the
+  // names it reads, by its callee's name.
+  const spec = (at, depth = 0) => {
+    const e = at && bare(at.node)
+    if (e && ts.isIdentifier(e)) {
+      const b = bound(at.sf, e.text, depth + 1)
+      return b ? spec(b, depth + 1) : null
+    }
+    return e && ts.isCallExpression(e) && ts.isIdentifier(e.expression) && SPECS.has(e.expression.text) ? { sf: at.sf, call: e, name: e.expression.text } : null
+  }
   const sf = source(file)
+  // A feat's views by core's specs: each page whose fields declare an
+  // `embed`, by the name its collection's spec gives it.
+  const views = exported(sf, 'views', 0)
+  if (views) {
+    let list = bare(views.node)
+    if (list && ts.isCallExpression(list) && list.expression.getText(views.sf) === 'Object.freeze' && list.arguments.length === 1) {
+      list = bare(list.arguments[0])
+    }
+    if (!list || !ts.isArrayLiteralExpression(list)) {
+      out.unread.push(`its views are ${shown(views)}`)
+      return out
+    }
+    for (const el of list.elements) {
+      const at = { sf: views.sf, node: ts.isSpreadElement(el) ? el.expression : el }
+      const view = !ts.isSpreadElement(el) && spec(at)
+      if (!view) {
+        out.unread.push(`its view ${shown(at)} is no call of core's specs`)
+        continue
+      }
+      if (view.name !== 'page') {
+        continue
+      }
+      const [of, fields] = view.call.arguments
+      const read = fields && object({ sf: view.sf, node: fields })
+      if (!read) {
+        out.unread.push(`its page ${shown(at)}'s fields are ${fields ? shown({ sf: view.sf, node: fields }) : 'none'}`)
+        continue
+      }
+      if (!members(read, `its page ${shown(at)}`).has('embed')) {
+        continue
+      }
+      const owner = of && spec({ sf: view.sf, node: of })
+      const named = owner?.name === 'collection' && owner.call.arguments[0] && bare(owner.call.arguments[0])
+      if (named && ts.isStringLiteralLike(named)) {
+        out.kinds.push(named.text)
+      } else {
+        out.unread.push(`its page ${shown(at)}'s collection is ${of ? shown({ sf: view.sf, node: of }) : 'none'}`)
+      }
+    }
+    return out
+  }
   const declared = exported(sf, 'app', 0)
   const app = declared && object(declared)
   if (!declared) {
@@ -410,6 +475,9 @@ function beside(from, spec) {
 
 // What a module's source is written in: a script or a Svelte component.
 const SOURCE = /\.(svelte|[cm]?[jt]sx?)$/
+
+// Core's four view specs, the calls a feat's views are made by.
+const SPECS = new Set(['card', 'collection', 'dashboard', 'page'])
 
 // A slice's package, where it has one: its name and its two layers.
 function pkg(dir) {
@@ -555,17 +623,23 @@ export function registry(tree, app, from = 'apps/org/app.toml') {
     const imports = []
     const entries = []
     let port = false
+    let views = false
     slices.forEach((s, i) => {
       const c = s.pkg?.[layer]
       if (!c) {
         return
       }
       const a = alias(names[i])
-      const specs = [...(c.main ? [`${own} as ${a}`] : []), ...c.parts.map((p) => `${p} as ${a}${capital(p)}`)]
+      const beside = { extensions: c.beside?.includes('extensions'), settings: c.beside?.includes('settings') }
+      const specs = [...(c.main === 'views' ? [`views as ${a}`, ...Object.keys(beside).filter((n) => beside[n]).map((n) => `${n} as ${a}${capital(n)}`)] : c.main ? [`${own} as ${a}`] : []), ...c.parts.map((p) => `${p} as ${a}${capital(p)}`)]
       imports.push(`import { ${specs.join(', ')} } from '${s.pkg.name}/${layer}'`)
       if (c.main === 'port') {
         port = true
         entries.push(`${a}(port)`)
+      } else if (c.main === 'views') {
+        views = true
+        const args = [a, beside.extensions ? `${a}Extensions` : beside.settings ? 'undefined' : null, beside.settings ? `${a}Settings` : null].filter(Boolean)
+        entries.push(`mounted('${names[i]}', ${args.join(', ')})`)
       } else if (c.main) {
         entries.push(a)
       }
@@ -581,6 +655,7 @@ export function registry(tree, app, from = 'apps/org/app.toml') {
       '// edit it by hand (_corpus/doc/architecture.md, "IV. Composition").',
       `import type { ${[type, held].sort().join(', ')} } from '${from_}'`,
       ...(port ? ["import { port } from '../analytics.ts'"] : []),
+      ...(views ? [`import { mounted } from '${from_}'`] : []),
       ...imports,
       '',
       `export const installed: ${type}[] = [`,
@@ -631,7 +706,7 @@ export function unmatched(tree, installed) {
   const kinds = new Map()
   for (const name of installed) {
     for (const what of tree.feats.get(name)?.pkg?.unread ?? []) {
-      errors.push(`the feat ${name}'s app offers what the registry cannot read for core's embed socket: ${what}. Write its collections and each one's page as objects, in its app's modules, so its embeds are matched`)
+      errors.push(`the feat ${name}'s app offers what the registry cannot read for core's embed socket: ${what}. Declare its views by core's specs, each page's fields an object and its collection named by a string, in its app's modules, so its embeds are matched`)
     }
     for (const kind of tree.feats.get(name)?.pkg?.embeds ?? []) {
       if (kinds.has(kind)) {
@@ -648,10 +723,15 @@ export function unmatched(tree, installed) {
 // owner and host it installs, each with its package.
 const built = (tree, installed) => (tree.plugins ?? []).filter((t) => t.split('-').length === 2 && t.split('-').every((f) => installed.has(f) && tree.feats.get(f)?.pkg))
 
+// A public domain event's handle in a plugin's server barrel, by its noun
+// and verb: `meeting:item:agree` is `itemAgree`, which the plugin imports
+// and hooks, never the op as a string.
+export const handle = (op) => op.split(':').slice(1).join('-').replace(/[-_]+(\w)/g, (_, c) => c.toUpperCase())
+
 // The plugin barrels, the package `@cella/plugin` in BARRELS: for each
 // plugin whose owner and host the coop installs, `<owner>-<host>/client`,
 // the owner's plugs and the host's sockets, and `/server`, the owner's
-// api and the host's public domain events; all a plugin imports of its
+// api and the host's public domain events, each by its handle; all a plugin imports of its
 // feats (architecture.md, "How a plugin acts"). None where no plugin is
 // built.
 export function barrels(tree, installed, from = 'apps/org/app.toml', coop = '') {
@@ -673,6 +753,9 @@ export function barrels(tree, installed, from = 'apps/org/app.toml', coop = '') 
     exports[`./${name}/client`] = `./src/${name}/client.ts`
     exports[`./${name}/server`] = `./src/${name}/server.ts`
     const events = (tree.events ?? []).filter((op) => op.startsWith(`${name.split('-')[1]}:`))
+    if (events.length) {
+      dependencies['@cella/org-db'] = 'workspace:*'
+    }
     out.set(`src/${name}/client.ts`, [
       ...head(`The plugin ${name}'s client side: its owner's plugs and its host's sockets.`),
       ...(owner.bindings ? [`export * from '${owner.name}/bindings'`] : []),
@@ -682,8 +765,9 @@ export function barrels(tree, installed, from = 'apps/org/app.toml', coop = '') 
     ].join('\n'))
     out.set(`src/${name}/server.ts`, [
       ...head(`The plugin ${name}'s server side: its owner's api and its host's public domain events.`),
+      ...(events.length ? [`import { domainEvent } from '@cella/org-db'`] : []),
       ...(owner.api?.main ? [`export { slice as owner } from '${owner.name}/api'`] : []),
-      `export const events = [${events.map((e) => `'${e}'`).join(', ')}] as const`,
+      `export const events = {${events.map((e) => ` ${handle(e)}: domainEvent('${e}')`).join(',')}${events.length ? ' ' : ''}} as const`,
       '',
     ].join('\n'))
   }

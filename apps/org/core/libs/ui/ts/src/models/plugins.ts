@@ -1,17 +1,29 @@
 import type { Component } from 'svelte'
+import { Handle, mint, minted } from './handle.ts'
 
 // A place a host's page offers for other feats to fill, declared in the
 // host's models: its feat, its name, and the props each plug is drawn
 // with. A plug is keyed by the socket itself, an import, never by a
-// string (architecture.md, "How a plugin acts").
-export interface Socket<P extends Record<string, any> = Record<string, never>> {
+// string (architecture.md, "How a plugin acts"). Only `socket` makes one,
+// and `plug` refuses one written by hand or copied (`./handle.ts`).
+class Socket<P extends Record<string, any> = Record<string, never>> extends Handle {
+  static override readonly kind = 'socket'
   readonly feat: string
   readonly name: string
   // Never set: it carries the props' type to the plugs that fill it.
-  readonly props?: P
+  declare readonly props?: P
+
+  constructor(key: typeof mint, feat: string, name: string) {
+    super(key)
+    this.feat = feat
+    this.name = name
+    Object.freeze(this)
+  }
 }
 
-export const socket = <P extends Record<string, any> = Record<string, never>>(feat: string, name: string): Socket<P> => ({ feat, name })
+export type { Socket }
+
+export const socket = <P extends Record<string, any> = Record<string, never>>(feat: string, name: string): Socket<P> => new Socket<P>(mint, feat, name)
 
 // What fills a socket: the owner's component, drawn with the socket's
 // props, and what to call it where the host lists its plugs; and, once
@@ -24,8 +36,29 @@ export interface Plug<P extends Record<string, any> = any> {
   owner?: string
 }
 
-export const plug = <P extends Record<string, any>>(socket: Socket<P>, component: Component<P>, label?: string): Plug<P> =>
-  label === undefined ? { socket, component } : { socket, component, label }
+// What a feat offers a socket it never names, in its `./bindings`: its
+// component, drawn with props in core's types and its own, and what to
+// call it. Another slice imports the offer, never the component, and a
+// plugin or a graft ties it to a host's socket that draws it with those
+// props, `plug(socket, offer)` (architecture.md, "The client's api").
+export interface Offer<P extends Record<string, any> = any> {
+  readonly offer: Component<P>
+  readonly label?: string
+}
+
+export const offer = <P extends Record<string, any>>(component: Component<P>, label?: string): Offer<P> =>
+  label === undefined ? { offer: component } : { offer: component, label }
+
+const isOffer = <P extends Record<string, any>>(part: Component<P> | Offer<P>): part is Offer<P> => typeof part === 'object' && part !== null && 'offer' in part
+
+export function plug<P extends Record<string, any>>(socket: Socket<P>, offered: Offer<P>): Plug<P>
+export function plug<P extends Record<string, any>>(socket: Socket<P>, component: Component<P>, label?: string): Plug<P>
+export function plug<P extends Record<string, any>>(socket: Socket<P>, part: Component<P> | Offer<P>, label?: string): Plug<P> {
+  minted(socket, 'the socket a plug fills', Socket)
+  const component: Component<P> = isOffer(part) ? part.offer : part
+  const named = isOffer(part) ? part.label : label
+  return named === undefined ? { socket, component } : { socket, component, label: named }
+}
 
 // A plugin's client side: its name, `<owner>-<host>`, and its plugs.
 export interface Tie {

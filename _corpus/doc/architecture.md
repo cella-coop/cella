@@ -393,12 +393,25 @@ its public models and its api.**
   feat's and graft's package is laid out, a `src/` in one refused by
   its path, but a graft `tools/layers.mjs` lists pending, a list that
   only shrinks.
-- *proposed* (`feat-check`): other slices reach a feat only through its
-  public models, sockets, plugs and view handles.
-- *proposed* (`feat-check`): the shell mounts a feat's views by core's
-  specs, card, collection, page and dashboard. Today a slice mounts its
-  collections and pages through its `./app`, which the shell's
-  registry lists ([the shell](#the-shell)).
+- *enforced* (`feat-check`, `tools/faces.mjs`): **other slices reach a
+  feat only through its public models, sockets, plugs and view
+  handles.** Of a feat's client, a core feat's as any other's, another
+  slice imports only its `./bindings`, and of those only what core's
+  constructors make: a view handle, a plug it offers (`offer`) or a
+  socket. An import of its component, its hook or any other export of
+  its bindings, in a graft's, a plugin's or another feat's code, core's
+  grafts' too, through the feat's package or a plugin's client barrel,
+  generated, is refused, naming the import,
+  what it is and the plug or handle to import instead
+  ([the client's api](#the-clients-api); `tools/_tests/faces.test.mjs`).
+- *enforced* (`feat-check`, `tools/specs.mjs`): **the shell mounts a
+  feat's views by core's specs**, card, collection, page and dashboard.
+  Every feat's `./app`, core's feats' and the log's with them, exports
+  its views so, `views`, its handles, which the registry and the shell
+  mount by spec ([the client's api](#the-clients-api)); a module of a
+  package's app layer that builds an `App`'s collections by hand is
+  refused, naming its line and the specs that declare each collection
+  instead (`tools/_tests/specs.test.mjs`).
 - *enforced* (`feat-check`): client layers import models, never a
   server layer.
 - *proposed* (`ui-check`): hooks export only `use*` hooks as values,
@@ -487,19 +500,81 @@ its public models and its api.**
   does not export, a socket it takes from anywhere but its barrel among
   them, a use of `plug` it cannot follow, and a socket two plugs of
   one plugin name; and it matches each
-  installed feat's embed plug, its collection page's `embed`, on core's
-  one embed socket, following a collection or a page to the object the
-  app's modules declare it as, by a name, an import from a module
-  beside it or a spread, refusing two feats that offer one embed kind,
-  a collection's name, and an app whose collections it cannot read so,
-  a call, a computed key or a name from outside its package, naming
-  what it cannot read. Each refusal names the plugin or
+  installed feat's embed plug, its page's `embed`, on core's one embed
+  socket, following each of its `views` to the call of core's spec that
+  makes it, and a page to its fields and its collection's name, by a
+  name, an import from a module beside it or a spread, refusing two
+  feats that offer one embed kind, a collection's name, and an app whose
+  views it cannot read so, a call that is no spec's, fields made by a
+  call or a collection named by no string, naming what it cannot read. Each refusal names the plugin or
   the feats, the plug and the socket, and says what would fix it:
   export the socket from the host's models, or drop the plug. `cella
   check registry` refuses the same. No slice declares a bridge yet; the
   check names one once a slice does ([open](#open)).
-- *proposed* (`ui-check`): no string keys: every reference across
-  slices, to a view, a domain event or a socket, is an import.
+- *enforced* (`feat-check`, `tools/specs.mjs`, `ui-check`; the type
+  check): **no string keys: every reference across slices, to a view, a
+  domain event or a socket, is an import.** A slice extends another's
+  collection by its handle, `extend(collection, added)` in
+  `@cella/org-ui`, imported from its owner's `./bindings`, and a
+  record's tab lists another's collection by its handle too (`scoped`),
+  and a column the collection its value's record is of by the handle's
+  name (`record`, `of`); `mounted` alone builds what an `App` extends,
+  and `cella check feats` refuses an `extends` a client app writes by
+  hand and a column's `record` or `of` written as a string. A page's
+  tabs, the sockets its owner gives the record's further views, are
+  handles too: its owner declares them in its bindings, `tabs({
+  overview: 'Overview', tasks: 'Tasks' })`, and lists them on its page,
+  and a block or a scoped collection, the owner's or an extension's,
+  names its tab by importing it, `{ tab: projectsTabs.tasks, block }`;
+  `ui-check` refuses a `tab` set to a string and a page's tabs listed as
+  `{ id, label }` literals, each by its line, naming the handle to name
+  it by. A plugin hooks a domain event by its handle, `on(events.<name>,
+  run)`, from its server barrel, and keys a plug by its socket,
+  `plug(socket, offer)`; `extend`, `on`, `scoped` and a block's `tab`
+  take no string, which the type check refuses. Nor do they take a
+  handle a slice writes by hand: every handle, a view's
+  (`CollectionHandle`, `PageHandle`, `CardHandle`, `DashboardHandle`),
+  a domain event's (`DomainEvent`), a socket's (`Socket`) and a tab's
+  (`Tab`), is an instance of a class with a private field, frozen, which
+  only core's constructors make, `collection`, `page`, `card`,
+  `dashboard`, `domainEvent`, `socket` and `tabs`, each handing it a key
+  its library never exports (`core/libs/ui/ts/src/models/handle.ts`,
+  `DomainEvent` in `core/libs/db`). A class with a private field is
+  nominal, so the type check refuses an object literal shaped like a
+  handle, as `on({ spec: 'event', op: 'meeting:item:agree' }, run)` in a
+  plugin or `extend({ spec: 'collection', name: 'people', view }, added)`
+  in a graft, one rebuilt from a handle's parts, and one copied from a
+  handle with a part overridden, as `{ ...people, name: 'foreign' }` or
+  `{ ...events.itemAgree, op }`, none of which carries the field. And
+  what takes a handle checks it at run time: `extend`, `on`, `plug`,
+  `page`, `card`, `dashboard` and `mounted` refuse one their library did
+  not make, and one it made of another kind than they take, a socket
+  or a tab where a view's is taken, or a page's where a collection's
+  is, each naming the kind it is and the kind wanted; so a cast to a
+  handle's type, which the type check lets pass, is refused as the
+  slice loads, whatever was cast; a tab, and a scoped collection
+  inside a page, are held by the type check alone
+  (`apps/org/core/libs/ui/ts/_tests/specs.test.ts`,
+  `apps/org/core/libs/db/ts/_tests/plugin.test.ts`). Nor is a handle minted
+  from another slice's name (`tools/specs.mjs`, `mints`):
+  `domainEvent(op)`, which `on` takes, is called only in the plugins'
+  generated registry, `core/registry/`, which hands each plugin its
+  host's events, and `collection(<name>, …)` only by the feat that owns
+  the collection, once in the tree, its name a string; `cella check
+  feats` refuses a `domainEvent` called anywhere else, a graft's or a
+  plugin's `collection`, a collection two feats declare and one named
+  by no string, each naming the string and the handle to import
+  instead. It reads a constructor however a module binds it, by name,
+  aliased or off its package's namespace (`ui.collection`,
+  `db['domainEvent']`, a `const` naming either or destructuring it),
+  and refuses a use of either it cannot follow: passed on, exported,
+  read by a computed key or imported at run time. A name stays only as
+  an address, a link's `href`.
+  Two places that are no slice's client keep names: a slice's server
+  api names the collection its rows serve, which the server shell
+  refuses where no slice it joins owns it, and the root's extensions, a
+  shell's, name collections no one slice may name together ([the
+  client's api](#the-clients-api)).
 - *enforced* (`circle.installs`, `membership_motion.installs`; `cella
   test e2e install`, `cella test e2e founding`): **a coop installs a
   feat, or a whole category, by motion.** Installing is core's command `circle:circle:install`, which
@@ -1847,18 +1922,63 @@ The client's api is what the shell mounts and other slices reach:
 views and plugs.
 
 - **Views** follow core's specs, card, collection, page and dashboard,
-  so the shell mounts and renders every feat's views the same way.
+  so the shell mounts and renders every feat's views the same way. Each
+  spec is a constructor in `@cella/org-ui` (`models/view.ts`) that
+  returns a typed handle: `collection('<name>', view)`, the rows a feat
+  owns, its columns, its New form and its look; `page(collection,
+  page)`, one of its items; `card(collection, fields)`, the fields a
+  row shows as a board's or a gallery's card; and `dashboard(collection,
+  views)`, the views over its rows offered as tabs before the viewer's
+  own. A page, a card and a dashboard name their collection by its
+  handle, never by a string. A slice's `client/api/views` exports its
+  handles as `views`, and the registry mounts them by spec
+  (`mounted`), into the same `App` the shell renders, refusing a
+  page, a card or a dashboard of a collection the slice does not
+  declare, a collection declared twice and a second page, card or
+  dashboard of one. No spec holds a collection of another's that a
+  slice extends: a slice extends one by its handle, `extend(collection,
+  added)`, imported from its owner's `./bindings`, never by its name,
+  and exports its extensions as a list beside its views, `extensions`,
+  which the registry mounts with them, refusing a second extension of
+  one collection, as timesheet's extension of core's people; and so are
+  its settings pages, `settings`, as core person's Account. Every
+  feat's views are declared so; a feat that owns no collection, as
+  membership and employment, exports no handle and its extensions
+  beside. A graft owns no collection and exports only what it extends,
+  `mounted(<name>, [], extensions)`, an `App` holding no collections;
+  only `mounted` builds an `App`'s collections and what it extends,
+  and `cella check feats` refuses a client app that builds either by
+  hand. A feat whose collections others extend or list declares their
+  handles in its bindings layer, `client/api/collections.ts`, inside
+  the app layer, so its `./bindings` exports them and its views, and
+  its parts, as `meeting/circles`, import them; a column names the
+  collection its value's record is of by its handle's name, `record:
+  projects.name`, never a string.
 - **Plugs** are what the feat offers, typed in core's types and its
   own, never naming a peer. A feat may plug straight into core's
-  sockets; a plugin or a graft ties it to another feat's.
+  sockets; a plugin or a graft ties it to another feat's. A plug for a
+  socket it never names is an offer, `offer(component, label)` in
+  `@cella/org-ui` (`models/plugins.ts`), which its `./bindings` exports
+  and a plugin or a graft ties to the host's socket, `plug(socket,
+  offer)`, as timesheet offers `hoursFor` and `timesheet-employment`
+  ties it to employment's `panels`. A core feat's offer is every
+  feat's to draw where its records need it, as core is every feat's to
+  reach: blob offers its attachments block, `attachments`, and field its
+  form defining a field, `define`, each drawn by the feat's own component
+  as its `offer`.
 - **Private**: another slice imports a view only as a typed handle for
-  the shell to render; components and hooks stay private.
+  the shell to render, a component only as a plug, and a socket as
+  itself; components and hooks stay private. `cella check feats`
+  refuses an import of any other export of a feat's bindings, naming
+  the plug or handle to import instead ([III.
+  Layering](#iii-layering)).
 
 ```ts
-// expense/client/api/views/collection/expenses.ts
-export const expenses = collection('expense', {
-  page: { actions: Status, tabs: [{ id: 'receipts', socket: receipts }] },
-})
+// expense/client/api/views/index.ts, in outline
+const expenses = collection<Expense>('expenses', { title: 'Expenses', columns, create: Capture })
+const expensePage = page<Expense>(expenses, { eyebrow: 'Expense', actions: Status, tabs })
+const expenseCard = card(expenses, ['member', 'total', 'day'])
+export const views: ViewHandle[] = [expenses, expensePage, expenseCard]
 
 // expense/client/api/plugs/index.ts
 // A Claims tab on core's person page, listing that person's claims.
@@ -1968,8 +2088,8 @@ in its slice's `public`; only those can be hooked.
 
 | | |
 |---|---|
-| Server | A plugin is its effects, each `on(event, run)`: the op of one of its host's public writes, and what to do once an entry of it has settled. The shell hears every entry a write settles, the decision's and each effect's in its transaction, however deep an effect it is, and once that transaction has committed runs each effect hooked to one of them, given the entry, its op and its request, and `call`: the decision's is the one its writer signed, but an in-transaction effect's own is never separately signed. |
-| Client | A plugin is its plugs, each `plug(socket, component)`: a socket its host declares in its `./models` with `socket(feat, name)` from `@cella/org-ui/models`, and the owner's component that fills it, from the owner's `./bindings`. The root puts every plug in Svelte context, keyed by its socket, an import and never a string, each knowing its owner, and the host's component reads a socket's plugs with `usePlugins(socket)`, each drawn with the props the socket names. |
+| Server | A plugin is its effects, each `on(event, run)`: one of its host's public domain events, the op of one of its host's public writes, by its handle in the plugin's server barrel, `events`, never by the op as a string, and what to do once an entry of it has settled. The shell hears every entry a write settles, the decision's and each effect's in its transaction, however deep an effect it is, and once that transaction has committed runs each effect hooked to one of them, given the entry, its op and its request, and `call`: the decision's is the one its writer signed, but an in-transaction effect's own is never separately signed. |
+| Client | A plugin is its plugs, each `plug(socket, offer)`: a socket its host declares in its `./models` with `socket(feat, name)` from `@cella/org-ui/models`, and the plug the owner offers to fill it, `offer(component, label)` in the owner's `./bindings`, whose component stays the owner's. The root puts every plug in Svelte context, keyed by its socket, an import and never a string, each knowing its owner, and the host's component reads a socket's plugs with `usePlugins(socket)`, each drawn with the props the socket names. |
 | Data | The owner serves it and the socket passes it. The owner extends the collection the host's page draws with its own read and actions, its slice and its app each declaring the extension, as any feat extends a collection, so only the owner reads its schema; a socket on a record's page passes `{ person, data }`, the record and the owner's own part of it, which the page hands each of its blocks as `parts`, read as `parts(plug.owner)`. The plugin holds only the plug: `timesheet-employment`'s `hoursFor` draws the months timesheet serves on core's people in employment's `panels`. |
 | Never | A plugin reacts to the host's domain events, not its data. It never calls the host's commands, so every write it makes lands in the owner's slice. |
 
@@ -1995,7 +2115,7 @@ transaction is a graft.
 | Embeds | Not plugins: core's editor has one generic embed socket, typed on a core Ref, so file, every feat's card, and later sheet and deck plug straight in ([embeds](#embeds)). |
 | Joints only | Only plugins and grafts name two feats: `feat-check` refuses a feat's TypeScript naming another feat by its op or by its schema in a query, by the file, the line and the feat, saying to move it into the plugin or graft joining them ([I. Sealing](#i-sealing)). |
 | Direction | A plugin goes from an owner to a host. Both directions between two feats may exist, as two plugins, each owned and kept by its side. |
-| Barrels only | Of its owner and host it imports only its two generated barrels, `@cella/plugin/<owner>-<host>/client` (the owner's plugs, its `./bindings`, and the host's sockets, each `socket(…)` its `./models` exports) and `/server` (the owner's api, its slice as `owner`, and the host's public domain events, its ops in `public.json`, as `events`), and depends on no feat and no graft. `cella registry` writes them per build, from the coop's `app.toml`, into core's `registry/` as the package `@cella/plugin`, for each plugin whose two feats it installs; `cella check registry` refuses a barrel it no longer makes, and `feat-check` any other import in `plugins/`. Only plugins depend on the barrels, and only the barrels re-export another package of the tree. |
+| Barrels only | Of its owner and host it imports only its two generated barrels, `@cella/plugin/<owner>-<host>/client` (the owner's plugs, its `./bindings`, and the host's sockets, each `socket(…)` its `./models` exports) and `/server` (the owner's api, its slice as `owner`, and the host's public domain events, its ops in `public.json`, as `events`, each a handle, `domainEvent(op)` in `@cella/org-db`, by its noun and verb, as `events.itemAgree`), and depends on no feat and no graft. `cella registry` writes them per build, from the coop's `app.toml`, into core's `registry/` as the package `@cella/plugin`, for each plugin whose two feats it installs; `cella check registry` refuses a barrel it no longer makes, and `feat-check` any other import in `plugins/`. Only plugins depend on the barrels, and only the barrels re-export another package of the tree. |
 | Owner's writes | It writes only through the owner's published writes, as the acting person. |
 | Host's sockets | It binds only into the host's sockets, and hooks only the host's public domain events. |
 | Public | Only domain events and commands declared public can be hooked, guarded on or imported, and only they are fingerprinted ([Evolution](#v-evolution)). A host declares the ops of its public writes in its slice's `public`; `cella check public` refuses an op another slice guards on, runs or reacts to that its feat leaves out, and a public request that lost or changed a member. What the shells expose is a separate flag, served. |
@@ -2038,13 +2158,15 @@ const slice: Slice = { name: 'meeting', public: ['meeting:item:agree'], collecti
 // an agreed item, task's published create, as the acting person
 import { plug, type Tie } from '@cella/org-ui/models'
 import { on, type Plugin } from '@cella/org-db'
+import { agendaActions, quickCreate } from '@cella/plugin/task-meeting/client'
+import { events, owner } from '@cella/plugin/task-meeting/server'
 
-export const tie: Tie = { name: 'task-meeting', plugs: [plug(agendaActions, QuickCreate, 'Task')] }
+export const tie: Tie = { name: 'task-meeting', plugs: [plug(agendaActions, quickCreate)] }
 
 export const plugin: Plugin = {
   name: 'task-meeting',
-  effects: [on('meeting:item:agree', async (e, call) => {
-    await call(create, { title: 'Send the minutes' })
+  effects: [on(events.itemAgree, async (e, call) => {
+    await call(owner.collections.tasks.actions.create, { title: 'Send the minutes' })
   })],
 }
 ```
@@ -5478,7 +5600,11 @@ two halves of one **slice**, matched by name:
   core person's Account; and how an invitation's link is taken up
   (`joins`), whom it invites and the write that takes it up, which the
   membership feat alone serves.
-- from `./app`, its client side (`App` in `@cella/org-ui`): for each
+- from `./app`, its client side: a feat's views by core's specs,
+  `views`, the collections it extends, `extensions`, and its settings
+  pages, `settings`, which the registry mounts into the `App` the shell
+  renders (`App` in `@cella/org-ui`), or a graft's `App`, which holds
+  only what it extends ([the client's api](#the-clients-api)): for each
   collection it owns, a view (its columns, its New form, the status
   badge its header shows) and a page (its title, its Properties, Related and Activity cards, its
   blocks and its header writes); for each collection it extends, columns

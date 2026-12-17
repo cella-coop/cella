@@ -1,6 +1,6 @@
 +++
 title = "Task"
-updated = 2026-12-15
+updated = 2026-12-16
 +++
 
 Assignable work items: the atomic unit of the coop's work. A task stands
@@ -284,7 +284,7 @@ of done is the completion), and each custom field defined on its
 tasks in its circle a property under them, drawn and edited by core
 field's engine, filled by field's `field:value:fill`; one who holds
 `arrange-features` over its circle defines another below them
-(`Define`, core field's form);
+(`define`, the form core field offers);
 its assignee and project are set in its Details, and its main area
 opens on its body in core body's editor over the live session, read-only
 for one who may read the task and not discuss it. Under it, past a
@@ -314,7 +314,8 @@ its folders are its layers. Its package sits at its own folder, its
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Tasks` and `Threads` ports over `task.*`, its reads of `task.*`, its comments' and its Inbox's mentions, its rules compiled to its guards' SQL, and its folded tasks compared for replay equality |
 | `server/api/` | api | its slice, its writes bound to the pg driver, its forms and its analytical contract; `./api` |
 | `client/components/` | components | `Comments`, `Complete` and `Create` |
-| `client/api/views/` | app | the `tasks` collection the shell mounts; `./app` |
+| `client/api/` | bindings | the handle of its `tasks` collection, in `collections.ts`, by which other slices extend or list it and its views mount it; `./bindings` |
+| `client/api/views/` | app | its views by core's specs, the `tasks` collection, its page and its card, which the shell mounts by spec; `./app` |
 
 Its migrations kept their names and order as they moved from `core/sql/`,
 and so their ids, `org:task/001-task.sql` and on.

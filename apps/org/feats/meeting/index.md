@@ -1,6 +1,6 @@
 +++
 title = "Meeting"
-updated = 2026-12-14
+updated = 2026-12-16
 +++
 
 Circles meeting: when and where, what is on the agenda, and whether the
@@ -271,7 +271,8 @@ its folders are its layers. Its package sits at its own folder, its
 | `server/api/` | api | its slice, its writes bound to the pg driver, its forms, its circles' reads, its body's mount and its analytical contract; `./api` |
 | `client/hooks/` | hooks | `AgendaState`, the agenda's order shown at once, and `useAgenda` |
 | `client/components/` | components | `Create`, its New form, `Agenda` and `Settle` |
-| `client/api/views/` | app | the `meetings` collection and its circles' panels the shell mounts; `./app` |
+| `client/api/` | bindings | the handle of its `meetings` collection, in `collections.ts`, by which other slices extend or list it and its views mount it, and its page's tabs, `meetingsTabs`, by which a block names the tab it sits in; `./bindings` |
+| `client/api/views/` | app | its views by core's specs, the `meetings` collection, its card and its page, and its circles' panels, which the shell mounts by spec; `./app` |
 
 ## Lanterne
 

@@ -364,7 +364,7 @@ its folders are its layers. Its package sits at its own folder, its
 | `server/drivers/analytics/` | drivers | what it draws through the analytics port: its statements, margins, federation figures and custom reports |
 | `server/api/` | api | its slice, its writes bound to the pg driver, its body's mount and its analytical contract; `./api` |
 | `client/components/` | components | `Save`, its New form, and `Statement`, `Margins`, `Federation` and `Custom`, its panels |
-| `client/api/views/` | app | the `reports` collection the shell mounts; `./app` |
+| `client/api/views/` | app | its views by core's specs, the `reports` collection and its page, which the shell mounts by spec; `./app` |
 
 ## Lanterne
 

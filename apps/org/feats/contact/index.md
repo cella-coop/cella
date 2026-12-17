@@ -1,6 +1,6 @@
 +++
 title = "Contact"
-updated = 2026-12-15
+updated = 2026-12-16
 +++
 
 The organisations and people the coop deals with: its CRM. Companies
@@ -365,7 +365,8 @@ its folders are its layers. Its package sits at its own folder, its
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Contacts` port over `contact.contact`, its reads of contacts, its body's reads, its rules compiled to its guards' SQL, and its folded contacts compared for replay equality |
 | `server/api/` | api | its slice, its writes bound to the pg driver, its importer, its body's mount and its analytical contract; `./api` |
 | `client/components/` | components | `Client`, a contact's client role, and `Archive`, the header's write |
-| `client/api/views/` | app | the `contacts` collection the shell mounts; `./app` |
+| `client/api/` | bindings | the handle of its `contacts` collection, in `collections.ts`, by which other slices extend or list it and its views mount it, and its page's tabs, `contactsTabs`, by which a block names the tab it sits in; `./bindings` |
+| `client/api/views/` | app | its views by core's specs, the `contacts` collection, its dashboard of clients and its page, which the shell mounts by spec; `./app` |
 
 ## Lanterne
 

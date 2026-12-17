@@ -298,7 +298,8 @@ its folders are its layers. Its package sits at its own folder, its
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Expenses` port over `expense.*`, its reads of `expense.*` and its body's, its rules compiled to its guards' SQL, and its log read and compared for replay equality |
 | `server/api/` | api | its slice, forms and analytical contract; `./api` |
 | `client/components/` | components | `Capture`, `Claim` and `Status` |
-| `client/api/views/` | app | the `expenses` collection the shell mounts; `./app` |
+| `client/api/` | bindings | the handle of its `expenses` collection, in `collections.ts`, by which other slices extend or list it and its views mount it, and its page's tabs, `expensesTabs`, by which a block names the tab it sits in; `./bindings` |
+| `client/api/views/` | app | its views by core's specs, the `expenses` collection, its page and its card, which the shell mounts by spec; `./app` |
 
 Its migrations kept their names and order as they moved from `core/sql/`,
 and so their ids, `org:expense/001-expense.sql` and on.

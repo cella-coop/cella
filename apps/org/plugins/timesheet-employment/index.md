@@ -1,11 +1,11 @@
 +++
 title = "timesheet-employment"
-updated = 2026-12-13
+updated = 2026-12-16
 +++
 
 A worker's months on their employment, from timesheet, its owner, to
 employment, its host. It holds only a plug: timesheet's `hoursFor`, the
-`HoursFor` component of timesheet's `./bindings`, in employment's
+plug timesheet's `./bindings` offers, never its `HoursFor` component, in employment's
 `panels` socket, so a worker's Work tab lists their months, a row for
 each circle's, with who approved each, submitting their own open month
 and approving someone else's submitted one. Its first plugin, it is the

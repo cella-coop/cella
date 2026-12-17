@@ -5,7 +5,7 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { figures, inlineCreates, layouts, loose, moneyless, pageSaves, panels, plugs, problems, recordIconOverlap } from '../ui-check.mjs'
+import { figures, inlineCreates, layouts, loose, moneyless, pageSaves, panels, plugs, problems, recordIconOverlap, tabKeys } from '../ui-check.mjs'
 
 const block = 'apps/org/feats/invoice/src/app/blocks/Lines.svelte'
 // No element of its own by default: a slice's markup draws only the
@@ -561,6 +561,8 @@ test("an embed plug on a page an app extends is refused; a feat offers one on it
   assert.match(plugs(graft, "export const app = { name: 'document-motion', extends: { documents: { page: { embed: { label: 'Motion', block: Card } } } } }\n")[0], /offers an embed plug on a page it extends/)
   assert.deepEqual(plugs('apps/org/feats/motion/src/app/index.ts', "export const app = { collections: { motions: { page: { embed: { label: 'Motion', block: Card } } } }, extends: { meetings: { page: { blocks: [Tabled] } } } }\n"), [])
   assert.deepEqual(plugs("apps/org/feats/motion/src/app/blocks/Card.svelte", "extends: { embed: 1 }"), [], "only an app module declares plugs")
+  assert.match(plugs(graft, "export const app = mounted('document-motion', [], [extend(motions, { columns: [] }), extend(documents, { page: { embed: { label: 'Motion', block: Card } } })])\n")[0], /offers an embed plug on a page it extends/, 'an extension by its handle is read too')
+  assert.deepEqual(plugs(graft, "const motionPage = page(motions, { embed: { label: 'Motion', block: Card } })\nexport const extensions = [extend(meetings, { page: { blocks: [Tabled] } })]\n"), [])
 })
 
 test('a panels page opens on its panels, its body a Notes panel, and each block on its overview is a Panel', () => {
@@ -656,4 +658,25 @@ test('an amount shown with no currency named is refused; one naming its record\'
     assert.deepEqual(moneyless(path, text, false), [], text)
   }
   assert.deepEqual(moneyless('apps/org/core/libs/ui/ts/src/components/Sheet.svelte', '<Cell value={a} kind="money" />', true), [])
+})
+
+test('a tab named by a string is refused, naming the string and the handle to import; one importing its handle passes', () => {
+  const graft = 'apps/org/grafts/project-task/client/api/views/index.ts'
+  const named = tabKeys(graft, "import { projects } from '@cella/org-project/bindings'\nexport const app = mounted('project-task', [], [extend(projects, { page: { scoped: [{ tab: 'tasks', collection: tasks }], blocks: [{ tab: 'tasks', block: Tasks }] } })])\n")
+  assert.equal(named.length, 2)
+  assert.match(named[0], /^apps\/org\/grafts\/project-task\/client\/api\/views\/index\.ts:2: names the tab tasks by a string; name it by its handle, `<tabs>\.tasks`, imported from the bindings of the feat whose page declares it by `tabs\(\{ … \}\)`/)
+  assert.deepEqual(
+    tabKeys(graft, "import { projects, projectsTabs } from '@cella/org-project/bindings'\nexport const app = mounted('project-task', [], [extend(projects, { page: { scoped: [{ tab: projectsTabs.tasks, collection: tasks }], blocks: [{ tab: projectsTabs.tasks, block: Tasks }] } })])\n"),
+    [],
+  )
+  assert.deepEqual(tabKeys('apps/org/grafts/project-task/client/components/Tasks.svelte', "tab: 'tasks'"), [], 'only an app module or the collections a feat shares name tabs')
+})
+
+test("a page's tabs declared as literals are refused, naming the handles to declare them by; its handles pass", () => {
+  const views = 'apps/org/feats/project/client/api/views/index.ts'
+  const literal = tabKeys(views, "const projectPage = page(projects, {\n  tabs: [{ id: 'overview', label: 'Overview' }, { id: 'budget', label: 'Budget' }],\n})\n")
+  assert.equal(literal.length, 2)
+  assert.match(literal[1], /views\/index\.ts:2: declares the tab budget as a literal; declare its page's tabs by their handles, `tabs\(\{ budget: 'Budget', … \}\)` in the feat's bindings, and list them, `tabs: \[<tabs>\.budget, …\]`/)
+  assert.deepEqual(tabKeys(views, 'const projectPage = page(projects, {\n  tabs: [projectsTabs.overview, projectsTabs.budget],\n})\n'), [])
+  assert.deepEqual(tabKeys('apps/org/feats/project/client/api/collections.ts', "export const projectsTabs = tabs({ overview: 'Overview', budget: 'Budget' })\n"), [])
 })

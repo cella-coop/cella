@@ -1,21 +1,19 @@
 import type { App } from '@cella/org-ui'
 import type { Posted } from '../../../shared/models/posting.ts'
-import { lazy } from '@cella/org-ui'
+import { mounted, extend, lazy } from '@cella/org-ui'
+import { bills, billsTabs } from '@cella/org-bill/bindings'
 
 // Its components, each fetched only by a route that draws it.
 const Books = lazy(() => import('../../components/Books.svelte'))
 
 // The graft's client side: what a bill put in the books, in its Postings
 // tab.
-export const app: App = {
-  name: 'bill-transaction',
-  extends: {
-    bills: {
-      page: {
-        related: (p: Posted[]) =>
-          [...new Map(p.map((x) => [x.entry, x])).values()].map((x) => ({ label: x.entry, sub: x.event, href: `/transactions/${x.entry}` })),
-        blocks: [{ tab: 'postings', block: Books }],
-      },
+export const app: App = mounted('bill-transaction', [], [
+  extend(bills, {
+    page: {
+      related: (p: Posted[]) =>
+        [...new Map(p.map((x) => [x.entry, x])).values()].map((x) => ({ label: x.entry, sub: x.event, href: `/transactions/${x.entry}` })),
+      blocks: [{ tab: billsTabs.postings, block: Books }],
     },
-  },
-}
+  }),
+])

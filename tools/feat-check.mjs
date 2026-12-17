@@ -58,7 +58,11 @@
 // or a quantity through a JavaScript float, through currency.mjs that a
 // command's request holding an amount its fold writes holds its currency,
 // through ui-check.mjs the client layers' rules, through tabs.mjs that a
-// record's page shows at most four tabs, its owner's, that a feat's or graft's
+// record's page shows at most four tabs, its owner's, through specs.mjs
+// that a slice declares its views by core's specs and builds no App's
+// collections by hand, through faces.mjs that other slices reach a feat
+// only through its public models, sockets, plugs and view handles, that a
+// feat's or graft's
 // actions are named for it and declared only in its models/actions.ts,
 // through sql-check.mjs every sql/ file's boundaries,
 // through writes.mjs that no feat, graft or core library writes a table it
@@ -92,6 +96,8 @@ import { amounted, checkSql, placed, schemaName, undeclared, unowned, unpriced, 
 import { agree, covered, declared, embodied, granted, mandates, unfolded, unfollowed, whole } from './powers.mjs'
 import { checkUi, mutable } from './ui-check.mjs'
 import { checkTabs } from './tabs.mjs'
+import { checkMints, checkSpecs } from './specs.mjs'
+import { checkFaces } from './faces.mjs'
 import { refuse, scanTs } from './writes.mjs'
 import { agreeStates, lifecycles } from './states.mjs'
 import { marked, unruled } from './guards.mjs'
@@ -739,6 +745,20 @@ errors.push(...checkUi(repo, onTree))
 // collection chooses; an extension places its blocks in them and
 // declares none of its own.
 errors.push(...checkTabs(repo, onTree))
+
+// A slice declares its views by core's specs, whose handles the shell
+// mounts by spec; no client app builds an App's collections by hand.
+errors.push(...checkSpecs(repo, onTree))
+
+// No handle is minted from another slice's name: a domain event only by
+// the plugins' generated registry, a collection only by the feat that
+// owns it, once.
+errors.push(...checkMints(repo, onTree))
+
+// Other slices reach a feat only through its public face: of its
+// bindings, a view handle, a plug or a socket, never its components nor
+// its hooks.
+errors.push(...checkFaces(repo, onTree))
 
 // A package's exports are its public surface: a library's `.`, a slice's
 // `./models`, `./api` (its writes, reads and server slice), `./bindings`

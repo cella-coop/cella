@@ -346,6 +346,26 @@ its public models and its api.**
   Every feat's and graft's package is laid out, a `src/` in one refused
   by its path, but a graft `tools/layers.mjs` lists pending, a list
   that only shrinks.
+- *enforced* (`feat-check`, `tools/specs.mjs`): **the shell mounts a
+  feat's views by core's specs**, `collection`, `page`, `card` and
+  `dashboard` in `@cella/org-ui`: a feat's `./app` exports their
+  handles as `views`, with what it extends, `extensions`, and its
+  settings pages, `settings`, beside them, and no client app builds an
+  `App`'s collections by hand, which `mounted` alone does
+  ([the client's api](_corpus/doc/architecture.md#the-clients-api)).
+- *enforced* (`feat-check`, `tools/specs.mjs`; the type check): **no
+  string keys across slices.** A reference to another slice's view, a
+  domain event or a socket is an import: a slice extends a collection
+  by its handle, `extend(collection, added)`, from its owner's
+  `./bindings`, never an `extends` keyed by its name; a tab lists
+  another's collection by its handle (`scoped`), and a block or a scoped
+  collection names its tab by the handle its owner's `tabs({ … })`
+  makes, never by a string (`ui-check`); a plugin hooks
+  `on(events.<name>, …)` from its server barrel and plugs by its socket;
+  and no slice mints a handle from another's name: `domainEvent` is
+  called only in the generated registry, `collection` only by the feat
+  owning it, once (`tools/specs.mjs`)
+  ([IV. Composition](_corpus/doc/architecture.md#iv-composition)).
 - *enforced* (`feat-check`'s exports): a slice's package exports only
   `./models`, `./api`, `./bindings` and `./app`, a core lib's `.`, each
   export's target inside the layer its key names.
@@ -356,6 +376,13 @@ its public models and its api.**
   what another slice's client shares of it, a card or a word, sits in
   its `./bindings`. The check resolves each import through a
   dependency's alias and the package's `imports`.
+- *enforced* (`feat-check`, `tools/faces.mjs`): **Other slices reach a
+  feat only through its public models, sockets, plugs and view
+  handles.** Of a feat's `./bindings`, a core feat's as any other's,
+  a graft, a plugin or another feat imports only a view handle, a plug it offers (`offer` in
+  `@cella/org-ui`) or a socket, never its component or hook, which
+  stay its own ([the client's
+  api](_corpus/doc/architecture.md#the-clients-api)).
 - *enforced* (`ui-check`, the shell's registry): **A slice's UI is its
   own.** A feat mounts its collections in the shell through its `./api`
   and `./app` slices; a graft extends only the collections of the feats

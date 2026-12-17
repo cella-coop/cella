@@ -1,6 +1,9 @@
-import { lazy, icons, type App, type Tone } from '@cella/org-ui'
+import { mounted, extend, lazy, icons, type App, type Tone } from '@cella/org-ui'
 import { outcome, states, taking, type Roll, type State } from '../../../shared/models/roll.ts'
 import type { Featuring, Organization as Organized, Ruling, Standing } from '../../../shared/models/asking.ts'
+import { circles, circlesTabs } from '@cella/org-circle/bindings'
+import { motions, motionsTabs } from '@cella/org-motion/bindings'
+import { people } from '@cella/org-person/bindings'
 
 // Its components, each fetched only by a route that draws it.
 const Appoint = lazy(() => import('../../components/Appoint.svelte'))
@@ -23,61 +26,59 @@ const tones: Record<State, Tone> = { open: 'accent', passed: 'positive', rejecte
 // motion amends and makes, and its features page in Settings; and
 // Settings' Organization page, the coop's
 // particulars, which a motion of the assembly replaces.
-export const app: App = {
-  name: 'membership-motion/circles',
-  extends: {
-    motions: {
-      columns: [
-        { key: 'turnout', label: 'Stances', role: 'hidden', value: (r: { turnout?: string }) => r.turnout },
-        {
-          key: 'state',
-          label: 'State',
-          kind: 'badge',
-          role: 'meta',
-          value: (r: { state?: State }) => r.state,
-          tone: (r: { state?: State }) => (r.state ? tones[r.state] : 'neutral'),
-        },
+export const app: App = mounted('membership-motion/circles', [], [
+  extend(motions, {
+    columns: [
+      { key: 'turnout', label: 'Stances', role: 'hidden', value: (r: { turnout?: string }) => r.turnout },
+      {
+        key: 'state',
+        label: 'State',
+        kind: 'badge',
+        role: 'meta',
+        value: (r: { state?: State }) => r.state,
+        tone: (r: { state?: State }) => (r.state ? tones[r.state] : 'neutral'),
+      },
+    ],
+    // A list by circle, each motion's state a chip on its row (the
+    // operator, 20 Nov); as a board, its columns are the states, a
+    // swimlane for each circle, as the project and task boards declare
+    // theirs.
+    look: { layout: 'list', by: 'circle', columns: 'state', lanes: { state: [...states] }, cards: ['circle', 'deadline', 'turnout'] },
+    // The close freezes which stances counted; whether it passed is the
+    // database's, so Passed and Rejected both take the drop, and a
+    // motion's menu offers Close, never a state to move it to.
+    shifts: [{ by: 'state', from: ['open'], to: ['passed', 'rejected'], action: 'close', decides: true }],
+    page: {
+      properties: (r: Roll) => [
+        { label: 'State', value: r.state, kind: 'badge', tone: tones[r.state] },
+        { label: 'Outcome', value: outcome(r, true).text, kind: 'badge', tone: outcome(r).tone },
+        { label: 'Turnout', value: taking(r) },
       ],
-      // A list by circle, each motion's state a chip on its row (the
-      // operator, 20 Nov); as a board, its columns are the states, a
-      // swimlane for each circle, as the project and task boards declare
-      // theirs.
-      look: { layout: 'list', by: 'circle', columns: 'state', lanes: { state: [...states] }, cards: ['circle', 'deadline', 'turnout'] },
-      // The close freezes which stances counted; whether it passed is the
-      // database's, so Passed and Rejected both take the drop, and a
-      // motion's menu offers Close, never a state to move it to.
-      shifts: [{ by: 'state', from: ['open'], to: ['passed', 'rejected'], action: 'close', decides: true }],
-      page: {
-        properties: (r: Roll) => [
-          { label: 'State', value: r.state, kind: 'badge', tone: tones[r.state] },
-          { label: 'Outcome', value: outcome(r, true).text, kind: 'badge', tone: outcome(r).tone },
-          { label: 'Turnout', value: taking(r) },
-        ],
-        // What its actions change, as their diffs, on its Overview and its
-        // Effects.
-        blocks: [Changes, { tab: 'stances', block: Electorate }, { tab: 'effects', block: Changes }],
-      },
+      // What its actions change, as their diffs, on its Overview and its
+      // Effects.
+      blocks: [Changes, { tab: motionsTabs.stances, block: Electorate }, { tab: motionsTabs.effects, block: Changes }],
     },
-    people: {
-      page: {
-        related: (s: Standing | null) => (s?.open ?? []).map((o) => ({ label: o.title, sub: `open until ${o.deadline}`, href: `/motions/${o.motion}` })),
-        actions: Membership,
-      },
+  }),
+  extend(people, {
+    page: {
+      related: (s: Standing | null) => (s?.open ?? []).map((o) => ({ label: o.title, sub: `open until ${o.deadline}`, href: `/motions/${o.motion}` })),
+      actions: Membership,
     },
-    circles: {
-      page: {
-        actions: Appoint,
-        blocks: [
-          { tab: 'settings', block: Terms },
-          { tab: 'settings', block: Roles },
-        ],
-      },
+  }),
+  extend(circles, {
+    page: {
+      actions: Appoint,
+      blocks: [
+        { tab: circlesTabs.settings, block: Terms },
+        { tab: circlesTabs.settings, block: Roles },
+      ],
     },
-  },
+  }),
+],
   // The coop's own settings, first under Organization: its particulars,
   // which the assembly's motion replaces, and in its Details the scope's
   // address and timezone, which a host sets, never a motion.
-  settings: {
+  {
     organization: {
       subgroup: 'Organization',
       title: 'Organization',
@@ -111,5 +112,5 @@ export const app: App = {
       block: Rules,
       properties: (d: Ruling) => [{ label: 'Circle', lead: 'of', value: d.name, href: `/circles/${d.circle}` }],
     },
-  },
-}
+  }
+)

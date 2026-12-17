@@ -827,7 +827,7 @@ stands, or once closed the mandate it granted and its parent; for each
 end or replacement of a mandate's policy, that mandate and every one
 below it its close revokes the same day (`circle.under`), or once
 closed those it revoked; each by its power, its grantee and its issuer
-by name, and its cap in the words of core circle's `cap` (`./bindings`), linking to
+by name, and its cap in the words of core circle's `cap` (`./models`), linking to
 its own page and its chain.
 
 A motion's state is open, passed or rejected: open until its close,
@@ -898,7 +898,8 @@ its folders are its layers. Its package sits at its own folder, its
 | `server/api/` | api | its slice, its writes bound to the pg driver, its forms, its circles' slice and its analytical contract; `./api` |
 | `client/hooks/` | hooks | the state classes of the New form, a motion's thread, the circles' form and open books, and their hooks |
 | `client/components/` | components | `Card`, the motion's card any body embeds, and its blocks: `Create`, `Text`, `Vote`, `Effects`, `Close`, `Discussion`, and the circles' `Put`, `Revise`, `Granted`, `Mandates`, `Policies` and `OpenBooks` |
-| `client/api/views/` | app | the `motions` collection and its circles' part, which the shell mounts; `./app` |
+| `client/api/` | bindings | the handle of its `motions` collection, in `collections.ts`, by which other slices extend or list it and its views mount it, and its page's tabs, `motionsTabs`, by which a block names the tab it sits in; `./bindings` |
+| `client/api/views/` | app | its views by core's specs, the `motions` collection and its page, and its circles' part, which the shell mounts by spec; `./app` |
 
 ## Domain
 

@@ -72,10 +72,15 @@
 //   plug is a feat's own, on its own collection's page, and one in an
 //   app's `extends`, a graft's or a root's extension of another's page,
 //   is refused.
+// - A tab is named by its handle (`tabKeys`): a page's tabs are its
+//   owner's `tabs({ … })`, in its bindings, and a block or a scoped
+//   collection names one by importing it, `<tabs>.<id>`; a `tab:` set to
+//   a string and a page's tabs listed as `{ id, label }` literals are
+//   refused, naming the string and the handle to name it by.
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, normalize, relative, sep } from 'node:path'
-import { pages } from './tabs.mjs'
+import { pages, resolved } from './tabs.mjs'
 import { code } from './layers.mjs'
 
 const client = /(^|\/)(src\/(app|hooks|components|bindings)|client)\//
@@ -589,13 +594,14 @@ export function problems(path, text, ui) {
   return out
 }
 
-// The create forms the slices' apps declare, by the file each is, and the
+// The create forms the slices' apps and their shared collections
+// (`client/api/collections.ts`) declare, by the file each is, and the
 // app that declares it: `create: Name`, `Name` imported from a component,
 // or fetched from one through `lazy`.
 const declared = (sources) => {
   const out = new Map()
   for (const { path, text } of sources) {
-    if (!/(^|\/)(src\/app|client\/api\/views)\/index\.ts$/.test(path)) {
+    if (!/(^|\/)((src\/app|client\/api\/views)\/index|client\/api\/collections)\.ts$/.test(path)) {
       continue
     }
     const from = new Map([...text.matchAll(/^(?:import\s+([\w$]+)\s+from\s+|const\s+([\w$]+)\s*=\s*lazy\(\(\)\s*=>\s*import\()['"](\.[^'"]+\.svelte)['"]/gm)].map((m) => [m[1] ?? m[2], m[3]]))
@@ -768,7 +774,7 @@ export function loose(text) {
 export function layouts(sources) {
   const out = []
   const texts = new Map(sources.map((s) => [s.path, s.text]))
-  const apps = sources.filter(({ path }) => /(^|\/)(src\/app|client\/api\/views)\/.*\.ts$/.test(path) && !/\.(svelte|d)\.ts$/.test(path)).map(({ path, text }) => pages(path, text))
+  const apps = resolved(sources.filter(({ path }) => /(^|\/)((src\/app|client\/api\/views)\/.*|client\/api\/collections)\.ts$/.test(path) && !/\.(svelte|d)\.ts$/.test(path)).map(({ path, text }) => pages(path, text)))
   const owners = new Map(apps.flatMap((p) => p.owned).map((o) => [o.collection, o]))
   const overview = (o, b) => b.tab === null || b.tab === o?.tabs?.[0]
   const fix = "draw it in one Panel, or several, each with a title and its key actions in its footer; put what is too big to summarise in a tab"
@@ -1012,20 +1018,49 @@ export function plugs(path, text) {
   if (!/(^|\/)(src\/app|client\/api\/views)\/.*\.ts$/.test(path) || /\.(svelte|d)\.ts$/.test(path)) {
     return []
   }
-  const at = text.search(/\bextends:\s*\{/)
-  if (at < 0) {
-    return []
-  }
-  let end = text.indexOf('{', at)
-  for (let depth = 0; end < text.length; end++) {
-    depth += text[end] === '{' ? 1 : text[end] === '}' ? -1 : 0
-    if (depth === 0) {
-      break
+  // Each extension, an `extends: { … }` or an `extend(<handle>, { … })`,
+  // to the bracket that closes it.
+  for (const m of text.matchAll(/\bextends:\s*\{|\bextend\(/g)) {
+    const [open, close] = m[0].endsWith('(') ? ['(', ')'] : ['{', '}']
+    let end = m.index + m[0].length - 1
+    for (let depth = 0; end < text.length; end++) {
+      depth += text[end] === open ? 1 : text[end] === close ? -1 : 0
+      if (depth === 0) {
+        break
+      }
+    }
+    if (/\bembed:/.test(text.slice(m.index, end))) {
+      return [`${path}: offers an embed plug on a page it extends; a plug is a feat's own, on its own collection's page, so no graft joins the editor to what it embeds`]
     }
   }
-  return /\bembed:/.test(text.slice(at, end))
-    ? [`${path}: offers an embed plug on a page it extends; a plug is a feat's own, on its own collection's page, so no graft joins the editor to what it embeds`]
-    : []
+  return []
+}
+
+// A tab named by a string in a slice's client app, where it names it by
+// its handle, `<tabs>.<id>`, as `tabs({ … })` in the owner's bindings
+// makes it: a block's or a scoped collection's `tab: '<id>'`, and a page's
+// tabs declared as `{ id, label }` literals, each by its line
+// (architecture.md, "IV. Composition").
+export function tabKeys(path, text) {
+  if (!/(^|\/)((src\/app|client\/api\/views)\/.*|client\/api\/collections)\.ts$/.test(path) || /\.(svelte|d)\.ts$/.test(path)) {
+    return []
+  }
+  const out = []
+  const line = (at) => text.slice(0, at).split('\n').length
+  for (const m of text.matchAll(/\btab:\s*(['"`])([^'"`]*)\1/g)) {
+    out.push(
+      `${path}:${line(m.index)}: names the tab ${m[2]} by a string; name it by its handle, \`<tabs>.${m[2]}\`, imported from the bindings of the feat whose page declares it by \`tabs({ … })\` (architecture.md, "IV. Composition")`,
+    )
+  }
+  for (const m of text.matchAll(/\btabs:\s*\[/g)) {
+    const end = text.indexOf(']', m.index)
+    for (const t of text.slice(m.index, end).matchAll(/\{\s*id:\s*(['"`])([^'"`]*)\1\s*,\s*label:\s*(['"`])([^'"`]*)\3/g)) {
+      out.push(
+        `${path}:${line(m.index + t.index)}: declares the tab ${t[2]} as a literal; declare its page's tabs by their handles, \`tabs({ ${t[2]}: '${t[4]}', … })\` in the feat's bindings, and list them, \`tabs: [<tabs>.${t[2]}, …]\` (architecture.md, "IV. Composition")`,
+      )
+    }
+  }
+  return out
 }
 
 // A phosphor-svelte icon a module import names, by its default export's
@@ -1095,6 +1130,7 @@ export function checkUi(repo, dirs) {
       out.push(...figures(path, text))
       out.push(...moneyless(path, text, ui))
       out.push(...plugs(path, text))
+      out.push(...tabKeys(path, text))
       sources.push({ path, text })
       if (ui) {
         core.add(path)

@@ -1,5 +1,6 @@
-import { lazy, icons, type App, type Tone } from '@cella/org-ui'
+import { extend, lazy, icons, type Tone, type ViewHandle, type Extension } from '@cella/org-ui'
 import { terms, type Employment, type Worker } from '../../../shared/models/worker.ts'
+import { people, peopleTabs } from '@cella/org-person/bindings'
 
 // Its components, each fetched only by a route that draws it.
 const Contract = lazy(() => import('../../components/Contract.svelte'))
@@ -21,46 +22,48 @@ type Row = Partial<Pick<Worker, 'job' | 'start' | 'until' | 'hours' | 'employed'
 // of their overview, and the Work tab: their employment records, core's
 // attachments on the worker, what the grafts joining employment fill,
 // and the panels plugins fill (`panels`).
-export const app: App = {
-  name: 'employment',
-  extends: {
-    people: {
-      columns: [
-        {
-          key: 'worker',
-          label: 'Worker',
-          kind: 'badge',
-          role: 'hidden',
-          value: (r: Row) => r.worker ?? '',
-          tone: (r: Row) => (r.employed ? 'positive' : 'neutral'),
-        },
-        { key: 'job', label: 'Job', role: 'sub', value: (r: Row) => r.job },
-        { key: 'contract', label: 'Contract', kind: 'badge', role: 'hidden', value: (r: Row) => r.contract ?? '' },
-        { key: 'start', label: 'Employed since', kind: 'date', role: 'hidden', value: (r: Row) => r.start },
-      ],
-      create: Hire,
-      title: 'Hire',
-      page: {
-        properties: ({ worker: w }: Employment) =>
-          w
-            ? [
-                { label: 'Worker', value: standing(w), kind: 'badge', tone: tone(w) },
-                { label: 'Job', value: w.job, glyph: icons.Briefcase },
-                { label: 'Contract', value: `${terms[w.contract].toLowerCase()}, ${w.hours} h a week`, glyph: icons.Signature },
-                { label: 'Employed since', value: w.start, kind: 'date', lead: 'employed since' },
-                ...(w.until ? [{ label: 'Until', value: w.until, kind: 'date' as const, lead: w.employed ? 'contract ends' : 'left' }] : []),
-              ]
-            : [],
-        activity: ({ worker: w }: Employment) =>
-          w
-            ? [
-                ...(w.until ? [{ at: w.until, text: w.employed ? 'contract ends' : 'left' }] : []),
-                { at: w.start, text: 'started' },
-                ...(w.hired !== w.start ? [{ at: w.hired, text: 'hire recorded' }] : []),
-              ]
-            : [],
-        blocks: [Contract, { tab: 'work', block: Records }, { tab: 'work', block: Panels }],
+
+// Employment owns no collection of its own: it only extends core's
+// people, so it declares no handle and exports none.
+export const views: readonly ViewHandle[] = Object.freeze([])
+
+export const extensions: readonly Extension[] = [
+  extend(people, {
+    columns: [
+      {
+        key: 'worker',
+        label: 'Worker',
+        kind: 'badge',
+        role: 'hidden',
+        value: (r: Row) => r.worker ?? '',
+        tone: (r: Row) => (r.employed ? 'positive' : 'neutral'),
       },
+      { key: 'job', label: 'Job', role: 'sub', value: (r: Row) => r.job },
+      { key: 'contract', label: 'Contract', kind: 'badge', role: 'hidden', value: (r: Row) => r.contract ?? '' },
+      { key: 'start', label: 'Employed since', kind: 'date', role: 'hidden', value: (r: Row) => r.start },
+    ],
+    create: Hire,
+    title: 'Hire',
+    page: {
+      properties: ({ worker: w }: Employment) =>
+        w
+          ? [
+              { label: 'Worker', value: standing(w), kind: 'badge', tone: tone(w) },
+              { label: 'Job', value: w.job, glyph: icons.Briefcase },
+              { label: 'Contract', value: `${terms[w.contract].toLowerCase()}, ${w.hours} h a week`, glyph: icons.Signature },
+              { label: 'Employed since', value: w.start, kind: 'date', lead: 'employed since' },
+              ...(w.until ? [{ label: 'Until', value: w.until, kind: 'date' as const, lead: w.employed ? 'contract ends' : 'left' }] : []),
+            ]
+          : [],
+      activity: ({ worker: w }: Employment) =>
+        w
+          ? [
+              ...(w.until ? [{ at: w.until, text: w.employed ? 'contract ends' : 'left' }] : []),
+              { at: w.start, text: 'started' },
+              ...(w.hired !== w.start ? [{ at: w.hired, text: 'hire recorded' }] : []),
+            ]
+          : [],
+      blocks: [Contract, { tab: peopleTabs.work, block: Records }, { tab: peopleTabs.work, block: Panels }],
     },
-  },
-}
+  }),
+]

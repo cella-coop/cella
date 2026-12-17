@@ -1,6 +1,8 @@
 import type { App } from '@cella/org-ui'
 import type { Pot } from '../../../shared/models/share.ts'
-import { base, lazy } from '@cella/org-ui'
+import { mounted, extend, base, lazy } from '@cella/org-ui'
+import { people, peopleTabs } from '@cella/org-person/bindings'
+import { projects, projectsTabs } from '@cella/org-project/bindings'
 
 // Its components, each fetched only by a route that draws it.
 const Crew = lazy(() => import('../../components/Crew.svelte'))
@@ -11,27 +13,24 @@ const Shares = lazy(() => import('../../components/Shares.svelte'))
 // budget, a project's shares and granting one in its Budget tab, its
 // crew, its lead and its members, set in its People property's popover, and a member's
 // shares under Own and decide.
-export const app: App = {
-  name: 'membership-project',
-  extends: {
-    projects: {
-      columns: [{ key: 'shared', label: 'Shared', kind: 'money', role: 'hidden', currency: base, value: (r: { shared: number }) => r.shared }],
-      page: {
-        // What it shared of its budget, once it shared any.
-        figures: (p: Pot) => (p.shared ? [{ label: 'Shared', currency: base, value: p.shared, kind: 'money' }] : []),
-        properties: (p: Pot) => [
-          {
-            label: 'People',
-            value: null,
-            people: [...new Set([...(p.lead ? [p.lead.address] : []), ...p.crew.map((m) => m.address)])],
-            edit: { block: Crew, data: p },
-          },
-        ],
-        blocks: [{ tab: 'budget', block: Shares }],
-      },
+export const app: App = mounted('membership-project', [], [
+  extend(projects, {
+    columns: [{ key: 'shared', label: 'Shared', kind: 'money', role: 'hidden', currency: base, value: (r: { shared: number }) => r.shared }],
+    page: {
+      // What it shared of its budget, once it shared any.
+      figures: (p: Pot) => (p.shared ? [{ label: 'Shared', currency: base, value: p.shared, kind: 'money' }] : []),
+      properties: (p: Pot) => [
+        {
+          label: 'People',
+          value: null,
+          people: [...new Set([...(p.lead ? [p.lead.address] : []), ...p.crew.map((m) => m.address)])],
+          edit: { block: Crew, data: p },
+        },
+      ],
+      blocks: [{ tab: projectsTabs.budget, block: Shares }],
     },
-    people: {
-      page: { blocks: [{ tab: 'membership', block: Held }] },
-    },
-  },
-}
+  }),
+  extend(people, {
+    page: { blocks: [{ tab: peopleTabs.membership, block: Held }] },
+  }),
+])

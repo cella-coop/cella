@@ -1,12 +1,14 @@
 <script lang="ts">
   import { Field, Form } from '@cella/org-ui'
-  import { Attachments } from '@cella/org-blob/bindings'
+  import { attachments } from '@cella/org-blob/bindings'
   import type { Membership } from '../../shared/models/member.ts'
 
   // A member's records on file, core's attachments on their member
   // record, each opening its bytes; on their own page another filed, while
   // they have not left. Drawn only for a member their viewer reads.
   let { data }: { data: Membership; id: string } = $props()
+  // Core's attachments block, the plug blob offers.
+  const Attachments = attachments.offer
 </script>
 
 {#if data.member}

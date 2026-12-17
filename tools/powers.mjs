@@ -357,9 +357,17 @@ export function embodied(repo, feats) {
     const api = join(repo, dir, home(join(repo, dir), 'api'))
     const apiText = existsSync(join(api, 'index.ts')) ? readFileSync(join(api, 'index.ts'), 'utf8') : ''
     const apiBlocks = { ...blocks(apiText, 'collections'), ...(existsSync(join(api, 'slice.ts')) ? blocks(readFileSync(join(api, 'slice.ts'), 'utf8'), 'collections') : {}) }
-    const pages = blocks(readFileSync(appIndex, 'utf8'), 'collections')
-    for (const [kind, page] of Object.entries(pages)) {
-      if (!/\bpage:\s*\{/.test(page) || bodyless.has(`${F}/${kind}`)) {
+    const appText = readFileSync(appIndex, 'utf8')
+    const paged = Object.entries(blocks(appText, 'collections')).filter(([, page]) => /\bpage:\s*\{/.test(page)).map(([kind]) => kind)
+    // A page by core's spec, `page(<handle>, { … })`, of a collection the
+    // module declares by `const <handle> = collection('<kind>', …)`.
+    for (const [, handle, kind] of appText.matchAll(/const\s+(\w+)\s*=\s*collection(?:<[^>]*>)?\(\s*'(\w+)'/g)) {
+      if (new RegExp(`\\bpage(?:<[^>]*>)?\\(\\s*${handle}\\s*,`).test(appText)) {
+        paged.push(kind)
+      }
+    }
+    for (const kind of paged) {
+      if (bodyless.has(`${F}/${kind}`)) {
         continue
       }
       if (!/^\s+body:\s*[{\w]/m.test(apiBlocks[kind] ?? '')) {

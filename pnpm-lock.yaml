@@ -692,6 +692,9 @@ importers:
       '@cella/org-models':
         specifier: workspace:*
         version: link:../../core/libs/models/ts
+      '@cella/org-person':
+        specifier: workspace:*
+        version: link:../../core/feats/person
       '@cella/org-ui':
         specifier: workspace:*
         version: link:../../core/libs/ui/ts
@@ -876,6 +879,9 @@ importers:
       '@cella/org-body':
         specifier: workspace:*
         version: link:../../core/libs/body/ts
+      '@cella/org-circle':
+        specifier: workspace:*
+        version: link:../../core/feats/circle
       '@cella/org-db':
         specifier: workspace:*
         version: link:../../core/libs/db/ts
@@ -1011,6 +1017,9 @@ importers:
       '@cella/org-models':
         specifier: workspace:*
         version: link:../../core/libs/models/ts
+      '@cella/org-person':
+        specifier: workspace:*
+        version: link:../../core/feats/person
       '@cella/org-ui':
         specifier: workspace:*
         version: link:../../core/libs/ui/ts
@@ -1057,6 +1066,9 @@ importers:
       '@cella/org-models':
         specifier: workspace:*
         version: link:../../core/libs/models/ts
+      '@cella/org-person':
+        specifier: workspace:*
+        version: link:../../core/feats/person
       '@cella/org-ui':
         specifier: workspace:*
         version: link:../../core/libs/ui/ts
@@ -1084,6 +1096,9 @@ importers:
       '@cella/org-payslip':
         specifier: workspace:*
         version: link:../../feats/payslip
+      '@cella/org-person':
+        specifier: workspace:*
+        version: link:../../core/feats/person
       '@cella/org-transaction':
         specifier: workspace:*
         version: link:../../feats/transaction
@@ -1105,6 +1120,9 @@ importers:
       '@cella/org-membership':
         specifier: workspace:*
         version: link:../../feats/membership
+      '@cella/org-person':
+        specifier: workspace:*
+        version: link:../../core/feats/person
       '@cella/org-returns':
         specifier: workspace:*
         version: link:../../feats/returns
@@ -1129,6 +1147,9 @@ importers:
       '@cella/org-models':
         specifier: workspace:*
         version: link:../../core/libs/models/ts
+      '@cella/org-person':
+        specifier: workspace:*
+        version: link:../../core/feats/person
       '@cella/org-returns':
         specifier: workspace:*
         version: link:../../feats/returns
@@ -1159,6 +1180,9 @@ importers:
       '@cella/org-models':
         specifier: workspace:*
         version: link:../../core/libs/models/ts
+      '@cella/org-person':
+        specifier: workspace:*
+        version: link:../../core/feats/person
       '@cella/org-transaction':
         specifier: workspace:*
         version: link:../../feats/transaction
@@ -1354,6 +1378,9 @@ importers:
       '@cella/org-models':
         specifier: workspace:*
         version: link:../../core/libs/models/ts
+      '@cella/org-person':
+        specifier: workspace:*
+        version: link:../../core/feats/person
       '@cella/org-ui':
         specifier: workspace:*
         version: link:../../core/libs/ui/ts
@@ -1412,6 +1439,9 @@ importers:
       '@cella/org-models':
         specifier: workspace:*
         version: link:../../core/libs/models/ts
+      '@cella/org-person':
+        specifier: workspace:*
+        version: link:../../core/feats/person
       '@cella/org-ui':
         specifier: workspace:*
         version: link:../../core/libs/ui/ts
@@ -1443,6 +1473,9 @@ importers:
       '@cella/org-motion':
         specifier: workspace:*
         version: link:../../feats/motion
+      '@cella/org-person':
+        specifier: workspace:*
+        version: link:../../core/feats/person
       '@cella/org-ui':
         specifier: workspace:*
         version: link:../../core/libs/ui/ts
@@ -1464,6 +1497,9 @@ importers:
       '@cella/org-payslip':
         specifier: workspace:*
         version: link:../../feats/payslip
+      '@cella/org-person':
+        specifier: workspace:*
+        version: link:../../core/feats/person
       '@cella/org-ui':
         specifier: workspace:*
         version: link:../../core/libs/ui/ts
@@ -1777,6 +1813,9 @@ importers:
       '@cella/org-models':
         specifier: workspace:*
         version: link:../../core/libs/models/ts
+      '@cella/org-person':
+        specifier: workspace:*
+        version: link:../../core/feats/person
       '@cella/org-project':
         specifier: workspace:*
         version: link:../../feats/project

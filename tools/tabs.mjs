@@ -4,11 +4,16 @@
 // of its own; what its owner gives no tab is a jump in the drawer's
 // Related, which the shell draws from every collection whose rows name
 // the record. The feat check runs it over every slice's client app, the
-// modules under `src/app/` that declare an `App`, read by their syntax:
-// an `App` literal's `collections` and `extends`, each one's `page`,
-// its `tabs` and every block's `tab`.
+// modules of its app layer that declare an `App` or its views by core's
+// specs, read by their syntax: an `App` literal's `collections` and
+// `extends`, each one's `page`, each `page(<collection>, { … })`
+// whose collection the module declares by `collection('<name>', …)`, and
+// each page of an `extend(<handle>, { … })`, its collection the name the
+// handle is bound to where its owner declares it; its
+// `tabs` and every block's `tab`, each a tab's handle, `<tabs>.<id>`,
+// which `tabs({ … })` in the owner's bindings makes, read as its id.
 
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import ts from 'typescript'
 import { home } from './layers.mjs'
@@ -23,13 +28,19 @@ const props = (o) =>
 
 const prop = (o, name) => props(o).find(([k]) => k === name)?.[1]
 
-// Every block's tab in a page's subtree, `tab: '<id>'` wherever it is
-// set, a block mapped into a tab among them.
+// A tab's id as a module names it: by its handle, `<tabs>.<id>`, or by a
+// string, which ui-check refuses; null where it is neither.
+const tabId = (e) =>
+  e && (ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e)) ? e.text : e && ts.isPropertyAccessExpression(e) && ts.isIdentifier(e.name) ? e.name.text : null
+
+// Every block's tab in a page's subtree, `tab: <tabs>.<id>` wherever it
+// is set, a block mapped into a tab among them.
 function placed(node) {
   const out = []
   const visit = (n) => {
-    if (ts.isPropertyAssignment(n) && key(n.name) === 'tab' && (ts.isStringLiteral(n.initializer) || ts.isNoSubstitutionTemplateLiteral(n.initializer))) {
-      out.push(n.initializer.text)
+    const id = ts.isPropertyAssignment(n) && key(n.name) === 'tab' ? tabId(n.initializer) : null
+    if (id !== null) {
+      out.push(id)
     }
     ts.forEachChild(n, visit)
   }
@@ -37,13 +48,14 @@ function placed(node) {
   return out
 }
 
-// A page's declared tabs, by id, or null where they are not a list of
-// literals the check can read.
+// A page's declared tabs, by id, or null where they are not a list the
+// check can read: of tab handles, or of `{ id, label }` literals, which
+// ui-check refuses.
 function declared(tabs) {
   if (!ts.isArrayLiteralExpression(tabs)) {
     return null
   }
-  const ids = tabs.elements.map((t) => prop(t, 'id')).map((id) => (id && (ts.isStringLiteral(id) || ts.isNoSubstitutionTemplateLiteral(id)) ? id.text : null))
+  const ids = tabs.elements.map((t) => (ts.isPropertyAccessExpression(t) ? tabId(t) : tabId(prop(t, 'id'))))
   return ids.every((id) => id !== null) ? ids : null
 }
 
@@ -66,7 +78,7 @@ function entries(blocks) {
     const block = prop(b, 'block')
     return {
       name: block && ts.isIdentifier(block) ? block.text : null,
-      tab: tab && (ts.isStringLiteral(tab) || ts.isNoSubstitutionTemplateLiteral(tab)) ? tab.text : null,
+      tab: tabId(tab),
     }
   })
 }
@@ -104,6 +116,25 @@ function lazied(e) {
   return spec && ts.isStringLiteral(spec) ? spec.text : undefined
 }
 
+// The collections a module declares by core's spec, by the name each
+// handle is bound to: `const expenses = collection('expenses', { … })`.
+export function collections(source) {
+  const out = new Map()
+  for (const s of source.statements) {
+    if (!ts.isVariableStatement(s)) {
+      continue
+    }
+    for (const d of s.declarationList.declarations) {
+      const e = d.initializer
+      const name = e && ts.isCallExpression(e) && ts.isIdentifier(e.expression) && e.expression.text === 'collection' ? e.arguments[0] : undefined
+      if (ts.isIdentifier(d.name) && name && (ts.isStringLiteral(name) || ts.isNoSubstitutionTemplateLiteral(name))) {
+        out.set(d.name.text, name.text)
+      }
+    }
+  }
+  return out
+}
+
 // What one module declares: the pages it owns, with their tabs and the
 // tabs its own blocks sit in, and the pages it extends, with whether it
 // declares tabs there and the tabs its blocks sit in. For the layout
@@ -115,7 +146,50 @@ export function pages(file, text) {
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
   const imports = imported(source)
   const literal = (e) => (e && (ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e)) ? e.text : e ? null : undefined)
+  const own = (slice, collection, page) => {
+    const tabs = prop(page, 'tabs')
+    const body = prop(page, 'body')
+    owned.push({
+      file,
+      slice,
+      collection,
+      tabs: tabs ? declared(tabs) : [],
+      placed: placed(page),
+      layout: literal(prop(page, 'layout')),
+      body: body ? (ts.isIdentifier(body) ? body.text : null) : undefined,
+      blocks: entries(prop(page, 'blocks')),
+      imports,
+    })
+  }
+  const handles = collections(source)
+  // The names a module imports, each by the name it binds: a handle of
+  // another's collection, as its owner's bindings export it.
+  const named = new Map()
+  for (const s of source.statements) {
+    const bound = ts.isImportDeclaration(s) ? s.importClause?.namedBindings : undefined
+    for (const e of bound && ts.isNamedImports(bound) ? bound.elements : []) {
+      named.set(e.name.text, (e.propertyName ?? e.name).text)
+    }
+  }
+  const add = (slice, collection, e) => {
+    const page = prop(e, 'page')
+    if (collection && page && ts.isObjectLiteralExpression(page)) {
+      extended.push({ file, slice, collection, tabs: Boolean(prop(page, 'tabs')), placed: placed(page), blocks: entries(prop(page, 'blocks')), imports })
+    }
+  }
+  const extend = (slice, extensions) => {
+    for (const [collection, e] of props(extensions)) {
+      add(slice, collection, e)
+    }
+  }
+  const called = (n, name) => ts.isCallExpression(n) && ts.isIdentifier(n.expression) && n.expression.text === name
   const visit = (n) => {
+    // A page of a collection the module declares, or imports from a
+    // module of its own that does, by its handle.
+    const of = called(n, 'page') && n.arguments.length === 2 && ts.isIdentifier(n.arguments[0]) ? n.arguments[0].text : null
+    if (of && (handles.has(of) || named.has(of)) && ts.isObjectLiteralExpression(n.arguments[1])) {
+      own(file.match(/(?:feats|grafts)\/([^/]+)\//)?.[1] ?? file, handles.get(of) ?? named.get(of), n.arguments[1])
+    }
     if (ts.isObjectLiteralExpression(n) && (prop(n, 'collections') || prop(n, 'extends'))) {
       const name = prop(n, 'name')
       const slice = name && ts.isStringLiteral(name) ? name.text : file
@@ -124,32 +198,30 @@ export function pages(file, text) {
         if (!collection || !page || !ts.isObjectLiteralExpression(page)) {
           continue
         }
-        const tabs = prop(page, 'tabs')
-        const body = prop(page, 'body')
-        owned.push({
-          file,
-          slice,
-          collection,
-          tabs: tabs ? declared(tabs) : [],
-          placed: placed(page),
-          layout: literal(prop(page, 'layout')),
-          body: body ? (ts.isIdentifier(body) ? body.text : null) : undefined,
-          blocks: entries(prop(page, 'blocks')),
-          imports,
-        })
+        own(slice, collection, page)
       }
-      for (const [collection, e] of props(prop(n, 'extends'))) {
-        const page = prop(e, 'page')
-        if (!collection || !page || !ts.isObjectLiteralExpression(page)) {
-          continue
-        }
-        extended.push({ file, slice, collection, tabs: Boolean(prop(page, 'tabs')), placed: placed(page), blocks: entries(prop(page, 'blocks')), imports })
-      }
+      extend(slice, prop(n, 'extends'))
+    }
+    // An extension of another's collection, by its handle: `extend(<handle>,
+    // { … })`, the handle declared here or imported, by the name it was
+    // exported by, which `resolved` reads as its collection's name.
+    if (called(n, 'extend') && n.arguments.length === 2 && ts.isIdentifier(n.arguments[0]) && ts.isObjectLiteralExpression(n.arguments[1])) {
+      const h = n.arguments[0].text
+      add(file.match(/(?:feats|grafts)\/([^/]+)\//)?.[1] ?? file, handles.get(h) ?? named.get(h) ?? h, n.arguments[1])
     }
     ts.forEachChild(n, visit)
   }
   visit(source)
-  return { owned, extended }
+  return { owned, extended, handles }
+}
+
+// Every module's declarations with each page's and each extension's
+// collection read by its name: a module names a collection by the handle
+// it imports, which the module declaring the collection binds to its name.
+export function resolved(all) {
+  const names = new Map(all.flatMap((p) => [...p.handles]))
+  const read = (o) => ({ ...o, collection: names.get(o.collection) ?? o.collection })
+  return all.map((p) => ({ ...p, owned: p.owned.map(read), extended: p.extended.map(read) }))
 }
 
 const fix = 'keep a tab only where its data is a genuinely different view of the record, and leave every other extender to Related'
@@ -159,12 +231,12 @@ const fix = 'keep a tab only where its data is a genuinely different view of the
 // check cannot read; an extension declaring a tab; a block, the owner's
 // or an extension's, in a tab its owner's page does not name.
 export function problems(sources) {
-  const all = sources.map(({ file, text }) => pages(file, text))
+  const all = resolved(sources.map(({ file, text }) => pages(file, text)))
   const owners = new Map(all.flatMap((p) => p.owned).map((o) => [o.collection, o]))
   const out = []
   for (const o of owners.values()) {
     if (o.tabs === null) {
-      out.push(`${o.file}: ${o.slice}'s ${o.collection} page declares its tabs other than as a list of { id, label } literals, which the tabs check reads`)
+      out.push(`${o.file}: ${o.slice}'s ${o.collection} page declares its tabs other than as a list of its tabs' handles, \`[<tabs>.<id>, …]\`, which the tabs check reads`)
       continue
     }
     if (o.tabs.length > MOST) {
@@ -200,7 +272,7 @@ export function problems(sources) {
 // The modules of a package's client app: every `.ts` under its app layer,
 // `src/app/` or a laid-out package's `client/api/views/`,
 // but a state class.
-const modules = (repo, dir, out = []) => {
+export const modules = (repo, dir, out = []) => {
   let names
   try {
     names = readdirSync(join(repo, dir))
@@ -219,9 +291,12 @@ const modules = (repo, dir, out = []) => {
 }
 
 // The check over every package's client app, `dirs` the packages.
+// A package's client app, its app layer's modules, and the collections it
+// shares from its bindings layer, `client/api/collections.ts`, whose
+// handles its views and other slices import.
+export const clients = (repo, dir) => [...modules(repo, join(dir, home(join(repo, dir), 'app'))), ...[join(dir, 'client/api/collections.ts')].filter((p) => existsSync(join(repo, p)))]
+
 export function checkTabs(repo, dirs) {
-  const sources = dirs.flatMap((dir) =>
-    modules(repo, join(dir, home(join(repo, dir), 'app'))).map((path) => ({ file: relative(repo, join(repo, path)), text: readFileSync(join(repo, path), 'utf8') })),
-  )
+  const sources = dirs.flatMap((dir) => clients(repo, dir).map((path) => ({ file: relative(repo, join(repo, path)), text: readFileSync(join(repo, path), 'utf8') })))
   return problems(sources)
 }

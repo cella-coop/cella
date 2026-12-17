@@ -490,7 +490,7 @@ its folders are its layers. Its package sits at its own folder, its
 | `server/api/` | api | its slice, its seats' slice, its importer, its commands, each taking a list, and the writes the grafts run, bound to the pg driver, and its analytical contract; `./api` |
 | `client/hooks/` | hooks | `LinkState`, an invitation's link while it is made, reached through `useLink` |
 | `client/components/` | components | `Invite`, `Device`, `Joining`, `Standing`, `Rights`, `Withdraw`, `Erase`, and the seats' `Circles`, `Decides`, `Members`, `Powers` and `Seats` |
-| `client/api/views/` | app | its extension of the people collection and its seats', which the shell mounts; `./app` |
+| `client/api/views/` | app | its views by core's specs: owning no collection of its own, its extension of the people collection and its seats', which the shell mounts by spec; `./app` |
 
 ## Shell
 

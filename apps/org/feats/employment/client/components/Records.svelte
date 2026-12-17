@@ -1,12 +1,14 @@
 <script lang="ts">
   import { Field, Form } from '@cella/org-ui'
-  import { Attachments } from '@cella/org-blob/bindings'
+  import { attachments } from '@cella/org-blob/bindings'
   import type { Employment } from '../../shared/models/worker.ts'
 
   // A worker's employment records, core's attachments on their record,
   // each opening its bytes, and another attached; whoever hires attaches
   // them. Drawn only for a worker their viewer reads.
   let { data }: { data: Employment; id: string } = $props()
+  // Core's attachments block, the plug blob offers.
+  const Attachments = attachments.offer
 </script>
 
 {#if data.worker}

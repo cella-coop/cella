@@ -3,16 +3,24 @@
 // rules, compiled, token for token and in order, but those SQL alone
 // writes; and over generated states, the compiled SQL, run by Postgres,
 // refuses and allows as `decide` does in TypeScript, by the same rule
-// (core db's suite). Run by `cella test conformance membership-motion`.
+// (core db's suite); and a fixture log holding each of its domain events
+// at every version replays through its upcaster chain into its evolve
+// (core models' `replays`). Run by `cella test conformance
+// membership-motion`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
-import { day } from '@cella/org-models'
+import { day, replays, type Written } from '@cella/org-models'
 import { disagreeing, seedOf, unheld, unlisted, vary } from '@cella/org-db'
 import {
+  evolve,
   rules,
+  upcasters,
+  versions,
+  type Event,
+  type Replaced,
   type CircleAmending,
   type CircleCreating,
   type Carrying,
@@ -142,4 +150,22 @@ test('over generated states, the compiled SQL refuses and allows as decide does,
   for (const g of guards) {
     assert.deepEqual(await disagreeing<object>(db, rules, g, states(g.fn)), [], g.fn)
   }
+})
+
+// Membership-motion's fixture log: each of its domain events at every
+// version, from 1 to its latest, as the log wrote it; a second change of
+// the motion's to the same circle keeps no row.
+const log: Written<Event>[] = [
+  { v: 1, event: { type: 'replaced', n: 1, motion: 'm-1', op: 'circle:circle:amend', subject: 'ops', what: '', was: { name: 'Ops' } } },
+  { v: 1, event: { type: 'replaced', n: 1, motion: 'm-1', op: 'circle:circle:enable', subject: 'ops', what: 'task', was: false } },
+  { v: 1, event: { type: 'replaced', n: 2, motion: 'm-1', op: 'circle:circle:amend', subject: 'ops', what: '', was: { name: 'Operations' } } },
+]
+
+test('its fixture log replays through every upcaster chain into evolve', () => {
+  const fold = (events: readonly Event[]) => events.reduce((m, e) => evolve(m, e), new Map<string, Replaced>())
+  const replaced = replays({ versions, upcasters, fold }, log)
+  assert.deepEqual([...replaced.values()], [
+    { motion: 'm-1', op: 'circle:circle:amend', subject: 'ops', what: '', was: { name: 'Ops' } },
+    { motion: 'm-1', op: 'circle:circle:enable', subject: 'ops', what: 'task', was: false },
+  ])
 })

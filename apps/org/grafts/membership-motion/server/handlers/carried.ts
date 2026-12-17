@@ -4,6 +4,7 @@ import { admitting, excludeMember, reinstateMember, suspendMember } from '@cella
 import { addSeat, amending, arranging, create, enabling, hiding, install, makeRole, remaking, removeSeat, retire, seatRole, seating, showing, unseatRole } from '@cella/org-circle/api'
 import { actions } from '@cella/org-circle/models'
 import { circles } from '@cella/org-motion/api'
+import { event, evolve, kept, versions } from '../../shared/models/evolve.ts'
 import type { Open } from '../ports/index.ts'
 
 // Membership's commands, each called with one item, answering its write's
@@ -54,15 +55,27 @@ function admit(input: { member: string; shares: number; motion: string; circle: 
 
 // A change of core's circles the motion carries out whose diff reads as
 // one (`changes`), keeping what it replaced in this graft's own rows as
-// it is written, inside its own state, from the payload its entry logs
-// (`membership_motion.keep_replaced`), which the fold keeps again from
-// the entry; a change refused and forgone rolls its row back with it.
+// it is written, inside its own state: once core's own handler has made
+// the change, the rows the motion's changes kept loaded, the payload its
+// entry logs read as the graft's domain event, `replaced`, evolved on
+// them, and the row evolve made appended, none where an earlier change
+// of the motion's kept it; the fold keeps it again from the entry
+// (`membership_motion.keep_replaced`). A change refused and forgone
+// rolls its row back with it.
 function keeping<T>(w: Write<T>, open: Open): Write<T> {
   return {
     ...w,
     state: async (tx, proof) => {
       const value = await w.state(tx, proof)
-      await open(tx).keepReplaced(w.op, w.payload(value))
+      const e = event({ n: 0, op: w.op, actor: '', date: '', payload: w.payload(value) as Record<string, unknown>, v: versions })
+      if (e) {
+        const port = open(tx)
+        const before = await port.replaced(e.motion)
+        const after = evolve(before, e)
+        if (after !== before) {
+          await port.keep(after.get(kept(e))!)
+        }
+      }
       return value
     },
   }

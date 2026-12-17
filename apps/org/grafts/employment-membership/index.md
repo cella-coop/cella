@@ -1,6 +1,6 @@
 +++
 title = "employment-membership"
-updated = 2026-12-14
+updated = 2026-12-16
 +++
 
 The way from employee to member: a worker's candidacy, the probation
@@ -90,12 +90,33 @@ states.
 `server/drivers/pg/004-folds.sql`, [folds](../../../../_corpus/doc/architecture.md#folds)) inserts the
 candidacy as its entry carries it, opened on the entry's day.
 
+Its evolve, `shared/models/evolve.ts`, makes the same candidacies from
+its own domain event, `opened`, from the candidacies the founding
+carried, one to a worker: a second opening of a worker's candidacy is
+refused, as the candidacy's key refuses it. Its op's entries carry the
+version of `opened`, registered in `004-folds.sql` ([domain events over
+time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+and replay equality holds the evolve equal to the fold over every e2e
+scenario folded and in its slice test ([replay
+equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+
 ## Handlers
 
-- `open` (confluent): opens the actor's own candidacy on the verdict
-  date, from their hire to the day before, pledging the shares named;
-  submits `{ worker, from, to, shares, opened }`. A second is refused
-  before the notary by the candidacy's key.
+- `open` (confluent) loads, decides, evolves and appends, as expense's
+  grafts' handlers do
+  ([handlers](../../../../_corpus/doc/architecture.md#handlers)), in
+  `server/handlers/open.ts`. It loads the worker the command names, with
+  their hire and circle, their membership, their candidacy and who
+  writes on the verdict date; a worker not hired before that day is
+  refused there, and so is a second candidacy, which the candidacy's key
+  would refuse. It reads the command as its domain event, `opened`, by
+  the actor on the verdict date, from the hire to the day before,
+  pledging the shares named, and evolves the candidacy by it; judges the
+  candidacy evolve leaves by employment-membership's rules, refusing in
+  the rule's own words, as one for someone else does with "a worker
+  opens their own candidacy alone, on their application"; and appends
+  it, submitting `{ worker, from, to, shares, opened }`. The guard judges
+  the write again as the notary settles it, the authority.
 - `opened`, the reaction to `membership:member:apply`: the applicant's
   candidacy, opened by `open`, signed by the applicant as their own
   write by the same right, pledging the shares their application did.
@@ -104,10 +125,14 @@ candidacy as its entry carries it, opened on the entry's day.
 
 `_tests/candidacy.test.ts` (`cella test slice employment-membership`): each
 person's stage, one candidacy to a worker, and an application refused
-before a year's employment or once the contract has ended. `opens`
-reads the actor, which only a write has, so the people scenario proves
-it (`cella test e2e people`): a candidacy refused for someone else, and
-for one who has not applied.
+before a year's employment or once the contract has ended.
+`_tests/evolve.test.ts`: a fixture log folded by its fold and replayed
+by its evolve gives the same candidacies, row for row, from the
+candidacies the founding carried. `_tests/conformance.test.ts` replays a
+fixture log holding `opened` at every version through its upcaster
+chain into its evolve. `open` reads the actor, which only a write has,
+so the people scenario proves it (`cella test e2e people`): a candidacy
+refused for someone else, and for one who has not applied.
 
 ## Shell
 
@@ -124,11 +149,11 @@ layer, and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | the candidacy and each person's path, its action and its rules; `./models` |
+| `shared/models/` | models | the candidacy and each person's path, its action, its rules and its evolve; `./models` |
 | `server/ports/` | interfaces | `Candidacies`, what its handler needs of storage |
 | `server/handlers/` | handlers | `open`, taking a list, and its reaction `opened`, a call of one, each handed its port, and `opening`, one item's write |
-| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Candidacies` port over `employment_membership.candidacy`, its reads of each person's stage and path, and its rules compiled to its guards' SQL |
-| `server/api/` | api | its slice on core's people, its write and reaction bound to the pg driver; `./api` |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Candidacies` port over `employment_membership.candidacy`, the worker, their membership and candidacy loaded and the candidacy appended; its reads of each person's stage and path; its rules compiled to its guards' SQL; and its replay equality, `against` |
+| `server/api/` | api | its slice on core's people, its write and reaction bound to the pg driver, and `against`; `./api` |
 | `client/components/` | components | `Path`, a person's path to membership |
 | `client/api/views/` | app | what it adds to core's `people` collection; `./app` |
 

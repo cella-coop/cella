@@ -77,6 +77,25 @@ distribution names a draft not yet approved, as
 `motion_returns.asks_to_approve` judged it when it was proposed, and
 refuses otherwise, saying what it found.
 
+Its evolve, `shared/models/evolve.ts`, makes what `approval` reads of a
+proposal from its own domain event, `approving`, which it reads of each
+`motion:motion:propose` by the part of the entry its fold reads: each
+action of the `distribution` kind, by its motion and its place among
+the motion's actions, and the distribution it names, from the actions
+the founding carried; it refuses an action to approve naming no
+distribution, as the fold does, and leaves whether the draft is still
+unapproved, the returns feat's, to the fold's check. The entries of
+`motion:motion:propose` carry the version of `approving`, registered in
+`005-folds.sql` ([domain events over
+time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+and replay equality holds the evolve equal to `approval`, by each
+distribution's and motion's count, over every e2e scenario folded
+([replay
+equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+The graft has no command of its own, so no handler loads, decides,
+evolves and appends: its reaction changes the returns feat only by
+calling its published write.
+
 ## Reaction
 
 On `motion:policy:adopt`, in the adoption's transaction: a rule whose values
@@ -96,6 +115,13 @@ another; a draft moved again is approved by either
 motion moving to, and a proposal moving to approve no draft is refused;
 the four actions cite a motion, and the distribution and the credits that
 follow an approval are judged by the motion it cites.
+`_tests/evolve.test.ts`: a fixture log of proposals, their motions and
+actions written as the motion feat's fold writes them, folded by its
+fold and replayed by its evolve gives what `approval` reads, row for
+row, from the actions the founding carried. `_tests/conformance.test.ts`
+(`cella test conformance motion-returns`) replays a fixture log holding
+`approving` at every version through its upcaster chain into its
+evolve.
 
 ## Code
 
@@ -105,11 +131,11 @@ and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | an approval, an adoption, and its rules |
+| `shared/models/` | models | an approval, an adoption, its rules and its evolve; `./models` |
 | `server/ports/` | interfaces | `Terms`, what its reaction needs of storage |
 | `server/handlers/` | handlers | `adopted`, the reaction to an adoption, handed the port |
-| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Terms` port (`terms.ts`), whether a policy is a rule the work share's terms read; its reads of approvals, drafts and adoptions; and its rules compiled to its guards' SQL |
-| `server/api/` | api | its slice and its reaction bound to the pg driver (`writes.ts`); `./api` |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Terms` port (`terms.ts`), whether a policy is a rule the work share's terms read; its reads of approvals, drafts and adoptions; its rules compiled to its guards' SQL; and its replay equality, `against` |
+| `server/api/` | api | its slice, its reaction bound to the pg driver (`writes.ts`) and `against`; `./api` |
 | `client/components/` | components | `Approve` |
 | `client/api/views/` | app | its extension of the distributions, bases and motions collections, which the shell mounts; `./app` |
 

@@ -1,29 +1,68 @@
 import { atomic, call, done, refusal, single, type Called, type Deps, type Done, type Write } from '@cella/org-db'
+import { day, decide } from '@cella/org-models'
 import { actions } from '../../shared/models/actions.ts'
+import { event, evolve, versions } from '../../shared/models/evolve.ts'
 import type { Open, Opened } from '../../shared/models/path.ts'
+import { rules } from '../../shared/models/rules.ts'
 import type { OpenCandidacies } from '../ports/index.ts'
 
 const op = 'employment-membership:candidacy:open' satisfies keyof typeof actions
 
+const when = (v: string | null) => (v === null ? null : day(v))
+
 // One worker's own candidacy, opened on the verdict date, the day they
-// applied: their probation from their hire to the day before, and the
-// shares they will subscribe. `employment_membership.opens` refuses one
-// for someone else, for a member, or for one who has not applied that
-// day; one for someone not yet working, or no worker at all, is refused
-// before the notary in the handler's words, and a second by the
-// candidacy's key. It names the worker's circle, which the guards read.
-// It reaches the database only through the Candidacies port, which
-// `reach` opens on the write's transaction; the api hands it the pg
-// driver.
+// applied: the worker, their membership and their candidacy loaded, one
+// for someone not yet working, or no worker at all, refused before
+// anything is written in the handler's words, and a second as the
+// candidacy's key would refuse it; the command read as its domain event,
+// `opened`, by the actor on the verdict date, their probation from their
+// hire to the day before and the shares they will subscribe, and evolved
+// on the candidacy loaded; judged by employment-membership's rules over
+// the candidacy evolve leaves, in the rule's words, so one for someone
+// else, for a member, or for one who has not applied that day is
+// refused; and appended. `employment_membership.opens` judges it again
+// as the notary settles it, the authority. It names the worker's circle,
+// which the guards read. It reaches the database only through the
+// Candidacies port, which `reach` opens on the write's transaction; the
+// api hands it the pg driver.
 export const opening = (input: Open, reach: OpenCandidacies): Write<Opened & { circle: string }> => ({
   op,
   request: input,
   state: async (tx) => {
-    const opened = await reach(tx).open(input)
-    if (!opened) {
+    const candidacies = reach(tx)
+    const { worker: w, member: m, candidacy: was, by } = await candidacies.load(input.worker)
+    if (!w || w.start >= by.today) {
       throw refusal('the candidacy names no worker yet: a candidacy runs from a hire', 'name a worker the coop has hired')
     }
-    return opened
+    if (was) {
+      throw refusal(`the candidate's candidacy opened on ${was.opened}: a worker has one`)
+    }
+    const payload = { worker: input.worker, from: w.start, to: by.eve, shares: input.shares }
+    const e = event({ n: 0, op, actor: by.actor, date: by.today, payload, v: versions })!
+    const next = evolve(new Map(), e).get(input.worker)!
+    const refused = decide(rules, op, {
+      worker: input.worker,
+      employee: w.address,
+      start: day(w.start),
+      status: m?.status ?? null,
+      applied: when(m?.applied ?? null),
+      candidacy: next.worker,
+      opened: day(next.opened),
+      from: day(next.from),
+      to: day(next.to),
+      shares: next.shares,
+      askedFrom: day(payload.from),
+      askedTo: day(payload.to),
+      asked: payload.shares,
+      actor: by.actor,
+      today: day(by.today),
+      eve: day(by.eve),
+    })
+    if (refused) {
+      throw refusal(refused.refuse.reason, refused.refuse.fix)
+    }
+    await candidacies.append(next)
+    return { ...next, circle: w.circle }
   },
   payload: (v) => ({ ...v }),
 })

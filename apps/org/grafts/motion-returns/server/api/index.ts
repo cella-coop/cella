@@ -14,6 +14,7 @@ import { adopted } from './writes.ts'
 export { approvals, drafts } from '../drivers/pg/approval.ts'
 export { adoptions } from '../drivers/pg/adoption.ts'
 export { adopted } from './writes.ts'
+export { against } from '../drivers/pg/replay.ts'
 export type { Approval } from '../../shared/models/approval.ts'
 export type { Adoption } from '../../shared/models/adoption.ts'
 

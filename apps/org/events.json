@@ -425,6 +425,21 @@
       "values": "6fc1506502453aea"
     }
   },
+  "document-membership:read": {
+    "1": {
+      "date": "473287f8298dba71",
+      "member": "473287f8298dba71",
+      "n": "12886f9d00055adf",
+      "version": "473287f8298dba71"
+    }
+  },
+  "document-motion:adopting": {
+    "1": {
+      "adopts": "3a524fa74e22a231",
+      "motion": "473287f8298dba71",
+      "n": "12886f9d00055adf"
+    }
+  },
   "document:adopted": {
     "1": {
       "date": "473287f8298dba71",
@@ -475,6 +490,16 @@
       "date": "473287f8298dba71",
       "n": "12886f9d00055adf",
       "p": "6fc1506502453aea"
+    }
+  },
+  "employment-membership:opened": {
+    "1": {
+      "date": "473287f8298dba71",
+      "from": "473287f8298dba71",
+      "n": "12886f9d00055adf",
+      "shares": "12886f9d00055adf",
+      "to": "473287f8298dba71",
+      "worker": "473287f8298dba71"
     }
   },
   "employment:erased": {
@@ -671,6 +696,16 @@
       "reason": "b23a6a8439c0dde5"
     }
   },
+  "membership-motion:replaced": {
+    "1": {
+      "motion": "473287f8298dba71",
+      "n": "12886f9d00055adf",
+      "op": "473287f8298dba71",
+      "subject": "473287f8298dba71",
+      "was": "b23a6a8439c0dde5",
+      "what": "473287f8298dba71"
+    }
+  },
   "membership-project:crewed": {
     "1": {
       "lead": "f0da4c9ce1e9612a",
@@ -752,6 +787,13 @@
     "1": {
       "day": "473287f8298dba71",
       "member": "473287f8298dba71",
+      "n": "12886f9d00055adf"
+    }
+  },
+  "motion-returns:approving": {
+    "1": {
+      "approves": "f2293220c7de1aba",
+      "motion": "473287f8298dba71",
       "n": "12886f9d00055adf"
     }
   },

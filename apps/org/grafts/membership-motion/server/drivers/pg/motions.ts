@@ -1,4 +1,5 @@
 import type { Db } from '@cella/org-db'
+import { kept, type Replaced } from '../../../shared/models/evolve.ts'
 import type { Founded } from '../../../shared/models/founding.ts'
 import type { Applying, Carrying, Deciding, Motions, Open } from '../../ports/index.ts'
 
@@ -64,9 +65,21 @@ export const postgres: Open = (tx: Db): Motions => ({
     return rows
   },
 
-  // `membership_motion.keep_replaced`.
-  async keepReplaced(op, payload) {
-    await tx.query('SELECT membership_motion.keep_replaced($1, $2::jsonb)', [op, JSON.stringify(payload)])
+  // The rows `membership_motion.replaced` holds of the motion, by their
+  // key.
+  async replaced(motion) {
+    const { rows } = await tx.query<Replaced>('SELECT motion, op, subject, what, was FROM membership_motion.replaced WHERE motion = $1', [motion])
+    return new Map(rows.map((r) => [kept(r), r]))
+  },
+
+  // The row, its circle the motion's, as `membership_motion.keep_replaced`
+  // writes it.
+  async keep(row) {
+    await tx.query(
+      `INSERT INTO membership_motion.replaced (motion, circle, op, subject, what, was)
+       SELECT d.id, d.circle, $2, $3, $4, $5::jsonb FROM motion.motion d WHERE d.id = $1`,
+      [row.motion, row.op, row.subject, row.what, JSON.stringify(row.was ?? null)],
+    )
   },
 
   // `cella.carry` and `cella.carried_refs`.

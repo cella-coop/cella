@@ -7,6 +7,7 @@ import { mentions } from '../drivers/pg/inbox.ts'
 
 export { asked, people } from '../drivers/pg/admission.ts'
 export { mentions } from '../drivers/pg/inbox.ts'
+export { against } from '../drivers/pg/replay.ts'
 export type { Asked, Kind, OnMotion, People } from '../../shared/models/admission.ts'
 
 export const slice: Slice = {

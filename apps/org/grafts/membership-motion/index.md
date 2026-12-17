@@ -1,6 +1,6 @@
 +++
 title = "membership-motion"
-updated = 2026-12-15
+updated = 2026-12-16
 +++
 
 What a motion decides of a membership: admitting someone invited,
@@ -13,7 +13,8 @@ roll](../../feats/motion/index.md#the-roll)). Declared by the
 
 ## Schema
 
-`membership_motion` (`server/drivers/pg/`) holds no table: the actions are the motion
+`membership_motion` (`server/drivers/pg/`) holds one table, `membership_motion.replaced`, what
+each change a closed motion carried out replaced ([folds](#folds)); the actions are the motion
 feat's `motion.action`, of the kinds this graft registers by
 `motion.register_carries`, each with the action that carries it out: `admit` (`member`, `shares`), `suspend`, `reinstate` and `exclude`
 (`member`). `membership_motion.action` reads them with the member each
@@ -103,18 +104,62 @@ A settled `circle:circle:amend`, `:arrange`, `:show`, `:hide-item`,
 keeps what it replaced in `membership_motion.replaced`
 (`membership_motion.fold_replaced`, `server/drivers/pg/019-replaced.sql`), after core's
 circles fold the change, by the same `membership_motion.keep_replaced`
-the close's `carried` calls in each change's own state.
+the close's `carried` writes in each change's own state.
+
+### Evolve
+
+Its evolve, `shared/models/evolve.ts`, makes what its folds make of its
+own rows ([one command](../../../../_corpus/doc/architecture.md#one-command)):
+from each of those six changes, read by the graft's own keys of the
+change's payload, `motion`, `role` or `circle`, `group`, `item` or
+`feature`, and `was`, its domain event `replaced`, which keeps one row
+for the first change of a motion's to a circle's or a role's group,
+item or feature, and none for a later one, nor for a change naming no
+motion or carrying no `was`. The change itself is core's circles'
+evolve's to make, from the same entry, and an application's motion the
+motion feat's, from the proposal its entry carries; this evolve makes
+neither. The founding's rows of `membership_motion.replaced` are where
+`replay` starts. `replaced` is at version 1, stamped on each of the six
+changes' entries (`cella.lets_version`, `019-replaced.sql`) and
+fingerprinted in `apps/org/events.json`; `_tests/conformance.test.ts`
+replays a fixture log through its upcaster chain. Replay equality
+compares each row with `membership_motion.replaced`, every column but
+its circle, the motion's, which no change names
+(`server/drivers/pg/replay.ts`, `against`): `_tests/evolve.test.ts`
+(`cella test slice membership-motion`) on a fixture log, and every e2e
+scenario folded (`_e2e/fold.ts`) on its own
+([replay equality](../../../../_corpus/doc/architecture.md#replay-equality)).
 
 ## Handlers
 
-None of its own: a close that admits, and the suspensions, reinstatements and exclusions a
-passing motion carries out, are carried by its close, so they are
-`membership-motion`'s. What follows each in the books, the member's capital
-subscribed, frozen and withdrawn, is the reaction of the grafts joining
-`membership` to the books (`account-membership`,
-`account-membership-transaction`), each an effect citing the admission
-or the exclusion in the close's transaction, the subscription one the
-admission requires; this graft never reads it.
+None of its own but the founding: a close that admits, and the
+suspensions, reinstatements and exclusions a passing motion carries
+out, are carried by its close, so they are `membership-motion`'s; an
+application, a proposal, a put and a close change the membership and
+motion feats only by calling their published writes, `applying`,
+`proposing` and `closing`, and keep no row of the graft's. What follows
+each in the books, the member's capital subscribed, frozen and
+withdrawn, is the reaction of the grafts joining `membership` to the
+books (`account-membership`, `account-membership-transaction`), each an
+effect citing the admission or the exclusion in the close's
+transaction, the subscription one the admission requires; this graft
+never reads it.
+
+Where it writes its own state it loads, decides, evolves and appends,
+as expense's grafts do ([handlers](../../../../_corpus/doc/architecture.md#handlers)).
+A change of core's circles a close carries out (`server/handlers/carried.ts`,
+`keeping`), once core's own handler has made it, loads the rows the
+motion's changes kept (the `Motions` port's `replaced`), reads the
+payload its entry logs as `replaced`, evolves it on them and appends
+the row evolve made (`keep`), its circle the motion's, or none where an
+earlier change of the motion's kept that row; a row is kept once, so
+its append checks no version, and a change refused and forgone rolls
+its row back with it. The founding (`server/handlers/found.ts`) loads
+its founders, root and motion by its `load` and the rows it carries by
+`cella.carry`, reads them as evolve reads a founding (`carried`), the
+state every later entry evolves on, refusing one that carries none as
+its fold does, and appends; `membership_motion.founds` judges it as the
+notary settles it.
 
 ## Code
 
@@ -124,10 +169,10 @@ and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | its labels, what a motion asks of members, an asking, the changes a motion shows, the founding, the roll, and its rules |
+| `shared/models/` | models | its labels, what a motion asks of members, an asking, the changes a motion shows, the founding, the roll, its rules, and its evolve |
 | `server/ports/` | interfaces | `Motions`, what its handlers need of storage |
 | `server/handlers/` | handlers | `apply`, `carried`, `close`, `found`, `propose` and `put`, each handed the port, `found` taking a list, and `founding`, its one item's write |
-| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Motions` port (`motions.ts`): the procedure a motion's requirements fix, a made role's id, the circle that decides, the circles a close locks, what a passing motion carries, what a change replaced kept, and the rows a founding carries; its reads of admissions, askings, stances, changes, the inbox and the roll; and its rules compiled to its guards' SQL |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Motions` port (`motions.ts`): the procedure a motion's requirements fix, a made role's id, the circle that decides, the circles a close locks, what a passing motion carries, what a motion's changes replaced and the row evolve made, and the rows a founding carries; replay equality's `against` (`replay.ts`); its reads of admissions, askings, stances, changes, the inbox and the roll; and its rules compiled to its guards' SQL |
 | `server/api/` | api | its two slices, its forms and its writes bound to the pg driver (`writes.ts`); `./api` |
 | `client/hooks/` | hooks | the asking and stance state classes and their hooks |
 | `client/components/` | components | `Admits`, `Appoint`, `Changes`, `Electorate`, `Features`, `Membership`, `Named`, `Organization`, `Roles`, `Rules` and `Terms` |

@@ -1,6 +1,6 @@
 +++
 title = "document-motion"
-updated = 2026-12-14
+updated = 2026-12-16
 +++
 
 Adoption by motion: what content of which document a motion asks to
@@ -82,6 +82,24 @@ and no two name versions of one document, as `document_motion.asks`
 judged it when it was proposed, and refuses otherwise, saying what it
 found.
 
+Its evolve, `shared/models/evolve.ts`, makes what `adoption` reads of a
+proposal from its own domain event, `adopting`, which it reads of each
+`motion:motion:propose` by the part of the entry its fold reads: each
+action of the `adopt` kind, by its motion and its place among the
+motion's actions, and the version it names, from the actions the
+founding carried; it refuses an action to adopt naming no version, as
+the fold does, and leaves the version's document, which is the document
+feat's, to the fold's check. The entries of `motion:motion:propose`
+carry the version of `adopting`, registered in `007-folds.sql` ([domain
+events over
+time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+and replay equality holds the evolve equal to `adoption`, by each
+motion's and version's count, over every e2e scenario folded ([replay
+equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+The graft has no command of its own, so no handler loads, decides,
+evolves and appends: its reaction changes the document feat only by
+calling its published write.
+
 ## Reaction
 
 On `motion:policy:adopt` and `motion:policy:end`, in the write's
@@ -95,6 +113,17 @@ one ends, or on the day the adopted version reads where that is later
 generated from makes no write. The request names the motion's action,
 `n`, so the reaction reads the policy it adopted or ended.
 
+## Tests
+
+`_tests/evolve.test.ts` (`cella test slice document-motion`): a fixture
+log of proposals, their motions and actions written as the motion
+feat's fold writes them, folded by its fold and replayed by its evolve
+gives what `adoption` reads, row for row, from the actions the founding
+carried. `_tests/conformance.test.ts` (`cella test conformance
+document-motion`) holds its guards equal to its rules and replays a
+fixture log holding `adopting` at every version through its upcaster
+chain into its evolve.
+
 ## Code
 
 Document-motion is laid out ([laid out](../../../../_corpus/doc/architecture.md#laid-out)):
@@ -103,11 +132,11 @@ and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | an adoption and its rules |
+| `shared/models/` | models | an adoption, its rules and its evolve; `./models` |
 | `server/ports/` | interfaces | `Generating`, what its reaction needs of storage |
 | `server/handlers/` | handlers | `changed`, the reaction to a policy adopted or ended, handed the port |
-| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Generating` port (`generating.ts`), the documents generated from a circle's policies; its reads of adoptions; and its rules compiled to its guards' SQL |
-| `server/api/` | api | its slice and its reaction bound to the pg driver (`writes.ts`); `./api` |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Generating` port (`generating.ts`), the documents generated from a circle's policies; its reads of adoptions; its rules compiled to its guards' SQL; and its replay equality, `against` |
+| `server/api/` | api | its slice, its reaction bound to the pg driver (`writes.ts`) and `against`; `./api` |
 | `client/components/` | components | `Adoption` and `Linked` |
 | `client/api/views/` | app | its extension of the motions and documents collections, which the shell mounts; `./app` |
 

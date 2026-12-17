@@ -701,7 +701,19 @@ membership-project's, each from its own ops alone. Core's circle-policy, the fir
 core graft to, has no op of its own: it reads the part of a motion's
 adoption and end its folds read, the writes the motion feat extends
 with it, and makes what a policy grants and revokes, never the policy,
-which is the register's, nor the motion.
+which is the register's, nor the motion. Membership-motion, the first
+of the governance grafts, reads the part of the changes of core's
+circles a motion carries out its fold reads, the circle or role, the
+group, item or feature and what was replaced, and makes its own row of
+what each replaced, never the change, which is core's circles', nor the
+motion, whose evolve proposes an application's motion from the
+proposal its entry carries. Document-membership's and
+employment-membership's evolve their own readings and candidacies
+from their own ops' entries alone; document-motion's and
+motion-returns', which hold no table, read the part of a motion's
+proposal their folds read, its actions to adopt a version and to
+approve a distribution, and make what their views read of it, never
+the action, which is the motion's.
 
 ### One evolve, four places
 
@@ -1634,6 +1646,24 @@ trigger judges under the project's lock
 [invoice-project's](../../apps/org/grafts/invoice-project/index.md#handlers)
 and [membership-project's
 handlers](../../apps/org/grafts/membership-project/index.md#handlers)).
+Membership-motion follows them, the first of the governance grafts: a
+change of core's circles a close carries out, once core's handler has
+made it, loads the rows the motion's changes kept, evolves its payload
+by `replaced` and appends the row evolve made, none where an earlier
+change of the motion's kept it; its founding loads the rows it carries
+and reads them as evolve reads a founding, refusing one that carries
+none; and its application, proposal, put and close change the
+membership and motion feats only by calling their published writes
+([membership-motion's
+handlers](../../apps/org/grafts/membership-motion/index.md#handlers)).
+Document-membership's marking a version read and
+employment-membership's opening a candidacy follow them: each loads
+what its rules read, decides by them, evolves its row by its own event
+and appends it ([document-membership's
+handlers](../../apps/org/grafts/document-membership/index.md#handlers),
+[employment-membership's](../../apps/org/grafts/employment-membership/index.md#handlers));
+document-motion and motion-returns have no command of their own, and
+their reactions change a feat only by calling its published write.
 Every other graft still writes its rows by SQL.
 
 ### Drivers
@@ -3117,8 +3147,11 @@ grafts', its mandates and copies made from the adoptions and ends a
 motion's write carries; and so do the work grafts', project-task's,
 project-timesheet's, payslip-timesheet's, membership-task's,
 contact-invoice's, contact-project's, invoice-project's and
-membership-project's. L4 is
-done once
+membership-project's; and so does membership-motion's, the first of
+the governance grafts', what each change a motion carries out
+replaced, and document-membership's and employment-membership's, the
+readings and candidacies they make, while document-motion's and
+motion-returns' are held equal to the views they publish. L4 is done once
 `cella fold` calls a slice's evolve, a later change; until then the
 folds stay the replay's engine. L5 is done for it: its commands and
 queries take and return arrays, each command declaring `atomic`
@@ -3232,7 +3265,21 @@ the invoices invoice-project charged to a project, comparing each with
 `invoice_project.charge`; and the budget shares and crews
 membership-project granted and wrote, comparing them with
 `membership_project.share`, `.lead` and `.member`; every column but each
-one's circle. It
+one's circle. It replays membership-motion too,
+from the rows the founding carried: what
+the first change of a motion's to each circle's or role's group, item
+or feature replaced, comparing each with `membership_motion.replaced`,
+every column but its circle, the motion's ([membership-motion's
+evolve](../../apps/org/grafts/membership-motion/index.md#evolve)). It
+replays the other governance grafts too, each from the rows the
+founding carried: the readings document-membership marked, comparing
+each with `document_membership.reading`, and the candidacies
+employment-membership opened, comparing each with
+`employment_membership.candidacy`, every column but each one's circle;
+and the actions to adopt a version and to approve a distribution each
+proposal carries, comparing them with `document_motion.adoption` and
+`motion_returns.approval` by each motion's and record's count, since
+the views name no action's place. It
 replays core's circle-policy too, from the mandates and copies the
 founding carried and each adoption and end a motion's write carries,
 handed each policy's terms from the action of the motion that carried
@@ -3329,7 +3376,9 @@ project-timesheet's its bookings, payslip-timesheet's a run's minutes
 and membership-task's its assignments, and the grafts linking contacts,
 invoices, projects and members: contact-invoice's, contact-project's and
 invoice-project's their links, and membership-project's its crews and
-budget shares. Every other slice's
+budget shares; and membership-motion's what each change a motion
+carries out replaced, and its founding, and document-membership's its
+readings and employment-membership's its candidacies. Every other slice's
 handlers and folds still write by SQL alone, its evolve held equal to
 them.
 

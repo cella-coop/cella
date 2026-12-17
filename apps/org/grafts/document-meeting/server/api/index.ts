@@ -1,7 +1,7 @@
 // The graft's write, which is the meeting feat's beginning of the minutes
 // with the document they are written in, its reads, and its slice, which
 // the shell mounts.
-import { action, type Slice } from '@cella/org-db'
+import { plural, type Slice } from '@cella/org-db'
 import { minute } from './writes.ts'
 import { onDocument, onMeeting } from '../drivers/pg/minutes.ts'
 import { contract } from './contract.ts'
@@ -17,13 +17,13 @@ export const slice: Slice = {
   queries: contract,
   extends: {
     meetings: {
-      item: (db, meeting) => onMeeting(db, meeting),
+      item: async (db, meeting) => (await onMeeting(db, [meeting]))[0],
       actions: {
-        minute: action('meeting:meeting:minute', (_, id) => ({ meeting: id ?? '' }), minute),
+        minute: plural('meeting:meeting:minute', (_, id) => ({ meeting: id ?? '' }), minute),
       },
     },
     documents: {
-      item: (db, document) => onDocument(db, document),
+      item: async (db, document) => (await onDocument(db, [document]))[0],
     },
   },
 }

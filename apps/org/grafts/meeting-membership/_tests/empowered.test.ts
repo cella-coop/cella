@@ -9,14 +9,16 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import type { Deps } from '@cella/org-db'
+import type { Called, Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
-import { record } from '../server/api/index.ts'
+import { recordAttendance } from '../server/api/index.ts'
 
 const db = new pg.Client()
 const scope = 'test.example'
 const as = (actor: string): Deps => ({ db, actor, sign: signer(scope, actor, fixture(actor, 'laptop')) })
-const reason = (out: { state: string; reason?: string }) => (out.state === 'refused' ? (out.reason ?? '') : `not refused: ${out.state}`)
+// A call of one, its item refused or applied.
+const record = (input: Parameters<typeof recordAttendance>[0][number], deps: Deps) => recordAttendance([input], deps)
+const reason = (out: Called<unknown>) => out.refused[0]?.reason ?? 'not refused: applied'
 
 before(async () => {
   await db.connect()
@@ -63,6 +65,6 @@ test("attendance at a meeting of Web's is recorded under a mandate scoped to Web
   assert.match(reason(await record(input, as('hugo@test.example'))), /^the actor holds keep-minutes by no mandate covering web's records: mandate \d+ grants it to brand-ops in brand over brand's records/)
   assert.match(reason(await record(input, as('camille@test.example'))), /^the actor holds keep-minutes by no mandate covering web's records: mandate \d+ grants it to root-ops in ag over ag's records/)
   const out = await record(input, as('yusuf@test.example'))
-  assert.equal(out.state, 'settled', reason(out))
-  assert.equal(out.state === 'settled' && out.value.circle, 'web')
+  assert.notEqual(out.entry, null, reason(out))
+  assert.equal(out.applied[0]?.circle, 'web')
 })

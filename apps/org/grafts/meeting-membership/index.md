@@ -24,10 +24,10 @@ assembly's, unless the write that makes it names another.
 
 ## Actions
 
-| Action | Label | Why |
-|---|---|---|
-| `POST /api/meeting-membership/attendance.mark` | confluent | a register per member, the last mark winning; fixed by the hold |
-| `POST /api/meeting-membership/attendance.record` | confluent | as mark |
+| Action | Label | Atomic | Why |
+|---|---|---|---|
+| `POST /api/meeting-membership/attendance.mark` | confluent | each item alone | a register per member, the last mark winning; fixed by the hold |
+| `POST /api/meeting-membership/attendance.record` | confluent | each item alone | as mark |
 
 - **mark** is a member's own: `mark-attendance`, every member's right, and
   `meeting_membership.marks` that it is theirs. A member not seated in the meeting's circle may
@@ -36,6 +36,20 @@ assembly's, unless the write that makes it names another.
   `keep-minutes` by a mandate covering the meeting's circle, which its
   payload names for core's guard on every power, and `meeting-membership`
   refuses it for a member not seated there.
+
+Every command takes a list of items and answers one shape, `Called`
+([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+what applied, the items' values in the call's order; what was refused,
+each item by its place with its reason and fix; and the one entry that
+logged the call. Its label in `shared/models/actions.ts` declares
+`atomic`, as the table says: each mark is its member's own register, so
+a call marks every member it can. A call of several is one entry,
+signed once; a call of one is the entry it always was. Its api names
+the writes `markAttendance` and `recordAttendance`, each its verb and
+the entity it writes, and the meeting's actions are `plural`
+(`@cella/org-db`). Its reads by id, `marks` of meetings and `attended`
+of members, take the ids they read and answer one list for each, in
+their order, read in one query.
 
 ## Folds
 
@@ -80,7 +94,7 @@ and no `src/`.
 |---|---|---|
 | `shared/models/` | models | an attendance, a roll, its circles' reads, its labels, its rules and its evolve |
 | `server/ports/` | interfaces | `Marking`, what its writes need of storage |
-| `server/handlers/` | handlers | `mark` and `record`, handed the port |
+| `server/handlers/` | handlers | `mark` and `record`, each taking a list and handed the port |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Marking` port (`marking.ts`), a meeting and the member's mark at it loaded and the mark appended; its reads of attendance, rolls and the inbox; its rules compiled to its guards' SQL; and its replay equality, `against` |
 | `server/api/` | api | its slices, its analytical contract, its writes bound to the pg driver (`writes.ts`) and `against`; `./api` |
 | `client/components/` | components | `Attendance` |

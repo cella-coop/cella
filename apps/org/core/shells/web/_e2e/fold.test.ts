@@ -58,10 +58,10 @@ import { merged } from '@cella/org-document/api'
 import * as documentApi from '@cella/org-document/api'
 import { createDoc, edits, order } from '@cella/org-body/models'
 import * as documentMembershipApi from '@cella/org-graft-document-membership/api'
-import { add as item, cancel, hold, move as moveItem, remove, saveBody as meetingBody, schedule } from '@cella/org-meeting/api'
-import { table } from '@cella/org-graft-meeting-motion/api'
-import { minute } from '@cella/org-graft-document-meeting/api'
-import { mark, record as attended } from '@cella/org-graft-meeting-membership/api'
+import * as meetingApi from '@cella/org-meeting/api'
+import * as meetingMotionApi from '@cella/org-graft-meeting-motion/api'
+import * as documentMeetingApi from '@cella/org-graft-document-meeting/api'
+import * as meetingMembershipApi from '@cella/org-graft-meeting-membership/api'
 import * as reportApi from '@cella/org-report/api'
 import type { Save } from '@cella/org-report/models'
 import type { Analytics } from '@cella/org-analytics'
@@ -101,6 +101,20 @@ const draw = single(capitalApi.draw)
 const payIn = single(capitalApi.payCapital)
 const repay = single(capitalApi.repayCapital)
 const spread = single(instalmentsApi.spreadCapital)
+
+// Meeting's and its grafts' commands, each called with one item,
+// answering its write's outcome.
+const schedule = single(meetingApi.schedule)
+const item = single(meetingApi.addItem)
+const moveItem = single(meetingApi.moveItem)
+const remove = single(meetingApi.removeItem)
+const hold = single(meetingApi.hold)
+const cancel = single(meetingApi.cancel)
+const meetingBody = single(meetingApi.saveBody)
+const table = single(meetingMotionApi.addItem)
+const minute = single(documentMeetingApi.minute)
+const mark = single(meetingMembershipApi.markAttendance)
+const attended = single(meetingMembershipApi.recordAttendance)
 
 // Person's commands, each called with one item, answering its write's outcome.
 const enrol = single(personApi.enrolDevice)

@@ -1,13 +1,15 @@
-import type { Refused, Settled } from '@cella/org-actions'
-import { refusal, write, type Deps } from '@cella/org-db'
+import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
 import { creating } from '@cella/org-document/api'
 import type { Fragment } from '@cella/org-body/models'
-import { meeting as read, minuting } from '@cella/org-meeting/api'
+import { meeting as read, minuting as begin } from '@cella/org-meeting/api'
+import { actions } from '@cella/org-meeting/models'
 import { decide } from '@cella/org-models'
 import { event, evolve, versions } from '../../shared/models/evolve.ts'
 import type { Minute, Minuted } from '../../shared/models/minutes.ts'
 import { rules } from '../../shared/models/rules.ts'
 import type { Open } from '../ports/index.ts'
+
+const op = 'meeting:meeting:minute' satisfies keyof typeof actions
 
 const text = (t: string) => (t ? [{ text: t }] : [])
 
@@ -40,11 +42,11 @@ function opening(meeting: string, title: string, items: string[]): Fragment[] {
 // so its fold starts the document as this write did.
 // `document_meeting.keeps` judges it again as the notary settles it,
 // the authority.
-export async function minute(input: Minute, deps: Deps, open: Open): Promise<Settled<Minuted> | Refused> {
-  const w = minuting(input)
+const minuting = (input: Minute, actor: string, open: Open): Write<Minuted> => {
+  const w = begin(input)
   let created: Record<string, unknown> | null = null
-  return write(deps, {
-    op: w.op,
+  return {
+    op,
     request: input,
     state: async (tx, proof) => {
       const minuted = await w.state(tx, proof)
@@ -53,17 +55,17 @@ export async function minute(input: Minute, deps: Deps, open: Open): Promise<Set
       if (kept) {
         return { ...minuted, document: kept.document, digest: null }
       }
-      const m = await read(tx, input.meeting)
+      const [m] = await read(tx, [input.meeting])
       if (!m) {
         throw refusal(`no meeting ${input.meeting}`)
       }
       const blocks = opening(m.id, m.title, m.agenda.map((i) => i.title))
-      const c = creating({ id: `minutes-${m.id}`, title: `Minutes, ${m.title}`, blocks }, deps.actor)
+      const c = creating({ id: `minutes-${m.id}`, title: `Minutes, ${m.title}`, blocks }, actor)
       const started = await c.state(tx, proof)
       created = c.payload(started)
-      const e = event({ n: 0, op: w.op, actor: by.actor, date: by.today, payload: { meeting: m.id, created: { document: started.document } }, v: versions })!
+      const e = event({ n: 0, op, actor: by.actor, date: by.today, payload: { meeting: m.id, created: { document: started.document } }, v: versions })!
       const next = evolve(new Map(), e).get(m.id)!
-      const refused = decide(rules, w.op, { named: started.document, minutes: next.document })
+      const refused = decide(rules, op, { named: started.document, minutes: next.document })
       if (refused) {
         throw refusal(refused.refuse.reason, refused.refuse.fix)
       }
@@ -73,5 +75,11 @@ export async function minute(input: Minute, deps: Deps, open: Open): Promise<Set
     // The minutes' opening embeds, the meeting's card, are the document's
     // Refs, which core's reference index restates from the entry's `refs`.
     payload: (v) => ({ ...w.payload(v), document: v.document, digest: v.digest, created, ...(created?.refs ? { refs: created.refs } : {}) }),
-  })
+  }
+}
+
+// Begins meetings' minutes, a call of them, atomic as the meeting feat's
+// label declares: each meeting's stands alone.
+export async function minute(items: readonly Minute[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Minuted>> {
+  return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => minuting(i, deps.actor, open)))
 }

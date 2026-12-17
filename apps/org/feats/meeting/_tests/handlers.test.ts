@@ -10,7 +10,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import type { Db, Deps } from '@cella/org-db'
+import { single, type Called, type Db, type Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
 import { replay, type Added, type Entry, type Scheduled } from '../shared/models/index.ts'
 import { add, cancel, hold, minute, move, remove, schedule } from '../server/handlers/meeting.ts'
@@ -22,6 +22,9 @@ const scope = 'meetings.example'
 const keeper = 'keeper@meetings.example'
 const as = (actor: string): Deps => ({ db, actor, sign: signer(scope, actor, fixture(actor, 'laptop')) })
 const reason = (out: { state: string; reason?: string }) => (out.state === 'refused' ? (out.reason ?? '') : out.state)
+
+// A command called with one item, answering its write's outcome.
+const once = <I, T>(command: (items: I[], deps: Deps, open: Open) => Promise<Called<T>>, input: I, deps: Deps, open: Open) => single(command, open)(input, deps)
 
 const settledOf = <T>(out: { state: string; reason?: string; value?: T }): T => {
   assert.equal(out.state, 'settled', reason(out))
@@ -96,20 +99,20 @@ after(async () => {
 
 test('each handler writes the meeting evolve leaves, which its entries replay to, row for row', async () => {
   const { open } = counted()
-  const made = settledOf<Scheduled>(await schedule({ circle: root, title: 'Handlers', day: '2026-10-24', time: '09:30', place: 'Studio' }, as(keeper), open))
+  const made = settledOf<Scheduled>(await once(schedule, { circle: root, title: 'Handlers', day: '2026-10-24', time: '09:30', place: 'Studio' }, as(keeper), open))
   assert.deepEqual(made, { meeting: `${root}-2026-10-24`, circle: root, at: '2026-10-24T09:30' })
-  const again = settledOf<Scheduled>(await schedule({ circle: root, title: 'Handlers, later', day: '2026-10-24', time: '15:00', link: 'https://meet.example/h' }, as(keeper), open))
+  const again = settledOf<Scheduled>(await once(schedule, { circle: root, title: 'Handlers, later', day: '2026-10-24', time: '15:00', link: 'https://meet.example/h' }, as(keeper), open))
   assert.equal(again.meeting, `${root}-2026-10-24-2`, 'a second meeting that day is numbered')
   const items: Added[] = []
   for (const [title, presenter, minutes] of [['Pipeline', 'Camille', 20], ['Staffing', undefined, undefined], ['Rate card', 'Yusuf', 10]] as const) {
-    items.push(settledOf<Added>(await add({ meeting: made.meeting, title, presenter, minutes }, as(keeper), open)))
+    items.push(settledOf<Added>(await once(add, { meeting: made.meeting, title, presenter, minutes }, as(keeper), open)))
   }
   assert.deepEqual(items.map((i) => i.pos), [1, 2, 3], 'each item after the last')
-  settledOf(await move({ meeting: made.meeting, item: items[2].item, to: 0 }, as(keeper), open))
-  settledOf(await remove({ meeting: made.meeting, item: items[1].item }, as(keeper), open))
-  settledOf(await hold({ meeting: made.meeting }, as(keeper), open))
-  settledOf(await minute({ meeting: made.meeting }, as(keeper), open))
-  settledOf(await minute({ meeting: made.meeting }, as(keeper), open))
+  settledOf(await once(move, { meeting: made.meeting, item: items[2].item, to: 0 }, as(keeper), open))
+  settledOf(await once(remove, { meeting: made.meeting, item: items[1].item }, as(keeper), open))
+  settledOf(await once(hold, { meeting: made.meeting }, as(keeper), open))
+  settledOf(await once(minute, { meeting: made.meeting }, as(keeper), open))
+  settledOf(await once(minute, { meeting: made.meeting }, as(keeper), open))
   const held = await row(made.meeting)
   assert.deepEqual(
     held.agenda.map((i: { title: string; pos: number }) => [i.title, i.pos]),
@@ -129,20 +132,20 @@ test('what the triggers and the hold\'s guard would refuse is refused before the
   const { open, seen } = counted()
   const made = `${root}-2026-10-24`
   const later = `${root}-2026-10-24-2`
-  const ahead = settledOf<Scheduled>(await schedule({ circle: root, title: 'Ahead', day: '2026-11-20', time: '10:00' }, as(keeper), open))
+  const ahead = settledOf<Scheduled>(await once(schedule, { circle: root, title: 'Ahead', day: '2026-11-20', time: '10:00' }, as(keeper), open))
   seen.appends = 0
-  assert.equal(reason(await hold({ meeting: ahead.meeting }, as(keeper), open)), `${ahead.meeting} meets on 2026-11-20: it is not held before. Hold it on its day or after.`)
-  assert.equal(reason(await add({ meeting: made, title: 'Any other business' }, as(keeper), open)), `${made} was held on 2026-10-24: its agenda is fixed`)
-  assert.equal(reason(await cancel({ meeting: made }, as(keeper), open)), `${made} was held on 2026-10-24`)
-  assert.equal(reason(await move({ meeting: ahead.meeting, item: 999999, to: 0 }, as(keeper), open)), `${ahead.meeting} has no item 999999`)
-  assert.equal(reason(await hold({ meeting: 'nowhere' }, as(keeper), open)), 'no meeting nowhere')
+  assert.equal(reason(await once(hold, { meeting: ahead.meeting }, as(keeper), open)), `${ahead.meeting} meets on 2026-11-20: it is not held before. Hold it on its day or after.`)
+  assert.equal(reason(await once(add, { meeting: made, title: 'Any other business' }, as(keeper), open)), `${made} was held on 2026-10-24: its agenda is fixed`)
+  assert.equal(reason(await once(cancel, { meeting: made }, as(keeper), open)), `${made} was held on 2026-10-24`)
+  assert.equal(reason(await once(move, { meeting: ahead.meeting, item: 999999, to: 0 }, as(keeper), open)), `${ahead.meeting} has no item 999999`)
+  assert.equal(reason(await once(hold, { meeting: 'nowhere' }, as(keeper), open)), 'no meeting nowhere')
   assert.equal(seen.appends, 0, 'no refused write reached the append')
-  settledOf(await cancel({ meeting: later }, as(keeper), open))
-  assert.equal(reason(await minute({ meeting: later }, as(keeper), open)), `${later} was cancelled: it has no minutes`)
+  settledOf(await once(cancel, { meeting: later }, as(keeper), open))
+  assert.equal(reason(await once(minute, { meeting: later }, as(keeper), open)), `${later} was cancelled: it has no minutes`)
 })
 
 test('a cancel over a meeting another write held since its load is refused', async () => {
-  const made = settledOf<Scheduled>(await schedule({ circle: root, title: 'Raced', day: '2026-10-24', time: '18:00' }, as(keeper), postgres))
+  const made = settledOf<Scheduled>(await once(schedule, { circle: root, title: 'Raced', day: '2026-10-24', time: '18:00' }, as(keeper), postgres))
   const { open } = counted((tx) => tx.query(`UPDATE meeting.meeting SET status = 'held', settled = cella.verdict_date() WHERE id = $1`, [made.meeting]))
-  assert.equal(reason(await cancel({ meeting: made.meeting }, as(keeper), open)), `${made.meeting} moved on since it was read`)
+  assert.equal(reason(await once(cancel, { meeting: made.meeting }, as(keeper), open)), `${made.meeting} moved on since it was read`)
 })

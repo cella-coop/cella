@@ -1,20 +1,24 @@
 import { confluent, ordered, type Actions } from '@cella/org-actions'
 
+// Each command's label, and whether a call of several items stands or
+// falls together (architecture.md, "Plural calls").
 export const actions = {
   // a fact; a meeting's id is its circle and day, and a taken one is
-  // refused
-  'meeting:meeting:schedule': confluent({ power: 'schedule-meeting' }),
+  // refused; each meeting scheduled stands alone
+  'meeting:meeting:schedule': confluent({ power: 'schedule-meeting', atomic: false }),
   // the agenda is registers: an item's place is its own, the last move
-  // winning; fixed once the meeting is held
-  'meeting:item:add': confluent({ power: 'discuss' }),
-  'meeting:item:move': confluent({ power: 'discuss' }),
-  'meeting:item:remove': confluent({ power: 'discuss' }),
+  // winning; fixed once the meeting is held; each item alone
+  'meeting:item:add': confluent({ power: 'discuss', atomic: false }),
+  'meeting:item:move': confluent({ power: 'discuss', atomic: false }),
+  'meeting:item:remove': confluent({ power: 'discuss', atomic: false }),
   // held or cancelled, never both: whichever settles first stands, and
-  // holding fixes the agenda and who attended
-  'meeting:meeting:hold': ordered({ power: 'keep-minutes' }),
-  'meeting:meeting:cancel': ordered({ power: 'schedule-meeting' }),
-  // idempotent: the first day the minutes were begun stands
-  'meeting:meeting:minute': confluent({ power: 'keep-minutes' }),
-  // each save carries the whole merged snapshot, so the later receipt holds every edit before it
-  'meeting:body:save': confluent({ power: 'discuss' }),
+  // holding fixes the agenda and who attended; each meeting alone
+  'meeting:meeting:hold': ordered({ power: 'keep-minutes', atomic: false }),
+  'meeting:meeting:cancel': ordered({ power: 'schedule-meeting', atomic: false }),
+  // idempotent: the first day the minutes were begun stands; each
+  // meeting alone
+  'meeting:meeting:minute': confluent({ power: 'keep-minutes', atomic: false }),
+  // each save carries the whole merged snapshot, so the later receipt holds every edit before it;
+  // a call stands or falls whole
+  'meeting:body:save': confluent({ power: 'discuss', atomic: true }),
 } satisfies Actions

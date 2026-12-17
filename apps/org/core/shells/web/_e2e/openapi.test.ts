@@ -84,7 +84,7 @@ test('Thomas finds every call the shell serves described at GET /api/openapi.jso
     assert.equal(bodies.length, forms.some((f) => f.action.call) ? 3 : 2, `${path} takes items only where it is plural`)
   }
   assert.equal(doc.paths['/api/expense/submit']?.post?.requestBody?.content['application/json']?.schema.oneOf.length, 3, 'an expense’s submit is plural')
-  assert.equal(doc.paths['/api/meeting/schedule']?.post?.requestBody?.content['application/json']?.schema.oneOf.length, 2, 'a meeting’s schedule takes one at a time')
+  assert.equal(doc.paths['/api/proposal/draft']?.post?.requestBody?.content['application/json']?.schema.oneOf.length, 2, 'a proposal’s draft takes one at a time')
   const res = await fetch(`${shell.base}/api/openapi.json`, { headers: { accept: 'application/json' } })
   assert.equal(res.status, 401, 'read signed in, as every path under /api/')
 })
@@ -227,7 +227,7 @@ test('for every served command, a body its description takes is one the shell ta
   const submit = doc.paths['/api/expense/submit']!.post!.requestBody!.content['application/json']!.schema
   assert.notDeepEqual(create, submit, 'a task’s create and an expense’s submit are described each by its own forms')
   assert.equal(fits(create as unknown as Record<string, unknown>, {}, doc), false, 'a task’s create, run by more than one form, takes no empty object')
-  assert.equal(fits(doc.paths['/api/meeting/schedule']!.post!.requestBody!.content['application/json']!.schema as unknown as Record<string, unknown>, { items: [{ id: 'a' }] }, doc), false, 'a meeting’s schedule takes no items')
+  assert.equal(fits(doc.paths['/api/proposal/draft']!.post!.requestBody!.content['application/json']!.schema as unknown as Record<string, unknown>, { items: [{ id: 'a' }] }, doc), false, 'a proposal’s draft takes no items')
 })
 
 test('a value a command’s form cannot read is refused 400 naming it, before anything is signed', async () => {

@@ -1,15 +1,15 @@
 // The feat's public writes, POST /api/meeting/<op> once the server exists,
 // its reads, the form readers a graft reads the same forms with, and its
 // slice, which the shell mounts.
-import { action, type Slice } from '@cella/org-db'
-import { add, cancel, hold, minute, move, remove, schedule } from './writes.ts'
-import { item, listing, meetings, offered } from '../drivers/pg/meeting.ts'
+import { plural, type Slice } from '@cella/org-db'
+import { addItem, cancel, hold, minute, moveItem, removeItem, schedule } from './writes.ts'
+import { listing, meeting, meetings, offered } from '../drivers/pg/meeting.ts'
 import * as forms from './forms.ts'
 import { contract } from './contract.ts'
 import { bodyActions, bodyMount, withBody } from './body.ts'
 
-export { add, adding, cancel, hold, minute, minuting, move, remove, saveBody, schedule } from './writes.ts'
-export { agenda, item as meeting, meetings, offered } from '../drivers/pg/meeting.ts'
+export { addItem, adding, cancel, hold, minute, minuting, moveItem, removeItem, saveBody, schedule } from './writes.ts'
+export { agenda, meeting, meetings, offered } from '../drivers/pg/meeting.ts'
 export * as forms from './forms.ts'
 export { against } from '../drivers/pg/replay.ts'
 
@@ -23,18 +23,18 @@ export const slice: Slice = {
     meetings: {
       list: listing,
       about: offered,
-      item: withBody(item),
+      item: withBody(async (db, id) => (await meeting(db, [id]))[0] ?? null),
       index: async (db) => (await meetings(db)).map((m) => ({ id: m.id, title: m.title, sub: `${m.circle}, ${m.at.slice(0, 10)}` })),
       body: bodyMount,
       actions: {
         ...bodyActions,
-        schedule: action('meeting:meeting:schedule', (form) => forms.schedule(form), schedule),
-        item: action('meeting:item:add', (form, id) => forms.add(form, id ?? ''), add),
-        move: action('meeting:item:move', (form, id) => forms.move(form, id ?? ''), move),
-        remove: action('meeting:item:remove', (form, id) => forms.remove(form, id ?? ''), remove),
-        hold: action('meeting:meeting:hold', (_, id) => ({ meeting: id ?? '' }), hold),
-        cancel: action('meeting:meeting:cancel', (_, id) => ({ meeting: id ?? '' }), cancel),
-        minute: action('meeting:meeting:minute', (_, id) => ({ meeting: id ?? '' }), minute),
+        schedule: plural('meeting:meeting:schedule', (form) => forms.schedule(form), schedule),
+        item: plural('meeting:item:add', (form, id) => forms.add(form, id ?? ''), addItem),
+        move: plural('meeting:item:move', (form, id) => forms.move(form, id ?? ''), moveItem),
+        remove: plural('meeting:item:remove', (form, id) => forms.remove(form, id ?? ''), removeItem),
+        hold: plural('meeting:meeting:hold', (_, id) => ({ meeting: id ?? '' }), hold),
+        cancel: plural('meeting:meeting:cancel', (_, id) => ({ meeting: id ?? '' }), cancel),
+        minute: plural('meeting:meeting:minute', (_, id) => ({ meeting: id ?? '' }), minute),
       },
     },
   },

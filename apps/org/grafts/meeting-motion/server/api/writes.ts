@@ -5,5 +5,7 @@ import type { Table } from '../../shared/models/tabled.ts'
 
 // The graft's write, its handler bound to the Tabling port's pg driver,
 // so the shell and a test call it by name and never see the port
-// (architecture.md, "Ports and drivers").
-export const table = (input: Table, deps: Deps) => tables.table(input, deps, postgres)
+// (architecture.md, "Ports and drivers"). It takes a list of items and
+// answers what applied and what was refused (architecture.md, "Plural
+// calls"), named `addItem`, the meeting feat's command it runs.
+export const addItem = (items: Table[], deps: Deps, o: { atomic?: boolean } = {}) => tables.table(items, deps, postgres, o)

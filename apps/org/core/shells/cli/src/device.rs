@@ -149,8 +149,8 @@ pub fn pair_code(key: &str) -> String {
     format!("{}-{}", &out[..3], &out[3..])
 }
 
-/// A label as a link's query holds it.
-fn escaped(s: &str) -> String {
+/// A label as a link's query holds it, as a query's argument is too.
+pub fn escaped(s: &str) -> String {
     use std::fmt::Write as _;
     s.bytes().fold(String::new(), |mut out, b| {
         if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) {

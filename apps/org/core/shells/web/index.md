@@ -57,7 +57,11 @@ A proof posted to a dry run is refused 400, and its `Idempotency-Key`
 is not read.
 
 The description is generated from the slice registry once, at its
-first read (`#lib/server/openapi.ts`): a path per collection,
+first read (`#lib/server/openapi.ts`, kept by `#lib/server/described.ts`),
+and every answer under `/api/` names its fingerprint, its
+`info.version`, in its `cella-description` header, so a client that keeps
+it, as the cli shell's user commands do, reads it again only when it
+changed: a path per collection,
 `/api/<collection>`, and its item, `/api/<collection>/{id}`, the query
 string what the page's address takes; a path per query,
 `/api/<slice>/<query>`, each column its `by` holds a required query

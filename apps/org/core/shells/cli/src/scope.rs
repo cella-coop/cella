@@ -198,6 +198,23 @@ impl Scopes {
             .map_err(|e| Fail::new(format!("{}: {e}", path.display())))
     }
 
+    /// Where the description `address`'s scope served is kept, in the
+    /// user's cache directory (`XDG_CACHE_HOME`, else `~/.cache`).
+    pub fn cached(address: &str) -> Result<PathBuf> {
+        let base = std::env::var_os("XDG_CACHE_HOME")
+            .filter(|d| !d.is_empty())
+            .map(PathBuf::from)
+            .or_else(|| {
+                std::env::var_os("HOME")
+                    .filter(|d| !d.is_empty())
+                    .map(|h| PathBuf::from(h).join(".cache"))
+            })
+            .ok_or_else(|| Fail::new("neither XDG_CACHE_HOME nor HOME is set"))?;
+        Ok(base
+            .join("cella")
+            .join(format!("{}.openapi.json", address.replace('/', "_"))))
+    }
+
     /// The scope `address` names, else the default.
     pub fn find(&self, address: Option<&str>) -> Result<&Known> {
         let wanted = address

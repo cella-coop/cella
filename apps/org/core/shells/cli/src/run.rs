@@ -4,6 +4,7 @@ use std::time::Instant;
 
 /// A failed command: the exit code to leave with, and what to say, if the
 /// failing tool has not said it already.
+#[derive(Debug)]
 pub struct Fail {
     pub code: u8,
     pub msg: Option<String>,

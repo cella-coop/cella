@@ -3,6 +3,7 @@
 //! opened by a device's signature of its challenge, whose cookie is kept
 //! in memory alone, so no bearer secret is left on disk.
 
+use std::cell::RefCell;
 use std::time::Duration;
 
 use ed25519_dalek::{Signer as _, SigningKey};
@@ -22,15 +23,17 @@ pub fn opening(scope: &str, actor: &str, device: &str, challenge: &str) -> Strin
     format!("{SESSION}\nscope {scope}\nactor {actor}\ndevice {device}\nchallenge {challenge}\n")
 }
 
-/// A scope's server, by its URL.
+/// A scope's server, by its URL, and the session a sign-in opened on it,
+/// its cookie held in memory for this run alone.
 pub struct Server {
     url: String,
     agent: Agent,
+    cookie: RefCell<Option<String>>,
 }
 
 /// What a sign-in came to: a session, whose cookie the server set and
-/// this run, needing none past it, drops, so it is never on disk; or the
-/// server's refusal in its own words.
+/// this run keeps in memory for its calls and drops at its end, so it is
+/// never on disk; or the server's refusal in its own words.
 pub enum Opened {
     Open,
     Refused(String),
@@ -47,6 +50,7 @@ impl Server {
         Self {
             url: url.trim_end_matches('/').to_owned(),
             agent,
+            cookie: RefCell::new(None),
         }
     }
 
@@ -102,6 +106,15 @@ impl Server {
             .send(body.to_string().as_str())
             .map_err(|e| Fail::new(format!("{at}: {e}")))?;
         let status = answer.status().as_u16();
+        let cookies: Vec<&str> = answer
+            .headers()
+            .get_all("set-cookie")
+            .iter()
+            .filter_map(|v| v.to_str().ok()?.split(';').next())
+            .collect();
+        if status == 200 && !cookies.is_empty() {
+            *self.cookie.borrow_mut() = Some(cookies.join("; "));
+        }
         let said = answer
             .into_body()
             .read_to_string()
@@ -123,6 +136,79 @@ impl Server {
     #[must_use]
     pub fn page(&self, path: &str) -> String {
         format!("{}{path}", self.url)
+    }
+
+    /// A read of `path` as JSON under the session a sign-in opened.
+    pub fn get(&self, path: &str) -> Result<Answer> {
+        let at = self.page(path);
+        let mut asked = self.agent.get(&at).header("accept", "application/json");
+        if let Some(c) = self.cookie.borrow().as_deref() {
+            asked = asked.header("cookie", c);
+        }
+        Answer::read(&at, asked.call())
+    }
+
+    /// A post of `body` as JSON to `path` under the session a sign-in
+    /// opened, with an `Idempotency-Key` where one is given.
+    pub fn post(&self, path: &str, body: &Value, key: Option<&str>) -> Result<Answer> {
+        let at = self.page(path);
+        let mut asked = self
+            .agent
+            .post(&at)
+            .header("accept", "application/json")
+            .header("content-type", "application/json");
+        if let Some(c) = self.cookie.borrow().as_deref() {
+            asked = asked.header("cookie", c);
+        }
+        if let Some(k) = key {
+            asked = asked.header("idempotency-key", k);
+        }
+        Answer::read(&at, asked.send(body.to_string().as_str()))
+    }
+}
+
+/// What the server answered a call: its status, its body as JSON, and the
+/// fingerprint of the description it serves, its `cella-description`.
+pub struct Answer {
+    pub status: u16,
+    pub body: Value,
+    pub described: Option<String>,
+}
+
+impl Answer {
+    fn read(
+        at: &str,
+        answer: std::result::Result<ureq::http::Response<ureq::Body>, ureq::Error>,
+    ) -> Result<Self> {
+        let answer = answer.map_err(|e| Fail::new(format!("{at}: {e}")))?;
+        let status = answer.status().as_u16();
+        let described = answer
+            .headers()
+            .get("cella-description")
+            .and_then(|v| v.to_str().ok())
+            .map(str::to_owned);
+        let text = answer
+            .into_body()
+            .read_to_string()
+            .map_err(|e| Fail::new(format!("{at}: {e}")))?;
+        let body = serde_json::from_str(&text).unwrap_or(Value::Null);
+        Ok(Self {
+            status,
+            body,
+            described,
+        })
+    }
+
+    /// Why the server refused what it was sent, in its own words.
+    #[must_use]
+    pub fn reason(&self) -> String {
+        self.body["done"]["reason"]
+            .as_str()
+            .or_else(|| self.body["reason"].as_str())
+            .map_or_else(
+                || format!("the server answered {}", self.status),
+                str::to_owned,
+            )
     }
 }
 

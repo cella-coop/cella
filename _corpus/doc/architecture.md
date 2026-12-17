@@ -1117,9 +1117,8 @@ place with its reason and fix, never an item's value. A call names
 `atomic` only of a command whose label leaves it to its caller; asked
 of any other, it is refused 400 before anything is signed. A call of
 one, by `fields` as a form posts it, is the write it always was
-(`single`). The cli shell's user commands are not built yet; how they
-would answer a plural call is [user commands](#user-commands),
-*accepted*.
+(`single`). The cli shell's user commands print a plural call's answer
+item by item ([user commands](#user-commands)).
 
 ### Domain events over time
 
@@ -2899,7 +2898,9 @@ its op registers it in `cella.power`, read once at the description's
 first read, so a client shows a command only to a person who holds it
 ([user commands](#user-commands)). The document's version is its
 fingerprint, a hash of what it describes, so a call's shape or its
-power changing changes it.
+power changing changes it, and every answer of a call under `/api/`
+names it in its `cella-description` header, so a client that keeps the
+description reads it again only when it changed.
 
 ```
 core/shells/rest/       built per coop
@@ -2951,9 +2952,10 @@ you see depends only on your powers in this coop and on your build.
 
 ```
 $ cella expense submit --expense e1 --expense e2 --dry-run
-applied: none, since submit is all or nothing
+applied: e1
 refused: e2: no receipt attached
   fix: Attach a receipt first.
+dry run: nothing was signed or logged; unjudged: expense.submits
 ```
 
 ```
@@ -2967,39 +2969,47 @@ expense/server/api/     the calls it runs
 
 #### User commands
 
-*Accepted*, built increment by increment: how a slice's calls become
-user commands, `cella <slice> <call>`, signed by a person's device key.
-Each fork below lays out its ways with what each costs and recommends
-one, and the operator took every recommendation on 18 Dec 2026 ("yes,
-sounds elegant"); a fork built is said in the present tense.
+*Accepted* and built, but for its fifth increment: how a slice's calls
+become user commands, `cella <slice> <call>`, signed by a person's
+device key. Each fork below laid out its ways with what each costs and
+recommended one, and the operator took every recommendation on 18 Dec
+2026 ("yes, sounds elegant"); each is said as it is built.
 
-**Where the commands come from.** Two ways. *At build*: `cella
-registry` writes each installed call, its kind, its schema and its
-command's label into the crate, and the binary builds its subcommands
-from them. A command is then only as current as the binary, and a
-binary is one coop's: a member of two coops whose builds differ needs
-two, and the open question of per-coop builds for a native client
-([open](#open)) lands on every member's terminal. *At run time*: the
-binary reads the scope's own description, `GET /api/openapi.json`,
-signed in ([rest](#rest)), keeps it by its fingerprint, `info.version`,
-and builds its subcommands from it, reading it again only when a call
-answers with another fingerprint. One binary then serves every coop,
-showing what that coop installed, and the shape is the one the e2e
-already holds the shell to (`openapi`), so no second generator is
-written. **Recommended: at run time.** For a host's build it changes
-nothing: `cella-org` keeps the admin commands alone, and the user
-commands' code, a client of the scope's server, is in every build and
-shows nothing until a person's key is on the machine. Two costs come
-with either way. The description names no command's own fields, which
-a slice's form reads in code ([rest](#rest)), so until forms declare
+**Where the commands come from.** The fork was two ways. *At build*:
+`cella registry` writes each installed call, its kind, its schema and
+its command's label into the crate, and the binary builds its
+subcommands from them. A command is then only as current as the
+binary, and a binary is one coop's: a member of two coops whose builds
+differ needs two, and the open question of per-coop builds for a native
+client ([open](#open)) lands on every member's terminal. *At run
+time*, which is built: the binary reads the scope's own description,
+`GET /api/openapi.json`, signed in ([rest](#rest)), keeps it in the
+user's cache directory, `cella/<address>.openapi.json` under
+`XDG_CACHE_HOME`, else `~/.cache`, by its fingerprint, `info.version`,
+and finds each call in it, reading it again only when a call answers
+with another fingerprint, which every answer of a call names in its
+`cella-description` header, or names a call the kept one lacks. One
+binary serves every coop, showing what that coop installed, and the
+shape is the one the e2e already holds the shell to (`openapi`), so no
+second generator is written. For a host's build it changes nothing:
+`cella-org` keeps the admin commands alone, and the user commands'
+code, a client of the scope's server, is in every build and shows
+nothing until a person's key is on the machine. Two costs came with
+either way. The description names no command's own fields, which a
+slice's form reads in code ([rest](#rest)), so until forms declare
 their fields as data a command's flags are free, `--<field> <value>`,
 each a text and a repeated one a list, and its help lists none, the
 server's 400 naming a field it cannot read before anything is signed.
 And two slices' names are commands already, `analytics` and `import`:
-a slice whose name is a built-in command's hangs its calls under it,
-beside the built-in subcommands, and a test of the command tree
-(`tests/help.rs`) holds that no installed call takes a built-in
-subcommand's name.
+a word after `cella` that is no built-in command names a slice, and
+one that is, followed by a word that is none of that command's
+subcommands, names its slice's call, so a slice whose name is a
+built-in command's hangs its calls under it, beside the built-in
+subcommands; a test of the command tree (`tests/help.rs`) holds that
+no installed call takes a built-in subcommand's name. `import` has no
+subcommands but a kind and a file, so a developer build, where it is
+the fixture importer, hides the import slice's two calls, `record` and
+`save`, which a host's build, without it, reaches as any other.
 
 **How it reaches a scope.** A terminal knows one scope or several, each
 by its person's address and its server's URL, `cella scope add
@@ -3065,14 +3075,26 @@ this seam: `cella mcp` and the user commands hold a key the same way.
 posts to `POST /api/expense/submit` with an `Idempotency-Key` the run
 draws once, so a retry after a dropped answer writes once. The answer
 is what to sign, 202, the request made plain and the op, scope, actor
-and device; the terminal refuses to sign an op other than the one it
-called, or for another actor, device or scope than its own, builds the
-message with `cella_guards::sign`, the builder the notary checks it with,
-draws its own salt and nonce, signs with its key and posts the proof
-back; `-v` prints the request it signed. The outcome prints as the plural
-call answers it ([plural calls](#plural-calls)): a repeated record flag,
-`--expense e1 --expense e2`, makes one item each, the other flags shared
-by all, and `--items <file>` reads items that differ from a JSON file.
+and device; the terminal refuses to sign an op other than the one its
+address names, `expense:…:submit`, since one address names one
+permission, or for another actor, device or scope than its own, builds
+the message with `cella_guards::sign`, the builder the notary checks it
+with, draws its own salt and nonce, signs with its key and posts the
+proof back to the same address. A plugin's effect after the write, a
+write of another op the same run asks for, it does not sign either: it
+says the call was signed and decided and leaves the effect to a page.
+`-v` prints each request it signed. The outcome prints as the plural call answers it ([plural
+calls](#plural-calls)). The record flag is the slice's own name, its
+value the record's id: once, the call's record, `id`; repeated,
+`--expense e1 --expense e2`, one item each, the other flags shared by
+all; and `--items <file>` reads items that differ from a JSON file, a
+list of `{ "id", "fields" }` as rest takes them, the shared flags
+filling what an item leaves out. A few flags are the terminal's and
+never a field: `--scope <address>`, `--dry-run`, `--items`, `--form
+<collection>.<write>`, which names the form that runs it where several
+do, `--atomic true|false`, where its label leaves that to its caller,
+and `--all`. A query is a call too, `cella membership powers`, a `GET`
+whose flags are its argument, printed as the JSON it answers.
 
 **How a dry run decides without the append.** A dry run signs nothing:
 a signature is a write the server could append later, its nonce unspent
@@ -3103,24 +3125,30 @@ command's power, `x-cella-power`, the one its op registers in
 stance or a socket's `host`, names none. The powers a person's Powers
 tab lists are served as a query, membership's `powers`, `GET
 /api/membership/powers`, the reader's own: each mandate their seats give
-them and each right they hold, on the verdict date. So the terminal
+them and each right they hold, on the verdict date. So `cella
+<slice>`, and `cella <slice> --help`, lists the slice's queries and
 shows a command only where the person holds its power over some circle,
 or by a right, or where it names none; `--all` lists the rest, each
-marked with the power it needs. Showing is a convenience: the notary
-judges every call. A refusal prints each refused item by its
-place, its reason and its fix, as the plural call answers it:
+marked with the power it needs. A scope that serves no powers, its
+membership pruned, shows every command. Showing is a convenience: the
+notary judges every call, and a command not shown is still sent. A
+refusal prints each refused item by its record, or by its place where
+it names none, its reason and its fix, as the plural call answers it:
 
 ```
-$ cella expense submit --expense e1 --expense e2
-applied: none, since submit is all or nothing
-refused: e1: the call is atomic and item 2 was refused
-  fix: Fix item 2, or call without it.
+$ cella expense approve --expense e1 --expense e2
+applied: none
+refused: e1: the call is atomic and item 1 was refused
+  fix: Fix item 1, or call without it.
 refused: e2: no receipt attached
   fix: Attach a receipt first.
 ```
 
-It exits 0 where everything applied, 1 where anything was refused, and 2
-on a usage error or a 400, which prints what is wrong before anything is
+A call of one prints `applied:` with its op and entry, or `refused:`
+with the reason; a dry run says last that nothing was signed or logged
+and names each guard it left unjudged. It exits 0 where everything
+applied, 1 where anything was refused or the sign-in was, and 2 on a
+usage error or a 400, which prints what is wrong before anything is
 signed.
 
 **The increments**, each a lane's day, in order:
@@ -3133,11 +3161,12 @@ signed.
 3. Built: `cella scope add|list|use` and `cella device enrol|revoke`,
    the key in the OS keystore; `cella test e2e terminal` enrols a
    terminal's key from a signed-in browser and revokes it from there.
-4. `cella <slice> <call>` from the scope's description: signed in,
-   posted, signed by `cella_guards::sign`, printed; plural by a repeated
-   record flag or `--items`; a scenario where a member submits expenses
-   from the terminal, a refusal prints its reason and fix, a dry run
-   writes nothing and a command beyond their powers is not shown.
+4. Built: `cella <slice> <call>` from the scope's description, signed
+   in, posted, signed by `cella_guards::sign` and printed, plural by a
+   repeated record flag or `--items`; `cella test e2e commands` holds
+   that a member submits expenses from the terminal, a refusal prints
+   its reason and fix, a dry run writes nothing and a command beyond
+   their powers is not shown.
 5. Forms declare their fields as data, so the help lists each command's
    flags and the description names them: every slice's form, its own
    stream.

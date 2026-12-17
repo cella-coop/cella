@@ -4,7 +4,12 @@ use clap::{Parser, Subcommand, ValueEnum};
 
 /// Cella's one entry point: every development and production task.
 #[derive(Parser)]
-#[command(name = "cella", version, about)]
+#[command(
+    name = "cella",
+    version,
+    about,
+    after_help = "A slice's call is `cella <slice> <call> [--<field> <value>]…`, read from the scope's description and signed by this terminal's key; `cella <slice>` lists its calls."
+)]
 pub struct Cli {
     /// Stream each tool's output instead of one line per step
     #[arg(short, long, global = true)]

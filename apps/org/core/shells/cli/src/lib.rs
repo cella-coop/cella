@@ -5,6 +5,7 @@
 
 mod analytics;
 mod backup;
+pub mod call;
 #[cfg(feature = "dev")]
 mod check;
 pub mod cli;

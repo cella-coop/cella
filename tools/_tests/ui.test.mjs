@@ -1,11 +1,12 @@
 // The ui check: CSS only in the UI core, state and effects only in hooks,
 // no module-level mutable state in client code, no server layer imported
 // by a client one, no legacy Svelte or SvelteKit form, no create form
-// drawn but in New's Dialog, and no page's own Save button.
+// drawn but in New's Dialog, no page's own Save button, and no form on a
+// record's page whose write no page predicts.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { figures, inlineCreates, layouts, loose, moneyless, pageSaves, panels, plugs, problems, recordIconOverlap, tabKeys } from '../ui-check.mjs'
+import { figures, inlineCreates, intents, layouts, loose, moneyless, pageSaves, panels, plugs, problems, recordIconOverlap, tabKeys } from '../ui-check.mjs'
 
 const block = 'apps/org/feats/invoice/src/app/blocks/Lines.svelte'
 // No element of its own by default: a slice's markup draws only the
@@ -679,4 +680,58 @@ test("a page's tabs declared as literals are refused, naming the handles to decl
   assert.match(literal[1], /views\/index\.ts:2: declares the tab budget as a literal; declare its page's tabs by their handles, `tabs\(\{ budget: 'Budget', … \}\)` in the feat's bindings, and list them, `tabs: \[<tabs>\.budget, …\]`/)
   assert.deepEqual(tabKeys(views, 'const projectPage = page(projects, {\n  tabs: [projectsTabs.overview, projectsTabs.budget],\n})\n'), [])
   assert.deepEqual(tabKeys('apps/org/feats/project/client/api/collections.ts', "export const projectsTabs = tabs({ overview: 'Overview', budget: 'Budget' })\n"), [])
+})
+
+// Immediate intent: an invoice's page, whose header draws Status, and an
+// invoice-transaction graft extending it with Books, whose server serves
+// void as invoice's own op and post as its own.
+const intended = ({ owner = '', graft = '', status = '<Form action="send" submit="Mark sent" />', books = '<Form action="void" submit="Void" />\n<Form action="post" submit="Post" />' } = {}) => [
+  {
+    path: 'apps/org/feats/invoice/client/api/views/index.ts',
+    text: `import { collection, lazy, page } from '@cella/org-ui'\nconst Status = lazy(() => import('../../components/Status.svelte'))\nexport const invoices = collection('invoices', {})\nconst invoicePage = page(invoices, { actions: Status${owner} })\n`,
+  },
+  { path: 'apps/org/feats/invoice/client/components/Status.svelte', text: component("  import { Form } from '@cella/org-ui'", status) },
+  { path: 'apps/org/feats/invoice/client/components/Row.svelte', text: component("  import { Form } from '@cella/org-ui'", '<Form action="cancel" submit="Cancel" />') },
+  { path: 'apps/org/feats/invoice/shared/models/evolve.ts', text: 'export function evolve() {}\n' },
+  {
+    path: 'apps/org/grafts/invoice-transaction/client/api/views/index.ts',
+    text: `import { extend, lazy } from '@cella/org-ui'\nimport { invoices } from '@cella/org-invoice/bindings'\nconst Books = lazy(() => import('../../components/Books.svelte'))\nexport const extensions = [extend(invoices, { page: { blocks: [Books]${graft} } })]\n`,
+  },
+  { path: 'apps/org/grafts/invoice-transaction/client/components/Books.svelte', text: component("  import { Form } from '@cella/org-ui'", books) },
+  {
+    path: 'apps/org/grafts/invoice-transaction/server/api/index.ts',
+    text: "export const slice = { collections: { invoices: { actions: {\n  void: plural('invoice:invoice:void', read, voided),\n  post: plural('invoice-transaction:entry:post', read, posted),\n} } } }\n",
+  },
+]
+
+test("a form on a record's page whose write no page predicts is refused, naming the slice, the form and the evolve to predict it by", () => {
+  const unpredicted = intents(intended({ books: '' }))
+  assert.deepEqual(unpredicted, [
+    "apps/org/feats/invoice/client/components/Status.svelte:5: invoice's form send on the invoices page posts a write no page predicts, so its result waits for the server; declare its page's `intends` by invoice's evolve (apps/org/feats/invoice/shared/models/evolve.ts), or mark the form `creates` where it makes a record no page shows before it stands",
+  ])
+  assert.deepEqual(intents(intended({ owner: ', intends: intended', books: '' })), [], 'its page predicts it')
+  assert.deepEqual(intents(intended({ status: '<Form creates action="item" submit="Add item" />', books: '' })), [], 'a create predicts nothing')
+  const drawn = intents(intended({ owner: '', status: "<script lang=\"ts\">\n  import Row from './Row.svelte'\n</script>\n<Row />", books: '' }))
+  assert.match(drawn[0], /Row\.svelte:5: invoice's form cancel on the invoices page posts a write no page predicts/, 'a form a placed block draws is read too')
+})
+
+test("a graft's form is predicted by its extension's intends, or by its owner's page where it posts the owner's own command", () => {
+  const graft = intents(intended({ owner: ', intends: intended' }))
+  assert.equal(graft.length, 1, graft.join('\n'))
+  assert.match(graft[0], /Books\.svelte:6: invoice-transaction's form post on the invoices page posts a write no page predicts, so its result waits for the server; declare its extension of the invoices page's `intends` by invoice-transaction's evolve \(apps\/org\/grafts\/invoice-transaction\/shared\/models\)/)
+  assert.deepEqual(intents(intended({ owner: ', intends: intended', graft: ', intends: posted' })), [], "its extension predicts its own write")
+  const ownerless = intents(intended({ status: '', books: '<Form action="void" submit="Void" />' }))
+  assert.match(ownerless[0], /invoice-transaction's form void on the invoices page posts a write no page predicts/, "the owner's command, where the owner's page predicts nothing")
+  assert.deepEqual(intents(intended({ owner: ', intends: intended', books: '<Form action="approve" submit="Approve" />' })), [], 'a write its server serves not is the owner\'s')
+})
+
+test('a slice pending in tools/intends.mjs is not yet held, and one whose forms all predict, or that draws none, is refused there', () => {
+  assert.deepEqual(intents(intended({ owner: ', intends: intended' }), new Set(['invoice-transaction'])), [], 'its own write is held off while it is pending')
+  assert.deepEqual(intents(intended({ owner: ', intends: intended', graft: ', intends: posted' }), new Set(['invoice-transaction'])), [
+    'tools/intends.mjs: invoice-transaction is pending and every form it draws is predicted; take it out of pending, a list that only shrinks',
+  ])
+  assert.deepEqual(intents(intended({ owner: ', intends: intended', books: '' }), new Set(['invoice-transaction', 'motion-proposal'])), [
+    "tools/intends.mjs: invoice-transaction is pending and draws no form on a record's page; take it out of pending, a list that only shrinks",
+    "tools/intends.mjs: motion-proposal is pending and draws no form on a record's page; take it out of pending, a list that only shrinks",
+  ])
 })

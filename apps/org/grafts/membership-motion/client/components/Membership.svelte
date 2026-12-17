@@ -31,7 +31,7 @@
 {#if data && offered.length}
   <Popover label="Propose a motion about this membership" menu={false} wide button>
     {#snippet trigger()}Propose…{/snippet}
-    <Form action="propose" submit="Propose">
+    <Form creates action="propose" submit="Propose">
       <Note text="Put to {data.decider.name}, by {data.decider.procedure}." />
       <Field label="Proposes to" name="kind" options={offered} bind:value={state.kind} required wide />
       {#if state.kind === 'admit'}
@@ -46,7 +46,7 @@
 {#if data && applies}
   <Popover label="Apply to join the coop" menu={false} wide button>
     {#snippet trigger()}Apply to join…{/snippet}
-    <Form action="apply" submit="Apply">
+    <Form creates action="apply" submit="Apply">
       <Note text="Once employed a year, you may apply by right. Your admission is put to {data.decider.name}, by {data.decider.procedure}, which must rule on it." />
       <Field label="Shares pledged" name="shares" type="number" placeholder="20" required />
       <Field label="Deadline" name="deadline" type="date" value={data.until} required />

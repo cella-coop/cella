@@ -18,7 +18,7 @@
 {#if data}
   <Popover label="Propose a motion changing this mandate" menu={false} wide button>
     {#snippet trigger()}Change…{/snippet}
-    <Form action="put" submit="Propose">
+    <Form creates action="put" submit="Propose">
       <Hidden name="kind" value="change" />
       <Hidden name="arg.policy" value={data.held.policy} />
       <Hidden name="arg.grantee" value={state.grantee} />
@@ -30,7 +30,7 @@
   </Popover>
   <Popover label="Propose a motion revoking this mandate" menu={false} wide button>
     {#snippet trigger()}Revoke…{/snippet}
-    <Form action="put" submit="Propose">
+    <Form creates action="put" submit="Propose">
       <Hidden name="kind" value="revoke" />
       <Hidden name="arg.policy" value={data.held.policy} />
       <Note text="Put to {data.held.issuer}, which issued it; ending it revokes every mandate issued under it the same day." />

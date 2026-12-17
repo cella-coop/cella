@@ -430,25 +430,22 @@ its public models and its api.**
   refuses an element `disabled` or `inert` by a write's waiting state,
   `aria-busy` set by it directly, never paced by the kit's `pending`,
   and a slice's own request by fetch, sendBeacon or XMLHttpRequest.
-- *accepted*: **A write answers with immediate intent.** The element
-  shows the intended result at once; a refused or failed write returns
-  it to its last confirmed state and says why; a command sends the
-  state it sets, never a delta, so a retry is safe; an element posts
-  one write at a time, a newer one superseding any still waiting, and a
-  late answer is ignored. Built for a property, a setting and
-  expense's, bill's, proposal's, membership's, invoice's, timesheet's, task's, motion's, payslip's, project's, account's, contact's, document's, returns', meeting's and core person's forms, each predicted by its own evolve, and the finance, governance
-  and work grafts', each by the evolve of the slice its write changes;
-  employment's, file's, import's and report's forms, core field's
-  Define, meeting's agenda item, invoice-transaction's payment,
-  expense-file's claim and receipt, account-membership-transaction's
-  payment in and draw, document-meeting's minutes begun, meeting-motion's
-  tabling, a motion proposed by employment-membership-motion's or
-  membership-motion's forms, a stance, project-task's new task,
-  project-timesheet's time, membership-project's share and
-  employment-project-timesheet's week are creates, each showing once
-  it settles, as a New form does;
-  another slice's form
-  waits for its slice's evolve (L4).
+- *enforced* (`ui-check`, `tools/intends.mjs`): **A write answers with
+  immediate intent.** The element shows the intended result at once; a
+  refused or failed write returns it to its last confirmed state and
+  says why; a command sends the state it sets, never a delta, so a
+  retry is safe; an element posts one write at a time, a newer one
+  superseding any still waiting, and a late answer is ignored. A
+  property and a setting show theirs through the kit; a form on a
+  record's page, by the `intends` of its page, its own, of the
+  extension drawing it, or, where it posts the owner's own command, of
+  the owner's page, each the evolve of the slice its write changes; a
+  create, marked `creates`, predicts nothing and shows once it
+  settles, as a New form does. The check refuses any other form on a
+  record's page, naming the slice, the form and the evolve to predict
+  it by, but motion-proposal's, which `tools/intends.mjs` lists
+  pending, a list that only shrinks ([immediate
+  intent](_corpus/doc/architecture.md#immediate-intent)).
 - *enforced* (`sql-check`, the shell's registry): a query may be written
   in SQL, as a view in its slice's own schema that reads as its reader,
   which the slice declares as a call and the web shell serves as any

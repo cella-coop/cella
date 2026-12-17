@@ -1,6 +1,6 @@
 +++
 title = "Motion"
-updated = 2026-12-16
+updated = 2026-12-17
 +++
 
 How a circle acts as a whole: motions, proposed, voted on and closed, each carrying the actions it decides beyond its text, or none. A passed motion is a decision in plain speech; the code keeps no row and no name called decision. An outcome is computed from the signed votes, never claimed; each member's latest vote counts once. Each action a passed motion carries is an effect in the close's transaction, citing it, its actor whoever closed it, judged by its own guards, and what follows it, such as the capital a departure moves, is the reaction of the graft that knows it ([trust](../../../../_corpus/doc/trust.md#three-kinds-of-action)). A motion may adopt a policy, a sentence its circle binds itself by, which the register in org's core keeps ([policies](../../../../_corpus/doc/architecture.md#policies)). A motion of a circle holding `install-feats` may install feats, or a whole category, in the coop, an `install-feat` action carried out by core's `circle:circle:install`, and retire one, a `retire-feat` action carried out by core's `circle:circle:retire`; a coop installs or retires a feat no other way ([installing](../../core/feats/circle/index.md#installing)).
@@ -387,7 +387,9 @@ it dates the motion a page shows closed on the day, its cutoff, tally,
 stances and effects as read; a motion closed already is predicted none,
 as evolve refuses its close; a stance, a message and a proposal are
 predicted by none, and a close before its deadline or by anyone is
-predicted still, the guard deciding on the server.
+predicted still, the guard deciding on the server. Its proposals on a
+circle's or a mandate's page, which `put` makes, are creates, each
+form marked `creates`, so each shows once it settles.
 
 ## Handlers
 

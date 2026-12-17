@@ -438,13 +438,16 @@ its public models and its api.**
   `disabled` or `inert`, by a write's waiting state, `aria-busy` set by
   it the moment the write leaves, and a slice's request outside the
   kit; it reads a waiting state by its name.
-- *accepted*: **a write answers with immediate intent**: the element
-  shows the write's intended result at once; a refused or failed write
-  returns it to its last confirmed state and says why, in the guard's
-  words; a command sends the state it sets, never a delta, so a retry
-  is safe; an element posts one write at a time, a newer one
-  superseding any still waiting, and a late answer is ignored. Built in
-  the kit's write path for a property, a setting and expense's, bill's, proposal's, membership's, invoice's, timesheet's, task's, motion's, payslip's, project's, account's, contact's, document's, returns', meeting's and core person's forms,
+- *enforced* (`ui-check`, `tools/intends.mjs`): **a write answers with
+  immediate intent**: the element shows the write's intended result at
+  once; a refused or failed write returns it to its last confirmed
+  state and says why, in the guard's words; a command sends the state
+  it sets, never a delta, so a retry is safe; an element posts one
+  write at a time, a newer one superseding any still waiting, and a
+  late answer is ignored. Built in the kit's write path for a property,
+  a setting and expense's, bill's, proposal's, membership's, invoice's,
+  timesheet's, task's, motion's, payslip's, project's, account's,
+  contact's, document's, returns', meeting's and core person's forms,
   held by its own tests, and for the finance grafts' forms, each by the
   evolve of the slice its write changes: invoice-project's,
   expense-project's, account-membership-transaction's repayment and
@@ -452,19 +455,24 @@ its public models and its api.**
   invoice-transaction's void by invoice's and returns-transaction's
   distribution by returns'; and for the governance grafts' forms, the
   same way: document-membership's reading and meeting-membership's
-  marks by the graft's own, motion-returns' approval by returns';
-  and for the work grafts', membership-project's crew, picked in a
-  popover, by the graft's own;
-  employment's, file's, import's and report's forms are creates, as core
-  field's Define, meeting's agenda item, invoice-transaction's payment,
-  expense-file's claim and receipt, account-membership-transaction's
-  payment in and draw, document-meeting's minutes begun, meeting-motion's
-  tabling, a motion proposed by employment-membership-motion's or
-  membership-motion's forms, a stance, project-task's new task,
-  project-timesheet's time, membership-project's share and
-  employment-project-timesheet's week are, each making a record no
-  page shows before it stands, so each shows once it settles; another slice's form shows its result once its slice's
-  evolve runs in the browser (L4).
+  marks by the graft's own, motion-returns' approval by returns'; and
+  for the work grafts', membership-project's crew, picked in a popover,
+  by the graft's own; employment's, file's, import's and report's forms
+  are creates, as core field's Define, meeting's agenda item,
+  invoice-transaction's payment, expense-file's claim and receipt,
+  account-membership-transaction's payment in and draw,
+  document-meeting's minutes begun, meeting-motion's tabling, a motion
+  proposed on a circle's or a mandate's page or by
+  employment-membership-motion's or membership-motion's forms, a
+  stance, project-task's new task, project-timesheet's time,
+  membership-project's share and employment-project-timesheet's week
+  are, each making a record no page shows before it stands, so each
+  shows once it settles. `ui-check` refuses a form a slice draws on a
+  record's page whose write no page predicts: neither the page's own
+  `intends`, nor the extension's drawing it, nor, where it posts the
+  owner's own command, the owner page's; a create, marked `creates`,
+  predicts nothing. It holds every slice but motion-proposal, which
+  `tools/intends.mjs` lists pending, a list that only shrinks.
 
 ### IV. Composition
 
@@ -2024,8 +2032,9 @@ forms, core field's Define, meeting's agenda item,
 invoice-transaction's payment, expense-file's claim and receipt,
 account-membership-transaction's payment in and draw, document-meeting's
 minutes begun, a document the server makes, meeting-motion's tabling,
-an agenda item, and a motion proposed by employment-membership-motion's
-or membership-motion's forms, an admission, a membership's fate, an
+an agenda item, and a motion proposed on a circle's or a mandate's
+page or by employment-membership-motion's or membership-motion's
+forms, an admission, a membership's fate, an
 application or a seat, and project-task's new task, project-timesheet's
 time, membership-project's share and employment-project-timesheet's
 week, each a create, show once they settle, as a New form does. A stance is a create too, a vote its receipt numbers, whose
@@ -2034,9 +2043,17 @@ settles. A write whose element holds
 the value it sets, a drawer's property, a custom field's value among
 them, or a setting, as a circle's features, terms, roles and rules
 and the coop's particulars on membership-motion's settings pages are,
-shows it at once through the kit and needs no `intends`. Another
-slice's form waits for its slice's L4, its button pending as any
-write's is and its record moving when the outcome comes.
+shows it at once through the kit and needs no `intends`. A form on a
+record's page marks its create `creates`, which the kit sends behind
+the record's predicted writes without asking the page, and `ui-check`
+refuses any other form a slice draws there whose write no page
+predicts: neither the page's own `intends`, nor that of the extension
+drawing it, nor, where it posts the page owner's own command, the
+owner page's, naming the slice, the form and the evolve to predict it
+by. motion-proposal's ballot and consideration wait for the motion
+stream, listed pending in `tools/intends.mjs`, a list that only
+shrinks; their button is pending as any write's is and their record
+moves when the outcome comes.
 
 Under 100 ms a write looks instant, and a pending state that flashes
 for a moment reads as a fault; past 400 ms a still element looks

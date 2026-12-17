@@ -28,7 +28,7 @@
 {#if data}
   <Popover label="Propose a motion about this circle" menu={false} wide button>
     {#snippet trigger()}Propose…{/snippet}
-    <Form action="put" submit="Propose">
+    <Form creates action="put" submit="Propose">
       <Field label="Proposes to" name="kind" options={kinds} bind:value={state.kind} required wide />
       {#if state.kind === 'revoke' || state.kind === 'change'}
         <Field

@@ -21,7 +21,7 @@
 {#if data}
   <Popover label="Propose a seat in this circle" menu={false} wide button>
     {#snippet trigger()}Appoint…{/snippet}
-    <Form action="appoint" submit="Propose">
+    <Form creates action="appoint" submit="Propose">
       <Note text="Put to {data.decider.name}, by {data.decider.procedure}." />
       <Field label="Proposes to" name="kind" options={kinds} bind:value={state.kind} required wide />
       {#if state.kind === 'seat'}

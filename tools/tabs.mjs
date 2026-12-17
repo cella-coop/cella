@@ -83,6 +83,10 @@ function entries(blocks) {
   })
 }
 
+// A page's header actions, the component's name it is set to, or null
+// where it is unset or not a name.
+const component = (e) => (e && ts.isIdentifier(e) ? e.text : null)
+
 // A module's default imports, by the name each binds, and each component
 // it names through `lazy`, `const Name = lazy(() => import('./Name.svelte'))`,
 // as if it imported it.
@@ -139,7 +143,9 @@ export function collections(source) {
 // tabs its own blocks sit in, and the pages it extends, with whether it
 // declares tabs there and the tabs its blocks sit in. For the layout
 // check, each page's blocks by name, and an owned page's layout and body,
-// with the module's default imports.
+// with the module's default imports; for the intent check, each page's
+// and each extension's header actions by name and whether it declares
+// `intends`.
 export function pages(file, text) {
   const owned = []
   const extended = []
@@ -158,6 +164,8 @@ export function pages(file, text) {
       layout: literal(prop(page, 'layout')),
       body: body ? (ts.isIdentifier(body) ? body.text : null) : undefined,
       blocks: entries(prop(page, 'blocks')),
+      actions: component(prop(page, 'actions')),
+      intends: Boolean(prop(page, 'intends')),
       imports,
     })
   }
@@ -174,7 +182,17 @@ export function pages(file, text) {
   const add = (slice, collection, e) => {
     const page = prop(e, 'page')
     if (collection && page && ts.isObjectLiteralExpression(page)) {
-      extended.push({ file, slice, collection, tabs: Boolean(prop(page, 'tabs')), placed: placed(page), blocks: entries(prop(page, 'blocks')), imports })
+      extended.push({
+        file,
+        slice,
+        collection,
+        tabs: Boolean(prop(page, 'tabs')),
+        placed: placed(page),
+        blocks: entries(prop(page, 'blocks')),
+        actions: component(prop(page, 'actions')),
+        intends: Boolean(prop(page, 'intends')),
+        imports,
+      })
     }
   }
   const extend = (slice, extensions) => {

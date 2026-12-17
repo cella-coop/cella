@@ -17,7 +17,7 @@
     attachments={data.attachments ?? []}
     empty="No employment records yet: the contract, its amendments and the papers of the hire are attached here."
   />
-  <Form action="attach" submit="Attach" tone="quiet" inline>
+  <Form creates action="attach" submit="Attach" tone="quiet" inline>
     <Field label="A record" name="record" type="file" required />
   </Form>
 {/if}

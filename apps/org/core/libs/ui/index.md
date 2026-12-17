@@ -1731,7 +1731,12 @@ reads the record again at once (`useRecord`'s `again`, bound to the record
 the write was made on, tried again after one, two and four seconds where
 a read fails), drawing it as
 read once that read lands, the same read where no one wrote, so a
-refusal never draws a read the log has left behind. A block that posts a write by
+refusal never draws a read the log has left behind. A `Form` marked
+`creates`, whose write makes a record no page shows before it stands,
+as an agenda item or a receipt, asks its page for no prediction and is
+sent behind the record's predicted writes (`after`), as one its page
+does not predict is; `ui-check` refuses any other `Form` on a record's
+page whose write no page predicts. A block that posts a write by
 its own script, not by a `Form`, as membership-project's crew does from
 its property's popover, posts it the same way by `useIntend`, whose
 function takes the write and its fields as a form would submit them:

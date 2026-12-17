@@ -795,7 +795,12 @@ from their own ops' entries alone; document-motion's and
 motion-returns', which hold no table, read the part of a motion's
 proposal their folds read, its actions to adopt a version and to
 approve a distribution, and make what their views read of it, never
-the action, which is the motion's.
+the action, which is the motion's. Meeting's grafts read the part of
+the meeting feat's entries their folds read: document-meeting the
+document a minute's creation starts, and meeting-motion the motion an
+add names, each making its own row, never the meeting or its item,
+which are meeting's; meeting-membership evolves its marks from its own
+ops' entries alone.
 
 ### One evolve, four places
 
@@ -810,7 +815,7 @@ The same evolve serves every place that needs the next state:
 
 Expense's, task's, project's, timesheet's, bill's, invoice's, payslip's,
 account's, file's and import's evolves serve the browser and the live
-write. The log's replay still runs their SQL folds, which replay
+write, and meeting's the live write. The log's replay still runs their SQL folds, which replay
 equality holds equal to them, until `cella fold` calls a slice's evolve,
 a later change; no offline client is built.
 
@@ -1623,6 +1628,14 @@ carries it out; entering and enrolling, run inside another feat's
 write, load, evolve from none and append the person or first device the
 same way
 ([person's handlers](../../apps/org/core/feats/person/index.md#handlers)).
+Meeting's are built the same way: a hold, a cancel, the minutes and an
+agenda's add, move and remove load the meeting the command names with
+its agenda and the verdict date, refuse in its triggers' and guards'
+words what they would refuse, evolve the command's event, decide by
+meeting's rules and append what evolve changed; a schedule loads only
+how many meetings of its circle the day holds, and an add reserves its
+item's number before evolve places it at the end of the agenda
+([meeting's handlers](../../apps/org/feats/meeting/index.md#handlers)).
 With them, every feat above core but proposal loads, decides, evolves
 and appends, and of core's feats field, blob and person do, and circle,
 below; proposal's handlers still write its rows by SQL, its evolve
@@ -1785,7 +1798,17 @@ handlers](../../apps/org/grafts/document-membership/index.md#handlers),
 [employment-membership's](../../apps/org/grafts/employment-membership/index.md#handlers));
 document-motion and motion-returns have no command of their own, and
 their reactions change a feat only by calling its published write.
-Every other graft still writes its rows by SQL.
+Meeting's grafts follow them: document-meeting's minute and
+meeting-motion's table run the meeting feat's own write, which loads,
+evolves and appends the meeting, then evolve and append the graft's
+own row, the minutes the first minute keeps and the motion an add
+tables, and meeting-membership's mark and record load the member's
+mark, decide by its rules, evolve it and append it
+([document-meeting's
+handlers](../../apps/org/grafts/document-meeting/index.md#handlers),
+[meeting-membership's](../../apps/org/grafts/meeting-membership/index.md#handlers),
+[meeting-motion's](../../apps/org/grafts/meeting-motion/index.md#handlers)).
+Motion-proposal alone of the grafts still writes its rows by SQL.
 
 ### Drivers
 
@@ -3291,8 +3314,8 @@ write: its handlers load, decide, evolve and append
 its folds in every e2e scenario folded and its slice test ([replay
 equality](#replay-equality)); task's, project's, timesheet's, bill's,
 invoice's, payslip's, account's, file's, import's, transaction's,
-motion's, contact's, employment's, report's, document's and
-membership's evolves make their live writes too, their handlers loading,
+motion's, contact's, employment's, report's, document's,
+membership's and meeting's evolves make their live writes too, their handlers loading,
 evolving and appending as expense's do, and so do core's field's, blob's
 and person's, the first of core's feats to, and returns' evolve makes its
 terms' adoption and its distributions' drafts, approvals and
@@ -3319,7 +3342,11 @@ membership-project's; and so does membership-motion's, the first of
 the governance grafts', what each change a motion carries out
 replaced, and document-membership's and employment-membership's, the
 readings and candidacies they make, while document-motion's and
-motion-returns' are held equal to the views they publish. L4 is done once
+motion-returns' are held equal to the views they publish; and so do
+meeting's grafts', document-meeting's, meeting-membership's and
+meeting-motion's, the minutes, marks and tablings they make, so that
+every slice but proposal and motion-proposal makes its live write by
+evolve. L4 is done once
 `cella fold` calls a slice's evolve, a later change; until then the
 folds stay the replay's engine. L5 is done for it: its commands and
 queries take and return arrays, each command declaring `atomic`
@@ -3380,7 +3407,12 @@ them, and a
 member's shares, those `returns:part:employ` credits among them (its
 fold calls `membership.fold_credit`), which membership's evolve applies
 as `credited`, handed by account-membership-returns-transaction's own
-key. It replays expense's
+key. It replays meetings too, by meeting's evolve from the meetings and
+agenda items the founding carried, and compares each meeting with
+`meeting.meeting`, every column but its body, and each item of its
+agenda with `meeting.item`, its presenter as the fold writes it and its
+commitment as the fold applied it, an erasure taking it from both. It
+replays expense's
 grafts too, each by its own evolve from the rows the founding carried:
 the receipts expense-file attached, by a claim carrying one and by an
 attach, comparing each with `expense_file.receipt`; the filings
@@ -3447,7 +3479,14 @@ employment-membership opened, comparing each with
 and the actions to adopt a version and to approve a distribution each
 proposal carries, comparing them with `document_motion.adoption` and
 `motion_returns.approval` by each motion's and record's count, since
-the views name no action's place. It
+the views name no action's place. It replays meeting's grafts too,
+each from the rows the founding carried: the minutes document-meeting
+kept, by the minute whose entry carries their creation, comparing each
+with `document_meeting.minutes`; the marks meeting-membership made, by
+a mark and a record, the last winning, comparing each with
+`meeting_membership.attendance`; and the motions meeting-motion tabled,
+by an add naming one, comparing each with `meeting_motion.tabled`;
+every column but each one's circle. It
 replays core's circle-policy too, from the mandates and copies the
 founding carried and each adoption and end a motion's write carries,
 handed each policy's terms from the action of the motion that carried

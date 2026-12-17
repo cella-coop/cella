@@ -137,6 +137,9 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
 GRANT USAGE ON SCHEMA meeting TO cella_app, cella_guards;
 GRANT SELECT, INSERT, UPDATE ON meeting.meeting TO cella_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON meeting.item TO cella_app;
+-- An add reserves its item's number before it inserts it, so evolve makes
+-- the item under the number its append writes.
+GRANT USAGE ON SEQUENCE meeting.item_id_seq TO cella_app;
 GRANT SELECT ON meeting.meeting, meeting.item TO cella_guards;
 
 -- An agenda item is in its meeting's circle, copied as it is made.

@@ -1,6 +1,6 @@
 +++
 title = "meeting-membership"
-updated = 2026-12-14
+updated = 2026-12-17
 +++
 
 Who came to a meeting, who was expected, the circle's seats on its day,
@@ -44,6 +44,32 @@ the member's mark at the meeting, as the entry names it, the last
 winning, made on the entry's day by its actor. The graft's trigger
 judges it again as it folds, as it did when it was written.
 
+Its evolve, `shared/models/evolve.ts`, makes the same marks from its own
+domain event, `marked`, which a mark's entry and a record's both are,
+read by the meeting and the member the entry names, with the status it
+gives, on the entry's day by its actor, the last winning, and from the
+marks the founding carried. Both ops' entries carry the version of
+`marked`, registered in `005-folds.sql` ([domain events over
+time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+and replay equality holds the evolve equal to the fold over every e2e
+scenario folded and in its slice test ([replay
+equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+
+## Handlers
+
+`mark` and `record` load, decide, evolve and append, as expense's grafts'
+handlers do ([handlers](../../../../_corpus/doc/architecture.md#handlers)),
+in `server/handlers/attend.ts`. Each loads the meeting the command
+names, with its circle and where it stands, the member's mark at it and
+who writes on the verdict date; refuses a meeting not there, or no
+longer scheduled, in its trigger's words; reads the command as its
+domain event, `marked`, by the actor on the verdict date, and evolves
+the mark loaded by it; judges the mark evolve leaves by
+meeting-membership's rules, refusing in the rule's own words; and
+appends it. A mark is confluent, so the append checks no version. The
+trigger, which alone reads whether the member is active, and the guards
+judge the write again as the notary settles it, the authority.
+
 ## Code
 
 Meeting-membership is laid out ([laid out](../../../../_corpus/doc/architecture.md#laid-out)):
@@ -52,11 +78,11 @@ and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | an attendance, a roll, its circles' reads, its labels and its rules |
+| `shared/models/` | models | an attendance, a roll, its circles' reads, its labels, its rules and its evolve |
 | `server/ports/` | interfaces | `Marking`, what its writes need of storage |
 | `server/handlers/` | handlers | `mark` and `record`, handed the port |
-| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Marking` port (`marking.ts`), a mark kept and its meeting's circle; its reads of attendance, rolls and the inbox; and its rules compiled to its guards' SQL |
-| `server/api/` | api | its slices, its analytical contract, and its writes bound to the pg driver (`writes.ts`); `./api` |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Marking` port (`marking.ts`), a meeting and the member's mark at it loaded and the mark appended; its reads of attendance, rolls and the inbox; its rules compiled to its guards' SQL; and its replay equality, `against` |
+| `server/api/` | api | its slices, its analytical contract, its writes bound to the pg driver (`writes.ts`) and `against`; `./api` |
 | `client/components/` | components | `Attendance` |
 | `client/api/views/` | app | its extension of the meetings and people collections, and its circles', which the shell mounts; `./app` |
 
@@ -73,7 +99,12 @@ block; the collection carries how many were present; a person's page
 lists the meetings they were marked at.
 
 Slice tests: a mark as a register, fixed once held, only an active
-member's, and the self guard.
+member's, and the self guard. `_tests/evolve.test.ts` (`cella test
+slice meeting-membership`): a fixture log folded by its folds and
+replayed by its evolve gives the same marks, row for row, the last
+winning, from the marks the founding carried.
+`_tests/conformance.test.ts` also replays a fixture log holding
+`marked` at every version through its upcaster chain into its evolve.
 
 ## Circles
 

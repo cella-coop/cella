@@ -425,6 +425,13 @@
       "values": "6fc1506502453aea"
     }
   },
+  "document-meeting:kept": {
+    "1": {
+      "document": "473287f8298dba71",
+      "meeting": "473287f8298dba71",
+      "n": "12886f9d00055adf"
+    }
+  },
   "document-membership:read": {
     "1": {
       "date": "473287f8298dba71",
@@ -694,6 +701,90 @@
       "invoice": "473287f8298dba71",
       "n": "12886f9d00055adf",
       "reason": "b23a6a8439c0dde5"
+    }
+  },
+  "meeting-membership:marked": {
+    "1": {
+      "actor": "473287f8298dba71",
+      "date": "473287f8298dba71",
+      "meeting": "473287f8298dba71",
+      "member": "473287f8298dba71",
+      "n": "12886f9d00055adf",
+      "status": "d2dc503e8fbcec11"
+    }
+  },
+  "meeting-motion:tabled": {
+    "1": {
+      "item": "12886f9d00055adf",
+      "meeting": "473287f8298dba71",
+      "motion": "473287f8298dba71",
+      "n": "12886f9d00055adf"
+    }
+  },
+  "meeting:added": {
+    "1": {
+      "item": "12886f9d00055adf",
+      "meeting": "473287f8298dba71",
+      "minutes": "e1d644cc799fd39c",
+      "n": "12886f9d00055adf",
+      "pos": "12886f9d00055adf",
+      "presenter": "48c8db9d735cbc64",
+      "title": "473287f8298dba71"
+    }
+  },
+  "meeting:cancelled": {
+    "1": {
+      "day": "473287f8298dba71",
+      "meeting": "473287f8298dba71",
+      "n": "12886f9d00055adf"
+    }
+  },
+  "meeting:erased": {
+    "1": {
+      "item": "12886f9d00055adf",
+      "meeting": "473287f8298dba71",
+      "n": "12886f9d00055adf"
+    }
+  },
+  "meeting:held": {
+    "1": {
+      "day": "473287f8298dba71",
+      "meeting": "473287f8298dba71",
+      "n": "12886f9d00055adf"
+    }
+  },
+  "meeting:minuted": {
+    "1": {
+      "day": "473287f8298dba71",
+      "meeting": "473287f8298dba71",
+      "n": "12886f9d00055adf"
+    }
+  },
+  "meeting:moved": {
+    "1": {
+      "item": "12886f9d00055adf",
+      "meeting": "473287f8298dba71",
+      "n": "12886f9d00055adf",
+      "pos": "12886f9d00055adf"
+    }
+  },
+  "meeting:removed": {
+    "1": {
+      "item": "12886f9d00055adf",
+      "meeting": "473287f8298dba71",
+      "n": "12886f9d00055adf"
+    }
+  },
+  "meeting:scheduled": {
+    "1": {
+      "at": "473287f8298dba71",
+      "circle": "473287f8298dba71",
+      "day": "473287f8298dba71",
+      "link": "f0da4c9ce1e9612a",
+      "meeting": "473287f8298dba71",
+      "n": "12886f9d00055adf",
+      "place": "473287f8298dba71",
+      "title": "473287f8298dba71"
     }
   },
   "membership-motion:replaced": {

@@ -8,6 +8,7 @@ import { contract } from './contract.ts'
 
 export { table } from './writes.ts'
 export { onMeeting, sittings } from '../drivers/pg/tabled.ts'
+export { against } from '../drivers/pg/replay.ts'
 
 // The motions a meeting's agenda tables and tabling one, and on a
 // motion's page the meetings it is tabled at.

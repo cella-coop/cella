@@ -1,17 +1,90 @@
 import type { Outcome } from '@cella/org-actions'
 import { personal, refusal, write, type Deps, type Write } from '@cella/org-db'
+import { day, decide } from '@cella/org-models'
 import type { actions } from '../../shared/models/actions.ts'
+import { event, evolve, versions, type Evolved } from '../../shared/models/evolve.ts'
 import type { Add, Added, Minute, Minuted, Move, Moved, Remove, Removed, Schedule, Scheduled, Settle, Settled } from '../../shared/models/meeting.ts'
-import type { Open } from '../ports/index.ts'
+import { rules } from '../../shared/models/rules.ts'
+import type { By, Meetings, Open } from '../ports/index.ts'
 
 type Action = keyof typeof actions
 type Out<O extends Action, T> = Promise<Outcome<(typeof actions)[O], T>>
 
+// Each handler reaches the database only through the Meetings port,
+// which `open` opens on the write's transaction; the api hands it the pg
+// driver. Each write is a load, a decide, an evolve and an append
+// (architecture.md, "Handlers"): what the feat's triggers and the hold's
+// guard would refuse is refused before evolve, in their words, and what
+// evolve leaves is judged by meeting's rules; the guards and triggers
+// still judge the write as the notary settles it, the authority.
+
+// The command read as the domain event its entry will be, by the actor
+// on the verdict date.
+const happened = (op: Action, payload: Record<string, unknown>, by: By) =>
+  event({ n: 0, op, actor: by.actor, date: by.today, payload, v: versions })!
+
+// The presenter stands as a commitment the notary makes as it settles;
+// evolve reads only that it is there.
+const pending = { $commit: '' }
+
+// Decides by meeting's rules over the meeting evolve leaves, so a write
+// they refuse is refused before anything is written, in the rule's words.
+const decided = (op: Action, s: Evolved, by: By): Evolved => {
+  const refused = decide(rules, op, {
+    id: s.id,
+    status: s.status,
+    settled: s.settled === null ? null : day(s.settled),
+    day: day(s.at.slice(0, 10)),
+    today: day(by.today),
+  })
+  if (refused) {
+    throw refusal(refused.refuse.reason, refused.refuse.fix)
+  }
+  return s
+}
+
+// Loads the meeting the command names, refused in the guards' words
+// where there is none.
+const loaded = async (port: Meetings, meeting: string) => {
+  const { meeting: s, by } = await port.load(meeting)
+  if (!s) {
+    throw refusal(`no meeting ${meeting}`)
+  }
+  return { s, by }
+}
+
+// An agenda's change once its meeting is settled, refused in the words
+// of the feat's trigger, `meeting.open_agenda`.
+const unfixed = (s: Evolved) => {
+  if (s.status !== 'scheduled') {
+    throw refusal(`${s.id} was ${s.status} on ${s.settled}: its agenda is fixed`)
+  }
+}
+
+// An item the agenda has not, refused as the feat words it.
+const has = (s: Evolved, item: number) => {
+  if (!s.agenda.some((i) => i.id === item)) {
+    throw refusal(`${s.id} has no item ${item}`)
+  }
+}
+
+// Evolves the meeting by the command's event, judges it by the rules,
+// and appends what changed, refused where the append changed no row: a
+// meeting another write settled since, or an item another removed.
+const evolving = async (port: Meetings, op: Action, s: Evolved, by: By, payload: Record<string, unknown>, presenters?: Record<number, string>) => {
+  const next = decided(op, evolve(s, happened(op, { meeting: s.id, ...payload }, by)), by)
+  if (!(await port.append(next, s, presenters))) {
+    throw refusal(`${s.id} moved on since it was read`)
+  }
+  return next
+}
+
 // Schedules a meeting of a circle. Its id is the circle and the day, with
-// a number after it for a second meeting that day. Whether the circle
-// exists, and whether the actor's power reaches it, are the grafts' guards
-// on the op. The payload names the circle the meeting is written in, as
-// its row holds it, which the guards read.
+// a number after it for a second meeting that day: evolved from none on
+// the verdict date, then inserted. Whether the circle exists, and whether
+// the actor's power reaches it, are the grafts' guards on the op. The
+// payload names the circle the meeting is written in, as its row holds
+// it, which the guards read.
 export async function schedule(input: Schedule, deps: Deps, open: Open): Out<'meeting:meeting:schedule', Scheduled> {
   return write(deps, {
     op: 'meeting:meeting:schedule' satisfies Action,
@@ -20,33 +93,41 @@ export async function schedule(input: Schedule, deps: Deps, open: Open): Out<'me
       if (!/^\d{4}-\d{2}-\d{2}$/.test(input.day) || !/^\d{2}:\d{2}$/.test(input.time)) {
         throw new Error(`“${input.day} ${input.time}” is not a day and a time`)
       }
-      const meetings = open(tx)
+      const op = 'meeting:meeting:schedule'
+      const port = open(tx)
       const base = `${input.circle}-${input.day}`
-      const taken = await meetings.taken(base)
+      const { taken, by } = await port.claim(base)
       const id = taken ? `${base}-${taken + 1}` : base
-      const { circle, at } = await meetings.schedule(id, input.circle, input.title, input.day, input.time, input.place ?? '', input.link || null)
-      return { meeting: id, circle, at }
+      const named = { meeting: id, circle: input.circle, title: input.title, at: `${input.day}T${input.time}`, place: input.place ?? '', link: input.link || null }
+      const next = evolve(null, happened(op, named, by))
+      await port.append(next, null)
+      return { meeting: id, circle: next.circle, at: next.at }
     },
     // What the meeting is and where it meets, which its fold writes.
     payload: (v) => ({ ...v, title: input.title, place: input.place ?? '', link: input.link || null }),
   })
 }
 
-// Adds an item at the end of the agenda. A graft that ties the item to
-// something of its own, as a motion it tables, runs this in its own
-// write. The payload names the item's circle, its meeting's, as the
-// feat's trigger writes it, which the guards read. An item for no
-// meeting is refused, as the guards word it.
+// Adds an item at the end of the agenda: its number reserved, placed
+// after the agenda's last, evolved and inserted. A graft that ties the
+// item to something of its own, as a motion it tables, runs this in its
+// own write. The payload names the item's circle, its meeting's, which
+// the guards read. An item for no meeting is refused, as the guards word
+// it.
 export const adding = (input: Add, open: Open): Write<Added> => ({
   op: 'meeting:item:add' satisfies Action,
   request: input,
   state: async (tx) => {
-    const meetings = open(tx)
-    if (!(await meetings.exists(input.meeting))) {
-      throw refusal(`no meeting ${input.meeting}`)
-    }
-    const { id, circle, ...item } = await meetings.add(input.meeting, input.title, input.presenter ?? '', input.minutes ?? null)
-    return { meeting: input.meeting, circle, item: Number(id), ...item }
+    const port = open(tx)
+    const { s, by } = await loaded(port, input.meeting)
+    unfixed(s)
+    const item = await port.reserve()
+    const last = s.agenda.at(-1)
+    const pos = last ? last.pos + 1 : 1
+    const presenter = input.presenter ?? ''
+    const minutes = input.minutes ?? null
+    const next = await evolving(port, 'meeting:item:add', s, by, { item, pos: String(pos), title: input.title, presenter: pending, minutes }, { [item]: presenter })
+    return { meeting: next.id, circle: next.circle, item, pos, title: input.title, presenter, minutes }
   },
   // The item as it was added, its position as its text, since a payload
   // holds no float; its presenter names a person, so the log keeps its
@@ -58,26 +139,26 @@ export async function add(input: Add, deps: Deps, open: Open): Out<'meeting:item
   return write(deps, adding(input, open))
 }
 
-// Moves an item to an index of the agenda: its position becomes the
-// midpoint of its new neighbours', so only its own row changes. The
-// payload names the item's circle, its meeting's, read from it, which
-// the guards read.
+// Moves an item to an index of the agenda as it was loaded: its position
+// becomes the midpoint of its new neighbours', so only its own row
+// changes. The payload names the item's circle, its meeting's, which the
+// guards read.
 export async function move(input: Move, deps: Deps, open: Open): Out<'meeting:item:move', Moved> {
   return write(deps, {
     op: 'meeting:item:move' satisfies Action,
     request: input,
     state: async (tx) => {
-      const meetings = open(tx)
-      const others = await meetings.positions(input.meeting, input.item)
+      const port = open(tx)
+      const { s, by } = await loaded(port, input.meeting)
+      has(s, input.item)
+      unfixed(s)
+      const others = s.agenda.filter((i) => i.id !== input.item).map((i) => i.pos)
       const to = Math.max(0, Math.min(input.to, others.length))
       const before = others[to - 1]
       const after = others[to]
       const pos = before !== undefined && after !== undefined ? (before + after) / 2 : before !== undefined ? before + 1 : after !== undefined ? after - 1 : 1
-      const circle = await meetings.place(input.meeting, input.item, pos)
-      if (!circle) {
-        throw refusal(`${input.meeting} has no item ${input.item}`)
-      }
-      return { meeting: input.meeting, circle, item: input.item, pos }
+      const next = await evolving(port, 'meeting:item:move', s, by, { item: input.item, pos: String(pos) })
+      return { meeting: next.id, circle: next.circle, item: input.item, pos }
     },
     // The position as its text, since a payload holds no float.
     payload: (v) => ({ ...v, pos: String(v.pos) }),
@@ -85,35 +166,45 @@ export async function move(input: Move, deps: Deps, open: Open): Out<'meeting:it
 }
 
 // Removes an item from the agenda. The payload names the item's circle,
-// its meeting's, read from it, which the guards read.
+// its meeting's, which the guards read.
 export async function remove(input: Remove, deps: Deps, open: Open): Out<'meeting:item:remove', Removed> {
   return write(deps, {
     op: 'meeting:item:remove' satisfies Action,
     request: input,
     state: async (tx) => {
-      const circle = await open(tx).remove(input.meeting, input.item)
-      if (!circle) {
-        throw refusal(`${input.meeting} has no item ${input.item}`)
-      }
-      return { meeting: input.meeting, circle, item: input.item }
+      const port = open(tx)
+      const { s, by } = await loaded(port, input.meeting)
+      has(s, input.item)
+      unfixed(s)
+      const next = await evolving(port, 'meeting:item:remove', s, by, { item: input.item })
+      return { meeting: next.id, circle: next.circle, item: input.item }
     },
     payload: (v) => ({ ...v }),
   })
 }
 
 // Holds or cancels a scheduled meeting on the verdict date. Ordered: the
-// first to settle stands, and the feat's trigger refuses the second.
+// first to settle stands, and the second is refused, in the words of the
+// feat's trigger where it was settled before it was loaded, and as moved
+// on where it was settled since. A hold before the meeting's day is
+// refused in its guard's words.
 function settle(op: 'meeting:meeting:hold' | 'meeting:meeting:cancel', status: 'held' | 'cancelled') {
   return (input: Settle, deps: Deps, open: Open): Promise<Outcome<(typeof actions)[typeof op], Settled>> =>
     write(deps, {
       op,
       request: input,
       state: async (tx) => {
-        const settled = await open(tx).settle(input.meeting, status)
-        if (!settled) {
-          throw refusal(`no meeting ${input.meeting}`)
+        const port = open(tx)
+        const { s, by } = await loaded(port, input.meeting)
+        if (s.status !== 'scheduled') {
+          throw refusal(`${s.id} was ${s.status} on ${s.settled}`)
         }
-        return { meeting: input.meeting, circle: settled.circle, status, settled: settled.settled }
+        const meets = s.at.slice(0, 10)
+        if (status === 'held' && meets > by.today) {
+          throw refusal(`${s.id} meets on ${meets}: it is not held before`, 'Hold it on its day or after.')
+        }
+        const next = await evolving(port, op, s, by, {})
+        return { meeting: next.id, circle: next.circle, status, settled: next.settled! }
       },
       payload: (v) => ({ ...v }),
     })
@@ -123,17 +214,20 @@ export const hold = settle('meeting:meeting:hold', 'held')
 export const cancel = settle('meeting:meeting:cancel', 'cancelled')
 
 // Begins the minutes on the verdict date; begun again, the first day
-// stands. A graft that keeps the minutes somewhere, as a document, runs
-// this in its own write.
+// stands, and a cancelled meeting has none, as the feat's trigger words
+// it. A graft that keeps the minutes somewhere, as a document, runs this
+// in its own write.
 export const minuting = (input: Minute, open: Open): Write<Minuted> => ({
   op: 'meeting:meeting:minute' satisfies Action,
   request: input,
   state: async (tx) => {
-    const minuted = await open(tx).minute(input.meeting)
-    if (!minuted) {
-      throw refusal(`no meeting ${input.meeting}`)
+    const port = open(tx)
+    const { s, by } = await loaded(port, input.meeting)
+    if (s.status === 'cancelled') {
+      throw refusal(`${s.id} was cancelled: it has no minutes`)
     }
-    return { meeting: input.meeting, circle: minuted.circle, minuted: minuted.minuted }
+    const next = await evolving(port, 'meeting:meeting:minute', s, by, {})
+    return { meeting: next.id, circle: next.circle, minuted: next.minuted! }
   },
   payload: (v) => ({ ...v }),
 })

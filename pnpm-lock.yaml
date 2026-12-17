@@ -785,6 +785,10 @@ importers:
       svelte:
         specifier: 5.57.2
         version: 5.57.2
+    devDependencies:
+      '@cella/org-sign':
+        specifier: workspace:*
+        version: link:../../core/libs/sign/ts
 
   apps/org/feats/membership:
     dependencies:
@@ -1747,6 +1751,9 @@ importers:
       '@cella/org-meeting':
         specifier: workspace:*
         version: link:../../feats/meeting
+      '@cella/org-models':
+        specifier: workspace:*
+        version: link:../../core/libs/models/ts
       '@cella/org-motion':
         specifier: workspace:*
         version: link:../../feats/motion

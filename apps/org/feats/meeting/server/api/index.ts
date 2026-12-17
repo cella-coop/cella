@@ -11,6 +11,7 @@ import { bodyActions, bodyMount, withBody } from './body.ts'
 export { add, adding, cancel, hold, minute, minuting, move, remove, saveBody, schedule } from './writes.ts'
 export { agenda, item as meeting, meetings, offered } from '../drivers/pg/meeting.ts'
 export * as forms from './forms.ts'
+export { against } from '../drivers/pg/replay.ts'
 
 export const slice: Slice = {
   name: 'meeting',

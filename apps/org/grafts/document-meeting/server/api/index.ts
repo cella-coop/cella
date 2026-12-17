@@ -8,6 +8,7 @@ import { contract } from './contract.ts'
 
 export { minute } from './writes.ts'
 export { onDocument, onMeeting, summaries } from '../drivers/pg/minutes.ts'
+export { against } from '../drivers/pg/replay.ts'
 
 // A meeting's minutes and beginning them, which replaces the meeting
 // feat's own; on a document's page, the meeting it minutes.

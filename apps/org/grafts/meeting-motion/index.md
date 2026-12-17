@@ -1,6 +1,6 @@
 +++
 title = "meeting-motion"
-updated = 2026-12-14
+updated = 2026-12-17
 +++
 
 Motions on an agenda: an item that tables a motion, and where the
@@ -51,6 +51,30 @@ trigger that refuses a motion they do not read; no fold can hold
 `named` against the motion's title, a personal value a fold keeps only
 as its commitment.
 
+Its evolve, `shared/models/evolve.ts`, makes the same tablings from its
+own domain event, `tabled`, which an add's entry is where it names a
+motion, by the item, the meeting and the motion it names, and from the
+tablings the founding carried; an item tabled twice it refuses, as the
+table's key does. The add's entries carry the version of `tabled`,
+registered in `002-folds.sql` beside meeting's `added` ([domain events
+over
+time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+and replay equality holds the evolve equal to the fold over every e2e
+scenario folded and in its slice test ([replay
+equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+
+## Handlers
+
+`table` loads, evolves and appends, as expense-file's handlers do
+([handlers](../../../../_corpus/doc/architecture.md#handlers)), in
+`server/handlers/table.ts`. It loads the motion's title as the member
+reads it, runs the meeting feat's own add, `adding`, which loads,
+evolves and appends the meeting's agenda, then reads the command as its
+domain event, `tabled`, evolves the item's tabling from none, the item
+being new, and appends it. Meeting-motion has no rules to decide by;
+its trigger judges the write again as the notary settles it, the
+authority.
+
 ## Code
 
 Meeting-motion is laid out ([laid out](../../../../_corpus/doc/architecture.md#laid-out)):
@@ -59,11 +83,11 @@ and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | a tabled motion and its request |
+| `shared/models/` | models | a tabled motion, its request and its evolve |
 | `server/ports/` | interfaces | `Tabling`, what its write needs of storage |
 | `server/handlers/` | handlers | `table`, handed the port |
-| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Tabling` port (`tabling.ts`), the motion's title as its member reads it and the tie of an item to its motion; and its reads of tabled motions |
-| `server/api/` | api | its slice, its analytical contract, and its write bound to the pg driver (`writes.ts`); `./api` |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Tabling` port (`tabling.ts`), the motion's title as its member reads it and the tabling appended; its reads of tabled motions; and its replay equality, `against` |
+| `server/api/` | api | its slice, its analytical contract, its write bound to the pg driver (`writes.ts`) and `against`; `./api` |
 | `client/components/` | components | `Tabled` |
 | `client/api/views/` | app | its extension of the meetings and motions collections, which the shell mounts; `./app` |
 
@@ -94,6 +118,12 @@ October: nine tablings in all.
 
 Slice tests: the trigger's two sides; the motion its member reads, in
 a write and outside one; the row its meeting's circle's.
+`_tests/evolve.test.ts` (`cella test slice meeting-motion`): a fixture
+log folded by its fold and replayed by its evolve gives the same
+tablings, row for row, from the tablings the founding carried.
+`_tests/conformance.test.ts` (`cella test conformance meeting-motion`)
+replays a fixture log holding `tabled` at every version through its
+upcaster chain into its evolve.
 
 ## Analytics
 

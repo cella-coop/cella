@@ -24,3 +24,9 @@ END;
 
 SELECT cella.lets_fold('meeting-membership:attendance:mark', 1, 'meeting_membership.fold_mark(jsonb)', 'meeting-membership');
 SELECT cella.lets_fold('meeting-membership:attendance:record', 1, 'meeting_membership.fold_record(jsonb)', 'meeting-membership');
+
+-- The version of its own domain event its folds make of an entry,
+-- `marked`, which the notary stamps on each entry of the ops and its
+-- evolve makes (shared/models/evolve.ts).
+SELECT cella.lets_version('meeting-membership:attendance:mark', 'marked', 1);
+SELECT cella.lets_version('meeting-membership:attendance:record', 'marked', 1);

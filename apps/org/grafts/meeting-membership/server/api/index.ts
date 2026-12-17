@@ -8,6 +8,7 @@ import { contract } from './contract.ts'
 
 export { mark, record } from './writes.ts'
 export { attended, marks, present } from '../drivers/pg/attendance.ts'
+export { against } from '../drivers/pg/replay.ts'
 
 const attend = (form: Form, meeting: string, member: string): Attend => ({ meeting, member, status: form.get('status') as Status })
 

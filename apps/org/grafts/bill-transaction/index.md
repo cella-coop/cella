@@ -1,6 +1,6 @@
 +++
 title = "bill-transaction"
-updated = 2026-12-16
+updated = 2026-12-17
 +++
 
 A bill's approval and its payment post balanced entries, in the same
@@ -99,6 +99,22 @@ chain into its evolve.
 
 ## Handlers
 
+Every command takes a list of items and answers one shape, `Called`
+([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+what applied, the items' values in the call's order; what was refused,
+each item by its place with its reason and fix; and the one entry that
+logged the call. The graft has no label of its own: each
+command is the bill feat's, atomic as its label in the bill feat's
+`shared/models/actions.ts` declares, `true` for both, so a call of
+several bills is approved or paid whole or not. Its api names the
+writes `approve` and `pay`, the bill feat's commands it replaces. A call of several is one entry, signed once,
+each item posting its own entry through the transaction feat's
+published write in its own savepoint; a call of one is the write it
+always was. Decide and evolve stay singular, the handlers mapping them
+over the call's items.
+ Its read of a bill's postings takes the ids it reads and
+answers one list for each, in their order.
+
 `approve` and `pay` wrap the bill feat's specs: the bill moved by its
 own load, decide, evolve and append, then the posting, then
 `cella.submit` once, the payload carrying the entry as the journal
@@ -128,7 +144,7 @@ and no `src/`.
 |---|---|---|
 | `shared/models/` | models | a posting as a bill's page shows it, its rules, and its evolve; `./models` |
 | `server/ports/` | interfaces | `Books`, what its handlers need of storage |
-| `server/handlers/` | handlers | `approve` and `pay`, handed the port |
+| `server/handlers/` | handlers | `approve` and `pay`, each taking a list and handed the port, and `posting`, one item's write wrapped with its posting |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Books` port, an event's lines and the bill's postings loaded and the posting that links its entry appended; its reads of a bill's postings; its rules compiled to its guards' SQL; and its replay equality, `against` |
 | `server/api/` | api | its slice, its writes bound to the pg driver (`writes.ts`), its analytical contract and `against`; `./api` |
 | `client/components/` | components | `Books` |

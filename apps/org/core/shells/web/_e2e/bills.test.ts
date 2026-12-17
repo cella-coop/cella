@@ -11,10 +11,15 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import * as billApi from '@cella/org-bill/api'
-import { approve, pay } from '@cella/org-graft-bill-transaction/api'
+import * as billTransactionApi from '@cella/org-graft-bill-transaction/api'
 import type { Incoming } from '@cella/org-bill/models'
 import { type Deps, single } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
+
+// Transaction's posting grafts' commands, each called with one item,
+// answering its write's outcome.
+const approve = single(billTransactionApi.approve)
+const pay = single(billTransactionApi.pay)
 
 // Bill's record, called with one item, answering its write's outcome.
 const record = single(billApi.record)

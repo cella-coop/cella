@@ -24,7 +24,7 @@ import assert from 'node:assert/strict'
 import pg from 'pg'
 import * as returnsApi from '@cella/org-returns/api'
 import * as accountApi from '@cella/org-account/api'
-import { distribute } from '@cella/org-graft-returns-transaction/api'
+import * as returnsTransactionApi from '@cella/org-graft-returns-transaction/api'
 import { reacting } from '../src/lib/server/slices.ts'
 import { federation } from '@cella/org-report/api'
 import { scoped } from '@cella/org-analytics/api'
@@ -34,6 +34,10 @@ import * as motionApi from '@cella/org-motion/api'
 import { close, propose } from '@cella/org-graft-membership-motion/api'
 import { done as made, type Deps, single } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
+
+// Transaction's posting grafts' commands, each called with one item,
+// answering its write's outcome.
+const distribute = single(returnsTransactionApi.distributeDistribution)
 
 // Account's and motion's commands, each called with one item, answering its write's outcome.
 const open = single(accountApi.openPeriod)

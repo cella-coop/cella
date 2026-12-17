@@ -1,6 +1,6 @@
-import { csv, hundredths, minor, type Imported, type Importer } from '@cella/org-db'
+import { csv, hundredths, minor, single, type Imported, type Importer } from '@cella/org-db'
 import type { Line } from '@cella/org-vat'
-import { issue } from './writes.ts'
+import { issue as issuing } from './writes.ts'
 
 // A day as YYYY-MM-DD, from that or DD/MM/YYYY.
 const day = (typed: string) => {
@@ -38,7 +38,9 @@ const percent = (typed: string) => {
 // coop's current series, the latest with numbers left, and posted, as one issued by hand is. Invoices issued
 // before cella are in the old books, and come in through the FEC as their
 // entries, so nothing is posted twice. A line is labelled by its row's
-// invoice reference.
+// invoice reference. Each is a call of one.
+const issue = single(issuing)
+
 export const invoices: Importer = {
   title: 'Invoices to issue',
   formats: 'CSV with a row for each line: client, address, description, quantity, unit_price, vat_rate, and invoice, label and due if it has them',

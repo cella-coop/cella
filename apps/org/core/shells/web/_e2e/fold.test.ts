@@ -34,14 +34,14 @@ import * as motionApi from '@cella/org-motion/api'
 import * as contactInvoiceApi from '@cella/org-graft-contact-invoice/api'
 import * as contactProjectApi from '@cella/org-graft-contact-project/api'
 import * as invoiceProjectApi from '@cella/org-graft-invoice-project/api'
-import { annul, issue, payment } from '@cella/org-graft-invoice-transaction/api'
+import * as invoiceTransactionApi from '@cella/org-graft-invoice-transaction/api'
 import * as invoiceApi from '@cella/org-invoice/api'
 import * as transactionApi from '@cella/org-transaction/api'
 import * as billApi from '@cella/org-bill/api'
-import { approve as approveBill, pay as payBill } from '@cella/org-graft-bill-transaction/api'
+import * as billTransactionApi from '@cella/org-graft-bill-transaction/api'
 import * as expenseApi from '@cella/org-expense/api'
 import * as expenseFileApi from '@cella/org-graft-expense-file/api'
-import { approve as approveExpense, reimburse } from '@cella/org-graft-expense-transaction/api'
+import * as expenseTransactionApi from '@cella/org-graft-expense-transaction/api'
 import * as expenseProjectApi from '@cella/org-graft-expense-project/api'
 import * as projectApi from '@cella/org-project/api'
 import * as membershipProjectApi from '@cella/org-graft-membership-project/api'
@@ -69,7 +69,7 @@ import * as accountApi from '@cella/org-account/api'
 import { draw, pay as payIn, repay } from '@cella/org-graft-account-membership-transaction/api'
 import { spread } from '@cella/org-graft-account-membership-payslip-transaction/api'
 import { generate } from '@cella/org-graft-payslip-timesheet/api'
-import { approve as approveRun, pay as payRun } from '@cella/org-graft-payslip-transaction/api'
+import * as payslipTransactionApi from '@cella/org-graft-payslip-transaction/api'
 import * as returnsApi from '@cella/org-returns/api'
 import * as payslipApi from '@cella/org-payslip/api'
 import * as importApi from '@cella/org-import/api'
@@ -82,6 +82,18 @@ import { reading } from './port.ts'
 import { reader, scope, sign } from './lanterne.ts'
 import { reacting } from '../src/lib/server/slices.ts'
 import { imported } from '../src/lib/server/feats/import.ts'
+
+// Transaction's posting grafts' commands, each called with one item,
+// answering its write's outcome.
+const annul = single(invoiceTransactionApi.void)
+const issue = single(invoiceTransactionApi.issue)
+const payment = single(invoiceTransactionApi.payment)
+const approveBill = single(billTransactionApi.approve)
+const payBill = single(billTransactionApi.pay)
+const approveExpense = single(expenseTransactionApi.approve)
+const reimburse = single(expenseTransactionApi.reimburse)
+const approveRun = single(payslipTransactionApi.approveRun)
+const payRun = single(payslipTransactionApi.payRun)
 
 // Person's commands, each called with one item, answering its write's outcome.
 const enrol = single(personApi.enrolDevice)

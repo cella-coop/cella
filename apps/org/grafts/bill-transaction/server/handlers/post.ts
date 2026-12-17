@@ -1,7 +1,6 @@
-import type { Refused, Settled } from '@cella/org-actions'
-import { refusal, whole, write, type Db, type Deps, type Write } from '@cella/org-db'
+import { atomic, call, refusal, whole, type Called, type Db, type Deps, type Write } from '@cella/org-db'
 import { approving, paying } from '@cella/org-bill/api'
-import type { Act, Acted } from '@cella/org-bill/models'
+import { actions, type Act, type Acted } from '@cella/org-bill/models'
 import { day, decide } from '@cella/org-models'
 import { logged, record } from '@cella/org-transaction/api'
 import type { Entry } from '@cella/org-transaction/models'
@@ -51,8 +50,8 @@ async function posted(tx: Db, books: Books, op: Op, v: Acted, posts: Posts): Pro
 
 // A bill write with its posting, the entry in the payload with its date,
 // label and lines as the journal shows them (`logged`), so its fold posts
-// it again.
-function posting(w: Write<Acted>, posts: Posts, open: Open): Write<Acted & { entry: string | null }> {
+// it again: one item's write.
+export function posting(w: Write<Acted>, posts: Posts, open: Open): Write<Acted & { entry: string | null }> {
   let kept: Entry | null = null
   return {
     op: w.op,
@@ -67,15 +66,16 @@ function posting(w: Write<Acted>, posts: Posts, open: Open): Write<Acted & { ent
   }
 }
 
-// Approves a bill and charges it: its category and deductible VAT
+// Approves bills and charges each: its category and deductible VAT
 // debited, what is owed the supplier (401) credited. The approver's limit
-// caps its total.
-export async function approve(input: Act, deps: Deps, open: Open): Promise<Settled<Acted & { entry: string | null }> | Refused> {
-  return write(deps, posting(approving(input), 'charge', open))
+// caps each total; a call is approved whole or not, as the bill feat's
+// label declares.
+export async function approve(items: readonly Act[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Acted & { entry: string | null }>> {
+  return call(deps, 'bill:bill:approve', atomic(actions['bill:bill:approve'], o.atomic), items.map((i) => posting(approving(i), 'charge', open)))
 }
 
-// Pays an approved bill: what is owed the supplier settled from the bank,
-// under pay-supplier and its limit.
-export async function pay(input: Act, deps: Deps, open: Open): Promise<Settled<Acted & { entry: string | null }> | Refused> {
-  return write(deps, posting(paying(input), 'payment', open))
+// Pays approved bills: what is owed each supplier settled from the bank,
+// under pay-supplier and its limit; a call paid whole or not.
+export async function pay(items: readonly Act[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Acted & { entry: string | null }>> {
+  return call(deps, 'bill:bill:pay', atomic(actions['bill:bill:pay'], o.atomic), items.map((i) => posting(paying(i), 'payment', open)))
 }

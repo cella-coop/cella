@@ -1,13 +1,12 @@
-import type { Refused, Settled } from '@cella/org-actions'
-import { refusal, whole, write, type Db, type Deps, type Write } from '@cella/org-db'
+import { atomic, call, refusal, whole, type Called, type Db, type Deps, type Write } from '@cella/org-db'
 import { issuing, paying, voiding } from '@cella/org-invoice/api'
-import type { Issue, Issued, Paid, Payment, Void, Voided } from '@cella/org-invoice/models'
+import { actions, type Issue, type Issued, type Paid, type Payment, type Void, type Voided } from '@cella/org-invoice/models'
 import { logged, record } from '@cella/org-transaction/api'
 import type { Entry } from '@cella/org-transaction/models'
 import { event, evolve, versions, type Posts } from '../../shared/models/evolve.ts'
 import type { Books, Open } from '../ports/index.ts'
 
-const ops: Readonly<Record<Posts, string>> = { issue: 'invoice:invoice:issue', payment: 'invoice:invoice:payment', void: 'invoice:invoice:void' }
+const ops: Readonly<Record<Posts, keyof typeof actions>> = { issue: 'invoice:invoice:issue', payment: 'invoice:invoice:payment', void: 'invoice:invoice:void' }
 
 // Posts what an invoice event puts in the books, once the invoice feat
 // has moved it: the event's lines, `invoice_transaction.lines` or
@@ -43,7 +42,7 @@ async function posted(tx: Db, books: Books, invoice: string, posts: Posts, date:
 // the invoice feat's state, then the entry, and the entry in the payload,
 // with its date, label and lines as the journal shows them (`logged`), so
 // its fold posts it again.
-function posting<T>(w: Write<T>, post: (tx: Db, value: T) => Promise<{ entry: string; posting: Entry } | null>): Write<T & { entry: string | null }> {
+export function posting<T>(w: Write<T>, post: (tx: Db, value: T) => Promise<{ entry: string; posting: Entry } | null>): Write<T & { entry: string | null }> {
   let kept: Entry | null = null
   return {
     op: w.op,
@@ -58,23 +57,27 @@ function posting<T>(w: Write<T>, post: (tx: Db, value: T) => Promise<{ entry: st
   }
 }
 
-// Issues an invoice and posts it: clients debited by the total, services
-// and VAT collected credited. `invoice_transaction.issued` checks the entry.
-export async function issue(input: Issue, deps: Deps, open: Open): Promise<Settled<Issued & { entry: string | null }> | Refused> {
-  return write(deps, posting(issuing(input), (tx, v) => posted(tx, open(tx), v.invoice, 'issue', v.issued, `Invoice ${v.invoice}`)))
+// Issues invoices and posts each: clients debited by the total, services
+// and VAT collected credited. `invoice_transaction.issued` checks the
+// entry. Each invoice of a call stands alone, as the invoice feat's label
+// declares, a refused one spending no number and posting nothing.
+export async function issue(items: readonly Issue[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Issued & { entry: string | null }>> {
+  return call(deps, ops.issue, atomic(actions['invoice:invoice:issue'], o.atomic), items.map((i) =>
+    posting(issuing(i), (tx, v) => posted(tx, open(tx), v.invoice, 'issue', v.issued, `Invoice ${v.invoice}`))))
 }
 
-// Records a payment and posts it: the bank debited, clients credited. A
-// merged payment posts nothing, since nothing new was paid.
-export async function payment(input: Payment, deps: Deps, open: Open): Promise<Settled<Paid & { entry: string | null }> | Refused> {
-  return write(deps, posting(paying(input), async (tx, v) =>
-    v.merged ? null : posted(tx, open(tx), v.invoice, 'payment', v.at, `Payment of ${v.invoice}`, v.payment)))
+// Records payments and posts each: the bank debited, clients credited. A
+// merged payment posts nothing, since nothing new was paid. Each payment
+// of a call stands alone.
+export async function payment(items: readonly Payment[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Paid & { entry: string | null }>> {
+  return call(deps, ops.payment, atomic(actions['invoice:invoice:payment'], o.atomic), items.map((i) =>
+    posting(paying(i), async (tx, v) => (v.merged ? null : posted(tx, open(tx), v.invoice, 'payment', v.at, `Payment of ${v.invoice}`, v.payment)))))
 }
 
-// Voids an invoice and posts its credit note, reversing the issue.
-// `invoice.voids` refuses it once a payment exists, and the credit note
-// rolls back with it.
-export async function annul(input: Void, deps: Deps, open: Open): Promise<Settled<Voided & { entry: string | null }> | Refused> {
-  return write(deps, posting(voiding(input), (tx, v) =>
-    posted(tx, open(tx), v.invoice, 'void', v.voided, `Credit note for ${v.invoice}, voided`)))
+// Voids invoices and posts each one's credit note, reversing its issue.
+// `invoice.voids` refuses one once a payment exists, and the credit note
+// rolls back with it; a call is voided whole or not.
+export async function annul(items: readonly Void[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Voided & { entry: string | null }>> {
+  return call(deps, ops.void, atomic(actions['invoice:invoice:void'], o.atomic), items.map((i) =>
+    posting(voiding(i), (tx, v) => posted(tx, open(tx), v.invoice, 'void', v.voided, `Credit note for ${v.invoice}, voided`))))
 }

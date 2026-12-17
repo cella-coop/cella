@@ -39,7 +39,7 @@ import { called, pay, repay, withdraw as withdrawCapital, withdrawOwn } from '@c
 import * as accountApi from '@cella/org-account/api'
 import { plan, spread, withheld } from '@cella/org-graft-account-membership-payslip-transaction/api'
 import { generate } from '@cella/org-graft-payslip-timesheet/api'
-import { approve as approveRun, pay as payRun } from '@cella/org-graft-payslip-transaction/api'
+import * as payslipTransactionApi from '@cella/org-graft-payslip-transaction/api'
 import * as timesheetApi from '@cella/org-timesheet/api'
 import { merged } from '@cella/org-document/api'
 import * as documentApi from '@cella/org-document/api'
@@ -48,6 +48,11 @@ import { done, type Deps, single } from '@cella/org-db'
 import { fixture, random, sha256, signer } from '@cella/org-sign'
 import { reader, scope, sign } from './lanterne.ts'
 import { reacting } from '../src/lib/server/slices.ts'
+
+// Transaction's posting grafts' commands, each called with one item,
+// answering its write's outcome.
+const approveRun = single(payslipTransactionApi.approveRun)
+const payRun = single(payslipTransactionApi.payRun)
 
 // Membership's commands, each called with one item, answering its write's outcome.
 const accept = single(acceptMember)

@@ -1,12 +1,12 @@
 // The graft's writes: a run's approval and payment with their postings,
 // each in one write; its reads, and its slice, which the shell mounts.
-import { action, type Slice } from '@cella/org-db'
+import { plural, type Slice } from '@cella/org-db'
 import { run } from '@cella/org-payslip/api'
-import { approve, pay } from './writes.ts'
+import { approveRun, payRun } from './writes.ts'
 import { postings } from '../drivers/pg/posting.ts'
 import { contract } from './contract.ts'
 
-export { approve, pay } from './writes.ts'
+export { approveRun, payRun } from './writes.ts'
 export { postings } from '../drivers/pg/posting.ts'
 export { against } from '../drivers/pg/replay.ts'
 
@@ -15,10 +15,10 @@ export const slice: Slice = {
   queries: contract,
   extends: {
     payslips: {
-      item: postings,
+      item: async (db, id) => (await postings(db, [id]))[0],
       actions: {
-        approve: action('payslip:run:approve', (form, id) => run(form, id), approve),
-        pay: action('payslip:run:pay', (form, id) => run(form, id), pay),
+        approve: plural('payslip:run:approve', (form, id) => run(form, id), approveRun),
+        pay: plural('payslip:run:pay', (form, id) => run(form, id), payRun),
       },
     },
   },

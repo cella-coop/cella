@@ -14,17 +14,25 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import * as expenseApi from '@cella/org-expense/api'
-import { approve as approveExpense, reimburse } from '@cella/org-graft-expense-transaction/api'
+import * as expenseTransactionApi from '@cella/org-graft-expense-transaction/api'
 import { generate } from '@cella/org-graft-payslip-timesheet/api'
-import { approve as approveRun, pay } from '@cella/org-graft-payslip-transaction/api'
+import * as payslipTransactionApi from '@cella/org-graft-payslip-transaction/api'
 import * as timesheetApi from '@cella/org-timesheet/api'
 import { draw } from '@cella/org-graft-account-membership-transaction/api'
 import * as returnsApi from '@cella/org-returns/api'
-import { distribute } from '@cella/org-graft-returns-transaction/api'
+import * as returnsTransactionApi from '@cella/org-graft-returns-transaction/api'
 import { reacting } from '../src/lib/server/slices.ts'
 import { type Deps, done as made, single } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
 import { evolved, folded, unfold } from './fold.ts'
+
+// Transaction's posting grafts' commands, each called with one item,
+// answering its write's outcome.
+const approveExpense = single(expenseTransactionApi.approve)
+const reimburse = single(expenseTransactionApi.reimburse)
+const approveRun = single(payslipTransactionApi.approveRun)
+const pay = single(payslipTransactionApi.payRun)
+const distribute = single(returnsTransactionApi.distributeDistribution)
 
 // Timesheet's commands, each called with one item, answering its write's outcome.
 const approveTime = single(timesheetApi.approvePeriod)

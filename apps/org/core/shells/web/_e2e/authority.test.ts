@@ -10,7 +10,7 @@ import { createStory } from './story.ts'
 export const { before, after, test, story } = createStory()
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { issue } from '@cella/org-graft-invoice-transaction/api'
+import * as invoiceTransactionApi from '@cella/org-graft-invoice-transaction/api'
 import * as transactionApi from '@cella/org-transaction/api'
 import * as motionApi from '@cella/org-motion/api'
 import { close } from '@cella/org-graft-membership-motion/api'
@@ -20,6 +20,10 @@ import * as documentApi from '@cella/org-document/api'
 import { single, type Deps } from '@cella/org-db'
 import { generate, plain, signer, type Device, type Proof } from '@cella/org-sign'
 import { device, reader, scope, sign } from './lanterne.ts'
+
+// Transaction's posting grafts' commands, each called with one item,
+// answering its write's outcome.
+const issue = single(invoiceTransactionApi.issue)
 
 // Person's commands, each called with one item, answering its write's outcome.
 const enrol = single(personApi.enrolDevice)

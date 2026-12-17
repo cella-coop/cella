@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { fn, grafted, unatomic, unplural } from '../calls.mjs'
+import { fn, grafted, replaced, unatomic, unplural } from '../calls.mjs'
 
 const file = 'apps/org/feats/invoice/shared/models/actions.ts'
 
@@ -74,6 +74,24 @@ test('a command its own handlers never name, that a graft\'s handlers write, is 
     put('grafts/account-transaction/server/api/index.ts', "action('account:account:pay')\n")
     const ops = ['account:period:close', 'account:account:draw', 'account:account:pay', 'account:account:lost']
     assert.deepEqual(grafted(join(app, 'feats/account/server/handlers'), join(app, 'grafts'), ops), ['account:account:draw'])
+  } finally {
+    rmSync(app, { recursive: true, force: true })
+  }
+})
+
+test('a graft answers for a feat\'s command it serves in the feat\'s place and writes; one it only reacts to or calls stays the feat\'s', () => {
+  const app = mkdtempSync(join(tmpdir(), 'calls-'))
+  const put = (path, text) => {
+    mkdirSync(join(app, path, '..'), { recursive: true })
+    writeFileSync(join(app, path), text)
+  }
+  try {
+    const root = join(app, 'grafts/bill-transaction')
+    put('grafts/bill-transaction/server/handlers/post.ts', "call(deps, 'bill:bill:approve')\ncall(deps, 'bill:bill:pay')\nconst lost = 'bill:bill:record'\n")
+    put('grafts/bill-transaction/server/api/index.ts', "plural('bill:bill:approve', read, approve)\naction('bill:bill:pay', read, pay)\non: { 'bill:bill:record': x }\n")
+    put('grafts/bill-transaction/_tests/post.test.ts', "plural('bill:bill:void', read, x)\n")
+    const ops = ['bill:bill:record', 'bill:bill:approve', 'bill:bill:pay', 'bill:bill:void']
+    assert.deepEqual(replaced(root, ops), ['bill:bill:approve', 'bill:bill:pay'])
   } finally {
     rmSync(app, { recursive: true, force: true })
   }

@@ -5,7 +5,11 @@ import { postgres } from '../drivers/pg/books.ts'
 
 // The graft's writes, each handler bound to the Books port's pg driver,
 // so the shell, the import and a test call them by name and never see
-// the port (architecture.md, "Ports and drivers").
-export const issue = (input: Issue, deps: Deps) => posts.issue(input, deps, postgres)
-export const payment = (input: Payment, deps: Deps) => posts.payment(input, deps, postgres)
-export const annul = (input: Void, deps: Deps) => posts.annul(input, deps, postgres)
+// the port (architecture.md, "Ports and drivers"). Each takes a list of
+// items and answers what applied and what was refused (architecture.md,
+// "Plural calls"), atomic as the invoice feat's label declares.
+type Asked = { atomic?: boolean }
+
+export const issue = (items: Issue[], deps: Deps, o: Asked = {}) => posts.issue(items, deps, postgres, o)
+export const payment = (items: Payment[], deps: Deps, o: Asked = {}) => posts.payment(items, deps, postgres, o)
+export const annul = (items: Void[], deps: Deps, o: Asked = {}) => posts.annul(items, deps, postgres, o)

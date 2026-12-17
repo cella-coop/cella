@@ -280,3 +280,18 @@ test('the check asks to record an expansion, writing records it, and a change is
   }
   assert.equal(readFileSync(join(repo, 'apps/org/public.json'), 'utf8'), recorded)
 })
+
+test('a graft’s plural action of another feat’s op is a run, its request one item of its call', async () => {
+  const { repo, write } = tree({ marks: "'task:task:create', 'task:task:assign'" })
+  write('apps/org/grafts/report-task/server/api/index.ts', `import type { New } from '../../../../feats/task/server/api/index.ts'
+function plural<I>(op: string, input: (f: unknown) => I, command: (items: I[], d: unknown) => Promise<unknown>) { return { op, input, command } }
+const shut = async (items: { task: string }[], deps: unknown) => items.length
+export const slice = { name: 'report-task', on: { 'task:task:assign': async () => {} }, extends: { task: { actions: { close: plural('task:task:close', () => ({ task: '' }), shut) } } } }
+`)
+  assert.deepEqual((await fingerprint(repo)).problems.map((p) => p.split(',')[0]), ['task:task:close is reached by others (report-task runs it)'])
+  const marked = tree()
+  marked.write('apps/org/grafts/report-task/server/api/index.ts', readFileSync(join(repo, 'apps/org/grafts/report-task/server/api/index.ts'), 'utf8'))
+  const { prints, problems } = await fingerprint(marked.repo)
+  assert.deepEqual(problems, [])
+  assert.deepEqual(Object.keys(prints['task:task:close']), ['task'], 'its members, never the list it is one item of')
+})

@@ -2,7 +2,7 @@ import { fetched, plain, reply } from '#lib/server/api.ts'
 import { KEY, taken } from '#lib/server/called.ts'
 import { ask, item } from '#lib/server/calls.ts'
 import { commands, mounted } from '#lib/server/slices.ts'
-import { failed, owner, perform, relayed } from '#lib/server/write.ts'
+import { failed, owner, perform, rehearse, relayed } from '#lib/server/write.ts'
 import type { RequestHandler } from './$types'
 
 // A command over HTTP, for a client with no page: the write a page's form
@@ -13,8 +13,10 @@ import type { RequestHandler } from './$types'
 // so no other site's page posts here as a form with a member's cookie. A
 // command's post may carry an `Idempotency-Key`, which runs it once for
 // its person however often it is posted; a proof goes to its run by the
-// run's id, and takes none.
-export const POST: RequestHandler = async ({ params, request, locals }) => {
+// run's id, and takes none. A post to `?dry` is a dry run: it starts no
+// run and signs nothing, and is answered at once with what the command
+// would do, its key unread.
+export const POST: RequestHandler = async ({ params, url, request, locals }) => {
   const forms = commands(params.feat, params.verb)
   if (!forms.length) {
     return reply(failed(404, `no command is served at /api/${params.feat}/${params.verb}`))
@@ -38,14 +40,21 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
     return reply(failed(401, 'sign in first', op))
   }
   const who = { actor: s.actor, device: s.device }
+  const dry = url.searchParams.has('dry')
   if ('run' in took) {
+    if (dry) {
+      return reply(failed(400, 'a dry run signs nothing, so it takes no proof', op))
+    }
     return reply(await relayed(owner(who), took.run, JSON.stringify(took.proof)))
+  }
+  const { form, given } = took
+  if (dry) {
+    return reply('items' in given ? await rehearse(who, form.action, { items: given.items, atomic: given.atomic }) : await rehearse(who, form.action, given.fields, given.id))
   }
   const key = request.headers.get('idempotency-key')
   if (key !== null && !KEY.test(key)) {
     return reply(failed(400, 'an Idempotency-Key is 1 to 255 visible ASCII characters', op))
   }
-  const { form, given } = took
   const once = key === null ? undefined : { key, body: `${params.feat}/${params.verb} ${plain(body)}` }
   if ('items' in given) {
     return reply(await perform(who, form.action, { items: given.items, atomic: given.atomic }, undefined, once))

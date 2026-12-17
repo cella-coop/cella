@@ -10,8 +10,8 @@ import { reacting, registry } from './slices.ts'
 // the write's outcome with the status a plain HTTP answer would carry, a
 // 4xx for a write refused or failed, so a form keeps what was typed; a
 // save that is no write of the log's, as a theme kept in a cookie, names
-// no outcome.
-export type Answer = { sign: Ask } | { done?: Done; called?: Answered; status: number }
+// no outcome; a dry run names what it did not judge.
+export type Answer = { sign: Ask } | { done?: Done; called?: Answered; dry?: Dried; status: number }
 
 // What a plural call did, as a client is answered it (architecture.md,
 // "Plural calls"): each item that applied by its place in the call, each
@@ -154,6 +154,56 @@ async function begin(who: Poster, write: Action, data: Fields | Plural, id?: str
     return { done, ...(called ? { called } : {}), status: done.state === 'refused' ? 422 : 200 }
   })
   return typeof started === 'string' ? failed(429, started, write.op) : started
+}
+
+
+// What a dry run names beside its outcome: each guard the notary
+// registers for its op, which it never ran (architecture.md, "User
+// commands").
+export interface Dried {
+  unjudged: string[]
+}
+
+// A dry run of a write, a command's post with `?dry`: run as the
+// signed-in member with no run of the relay's, so nothing is signed,
+// its handler's state written in a transaction rolled back before the
+// notary's submit (`dry` in `@cella/org-db`'s `Deps`), so nothing is
+// logged, and nothing reacts to it. It is answered as the real call
+// would be, 200 or 422, its `done` and `called` naming no entry, and
+// `dry` naming each guard the notary registers for the op, by its
+// function, which only the submit it never reached runs.
+export async function rehearse(who: Poster | null, write: Action, data: Fields | Plural, id?: string): Promise<Answer> {
+  if (!who) {
+    return failed(401, 'sign in first', write.op)
+  }
+  const plural = data instanceof Map ? null : data
+  if (plural && !write.call) {
+    return failed(400, `${write.op} takes one item at a time: post its fields, not items`, write.op)
+  }
+  const deps = {
+    ...lent((fn) => using(who.actor, fn)),
+    actor: who.actor,
+    sign: () => Promise.reject(new Error('a dry run signs nothing')),
+    dry: { device: who.device },
+  }
+  let done: Done
+  let called: Answered | undefined
+  try {
+    if (plural) {
+      const items = await Promise.all(plural.items.map(async (i) => ({ form: await fields(i.fields), id: i.id })))
+      const out = await write.call!(items, deps, plural.atomic)
+      done = out.done
+      called = { ...placed(out.called, items.length), entry: null }
+    } else {
+      done = (await write.run(await fields(data as Fields), deps, id)).done
+    }
+  } catch (e) {
+    return failed(400, reason(e), write.op)
+  }
+  const unlogged: Done = { ...done }
+  delete unlogged.entry
+  const unjudged = await using(who.actor, async (db) => (await db.query<{ fn: string }>('SELECT fn::oid::regproc::text AS fn FROM cella.guard WHERE op = $1 ORDER BY 1', [write.op])).rows.map((r) => r.fn))
+  return { done: unlogged, ...(called ? { called } : {}), dry: { unjudged }, status: done.state === 'refused' ? 422 : 200 }
 }
 
 // A call's outcome as its client is answered it: the places of the items

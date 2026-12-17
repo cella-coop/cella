@@ -96,10 +96,12 @@ power and by build ([the cli shell](../../../../../_corpus/doc/architecture.md#t
   `--dry-run` deciding on the server without the notary, signing
   nothing. Its forks, where the commands come from, where the key
   lives and how a dry run decides, each lay out their ways and
-  recommend one, and five increments build it: the first is built,
-  the description naming each command's power, `x-cella-power`, and
-  `GET /api/membership/powers` serving the person's own powers, which
-  the commands are shown by.
+  recommend one, and five increments build it: the first two are
+  built, the description naming each command's power, `x-cella-power`,
+  and `GET /api/membership/powers` serving the person's own powers,
+  which the commands are shown by; and a command's post with `?dry`,
+  which `--dry-run` will make, deciding without the notary's submit and
+  signing nothing.
 
 `cella check rust` holds the split: after the workspace's clippy, it
 runs clippy over the crate built without default features, so a host's

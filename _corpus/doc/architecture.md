@@ -2866,6 +2866,15 @@ person's and never enters the log; the web shell keeps it beside the
 relay's runs, for a day
 ([over HTTP](../../apps/org/core/shells/web/index.md#over-http)).
 
+A command's post with `?dry` is a dry run: its handler loads, decides
+and writes its state, rolled back before the notary's submit, so
+nothing is signed or logged, and it is answered at once with the
+outcome the real call would have, 200 or 422, each refused item by its
+place with its reason and fix, beside `dry`, which names each guard of
+the notary's it did not run, `unjudged` ([user
+commands](#user-commands)). It takes no proof and no idempotency key,
+since it writes nothing.
+
 The web shell describes every call it serves at `GET
 /api/openapi.json`, an OpenAPI 3.1 document it generates from the slice
 registry as it starts, so no path is written by hand: each collection
@@ -3049,17 +3058,24 @@ by all, and `--items <file>` reads items that differ from a JSON file.
 **How a dry run decides without the append.** A dry run signs nothing:
 a signature is a write the server could append later, its nonce unspent
 while no receipt holds it, so a dry run that signed would hand a taken
-server a command to replay. *Unsigned*: the shell takes a command's
-post with `?dry`, a name coined here, and its handler loads and decides
-and returns what would apply and what would be refused, each refused
-item with its reason and fix, answering 200 or 422 as a real call
-would, the notary never reached; a guard that is SQL alone (`sqlOnly`)
-is not in it, and the answer names each it left out. *Signed, then
-rolled back*, as `cella import --dry-run` makes each action and rolls
-it back: every guard judges, but the proof outlives the run. **Recommended:
-unsigned**, which rest offers on the same `?dry` and the preview a page
-shows already reads the same decide ([rules, enforced
-twice](#rules-enforced-twice)).
+server a command to replay. Of two ways, *signed, then rolled back*, as
+`cella import --dry-run` makes each action and rolls it back, judges by
+every guard, but its proof outlives the run; *unsigned* is built. The
+shell takes a command's post with `?dry`, a name coined here, and runs
+its handler as the real call would, its load, its decide and its state,
+in a transaction `cella.begin` opens as the session's device, then
+rolls it back before `cella.submit`, so nothing is signed or appended
+and the notary judges nothing (`dry` in `@cella/org-db`'s `Deps`). It
+answers what would apply and what would be refused, each refused item
+by its place with its reason and fix, 200 or 422 as the real call
+would, and names each guard the notary registers for the op,
+`unjudged`. The handler's decide judges the rules most of them compile
+from ([rules, enforced twice](#rules-enforced-twice)), and a slice's
+trigger refusing a row as the state is written refuses the dry run as
+it would the real call; but a guard that is SQL alone (`sqlOnly`), or
+one on an op whose handler decides nothing, runs only at the submit a
+dry run never reaches, so a dry 200 is no promise. The reactions that
+follow an entry, and the plugins' effects after it, are not run.
 
 **What a person sees, and what a refusal prints.** The description
 lists every served call, whatever its reader may do, and names each
@@ -3092,9 +3108,9 @@ signed.
 
 1. Built: the description names each command's power, and the person's
    powers are served as a query; `cella test e2e openapi` holds both.
-2. A dry run: a command's post with `?dry` decides without the notary
-   and signs nothing; a scenario holds that it writes no entry and
-   answers as the real call's refusal would.
+2. Built: a dry run, a command's post with `?dry`, decides without the
+   notary and signs nothing; `cella test e2e dry` holds that it writes
+   no entry and answers as the real call's refusal would.
 3. `cella scope add|list|use` and `cella device enrol|revoke`, the key
    in the OS keystore; a scenario enrols a terminal's key from a signed-in
    browser and revokes it.

@@ -55,7 +55,13 @@ const components: Record<string, Shape> = {
   },
   Outcome: {
     type: 'object',
-    properties: { done: { $ref: '#/components/schemas/Done' }, called: { $ref: '#/components/schemas/Answered' } },
+    properties: { done: { $ref: '#/components/schemas/Done' }, called: { $ref: '#/components/schemas/Answered' }, dry: { $ref: '#/components/schemas/Dry' } },
+  },
+  Dry: {
+    type: 'object',
+    description: 'what a dry run did not judge: each guard the notary registers for the op, by its function, which runs only at the submit a dry run never reaches',
+    properties: { unjudged: { type: 'array', items: said } },
+    required: ['unjudged'],
   },
   Sign: {
     type: 'object',
@@ -148,7 +154,10 @@ export function openapi(s: Serving, cookie: string) {
       summary: `the command ${op}`,
       ...(power ? { 'x-cella-power': power } : {}),
       description: `Run as the session’s person, signed by their device: answered with what to sign, 202, until the proof posted back settles it.${power ? ` It needs the power ${power}, its x-cella-power, which a mandate or a right grants its person over the record’s circle.` : ' Its op registers no power, so it names none: what allows it is its guards’.'}${forms.length > 1 ? ` More than one form runs it, so the post names one as form: ${named.join(', ')}.` : ''} Its fields are those its form reads, by the names the form gives them; no command declares them as data, so this document names none. A value its form cannot read is a 400 naming it, before anything is signed; what the command refuses of what it read is its 422.`,
-      parameters: [{ name: 'Idempotency-Key', in: 'header', required: false, schema: { type: 'string', pattern: KEY.source }, description: 'runs the command once for its person however often it is posted' }],
+      parameters: [
+        { name: 'dry', in: 'query', required: false, schema: { type: 'string' }, description: 'a dry run: decides as the real call would and answers at once with its outcome and dry, signing nothing and logging nothing; it takes no proof, and its key is not read' },
+        { name: 'Idempotency-Key', in: 'header', required: false, schema: { type: 'string', pattern: KEY.source }, description: 'runs the command once for its person however often it is posted' },
+      ],
       requestBody: { required: true, content: { 'application/json': { schema: { oneOf: [formed(single, named), ...(plural.length ? [formed(many, plural)] : []), ref('Proof')] } } } },
       responses: {
         '200': outcome('settled, or a plural call of which any item applied'),

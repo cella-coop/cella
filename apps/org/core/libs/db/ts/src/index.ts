@@ -108,7 +108,17 @@ export interface Deps {
   // an agent's that names none or another (architecture.md, "Every agent
   // has an operator"). Left out for a person.
   operator?: string
+  // Set for a dry run (architecture.md, "User commands"): each write
+  // runs its state in a transaction `cella.begin` opens as `device`, the
+  // session's, and rolls it back before `cella.submit`, so nothing is
+  // signed or appended and no guard of the notary's runs; one that would
+  // apply settles as entry `DRY`, and nothing reacts to it.
+  dry?: { device: string }
 }
+
+// The entry a dry run's write that would apply names: none, since the
+// log numbers its first entry 1.
+export const DRY = 0
 
 // Where an effect is written: the transaction of the decision it follows,
 // the entry it cites, how many effects from its decision that entry is,
@@ -211,13 +221,19 @@ export async function write<T>(deps: Deps, w: Write<T>): Promise<Settled<T> | Re
   if (deps.effect) {
     return effect(deps, deps.effect, w)
   }
-  const request = plain(caused(w.request, deps.cause))
-  const proof = await deps.sign(w.op, request)
   const borrow = deps.borrow ?? holding(deps.db)
-  const logged: Write<T> = { ...w, payload: (v) => operated(kept(w.payload(v), deps.cause), deps.operator) }
   try {
+    if (deps.dry) {
+      return await rehearsed(borrow, deps.actor, w.op, deps.dry.device, (db, proof) => w.state(db, proof))
+    }
+    const request = plain(caused(w.request, deps.cause))
+    const proof = await deps.sign(w.op, request)
+    const logged: Write<T> = { ...w, payload: (v) => operated(kept(w.payload(v), deps.cause), deps.operator) }
     return await retrying(() => borrow((db) => transact(db, deps, logged, request, proof)))
   } catch (e) {
+    if (e instanceof Rehearsed) {
+      return { state: 'settled', entry: DRY, value: e.value as T }
+    }
     if (code(e) !== REFUSED) {
       throw e
     }
@@ -227,6 +243,36 @@ export async function write<T>(deps: Deps, w: Write<T>): Promise<Settled<T> | Re
     apart.set(out, refused(0, e))
     return out
   }
+}
+
+// What a dry run's state returned, carried out of the transaction that
+// rolled it back.
+class Rehearsed extends Error {
+  readonly value: unknown
+  constructor(value: unknown) {
+    super('a dry run, rolled back')
+    this.value = value
+  }
+}
+
+// A dry run's state (`Deps.dry`) in a transaction borrowed for it alone,
+// reading as `actor` and opened by `cella.begin` as `device`, as a
+// write's is, so its state tables take its rows and a slice's trigger
+// judges them; then rolled back, what the state returned thrown out as
+// `Rehearsed`, before any `cella.submit`: nothing is signed or appended,
+// and no guard of the notary's runs. A refusal the state raises rolls
+// back with it and is thrown as it was.
+async function rehearsed<R>(borrow: Borrow, actor: string, op: Permission, device: string, state: (db: Db, proof: Proof) => Promise<R>): Promise<never> {
+  const proof: Proof = { device, salt: '', nonce: '', sig: '' }
+  return retrying(() =>
+    borrow(async (db) => {
+      await db.query(`SELECT set_config('cella.actor', $1, true), set_config('cella.writing', 'on', true)`, [actor])
+      await db.query(`SELECT cella.begin($1, $2, decode($3, 'hex'))`, [op, actor, device])
+      const value = await state(db, proof)
+      await db.query('SET CONSTRAINTS ALL IMMEDIATE')
+      throw new Rehearsed(value)
+    }),
+  )
 }
 
 // A request naming the entry a plugin's effect follows, beside what it
@@ -380,17 +426,58 @@ export async function call<T>(deps: Deps, op: Permission, atomic: boolean, write
   if (deps.effect || deps.cause !== undefined) {
     throw new Error(`a call of ${writes.length} items of ${op} is an effect's: an effect writes one item at a time`)
   }
-  const requests = writes.map((w) => plain(w.request))
-  const proof = await deps.sign(op, requests)
   const borrow = deps.borrow ?? holding(deps.db)
   try {
+    if (deps.dry) {
+      return await rehearsed(borrow, deps.actor, op, deps.dry.device, (db, proof) => trying(db, proof, atomic, writes))
+    }
+    const requests = writes.map((w) => plain(w.request))
+    const proof = await deps.sign(op, requests)
     return await retrying(() => borrow((db) => calling(db, deps, op, atomic, writes, requests, proof)))
   } catch (e) {
     if (e instanceof Nothing) {
       return { applied: [], refused: e.refused, entry: null }
     }
+    if (e instanceof Rehearsed) {
+      const { applied, refused } = e.value as { applied: T[]; refused: Refusal[] }
+      return { applied, refused, entry: DRY }
+    }
     throw e
   }
+}
+
+// A dry run's items, each its state in a savepoint of its own and rolled
+// back to it where it is refused, as a call's are, judged by nothing
+// past its state: no `cella.item` opens it and no `cella.judge` runs the
+// notary's guards on it. Where every item was refused, or the call is
+// atomic and any was, nothing would apply.
+async function trying<T>(db: Db, proof: Proof, atomic: boolean, writes: readonly Write<T>[]): Promise<{ applied: T[]; refused: Refusal[] }> {
+  const applied: T[] = []
+  const no: Refusal[] = []
+  for (const [place, w] of writes.entries()) {
+    await db.query('SAVEPOINT cella_item')
+    try {
+      await db.query('SET CONSTRAINTS ALL DEFERRED')
+      const value = await w.state(db, proof)
+      await db.query('SET CONSTRAINTS ALL IMMEDIATE')
+      await db.query('RELEASE SAVEPOINT cella_item')
+      applied.push(value)
+    } catch (e) {
+      if (code(e) !== REFUSED) {
+        throw e
+      }
+      await db.query('ROLLBACK TO SAVEPOINT cella_item')
+      await db.query('RELEASE SAVEPOINT cella_item')
+      no.push(refused(place, e))
+    }
+  }
+  if (no.length === writes.length) {
+    throw new Nothing(no)
+  }
+  if (atomic && no.length) {
+    throw new Nothing(rolled(writes.length, no))
+  }
+  return { applied, refused: no }
 }
 
 // An atomic call some items' refusals rolled back, every item by its

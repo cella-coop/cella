@@ -44,6 +44,18 @@ run is over forgotten first. A post refused before its run starts, as
 one past the relay's caps, keeps none, so its retry runs; a restart of
 the server forgets every key.
 
+A command's post to `/api/<feat>/<verb>?dry` is a dry run
+(`rehearse` in `#lib/server/write.ts`): it starts no run, so nothing is
+signed, and its handler loads, decides and writes its state in a
+transaction rolled back before the notary's submit, so nothing is
+logged. It is answered at once as the real call would be, 200 or 422,
+its `done` naming no entry, its `called` none either, and `dry`, each
+guard the notary registers for the op, `unjudged`, which a dry run
+never runs ([user
+commands](../../../../../_corpus/doc/architecture.md#user-commands)).
+A proof posted to a dry run is refused 400, and its `Idempotency-Key`
+is not read.
+
 The description is generated from the slice registry once, at its
 first read (`#lib/server/openapi.ts`): a path per collection,
 `/api/<collection>`, and its item, `/api/<collection>/{id}`, the query

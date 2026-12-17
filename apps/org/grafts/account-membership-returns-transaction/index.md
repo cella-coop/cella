@@ -1,6 +1,6 @@
 +++
 title = "account-membership-returns-transaction"
-updated = 2026-12-16
+updated = 2026-12-17
 +++
 
 The work share employed in the associates' capital: once a year's
@@ -145,6 +145,23 @@ equality](../../../../_corpus/doc/architecture.md#replay-equality)).
 
 ## Handlers
 
+Its command takes a list of items and answers one shape, `Called`
+([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+what applied, the items' values in the call's order; what was refused,
+each item by its place with its reason and fix; and the one entry that
+logged the call. The graft has no label of its own: `employ` is the
+returns feat's `returns:part:employ`, atomic `false` as its label in
+the returns feat's `shared/models/actions.ts` declares, each
+associate's part of a call standing alone, and its api names it
+`employPart`, the function that op names. A call of several is one
+entry, signed once, each item recording its own entry through the
+transaction feat's published write in its own savepoint; a call of one
+is the write it always was, and the reaction to a distribution writes
+each part as a call of one. Decide and evolve stay singular, the
+handler mapping them over the call's items. Its reads of a statement's
+employed shares, a year's figures and a member's statements take the
+ids they read and answer one value for each, in their order.
+
 `employ` loads, decides, evolves and appends
 ([handlers](../../../../_corpus/doc/architecture.md#handlers)): it loads
 the member's credit of the distribution as evolve holds it, with the
@@ -194,7 +211,7 @@ and no `src/`.
 |---|---|---|
 | `shared/models/` | models | a credit, a statement's employed shares and the year's figures, their tones, its rules, and its evolve |
 | `server/ports/` | interfaces | `Credits`, what its handlers need of storage |
-| `server/handlers/` | handlers | `employ`, `employing`, the write as another composes it, and `credited`, the reaction to a distribution, each handed the port |
+| `server/handlers/` | handlers | `employ`, taking a list, `employing`, one item's write, as another composes it, and `credited`, the reaction to a distribution, each handed the port |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Credits` port, a worker's part, the member's credit as evolve holds it, the credit appended and who is employable; its reads of statements and figures; its rules compiled to its guards' SQL; and its replay equality, `against` |
 | `server/api/` | api | its slice, its writes bound to the pg driver (`writes.ts`), its analytical contract and `against`; `./api` |
 | `client/components/` | components | `Employed`, `Return` and `Statements` |

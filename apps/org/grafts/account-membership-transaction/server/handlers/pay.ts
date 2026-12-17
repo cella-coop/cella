@@ -1,6 +1,5 @@
-import type { Outcome } from '@cella/org-actions'
-import { whole, personal, refusal, write, type Deps, type Write } from '@cella/org-db'
-import type { actions } from '@cella/org-account/models'
+import { atomic, call, whole, personal, refusal, type Called, type Deps, type Write } from '@cella/org-db'
+import { actions } from '@cella/org-account/models'
 import { logged, record } from '@cella/org-transaction/api'
 import type { Entry } from '@cella/org-transaction/models'
 import type { Paid, Pay } from '../../shared/models/capital.ts'
@@ -54,6 +53,8 @@ export function paying(input: Pay, open: Open): Write<Paid> {
   }
 }
 
-export async function pay(input: Pay, deps: Deps, open: Open): Promise<Outcome<(typeof actions)[typeof op], Paid>> {
-  return write(deps, paying(input, open))
+// Payments in, each member's standing alone, as the account feat's label
+// declares.
+export async function pay(items: readonly Pay[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Paid>> {
+  return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => paying(i, open)))
 }

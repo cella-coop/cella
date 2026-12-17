@@ -1,6 +1,6 @@
 +++
 title = "account-membership-payslip-transaction"
-updated = 2026-12-16
+updated = 2026-12-17
 +++
 
 An associate's subscription paid in monthly instalments withheld from
@@ -137,6 +137,21 @@ equality](../../../../_corpus/doc/architecture.md#replay-equality)).
 
 ## Handlers
 
+Its command takes a list of items and answers one shape, `Called`
+([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+what applied, the items' values in the call's order; what was refused,
+each item by its place with its reason and fix; and the one entry that
+logged the call. The graft has no label of its own: `spread` is the
+account feat's `account:capital:spread`, atomic `false` as its label in
+the account feat's `shared/models/actions.ts` declares, each member's
+plan of a call standing alone, and its api names it `spreadCapital`,
+the function that op names. A call of several is one entry, signed
+once, each item in its own savepoint; a call of one is the write it
+always was. Decide and evolve stay singular, the handler mapping them
+over the call's items. Its reads of a member's plan and of what a
+payslip withheld take the ids they read and answer one value for each,
+in their order.
+
 `spread` loads, decides, evolves and appends
 ([handlers](../../../../_corpus/doc/architecture.md#handlers)): it loads
 the member's plan and what their pay withheld, as evolve holds them,
@@ -187,7 +202,7 @@ and no `src/`.
 |---|---|---|
 | `shared/models/` | models | a plan, its instalments and what a payslip withheld, its rules, and its evolve; `./models` |
 | `server/ports/` | interfaces | `Plans`, what its handler needs of storage |
-| `server/handlers/` | handlers | `spread`, handed the port |
+| `server/handlers/` | handlers | `spread`, taking a list and handed the port, and `spreading`, one item's write |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Plans` port, what a subscription owes per instalment, the member's plan and withholdings as evolve holds them, and the plan it appends; its reads of plans and withholdings; its rules compiled to its guards' SQL; and its replay equality, `against` |
 | `server/api/` | api | its slice, its write bound to the pg driver (`writes.ts`) and `against`; `./api` |
 | `client/components/` | components | `Instalments` and `Withheld` |

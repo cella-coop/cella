@@ -1,6 +1,6 @@
 +++
 title = "account-membership-transaction"
-updated = 2026-12-16
+updated = 2026-12-17
 +++
 
 Members' capital in the books: what a member subscribes on joining and
@@ -252,6 +252,26 @@ equality](../../../../_corpus/doc/architecture.md#replay-equality)).
 
 ## Handlers
 
+Every command takes a list of items and answers one shape, `Called`
+([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+what applied, the items' values in the call's order; what was refused,
+each item by its place with its reason and fix; and the one entry that
+logged the call. The graft has no label of its own: each command is
+the account feat's, atomic as its label in the account feat's
+`shared/models/actions.ts` declares: a payment in `false`, each
+member's payment of a call standing alone; a draw, a repayment, a
+subscription and a withdrawal, the associate's own among them, `true`,
+a call of several written whole or not. Its api names each write by
+the function the account feat's op names, as the account feat names
+its own: `draw`, `payCapital`, `repayCapital`, `subscribeCapital`,
+`withdrawCapital` and `withdrawOwn`. A call of several is one entry,
+signed once, each item recording its own entry through the transaction
+feat's published write in its own savepoint; a call of one is the
+write it always was. A reaction writes one item at a time, a call of
+one. Decide and evolve stay singular, the handlers mapping them over
+the call's items. Its reads of a member's account and of their capital
+take the ids they read and answer one value for each, in their order.
+
 Each command loads, decides, evolves and appends
 ([handlers](../../../../_corpus/doc/architecture.md#handlers)): it loads
 the member's rows its event changes, as evolve holds them, with what
@@ -327,7 +347,7 @@ and no `src/`.
 |---|---|---|
 | `shared/models/` | models | a draw, a payment, a repayment, a subscription and a withdrawal, a repayment's tone, its rules, and its evolve; `./models` |
 | `server/ports/` | interfaces | `Holdings`, what its handlers need of storage |
-| `server/handlers/` | handlers | `draw`, `pay`, `repay`, `subscribe`, `withdraw` and `withdrawOwn`; `paying`, `subscribing` and `withdrawing`, the writes as another composes them; and the reactions `subscribed`, `withdrawn` and `withdrawnOwn`, each handed the port |
+| `server/handlers/` | handlers | `draw`, `pay`, `repay`, `subscribe`, `withdraw` and `withdrawOwn`, each taking a list; `drawing`, `paying`, `repaying`, `subscribing`, `withdrawing` and `withdrawingOwn`, one item's write, as another composes it; and the reactions `subscribed`, `withdrawn` and `withdrawnOwn`, each handed the port |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Holdings` port, each write's load and append; its reads of a member's account, their capital and the repayment that comes next; its rules compiled to its guards' SQL; and its replay equality, `against` |
 | `server/api/` | api | its slice, its writes bound to the pg driver (`writes.ts`), its analytical contract and `against`; `./api` |
 | `client/components/` | components | `Draws` and `Paid` |

@@ -1,6 +1,5 @@
-import type { Outcome } from '@cella/org-actions'
-import { refusal, whole, write, type Deps } from '@cella/org-db'
-import type { actions } from '@cella/org-account/models'
+import { atomic, call, refusal, whole, type Called, type Deps, type Write } from '@cella/org-db'
+import { actions } from '@cella/org-account/models'
 import { codes, logged, record } from '@cella/org-transaction/api'
 import type { Entry } from '@cella/org-transaction/models'
 import type { Repaid, Repay } from '../../shared/models/capital.ts'
@@ -22,11 +21,11 @@ const op = 'account:capital:repay' satisfies keyof typeof actions
 // by the command read as its domain event, `repaid`, by the actor on the
 // verdict date, which pays the repayment on that day, and the repayment
 // evolve made is appended, refused where another write paid it since the
-// load.
-export async function repay(input: Repay, deps: Deps, open: Open): Promise<Outcome<(typeof actions)[typeof op], Repaid>> {
+// load. One item's write.
+export function repaying(input: Repay, open: Open): Write<Repaid> {
   // The entry it posts, which its payload keeps for its fold.
   let posting: Entry | null = null
-  return write(deps, {
+  return {
     op,
     request: input,
     state: async (tx) => {
@@ -61,5 +60,11 @@ export async function repay(input: Repay, deps: Deps, open: Open): Promise<Outco
       return { member: input.member, n: input.n, currency, amount: whole(cents), entry, circle }
     },
     payload: (v) => ({ ...v, ...(posting ? { posting: logged(posting) } : {}) }),
-  })
+  }
+}
+
+// Repays departed associates' capital, a repayment each; a call repaid
+// whole or not, as the account feat's label declares.
+export async function repay(items: readonly Repay[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Repaid>> {
+  return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => repaying(i, open)))
 }

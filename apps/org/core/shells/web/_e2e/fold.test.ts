@@ -66,8 +66,8 @@ import * as reportApi from '@cella/org-report/api'
 import type { Save } from '@cella/org-report/models'
 import type { Analytics } from '@cella/org-analytics'
 import * as accountApi from '@cella/org-account/api'
-import { draw, pay as payIn, repay } from '@cella/org-graft-account-membership-transaction/api'
-import { spread } from '@cella/org-graft-account-membership-payslip-transaction/api'
+import * as capitalApi from '@cella/org-graft-account-membership-transaction/api'
+import * as instalmentsApi from '@cella/org-graft-account-membership-payslip-transaction/api'
 import { generate } from '@cella/org-graft-payslip-timesheet/api'
 import * as payslipTransactionApi from '@cella/org-graft-payslip-transaction/api'
 import * as returnsApi from '@cella/org-returns/api'
@@ -94,6 +94,13 @@ const approveExpense = single(expenseTransactionApi.approve)
 const reimburse = single(expenseTransactionApi.reimburse)
 const approveRun = single(payslipTransactionApi.approveRun)
 const payRun = single(payslipTransactionApi.payRun)
+
+// The capital grafts' commands, each called with one item, answering
+// its write's outcome.
+const draw = single(capitalApi.draw)
+const payIn = single(capitalApi.payCapital)
+const repay = single(capitalApi.repayCapital)
+const spread = single(instalmentsApi.spreadCapital)
 
 // Person's commands, each called with one item, answering its write's outcome.
 const enrol = single(personApi.enrolDevice)

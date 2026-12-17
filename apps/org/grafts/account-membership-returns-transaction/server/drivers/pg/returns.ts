@@ -1,61 +1,69 @@
 import { whole, type Db } from '@cella/org-db'
 import type { Employed, Figure, Movement, Owed } from '../../../shared/models/returns.ts'
 
-// What a worker's part became once it was distributed, by their
-// statement's id: the shares it bought and the cash it left, and the lines
-// of their capital account with the balance after each.
-export async function employed(db: Db, statement: string): Promise<Employed | null> {
-  const { rows } = await db.query<{ part: string; worker: string; shares: number | null; capital: string | null; until: string | null; account: string | null; entry: string | null }>(
-    `SELECT s.amount AS part, s.worker, c.shares, cella.minor(c.amount) AS capital, to_char(c.until, 'YYYY-MM-DD') AS until, c.account, c.entry
+// What each worker's part became once it was distributed, for each
+// statement of the ids it reads, in their order: the shares it bought
+// and the cash it left, and the lines of their capital account with the
+// balance after each; none for a statement not yet distributed.
+export async function employed(db: Db, statements: readonly string[]): Promise<(Employed | null)[]> {
+  const { rows } = await db.query<{ id: string; part: string; worker: string; shares: number | null; capital: string | null; until: string | null; account: string | null; entry: string | null }>(
+    `SELECT s.id, s.amount AS part, s.worker, c.shares, cella.minor(c.amount) AS capital, to_char(c.until, 'YYYY-MM-DD') AS until, c.account, c.entry
      FROM returns.statement s
      JOIN returns.distribution d ON d.id = s.distribution AND d.distributed IS NOT NULL
      LEFT JOIN account_membership_returns_transaction.credit c ON c.distribution = s.distribution AND c.member = s.worker
-     WHERE s.id = $1`,
-    [statement],
+     WHERE s.id = ANY($1::text[])`,
+    [statements],
   )
-  const s = rows[0]
-  if (!s) {
-    return null
-  }
-  const lines = await db.query<Movement>(
-    `SELECT l.entry || '/' || l.n AS id, l.entry, to_char(e.date, 'YYYY-MM-DD') AS date, e.label, l.side, cella.minor(l.amount) AS amount,
+  const lines = await db.query<Movement & { worker: string }>(
+    `SELECT a.holder AS worker, l.entry || '/' || l.n AS id, l.entry, to_char(e.date, 'YYYY-MM-DD') AS date, e.label, l.side, cella.minor(l.amount) AS amount,
        sum(CASE l.side WHEN 'credit' THEN cella.minor(l.amount) ELSE -cella.minor(l.amount) END)
-         OVER (ORDER BY e.date, l.entry, l.n) AS balance
+         OVER (PARTITION BY a.holder ORDER BY e.date, l.entry, l.n) AS balance
      FROM transaction.line l
      JOIN transaction.entry e ON e.id = l.entry
-     JOIN account.account a ON a.code = l.account AND a.parent = account.code('paid-capital') AND a.holder = $1
+     JOIN account.account a ON a.code = l.account AND a.parent = account.code('paid-capital') AND a.holder = ANY($1::text[])
      ORDER BY e.date, l.entry, l.n`,
-    [s.worker],
+    [[...new Set(rows.map((r) => r.worker))]],
   )
-  const capital = whole(s.capital ?? 0)
-  return {
-    part: whole(s.part),
-    shares: s.shares ?? 0,
-    capital,
-    cash: whole(s.part) - capital,
-    until: s.until,
-    account: s.account,
-    entry: s.entry,
-    movements: lines.rows.map((l) => ({ ...l, amount: whole(l.amount), balance: whole(l.balance) })),
-  }
+  return statements.map((statement) => {
+    const s = rows.find((r) => r.id === statement)
+    if (!s) {
+      return null
+    }
+    const capital = whole(s.capital ?? 0)
+    return {
+      part: whole(s.part),
+      shares: s.shares ?? 0,
+      capital,
+      cash: whole(s.part) - capital,
+      until: s.until,
+      account: s.account,
+      entry: s.entry,
+      movements: lines.rows.filter((l) => l.worker === s.worker).map(({ worker: _, ...l }) => ({ ...l, amount: whole(l.amount), balance: whole(l.balance) })),
+    }
+  })
 }
 
-// The figures of a distributed year a SCOP reports to its federation, from
-// the books and the members. The surplus and its split answer to loi n°
+// The figures of each distributed year a SCOP reports to its federation,
+// for each distribution of the ids it reads, in their order, from the
+// books and the members. The surplus and its split answer to loi n°
 // 78-763, art. 33, the work share's division and what it employs in shares
 // to the Code du travail; which figures the CG SCOP's annual return and its
 // cooperative review ask for was not verified against their forms, and
 // the employees' hold on the capital not against the article that sets it.
 // They are the coop's, which `federation` sums whole for every reader.
-export async function figures(db: Db, distribution: string): Promise<Figure[]> {
+export async function figures(db: Db, distributions: readonly string[]): Promise<Figure[][]> {
   const { rows } = await db.query<Record<string, string | null>>(
-    'SELECT * FROM account_membership_returns_transaction.federation($1)',
-    [distribution],
+    'SELECT x.id AS of, f.* FROM unnest($1::text[]) AS x(id), LATERAL account_membership_returns_transaction.federation(x.id) f',
+    [distributions],
   )
-  const r = rows[0]
-  if (!r) {
-    return []
-  }
+  return distributions.map((d) => {
+    const r = rows.find((x) => x.of === d)
+    return r ? figured(r) : []
+  })
+}
+
+// A year's figures, from its row of `federation`.
+function figured(r: Record<string, string | null>): Figure[] {
   const n = (k: string) => whole(r[k] ?? 0)
   const art33 = 'loi n° 78-763, art. 33'
   const unverified = 'asked for by the federation: not verified against its forms'
@@ -86,24 +94,27 @@ export async function figures(db: Db, distribution: string): Promise<Figure[]> {
   ]
 }
 
-// A member's statements, the latest year first, for the member alone: a
-// member's part of the work share is payroll, theirs to see on their own
-// page; finance reads every statement in the collection. What a part
-// employs in shares and pays is what was credited once it is distributed,
-// and what the terms give it today until then.
-export async function owed(db: Db, member: string, actor: string | null): Promise<Owed[]> {
-  if (actor !== member) {
-    return []
-  }
-  const { rows } = await db.query<Owed>(
-    `SELECT s.distribution || ':' || s.worker AS id, s.distribution, s.year, s.part,
-       coalesce(c.shares, s.shares) AS shares, coalesce(cella.minor(c.amount), s.capital) AS capital,
-       s.part - coalesce(cella.minor(c.amount), s.capital) AS cash, d.distributed IS NOT NULL AS distributed
-     FROM account_membership_returns.split s
-     JOIN returns.distribution d ON d.id = s.distribution
-     LEFT JOIN account_membership_returns_transaction.credit c ON c.distribution = s.distribution AND c.member = s.worker
-     WHERE s.worker = $1 ORDER BY s.year DESC`,
-    [member],
-  )
-  return rows.map((r) => ({ ...r, part: whole(r.part), capital: whole(r.capital), cash: whole(r.cash) }))
+
+// Each member's statements, the latest year first, for each member of the
+// ids it reads, in their order, and for the member alone: a member's part
+// of the work share is payroll, theirs to see on their own page; finance
+// reads every statement in the collection. What a part employs in shares
+// and pays is what was credited once it is distributed, and what the
+// terms give it today until then.
+export async function owed(db: Db, members: readonly string[], actor: string | null): Promise<Owed[][]> {
+  const own = members.filter((m) => m === actor)
+  const { rows } = own.length
+    ? await db.query<Owed & { worker: string }>(
+      `SELECT s.worker, s.distribution || ':' || s.worker AS id, s.distribution, s.year, s.part,
+         coalesce(c.shares, s.shares) AS shares, coalesce(cella.minor(c.amount), s.capital) AS capital,
+         s.part - coalesce(cella.minor(c.amount), s.capital) AS cash, d.distributed IS NOT NULL AS distributed
+       FROM account_membership_returns.split s
+       JOIN returns.distribution d ON d.id = s.distribution
+       LEFT JOIN account_membership_returns_transaction.credit c ON c.distribution = s.distribution AND c.member = s.worker
+       WHERE s.worker = ANY($1::text[]) ORDER BY s.year DESC`,
+      [own],
+    )
+    : { rows: [] }
+  return members.map((member) =>
+    member === actor ? rows.filter((r) => r.worker === member).map(({ worker: _, ...r }) => ({ ...r, part: whole(r.part), capital: whole(r.capital), cash: whole(r.cash) })) : [])
 }

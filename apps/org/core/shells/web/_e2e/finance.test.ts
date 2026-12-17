@@ -18,7 +18,7 @@ import * as expenseTransactionApi from '@cella/org-graft-expense-transaction/api
 import { generate } from '@cella/org-graft-payslip-timesheet/api'
 import * as payslipTransactionApi from '@cella/org-graft-payslip-transaction/api'
 import * as timesheetApi from '@cella/org-timesheet/api'
-import { draw } from '@cella/org-graft-account-membership-transaction/api'
+import * as capitalApi from '@cella/org-graft-account-membership-transaction/api'
 import * as returnsApi from '@cella/org-returns/api'
 import * as returnsTransactionApi from '@cella/org-graft-returns-transaction/api'
 import { reacting } from '../src/lib/server/slices.ts'
@@ -32,6 +32,10 @@ const approveExpense = single(expenseTransactionApi.approve)
 const reimburse = single(expenseTransactionApi.reimburse)
 const approveRun = single(payslipTransactionApi.approveRun)
 const pay = single(payslipTransactionApi.payRun)
+
+// The capital grafts' commands, each called with one item, answering
+// its write's outcome.
+const draw = single(capitalApi.draw)
 const distribute = single(returnsTransactionApi.distributeDistribution)
 
 // Timesheet's commands, each called with one item, answering its write's outcome.

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { fn, grafted, replaced, unatomic, unplural } from '../calls.mjs'
+import { fn, grafted, replaced, unatomic, unplural, written } from '../calls.mjs'
 
 const file = 'apps/org/feats/invoice/shared/models/actions.ts'
 
@@ -92,6 +92,25 @@ test('a graft answers for a feat\'s command it serves in the feat\'s place and w
     put('grafts/bill-transaction/_tests/post.test.ts', "plural('bill:bill:void', read, x)\n")
     const ops = ['bill:bill:record', 'bill:bill:approve', 'bill:bill:pay', 'bill:bill:void']
     assert.deepEqual(replaced(root, ops), ['bill:bill:approve', 'bill:bill:pay'])
+  } finally {
+    rmSync(app, { recursive: true, force: true })
+  }
+})
+
+test('a graft answers for a feat\'s command its handlers write that the feat\'s own never name, a reaction\'s among them; one the feat writes stays the feat\'s', () => {
+  const app = mkdtempSync(join(tmpdir(), 'calls-'))
+  const put = (path, text) => {
+    mkdirSync(join(app, path, '..'), { recursive: true })
+    writeFileSync(join(app, path), text)
+  }
+  try {
+    const root = join(app, 'grafts/account-membership-transaction')
+    const owner = join(app, 'feats/account')
+    put('feats/account/server/handlers/freeze.ts', "write(deps, { op: 'account:account:freeze' })\n")
+    put('grafts/account-membership-transaction/server/handlers/subscribe.ts', "const op = 'account:capital:subscribe'\nexport const subscribed = () => call(deps, op)\n")
+    put('grafts/account-membership-transaction/server/handlers/freeze.ts', "if (e.op === 'account:account:freeze') {}\n")
+    const ops = ['account:account:freeze', 'account:capital:subscribe', 'account:capital:repay']
+    assert.deepEqual(written(root, owner, ops), ['account:capital:subscribe'])
   } finally {
     rmSync(app, { recursive: true, force: true })
   }

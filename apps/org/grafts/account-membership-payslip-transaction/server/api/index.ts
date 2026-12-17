@@ -3,11 +3,11 @@
 // what they owe from there; and what a payslip's pay withheld, on the
 // payslip's page. Withholding an instalment is this graft's lines and
 // what it keeps of them, registered with the write that pays a run.
-import { action, type Form, type Slice } from '@cella/org-db'
-import { spread } from './writes.ts'
+import { plural, type Form, type Slice } from '@cella/org-db'
+import { spreadCapital } from './writes.ts'
 import { plan, withheld } from '../drivers/pg/plan.ts'
 
-export { spread } from './writes.ts'
+export { spreadCapital } from './writes.ts'
 export { plan, withheld } from '../drivers/pg/plan.ts'
 export { against } from '../drivers/pg/replay.ts'
 export type { Instalment, Plan, Withheld } from '../../shared/models/plan.ts'
@@ -27,11 +27,11 @@ export const slice: Slice = {
   name: 'account-membership-payslip-transaction',
   extends: {
     people: {
-      item: plan,
+      item: async (db, id, actor) => (await plan(db, [id], actor))[0],
       actions: {
-        spread: action('account:capital:spread', (form, id) => spreading(form, id), spread),
+        spread: plural('account:capital:spread', (form, id) => spreading(form, id), spreadCapital),
       },
     },
-    payslips: { item: withheld },
+    payslips: { item: async (db, id) => (await withheld(db, [id]))[0] },
   },
 }

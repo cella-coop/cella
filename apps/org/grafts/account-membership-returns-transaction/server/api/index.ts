@@ -10,7 +10,7 @@ import { credited } from './writes.ts'
 import { contract } from './contract.ts'
 
 export { employed, figures, owed } from '../drivers/pg/returns.ts'
-export { credited, employ, employing } from './writes.ts'
+export { credited, employing, employPart } from './writes.ts'
 export { against } from '../drivers/pg/replay.ts'
 export type { Credited, Employ, Employed, Figure, Movement, Owed } from '../../shared/models/returns.ts'
 
@@ -18,9 +18,9 @@ export const slice: Slice = {
   name: 'account-membership-returns-transaction',
   queries: contract,
   extends: {
-    statements: { item: employed },
-    distributions: { item: figures },
-    people: { item: owed },
+    statements: { item: async (db, id) => (await employed(db, [id]))[0] },
+    distributions: { item: async (db, id) => (await figures(db, [id]))[0] },
+    people: { item: async (db, id, actor) => (await owed(db, [id], actor))[0] },
   },
   on: {
     'returns:distribution:distribute': credited,

@@ -1,6 +1,5 @@
-import type { Outcome } from '@cella/org-actions'
-import { whole, personal, refusal, write, type Deps } from '@cella/org-db'
-import type { actions } from '@cella/org-account/models'
+import { atomic, call, whole, personal, refusal, type Called, type Deps, type Write } from '@cella/org-db'
+import { actions } from '@cella/org-account/models'
 import type { Spread, Spreading } from '../../shared/models/plan.ts'
 import { event, evolve, versions } from '../../shared/models/evolve.ts'
 import type { Open } from '../ports/index.ts'
@@ -21,9 +20,10 @@ const op = 'account:capital:spread' satisfies keyof typeof actions
 // refused before, in `spreads`' words. The member's plan and what their
 // pay withheld, loaded as evolve holds them, evolve by the command read
 // as its domain event, `spread`, by the actor on the verdict date, and
-// the plan evolve made is appended, replacing the one before.
-export async function spread(input: Spread, deps: Deps, open: Open): Promise<Outcome<(typeof actions)[typeof op], Spreading>> {
-  return write(deps, {
+// the plan evolve made is appended, replacing the one before. One item's
+// write.
+export function spreading(input: Spread, open: Open): Write<Spreading> {
+  return {
     op,
     request: input,
     state: async (tx) => {
@@ -43,5 +43,11 @@ export async function spread(input: Spread, deps: Deps, open: Open): Promise<Out
     },
     // Each instalment is what the member owes: the log keeps its commitment.
     payload: (v) => ({ ...v, each: personal('account_membership_payslip_transaction.plan.each', v.member, v.each) }),
-  })
+  }
+}
+
+// Members spread what they owe, each member's plan standing alone, as the
+// account feat's label declares.
+export async function spread(items: readonly Spread[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Spreading>> {
+  return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => spreading(i, open)))
 }

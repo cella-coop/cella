@@ -436,9 +436,10 @@ its public models and its api.**
   state it sets, never a delta, so a retry is safe; an element posts
   one write at a time, a newer one superseding any still waiting, and a
   late answer is ignored. Built for a property, a setting and
-  expense's, bill's, proposal's, membership's, invoice's, timesheet's, task's, motion's, payslip's, project's, account's, contact's, document's and returns' forms, each predicted by its own evolve; employment's, file's,
-  import's and report's forms are creates, each showing once it
-  settles, as a New form does; another slice's form
+  expense's, bill's, proposal's, membership's, invoice's, timesheet's, task's, motion's, payslip's, project's, account's, contact's, document's, returns', meeting's and core person's forms, each predicted by its own evolve; employment's, file's,
+  import's and report's forms, core field's Define and meeting's agenda
+  item are creates, each showing once it settles, as a New form does;
+  another slice's form
   waits for its slice's evolve (L4).
 - *enforced* (`sql-check`, the shell's registry): a query may be written
   in SQL, as a view in its slice's own schema that reads as its reader,

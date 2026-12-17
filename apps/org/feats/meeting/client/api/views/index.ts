@@ -2,6 +2,7 @@ import { lazy, date, icons, page, card, type ViewHandle } from '@cella/org-ui'
 import { meetings, meetingsTabs } from '../collections.ts'
 import type { Detail, Meeting } from '../../../shared/models/meeting.ts'
 import { status } from '../../../shared/models/status.ts'
+import { intended } from '../../../shared/models/evolve.ts'
 import { Body } from '@cella/org-body/app'
 
 // Its components, each fetched only by a route that draws it.
@@ -42,6 +43,8 @@ const meetingPage = page<any>(meetings, {
   body: Body,
   blocks: [{ tab: meetingsTabs.agenda, block: Agenda }],
   actions: Settle,
+  // Its hold and cancel show their result at once, by its own evolve.
+  intends: intended,
 })
 
 // The feat's client side, by core's specs, which the shell mounts.

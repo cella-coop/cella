@@ -1,6 +1,6 @@
 import type { Upcasters, Versions } from '@cella/org-models'
 import { upcast } from '@cella/org-models'
-import type { Status } from './meeting.ts'
+import type { Detail, Status } from './meeting.ts'
 import { status } from './status.ts'
 
 // A meeting's state evolved from its domain events (architecture.md,
@@ -347,4 +347,33 @@ export function replay(entries: Iterable<Entry>): Map<string, Evolved> {
     }
   }
   return state
+}
+
+const settles: Record<string, string> = { hold: 'meeting:meeting:hold', cancel: 'meeting:meeting:cancel' }
+
+// What a write of a meeting's page would leave it, as the page shows at
+// once while the write is under way (immediate intent): the entry its
+// command would log, by `actor` on `day`, read as `event` reads it and
+// applied to the meeting shown by `evolve`, the same evolve replay
+// equality holds equal to the folds. A hold or a cancel settles it held
+// or cancelled on the day, and its page draws it so, its activity with
+// it; neither touches its agenda, which the meeting keeps as read. A
+// write on a meeting settled already, which evolve refuses, it predicts
+// none of, so its answer shows once it settles; as it does an item
+// added to the agenda, numbered by the server, a body's save and a
+// comment. Whether a hold before the meeting's day may be made is its
+// guard's, which still decides.
+export function intended(action: string, m: Detail, by: { actor: string; day: string }): Detail | null {
+  const op = settles[action]
+  if (!op) {
+    return null
+  }
+  const shown: Evolved = { ...m, agenda: [], struck: [] }
+  try {
+    const e = event({ n: 0, op, actor: by.actor, date: by.day, payload: { meeting: m.id }, v: versions })
+    const next = evolve(shown, e!)
+    return { ...m, status: next.status, settled: next.settled }
+  } catch {
+    return null
+  }
 }

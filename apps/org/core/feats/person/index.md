@@ -343,6 +343,22 @@ erasures among its entries, and finds the same people, devices and
 commitments; it holds that evolve refuses what the tables' keys refuse,
 and that replay starts from what the founding carried.
 
+A person's page runs it too (`intended`), so its two writes show their
+result at once while they are under way ([immediate
+intent](../../../../../_corpus/doc/architecture.md#immediate-intent)): a
+rename evolves the person by the profile its entry would log and, where
+evolve sets the name, shows the one its form sends, since the log keeps
+a personal value only as its commitment; a revocation evolves the
+device its form names revoked on the day, and the page draws it
+revoked, its revoke gone. An empty name, which the command leaves as
+it was, and a device the person does not hold or revoked already, which
+evolve passes over, predict none, so their answer shows once it
+settles; a refusal, as another's profile or device, returns the page to
+the person last read and says why. Account settings need no
+prediction: each field is a setting, which holds the value it saves and
+shows it at once through the kit. `_tests/intended.test.ts` holds
+both writes shown and each that predicts none.
+
 ## Handlers
 
 Each handler is a load, a decide, an evolve and an append

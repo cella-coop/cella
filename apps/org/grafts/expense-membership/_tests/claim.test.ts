@@ -30,6 +30,18 @@ test('a claim is named for its claimant, an invited worker\'s as a member\'s, an
   assert.deepEqual(rows, [{ expense: 'ex-0001', name: 'Inès', decider_name: 'Amina' }])
 })
 
+test('a claim reads its expense as its reader, through the expense feat\'s published query: a reader in no circle, whose claim it is not, reads none', async () => {
+  await db.query('BEGIN')
+  try {
+    await db.query('SET LOCAL ROLE cella_app')
+    await db.query(`SELECT set_config('cella.actor', 'nobody@x', true)`)
+    const { rows } = await db.query('SELECT expense FROM expense_membership.claim')
+    assert.deepEqual(rows, [])
+  } finally {
+    await db.query('ROLLBACK')
+  }
+})
+
 test('the graft\'s one guard is on the approval, a mandate\'s budget, none on the capture, and no trigger on the expenses', async () => {
   const guards = await db.query(`SELECT op FROM cella.guard WHERE owner = 'expense-membership'`)
   assert.deepEqual(guards.rows, [{ op: 'expense:expense:approve' }])

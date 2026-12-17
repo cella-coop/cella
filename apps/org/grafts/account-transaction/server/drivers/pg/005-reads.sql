@@ -5,8 +5,9 @@
 -- readers), beside the books' own readers. `held` gives the codes of every
 -- account whose lines the reader reads so, asked once per query, and
 -- `holds` whether one account is among them. They read the chart whole, as
--- its owner, since what they answer is whose an account is, and they answer
--- only for the reader, so they tell no one else whose an account is: the
+-- its owner, through account's published `account.accounts`, since what
+-- they answer is whose an account is, and they answer only for the
+-- reader, so they tell no one else whose an account is: the
 -- accounts `held` names are those the reader reads in the chart itself, by
 -- the same test `account`'s row-level policy reads them by, but its
 -- `cella.sees` term, which the line's own policy holds beside `held`: a
@@ -17,7 +18,7 @@ SET search_path = pg_catalog, pg_temp
 BEGIN ATOMIC
   SELECT ARRAY(
     SELECT a.code
-    FROM account.account a
+    FROM account.accounts a
     WHERE held.reader = cella.reader()
       AND ((a.holder IS NULL AND a.circle = ANY ((SELECT circle.reads('{account}'))::text[])) OR a.holder = held.reader OR a.circle = ANY ((SELECT cella.circles('account'))::text[]) OR cella.reaches('account', a.holder))
     ORDER BY a.code

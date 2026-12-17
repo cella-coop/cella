@@ -107,6 +107,8 @@ they read and answer one value for each, in their order, null for a
 member with no capital, each read in one query; the statutes' capital
 clauses, which every member's page shares, are read once for the call.
 
+It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)), never their tables: the members through membership's `membership.roster`, the capital accounts through account's `account.accounts` and the share's value through account's `account.adopted`, each reading as its reader. `capital` and `unfrozen` read them as their owner, so they read every member and account, `capital` keeping each row to its readers and `unfrozen` saying only whether there is one; the guards, `freezes` and `freezes_own`, read the holder's membership through `membership.roster` as `cella_guards`, who reads every member, so they need no guard query. `_tests/reads.test.ts` holds that, read whole, a member's capital is there, and a reader in no circle, who is no member, reads no one's.
+
 ## Code
 
 Account-membership is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):

@@ -36,7 +36,7 @@ import { claim, claims } from '@cella/org-graft-expense-membership/api'
 import { reading as opened, type Reading } from './port.ts'
 import { Shell } from './serve.ts'
 import { reader, sign } from './lanterne.ts'
-import { ask, single, Unfit } from '@cella/org-db'
+import { ask, single, Unfit, type Query } from '@cella/org-db'
 import { queried, slices } from '../src/lib/server/slices.ts'
 
 // Person's commands, each called with one item, answering its write's outcome.
@@ -311,7 +311,7 @@ test('every view the app role may read reads as its reader, or is declared share
   )
 })
 
-test('a query written in SQL reads as its reader: Inès reads the tasks of Web\'s project and none of Marketing\'s, Chloé both by open books, in the order the project\'s page lists them, and Paul nothing through any query', async () => {
+test('a query written in SQL reads as its reader: Inès reads the tasks of Web\'s project and none of Marketing\'s, Chloé both by open books, in the order the project\'s page lists them, and Paul nothing of the coop\'s through any query, only his own', async () => {
   const tasks = queried('project-task', 'tasks')
   assert.ok(tasks, 'the graft declares a project\'s tasks as a query')
   const through = async (actor: string, project: string) => {
@@ -340,12 +340,47 @@ test('a query written in SQL reads as its reader: Inès reads the tasks of Web\'
 
   // Every query a slice declares, read whole as Paul, who left, but those
   // its analytical contract publishes, which read as their owner and only
-  // through the port (analytics-shell.test.ts).
+  // through the port (analytics-shell.test.ts): nothing of the coop's,
+  // only what its feat's row-level policies give him as his own, his
+  // membership, his employment and his contract, his vote, his time, his
+  // capital account, his salaries, his payslips and their runs, and the
+  // registries every reader reads alike, the statements' rubrics and the
+  // procedures a motion follows. Each column is quoted, as a query may
+  // name one Postgres reserves, as the terms' `from`.
+  const months = new Set((await su.query<{ month: string }>('SELECT DISTINCT month FROM payslip.payslip WHERE member = $1', [paul])).rows.map((r) => r.month))
+  const read = (q: Query) => `SELECT ${q.columns.map((c) => `"${c}"`).join(', ')} FROM ${q.view}`
+  const his = (column: string, what: string) => async (rows: Record<string, unknown>[]) => {
+    assert.ok(rows.length > 0 && rows.every((r) => r[column] === paul), `Paul reads his own ${what}, and no other`)
+  }
+  const ran = (what: string) => async (rows: Record<string, unknown>[]) => {
+    assert.ok(rows.length > 0 && rows.every((r) => months.has(r.month as string)), `and the ${what} of his payslips alone`)
+  }
+  const alike = (what: string) => async (rows: Record<string, unknown>[], q: Query) => {
+    assert.deepEqual(rows, (await su.query(read(q))).rows, `and ${what}, as every reader reads them`)
+  }
+  const own: Record<string, (rows: Record<string, unknown>[], q: Query) => Promise<void>> = {
+    'membership.roster': his('address', 'membership'),
+    'employment.staff': his('address', 'employment'),
+    'employment.contracts': his('address', 'contract'),
+    'motion.votes': his('member', 'vote'),
+    'timesheet.logged': his('member', 'time entries'),
+    'timesheet.periods': his('member', 'months of time'),
+    'timesheet.sheet': his('member', 'timesheets'),
+    'account.accounts': his('holder', 'capital account'),
+    'payslip.salaries': his('member', 'salaries'),
+    'payslip.slips': his('member', 'payslips'),
+    'payslip.booked': his('member', 'payslips as the books post them'),
+    'payslip.schedule': ran('runs'),
+    'payslip.runs': ran('runs as the books post them'),
+    'account.sheets': alike('the rubrics'),
+    'motion.followed': alike('the procedures'),
+  }
   const declared = slices.flatMap((s) => Object.values(s.queries ?? {})).filter((q) => !q.published)
   assert.ok(declared.length > 0)
   for (const q of declared) {
     await app.query(`SELECT set_config('cella.actor', $1, false)`, [paul])
-    assert.deepEqual((await app.query(`SELECT ${q.columns.join(', ')} FROM ${q.view}`)).rows, [], `Paul reads nothing through ${q.view}`)
+    const rows = (await app.query(read(q))).rows
+    await (own[q.view] ?? (async () => assert.deepEqual(rows, [], `Paul reads nothing through ${q.view}`)))(rows, q)
   }
   await assert.rejects(ask(app, tasks, {}), Unfit, 'an argument naming no project is refused before it reads')
   await assert.rejects(ask(app, tasks, { project: 'halles-shop', circle: 'web' }), Unfit, 'and one naming what the query does not take')

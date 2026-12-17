@@ -13,8 +13,8 @@ const by = `current_setting('cella.actor') AS actor, to_char(cella.verdict_date(
 export const postgres: OpenCandidacies = (tx: Db): Candidacies => ({
   async load(worker) {
     const { rows } = await tx.query<{ w: Worker | null; m: Member | null; c: Opened | null } & By>(
-      `SELECT (SELECT row_to_json(r) FROM (SELECT w.address, to_char(w.start, 'YYYY-MM-DD') AS start, w.circle FROM employment.worker w WHERE w.address = $1) r) AS w,
-         (SELECT row_to_json(r) FROM (SELECT m.status, to_char(m.applied, 'YYYY-MM-DD') AS applied FROM membership.member m WHERE m.address = $1) r) AS m,
+      `SELECT (SELECT row_to_json(r) FROM (SELECT w.address, to_char(w.start, 'YYYY-MM-DD') AS start, w.circle FROM employment.contracts w WHERE w.address = $1) r) AS w,
+         (SELECT row_to_json(r) FROM (SELECT m.status, to_char(m.applied, 'YYYY-MM-DD') AS applied FROM membership.roster m WHERE m.address = $1) r) AS m,
          (SELECT row_to_json(r) FROM (SELECT c.worker, to_char(c."from", 'YYYY-MM-DD') AS "from", to_char(c."to", 'YYYY-MM-DD') AS "to", c.shares,
            to_char(c.opened, 'YYYY-MM-DD') AS opened FROM employment_membership.candidacy c WHERE c.worker = $1) r) AS c,
          ${by}`,

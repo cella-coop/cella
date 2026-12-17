@@ -150,6 +150,10 @@ settles it. A refusal by any guard
 or trigger rolls all of it back; the void of a paid invoice leaves no
 credit note behind.
 
+## Reads
+
+It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)), never their tables: an invoice and a payment through invoice's `invoice.booked` and `invoice.received`, and an entry and its lines through transaction's `transaction.entries` and `transaction.lines`, each reading as its reader, so `lines`, `payment_lines` and `unposted` answer for a reader only what they read. Its guards, `issued` and `voided`, ask `unposted`, run as `cella_guards`, which the journal's and the invoice's row-level policies let read every entry, line and invoice.
+
 ## Code
 
 Invoice-transaction is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
@@ -204,4 +208,4 @@ rounded.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `invoice_transaction.postings` to the analytics shell: which entry posted which invoice or payment, and on what event. It shows the invoice's circle, `circle`, and is scoped by it, so a posting shows in its invoice's circle, never always the assembly's; the entry's circle it leaves out, since the journal reads past its circle, by whose its accounts are, and a contract shows no row of it. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `invoice_transaction.postings` to the analytics shell: which entry posted which invoice or payment, and on what event. It shows the invoice's circle, `circle`, read from the invoice feat's own contract, `invoice.invoices`, never its table, and is scoped by it, so a posting shows in its invoice's circle, never always the assembly's; the entry's circle it leaves out, since the journal reads past its circle, by whose its accounts are, and a contract shows no row of it. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

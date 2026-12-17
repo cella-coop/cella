@@ -4,6 +4,7 @@
 import type { Slice } from '@cella/org-db'
 import { entry, journal, listing } from '../drivers/pg/journal.ts'
 import { contract } from './contract.ts'
+import { queries } from './queries.ts'
 import { bodyActions, bodyMount, withBody } from './body.ts'
 
 export { adjust, adjusting, codes, logged, pay, paying, post, posting, record, saveBody } from './writes.ts'
@@ -18,7 +19,7 @@ export const slice: Slice = {
   // Its public ops, which other slices guard on, run or react to, and
   // whose requests only expand (tools/public.mjs).
   public: ['transaction:transaction:adjust', 'transaction:transaction:post'],
-  queries: contract,
+  queries: { ...contract, ...queries },
   collections: {
     transactions: {
       list: listing,

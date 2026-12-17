@@ -159,6 +159,10 @@ cast to the types it was registered with, so a function overloaded
 under its name runs the overload registered. This graft knows none of
 them by name, and no graft above puts a trigger on `posting`.
 
+## Reads
+
+It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)), never their tables: a run's payslips and the run through payslip's `payslip.booked` and `payslip.runs`, and an entry and its lines through transaction's `transaction.entries` and `transaction.lines`, each reading as its reader, so `lines` and `unposted` answer for a reader only what they read. Its guards, `accrued` and `paid`, read the run they judge through `payslip.runs` and the entry it posted through the journal's guard query, `transaction.journal_entries`, which only `cella_guards` reads.
+
 ## Code
 
 Payslip-transaction is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):

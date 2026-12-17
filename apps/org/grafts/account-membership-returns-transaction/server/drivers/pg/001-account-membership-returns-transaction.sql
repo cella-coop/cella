@@ -31,11 +31,11 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
 BEGIN ATOMIC
   SELECT p.worker
   FROM account_membership_returns.split p
-  JOIN returns.distribution d ON d.id = p.distribution AND d.distributed IS NOT NULL
+  JOIN returns.booked d ON d.id = p.distribution AND d.distributed IS NOT NULL
   WHERE p.distribution = ref AND p.shares > 0
     AND ((SELECT circle.whole()) OR d.circle = ANY ((SELECT circle.reads('{returns}'))::text[]))
     AND NOT EXISTS (SELECT FROM account_membership_returns_transaction.credit c WHERE c.distribution = ref AND c.member = p.worker)
-  ORDER BY (SELECT min(a.code) FROM account.account a WHERE a.holder = p.worker AND a.parent = account.code('paid-capital') AND NOT a.frozen), p.worker;
+  ORDER BY (SELECT min(a.code) FROM account.accounts a WHERE a.holder = p.worker AND a.parent = account.code('paid-capital') AND NOT a.frozen), p.worker;
 END;
 
 REVOKE EXECUTE ON FUNCTION account_membership_returns_transaction.employable(text) FROM PUBLIC;
@@ -69,9 +69,9 @@ BEGIN ATOMIC
       (SELECT transaction.code('work-share') AS account, 'debit'::text AS side, cella.minor(c.amount) AS cents
        UNION ALL SELECT c.account, 'credit', cella.minor(c.amount))
       EXCEPT ALL
-      (SELECT l.account, l.side::text, cella.minor(l.amount) FROM transaction.line l WHERE l.entry = x.entry)
+      (SELECT l.account, l.side::text, cella.minor(l.amount) FROM transaction.lines l WHERE l.entry = x.entry)
     ) OR EXISTS (
-      (SELECT l.account, l.side::text, cella.minor(l.amount) FROM transaction.line l WHERE l.entry = x.entry)
+      (SELECT l.account, l.side::text, cella.minor(l.amount) FROM transaction.lines l WHERE l.entry = x.entry)
       EXCEPT ALL
       (SELECT transaction.code('work-share'), 'debit'::text, cella.minor(c.amount)
        UNION ALL SELECT c.account, 'credit', cella.minor(c.amount))
@@ -80,7 +80,7 @@ BEGIN ATOMIC
   FROM (SELECT payload ->> 'distribution' AS distribution, payload ->> 'member' AS member, payload ->> 'entry' AS entry) x
   LEFT JOIN account_membership_returns.split s ON s.distribution = x.distribution AND s.worker = x.member AND s.shares > 0
   LEFT JOIN account_membership_returns_transaction.credit c ON c.distribution = x.distribution AND c.member = x.member
-  LEFT JOIN account.account a ON a.code = c.account;
+  LEFT JOIN account.accounts a ON a.code = c.account;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES

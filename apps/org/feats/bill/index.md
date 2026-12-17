@@ -1,6 +1,6 @@
 +++
 title = "Bill"
-updated = 2026-12-16
+updated = 2026-12-17
 +++
 
 What the coop is billed: a supplier's bill recorded as it came, with its
@@ -287,7 +287,7 @@ its folders are its layers. Its package sits at its own folder, its
 | `server/ports/` | interfaces | `Bills`, what its handlers need of storage |
 | `server/handlers/` | handlers | `record`, `approve`, `pay`, the specs and the body's save, each handed the port |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Bills` port over `bill.*`, its reads of `bill.*` and its body's, its rules compiled to its guards' SQL, and its folded bills compared for replay equality |
-| `server/api/` | api | its slice, forms and analytical contract; `./api` |
+| `server/api/` | api | its slice, forms, published queries and analytical contract; `./api` |
 | `client/hooks/` | hooks | `RecordState`, a new bill's lines while they are typed |
 | `client/components/` | components | `Lines`, `Record` and `Status` |
 | `client/api/` | bindings | the handle of its `bills` collection, in `collections.ts`, by which other slices extend or list it and its views mount it, and its page's tabs, `billsTabs`, by which a block names the tab it sits in; `./bindings` |
@@ -363,6 +363,10 @@ block's markup.
 Two October bills, recorded by Julien and not yet approved: Imprimerie
 du Parc's paper stock, 1 200 € and 240 € of VAT, and Atelier Lumen's
 rent for October, 900 € and 180 €.
+
+## Queries
+
+Its published query ([queries in SQL](../../../../_corpus/doc/architecture.md#queries-in-sql)), `server/drivers/pg/007-queries.sql`, `bill.booked`, reads each bill as the books post it, its category, net, VAT and total and the days it was approved and paid, as its reader reads it, under its row-level policy. A graft joining the bill feat reads it only through it, never its table ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)). It is declared among its calls, in `server/api/queries.ts`, and the web shell serves it as any query.
 
 ## Analytics
 

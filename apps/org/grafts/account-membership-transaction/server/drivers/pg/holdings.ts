@@ -51,7 +51,7 @@ export const postgres: Open = (tx: Db): Holdings => ({
     const { rows } = await tx.query<Drawing>(
       `SELECT to_char(cella.verdict_date(), 'YYYY-MM-DD') AS day,
               coalesce((SELECT a.currency FROM account_membership.allowance a WHERE a.member = $1), cella.base()) AS currency,
-              (SELECT a.circle FROM account.account a LEFT JOIN account_membership_transaction.subscription s ON s.account = a.code
+              (SELECT a.circle FROM account.accounts a LEFT JOIN account_membership_transaction.subscription s ON s.account = a.code
                WHERE a.holder = $1 AND a.parent = account.code('paid-capital') ORDER BY s.account IS NULL, a.code LIMIT 1) AS circle`,
       [member],
     )
@@ -70,7 +70,7 @@ export const postgres: Open = (tx: Db): Holdings => ({
       `SELECT to_char(cella.verdict_date(), 'YYYY-MM-DD') AS day,
               (SELECT c.account FROM account_membership_transaction.called c WHERE c.member = $1) AS account,
               coalesce((SELECT s.currency FROM account_membership_transaction.subscription s WHERE s.member = $1), cella.base()) AS currency,
-              (SELECT a.circle FROM account_membership_transaction.called c JOIN account.account a ON a.code = c.account WHERE c.member = $1) AS circle`,
+              (SELECT a.circle FROM account_membership_transaction.called c JOIN account.accounts a ON a.code = c.account WHERE c.member = $1) AS circle`,
       [member],
     )
     return rows[0]
@@ -100,7 +100,7 @@ export const postgres: Open = (tx: Db): Holdings => ({
               coalesce((SELECT r.currency FROM account_membership_transaction.repayment r
                         WHERE r.member = $1 AND r.n = $2), cella.base()) AS currency,
               EXISTS (SELECT FROM account_membership_transaction.repayment r WHERE r.member = $1 AND r.n = $2) AS drawn,
-              (SELECT min(a.circle) FROM account.account a WHERE a.holder = $1 AND a.parent = account.code('paid-capital')) AS circle`,
+              (SELECT min(a.circle) FROM account.accounts a WHERE a.holder = $1 AND a.parent = account.code('paid-capital')) AS circle`,
       [member, n],
     )
     return rows[0]
@@ -118,10 +118,10 @@ export const postgres: Open = (tx: Db): Holdings => ({
     const { rows } = await tx.query<Subscribing>(
       `SELECT to_char(cella.verdict_date(), 'YYYY-MM-DD') AS day, m.shares, p.name,
               account_membership.value(cella.verdict_date()) AS value,
-              coalesce((SELECT t.currency FROM account.terms t WHERE t.id = account.capital_for(cella.verdict_date())), cella.base()) AS currency,
+              coalesce((SELECT t.currency FROM account.adopted t WHERE t.id = account.capital_for(cella.verdict_date())), cella.base()) AS currency,
               account.subscribe_flaw(m.shares, cella.verdict_date()) AS flaw,
               account.code('paid-capital') AS parent
-       FROM membership.member m JOIN person.person p ON p.address = m.address
+       FROM membership.roster m JOIN person.person p ON p.address = m.address
        WHERE m.address = $1`,
       [member],
     )
@@ -142,10 +142,10 @@ export const postgres: Open = (tx: Db): Holdings => ({
   async loadHeld(member) {
     const { rows } = await tx.query<{ account: string; cents: string }>(
       `SELECT a.code AS account, b.cents
-       FROM account.account a
+       FROM account.accounts a
        JOIN LATERAL (
          SELECT coalesce(sum(CASE l.side WHEN 'credit' THEN cella.minor(l.amount) ELSE -cella.minor(l.amount) END), 0)::bigint AS cents
-         FROM transaction.line l WHERE l.account = a.code
+         FROM transaction.lines l WHERE l.account = a.code
        ) b ON b.cents > 0
        WHERE a.holder = $1 AND a.parent = account.code('paid-capital')
        ORDER BY a.code`,
@@ -159,7 +159,7 @@ export const postgres: Open = (tx: Db): Holdings => ({
       `SELECT to_char(cella.verdict_date(), 'YYYY-MM-DD') AS day,
               (SELECT greatest(c.unpaid, 0) FROM account_membership_transaction.called c WHERE c.member = $1) AS unpaid,
               coalesce((SELECT s.currency FROM account_membership_transaction.subscription s WHERE s.member = $1), cella.base()) AS currency,
-              (SELECT min(a.circle) FROM account.account a WHERE a.holder = $1 AND a.parent = account.code('paid-capital')) AS circle`,
+              (SELECT min(a.circle) FROM account.accounts a WHERE a.holder = $1 AND a.parent = account.code('paid-capital')) AS circle`,
       [member],
     )
     return rows[0]
@@ -168,9 +168,9 @@ export const postgres: Open = (tx: Db): Holdings => ({
   async loadRepayments(member, owed) {
     const { rows } = await tx.query<{ n: number; due: string; cents: string }>(
       `SELECT r.n, to_char(r.due, 'YYYY-MM-DD') AS due, (cella.allocate(cella.amount($2), array_fill(1::bigint, ARRAY[t.repayments])))[r.n] AS cents
-       FROM membership.member m
+       FROM membership.roster m
        CROSS JOIN LATERAL account.repayments(account.capital_for(m.exited), m.exited) r
-       JOIN account.terms t ON t.id = account.capital_for(m.exited)
+       JOIN account.adopted t ON t.id = account.capital_for(m.exited)
        WHERE m.address = $1
        ORDER BY r.n`,
       [member, owed],

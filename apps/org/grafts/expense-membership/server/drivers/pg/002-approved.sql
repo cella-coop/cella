@@ -1,12 +1,13 @@
 -- What a member approved of expenses in the month, or the year, of a day,
 -- in cents of the coop's base, which a budget is in; `unlike` names the
 -- currencies of those in any other, which no budget sums until foreign
--- exchange is built.
+-- exchange is built. Both read the expenses through the expense feat's
+-- published `expense.claims`.
 CREATE FUNCTION expense_membership.approved(member text, day date, per text) RETURNS bigint
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT coalesce(sum(expense.total(e)), 0)
-  FROM expense.expense e
+  SELECT coalesce(sum(e.total), 0)
+  FROM expense.claims e
   WHERE e.decider = approved.member
     AND e.status IN ('approved', 'reimbursed')
     AND date_trunc(approved.per, e.decided) = date_trunc(approved.per, approved.day)
@@ -17,7 +18,7 @@ CREATE FUNCTION expense_membership.unlike(member text, day date, per text) RETUR
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT string_agg(DISTINCT e.currency::text, ' and ' ORDER BY e.currency::text)
-  FROM expense.expense e
+  FROM expense.claims e
   WHERE e.decider = unlike.member
     AND e.status IN ('approved', 'reimbursed')
     AND date_trunc(unlike.per, e.decided) = date_trunc(unlike.per, unlike.day)

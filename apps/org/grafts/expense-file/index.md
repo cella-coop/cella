@@ -85,6 +85,8 @@ the file feat's guard or this one opens them. `_tests/opens.test.ts`
 and only receipts, one to hire none, and no seat nothing. In Lanterne,
 Julien, as finance, opens Sofia's receipt; Thomas does not.
 
+It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)), never their tables: an expense through expense's `expense.claims` and a file through file's `file.kept`, each reading as its reader. Its guard runs as `cella_guards`, which reads every expense, so it judges the claim the write names, and needs no guard query; `opens` reads the receipt as the app reads it, and a receipt the reader may not read opens to no one.
+
 ## Folds
 
 A claim carrying its receipt and a receipt attached fold by

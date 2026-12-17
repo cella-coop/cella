@@ -5,5 +5,5 @@
 CREATE VIEW expense_transaction.postings AS
 SELECT p.entry, p.expense, p.event, x.circle
 FROM expense_transaction.posting p
-JOIN expense.expense x ON x.id = p.expense;
+JOIN expense.expenses x ON x.id = p.expense;
 COMMENT ON VIEW expense_transaction.postings IS 'audience: scoped by circle';

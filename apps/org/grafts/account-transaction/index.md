@@ -1,6 +1,6 @@
 +++
 title = "account-transaction"
-updated = 2026-12-16
+updated = 2026-12-17
 +++
 
 A transaction's lines post to accounts. The graft resolves each line's
@@ -165,9 +165,14 @@ replayed by its evolve gives the same carries, each entry in the journal
 on its date and each account it opened in the chart, and evolve refuses
 an entry carried twice. `_tests/conformance.test.ts` replays a fixture
 log holding `carried` at every version through its upcaster chain into
-its evolve.
+its evolve. `_tests/reads.test.ts`: the trial balance reads each account
+and its lines as its reader, a member her own capital account and the
+line on it and not the coop's bank, which she reads in no circle, and
+one who reads neither no row of either.
 
 ## Reads
+
+It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)), never their tables: the chart, its months and the statements' rubrics through account's `account.accounts`, `account.months` and `account.sheets`, and the journal through transaction's `transaction.entries` and `transaction.lines`, each reading as its reader, so `balance` shows each account and line only to whoever reads it and the line check judges a line as its writer reads the chart. Its guards, `cashless`, `restores` and `carries`, judge an entry's lines and the chart past what any actor reads, through the feats' guard queries, `transaction.journal_entries`, `transaction.journal_lines` and `account.whole_chart`, which only `cella_guards` reads. Its analytical contract alone still reads the journal's and the chart's tables, listed in `tools/joined.mjs` (below).
 
 It says whose an account's lines are (`server/drivers/pg/005-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)), registered in `cella.reach` for `transaction` in both forms: `held(reader)`, the codes of every account whose lines the reader reads, which the journal's row-level policy asks once per query through `cella.reached`, and `holds(code, reader)`, whether one account is among them, which `cella.reaches` asks; `holds` reads `held`, so the two answer alike by construction. Each reads the chart as its owner and answers only for the reader, naming only accounts they read in the chart itself: a line on an account no one holds reads for whoever reads in its circle, as every member reads the assembly's, and for no one with no mandate, one on a capital account for its holder and capital's readers. `balance` reads as its reader, each account whole where its lines are; `statement` and `agrees` run as their owner, so the statements by rubric and whether the trial balance agrees are the whole journal's for every member, `statement` declared `audience: shared by sheet, id` ([reading](../../../../_corpus/doc/architecture.md#reading)), while an account's `figures` read as its lines.
 
@@ -233,4 +238,4 @@ with the 2025 result of 61 400 € still to distribute.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `account_transaction.movements` to the analytics shell: the journal by account and day, what every statement and the trial balance sum. Each line is resolved to its account; a member's capital account is summed into its parent's code, so no row is one member's. It is shared by `code` and `day`. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `account_transaction.movements` to the analytics shell: the journal by account and day, what every statement and the trial balance sum. Each line is resolved to its account; a member's capital account is summed into its parent's code, so no row is one member's. It is shared by `code` and `day`. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it. It reads `transaction.line`, `transaction.entry` and `account.account` as its owner, listed beside the graft in `tools/joined.mjs`: a contract's view reads as its owner, and Postgres reads a reader's query nested in it as `cella_analytics`, so it reads through none of the feats' published queries until their contracts publish what it sums.

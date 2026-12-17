@@ -5,5 +5,5 @@
 CREATE VIEW bill_transaction.postings AS
 SELECT p.entry, p.bill, p.event, b.circle
 FROM bill_transaction.posting p
-JOIN bill.bill b ON b.id = p.bill;
+JOIN bill.bills b ON b.id = p.bill;
 COMMENT ON VIEW bill_transaction.postings IS 'audience: scoped by circle';

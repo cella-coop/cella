@@ -32,9 +32,11 @@ account-returns`) holds every guard it registers listed.
   the rate of the capital's terms governing the year's last day
   (`account.interest_for`); where they set none, as terms adopted before
   the account feat held the rate do not, the rate of the work share's
-  terms governing the year (`returns.terms`); or 0 where neither does.
+  terms governing the year (`returns.adopted`); or 0 where neither does.
   `account-membership-returns-transaction`'s guard caps the interest
   share by it.
+
+It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)), never their tables: a distribution's year through returns' `returns.booked`, the months of the books through account's `account.months` and the work share's terms through returns' `returns.adopted`, each reading as its reader. Its guard runs as `cella_guards`, which reads every row of them, so it judges every period of the year, and needs no guard query.
 
 ## Calls
 

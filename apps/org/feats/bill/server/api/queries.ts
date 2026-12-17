@@ -1,0 +1,14 @@
+import type { Query } from '@cella/org-db'
+
+// The bill feat's published query, a view reading as its reader,
+// `server/drivers/pg/007-queries.sql`, which a graft joining the bill
+// feat reads it through, never its table, and the web shell serves as
+// any query (architecture.md, "Queries in SQL", "Permission propagation").
+export const queries: Record<string, Query> = {
+  booked: {
+    view: 'bill.booked',
+    by: [],
+    columns: ['id', 'category', 'net', 'vat', 'total', 'approved', 'paid', 'circle'],
+    order: ['id'],
+  },
+}

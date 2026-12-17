@@ -17,13 +17,15 @@ COMMENT ON TABLE bill_transaction.posting IS 'link: entry = transaction.entry.id
 -- jurisdiction's chart (`transaction.code`): its approval charges its
 -- category by the net and deductible VAT (`vat-deductible`, 44566 in
 -- France) by the VAT, owed to the supplier (`supplier`, 401) in all; its
--- payment settles what is owed them from the bank (`bank`, 512).
+-- payment settles what is owed them from the bank (`bank`, 512). It
+-- reads the bill through bill's published `bill.booked`, as its reader
+-- reads it, and an entry's lines through the journal's `transaction.lines`.
 CREATE FUNCTION bill_transaction.lines(ref text, event text)
 RETURNS TABLE (account text, side text, cents bigint)
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT x.account, x.side, x.cents
-  FROM bill.bill b
+  FROM bill.booked b
   CROSS JOIN LATERAL (VALUES
     ('charge', b.category, 'debit', cella.minor(b.net)),
     ('charge', transaction.code('vat-deductible'), 'debit', cella.minor(b.vat)),
@@ -41,9 +43,9 @@ BEGIN ATOMIC
   SELECT NOT (EXISTS (
       (SELECT l.account, l.side, l.cents FROM bill_transaction.lines(ref, posts.event) l)
       EXCEPT ALL
-      (SELECT x.account, x.side, cella.minor(x.amount) FROM transaction.line x WHERE x.entry = posts.entry)
+      (SELECT x.account, x.side, cella.minor(x.amount) FROM transaction.lines x WHERE x.entry = posts.entry)
     ) OR EXISTS (
-      (SELECT x.account, x.side, cella.minor(x.amount) FROM transaction.line x WHERE x.entry = posts.entry)
+      (SELECT x.account, x.side, cella.minor(x.amount) FROM transaction.lines x WHERE x.entry = posts.entry)
       EXCEPT ALL
       (SELECT l.account, l.side, l.cents FROM bill_transaction.lines(ref, posts.event) l)
     ));
@@ -53,7 +55,8 @@ END;
 -- shared/models/rules.ts, compiled by its driver, but the one it marks
 -- sqlOnly; _tests/conformance.test.ts holds them equal. A bill's event
 -- is in the books as it should be: its posting exists, is dated the day
--- of the event, and its lines are exactly the event's.
+-- of the event, and its lines are exactly the event's. Each reads the
+-- entry through the journal's guard query, `transaction.journal_entries`.
 
 -- bill:bill:approve — the approval charged the bill to the books.
 CREATE FUNCTION bill_transaction.charged(payload jsonb) RETURNS text
@@ -66,9 +69,9 @@ BEGIN ATOMIC
     WHEN NOT bill_transaction.posts(p.entry, x.bill, 'charge') THEN p.entry || ' does not post ' || x.bill || '''s charge'
   END
   FROM (SELECT payload ->> 'bill' AS bill) x
-  LEFT JOIN bill.bill b ON b.id = x.bill
+  LEFT JOIN bill.booked b ON b.id = x.bill
   LEFT JOIN bill_transaction.posting p ON p.bill = x.bill AND p.event = 'charge'
-  LEFT JOIN transaction.entry t ON t.id = p.entry;
+  LEFT JOIN transaction.journal_entries t ON t.id = p.entry;
 END;
 
 -- bill:bill:pay — the payment paid it from the bank.
@@ -82,9 +85,9 @@ BEGIN ATOMIC
     WHEN NOT bill_transaction.posts(p.entry, x.bill, 'payment') THEN p.entry || ' does not post ' || x.bill || '''s payment'
   END
   FROM (SELECT payload ->> 'bill' AS bill) x
-  LEFT JOIN bill.bill b ON b.id = x.bill
+  LEFT JOIN bill.booked b ON b.id = x.bill
   LEFT JOIN bill_transaction.posting p ON p.bill = x.bill AND p.event = 'payment'
-  LEFT JOIN transaction.entry t ON t.id = p.entry;
+  LEFT JOIN transaction.journal_entries t ON t.id = p.entry;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES

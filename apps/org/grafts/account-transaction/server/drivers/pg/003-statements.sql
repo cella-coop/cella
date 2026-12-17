@@ -1,6 +1,7 @@
 -- The financial statements, from the journal, in the account feat's
 -- rubrics. The income statement sums the entries dated within a span; the
--- balance sheet, every entry up to the span's last day.
+-- balance sheet, every entry up to the span's last day. Each reads the
+-- journal, the chart and the rubrics through the feats' published queries.
 
 -- Each account's figure on a sheet over a span: its lines' amounts dated
 -- from `since` (from the start when null) to `until`, both included, signed
@@ -11,10 +12,10 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT r.id, a.code, a.label,
          sum(CASE WHEN l.side = r.side THEN cella.minor(l.amount) ELSE -cella.minor(l.amount) END)::bigint
-  FROM transaction.line l
-  JOIN transaction.entry e ON e.id = l.entry
-  JOIN account.account a ON a.code = l.account
-  JOIN account.rubric r ON r.id = account.rubric_of(figures.sheet, a.code)
+  FROM transaction.lines l
+  JOIN transaction.entries e ON e.id = l.entry
+  JOIN account.accounts a ON a.code = l.account
+  JOIN account.sheets r ON r.id = account.rubric_of(figures.sheet, a.code)
   WHERE e.date <= figures.until AND (figures.since IS NULL OR e.date >= figures.since)
   GROUP BY r.id, a.code, a.label;
 END;
@@ -32,9 +33,9 @@ BEGIN ATOMIC
     GROUP BY f.rubric
   ),
   terms AS (
-    SELECT r.id AS total, x.part, 1 AS sign FROM account.rubric r, unnest(r.adds) x(part) WHERE r.sheet = statement.sheet
+    SELECT r.id AS total, x.part, 1 AS sign FROM account.sheets r, unnest(r.adds) x(part) WHERE r.sheet = statement.sheet
     UNION ALL
-    SELECT r.id, x.part, -1 FROM account.rubric r, unnest(r.subtracts) x(part) WHERE r.sheet = statement.sheet
+    SELECT r.id, x.part, -1 FROM account.sheets r, unnest(r.subtracts) x(part) WHERE r.sheet = statement.sheet
   ),
   expanded AS (
     SELECT t.total, t.part, t.sign FROM terms t
@@ -44,13 +45,13 @@ BEGIN ATOMIC
   totals AS (
     SELECT e.total, coalesce(sum(e.sign * l.amount), 0)::bigint AS amount
     FROM expanded e
-    JOIN account.rubric r ON r.id = e.part AND r.kind = 'line'
+    JOIN account.sheets r ON r.id = e.part AND r.kind = 'line'
     LEFT JOIN lines l ON l.rubric = e.part
     GROUP BY e.total
   )
   SELECT r.id, r.n, r.kind, r.label,
          CASE r.kind WHEN 'line' THEN coalesce(l.amount, 0) WHEN 'total' THEN coalesce(t.amount, 0) END
-  FROM account.rubric r
+  FROM account.sheets r
   LEFT JOIN lines l ON l.rubric = r.id
   LEFT JOIN totals t ON t.total = r.id
   WHERE r.sheet = statement.sheet

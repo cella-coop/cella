@@ -5,9 +5,9 @@
 // when a run is paid, each instalment due is withheld in its payment's own
 // entry, never more than is owed nor in more months than the plan's count,
 // and the payment's guards take the lines it adds, beside any another
-// graft adds; and a spread and a payment's instalments fold as their
-// entries keep them
-// (`server/drivers/pg/004-folds.sql`). Run by `cella test slice
+// graft adds, a payslip read through payslip's published query as its
+// reader; and a spread and a payment's instalments fold as their entries
+// keep them (`server/drivers/pg/004-folds.sql`). Run by `cella test slice
 // account-membership-payslip-transaction`.
 
 import { after, before, test } from 'node:test'
@@ -124,6 +124,16 @@ test('paying November\'s run withholds one instalment in its own entry: the bank
   assert.deepEqual((await db.query(`SELECT member, account, cents FROM account_membership_payslip_transaction.due('2026-11')`)).rows, [
     { member: ines, account: '101301', cents: '10000' },
   ])
+  // Her payslip is read through payslip's published query as its reader:
+  // one who is no member and holds no circle reads no instalment due.
+  await db.query('BEGIN')
+  try {
+    await db.query('SET LOCAL ROLE cella_app')
+    await db.query(`SELECT set_config('cella.actor', $1, true)`, ['nobody@reads.example'])
+    assert.deepEqual((await db.query(`SELECT member FROM account_membership_payslip_transaction.due('2026-11')`)).rows, [])
+  } finally {
+    await db.query('ROLLBACK')
+  }
   await db.query('BEGIN')
   const entry = await paying('2026-11', '2026-12-01')
   await db.query('COMMIT')

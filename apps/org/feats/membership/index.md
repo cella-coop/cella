@@ -602,7 +602,7 @@ Camille's subscription form is on her member record, filed by herself.
 
 ## Queries
 
-The grafts joining membership read it only through the queries its server api declares, `server/api/queries.ts`, never its tables: `membership.roster`, each member and invitee, their status and the days it changed, a view in `server/drivers/pg/019-queries.sql` reading as its reader under the member's row-level policies ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)). document-membership, meeting-membership, membership-motion, membership-project, membership-task and membership-timesheet read it, their guards as `cella_guards`, who reads the whole. The grafts listed in `tools/joined.mjs` read its tables still.
+The grafts joining membership read it only through the queries its server api declares, `server/api/queries.ts`, never its tables: `membership.roster`, each member and invitee, their status and the days it changed, a view in `server/drivers/pg/019-queries.sql` reading as its reader under the member's row-level policies ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)). account-membership, account-membership-returns, document-membership, employment-membership, meeting-membership, membership-motion, membership-project, membership-task, membership-timesheet and the capital triples account-membership-transaction and account-membership-returns-transaction read it, their guards as `cella_guards`, who reads the whole. The grafts listed in `tools/joined.mjs` read its tables still.
 
 ## Analytics
 

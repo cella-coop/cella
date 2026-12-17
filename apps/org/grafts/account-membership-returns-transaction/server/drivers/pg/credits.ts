@@ -7,8 +7,8 @@ import type { Credits, Open, Part } from '../../ports/index.ts'
 export const postgres: Open = (tx: Db): Credits => ({
   async part(distribution, member) {
     const { rows } = await tx.query<Part>(
-      `SELECT to_char(cella.verdict_date(), 'YYYY-MM-DD') AS day, p.year, (SELECT d.currency FROM returns.distribution d WHERE d.id = p.distribution) AS currency, p.shares, p.capital, to_char(p.until, 'YYYY-MM-DD') AS until,
-              (SELECT min(a.code) FROM account.account a WHERE a.holder = p.worker AND a.parent = account.code('paid-capital') AND NOT a.frozen) AS account,
+      `SELECT to_char(cella.verdict_date(), 'YYYY-MM-DD') AS day, p.year, (SELECT d.currency FROM returns.booked d WHERE d.id = p.distribution) AS currency, p.shares, p.capital, to_char(p.until, 'YYYY-MM-DD') AS until,
+              (SELECT min(a.code) FROM account.accounts a WHERE a.holder = p.worker AND a.parent = account.code('paid-capital') AND NOT a.frozen) AS account,
               transaction.code('work-share') AS owed
        FROM account_membership_returns.split p
        WHERE p.distribution = $1 AND p.worker = $2 AND p.shares > 0`,

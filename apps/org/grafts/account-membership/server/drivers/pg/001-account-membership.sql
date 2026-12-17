@@ -19,21 +19,6 @@ CREATE TABLE account_membership.allowance (
 );
 COMMENT ON TABLE account_membership.allowance IS 'record: what a member may draw on their account, granted in advance';
 
--- A capital account's holder is a member. The account feat holds the
--- address, as text; this graft checks it against the members.
-CREATE FUNCTION account_membership.held() RETURNS trigger LANGUAGE plpgsql AS $$
-BEGIN
-  IF NEW.holder IS NOT NULL AND NOT EXISTS (SELECT FROM membership.member m WHERE m.address = NEW.holder) THEN
-    RAISE EXCEPTION '% is held by no member: a capital account is a member''s', NEW.code
-      USING ERRCODE = 'triggered_action_exception';
-  END IF;
-  RETURN NEW;
-END
-$$;
-
-CREATE TRIGGER held BEFORE INSERT OR UPDATE OF holder ON account.account
-  FOR EACH ROW EXECUTE FUNCTION account_membership.held();
-
 -- Each guard's WHENs are account-membership's rules,
 -- shared/models/rules.ts, compiled by its driver;
 -- _tests/conformance.test.ts holds them equal.
@@ -50,7 +35,7 @@ BEGIN ATOMIC
     WHEN m.status <> 'exited' THEN 'the holder is ' || m.status || ': only the capital of a member who left is frozen'
   END
   FROM (SELECT payload ->> 'holder' AS holder) p
-  LEFT JOIN membership.member m ON m.address = p.holder;
+  LEFT JOIN membership.roster m ON m.address = p.holder;
 END;
 
 -- account:own:freeze — the same, and the holder left by their own
@@ -67,7 +52,7 @@ BEGIN ATOMIC
       THEN 'the holder left by exclusion, not by their own withdrawal: their capital is frozen by account:account:freeze, citing the motion that excluded them'
   END
   FROM (SELECT payload ->> 'holder' AS holder) p
-  LEFT JOIN membership.member m ON m.address = p.holder;
+  LEFT JOIN membership.roster m ON m.address = p.holder;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES
@@ -81,9 +66,9 @@ SELECT m.address AS member, mp.name, m.status, m.shares, cella.minor(t.share) AS
        m.shares * cella.minor(t.share) AS subscribed,
        a.code AS account, coalesce(a.frozen, false) AS frozen,
        cella.minor(w.amount) AS allowance
-FROM membership.member m JOIN person.person mp ON mp.address = m.address
+FROM membership.roster m JOIN person.person mp ON mp.address = m.address
 CROSS JOIN account_membership.terms t
-LEFT JOIN account.account a ON a.holder = m.address AND a.parent = account.code('paid-capital')
+LEFT JOIN account.accounts a ON a.holder = m.address AND a.parent = account.code('paid-capital')
 LEFT JOIN account_membership.allowance w ON w.member = m.address;
 
 GRANT USAGE ON SCHEMA account_membership TO cella_app, cella_guards;
@@ -96,7 +81,7 @@ GRANT SELECT ON account_membership.terms, account_membership.allowance, account_
 CREATE FUNCTION account_membership.unfrozen(member text) RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
 BEGIN ATOMIC
-  SELECT EXISTS (SELECT FROM account.account a WHERE a.holder = unfrozen.member AND NOT a.frozen);
+  SELECT EXISTS (SELECT FROM account.accounts a WHERE a.holder = unfrozen.member AND NOT a.frozen);
 END;
 
 REVOKE EXECUTE ON FUNCTION account_membership.unfrozen(text) FROM PUBLIC;

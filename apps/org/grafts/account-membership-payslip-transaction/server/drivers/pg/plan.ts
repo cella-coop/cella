@@ -9,7 +9,7 @@ export async function plan(db: Db, members: readonly string[], actor: string | n
   const { rows } = await db.query<{ member: string; instalments: number | null; each: string | null; since: string | null; unpaid: string | null; allowed: number | null }>(
     `SELECT x.member, p.instalments, cella.minor(p.each) AS each, to_char(p.since, 'YYYY-MM-DD') AS since, c.unpaid,
             (SELECT greatest(t.instalments - (SELECT count(*) FROM account_membership_payslip_transaction.withheld w WHERE w.member = x.member), 0)::integer
-             FROM account.terms t WHERE t.id = account.capital_for(cella.verdict_date())) AS allowed
+             FROM account.adopted t WHERE t.id = account.capital_for(cella.verdict_date())) AS allowed
      FROM unnest($1::text[]) AS x(member)
      LEFT JOIN account_membership_payslip_transaction.plan p ON p.member = x.member
      LEFT JOIN account_membership_transaction.called c ON c.member = x.member`,
@@ -41,7 +41,7 @@ export async function withheld(db: Db, ids: readonly string[]): Promise<(Withhel
   const { rows } = await db.query<Withheld & { id: string }>(
     `SELECT w.month || '~' || w.member AS id, cella.minor(w.amount) AS amount, w.entry, cella.minor(s.net) AS net
      FROM account_membership_payslip_transaction.withheld w
-     LEFT JOIN payslip.payslip s ON s.month = w.month AND s.member = w.member
+     LEFT JOIN payslip.booked s ON s.month = w.month AND s.member = w.member
      WHERE w.month || '~' || w.member = ANY($1::text[])`,
     [ids],
   )

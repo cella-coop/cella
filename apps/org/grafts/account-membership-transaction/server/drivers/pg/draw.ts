@@ -9,7 +9,7 @@ export async function account(db: Db, members: readonly string[], actor: string 
   const { rows } = await db.query<{ member: string; account: string | null; frozen: boolean; allowance: string | null; drawn: string; balance: string; subscribed: string | null }>(
     `SELECT w.member, w.account, w.frozen, w.allowance, w.drawn,
             coalesce((SELECT sum(CASE l.side WHEN 'credit' THEN cella.minor(l.amount) ELSE -cella.minor(l.amount) END)
-                      FROM transaction.line l WHERE l.account = w.account), 0) AS balance,
+                      FROM transaction.lines l WHERE l.account = w.account), 0) AS balance,
             s.entry AS subscribed
      FROM account_membership_transaction.drawn w
      LEFT JOIN account_membership_transaction.subscription s ON s.member = w.member
@@ -18,7 +18,7 @@ export async function account(db: Db, members: readonly string[], actor: string 
   )
   const draws = await db.query<Drawing & { member: string }>(
     `SELECT d.member, d.entry AS id, d.entry, to_char(e.date, 'YYYY-MM-DD') AS date, cella.minor(d.amount) AS amount
-     FROM account_membership_transaction.draw d JOIN transaction.entry e ON e.id = d.entry
+     FROM account_membership_transaction.draw d JOIN transaction.entries e ON e.id = d.entry
      WHERE d.member = ANY($1::text[]) ORDER BY e.date DESC, d.entry DESC`,
     [members],
   )

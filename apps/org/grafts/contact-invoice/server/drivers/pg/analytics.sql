@@ -4,6 +4,6 @@
 CREATE VIEW contact_invoice.billings AS
 SELECT b.invoice, b.contact, i.circle, c.circle AS contact_circle
 FROM contact_invoice.billing b
-JOIN invoice.invoice i ON i.id = b.invoice
-JOIN contact.contact c ON c.id = b.contact;
+JOIN invoice.invoices i ON i.id = b.invoice
+JOIN contact.contacts c ON c.id = b.contact;
 COMMENT ON VIEW contact_invoice.billings IS 'audience: scoped by circle';

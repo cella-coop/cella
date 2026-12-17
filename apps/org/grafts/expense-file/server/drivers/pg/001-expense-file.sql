@@ -19,7 +19,8 @@ COMMENT ON TABLE expense_file.receipt IS 'link: expense = expense.expense.id, fi
 -- attaches nothing: that is each rule's other way to hold, and its ELSE's.
 -- Its WHENs are expense-file's rules, shared/models/rules.ts, compiled by
 -- its driver, but its ELSE, the file feat's check, which it marks
--- sqlOnly; _tests/conformance.test.ts holds them equal.
+-- sqlOnly; _tests/conformance.test.ts holds them equal. It reads the
+-- expense through the expense feat's published `expense.claims`.
 CREATE FUNCTION expense_file.attaches(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -36,7 +37,7 @@ BEGIN ATOMIC
       THEN file.stored(x.file, 'expense-receipt', e.member) END
   END
   FROM (SELECT payload ->> 'expense' AS expense, payload ->> 'file' AS file) x
-  LEFT JOIN expense.expense e ON e.id = x.expense
+  LEFT JOIN expense.claims e ON e.id = x.expense
   LEFT JOIN expense_file.receipt r ON r.expense = x.expense AND r.file = x.file;
 END;
 

@@ -9,7 +9,7 @@ export async function employed(db: Db, statements: readonly string[]): Promise<(
   const { rows } = await db.query<{ id: string; part: string; worker: string; shares: number | null; capital: string | null; until: string | null; account: string | null; entry: string | null }>(
     `SELECT s.id, s.amount AS part, s.worker, c.shares, cella.minor(c.amount) AS capital, to_char(c.until, 'YYYY-MM-DD') AS until, c.account, c.entry
      FROM returns.statement s
-     JOIN returns.distribution d ON d.id = s.distribution AND d.distributed IS NOT NULL
+     JOIN returns.booked d ON d.id = s.distribution AND d.distributed IS NOT NULL
      LEFT JOIN account_membership_returns_transaction.credit c ON c.distribution = s.distribution AND c.member = s.worker
      WHERE s.id = ANY($1::text[])`,
     [statements],
@@ -18,9 +18,9 @@ export async function employed(db: Db, statements: readonly string[]): Promise<(
     `SELECT a.holder AS worker, l.entry || '/' || l.n AS id, l.entry, to_char(e.date, 'YYYY-MM-DD') AS date, e.label, l.side, cella.minor(l.amount) AS amount,
        sum(CASE l.side WHEN 'credit' THEN cella.minor(l.amount) ELSE -cella.minor(l.amount) END)
          OVER (PARTITION BY a.holder ORDER BY e.date, l.entry, l.n) AS balance
-     FROM transaction.line l
-     JOIN transaction.entry e ON e.id = l.entry
-     JOIN account.account a ON a.code = l.account AND a.parent = account.code('paid-capital') AND a.holder = ANY($1::text[])
+     FROM transaction.lines l
+     JOIN transaction.entries e ON e.id = l.entry
+     JOIN account.accounts a ON a.code = l.account AND a.parent = account.code('paid-capital') AND a.holder = ANY($1::text[])
      ORDER BY e.date, l.entry, l.n`,
     [[...new Set(rows.map((r) => r.worker))]],
   )
@@ -109,7 +109,7 @@ export async function owed(db: Db, members: readonly string[], actor: string | n
          coalesce(c.shares, s.shares) AS shares, coalesce(cella.minor(c.amount), s.capital) AS capital,
          s.part - coalesce(cella.minor(c.amount), s.capital) AS cash, d.distributed IS NOT NULL AS distributed
        FROM account_membership_returns.split s
-       JOIN returns.distribution d ON d.id = s.distribution
+       JOIN returns.booked d ON d.id = s.distribution
        LEFT JOIN account_membership_returns_transaction.credit c ON c.distribution = s.distribution AND c.member = s.worker
        WHERE s.worker = ANY($1::text[]) ORDER BY s.year DESC`,
       [own],

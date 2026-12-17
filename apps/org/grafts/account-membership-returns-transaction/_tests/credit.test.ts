@@ -12,7 +12,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { employing } from '../server/api/index.ts'
+import { employed, employing } from '../server/api/index.ts'
 
 const db = new pg.Client()
 const hugo = 'hugo@lanterne.example'
@@ -150,4 +150,18 @@ test('a credit whose entry posts anything beside 424 and the capital account is 
     `${forged} does not post exactly the shares the member's part buys: 424 debited and their capital account credited`,
   )
   await db.query('ROLLBACK')
+})
+
+test('what Hugo\'s part became reads the journal and the chart through their published queries as its reader: read whole, his credit is his capital\'s one movement; one in no circle reads none of it', async () => {
+  const { id } = await one<{ id: string }>('SELECT id FROM returns.statement WHERE distribution = $1 AND worker = $2', ['2025', hugo])
+  const [part] = await employed(db, [id])
+  assert.deepEqual(part?.movements.map((m) => [m.side, m.amount, m.balance]), [['credit', 600_00, 600_00]], 'read whole, the credit of his twelve shares')
+  await db.query('BEGIN')
+  try {
+    await db.query('SET LOCAL ROLE cella_app')
+    await db.query(`SELECT set_config('cella.actor', $1, true)`, ['nobody@reads.example'])
+    assert.deepEqual(await employed(db, [id]), [null], 'one who is no member and holds no circle reads nothing of his part')
+  } finally {
+    await db.query('ROLLBACK')
+  }
 })

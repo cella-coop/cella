@@ -18,6 +18,7 @@ import pg from 'pg'
 import { whole, type Write } from '@cella/org-db'
 import { freezing } from '@cella/org-account/api'
 import { subscribing, withdrawing, withdrawingOwn } from '@cella/org-graft-account-membership-transaction/api'
+import { postgres } from '../server/drivers/pg/holdings.ts'
 
 const db = new pg.Client()
 const ines = 'ines@lanterne.example'
@@ -197,6 +198,19 @@ test('Hugo\'s capital account holds 600 €, twelve shares a past year\'s work s
   await db.query('COMMIT')
   assert.deepEqual(await lines(rows[0].id), [{ account: '424', side: 'debit', cents: '60000' }, { account: '101301', side: 'credit', cents: '60000' }])
 })
+
+test('what Hugo holds is read through account\'s and transaction\'s published queries as its reader: read whole, his 600 €; one in no circle reads none of it', async () => {
+  assert.deepEqual(await postgres(db).loadHeld(hugo), [{ account: '101301', cents: '60000' }], 'read whole, his account and what it holds')
+  await db.query('BEGIN')
+  try {
+    await db.query('SET LOCAL ROLE cella_app')
+    await db.query(`SELECT set_config('cella.actor', $1, true)`, ['nobody@reads.example'])
+    assert.deepEqual(await postgres(db).loadHeld(hugo), [], 'one who is no member and holds no circle reads no account of his')
+  } finally {
+    await db.query('ROLLBACK')
+  }
+})
+
 test('a member who leaves has their capital withdrawn by the write that follows: moved to 4567, and repaid as the statutes say', async () => {
   await db.query(`UPDATE membership.member SET status = 'exited', exited = cella.verdict_date(), exit = 'excluded' WHERE address = $1`, [hugo])
   assert.equal((await one<{ frozen: boolean }>(`SELECT frozen FROM account.account WHERE code = '101301'`)).frozen, false, 'no trigger freezes an exit')

@@ -10,6 +10,7 @@ export const queries: Record<string, Query> = {
     view: 'contact.named',
     by: [],
     columns: ['circle', 'id', 'kind', 'name', 'client', 'archived'],
-    order: ['id'],
+    personal: ['name'],
+    order: ['name'],
   },
 }

@@ -1,6 +1,6 @@
 +++
 title = "Transaction"
-updated = 2026-12-16
+updated = 2026-12-17
 +++
 
 The journal: every movement of money in the coop, as balanced
@@ -446,10 +446,14 @@ its folders are its layers. Its package sits at its own folder, its
 | `server/ports/` | interfaces | `Entries`, what its handlers need of storage |
 | `server/handlers/` | handlers | `record`, `codes`, `post`, `pay`, `adjust` and a body's save, each handed its port |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Entries` port over `transaction.*`, its reads of the journal and of an entry's body, its rules compiled to its guards' SQL, and its folded journal compared for replay equality |
-| `server/api/` | api | its slice, its writes bound to the pg driver, its body's save and mount, and its analytical contract; `./api` |
+| `server/api/` | api | its slice, its writes bound to the pg driver, its body's save and mount, its published queries, and its analytical contract; `./api` |
 | `client/components/` | components | `Lines`, an entry's lines |
 | `client/api/` | bindings | the handle of its `transactions` collection, in `collections.ts`, by which other slices extend or list it and its views mount it; `./bindings` |
 | `client/api/views/` | app | its views by core's specs, the `transactions` collection and its page, which the shell mounts by spec; `./app` |
+
+## Queries
+
+The journal's published queries ([queries in SQL](../../../../_corpus/doc/architecture.md#queries-in-sql)), `server/drivers/pg/012-queries.sql`, read each entry and each line as their reader reads them, under their row-level policies: `transaction.entries`, each entry, its date and its label, and `transaction.lines`, each line, its account, side and amount. A graft joining the journal reads it only through them, never its tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)). Its guard queries, `transaction.journal_entries` and `transaction.journal_lines`, read every entry and every line as their owner, for a guard that judges the books past what any actor reads, as a correction's cash or the legal reserve, and only `cella_guards` reads them. The queries are declared among its calls, in `server/api/queries.ts`, and the web shell serves each as any query.
 
 ## Analytics
 

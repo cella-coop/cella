@@ -271,7 +271,7 @@ its folders are its layers. Its package sits at its own folder, its
 | `server/ports/` | interfaces | `Files`, what its handlers need of storage |
 | `server/handlers/` | handlers | `upload` and the body's save, `saveBody`, each a call of items, `storing`, and what the log commits to of a stored file, each handed its port |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Files` port over `file.file`, its reads of files and their bytes, its body's reads, its rules compiled to its guards' SQL, and its folded state compared for replay equality |
-| `server/api/` | api | its slice, its writes bound to the pg driver, the form a graft reads a file from, its body's mount and its analytical contract; `./api` |
+| `server/api/` | api | its slice, its writes bound to the pg driver, the form a graft reads a file from, its body's mount, its published query and its analytical contract; `./api` |
 | `client/components/` | components | `Upload`, `Kept` and `Preview`, its embed |
 | `client/api/views/` | app | its views by core's specs, the `files` collection and its page, which the shell mounts by spec; `./app` |
 
@@ -280,6 +280,10 @@ its folders are its layers. Its package sits at its own folder, its
 The statutes as adopted in 2024, Camille's subscription form on her own
 file, and Sofia's and Chloé's receipts on their October expenses, each
 pointing at its blob ([the fixture](../../fixtures/lanterne/index.md)).
+
+## Queries
+
+Its published query ([queries in SQL](../../../../_corpus/doc/architecture.md#queries-in-sql)), `server/drivers/pg/007-queries.sql`, `file.kept`, reads each file the coop keeps, its id and retention class, as its reader reads it, under its row-level policy, so a file its reader may not read is none to it. A graft joining the file feat reads it only through it, never its table ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)). It is declared among its calls, in `server/api/queries.ts`, and the web shell serves it as any query.
 
 ## Analytics
 

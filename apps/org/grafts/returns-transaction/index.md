@@ -153,6 +153,10 @@ one posted twice. `_tests/conformance.test.ts` replays a fixture log
 holding `booked` at every version through its upcaster chain into its
 evolve.
 
+## Reads
+
+It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)), never their tables: a distribution and its split through returns' `returns.booked` and `returns.split`, and the journal through transaction's `transaction.entries` and `transaction.lines`, each reading as its reader, so `lines`, `capital` and `highest` answer for a reader only what they read. Its guards, `posted` and `reserves`, read the distribution they judge through `returns.booked` and the journal through its guard queries, `transaction.journal_entries` and `transaction.journal_lines`, which only `cella_guards` reads: the legal reserve is summed over every line whoever approves.
+
 ## Code
 
 Returns-transaction is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
@@ -195,4 +199,4 @@ the development fund and 448,22 € to `457`.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `returns_transaction.postings` to the analytics shell: which entry posted which distribution. It shows the distribution's circle, `circle`, and is scoped by it, so a posting shows in its distribution's circle, never always the assembly's; the entry's circle it leaves out, since the journal reads past its circle, by whose its accounts are, and a contract shows no row of it. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `returns_transaction.postings` to the analytics shell: which entry posted which distribution. It shows the distribution's circle, `circle`, read from the returns feat's own contract, `returns.distributions`, never its table, and is scoped by it, so a posting shows in its distribution's circle, never always the assembly's; the entry's circle it leaves out, since the journal reads past its circle, by whose its accounts are, and a contract shows no row of it. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

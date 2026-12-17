@@ -18,19 +18,21 @@ COMMENT ON TABLE expense_transaction.posting IS 'link: entry = transaction.entry
 -- category by the amount before VAT and deductible VAT
 -- (`vat-deductible`, 44566 in France) by the VAT, owed to the member
 -- (`staff`, 421) in all; its reimbursement settles what is owed them
--- from the bank (`bank`, 512).
+-- from the bank (`bank`, 512). It reads the expense through expense's
+-- published `expense.booked`, as its reader reads it, and an entry's
+-- lines through the journal's `transaction.lines`.
 CREATE FUNCTION expense_transaction.lines(ref text, event text)
 RETURNS TABLE (account text, side text, cents bigint)
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT x.account, x.side, x.cents
-  FROM expense.expense e
+  FROM expense.booked e
   CROSS JOIN LATERAL (VALUES
     ('charge', e.category, 'debit', cella.minor(e.net)),
     ('charge', transaction.code('vat-deductible'), 'debit', cella.minor(e.vat)),
-    ('charge', transaction.code('staff'), 'credit', expense.total(e)),
-    ('payment', transaction.code('staff'), 'debit', expense.total(e)),
-    ('payment', transaction.code('bank'), 'credit', expense.total(e))
+    ('charge', transaction.code('staff'), 'credit', e.total),
+    ('payment', transaction.code('staff'), 'debit', e.total),
+    ('payment', transaction.code('bank'), 'credit', e.total)
   ) x (event, account, side, cents)
   WHERE e.id = ref AND x.event = lines.event AND x.cents IS NOT NULL;
 END;
@@ -42,9 +44,9 @@ BEGIN ATOMIC
   SELECT NOT (EXISTS (
       (SELECT l.account, l.side, l.cents FROM expense_transaction.lines(ref, posts.event) l)
       EXCEPT ALL
-      (SELECT x.account, x.side, cella.minor(x.amount) FROM transaction.line x WHERE x.entry = posts.entry)
+      (SELECT x.account, x.side, cella.minor(x.amount) FROM transaction.lines x WHERE x.entry = posts.entry)
     ) OR EXISTS (
-      (SELECT x.account, x.side, cella.minor(x.amount) FROM transaction.line x WHERE x.entry = posts.entry)
+      (SELECT x.account, x.side, cella.minor(x.amount) FROM transaction.lines x WHERE x.entry = posts.entry)
       EXCEPT ALL
       (SELECT l.account, l.side, l.cents FROM expense_transaction.lines(ref, posts.event) l)
     ));
@@ -54,7 +56,9 @@ END;
 -- shared/models/rules.ts, compiled by its driver, but the one it marks
 -- sqlOnly; _tests/conformance.test.ts holds them equal. An expense's
 -- event is in the books as it should be: its posting exists, is dated the
--- day of the event, and its lines are exactly the event's.
+-- day of the event, and its lines are exactly the event's. Each reads
+-- the entry through the journal's guard query,
+-- `transaction.journal_entries`.
 
 -- expense:expense:approve — the approval charged the expense to the books.
 CREATE FUNCTION expense_transaction.charged(payload jsonb) RETURNS text
@@ -67,9 +71,9 @@ BEGIN ATOMIC
     WHEN NOT expense_transaction.posts(p.entry, x.expense, 'charge') THEN p.entry || ' does not post ' || x.expense || '''s charge'
   END
   FROM (SELECT payload ->> 'expense' AS expense) x
-  LEFT JOIN expense.expense e ON e.id = x.expense
+  LEFT JOIN expense.booked e ON e.id = x.expense
   LEFT JOIN expense_transaction.posting p ON p.expense = x.expense AND p.event = 'charge'
-  LEFT JOIN transaction.entry t ON t.id = p.entry;
+  LEFT JOIN transaction.journal_entries t ON t.id = p.entry;
 END;
 
 -- expense:expense:reimburse — the reimbursement paid it from the bank.
@@ -83,9 +87,9 @@ BEGIN ATOMIC
     WHEN NOT expense_transaction.posts(p.entry, x.expense, 'payment') THEN p.entry || ' does not post ' || x.expense || '''s payment'
   END
   FROM (SELECT payload ->> 'expense' AS expense) x
-  LEFT JOIN expense.expense e ON e.id = x.expense
+  LEFT JOIN expense.booked e ON e.id = x.expense
   LEFT JOIN expense_transaction.posting p ON p.expense = x.expense AND p.event = 'payment'
-  LEFT JOIN transaction.entry t ON t.id = p.entry;
+  LEFT JOIN transaction.journal_entries t ON t.id = p.entry;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES

@@ -1,6 +1,6 @@
 +++
 title = "UI"
-updated = 2026-12-16
+updated = 2026-12-17
 +++
 
 The shell's design system (`@cella/org-ui`): the tokens, the one shell,
@@ -1750,7 +1750,10 @@ the chain is done, it is sent at once and the reason kept for it goes
 past 100 ms while the record's write waits (`Detail`'s `writing`). The
 kit predicts nothing itself: a page without `intends`, every slice's
 but expense's, bill's, proposal's, membership's, invoice's, timesheet's, task's, motion's, payslip's, project's, account's, contact's, document's and returns' until its slice's evolve runs in the browser, posts its
-forms as before, and the guard decides on the server either way.
+forms as before, and the guard decides on the server either way. A
+create's form, as a New form's, or employment's, file's, import's and
+report's, each a create, is predicted by none: the record it makes no
+page shows before it stands.
 
 The sign-in page (`SignIn`) shows what a real member sees, in a card of
 its own on the pre-sign-in `Gate`, which is wide there to lay out the card

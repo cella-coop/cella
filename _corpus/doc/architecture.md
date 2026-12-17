@@ -445,8 +445,10 @@ its public models and its api.**
   is safe; an element posts one write at a time, a newer one
   superseding any still waiting, and a late answer is ignored. Built in
   the kit's write path for a property, a setting and expense's, bill's, proposal's, membership's, invoice's, timesheet's, task's, motion's, payslip's, project's, account's, contact's, document's and returns' forms,
-  held by its own tests; another slice's form shows its result once its
-  slice's evolve runs in the browser (L4).
+  held by its own tests; employment's, file's, import's and report's
+  forms are creates, each making a record no page shows before it
+  stands, so each shows once it settles; another slice's form shows its
+  result once its slice's evolve runs in the browser (L4).
 
 ### IV. Composition
 
@@ -1970,9 +1972,12 @@ where a read fails, and is drawn as read once a read lands, so a refusal
 never draws a read the log has left behind. A record posts one write at a time. The
 guard stays in SQL and decides: the browser predicts what a write
 would leave, never whether it may be made. Expense's, bill's, proposal's, membership's, invoice's, timesheet's, task's, motion's, payslip's, project's, account's, contact's, document's and returns' forms are built
-so, each by its own evolve (L4); another slice's form waits for its
-slice's L4, its button pending as any write's is and its record moving
-when the outcome comes.
+so, each by its own evolve (L4). A create predicts nothing: the record
+it makes no page shows before it stands, as long as the server numbers
+it ([actions](#actions)), so employment's, file's, import's and report's
+forms, each a create, show once they settle, as a New form does. Another
+slice's form waits for its slice's L4, its button pending as any
+write's is and its record moving when the outcome comes.
 
 Under 100 ms a write looks instant, and a pending state that flashes
 for a moment reads as a fault; past 400 ms a still element looks

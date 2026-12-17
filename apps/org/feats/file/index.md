@@ -1,6 +1,6 @@
 +++
 title = "File"
-updated = 2026-12-16
+updated = 2026-12-17
 +++
 
 The files the coop keeps: its own papers, members' receipts and members'
@@ -245,6 +245,11 @@ a link that opens it; it opens on a File panel, its name, type and size
 with Open at its right, or that its bytes were erased, then its Notes,
 its body (`panels`, [record page
 layout](../../../../_corpus/doc/architecture.md#record-page-layout)).
+The New form's Upload makes a file, no record a page shows before it
+stands, so it shows once it settles ([immediate
+intent](../../core/libs/ui/index.md#immediate-intent)), its button
+pending as any write's is; a file's page posts no write but its body's
+save, so it declares no `intends`.
 
 Its pages and blocks draw only the UI core's own components: its size
 is the kit's own `bytes`, never the feat's own formatter, and its

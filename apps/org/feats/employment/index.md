@@ -1,6 +1,6 @@
 +++
 title = "Employment"
-updated = 2026-12-16
+updated = 2026-12-17
 +++
 
 A person's employment, member or not: the job, the contract, the days it
@@ -286,6 +286,14 @@ Work tab: their employment records, core's attachments socket on the
 worker, each opening its bytes, and another attached; what the grafts
 joining employment fill, their payslips (`employment-payslip`); and its
 own panels, where they are a worker.
+
+Neither of its forms predicts its result ([immediate
+intent](../../core/libs/ui/index.md#immediate-intent)): Hire makes a
+worker, and Attach, core blob's own command, an attachment and its
+blob, each a record no page shows before it stands, as a create is
+until devices make ids of their own; each shows once it settles, its
+button pending as any write's is and a refusal said beside it. So its
+extension of a person's page declares no `intends`.
 
 The panels are a socket, `panels` in `./models`, which a plugin owned
 by another feat fills: each plug is drawn with `{ person, data }`, the

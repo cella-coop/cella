@@ -7,12 +7,12 @@ const from = `FROM motion_returns.approval a
   JOIN returns.distribution l ON l.id = a.distribution
   JOIN motion.motion d ON d.id = a.motion`
 
-// The motions approving a distribution, or the distributions a motion
-// approves.
-export async function approvals(db: Db, by: { distribution: string } | { motion: string }): Promise<Approval[]> {
-  const [where, value] = 'distribution' in by ? ['a.distribution', by.distribution] : ['a.motion', by.motion]
-  const { rows } = await db.query<Approval>(`SELECT ${columns} ${from} WHERE ${where} = $1 ORDER BY l.year DESC, d.proposed DESC, ${numbered('d.id', 'DESC')}`, [value])
-  return rows
+// The motions approving each distribution, or the distributions each
+// motion approves, for each of the ids it reads, in their order.
+export async function approvals(db: Db, by: 'distribution' | 'motion', ids: readonly string[]): Promise<Approval[][]> {
+  const where = by === 'distribution' ? 'a.distribution' : 'a.motion'
+  const { rows } = await db.query<Approval>(`SELECT ${columns} ${from} WHERE ${where} = ANY($1::text[]) ORDER BY l.year DESC, d.proposed DESC, ${numbered('d.id', 'DESC')}`, [ids])
+  return ids.map((id) => rows.filter((r) => r[by] === id))
 }
 
 // The drafted distributions a new motion may move to approve, as its

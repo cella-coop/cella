@@ -7,10 +7,10 @@ const from = `FROM account.terms t
   JOIN policy.policy p ON p.id = t.policy
   JOIN motion.motion d ON d.id = p.motion`
 
-// The motion that adopted the rule terms copy, or the terms a motion's
-// rules made.
-export async function adoptions(db: Db, by: { terms: string } | { motion: string }): Promise<Adoption[]> {
-  const [where, value] = 'terms' in by ? ['t.id', by.terms] : ['p.motion', by.motion]
-  const { rows } = await db.query<Adoption>(`SELECT ${columns} ${from} WHERE ${where} = $1 ORDER BY t."from" DESC`, [value])
-  return rows
+// The motion that adopted the rule each terms copy, or the terms each
+// motion's rules made, for each of the ids it reads, in their order.
+export async function adoptions(db: Db, by: 'terms' | 'motion', ids: readonly string[]): Promise<Adoption[][]> {
+  const where = by === 'terms' ? 't.id' : 'p.motion'
+  const { rows } = await db.query<Adoption>(`SELECT ${columns} ${from} WHERE ${where} = ANY($1::text[]) ORDER BY t."from" DESC`, [ids])
+  return ids.map((id) => rows.filter((r) => r[by] === id))
 }

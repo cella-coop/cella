@@ -14,8 +14,8 @@ export type { Adoption } from '../../shared/models/adoption.ts'
 export const slice: Slice = {
   name: 'account-motion',
   extends: {
-    terms: { item: (db, terms) => adoptions(db, { terms }) },
-    motions: { item: (db, motion) => adoptions(db, { motion }) },
+    terms: { item: async (db, terms) => (await adoptions(db, 'terms', [terms]))[0] },
+    motions: { item: async (db, motion) => (await adoptions(db, 'motion', [motion]))[0] },
   },
   on: {
     'motion:policy:adopt': adopted,

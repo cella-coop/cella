@@ -1,6 +1,6 @@
 +++
 title = "account-membership"
-updated = 2026-12-14
+updated = 2026-12-17
 +++
 
 Members' capital accounts: who holds each, the value of a share, what each
@@ -45,9 +45,12 @@ assembly's, unless the write that makes it names another.
 
 ## Actions
 
-None of its own. Opening a member's account on admission posts, and so
-does moving a departing one's capital to what is owed them, so both are
-`account-membership-transaction`'s.
+None of its own, so no label of its declares `atomic`. Opening a
+member's account on admission posts, and so does moving a departing
+one's capital to what is owed them, so both are
+`account-membership-transaction`'s. Its reactions call the account
+feat's plural writes with one item each
+([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)).
 
 ## Reactions
 
@@ -96,6 +99,11 @@ capital`).
 
 A member's draw limit reads as their capital account does: for the member and for capital's readers (`server/drivers/pg/003-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)). `capital` lists each member the same way, filtering its rows by that test, so a page shows a colleague's capital to no one but them and those readers. It reads as its owner, since a share's value is the whole capital's, and is declared so, `audience: shared`, which `cella check feats` holds to that test.
 
+A member's capital and what their page reads back take the addresses
+they read and answer one value for each, in their order, null for a
+member with no capital, each read in one query; the statutes' capital
+clauses, which every member's page shares, are read once for the call.
+
 ## Code
 
 Account-membership is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
@@ -107,7 +115,7 @@ and no `src/`.
 | `shared/models/` | models | a member's capital, their rights and the statutes' clauses, and its rules |
 | `server/ports/` | interfaces | `Holders`, what its reactions need of storage |
 | `server/handlers/` | handlers | `frozen` and `frozenOwn`, the reactions to an exit, each handed the port |
-| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Holders` port, whether a member holds a capital account not yet frozen; its reads of capital and holders; and its rules compiled to its guards' SQL |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Holders` port, whether a member holds a capital account not yet frozen; its reads of capital, by the members it is handed, and of holders; and its rules compiled to its guards' SQL |
 | `server/api/` | api | its slice and its reactions bound to the pg driver (`writes.ts`); `./api` |
 | `client/components/` | components | `Capital`, `Owns` and `Subscribe` |
 | `client/api/views/` | app | its extension of the people and accounts collections, which the shell mounts; `./app` |

@@ -369,14 +369,14 @@ test('through the reads the shell composes, a reader who sees a motion but not t
 
   for (const member of [ines, paul]) {
     const db = reader(app, member)
-    assert.deepEqual(await asked(db, { motion }), [], `${member} reads nothing the motion adopts from the adoption's driver`)
+    assert.deepEqual(await asked(db, 'motion', [motion]), [[]], `${member} reads nothing the motion adopts from the adoption's driver`)
     assert.deepEqual((await adoptions.extends!.motions.item!(db, motion, member) as { adopting: unknown[] }).adopting, [], `nor from what it composes into the motion's page`)
-    assert.deepEqual((await onDocument(db, 'rate-card-2027')).asked, [], 'nor into the document\'s')
+    assert.deepEqual((await onDocument(db, ['rate-card-2027'])).map((d) => d.asked), [[]], 'nor into the document\'s')
   }
   const shown = await page(`/motions/${motion}`, ines)
   assert.equal(shown.status, 200, 'Inès opens the motion')
   assert.ok(!shown.text.includes(hash.slice(0, 16)), 'and reads no hash of the version it adopts on its page')
-  const chloes = await asked(reader(app, chloe), { motion })
+  const [chloes] = await asked(reader(app, chloe), 'motion', [motion])
   assert.deepEqual(chloes.map((a) => [a.version, a.hash]), [[version, hash]], 'where Chloé, who reads the document, reads both')
   assert.ok((await page(`/motions/${motion}`, chloe)).text.includes(hash.slice(0, 16)), 'and its hash on the motion\'s page')
 

@@ -1,6 +1,6 @@
 +++
 title = "document-motion"
-updated = 2026-12-16
+updated = 2026-12-17
 +++
 
 Adoption by motion: what content of which document a motion asks to
@@ -113,6 +113,17 @@ one ends, or on the day the adopted version reads where that is later
 generated from makes no write. The request names the motion's action,
 `n`, so the reaction reads the policy it adopted or ended.
 
+The graft declares no command of its own, so no label of its declares
+`atomic`; its reaction calls the document feat's plural `generate` with
+one item for each document it generates. Its reads by id take the ids
+they read and answer one value for each, in their order: what motions
+ask to adopt, of motions or of documents; a motion's page, each version
+it adopts in full and the version it would replace, and the documents
+its discussion links; and a document's page. Each reads in a fixed
+number of queries for the call, however many ids it is handed, the
+versions and their documents for every motion together
+([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)).
+
 ## Tests
 
 `_tests/evolve.test.ts` (`cella test slice document-motion`): a fixture
@@ -135,7 +146,7 @@ and no `src/`.
 | `shared/models/` | models | an adoption, its rules and its evolve; `./models` |
 | `server/ports/` | interfaces | `Generating`, what its reaction needs of storage |
 | `server/handlers/` | handlers | `changed`, the reaction to a policy adopted or ended, handed the port |
-| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Generating` port (`generating.ts`), the documents generated from a circle's policies; its reads of adoptions; its rules compiled to its guards' SQL; and its replay equality, `against` |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Generating` port (`generating.ts`), the documents generated from a circle's policies; its reads of adoptions, by the motions or documents it is handed; its rules compiled to its guards' SQL; and its replay equality, `against` |
 | `server/api/` | api | its slice, its reaction bound to the pg driver (`writes.ts`) and `against`; `./api` |
 | `client/components/` | components | `Adoption` and `Linked` |
 | `client/api/views/` | app | its extension of the motions and documents collections, which the shell mounts; `./app` |

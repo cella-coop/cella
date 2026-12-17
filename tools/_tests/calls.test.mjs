@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { fn, grafted, replaced, unatomic, unplural, written } from '../calls.mjs'
+import { fn, grafted, plural, replaced, unatomic, unplural, written } from '../calls.mjs'
 
 const file = 'apps/org/feats/invoice/shared/models/actions.ts'
 
@@ -113,5 +113,19 @@ test('a graft answers for a feat\'s command its handlers write that the feat\'s 
     assert.deepEqual(written(root, owner, ops), ['account:capital:subscribe'])
   } finally {
     rmSync(app, { recursive: true, force: true })
+  }
+})
+
+test('a listed slice declaring no command, which holds no actions.ts, passes', async () => {
+  const repo = mkdtempSync(join(tmpdir(), 'calls-'))
+  const dir = 'apps/org/grafts/account-motion'
+  try {
+    mkdirSync(join(repo, dir, 'shared/models'), { recursive: true })
+    mkdirSync(join(repo, dir, 'server/api'), { recursive: true })
+    writeFileSync(join(repo, dir, 'package.json'), JSON.stringify({ exports: { './api': './server/api/index.ts' } }))
+    writeFileSync(join(repo, dir, 'server/api/index.ts'), 'export const reads = async (ids: readonly string[]) => ids.map(() => [])\n')
+    assert.deepEqual(await plural(repo, [dir]), [])
+  } finally {
+    rmSync(repo, { recursive: true, force: true })
   }
 })

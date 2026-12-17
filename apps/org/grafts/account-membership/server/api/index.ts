@@ -15,7 +15,7 @@ export type { Capital, Rights, Statutes } from '../../shared/models/capital.ts'
 export const slice: Slice = {
   name: 'account-membership',
   extends: {
-    people: { list: subscribed, item: rights },
+    people: { list: subscribed, item: async (db, member) => (await rights(db, [member]))[0] },
     accounts: { list: holders },
   },
   on: {

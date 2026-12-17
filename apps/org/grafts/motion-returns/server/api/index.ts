@@ -21,11 +21,11 @@ export type { Adoption } from '../../shared/models/adoption.ts'
 export const slice: Slice = {
   name: 'motion-returns',
   extends: {
-    distributions: { item: (db, distribution) => approvals(db, { distribution }) },
-    bases: { item: (db, terms) => adoptions(db, { terms }) },
+    distributions: { item: async (db, distribution) => (await approvals(db, 'distribution', [distribution]))[0] },
+    bases: { item: async (db, terms) => (await adoptions(db, 'terms', [terms]))[0] },
     motions: {
       about: async (db) => ({ distributions: await drafts(db) }),
-      item: async (db, motion) => ({ approvals: await approvals(db, { motion }), adoptions: await adoptions(db, { motion }) }),
+      item: async (db, motion) => ({ approvals: (await approvals(db, 'motion', [motion]))[0], adoptions: (await adoptions(db, 'motion', [motion]))[0] }),
     },
   },
   on: {

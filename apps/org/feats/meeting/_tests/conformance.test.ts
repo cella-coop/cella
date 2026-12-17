@@ -2,18 +2,22 @@
 // lists, from its rules or SQL's alone; each guard's WHENs are its rules,
 // compiled, token for token and in order; and over generated states, the
 // compiled SQL, run by Postgres, refuses and allows as `decide` does in
-// TypeScript, by the same rule (core db's suite); and a fixture log
-// holding each of its domain events at every version replays through its
-// upcaster chain into its evolve (core models' `replays`). Run by `cella
-// test conformance meeting`.
+// TypeScript, by the same rule (core db's suite); and its lifecycle's
+// SQL, the CHECK on its status and its trigger's moves, is written as the
+// lifecycle's, and meeting.meeting, as installed, judges every pair of
+// statuses as it does, and is named apart with its trigger dropped, a
+// refusal added or its CHECK dropped; and a fixture log holding each of
+// its domain events at every version replays through its upcaster chain
+// into its evolve (core models' `replays`). Run by `cella test
+// conformance meeting`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
 import { day, replays, type Written } from '@cella/org-models'
-import { disagreeing, seedOf, unheld, unlisted, vary } from '@cella/org-db'
-import { evolve, rules, upcasters, versions, type Event, type Evolved, type Settling } from '../shared/models/index.ts'
+import { disagreeing, lifecycleDisagreeing, lifecycleUnheld, seedOf, unheld, unlisted, vary, type Installed } from '@cella/org-db'
+import { evolve, rules, status, upcasters, versions, type Event, type Evolved, type Settling } from '../shared/models/index.ts'
 import { guards } from '../server/drivers/pg/rules.ts'
 
 const dir = new URL('../server/drivers/pg/', import.meta.url)
@@ -42,7 +46,6 @@ test('each guard\'s WHENs are its rules, compiled, in order', () => {
   assert.deepEqual(unheld(sql, rules, guards), [])
 })
 
-
 const today = day('2026-10-24')
 const days = [day('2026-10-23'), today, day('2026-10-25')]
 
@@ -69,6 +72,72 @@ test('over generated states, the compiled SQL refuses and allows as decide does,
   for (const g of guards) {
     assert.deepEqual(await disagreeing(db, rules, g, states), [], g.fn)
   }
+})
+
+// A meeting in a status, settled on a day where it is settled, so that
+// no CHECK but its status's refuses it, and meetings in two statuses
+// alike but in what a move sets. Its circle is the assembly, its
+// column's DEFAULT.
+const installed: Installed = {
+  table: 'meeting.meeting',
+  key: 'id',
+  row: (s) => ({
+    id: 'lifecycle-2026-10-24',
+    title: 'Lifecycle',
+    at: '2026-10-24 10:00',
+    place: 'Studio',
+    link: null,
+    scheduled: '2026-10-01',
+    status: s,
+    settled: s === 'scheduled' ? null : '2026-10-24',
+    minuted: null,
+  }),
+}
+
+// What the installed meeting.meeting names apart from its lifecycle,
+// with `change` made to it first, all of it rolled back after.
+const judged = async (change?: string) => {
+  await db.query('BEGIN')
+  try {
+    if (change) {
+      await db.query(change)
+    }
+    return await lifecycleDisagreeing(db, status, installed)
+  } finally {
+    await db.query('ROLLBACK')
+  }
+}
+
+test('its CHECK and its trigger\'s moves are written as its lifecycle\'s', () => {
+  assert.deepEqual(lifecycleUnheld(sql, status), [])
+})
+
+test('meeting.meeting, as installed, judges every pair of statuses, and one undeclared, as its lifecycle does', async () => {
+  assert.deepEqual(await judged(), [])
+})
+
+test('with its trigger dropped, meeting.meeting lets stand the moves its lifecycle refuses, and is named', async () => {
+  const named = await judged('DROP TRIGGER moves ON meeting.meeting')
+  for (const [o, n] of [['held', 'cancelled'], ['cancelled', 'held'], ['held', 'held'], ['scheduled', 'scheduled']]) {
+    assert.ok(named.includes(`meeting.status: ${o} to ${n} is let stand, which the lifecycle's moves refuse`), named.join('\n'))
+  }
+})
+
+test('with a refusal its lifecycle has not, meeting.meeting refuses a move its lifecycle lets, and is named', async () => {
+  const named = await judged(`
+    CREATE FUNCTION meeting.uncancelled() RETURNS trigger LANGUAGE plpgsql AS $$
+    BEGIN
+      IF NEW.status = 'cancelled' THEN RAISE EXCEPTION 'no meeting is cancelled'; END IF;
+      RETURN NEW;
+    END $$;
+    CREATE TRIGGER uncancelled BEFORE UPDATE ON meeting.meeting FOR EACH ROW EXECUTE FUNCTION meeting.uncancelled();`)
+  assert.deepEqual(named, [`meeting.status: scheduled to cancelled is refused, which the lifecycle's moves let: no meeting is cancelled`])
+})
+
+test('with its CHECK on the status dropped, meeting.meeting lets an undeclared status stand, and is named', async () => {
+  const named = await judged(`ALTER TABLE meeting.meeting DROP CONSTRAINT meeting_status_check`)
+  assert.equal(named[0], 'meeting.status: 0 CHECKs over the status alone, not one')
+  assert.ok(named.includes('meeting.status: a row undeclared is let stand, which the lifecycle does not declare'), named.join('\n'))
 })
 
 // Each domain event at every version, v1 for each today, on two

@@ -2,8 +2,9 @@
 // a person signed in who holds no mandate and is no member reads every
 // table, view and row-returning definer function each feat and graft
 // makes, and core's structure, and sees no row but those its slice declares
-// shared and its registries; a member of the scope reads the structure
-// whole. No slice opts in: the slices are read from the tree and
+// shared and its registries, and a view reading as its reader shows a
+// row only where every object it reads is declared shared or shows them
+// none; a member of the scope reads the structure whole. No slice opts in: the slices are read from the tree and
 // their objects from the database, and a slice whose schema the database
 // lacks, or a schema no slice owns, fails. What Lanterne leaves empty
 // denies nothing, and is named unproven. An entry that commits to no one
@@ -25,8 +26,9 @@ import { join } from 'node:path'
 import pg from 'pg'
 import { schedule } from '@cella/org-meeting/api'
 import { postComment } from '@cella/org-task/api'
-import { single } from '@cella/org-db'
+import { single, write } from '@cella/org-db'
 import { table } from '@cella/org-graft-meeting-motion/api'
+import { saving } from '@cella/org-report/api'
 import { reader as lanterne, sign } from './lanterne.ts'
 import * as walk from './walk.ts'
 
@@ -111,12 +113,20 @@ const OBJECTS = `
 
 type Read = { kind: 'table' | 'view' | 'function'; name: string; comment: string | null; shared: boolean; invoker: boolean; granted: boolean }
 
-// What each view reads, a relation or a function, by name.
+// What each view reads that holds rows, by name: a table, a view, or a
+// function returning rows, never one of Postgres's own, such as `unnest`,
+// which only reshapes what it is given, nor one returning a value, which
+// filters or computes and shows no row of its own.
 const READS = `
   SELECT DISTINCT r.ev_class::regclass::text AS view,
          CASE d.refclassid WHEN 'pg_class'::regclass THEN d.refobjid::regclass::text ELSE d.refobjid::regprocedure::text END AS reads
   FROM pg_rewrite r JOIN pg_depend d ON d.classid = 'pg_rewrite'::regclass AND d.objid = r.oid
-  WHERE d.refclassid IN ('pg_class'::regclass, 'pg_proc'::regclass) AND d.refobjid <> r.ev_class`
+  LEFT JOIN pg_class c ON d.refclassid = 'pg_class'::regclass AND c.oid = d.refobjid
+  LEFT JOIN pg_proc p ON d.refclassid = 'pg_proc'::regclass AND p.oid = d.refobjid
+  WHERE d.refobjid <> r.ev_class
+    AND (c.relkind IN ('r', 'p', 'v', 'm')
+         OR (p.pronamespace <> 'pg_catalog'::regnamespace
+             AND (p.proretset OR p.prorettype = 'record'::regtype OR p.prorettype IN (SELECT oid FROM pg_type WHERE typtype = 'c'))))`
 
 // What `actor`, `nobody` unless named, reads of a table or a view, or of a
 // function keyed by a secret they cannot hold, in a transaction rolled
@@ -144,6 +154,7 @@ const whole = async (name: string): Promise<number> => (await su.query(`SELECT c
 // let its reader read, so it may show what any of them declares shared.
 const declared = new Set<string>()
 const reads = new Map<string, string[]>()
+const objects = new Map<string, Read>()
 const shows = (name: string, seen = new Set<string>()): string | undefined => {
   if (seen.has(name)) return undefined
   seen.add(name)
@@ -154,14 +165,53 @@ const shows = (name: string, seen = new Set<string>()): string | undefined => {
   }
 }
 
+// What a view reading as its reader shows rows of that no share owes:
+// each object it reads, directly or through another such view, is
+// declared shared or shows the person no row, proven only where it holds
+// rows they are denied. One that shows them a row is named, and so is
+// one not proven, an empty one or a function the test cannot call, since
+// either may show a row the share does not owe.
+async function owed(view: string, seen = new Set<string>([view])): Promise<string[]> {
+  const out: string[] = []
+  for (const r of reads.get(view) ?? []) {
+    if (declared.has(r) || seen.has(r)) continue
+    seen.add(r)
+    const o = objects.get(r)
+    if (!o || o.kind === 'function') {
+      out.push(`${r}, a function the test cannot call`)
+      continue
+    }
+    const n = await as(o)
+    if (n === null) continue
+    if (n === 0) {
+      if ((await whole(r)) === 0) out.push(`${r}, which Lanterne leaves empty`)
+      continue
+    }
+    if (o.kind === 'view' && o.invoker) out.push(...(await owed(r, seen)))
+    else out.push(`${r}, which is not shared and shows ${n} of its ${await whole(r)} rows`)
+  }
+  return out
+}
+
 before(async () => {
   await su.connect()
   reader = new pg.Client({ user: 'cella_app' })
   await reader.connect()
+  // Lanterne seeds no saved report, so Camille saves one, through report's
+  // own write, the notary and its guards: report.listed shows the reports
+  // the feat draws, a registry, beside the members' own, and only a row of
+  // them proves it shows none to a person who reads no circle.
+  await writing(async (as) => {
+    const definition = { from: { e: 'expense.expenses' }, fields: ['e.id'], order: ['e.id'], columns: ['e.id'] }
+    settled(await write(as(camille), saving({ id: 'denial-expenses', title: 'Expenses, for the denial test', caption: '', definition }, camille)))
+  })
   const schemas: string[] = (await su.query(`SELECT nspname FROM pg_namespace WHERE nspname !~ '^(pg_|information_schema$)'`)).rows.map((r) => r.nspname)
   for (const schema of schemas) {
     const all: Read[] = (await su.query(OBJECTS, [schema])).rows
-    for (const o of all) if (o.shared || (o.kind === 'function' && /^audience: keyed by /.test(o.comment ?? ''))) declared.add(o.name)
+    for (const o of all) {
+      objects.set(o.name, o)
+      if (o.shared || (o.kind === 'function' && /^audience: keyed by /.test(o.comment ?? ''))) declared.add(o.name)
+    }
   }
   for (const { view, reads: r } of (await su.query(READS)).rows) reads.set(view, [...(reads.get(view) ?? []), r])
 })
@@ -207,8 +257,11 @@ for (const [schema, name] of [...core, ...[...tree].filter(([, { name }]) => wal
       const all = await whole(read.name)
       const n = await as(read)
       const through = read.kind === 'view' && read.invoker ? shows(read.name) : undefined
-      if (n && through) shared.push(`${read.name} through ${through}`)
-      else if (n) leaks.push(`${read.name} shows ${n} of its ${all} rows`)
+      if (n && through) {
+        const past = await owed(read.name)
+        if (past.length) leaks.push(`${read.name} shows ${n} of its ${all} rows through ${through}, and reads ${past.join(', ')}`)
+        else shared.push(`${read.name} through ${through}`)
+      } else if (n) leaks.push(`${read.name} shows ${n} of its ${all} rows`)
       else if (n === 0 && all === 0) unproven.push(read.name)
     }
     if (shared.length) t.diagnostic(`shared, a view reading as its reader of what is declared shared: ${shared.join(', ')}`)
@@ -216,6 +269,38 @@ for (const [schema, name] of [...core, ...[...tree].filter(([, { name }]) => wal
     assert.deepEqual(leaks, [], `${nobody}, signed in with no mandate, reads past ${name}'s policies`)
   })
 }
+
+// The hole the test closes: a view reading as its reader that joins a
+// registry to a table no policy guards shows the person that table's
+// rows, and is a leak naming the table, though it reads what is declared
+// shared; and one that joins it to a table nothing proves denied, as an
+// empty one, is named too, since a row there may be shown. Made in
+// `public`, which no slice's walk reads, and dropped.
+test('a view reading as its reader of a registry and of a table not proven denied fails, naming the table', async () => {
+  let registry = ''
+  for (const d of declared) if (!registry && objects.get(d)?.kind === 'table' && (await whole(d)) > 0) registry = d
+  assert.ok(registry, 'some registry holds rows')
+  await su.query(`CREATE TABLE public.denial_open (x int); INSERT INTO public.denial_open VALUES (1);
+    CREATE TABLE public.denial_empty (x int); ALTER TABLE public.denial_empty ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY;
+    GRANT SELECT ON public.denial_open, public.denial_empty TO cella_app;
+    CREATE VIEW public.denial_joined WITH (security_invoker = true) AS SELECT o.x FROM ${registry} r CROSS JOIN public.denial_open o;
+    CREATE VIEW public.denial_left WITH (security_invoker = true) AS SELECT e.x FROM ${registry} r LEFT JOIN public.denial_empty e ON true;
+    GRANT SELECT ON public.denial_joined, public.denial_left TO cella_app`)
+  const names = (await su.query(`SELECT n, n::regclass::text AS name FROM unnest(ARRAY['public.denial_open', 'public.denial_empty', 'public.denial_joined', 'public.denial_left']) n`)).rows
+  const [open, empty, joined, left] = names.map((r) => r.name)
+  try {
+    for (const view of [joined, left]) reads.set(view, (await su.query(`SELECT reads FROM (${READS}) r WHERE view = $1`, [view])).rows.map((r) => r.reads))
+    for (const o of (await su.query(OBJECTS, ['public'])).rows as Read[]) if (o.name === open || o.name === empty) objects.set(o.name, o)
+    assert.equal(shows(joined), registry, 'the view reads the registry')
+    assert.ok(((await as({ kind: 'view', name: left } as Read)) ?? 0) > 0, 'the registry joined to the empty table shows the person rows')
+    assert.deepEqual(await owed(joined), [`${open}, which is not shared and shows 1 of its 1 rows`])
+    assert.deepEqual(await owed(left), [`${empty}, which Lanterne leaves empty`])
+  } finally {
+    for (const name of [joined, left]) reads.delete(name)
+    for (const name of [open, empty]) objects.delete(name)
+    await su.query('DROP VIEW public.denial_joined, public.denial_left; DROP TABLE public.denial_open, public.denial_empty')
+  }
+})
 
 // A member of the scope, who holds the member role seated in the
 // assembly, reads the whole structure: every row of each table and view

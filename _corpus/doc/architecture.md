@@ -1,6 +1,6 @@
 +++
 title = "Architecture"
-updated = 2026-12-16
+updated = 2026-12-17
 +++
 
 # Architecture
@@ -4905,7 +4905,18 @@ reads every table, view and row-returning `SECURITY DEFINER` function
 each slice makes, and sees no row but those it declares shared
 ([reading](#reading)): a registry's, a policy's commented `shared`, a
 view's or a function's declared `audience: shared`, and a view's that
-reads as its reader through one of those, which the test names. A
+reads as its reader through one of those, which the test names. Such a
+view's rows pass only where each is owed to the share: every object it
+reads, directly or through another view, is declared shared or itself
+shows the person no row, proven on rows Lanterne seeds, so a view
+joining a registry to a private table that shows the person a row of
+it fails, naming the table, and so does one reading an object the
+person cannot be shown to be denied, an empty table or a function the
+test cannot call, until a row of it is seeded: the scenario saves a
+report, which Lanterne seeds none of, so `report.listed` is proven on
+the members' own reports. The test makes such views over a registry,
+one joining a table no policy guards and one an empty table, and fails
+unless each names its table. A
 function keyed by a secret is called with one no one holds and returns
 nothing; one that runs as its owner and is declared neither fails. The
 slices are read from the tree and their objects from the database, so a

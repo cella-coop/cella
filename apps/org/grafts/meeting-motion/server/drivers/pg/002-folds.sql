@@ -13,3 +13,9 @@ BEGIN ATOMIC
 END;
 
 SELECT cella.lets_fold('meeting:item:add', 1, 'meeting_motion.fold_add(jsonb)', 'meeting-motion');
+
+-- The version of its own domain event its fold makes of an entry,
+-- `tabled`, which the notary stamps on each entry of the op and its
+-- evolve makes (architecture.md, "Domain events over time";
+-- shared/models/evolve.ts).
+SELECT cella.lets_version('meeting:item:add', 'tabled', 1);

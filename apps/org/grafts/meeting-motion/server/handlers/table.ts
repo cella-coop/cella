@@ -1,16 +1,20 @@
 import type { Refused, Settled } from '@cella/org-actions'
 import { write, type Deps } from '@cella/org-db'
 import { adding } from '@cella/org-meeting/api'
+import { event, evolve, versions } from '../../shared/models/evolve.ts'
 import type { Put, Table } from '../../shared/models/tabled.ts'
 import type { Open } from '../ports/index.ts'
 
-// Tables a motion: an item added to the agenda, the meeting feat's,
-// titled as the motion unless it is given a title of its own, and the
-// motion it tables, in one transaction under one verdict, the feat's
-// op. The feat's trigger and the seat guard on the op judge the item; the
-// graft's trigger, that the motion exists and is one its member reads.
-// The title is read as the member reads it, never as the write's
-// transaction does, which sees every circle.
+// Tables a motion: an item added to the agenda, the meeting feat's, by
+// its own load, evolve and append, titled as the motion unless it is
+// given a title of its own; then the command read as its domain event,
+// `tabled`, which names no day, evolved from none, the item
+// being new, and appended, in one transaction under one verdict, the
+// feat's op. The feat's trigger and the seat guard on the op judge the
+// item; the graft's trigger, that the motion exists and is one its
+// member reads, as the notary settles it, the authority. The title is
+// read as the member reads it, never as the write's transaction does,
+// which sees every circle.
 export async function table(input: Table, deps: Deps, open: Open): Promise<Settled<Put> | Refused> {
   const { motion, ...item } = input
   const w = adding(item)
@@ -21,7 +25,8 @@ export async function table(input: Table, deps: Deps, open: Open): Promise<Settl
       const port = open(tx)
       const title = await port.title(motion)
       const added = await adding({ ...item, title: item.title || (title ?? motion) }).state(tx, proof)
-      await port.tabled(added.item, added.meeting, motion)
+      const e = event({ n: 0, op: w.op, actor: deps.actor, date: '', payload: { item: added.item, meeting: added.meeting, motion }, v: versions })!
+      await port.append(evolve(new Map(), e).get(added.item)!)
       return { ...added, motion }
     },
     // An item titled as the motion keeps the blank title its member signed,

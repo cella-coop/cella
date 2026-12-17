@@ -795,7 +795,12 @@ from their own ops' entries alone; document-motion's and
 motion-returns', which hold no table, read the part of a motion's
 proposal their folds read, its actions to adopt a version and to
 approve a distribution, and make what their views read of it, never
-the action, which is the motion's.
+the action, which is the motion's. Meeting's grafts read the part of
+the meeting feat's entries their folds read: document-meeting the
+document a minute's creation starts, and meeting-motion the motion an
+add names, each making its own row, never the meeting or its item,
+which are meeting's; meeting-membership evolves its marks from its own
+ops' entries alone.
 
 ### One evolve, four places
 
@@ -1793,7 +1798,17 @@ handlers](../../apps/org/grafts/document-membership/index.md#handlers),
 [employment-membership's](../../apps/org/grafts/employment-membership/index.md#handlers));
 document-motion and motion-returns have no command of their own, and
 their reactions change a feat only by calling its published write.
-Every other graft still writes its rows by SQL.
+Meeting's grafts follow them: document-meeting's minute and
+meeting-motion's table run the meeting feat's own write, which loads,
+evolves and appends the meeting, then evolve and append the graft's
+own row, the minutes the first minute keeps and the motion an add
+tables, and meeting-membership's mark and record load the member's
+mark, decide by its rules, evolve it and append it
+([document-meeting's
+handlers](../../apps/org/grafts/document-meeting/index.md#handlers),
+[meeting-membership's](../../apps/org/grafts/meeting-membership/index.md#handlers),
+[meeting-motion's](../../apps/org/grafts/meeting-motion/index.md#handlers)).
+Motion-proposal alone of the grafts still writes its rows by SQL.
 
 ### Drivers
 
@@ -3327,7 +3342,11 @@ membership-project's; and so does membership-motion's, the first of
 the governance grafts', what each change a motion carries out
 replaced, and document-membership's and employment-membership's, the
 readings and candidacies they make, while document-motion's and
-motion-returns' are held equal to the views they publish. L4 is done once
+motion-returns' are held equal to the views they publish; and so do
+meeting's grafts', document-meeting's, meeting-membership's and
+meeting-motion's, the minutes, marks and tablings they make, so that
+every slice but proposal and motion-proposal makes its live write by
+evolve. L4 is done once
 `cella fold` calls a slice's evolve, a later change; until then the
 folds stay the replay's engine. L5 is done for it: its commands and
 queries take and return arrays, each command declaring `atomic`
@@ -3460,7 +3479,14 @@ employment-membership opened, comparing each with
 and the actions to adopt a version and to approve a distribution each
 proposal carries, comparing them with `document_motion.adoption` and
 `motion_returns.approval` by each motion's and record's count, since
-the views name no action's place. It
+the views name no action's place. It replays meeting's grafts too,
+each from the rows the founding carried: the minutes document-meeting
+kept, by the minute whose entry carries their creation, comparing each
+with `document_meeting.minutes`; the marks meeting-membership made, by
+a mark and a record, the last winning, comparing each with
+`meeting_membership.attendance`; and the motions meeting-motion tabled,
+by an add naming one, comparing each with `meeting_motion.tabled`;
+every column but each one's circle. It
 replays core's circle-policy too, from the mandates and copies the
 founding carried and each adoption and end a motion's write carries,
 handed each policy's terms from the action of the motion that carried

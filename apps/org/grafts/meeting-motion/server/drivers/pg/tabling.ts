@@ -13,7 +13,7 @@ export const postgres: Open = (tx: Db): Tabling => ({
     return rows[0]?.title
   },
 
-  async tabled(item, meeting, motion) {
-    await tx.query('INSERT INTO meeting_motion.tabled (item, meeting, motion) VALUES ($1, $2, $3)', [item, meeting, motion])
+  async append(next) {
+    await tx.query('INSERT INTO meeting_motion.tabled (item, meeting, motion) VALUES ($1, $2, $3)', [next.item, next.meeting, next.motion])
   },
 })

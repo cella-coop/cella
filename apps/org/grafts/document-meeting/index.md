@@ -1,6 +1,6 @@
 +++
 title = "document-meeting"
-updated = 2026-12-14
+updated = 2026-12-17
 +++
 
 A meeting's minutes, written as a document in the block editor.
@@ -57,6 +57,32 @@ kept in, started by the document feat's `document.fold_creating` from
 the creation the entry carries, and the minutes tied to the meeting;
 after that the entry carries no creation, and the fold writes nothing.
 
+Its evolve, `shared/models/evolve.ts`, makes the same minutes from its
+own domain event, `kept`, which a minute's entry is where it carries a
+creation, by the meeting it names and the document the creation
+starts, and from the minutes the founding carried; a second set of
+minutes for one meeting it refuses, as the table's key does. The
+minute's entries carry the version of `kept`, registered in
+`002-folds.sql` beside document's `started` ([domain events over
+time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+and replay equality holds the evolve equal to the fold over every e2e
+scenario folded and in its slice test ([replay
+equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+
+## Handlers
+
+`minute` loads, decides, evolves and appends, as expense-file's
+handlers do ([handlers](../../../../_corpus/doc/architecture.md#handlers)),
+in `server/handlers/minute.ts`. It runs the meeting feat's own minute,
+`minuting`, which loads, evolves and appends the meeting; then loads
+the minutes the meeting keeps, and where it keeps them already, the
+entry carries no creation and the graft writes nothing. Else it starts
+the document by the document feat's `creating`, reads the command as
+its domain event, `kept`, by the actor on the verdict date, evolves the
+minutes from none, judges them by document-meeting's rule, refusing in
+the rule's own words, and appends them. The guard judges the write
+again as the notary settles it, the authority.
+
 ## Code
 
 Document-meeting is laid out ([laid out](../../../../_corpus/doc/architecture.md#laid-out)):
@@ -65,11 +91,11 @@ and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | a meeting's minutes and its rules |
+| `shared/models/` | models | a meeting's minutes, its rules and its evolve |
 | `server/ports/` | interfaces | `Minuting`, what its write needs of storage |
 | `server/handlers/` | handlers | `minute`, handed the port |
-| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Minuting` port (`minuting.ts`), the document a meeting's minutes are kept in; its reads of minutes; and its rules compiled to its guard's SQL |
-| `server/api/` | api | its slice, its analytical contract, and its write bound to the pg driver (`writes.ts`); `./api` |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Minuting` port (`minuting.ts`), the minutes a meeting keeps loaded and the minutes appended; its reads of minutes; its rules compiled to its guard's SQL; and its replay equality, `against` |
+| `server/api/` | api | its slice, its analytical contract, its write bound to the pg driver (`writes.ts`) and `against`; `./api` |
 | `client/components/` | components | `Minutes` |
 | `client/api/views/` | app | its extension of the meetings and documents collections, which the shell mounts; `./app` |
 
@@ -100,7 +126,12 @@ version 1 saved on 22 June: the meeting's card, who was present, and the
 them, m-2026-006 and m-2026-007. The assembly adopts its minutes, and
 none adopts them yet: the 31 October assembly has them on its agenda.
 
-Slice tests: the junction's sides, and the guard.
+Slice tests: the junction's sides, and the guard. `_tests/evolve.test.ts`
+(`cella test slice document-meeting`): a fixture log folded by its fold
+and replayed by its evolve gives the same minutes, row for row, from the
+minutes the founding carried. `_tests/conformance.test.ts` replays a
+fixture log holding `kept` at every version through its upcaster chain
+into its evolve.
 
 ## Analytics
 

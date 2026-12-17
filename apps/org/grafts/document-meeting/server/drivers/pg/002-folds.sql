@@ -26,3 +26,8 @@ SELECT cella.lets_fold('meeting:meeting:minute', 1, 'document_meeting.fold_minut
 -- folds make of an entry, which the notary stamps on each entry of the op
 -- (architecture.md, "Domain events over time").
 SELECT cella.lets_version('meeting:meeting:minute', 'started', 1);
+
+-- The version of its own domain event its fold makes of an entry,
+-- `kept`, which the notary stamps on each entry of the op and its evolve
+-- makes (shared/models/evolve.ts).
+SELECT cella.lets_version('meeting:meeting:minute', 'kept', 1);

@@ -1751,6 +1751,9 @@ importers:
       '@cella/org-meeting':
         specifier: workspace:*
         version: link:../../feats/meeting
+      '@cella/org-models':
+        specifier: workspace:*
+        version: link:../../core/libs/models/ts
       '@cella/org-motion':
         specifier: workspace:*
         version: link:../../feats/motion

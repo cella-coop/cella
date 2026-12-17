@@ -425,6 +425,13 @@
       "values": "6fc1506502453aea"
     }
   },
+  "document-meeting:kept": {
+    "1": {
+      "document": "473287f8298dba71",
+      "meeting": "473287f8298dba71",
+      "n": "12886f9d00055adf"
+    }
+  },
   "document-membership:read": {
     "1": {
       "date": "473287f8298dba71",
@@ -694,6 +701,24 @@
       "invoice": "473287f8298dba71",
       "n": "12886f9d00055adf",
       "reason": "b23a6a8439c0dde5"
+    }
+  },
+  "meeting-membership:marked": {
+    "1": {
+      "actor": "473287f8298dba71",
+      "date": "473287f8298dba71",
+      "meeting": "473287f8298dba71",
+      "member": "473287f8298dba71",
+      "n": "12886f9d00055adf",
+      "status": "d2dc503e8fbcec11"
+    }
+  },
+  "meeting-motion:tabled": {
+    "1": {
+      "item": "12886f9d00055adf",
+      "meeting": "473287f8298dba71",
+      "motion": "473287f8298dba71",
+      "n": "12886f9d00055adf"
     }
   },
   "meeting:added": {

@@ -5,7 +5,7 @@ import type { Evolved, Shared } from '../../../shared/models/evolve.ts'
 // shares and crews `db`, a folded scope, holds differ from `state`,
 // evolved from its log: a share or a crew on one side alone, a share of
 // another project, member, currency, amount or day, or a crew of another
-// lead or other members, on its other. Every column but each one's
+// lead or other members, on its other. Every column but a share's
 // circle. Where `only` names projects, theirs alone.
 export async function against(db: Db, state: Evolved, only?: string[]): Promise<string[]> {
   const { rows: shares } = await db.query<Omit<Shared, 'id' | 'amount'> & { id: string; amount: string }>(

@@ -59,12 +59,11 @@ test('a log folded by the SQL folds and replayed by evolve books the same entrie
 })
 
 test('replay starts from the bookings the founding carried', async () => {
-  const { circle } = (await db.query<{ circle: string }>('SELECT circle.assembly() AS circle')).rows[0]
   await db.query('SAVEPOINT carried')
   // The entries the carried bookings name, logged first, as the founding
   // carries them beside its bookings.
   await db.query('SELECT timesheet.fold_log($1)', [{ ...logged(1, '9401'), cause: null }])
-  const carried = { tables: [{ table: 'project_timesheet.booking', rows: [{ circle, entry: 9401, project: 'evolved-site' }] }] }
+  const carried = { tables: [{ table: 'project_timesheet.booking', rows: [{ entry: 9401, project: 'evolved-site' }] }] }
   const founding = entry(1, 'membership-motion:scope:found', { carried })
   const later = [logged(2, '9402', 'evolved-shop')]
   const state = replay([founding, ...later])

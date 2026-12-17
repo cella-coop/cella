@@ -380,26 +380,26 @@ const head = async () => Number((await su.query('SELECT max(n) AS n FROM cella.l
 // holder of the power its action needs, and to the person every
 // commitment in it is about where it makes one. An entry that commits to
 // no one opens to no one else: a person signed in who reads no motion
-// reads neither a meeting's scheduling, which commits to no one, nor the
-// title a tabling took from its motion as `named`, while Camille, who
-// wrote both, and a holder of the tabling's power read them.
+// reads neither a meeting's scheduling, which commits to no one, nor a
+// tabling, the item and the motion it tables, while Camille, who wrote
+// both, and a holder of the tabling's power read them.
 test('an entry that commits to no one opens to its writer and its power\'s holders, never to a person signed in with no mandate', async () => {
   const { scheduled, tabled, motion } = await writing(async (as) => {
     const { meeting } = settled(await schedule({ circle: 'coordination', title: 'Coordination, closed', day: '2027-01-15', time: '10:00', place: 'Studio' }, as(camille)))
     const scheduled = await head()
     const motion: { id: string; title: string } = (await su.query(`SELECT id, title FROM motion.motion WHERE circle = 'coordination' ORDER BY id LIMIT 1`)).rows[0]
-    settled(await table({ meeting, motion: motion.id, title: '', presenter: 'Camille', minutes: 10 }, as(camille)))
+    settled(await table({ meeting, motion: motion.id, title: 'The motion', presenter: 'Camille', minutes: 10 }, as(camille)))
     return { scheduled, tabled: await head(), motion }
   })
   const receipt = async (n: number) => (await su.query('SELECT receipt FROM cella.log WHERE n = $1', [n])).rows[0].receipt
   assert.equal((await su.query('SELECT count(*)::int AS n FROM vault.secret WHERE receipt = $1', [await receipt(scheduled)])).rows[0].n, 0, 'the scheduling commits to no one')
 
   assert.equal(await disclosed(scheduled, nobody), null, `${nobody} reads nothing of the scheduling`)
-  assert.equal(await disclosed(tabled, nobody), null, `${nobody} reads nothing of the tabling, its motion's title among it`)
+  assert.equal(await disclosed(tabled, nobody), null, `${nobody} reads nothing of the tabling, the motion it tables among it`)
   assert.equal((await disclosed(scheduled, camille))?.title, 'Coordination, closed', 'Camille reads her scheduling back')
-  assert.equal((await disclosed(tabled, camille))?.named, motion.title, 'Camille reads the title her tabling took')
+  assert.equal((await disclosed(tabled, camille))?.motion, motion.id, 'Camille reads the motion her tabling tables')
   const adder = await holder('meeting:item:add', 'coordination')
-  assert.equal((await disclosed(tabled, adder))?.named, motion.title, `${adder}, who holds adding an item's power over coordination, reads the title it took`)
+  assert.equal((await disclosed(tabled, adder))?.motion, motion.id, `${adder}, who holds adding an item's power over coordination, reads the motion it tables`)
 })
 
 // A holder of an entry's power reads it only where their mandate covers

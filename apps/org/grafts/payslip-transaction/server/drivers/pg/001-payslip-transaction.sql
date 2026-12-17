@@ -4,13 +4,15 @@ CREATE SCHEMA payslip_transaction;
 -- and its payment from the bank. A run carried over from before the books
 -- moved here posted both in one entry. Both sides are referenced by id,
 -- with no foreign key into either feat.
+-- A link, no record of its own: it keeps no circle and reads where
+-- its entry and its run both read, by core's policy ends.
 CREATE TABLE payslip_transaction.posting (
-  circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
   entry text PRIMARY KEY,
   month text NOT NULL,
   event text NOT NULL CHECK (event IN ('accrual', 'payment', 'carried')),
   UNIQUE (month, event)
 );
+COMMENT ON TABLE payslip_transaction.posting IS 'link: entry = transaction.entry.id, month = payslip.run.month';
 
 -- The lines a run's event posts, each role to its code in the
 -- jurisdiction's chart (`transaction.code`): its approval charges gross

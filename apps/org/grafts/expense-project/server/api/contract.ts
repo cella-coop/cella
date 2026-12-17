@@ -9,7 +9,7 @@ export const contract: Record<string, Query> = {
     view: 'expense_project.rebills',
     published: true,
     by: [],
-    columns: ['expense', 'project', 'circle'],
+    columns: ['expense', 'project', 'circle', 'project_circle'],
     order: [],
   },
   totals: {

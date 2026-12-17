@@ -33,7 +33,7 @@ export const pending = new Map([
   ['invoice-project', ['invoice.invoice', 'project.project']],
   ['invoice-transaction', ['invoice.invoice', 'invoice.payment', 'transaction.entry', 'transaction.line']],
   ['meeting-membership', ['meeting.meeting', 'meeting.setting', 'membership.member']],
-  ['meeting-motion', ['meeting.item', 'meeting.meeting', 'motion.motion']],
+  ['meeting-motion', ['meeting.item', 'motion.motion']],
   ['membership-motion', ['membership.member', 'motion.action', 'motion.message', 'motion.motion', 'motion.procedure', 'motion.vote']],
   ['membership-project', ['membership.member', 'project.project']],
   ['membership-task', ['membership.member', 'task.task']],

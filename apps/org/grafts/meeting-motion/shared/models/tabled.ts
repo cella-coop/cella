@@ -1,17 +1,14 @@
 import type { Summary } from '@cella/org-motion/models'
 import type { Add, Added } from '@cella/org-meeting/models'
 
-// An agenda item that tables a motion, and where the motion stands:
-// open until its deadline, or closed.
+// An agenda item that tables a motion, and the motion as its reader
+// reads it, where it stands: open until its deadline, or closed. A
+// motion they do not read is none: Restricted, by its item alone.
 export interface Tabled {
   id: string
   n: number
   title: string
-  motion: string
-  name: string
-  circle: string
-  deadline: string
-  closed: string | null
+  motion: { id: string; title: string; circle: string; deadline: string; closed: string | null } | null
 }
 
 

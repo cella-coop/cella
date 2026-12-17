@@ -4,7 +4,7 @@ import type { Billing } from '../../../shared/models/evolve.ts'
 // Replay equality (architecture.md, "Replay equality"): each way the
 // billings `db`, a folded scope, holds differ from `state`, evolved from
 // its log: an invoice linked on one side alone, or to another contact on
-// its other. Every column but a billing's circle.
+// its other.
 // Where `only` names invoices, those alone.
 export async function against(db: Db, state: Map<string, Billing>, only?: string[]): Promise<string[]> {
   const { rows } = await db.query<Billing>(`SELECT invoice, contact FROM contact_invoice.billing WHERE $1::text[] IS NULL OR invoice = ANY($1) ORDER BY invoice`, [only ?? null])

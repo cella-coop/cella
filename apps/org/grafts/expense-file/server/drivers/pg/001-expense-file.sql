@@ -3,12 +3,14 @@ CREATE SCHEMA expense_file;
 -- The receipts attached to an expense, each a file of class
 -- expense-receipt about the expense's member, attached once. Both by id,
 -- with no foreign key into either feat.
+-- A link, no record of its own: it keeps no circle and reads where
+-- its expense and its file both read, by core's policy ends.
 CREATE TABLE expense_file.receipt (
-  circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
   expense text NOT NULL,
   file text NOT NULL UNIQUE,
   PRIMARY KEY (expense, file)
 );
+COMMENT ON TABLE expense_file.receipt IS 'link: expense = expense.expense.id, file = file.file.id';
 
 -- expense-file:expense:attach, and a capture that carries its receipt:
 -- the receipt is a file the actor uploaded by this write, about

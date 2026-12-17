@@ -63,8 +63,7 @@ test('a log folded by the SQL fold and replayed by evolve gives the same assigne
 })
 
 test('replay starts from the assignments the founding carried', async () => {
-  const { circle } = (await db.query<{ circle: string }>('SELECT circle.assembly() AS circle')).rows[0]
-  const carried = { tables: [{ table: 'membership_task.assignment', rows: [{ circle, task: 't-9302', member: sacha }, { circle, task: 't-9303', member: sacha }] }] }
+  const carried = { tables: [{ table: 'membership_task.assignment', rows: [{ task: 't-9302', member: sacha }, { task: 't-9303', member: sacha }] }] }
   const founding = entry(1, 'membership-motion:scope:found', { carried })
   const logged = [founding, entry(2, 'membership-task:task:assign', { task: 't-9303', member: camille }), entry(3, 'membership-task:task:assign', { task: 't-9302', member: null })]
   const state = replay(logged)

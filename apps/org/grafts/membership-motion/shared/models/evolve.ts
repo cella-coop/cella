@@ -8,8 +8,7 @@ import { upcast } from '@cella/org-models'
 // keys of the change's payload, `motion`, `role` or `circle`, `group`,
 // `item` or `feature`, and `was`. The change is core's circles' evolve's
 // to make, from the same entry, and the motion the motion feat's; this
-// evolve makes only the row. A row's circle, the motion's, which no
-// change names, it leaves out. An application's motion is the motion
+// evolve makes only the row. An application's motion is the motion
 // feat's evolve's to propose, from the proposal its entry carries, and
 // the founding folds no row of its own: the rows it carries, `carried`
 // reads. The folds stay the authority: its test holds a log folded by

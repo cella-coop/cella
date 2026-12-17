@@ -12,7 +12,8 @@ const Tabled = lazy(() => import('../../components/Tabled.svelte'))
 export const app: App = mounted('meeting-motion', [], [
   extend(meetings, {
     page: {
-      related: (d: OnMeeting) => d.tabled.map((t) => ({ label: t.name, sub: t.motion, href: `/motions/${t.motion}` })),
+      related: (d: OnMeeting) =>
+        d.tabled.map((t) => (t.motion ? { label: t.motion.title, sub: t.motion.id, href: `/motions/${t.motion.id}` } : { label: 'Restricted', sub: t.title })),
       blocks: [{ tab: meetingsTabs.agenda, block: Tabled }],
     },
   }),

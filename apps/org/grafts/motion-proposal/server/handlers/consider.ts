@@ -23,7 +23,7 @@ export async function consider(input: Consider, deps: Deps, open: Open): Promise
       if (!circle) {
         throw refusal(`no motion ${input.motion}`)
       }
-      const considered = await port.consider(circle, input.motion, input.proposal, input.revision)
+      const considered = await port.consider(input.motion, input.proposal, input.revision)
       return { ...input, circle, considered: considered ?? '' }
     },
     payload: (v) => ({ ...v }),

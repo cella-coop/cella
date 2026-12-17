@@ -34,10 +34,15 @@ posts, which the handlers ask the database for, so the postings are
 SQL's, never TypeScript's; `posts(entry, bill, event)`, whether an
 entry's lines are exactly those.
 
-Every record names its owning circle, `circle`, a foreign key into
-core's circles ([owning
-circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
-assembly's, unless the write that makes it names another.
+`posting` is a link table ([link
+tables](../../../../_corpus/doc/architecture.md#link-tables)): its
+rows link an entry in the journal to the bill event it posts and are
+no records of their own, so it keeps no circle of its own and declares
+its ends, `entry = transaction.entry.id, bill = bill.bill.id`. It
+takes core's policy `ends`, so a posting reads where the entry and
+the bill both read, each under its own feat's row-level policies,
+in its own circle. A posting is made by the bill's own write, which
+names the bill's circle, and names none of its own.
 
 ## Guards
 
@@ -165,4 +170,4 @@ kinds; no raw element, no `class=` and no `Intl` of its own.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `bill_transaction.postings` to the analytics shell: which entry posted which bill, and on what event. It is scoped by `circle`, the circle that owns each row. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `bill_transaction.postings` to the analytics shell: which entry posted which bill, and on what event. It shows the bill's circle, `circle`, and is scoped by it, so a posting shows in its bill's circle, never always the assembly's; the entry's circle it leaves out, since the journal reads past its circle, by whose its accounts are, and a contract shows no row of it. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

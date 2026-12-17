@@ -6,8 +6,7 @@ import { upcast } from '@cella/org-models'
 // the project its entry names, read by contact-project's own payload
 // keys, `project` and `contact`, the last link of a project winning. The
 // project is the project feat's evolve's to make and the contact
-// contact's; this evolve makes only the commission. A commission's
-// circle, which no entry names, it leaves out. The fold stays the
+// contact's; this evolve makes only the commission. The fold stays the
 // authority: its test holds a log folded by it and replayed by this
 // evolve equal, row for row, as every e2e scenario folded holds its log
 // (`_e2e/fold.ts`).

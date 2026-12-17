@@ -72,12 +72,12 @@ export const postgres: Open = (tx: Db): Motions => ({
     return new Map(rows.map((r) => [kept(r), r]))
   },
 
-  // The row, its circle the motion's, as `membership_motion.keep_replaced`
-  // writes it.
+  // The row, as `membership_motion.keep_replaced` writes it, of a motion
+  // that exists.
   async keep(row) {
     await tx.query(
-      `INSERT INTO membership_motion.replaced (motion, circle, op, subject, what, was)
-       SELECT d.id, d.circle, $2, $3, $4, $5::jsonb FROM motion.motion d WHERE d.id = $1`,
+      `INSERT INTO membership_motion.replaced (motion, op, subject, what, was)
+       SELECT d.id, $2, $3, $4, $5::jsonb FROM motion.motion d WHERE d.id = $1`,
       [row.motion, row.op, row.subject, row.what, JSON.stringify(row.was ?? null)],
     )
   },

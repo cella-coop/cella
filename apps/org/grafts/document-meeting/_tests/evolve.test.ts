@@ -66,8 +66,7 @@ test('a log folded by the SQL fold and replayed by evolve gives the same minutes
 
 test('replay starts from the minutes the founding carried', async () => {
   await db.query(`INSERT INTO document.document (id, title, circle) VALUES ($1, 'Minutes', 'evolving')`, [`minutes-${first}`])
-  const { circle } = (await db.query<{ circle: string }>('SELECT circle.assembly() AS circle')).rows[0]
-  const carried = { tables: [{ table: 'document_meeting.minutes', rows: [{ circle, meeting: first, document: `minutes-${first}` }] }] }
+  const carried = { tables: [{ table: 'document_meeting.minutes', rows: [{ meeting: first, document: `minutes-${first}` }] }] }
   const founding = entry(1, 'membership-motion:scope:found', '2041-03-01', { carried })
   const logged = [
     founding,

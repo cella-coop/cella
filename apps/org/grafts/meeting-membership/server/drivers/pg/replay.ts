@@ -4,8 +4,7 @@ import { attendee, type Marked } from '../../../shared/models/evolve.ts'
 // Replay equality (architecture.md, "Replay equality"): each way the
 // marks `db`, a folded scope, holds differ from `state`, evolved from its
 // log: a mark on one side alone, or with another status, day or marker on
-// its other. Every column but a mark's circle. Where `only` names
-// meetings, those alone.
+// its other. Where `only` names meetings, those alone.
 export async function against(db: Db, state: Map<string, Marked>, only?: string[]): Promise<string[]> {
   const { rows } = await db.query<Marked>(
     `SELECT meeting, member, status, to_char(marked, 'YYYY-MM-DD') AS marked, by

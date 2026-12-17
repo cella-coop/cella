@@ -1,6 +1,6 @@
 +++
 title = "membership-project"
-updated = 2026-12-16
+updated = 2026-12-17
 +++
 
 Shares of a project's budget: a right granted to a member to spend up to
@@ -38,10 +38,19 @@ The app role may select and insert, and take a share's id from its
 sequence, which its handler claims before it appends; the guards role
 may select.
 
-Every record names its owning circle, `circle`, a foreign key into
-core's circles ([owning
-circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
-assembly's, unless the write that makes it names another.
+A share is a record of its own, commented `'record: …'`: it names its
+owning circle, `circle`, a foreign key into core's circles ([owning
+circle](../../../../_corpus/doc/architecture.md#sql)), the root's, the
+assembly's, unless the write that makes it names another. `lead` and
+`member` are link tables ([link
+tables](../../../../_corpus/doc/architecture.md#link-tables)): their rows link a
+member to a project's crew and are no records of their own, so they keep
+no circle of their own and declare their ends, `project =
+project.project.id, member = membership.member.address`. They take
+core's policy `ends`, so a crew reads where the project and the member
+both read, each under its own feat's row-level policies, in its own
+circle. A crew's write names the project's circle, the one its power is
+asked over.
 
 ## Actions
 

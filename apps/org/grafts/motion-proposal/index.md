@@ -1,6 +1,6 @@
 +++
 title = "motion-proposal"
-updated = 2026-12-14
+updated = 2026-12-17
 +++
 
 Motions weighing proposals: which proposals a motion weighs, at which
@@ -212,10 +212,22 @@ proposals are decided by it.
 
 - `motion_proposal.consideration`: a proposal a choice weighs among the
   others, the motion and the proposal by their ids, the revision
-  it weighs and the day, in the motion's circle, which its write names.
-- `motion_proposal.considered`: every proposal a motion weighs, a view:
-  the one its `proposal` action adopts (`adopts`), read from the motion
-  feat's action, never copied, and those its considerations add.
+  it weighs and the day. It is a link table ([link
+  tables](../../../../_corpus/doc/architecture.md#link-tables)): its rows
+  link a motion to a proposal and are no records of their own, so it
+  keeps no circle of its own and declares its ends, `motion =
+  motion.motion.id, proposal = proposal.proposal.id`, and takes core's
+  policy `ends`, a consideration reading where its motion and its
+  proposal both read. Its write names the motion's circle, the one its
+  power is asked over.
+- `motion_proposal.considerations()`: the proposals each choice weighs,
+  with its motion's circle, to whoever reads the motion and to no one
+  else; it runs as its owner, so a reader of a choice is told every
+  proposal it weighs, even one of a circle they do not read.
+- `motion_proposal.considered`: every proposal a motion weighs, in the
+  motion's circle, a view: the one its `proposal` action adopts
+  (`adopts`), read from the motion feat's action, never copied, and
+  those its considerations add, through `considerations()`.
 - `motion_proposal.weighing`: those an open motion weighs, so the
   proposal is under consideration.
 - `motion_proposal.ballot`: a member's ballot on a choice, by its

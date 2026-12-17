@@ -26,10 +26,10 @@ Declared by `returns`.
 The actions are the motion feat's rows, so the graft reads them and
 keeps no copy. The app role and the guards role may select.
 
-Every record names its owning circle, `circle`, a foreign key into
-core's circles ([owning
-circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
-assembly's, unless the write that makes it names another.
+The graft keeps no table, so it holds no circle of its own ([link
+tables](../../../../_corpus/doc/architecture.md#link-tables)): a motion
+moving to approve a distribution reads where its action reads, in the
+motion's circle.
 
 ## Guards
 

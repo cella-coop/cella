@@ -2,11 +2,13 @@ CREATE SCHEMA invoice_project;
 
 -- Which project an invoice bills work of. An invoice without a row here
 -- bills no project, which is not invalid.
+-- A link, no record of its own: it keeps no circle and reads where
+-- its invoice and its project both read, by core's policy ends.
 CREATE TABLE invoice_project.charge (
-  circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
   invoice text PRIMARY KEY,
   project text NOT NULL
 );
+COMMENT ON TABLE invoice_project.charge IS 'link: invoice = invoice.invoice.id, project = project.project.id';
 
 CREATE INDEX ON invoice_project.charge (project);
 

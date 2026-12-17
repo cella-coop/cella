@@ -50,11 +50,11 @@ type Near<S extends object> = Record<string, Parameters<typeof vary<S>>[0]>
 const considering: Near<Considering> = {
   'motion-proposal:proposal:consider': {
     fitting: {
-      motion: 'mo-0001', closed: null, considered: '2026-10-24', consideration: 'mo-0001', weighed: 2, on: today, held: 'co',
+      motion: 'mo-0001', closed: null, considered: '2026-10-24', consideration: 'mo-0001', weighed: 2, on: today,
       revision: 2, dated: today, named: 'co', circle: 'co', today,
     },
-    others: { closed: [yesterday], considered: [null, ''], consideration: [null], weighed: [1], on: [yesterday], dated: [yesterday], held: ['works'], named: [null, 'works'] },
-    absent: { motion: null, closed: null, circle: null, consideration: null, weighed: null, on: null, held: null },
+    others: { closed: [yesterday], considered: [null, ''], consideration: [null], weighed: [1], on: [yesterday], dated: [yesterday], named: [null, 'works'] },
+    absent: { motion: null, closed: null, circle: null, consideration: null, weighed: null, on: null },
   },
 }
 

@@ -6,8 +6,7 @@ import { upcast } from '@cella/org-models'
 // motion, by the item, the meeting and the motion an add's entry names,
 // read by meeting-motion's own payload key, `motion`, and the item and
 // meeting the meeting feat's add names; an add naming no motion tables
-// nothing. A tabling's circle, its meeting's, which its trigger sets,
-// it leaves out. The fold stays the authority: its test holds a log
+// nothing. The fold stays the authority: its test holds a log
 // folded by it and replayed by this evolve equal, row for row, as every
 // e2e scenario folded holds its log (`_e2e/fold.ts`).
 
@@ -24,7 +23,7 @@ export interface Entry {
 }
 
 // An item that tables a motion as evolve makes it: as
-// `meeting_motion.tabled` holds it but its circle.
+// `meeting_motion.tabled` holds it.
 export interface Tabling {
   item: number
   meeting: string

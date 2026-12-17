@@ -3,13 +3,15 @@ CREATE SCHEMA bill_transaction;
 -- Which entry each bill event posted: its approval, which charges it, and
 -- its payment. Both sides are referenced by id, with no foreign key into
 -- either feat.
+-- A link, no record of its own: it keeps no circle and reads where
+-- its entry and its bill both read, by core's policy ends.
 CREATE TABLE bill_transaction.posting (
-  circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
   entry text PRIMARY KEY,
   bill text NOT NULL,
   event text NOT NULL CHECK (event IN ('charge', 'payment')),
   UNIQUE (bill, event)
 );
+COMMENT ON TABLE bill_transaction.posting IS 'link: entry = transaction.entry.id, bill = bill.bill.id';
 
 -- The lines a bill's event posts, each role to its code in the
 -- jurisdiction's chart (`transaction.code`): its approval charges its

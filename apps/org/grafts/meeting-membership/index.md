@@ -17,10 +17,15 @@ meeting `FOR SHARE` as the agenda's trigger does, and a mark of anyone
 who is not an active member on the verdict date (`membership.active`). The app role may select, insert and update;
 the guards role, `cella_guards`, may select.
 
-Every record names its owning circle, `circle`, a foreign key into
-core's circles ([owning
-circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
-assembly's, unless the write that makes it names another.
+`attendance` is a link table ([link
+tables](../../../../_corpus/doc/architecture.md#link-tables)): its rows
+link a member to a meeting by their mark and are no records of their
+own, so it keeps no circle of its own and declares its ends, `meeting =
+meeting.meeting.id, member = membership.member.address`. It takes core's
+policy `ends`, so a mark reads where the meeting and the member both
+read, each under its own feat's row-level policies, in its own circle. A
+mark's write names the meeting's circle, the one its power is asked
+over.
 
 ## Actions
 
@@ -188,4 +193,4 @@ and the seat guard.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `meeting_membership.attendance_marked` to the analytics shell: who attended each meeting, as marked. It is scoped by `circle`, the circle that owns each row. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `meeting_membership.attendance_marked` to the analytics shell: who attended each meeting, as marked, and each end's circle, `circle`, the meeting's, and `member_circle`, the membership's. It is scoped by `circle`, so a mark shows in its meeting's circle, never always the assembly's. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

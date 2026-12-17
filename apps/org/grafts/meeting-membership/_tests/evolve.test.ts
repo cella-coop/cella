@@ -76,8 +76,7 @@ test('a log folded by the SQL folds and replayed by evolve gives the same marks,
 })
 
 test('replay starts from the marks the founding carried', async () => {
-  const { circle } = (await db.query<{ circle: string }>('SELECT circle.assembly() AS circle')).rows[0]
-  const carried = { tables: [{ table: 'meeting_membership.attendance', rows: [{ circle, meeting: first, member: sacha, status: 'excused', marked: '2041-02-28', by: sacha }] }] }
+  const carried = { tables: [{ table: 'meeting_membership.attendance', rows: [{ meeting: first, member: sacha, status: 'excused', marked: '2041-02-28', by: sacha }] }] }
   const founding = entry(1, 'membership-motion:scope:found', camille, '2041-03-01', { carried })
   const logged = [founding, marked(2, ines, '2041-03-02', first, ines, 'present')]
   const state = replay(logged)

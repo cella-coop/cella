@@ -6,8 +6,7 @@ import { upcast } from '@cella/org-models'
 // the invoice its entry names, read by contact-invoice's own payload
 // keys, `invoice` and `contact`, the last link of an invoice winning. The
 // invoice is the invoice feat's evolve's to make and the contact
-// contact's; this evolve makes only the billing. A billing's circle,
-// which no entry names, it leaves out. The fold stays the authority: its
+// contact's; this evolve makes only the billing. The fold stays the authority: its
 // test holds a log folded by it and replayed by this evolve equal, row
 // for row, as every e2e scenario folded holds its log (`_e2e/fold.ts`).
 

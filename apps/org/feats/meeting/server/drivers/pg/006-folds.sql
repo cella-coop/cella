@@ -15,9 +15,8 @@ BEGIN ATOMIC
 END;
 
 -- meeting:item:add: the item under the id the entry names, at the
--- position the entry gives as its text, its title, or where its member
--- signed it blank for an extending graft to fill, the one it took,
--- `named`, and its presenter as its commitment;
+-- position the entry gives as its text, its title, and its presenter as
+-- its commitment;
 -- the feat's trigger puts it in its meeting's circle, as it did when it
 -- was added.
 CREATE FUNCTION meeting.fold_add(entry jsonb) RETURNS void
@@ -26,7 +25,7 @@ DECLARE
   p jsonb := entry -> 'payload';
 BEGIN
   INSERT INTO meeting.item (id, meeting, pos, title, presenter, minutes) OVERRIDING SYSTEM VALUE
-  VALUES ((p ->> 'item')::bigint, p ->> 'meeting', (p ->> 'pos')::double precision, coalesce(nullif(p ->> 'title', ''), p ->> 'named'),
+  VALUES ((p ->> 'item')::bigint, p ->> 'meeting', (p ->> 'pos')::double precision, p ->> 'title',
           coalesce(cella.commits('meeting.item.presenter', p ->> 'item', (entry ->> 'n')::bigint, p -> 'presenter'), ''),
           (p ->> 'minutes')::integer);
 END

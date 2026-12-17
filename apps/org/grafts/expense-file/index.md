@@ -1,6 +1,6 @@
 +++
 title = "expense-file"
-updated = 2026-12-15
+updated = 2026-12-17
 +++
 
 The receipts on an expense: files of class `expense-receipt` about its
@@ -12,10 +12,14 @@ L123-22). Declared by `file`.
 `expense_file` (`server/drivers/pg/`): `receipt`, an expense and a file, each by id, a
 file attached once.
 
-Every record names its owning circle, `circle`, a foreign key into
-core's circles ([owning
-circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
-assembly's, unless the write that makes it names another.
+`receipt` is a link table ([link
+tables](../../../../_corpus/doc/architecture.md#link-tables)): its rows
+link an expense to the file of its receipt and are no records of their
+own, so it keeps no circle of its own and declares its ends, `expense
+= expense.expense.id, file = file.file.id`. It takes core's policy
+`ends`, so a receipt reads where the expense and the file both read,
+each under its own feat's row-level policies, in its own circle. An
+attach names the expense's circle, the one its power is asked over.
 
 ## Actions
 

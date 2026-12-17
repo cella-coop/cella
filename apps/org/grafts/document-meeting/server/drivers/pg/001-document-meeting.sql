@@ -3,11 +3,13 @@ CREATE SCHEMA document_meeting;
 -- A meeting's minutes: the document they are written in, by the
 -- meeting's id and the document's, with no foreign key into either feat.
 -- A meeting has one set of minutes and a document minutes one meeting.
+-- A link, no record of its own: it keeps no circle and reads where its
+-- meeting and its document both read, by core's policy ends.
 CREATE TABLE document_meeting.minutes (
-  circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
   meeting text PRIMARY KEY,
   document text NOT NULL UNIQUE
 );
+COMMENT ON TABLE document_meeting.minutes IS 'link: meeting = meeting.meeting.id, document = document.document.id';
 
 -- Both sides resolve: the meeting and the document exist.
 CREATE FUNCTION document_meeting.resolves() RETURNS trigger LANGUAGE plpgsql AS $$

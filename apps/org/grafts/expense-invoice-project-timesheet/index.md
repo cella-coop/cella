@@ -1,6 +1,6 @@
 +++
 title = "expense-invoice-project-timesheet"
-updated = 2026-12-14
+updated = 2026-12-17
 +++
 
 Retired. A project's margin, its budget burn, its forecasts and its watch
@@ -17,7 +17,10 @@ Its migrations stay until launch squashes the tree's: `server/drivers/pg/001` ma
 `expense_invoice_project_timesheet`, its thresholds and its `margin(day)`,
 and `server/drivers/pg/002` drops all three. The thresholds are the `report` feat's.
 
-Every record names its owning circle, `circle`, a foreign key into
-core's circles ([owning
-circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
-assembly's, unless the write that makes it names another.
+It keeps no link table ([link
+tables](../../../../_corpus/doc/architecture.md#link-tables)): the
+threshold `server/drivers/pg/001` makes is a record of its own, a
+project's watch, commented `'record: …'`, and names its owning circle,
+`circle`, a foreign key into core's circles ([owning
+circle](../../../../_corpus/doc/architecture.md#sql)), until
+`server/drivers/pg/002` drops it.

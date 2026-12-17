@@ -2,11 +2,13 @@ CREATE SCHEMA project_timesheet;
 
 -- Which project an entry's time is for. An entry with no row here is the
 -- coop's own time, not invalid.
+-- A link, no record of its own: it keeps no circle and reads where
+-- its entry and its project both read, by core's policy ends.
 CREATE TABLE project_timesheet.booking (
-  circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
   entry bigint PRIMARY KEY,
   project text NOT NULL
 );
+COMMENT ON TABLE project_timesheet.booking IS 'link: entry = timesheet.entry.id, project = project.project.id';
 
 CREATE INDEX ON project_timesheet.booking (project);
 

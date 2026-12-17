@@ -1,6 +1,6 @@
 +++
 title = "project-task"
-updated = 2026-12-16
+updated = 2026-12-17
 +++
 
 Which project a task is in, and which of its milestones. A task in no
@@ -24,10 +24,14 @@ project stands alone, which is not invalid. Declared by `task`.
 
 The app role may select, insert and update; the guards role may select.
 
-Every record names its owning circle, `circle`, a foreign key into
-core's circles ([owning
-circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
-assembly's, unless the write that makes it names another.
+`filing` is a link table ([link
+tables](../../../../_corpus/doc/architecture.md#link-tables)): its rows link a
+task to its project, and to one of its milestones, and are no records of
+their own, so it keeps no circle of its own and declares its ends, `task
+= task.task.id, project = project.project.id`. It takes core's policy
+`ends`, so a filing reads where the task and the project both read, each
+under its own feat's row-level policies, in its own circle. A filing's
+write names the task's circle, the one its power is asked over.
 
 ## Actions
 
@@ -163,4 +167,4 @@ onboarding as a member, are in none.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `project_task.filings` to the analytics shell: which project, and which of its milestones, each task is filed under. It is scoped by `circle`, the circle that owns each row. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `project_task.filings` to the analytics shell: which project, and which of its milestones, each task is filed under. It shows each end's circle, `circle`, the task's, and `project_circle`, the project's, and is scoped by `circle`, so a filing shows in its task's circle, never always the assembly's. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

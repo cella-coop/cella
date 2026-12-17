@@ -1,7 +1,7 @@
 // Every record names its owning circle, on a seeded Lanterne: each table
 // of a feat or a graft holds `circle`, never null, a foreign key into
-// core's circles that defaults to the root, or is a registry that names
-// none; Lanterne's records are owned as its fixtures place them, an
+// core's circles that defaults to the root, or is a registry or a
+// graft's link table that names none; Lanterne's records are owned as its fixtures place them, an
 // expense spent for Web Web's and one spent for no circle the
 // assembly's; and a write names the circle it names, the root where it
 // names none, never one that does not exist, nor one that has not
@@ -55,8 +55,8 @@ after(async () => {
 // since blob migrates before the circles and names none of them.
 const slices = `n.nspname NOT IN ('cella', 'vault', 'circle', 'policy', 'analytics', 'blob', 'field', 'migration', 'public', 'information_schema') AND n.nspname NOT LIKE 'pg\\_%'`
 
-test('every table of a feat or a graft names its owning circle, never null, keyed into core\'s circles, or is a registry', async () => {
-  const tables = await all<{ table: string; circle: boolean; required: boolean; keyed: boolean; fallback: string | null; registry: boolean }>(
+test('every table of a feat or a graft names its owning circle, never null, keyed into core\'s circles, or is a registry or a link', async () => {
+  const tables = await all<{ table: string; circle: boolean; required: boolean; keyed: boolean; fallback: string | null; registry: boolean; link: boolean }>(
     `SELECT n.nspname || '.' || c.relname AS table,
             a.attname IS NOT NULL AS circle,
             coalesce(a.attnotnull, false) AS required,
@@ -65,7 +65,8 @@ test('every table of a feat or a graft names its owning circle, never null, keye
               WHERE k.conrelid = c.oid AND k.contype = 'f' AND k.confrelid = 'circle.circle'::regclass AND k.conkey = ARRAY[a.attnum] AND k.convalidated
             ) AS keyed,
             pg_get_expr(d.adbin, d.adrelid) AS fallback,
-            coalesce(obj_description(c.oid, 'pg_class') LIKE 'registry: _%', false) AS registry
+            coalesce(obj_description(c.oid, 'pg_class') LIKE 'registry: _%', false) AS registry,
+            coalesce(obj_description(c.oid, 'pg_class') LIKE 'link: _%', false) AS link
      FROM pg_class c
      JOIN pg_namespace n ON n.oid = c.relnamespace
      LEFT JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname = 'circle' AND NOT a.attisdropped
@@ -96,10 +97,39 @@ test('every table of a feat or a graft names its owning circle, never null, keye
     'transaction.journal',
     'transaction.line_check',
   ])
+  // A graft's link table names no circle and reads where every end reads
+  // (architecture.md, "Link tables").
+  const links = tables.filter((t) => t.link)
+  assert.deepEqual(links.map((t) => t.table), [
+    'bill_transaction.posting',
+    'contact_invoice.billing',
+    'contact_project.commission',
+    'document_meeting.minutes',
+    'document_membership.reading',
+    'expense_file.receipt',
+    'expense_project.rebill',
+    'expense_transaction.posting',
+    'invoice_project.charge',
+    'invoice_transaction.posting',
+    'meeting_membership.attendance',
+    'meeting_motion.tabled',
+    'membership_motion.replaced',
+    'membership_project.lead',
+    'membership_project.member',
+    'membership_task.assignment',
+    'motion_proposal.consideration',
+    'payslip_transaction.posting',
+    'project_task.filing',
+    'project_timesheet.booking',
+    'returns_transaction.distribution',
+  ])
+  for (const t of links) {
+    assert.equal(t.circle, false, t.table)
+  }
   // A setting is keyed by its circle, and a generated document names the
   // circle whose policies it reads: neither falls back to the root.
   const named = new Set(['meeting.setting', 'document.generated'])
-  for (const t of tables.filter((t) => !t.registry)) {
+  for (const t of tables.filter((t) => !t.registry && !t.link)) {
     assert.deepEqual([t.table, t.circle, t.required, t.keyed], [t.table, true, true, true])
     assert.equal(t.fallback, named.has(t.table) ? null : 'circle.assembly()', t.table)
   }

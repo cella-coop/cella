@@ -1,6 +1,6 @@
 +++
 title = "document-membership"
-updated = 2026-12-16
+updated = 2026-12-17
 +++
 
 Who has read the coop's texts: a member marks a document's binding
@@ -20,10 +20,16 @@ the `membership` feat.
 The app role may select, insert and keep a reading's first day; the
 guards role may select.
 
-Every record names its owning circle, `circle`, a foreign key into
-core's circles ([owning
-circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
-assembly's, unless the write that makes it names another.
+`reading` is a link table ([link
+tables](../../../../_corpus/doc/architecture.md#link-tables)): its rows
+link a member to a version they read, on a day, and are no records of
+their own, so it keeps no circle of its own and declares its ends,
+`version = document.version.id, member = membership.member.address`. It
+takes core's policy `ends`, so a reading reads where the version and the
+member both read, each under its own feat's row-level policies: an
+invitee reads their own, since they read their own membership. A
+reading's write names the version's circle, the one its power is asked
+over.
 
 ## Actions
 

@@ -22,19 +22,18 @@ const ids = [held, cancelled]
 const presenter = (c: string) => ({ $commit: c.repeat(32) })
 
 const entry = (n: number, op: string, date: string, payload: Record<string, unknown>): Entry => ({ n, op, actor: malik, date, payload, v: versions })
-const added = (n: number, meeting: string, item: number, pos: string, title: string, c: string, minutes: number | null, named?: string) =>
-  entry(n, 'meeting:item:add', '2041-03-01', { meeting, circle: 'evolving', item, pos, title, presenter: presenter(c), minutes, ...(named ? { named } : {}) })
+const added = (n: number, meeting: string, item: number, pos: string, title: string, c: string, minutes: number | null) =>
+  entry(n, 'meeting:item:add', '2041-03-01', { meeting, circle: 'evolving', item, pos, title, presenter: presenter(c), minutes })
 
-// The fixture log: two meetings scheduled; one's agenda added to, an
-// item titled by an extending graft (`named`), one moved and one
-// removed, then held and minuted twice, keeping its first day; the
+// The fixture log: two meetings scheduled; one's agenda added to, one
+// item moved and one removed, then held and minuted twice, keeping its first day; the
 // other's given an item and cancelled. A body's save changes no row of
 // these.
 const log = (): Entry[] => [
   entry(1, 'meeting:meeting:schedule', '2041-03-01', { meeting: held, circle: 'evolving', at: '2041-03-04T10:00', title: 'Evolving', place: 'Studio', link: 'https://meet.example/e' }),
   entry(2, 'meeting:meeting:schedule', '2041-03-01', { meeting: cancelled, circle: 'evolving', at: '2041-03-11T10:00', title: 'Evolving', place: '', link: null }),
   added(3, held, 990101, '1', 'Pipeline', 'a1', 20),
-  added(4, held, 990102, '2', '', 'a2', null, 'Rate card'),
+  added(4, held, 990102, '2', 'Rate card', 'a2', null),
   added(5, held, 990103, '3', 'Other', 'a3', 5),
   entry(6, 'meeting:item:move', '2041-03-02', { meeting: held, circle: 'evolving', item: 990102, pos: '0.5' }),
   entry(7, 'meeting:item:remove', '2041-03-02', { meeting: held, circle: 'evolving', item: 990103 }),

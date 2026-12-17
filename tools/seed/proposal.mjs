@@ -50,8 +50,8 @@ export async function proposals(db, read, day) {
   const weighed = read('graft.motion-proposal').consideration ?? []
   for (const c of weighed) {
     await db.query(
-      `INSERT INTO motion_proposal.consideration (circle, motion, proposal, revision, considered)
-       SELECT m.circle, $1, $2, $3, $4 FROM motion.motion m WHERE m.id = $1`,
+      `INSERT INTO motion_proposal.consideration (motion, proposal, revision, considered)
+       SELECT $1, $2, $3, $4 FROM motion.motion m WHERE m.id = $1`,
       [c.motion, c.proposal, c.revision, day(c.considered)],
     )
   }

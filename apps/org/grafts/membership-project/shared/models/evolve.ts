@@ -9,8 +9,8 @@ import type { Crew } from './actions.ts'
 // payload keys, a crew written whole replacing the one before it and one
 // of no lead and no members leaving none. The project is the project
 // feat's evolve's to make and the member membership's; this evolve makes
-// only the shares and the crews. A share's and a crew's circle, which no
-// entry names, it leaves out. The folds stay the authority: its test
+// only the shares and the crews. A share's circle, which no entry
+// names, it leaves out. The folds stay the authority: its test
 // holds a log folded by them and replayed by this evolve equal, row for
 // row, as every e2e scenario folded holds its log (`_e2e/fold.ts`).
 

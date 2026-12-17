@@ -5,8 +5,9 @@
 // once he disables Web's meetings by his own write; its members draw up
 // its agenda, reorder it and table the rate card, which Thomas, seated
 // elsewhere, may not; an item tables only a motion its member reads,
-// under its own title, so with open books set aside Yusuf may not table
-// Brand's, and Camille, seated in both, may; members mark themselves, Malik as secretary
+// under the title its member gives it, so with open books set aside Yusuf
+// may not table Brand's, and Camille, seated in both, may, which Yusuf
+// then sees on the agenda as Restricted; members mark themselves, Malik as secretary
 // records the others and may not record Thomas, who comes as a guest;
 // Malik holds it on its day, which fixes the agenda and who came, and
 // begins the minutes, a document opening on the meeting's card, which he
@@ -147,9 +148,12 @@ test('its members draw up the agenda, reorder it and table the rate card; Thomas
   const down = await shell.act(`/meetings/${meeting}`, 'move', { item: await item('Pipeline'), to: '2' }, hugo)
   assert.equal(down.state, 'settled', down.reason)
   assert.deepEqual(await agenda(), ['The assembly, the day after', 'Staffing for November', 'Pipeline'])
-  const tabled = await shell.act(`/meetings/${meeting}`, 'table', { motion: 'm-2026-011', title: '', presenter: 'Malik', minutes: '20' }, malik)
+  const untitled = await shell.act(`/meetings/${meeting}`, 'table', { motion: 'm-2026-011', title: '', presenter: 'Malik', minutes: '20' }, malik)
+  assert.equal(untitled.state, 'refused')
+  assert.match(untitled.reason ?? '', /the item tabling m-2026-011 has no title/)
+  const tabled = await shell.act(`/meetings/${meeting}`, 'table', { motion: 'm-2026-011', title: 'The day rate', presenter: 'Malik', minutes: '20' }, malik)
   assert.deepEqual([tabled.op, tabled.state], ['meeting:item:add', 'settled'], tabled.reason)
-  assert.deepEqual(await agenda(), ['The assembly, the day after', 'Staffing for November', 'Pipeline', 'Raise the day rate for 2027'])
+  assert.deepEqual(await agenda(), ['The assembly, the day after', 'Staffing for November', 'Pipeline', 'The day rate'])
   const removed = await shell.act(`/meetings/${meeting}`, 'remove', { item: await item('Staffing for November') }, yusuf)
   assert.equal(removed.state, 'settled', removed.reason)
   const { text } = await shell.page(`/meetings/${meeting}?tab=agenda`, malik)
@@ -160,29 +164,37 @@ test('its members draw up the agenda, reorder it and table the rate card; Thomas
 // motions; with its mandate revoked for this test alone, each reads only
 // their own circles' and the assembly's. The write's transaction sees
 // every circle, so the graft's trigger judges the motion as its member
-// reads it, and the refusal names no title. A revoked mandate stays
+// reads it, and the refusal names no title. A tabling reads where its
+// item and its motion both read, so Yusuf, who reads coordination's
+// agenda and not Brand's motion, sees the item Camille tables it by and
+// the motion as Restricted, never its id or title. A revoked mandate stays
 // revoked, so the test sets it aside and back with the triggers off, as
 // the currency scenario changes the books.
-test('an agenda item tables only a motion its member reads: Yusuf may not table Brand\'s, Camille, seated in both, may', async () => {
+test('an agenda item tables only a motion its member reads: Yusuf may not table Brand\'s, Camille, seated in both, may, and Yusuf sees it as Restricted', async () => {
   const at = 'coordination-2026-10-26'
   const brands = 'Send all of Brand\'s print to one printer'
   await su.query(`SET session_replication_role = replica; UPDATE circle.mandate SET revoked = '2026-01-01' WHERE policy = 'm-2021-001/81'; RESET session_replication_role`)
   try {
-    const own = await shell.act(`/meetings/${at}`, 'table', { motion: 'm-2026-009', title: '', presenter: 'Yusuf', minutes: '10' }, yusuf)
+    const own = await shell.act(`/meetings/${at}`, 'table', { motion: 'm-2026-009', title: 'Bill approvals', presenter: 'Yusuf', minutes: '10' }, yusuf)
     assert.equal(own.state, 'settled', own.reason)
-    const brand = await shell.act(`/meetings/${at}`, 'table', { motion: 'm-2026-016', title: '', presenter: 'Yusuf', minutes: '10' }, yusuf)
+    const brand = await shell.act(`/meetings/${at}`, 'table', { motion: 'm-2026-016', title: 'Brand\'s printer', presenter: 'Yusuf', minutes: '10' }, yusuf)
     assert.equal(brand.state, 'refused')
     assert.equal(brand.reason, 'no motion m-2026-016 its member reads: table a motion of a circle they read')
     const { text } = await shell.page(`/meetings/${at}?tab=agenda`, yusuf)
     assert.ok(text.includes('Operations grants the working circles the approval of their bills'), 'his own circle\'s motion is on the agenda')
     assert.ok(!text.includes(brands), 'and Brand\'s title is not, by his write or its refusal')
-    const camilles = await shell.act(`/meetings/${at}`, 'table', { motion: 'm-2026-016', title: '', presenter: 'Camille', minutes: '10' }, camille)
+    const camilles = await shell.act(`/meetings/${at}`, 'table', { motion: 'm-2026-016', title: 'One printer', presenter: 'Camille', minutes: '10' }, camille)
     assert.equal(camilles.state, 'settled', camilles.reason)
-    const titled = await all<{ title: string }>(
-      `SELECT i.title FROM meeting_motion.tabled t JOIN meeting.item i ON i.id = t.item WHERE t.meeting = $1 AND t.circle = 'coordination' ORDER BY i.id`,
+    const titled = await all<{ title: string; circle: string }>(
+      `SELECT i.title, i.circle FROM meeting_motion.tabled t JOIN meeting.item i ON i.id = t.item WHERE t.meeting = $1 ORDER BY i.id`,
       [at],
     )
-    assert.deepEqual(titled.map((r) => r.title), ['Operations grants the working circles the approval of their bills', brands], 'under each motion\'s own title, in the meeting\'s circle')
+    assert.deepEqual(titled, [{ title: 'Bill approvals', circle: 'coordination' }, { title: 'One printer', circle: 'coordination' }], 'under the titles their members gave them, never a motion\'s')
+    const seen = await shell.page(`/meetings/${at}?tab=agenda`, yusuf)
+    assert.ok(seen.text.includes('One printer') && seen.text.includes('Restricted'), 'Yusuf sees Camille\'s item, and its motion as Restricted')
+    assert.ok(!seen.text.includes(brands) && !seen.text.includes('m-2026-016'), 'never Brand\'s motion\'s title or id')
+    const theirs = await shell.page(`/meetings/${at}?tab=agenda`, camille)
+    assert.ok(theirs.text.includes(brands), 'Camille, who reads it, sees it by its title')
   } finally {
     await su.query(`SET session_replication_role = replica; UPDATE circle.mandate SET revoked = NULL WHERE policy = 'm-2021-001/81'; RESET session_replication_role`)
   }
@@ -241,7 +253,7 @@ test('Malik begins the minutes: a document opening on the meeting\'s card and it
   assert.equal(again.state, 'settled', 'begun again, they are the same minutes')
   assert.equal(Number((await one<{ n: string }>('SELECT count(*) AS n FROM document.document WHERE id LIKE $1', [`${minutes}%`])).n), 1)
   const { text } = await shell.page(`/meetings/${meeting}`, malik)
-  for (const says of ['Minutes, Coordination', `Meeting · ${meeting}`, '1. The assembly, the day after', '3. Raise the day rate for 2027']) {
+  for (const says of ['Minutes, Coordination', `Meeting · ${meeting}`, '1. The assembly, the day after', '3. The day rate']) {
     assert.ok(text.includes(says), `the minutes say ${says}`)
   }
   const thomasBegins = await shell.act('/meetings/coordination-2026-10-26', 'minute', {}, thomas)

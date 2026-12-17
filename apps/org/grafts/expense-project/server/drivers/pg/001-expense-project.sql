@@ -3,11 +3,13 @@ CREATE SCHEMA expense_project;
 -- The project an expense was spent for, to be billed on to its client.
 -- Both sides are referenced by id, with no foreign key into either feat;
 -- an expense under no project is the coop's own.
+-- A link, no record of its own: it keeps no circle and reads where
+-- its expense and its project both read, by core's policy ends.
 CREATE TABLE expense_project.rebill (
-  circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
   expense text PRIMARY KEY,
   project text NOT NULL
 );
+COMMENT ON TABLE expense_project.rebill IS 'link: expense = expense.expense.id, project = project.project.id';
 
 CREATE INDEX ON expense_project.rebill (project);
 

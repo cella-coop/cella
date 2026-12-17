@@ -1,6 +1,6 @@
 +++
 title = "contact-project"
-updated = 2026-12-16
+updated = 2026-12-17
 +++
 
 Whom a project is for: a client, a contact holding the client role
@@ -16,10 +16,15 @@ is no client, naming it and saying to set its client role (SQLSTATE
 `09000`). The
 app role may select, insert and update; the guards role may select.
 
-Every record names its owning circle, `circle`, a foreign key into
-core's circles ([owning
-circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
-assembly's, unless the write that makes it names another.
+`commission` is a link table ([link
+tables](../../../../_corpus/doc/architecture.md#link-tables)): its rows
+link a project to the contact it is for and are no records of their
+own, so it keeps no circle of its own and declares its ends, `project =
+project.project.id, contact = contact.contact.id`. It takes core's
+policy `ends`, so a commission reads where the project and the contact
+both read, each under its own feat's row-level policies, in its own
+circle. A link's write names the project's circle, the one its power is
+asked over.
 
 ## Actions
 
@@ -134,4 +139,4 @@ statutes, the 2027 pipeline and the books' move, are for no contact.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `contact_project.commissions` to the analytics shell: which contact commissioned each project. It is scoped by `circle`, the circle that owns each row. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `contact_project.commissions` to the analytics shell: which contact commissioned each project. It shows each end's circle, `circle`, the project's, and `contact_circle`, the contact's, and is scoped by `circle`, so a commission shows in its project's circle, never always the assembly's. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

@@ -22,10 +22,10 @@ It registers the `adopt` kind with the motion feat (`server/drivers/pg/002-adopt
 an action naming a version, which the New form picks from the versions
 this graft adds to the motions' `about`.
 
-Every record names its owning circle, `circle`, a foreign key into
-core's circles ([owning
-circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
-assembly's, unless the write that makes it names another.
+The graft keeps no table, so it holds no circle of its own ([link
+tables](../../../../_corpus/doc/architecture.md#link-tables)): what a
+motion adopts reads where its action and its version both read, each in
+its own feat's circle.
 
 ## Guards
 

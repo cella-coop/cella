@@ -15,7 +15,6 @@ const considering: Columns<Considering> = {
   consideration: { sql: 'c.motion' },
   weighed: { sql: 'c.revision', notNull: true },
   on: { sql: 'c.considered', notNull: true },
-  held: { sql: 'c.circle', notNull: true },
   revision: { sql: 'x.revision', notNull: true },
   dated: { sql: 'x.considered::date', notNull: true },
   named: { sql: 'x.circle' },

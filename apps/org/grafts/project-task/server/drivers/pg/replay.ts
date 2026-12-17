@@ -4,8 +4,7 @@ import type { Filing } from '../../../shared/models/evolve.ts'
 // Replay equality (architecture.md, "Replay equality"): each way the
 // filings `db`, a folded scope, holds differ from `state`, evolved from
 // its log: a task filed on one side alone, or under another project or
-// milestone on its other. Every column but a filing's circle.
-// Where `only` names tasks, those alone.
+// milestone on its other. Where `only` names tasks, those alone.
 export async function against(db: Db, state: Map<string, Filing>, only?: string[]): Promise<string[]> {
   const { rows } = await db.query<Filing>(`SELECT task, project, milestone FROM project_task.filing WHERE $1::text[] IS NULL OR task = ANY($1) ORDER BY task`, [only ?? null])
   const held = new Map(rows.map((r) => [r.task, r]))

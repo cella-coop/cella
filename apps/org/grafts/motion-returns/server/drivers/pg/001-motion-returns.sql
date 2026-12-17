@@ -1,31 +1,35 @@
 CREATE SCHEMA motion_returns;
 
--- The motion of the members that approves a year's distribution. Both
--- sides are referenced by id, with no foreign key into either feat.
-CREATE TABLE motion_returns.approval (
-  circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
-  distribution text PRIMARY KEY,
-  motion text NOT NULL
-);
+-- The motions moving to approve a distribution: one row an action of the
+-- `distribution` kind. A draft moved again, after a motion that failed,
+-- has a row for each; approving it cites one that passed. Writes stay
+-- home: the action is the motion feat's row, which this graft reads
+-- rather than copying it, so it keeps no table of it and holds no circle
+-- of its own: it reads as its reader, where the action reads. That the
+-- action names a drafted distribution is the guard on the proposal.
+CREATE VIEW motion_returns.approval WITH (security_invoker = true) AS
+SELECT m.args ->> 'distribution' AS distribution, m.motion
+FROM motion.action m
+WHERE m.kind = 'distribution';
 
 -- Each guard's WHENs, in this file and those after it, are
 -- motion-returns' rules, shared/models/rules.ts, compiled by its driver,
 -- but those it marks sqlOnly; _tests/conformance.test.ts holds them
 -- equal.
 
--- returns:distribution:approve — the cited motion is the one that
--- approves this distribution. That it closed and passed on its roll is
+-- returns:distribution:approve — the cited motion moved to approve
+-- this distribution. That it closed and passed on its roll is
 -- the motion feat's guard, motion.carried, attached through motion.cites.
 CREATE FUNCTION motion_returns.approves(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion, 'is cited')
-    WHEN a.motion IS DISTINCT FROM d.id THEN d.id || ' does not approve ' || coalesce(p.distribution, 'a distribution')
+    WHEN NOT EXISTS (SELECT FROM motion_returns.approval a WHERE a.distribution = p.distribution AND a.motion = d.id)
+      THEN d.id || ' does not approve ' || coalesce(p.distribution, 'a distribution')
   END
   FROM (SELECT payload ->> 'motion' AS motion, payload ->> 'distribution' AS distribution) p
-  LEFT JOIN motion.motion d ON d.id = p.motion
-  LEFT JOIN motion_returns.approval a ON a.distribution = p.distribution;
+  LEFT JOIN motion.motion d ON d.id = p.motion;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES ('returns:distribution:approve', 'motion_returns.approves(jsonb)', 'motion-returns');
@@ -85,5 +89,4 @@ INSERT INTO cella.guard (op, fn, owner) VALUES ('returns:terms:adopt', 'motion_r
 SELECT motion.register_cite('returns:terms:adopt', 'adopt-policy', 'motion-returns');
 
 GRANT USAGE ON SCHEMA motion_returns TO cella_app, cella_guards;
-GRANT SELECT, INSERT ON motion_returns.approval TO cella_app;
-GRANT SELECT ON motion_returns.approval TO cella_guards;
+GRANT SELECT ON motion_returns.approval TO cella_app, cella_guards;

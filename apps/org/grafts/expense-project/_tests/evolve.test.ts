@@ -53,8 +53,7 @@ test('a log folded by the SQL fold and replayed by evolve files the same expense
 })
 
 test('replay starts from the filings the founding carried', async () => {
-  const { circle } = (await db.query<{ circle: string }>('SELECT circle.assembly() AS circle')).rows[0]
-  const carried = { tables: [{ table: 'expense_project.rebill', rows: [{ circle, expense: 'ex-9401', project: 'pr-9401' }, { circle, expense: 'ex-9402', project: 'pr-9401' }] }] }
+  const carried = { tables: [{ table: 'expense_project.rebill', rows: [{ expense: 'ex-9401', project: 'pr-9401' }, { expense: 'ex-9402', project: 'pr-9401' }] }] }
   const founding = entry(1, 'membership-motion:scope:found', { carried })
   const logged = [founding, entry(2, 'expense-project:expense:rebill', { expense: 'ex-9402', project: 'pr-9402' })]
   const state = replay(logged)

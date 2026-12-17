@@ -37,7 +37,7 @@ async function choice(method: string, procedure = 'majority', weighs = ['p-7', '
   )
   await db.query(`INSERT INTO motion.action (motion, n, kind, args) VALUES ($1, 1, 'choice', '{}')`, [id])
   for (const p of weighs) {
-    await db.query(`INSERT INTO motion_proposal.consideration (circle, motion, proposal, revision, considered) VALUES ('ag', $1, $2, 1, $3)`, [id, p, day(method)])
+    await db.query(`INSERT INTO motion_proposal.consideration (motion, proposal, revision, considered) VALUES ($1, $2, 1, $3)`, [id, p, day(method)])
   }
   for (let n = 1; n <= 9; n++) {
     await db.query(`INSERT INTO motion.roll (circle, motion, member) VALUES ('ag', $1, $2)`, [id, at(n)])

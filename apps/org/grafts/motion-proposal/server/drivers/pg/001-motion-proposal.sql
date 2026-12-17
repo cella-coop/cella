@@ -3,23 +3,44 @@ CREATE SCHEMA motion_proposal;
 -- A proposal a choice weighs among the others: a choice among competing
 -- proposals weighs each, at the revision it held, and a simple motion
 -- weighs the one it adopts alone. The motion and the proposal are named
--- by their ids, with no foreign key into either feat; the row is in the
--- motion's circle, which its write names.
+-- by their ids, with no foreign key into either feat. A link, no record
+-- of its own: it keeps no circle and reads where its motion and its
+-- proposal both read, by core's policy ends.
 CREATE TABLE motion_proposal.consideration (
-  circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
   motion text NOT NULL,
   proposal text NOT NULL,
   revision integer NOT NULL CHECK (revision > 0),
   considered date NOT NULL,
   PRIMARY KEY (motion, proposal)
 );
+COMMENT ON TABLE motion_proposal.consideration IS 'link: motion = motion.motion.id, proposal = proposal.proposal.id';
 
 CREATE INDEX ON motion_proposal.consideration (proposal);
 
--- Every proposal a motion weighs, at the revision it weighs: the one its
--- action of the `proposal` kind adopts, `adopts`, and those a
--- consideration adds to a choice. The action is the motion feat's row, read
--- here, never copied.
+-- The proposals each choice weighs, each at its revision and on its day,
+-- with its motion's circle, to whoever reads the motion and to no one
+-- else. It runs as its owner, since the link reads only where its
+-- proposal reads too, and a reader of a choice is told every proposal it
+-- weighs, which the reads then resolve as them: a proposal of another
+-- circle they do not read, by its id alone.
+CREATE FUNCTION motion_proposal.considerations()
+RETURNS TABLE (motion text, proposal text, revision integer, considered date, circle text)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+BEGIN ATOMIC
+  SELECT c.motion, c.proposal, c.revision, c.considered, m.circle
+  FROM motion_proposal.consideration c
+  JOIN motion.motion m ON m.id = c.motion
+  WHERE (SELECT circle.whole()) OR m.circle = ANY ((SELECT circle.reads('{motion}'))::text[]);
+END;
+
+REVOKE EXECUTE ON FUNCTION motion_proposal.considerations() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION motion_proposal.considerations() TO cella_app, cella_guards;
+COMMENT ON FUNCTION motion_proposal.considerations() IS 'audience: shared: which proposals each choice weighs, for whoever reads the motion';
+
+-- Every proposal a motion weighs, at the revision it weighs, in the
+-- motion's circle: the one its action of the `proposal` kind adopts,
+-- `adopts`, and those a consideration adds to a choice. The action is
+-- the motion feat's row, read here, never copied.
 CREATE VIEW motion_proposal.considered WITH (security_invoker = true) AS
 SELECT a.motion, split_part(a.args ->> 'revision', '@', 1) AS proposal,
        nullif(split_part(a.args ->> 'revision', '@', 2), '')::integer AS revision, true AS adopts,
@@ -28,7 +49,7 @@ FROM motion.action a JOIN motion.motion m ON m.id = a.motion
 WHERE a.kind = 'proposal' AND a.args ->> 'revision' ~ '^p-[0-9]+@[0-9]+$'
 UNION ALL
 SELECT c.motion, c.proposal, c.revision, false, c.considered, c.circle
-FROM motion_proposal.consideration c;
+FROM motion_proposal.considerations() c;
 
 -- A proposal under consideration: weighed by a motion still open.
 CREATE VIEW motion_proposal.weighing WITH (security_invoker = true) AS
@@ -95,7 +116,7 @@ END;
 -- revision, while it is open and before anyone has given a stance, since
 -- what a motion weighs is fixed once its members vote, as its actions
 -- are; a simple motion weighs the one proposal it adopts alone; the row
--- is as its payload names it.
+-- is as its payload names it, which names the motion's circle.
 CREATE FUNCTION motion_proposal.considers(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -113,7 +134,7 @@ BEGIN ATOMIC
     WHEN (SELECT count(*) FROM motion_proposal.considered w WHERE w.motion = m.id AND w.proposal = x.proposal) > 1
       THEN m.id || ' weighs ' || x.proposal || ' already'
     WHEN motion_proposal.weigh_flaw(m.id, x.proposal, x.revision) IS NOT NULL THEN motion_proposal.weigh_flaw(m.id, x.proposal, x.revision)
-    WHEN c.motion IS NULL OR c.revision <> x.revision OR c.considered <> cella.verdict_date() OR c.considered <> x.considered::date OR c.circle <> m.circle
+    WHEN c.motion IS NULL OR c.revision <> x.revision OR c.considered <> cella.verdict_date() OR c.considered <> x.considered::date
       OR x.circle IS NOT NULL AND m.circle IS DISTINCT FROM x.circle
       THEN m.id || ' weighs ' || x.proposal || ' otherwise than its payload names'
   END
@@ -179,12 +200,12 @@ GRANT SELECT, INSERT ON motion_proposal.consideration TO cella_app;
 GRANT SELECT ON motion_proposal.consideration, motion_proposal.considered, motion_proposal.weighing TO cella_app, cella_guards;
 
 -- motion-proposal:proposal:consider: the consideration its entry names,
--- in the motion's circle, on its day.
+-- on its day.
 CREATE FUNCTION motion_proposal.fold_consider(entry jsonb) RETURNS void
 LANGUAGE sql
 BEGIN ATOMIC
-  INSERT INTO motion_proposal.consideration (circle, motion, proposal, revision, considered)
-  VALUES (fold_consider.entry -> 'payload' ->> 'circle', fold_consider.entry -> 'payload' ->> 'motion',
+  INSERT INTO motion_proposal.consideration (motion, proposal, revision, considered)
+  VALUES (fold_consider.entry -> 'payload' ->> 'motion',
           fold_consider.entry -> 'payload' ->> 'proposal', (fold_consider.entry -> 'payload' ->> 'revision')::integer,
           (fold_consider.entry ->> 'date')::date);
 END;

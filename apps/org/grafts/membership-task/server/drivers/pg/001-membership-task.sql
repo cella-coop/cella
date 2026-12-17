@@ -2,11 +2,13 @@ CREATE SCHEMA membership_task;
 
 -- Who does a task. A task with no row here is unassigned, not invalid; a
 -- task has one assignee, and the last assignment wins.
+-- A link, no record of its own: it keeps no circle and reads where
+-- its task and its member both read, by core's policy ends.
 CREATE TABLE membership_task.assignment (
-  circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
   task text PRIMARY KEY,
   member text NOT NULL
 );
+COMMENT ON TABLE membership_task.assignment IS 'link: task = task.task.id, member = membership.member.address';
 
 CREATE INDEX ON membership_task.assignment (member);
 

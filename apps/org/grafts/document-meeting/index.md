@@ -14,10 +14,14 @@ either feat; one document a meeting, one meeting a document. A trigger
 refuses either side not existing. The app role may select and insert;
 the guards role, `cella_guards`, may select.
 
-Every record names its owning circle, `circle`, a foreign key into
-core's circles ([owning
-circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
-assembly's, unless the write that makes it names another.
+`minutes` is a link table ([link
+tables](../../../../_corpus/doc/architecture.md#link-tables)): its rows
+link a meeting to the document its minutes are and are no records of
+their own, so it keeps no circle of its own and declares its ends,
+`meeting = meeting.meeting.id, document = document.document.id`. It
+takes core's policy `ends`, so a meeting's minutes read where the
+meeting and the document both read, each under its own feat's row-level
+policies, in its own circle.
 
 ## Actions
 
@@ -149,4 +153,4 @@ into its evolve.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `document_meeting.minuted` to the analytics shell: which document holds each meeting's minutes. It is scoped by `circle`, the circle that owns each row. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `document_meeting.minuted` to the analytics shell: which document holds each meeting's minutes, and each end's circle, `circle`, the meeting's, and `document_circle`, the document's. It is scoped by `circle`, so a meeting's minutes show in its meeting's circle. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

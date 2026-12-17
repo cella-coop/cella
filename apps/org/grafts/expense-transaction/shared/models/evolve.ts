@@ -7,8 +7,7 @@ import { upcast } from '@cella/org-models'
 // expense-transaction's own payload keys, `entry` and `expense`, from the
 // expense feat's approval and reimbursement. The expense is the expense
 // feat's evolve's to move and the entry the transaction feat's to post,
-// from the same entry's `posting`; this evolve makes only the link. A
-// link's circle, which no entry names, it leaves out. The folds stay the
+// from the same entry's `posting`; this evolve makes only the link. The folds stay the
 // authority: its test holds a log folded by them and replayed by this
 // evolve equal, row for row, as every e2e scenario folded holds its log
 // (`_e2e/fold.ts`).

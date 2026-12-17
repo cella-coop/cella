@@ -2,11 +2,13 @@ CREATE SCHEMA contact_invoice;
 
 -- Which contact an invoice bills. An invoice without a row here is
 -- unbilled, not invalid; it still carries the name it bills as text.
+-- A link, no record of its own: it keeps no circle and reads where
+-- its invoice and its contact both read, by core's policy ends.
 CREATE TABLE contact_invoice.billing (
-  circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
   invoice text PRIMARY KEY,
   contact text NOT NULL
 );
+COMMENT ON TABLE contact_invoice.billing IS 'link: invoice = invoice.invoice.id, contact = contact.contact.id';
 
 CREATE INDEX ON contact_invoice.billing (contact);
 

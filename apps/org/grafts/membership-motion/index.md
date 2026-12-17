@@ -1,6 +1,6 @@
 +++
 title = "membership-motion"
-updated = 2026-12-16
+updated = 2026-12-17
 +++
 
 What a motion decides of a membership: admitting someone invited,
@@ -151,7 +151,7 @@ A change of core's circles a close carries out (`server/handlers/carried.ts`,
 `keeping`), once core's own handler has made it, loads the rows the
 motion's changes kept (the `Motions` port's `replaced`), reads the
 payload its entry logs as `replaced`, evolves it on them and appends
-the row evolve made (`keep`), its circle the motion's, or none where an
+the row evolve made (`keep`), or none where an
 earlier change of the motion's kept that row; a row is kept once, so
 its append checks no version, and a change refused and forgone rolls
 its row back with it. The founding (`server/handlers/found.ts`) loads
@@ -294,9 +294,12 @@ ids they read and answer one value for each, in their order.
   `:hide-item`, `:enable` or `circle:role:amend` that names the motion,
   by its `op`, the circle or role it changed (`subject`) and the group,
   item or feature it set or none (`what`), with the value it replaced
-  as its entry says (`was`) and the motion's own `circle`, so a row
-  reads under the owning circle's policy wherever the motion and its
-  roll read. `carried` writes each change by core's write builder
+  as its entry says (`was`). It is a link table ([link
+  tables](../../../../_corpus/doc/architecture.md#link-tables)): its
+  rows hang off the motion and are no records of their own, so it keeps
+  no circle of its own and declares its end, `motion =
+  motion.motion.id`, and a row reads where its motion reads, by core's
+  policy `ends`. `carried` writes each change by core's write builder
   (`amending`, `arranging`, `showing`, `hiding`, `enabling`,
   `remaking`), extended to keep its row inside the change's own state
   from the payload its entry logs (`membership_motion.keep_replaced`),
@@ -485,8 +488,8 @@ those dropped struck through; a `show-group`, a `hide-item` or an
 as each term it changes, from the value it replaces to the new. While
 the motion is open it compares with the values in force; once closed,
 with what its effect replaced (`was`), as this graft kept it as the
-effect was written (`membership_motion.replaced`), read under that row's
-policy, never through the log; and where no
+effect was written (`membership_motion.replaced`), read where its motion
+reads, never through the log; and where no
 effect of it stands, as a forgone one, it shows the new value alone.
 
 In the acting person's inbox, each open motion whose roll they are on,

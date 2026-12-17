@@ -3,9 +3,10 @@ CREATE SCHEMA meeting_membership;
 -- Who came to a meeting: each member marked present, excused or absent,
 -- the last mark winning, with the day it was made and who made it. A
 -- member with no row was not marked. Who was expected, the circle's
--- seats, is meeting-membership's.
+-- seats, is meeting-membership's. A link, no record of its own: it keeps
+-- no circle and reads where its meeting and its member both read, by
+-- core's policy ends.
 CREATE TABLE meeting_membership.attendance (
-  circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
   meeting text NOT NULL,
   member text NOT NULL,
   status text NOT NULL CHECK (status IN ('present', 'excused', 'absent')),
@@ -13,6 +14,7 @@ CREATE TABLE meeting_membership.attendance (
   by text,
   PRIMARY KEY (meeting, member)
 );
+COMMENT ON TABLE meeting_membership.attendance IS 'link: meeting = meeting.meeting.id, member = membership.member.address';
 
 CREATE INDEX ON meeting_membership.attendance (member);
 

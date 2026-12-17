@@ -71,8 +71,8 @@ Only a slice's own commands write its data, each through the notary.**
   <column> = <schema>.<table>.<key>, …'`, and core makes its policy,
   `ends`, an AND of one `EXISTS` per end under that end's own policies;
   it carries no reading policy of its own. A graft's record of its own
-  names its circle, `'record: why'`. A link table keeping its circle is
-  listed in `tools/links.mjs`, a list that only shrinks
+  names its circle, `'record: why'`. No link table keeps its circle,
+  with no exception
   ([link tables](_corpus/doc/architecture.md#link-tables)).
 - *enforced* (`cella check flows`): **A command's binding is derived
   from what its guards read**, never declared: `cella flows` writes

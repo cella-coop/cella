@@ -54,8 +54,7 @@
 //     ends, commented 'link: <column> = <schema>.<table>.<key>, …', each
 //     a column of its row and a table of a feat it joins, names no
 //     circle and carries no reading policy of its own, since core's
-//     circles make its policy `ends`; but the link tables tools/links.mjs
-//     lists, which keep their circle (`links`);
+//     circles make its policy `ends` (`links`);
 //   - writes cella.* only to register, under its own name: its guards, on
 //     ops of its own feat, of the feats it joins, of the lower-order
 //     grafts it builds on or of core's circles (cella.guard), as literal
@@ -800,9 +799,7 @@ export const ends = (said) => said.replace(/^link:/, '').split(',').map((e) => e
 // a column of its row and the table and key of a feat the graft joins;
 // it names no circle and reads by core's policy `ends` alone, never a
 // reading policy of its own. A record of its own names its circle and is
-// commented 'record: why'. A link table still keeping its circle is
-// listed in `pending` (tools/links.mjs), and one listed and no longer
-// such is refused, so the list only shrinks.
+// commented 'record: why', and none is excepted.
 // A graft's op binds a record of a feat it joins past its own, so it
 // registers that end, the circle core's guard on the power judges too
 // (`circle_person.register_binding`), but the ops `pending` lists, a list
@@ -828,7 +825,7 @@ export function bindings(found, pending = new Set()) {
   return out
 }
 
-export function links(found, pending = new Set()) {
+export function links(found) {
   const out = []
   const linked = found.links ?? new Map()
   const kept = (key) => found.registries?.has(key) || found.records?.has(key)
@@ -836,11 +833,8 @@ export function links(found, pending = new Set()) {
   const tables = (found.tables ?? []).filter((t) => t.graft)
   for (const t of tables) {
     const link = linked.get(t.key)
-    if (!link && !kept(t.key) && !pending.has(t.key)) {
+    if (!link && !kept(t.key)) {
       out.push(`${t.path}: ${t.key} is neither a link, a record of its own nor a registry: declare a link's ends, commented 'link: <column> = <schema>.<table>.<key>, …', and drop its circle, or comment a record of its own 'record: why' (architecture.md, "Link tables")`)
-    }
-    if ((link || kept(t.key)) && pending.has(t.key)) {
-      out.push(`tools/links.mjs: ${t.key} is pending and ${link ? 'declares its ends' : 'is no link'}; take it out of pending, a list that only shrinks`)
     }
     if (!link) {
       continue
@@ -872,11 +866,6 @@ export function links(found, pending = new Set()) {
   for (const key of linked.keys()) {
     if (!tables.some((t) => t.key === key)) {
       out.push(`${linked.get(key).path}: declares ${key} a link, which its graft makes no table of`)
-    }
-  }
-  for (const key of pending) {
-    if (!tables.some((t) => t.key === key)) {
-      out.push(`tools/links.mjs: ${key} is pending and is no graft's table; take it out of pending, a list that only shrinks`)
     }
   }
   return out

@@ -1,8 +1,11 @@
 -- The expense-project graft's analytical contract: which project each
--- expense is rebilled to.
+-- expense is rebilled to, and each end's circle, the expense's and the
+-- project's.
 CREATE VIEW expense_project.rebills AS
-SELECT r.expense, r.project, r.circle
-FROM expense_project.rebill r;
+SELECT r.expense, r.project, e.circle, p.circle AS project_circle
+FROM expense_project.rebill r
+JOIN expense.expense e ON e.id = r.expense
+JOIN project.project p ON p.id = r.project;
 COMMENT ON VIEW expense_project.rebills IS 'audience: scoped by circle';
 
 -- Each project's expenses in the base's minor units: approved and

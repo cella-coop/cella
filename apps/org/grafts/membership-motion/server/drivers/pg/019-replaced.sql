@@ -4,17 +4,18 @@
 -- settled entry of core's circles that names the motion and carries a
 -- `was`, by its op, the circle or role it changed (`subject`) and the
 -- group, item or feature it set, or none (`what`), with the value it
--- replaced as the entry says. `circle` is the motion's, so the row reads
--- where the motion and its roll read. A forgone entry keeps none.
+-- replaced as the entry says. A forgone entry keeps none. A link, no
+-- record of its own: it keeps no circle and reads where its motion
+-- reads, by core's policy ends.
 CREATE TABLE membership_motion.replaced (
   motion text NOT NULL,
-  circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
   op text NOT NULL,
   subject text NOT NULL,
   what text NOT NULL,
   was jsonb,
   PRIMARY KEY (motion, op, subject, what)
 );
+COMMENT ON TABLE membership_motion.replaced IS 'link: motion = motion.motion.id';
 GRANT SELECT, INSERT ON membership_motion.replaced TO cella_app;
 GRANT SELECT ON membership_motion.replaced TO cella_guards;
 
@@ -26,8 +27,8 @@ GRANT SELECT ON membership_motion.replaced TO cella_guards;
 CREATE FUNCTION membership_motion.keep_replaced(op text, payload jsonb) RETURNS void
 LANGUAGE sql
 BEGIN ATOMIC
-  INSERT INTO membership_motion.replaced (motion, circle, op, subject, what, was)
-  SELECT d.id, d.circle, keep_replaced.op,
+  INSERT INTO membership_motion.replaced (motion, op, subject, what, was)
+  SELECT d.id, keep_replaced.op,
          coalesce(payload ->> 'role', payload ->> 'circle'),
          coalesce(payload ->> 'group', payload ->> 'item', payload ->> 'feature', ''),
          payload -> 'was'

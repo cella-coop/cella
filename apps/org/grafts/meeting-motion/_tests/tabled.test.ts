@@ -1,7 +1,7 @@
 // Motions tabled, on a database holding the app's core, the motion
 // and meeting feats and this graft: an item tables a motion that
 // exists, from its own meeting's agenda, and in a write one its member
-// reads; the row is its meeting's circle's. Run by `cella test slice
+// reads; the link reads where both its ends read. Run by `cella test slice
 // meeting-motion`.
 
 import { after, before, test } from 'node:test'
@@ -106,12 +106,55 @@ test('in a write, an item tables a motion its member reads, never one they do no
   }
 })
 
-test("the row is its meeting's circle's, whatever the insert names", async () => {
+// The link keeps no circle and reads where its item and its motion both
+// read: Noa, who reads coordination alone, reads no tabling of Brand's
+// motion on coordination's agenda, and `tabling` tells her its item
+// tables one, which the reads show as Restricted; Sacha, who reads every
+// circle, reads it; Ivo, who reads none, is told nothing.
+test('the link reads where both its ends read, and tabling names an item\'s motion to a reader of the item alone', async () => {
+  const sacha = 'sacha@agenda.example'
+  const noa = 'noa@agenda.example'
+  const ivo = 'ivo@agenda.example'
   await db.query('BEGIN')
   try {
-    await db.query(`INSERT INTO meeting_motion.tabled (circle, item, meeting, motion) VALUES (circle.assembly(), $1, 'coordination-2026-10-12', 'm-2026-011')`, [item])
-    const { rows } = await db.query(`SELECT circle FROM meeting_motion.tabled WHERE item = $1`, [item])
-    assert.equal(rows[0].circle, 'coordination')
+    assert.equal((await db.query(`SELECT column_name FROM information_schema.columns WHERE table_schema = 'meeting_motion' AND table_name = 'tabled' AND column_name = 'circle'`)).rowCount, 0, 'no circle of its own')
+    await db.query(`INSERT INTO circle.circle (id, name) VALUES ('brand', 'Brand') ON CONFLICT DO NOTHING`)
+    await db.query(
+      `INSERT INTO motion.motion (id, circle, proposer, title, method, procedure, proposed, deadline)
+       VALUES ('m-2026-016', 'brand', 'camille@lanterne.example', 'Send all of Brand''s print to one printer', 'consent', 'consent', '2026-10-05', '2026-11-09')`,
+    )
+    await db.query(`INSERT INTO meeting_motion.tabled (item, meeting, motion) VALUES ($1, 'coordination-2026-10-12', 'm-2026-016')`, [item])
+    await db.query('CREATE SCHEMA reading')
+    await db.query('GRANT USAGE ON SCHEMA reading TO cella_app')
+    await db.query(
+      `CREATE FUNCTION reading.covered(actor text, power text, day date) RETURNS text[]
+       LANGUAGE sql STABLE RETURN CASE WHEN power <> 'read' THEN '{}'::text[]
+         WHEN actor = '${sacha}' THEN ARRAY(SELECT id FROM circle.circle)
+         WHEN actor = '${noa}' THEN ARRAY['coordination'] ELSE '{}'::text[] END`,
+    )
+    await db.query(
+      `CREATE FUNCTION reading.may(actor text, power text, cents bigint, about text, day date) RETURNS boolean
+       LANGUAGE sql STABLE RETURN about = ANY (reading.covered(actor, power, day))`,
+    )
+    await db.query(
+      `INSERT INTO cella.authority (fn, covered, owner) VALUES ('reading.may(text, text, bigint, text, date)', 'reading.covered(text, text, date)', 'test')
+       ON CONFLICT (one) DO UPDATE SET fn = excluded.fn, covered = excluded.covered, owner = excluded.owner`,
+    )
+    const as = async (actor: string) => {
+      await db.query('SAVEPOINT reading')
+      try {
+        await db.query('SET LOCAL ROLE cella_app')
+        await db.query(`SELECT set_config('cella.actor', $1, true)`, [actor])
+        const links = (await db.query<{ motion: string }>(`SELECT motion FROM meeting_motion.tabled WHERE item = $1`, [item])).rows.map((r) => r.motion)
+        const told = (await db.query<{ motion: string }>(`SELECT motion FROM meeting_motion.tabling('coordination-2026-10-12')`)).rows.map((r) => r.motion)
+        return { links, told }
+      } finally {
+        await db.query('ROLLBACK TO SAVEPOINT reading')
+      }
+    }
+    assert.deepEqual(await as(sacha), { links: ['m-2026-016'], told: ['m-2026-016'] }, 'one who reads both ends')
+    assert.deepEqual(await as(noa), { links: [], told: ['m-2026-016'] }, 'one who reads the item alone')
+    assert.deepEqual(await as(ivo), { links: [], told: [] }, 'one who reads neither')
   } finally {
     await db.query('ROLLBACK')
   }

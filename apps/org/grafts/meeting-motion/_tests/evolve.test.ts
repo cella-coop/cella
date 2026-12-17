@@ -76,7 +76,7 @@ test('a log folded by the SQL fold and replayed by evolve gives the same tabling
 
 test('replay starts from the tablings the founding carried', async () => {
   const [rate, , , kept] = items
-  const carried = { tables: [{ table: 'meeting_motion.tabled', rows: [{ circle: 'evolving', item: kept, meeting, motion: 'm-2041-102' }] }] }
+  const carried = { tables: [{ table: 'meeting_motion.tabled', rows: [{ item: kept, meeting, motion: 'm-2041-102' }] }] }
   const founding = entry(1, 'membership-motion:scope:found', { carried })
   const logged = [founding, added(2, rate, 'Evolve the rate card', 'm-2041-101')]
   const state = replay(logged)

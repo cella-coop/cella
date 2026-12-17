@@ -41,8 +41,11 @@ paid in cash, through a write of its own, not built.
 
 The app role may select and insert; the guards role may select.
 
-Every record names its owning circle, `circle`, a foreign key into
-core's circles ([owning
+The graft keeps no link table ([link
+tables](../../../../_corpus/doc/architecture.md#link-tables)): a credit
+is a capital line, a record of its own commented `'record: …'`, and no
+row of it only links an associate to a part or an entry. So it names
+its owning circle, `circle`, a foreign key into core's circles ([owning
 circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
 assembly's, unless the write that makes it names another.
 

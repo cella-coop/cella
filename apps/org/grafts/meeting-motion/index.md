@@ -20,20 +20,29 @@ An item removed
 leaves its row, which the reads no longer find. The app role may select
 and insert; the guards role, `cella_guards`, may select.
 
-Every record names its owning circle, `circle`, a foreign key into
-core's circles ([owning
-circle](../../../../_corpus/doc/architecture.md#sql)): a tabling's is
-its meeting's circle's, whatever circle owns the motion, so it is read
-by whoever reads the meeting's agenda.
+`tabled` is a link table ([link
+tables](../../../../_corpus/doc/architecture.md#link-tables)): its rows
+link an agenda item to a motion and are no records of their own, so it
+keeps no circle of its own and declares its ends, `item =
+meeting.item.id, motion = motion.motion.id`. It takes core's policy
+`ends`, so a tabling reads where its item and its motion both read,
+each under its own feat's row-level policies, in its own circle.
+
+`meeting_motion.tabling(meeting)` runs as its owner and says which
+motion each item of a meeting tables, to whoever reads the item's
+circle and to no one else. The graft's reads resolve each motion as
+their reader, so a reader of the agenda who cannot read the motion an
+item tables sees it as Restricted.
 
 ## Actions
 
 Tabling is the meeting feat's `meeting:item:add`, run with the link in
 one transaction under one verdict, as `project-timesheet` books time:
-the item is titled as the motion unless named, its title read as the
-member reads it, and the seat guard on the action judges who adds it.
-It is a write of its own name, `table`, on a meeting's page, beside the
-feat's `item`.
+the item is titled as its member names it, never as the motion, so
+neither the item nor its entry carries a copy of the motion's title, and
+the seat guard on the action judges who adds it. A tabling its member
+leaves untitled is refused, saying to name the item. It is a write of
+its own name, `table`, on a meeting's page, beside the feat's `item`.
 
 Tabling takes a list of items and answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
@@ -54,14 +63,8 @@ The graft has no action of its own: it folds the meeting feat's
 `meeting_motion.fold_add` (`server/drivers/pg/002-folds.sql`, [folds](../../../../_corpus/doc/architecture.md#folds)),
 once the feat's fold has added the item. An entry that names a motion
 tables it under the item and meeting the entry names; one that names
-none writes nothing here. An item titled as the motion it tables keeps
-the blank title its member signed, and its entry carries the motion's
-title it took as `named`, which the feat's fold reads, so an agenda
-line names the motion in the log as it does on the page. The
-handler reads the title it takes as the member reads it, under the
-trigger that refuses a motion they do not read; no fold can hold
-`named` against the motion's title, a personal value a fold keeps only
-as its commitment.
+none writes nothing here. The entry names the motion by its id alone,
+and its item by the title its member gave it.
 
 Its evolve, `shared/models/evolve.ts`, makes the same tablings from its
 own domain event, `tabled`, which an add's entry is where it names a
@@ -79,8 +82,8 @@ equality](../../../../_corpus/doc/architecture.md#replay-equality)).
 
 `table` loads, evolves and appends, as expense-file's handlers do
 ([handlers](../../../../_corpus/doc/architecture.md#handlers)), in
-`server/handlers/table.ts`. It loads the motion's title as the member
-reads it, runs the meeting feat's own add, `adding`, which loads,
+`server/handlers/table.ts`. It refuses an item its member gave no
+title, runs the meeting feat's own add, `adding`, which loads,
 evolves and appends the meeting's agenda, then reads the command as its
 domain event, `tabled`, evolves the item's tabling from none, the item
 being new, and appends it. Meeting-motion has no rules to decide by;
@@ -98,7 +101,7 @@ and no `src/`.
 | `shared/models/` | models | a tabled motion, its request and its evolve |
 | `server/ports/` | interfaces | `Tabling`, what its write needs of storage |
 | `server/handlers/` | handlers | `table`, taking a list and handed the port |
-| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Tabling` port (`tabling.ts`), the motion's title as its member reads it and the tabling appended; its reads of tabled motions; and its replay equality, `against` |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Tabling` port (`tabling.ts`), the tabling appended; its reads of tabled motions, each motion resolved as its reader; and its replay equality, `against` |
 | `server/api/` | api | its slice, its analytical contract, its write bound to the pg driver (`writes.ts`) and `against`; `./api` |
 | `client/components/` | components | `Tabled` |
 | `client/api/views/` | app | its extension of the meetings and motions collections, which the shell mounts; `./app` |
@@ -111,11 +114,16 @@ that queries it.
 
 ## Shell
 
-Under a meeting's agenda, the motions it tables, each by its item and
-where it stands, open until its deadline or closed, and tabling an open
-one while the meeting is scheduled; on a motion's page, the meetings it
-is tabled at. The minutes' motions draw through core's embed socket, by
-the motion feat's own plug
+Under a meeting's agenda, the motions it tables, each by its item and,
+resolved as its reader through the motion feat's own read, by its id
+and title, its circle and where it stands, open until its deadline or
+closed; a motion the reader does not read shows as Restricted, by its
+item alone, never its id, its title or its circle, as a Ref resolves
+([references](../../../../_corpus/doc/architecture.md#references)).
+While the meeting is scheduled, an open motion is tabled as a new item,
+named by its member. On a motion's page, the meetings it is tabled at
+whose agenda its reader reads. The minutes' motions draw through core's
+embed socket, by the motion feat's own plug
 ([embeds](../../../../_corpus/doc/architecture.md#embeds)); this graft
 draws no embed.
 
@@ -129,7 +137,8 @@ on 5 October, and Web its accessibility floor, m-2026-017, on 20
 October: nine tablings in all.
 
 Slice tests: the trigger's two sides; the motion its member reads, in
-a write and outside one; the row its meeting's circle's.
+a write and outside one; the link reading where both its ends read; and
+`tabling` naming each item's motion to a reader of the item alone.
 `_tests/evolve.test.ts` (`cella test slice meeting-motion`): a fixture
 log folded by its fold and replayed by its evolve gives the same
 tablings, row for row, from the tablings the founding carried.
@@ -139,4 +148,4 @@ upcaster chain into its evolve.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `meeting_motion.tablings` to the analytics shell: which motion each meeting's agenda item tables. It is scoped by `circle`, the circle that owns each row. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `meeting_motion.tablings` to the analytics shell: which motion each meeting's agenda item tables, and each end's circle, `circle`, the meeting's, which owns its item, and `motion_circle`, the motion's. It is scoped by `circle`, so a tabling shows in its meeting's circle, never always the assembly's. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

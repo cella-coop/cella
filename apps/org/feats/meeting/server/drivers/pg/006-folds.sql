@@ -81,3 +81,14 @@ SELECT cella.lets_fold('meeting:item:remove', 1, 'meeting.fold_remove(jsonb)', '
 SELECT cella.lets_fold('meeting:meeting:hold', 1, 'meeting.fold_hold(jsonb)', 'meeting');
 SELECT cella.lets_fold('meeting:meeting:cancel', 1, 'meeting.fold_cancel(jsonb)', 'meeting');
 SELECT cella.lets_fold('meeting:meeting:minute', 1, 'meeting.fold_minute(jsonb)', 'meeting');
+
+-- The version of each domain event its folds make of an entry, which the
+-- notary stamps on each entry of the op (architecture.md, "Domain events
+-- over time").
+SELECT cella.lets_version('meeting:meeting:schedule', 'scheduled', 1);
+SELECT cella.lets_version('meeting:item:add', 'added', 1);
+SELECT cella.lets_version('meeting:item:move', 'moved', 1);
+SELECT cella.lets_version('meeting:item:remove', 'removed', 1);
+SELECT cella.lets_version('meeting:meeting:hold', 'held', 1);
+SELECT cella.lets_version('meeting:meeting:cancel', 'cancelled', 1);
+SELECT cella.lets_version('meeting:meeting:minute', 'minuted', 1);

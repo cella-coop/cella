@@ -1,14 +1,10 @@
 import type { Db } from '@cella/org-db'
+import type { Evolved } from '../../shared/models/evolve.ts'
 
-// An item as the agenda holds it once added: its id, its position, its
-// title, presenter and length, and its circle, its meeting's.
-export interface Placed {
-  id: string
-  pos: number
-  title: string
-  presenter: string
-  minutes: number | null
-  circle: string
+// Who writes, and the write's verdict date, as the notary reads them.
+export interface By {
+  actor: string
+  today: string
 }
 
 // What meeting's handlers need of storage, said by what the feat does
@@ -16,30 +12,20 @@ export interface Placed {
 // drivers"). Its pg driver, `drivers/pg/meetings.ts`, implements it.
 export interface Meetings {
   // How many meetings of a circle a day already holds, under its base id
-  // or numbered after it.
-  taken(base: string): Promise<number>
-  // Schedules a meeting under its id in its circle, at its day and time,
-  // on the verdict date, and returns its circle and when it meets.
-  schedule(id: string, circle: string, title: string, day: string, time: string, place: string, link: string | null): Promise<{ circle: string; at: string }>
-  // Whether there is such a meeting.
-  exists(meeting: string): Promise<boolean>
-  // Adds an item at the end of a meeting's agenda.
-  add(meeting: string, title: string, presenter: string, minutes: number | null): Promise<Placed>
-  // The positions of a meeting's items but one, in agenda order.
-  positions(meeting: string, item: number): Promise<number[]>
-  // Moves an item to a position, and returns its circle, none where the
-  // meeting has no such item.
-  place(meeting: string, item: number, pos: number): Promise<string | undefined>
-  // Removes an item, and returns its circle, none where the meeting has
-  // no such item.
-  remove(meeting: string, item: number): Promise<string | undefined>
-  // Holds or cancels a meeting on the verdict date, and returns the day
-  // and its circle, none where there is no such meeting.
-  settle(meeting: string, status: 'held' | 'cancelled'): Promise<{ settled: string; circle: string } | undefined>
-  // Begins a meeting's minutes on the verdict date, the first day
-  // standing, and returns the day and its circle, none where there is no
-  // such meeting.
-  minute(meeting: string): Promise<{ minuted: string; circle: string } | undefined>
+  // or numbered after it, with who writes and the verdict date.
+  claim(base: string): Promise<{ taken: number; by: By }>
+  // Reads a meeting as evolve holds it, with its agenda, each presenter
+  // left uncommitted, and who writes and the verdict date; the meeting
+  // null where there is none.
+  load(meeting: string): Promise<{ meeting: Evolved | null; by: By }>
+  // Reserves the number of an item an add will put on an agenda.
+  reserve(): Promise<number>
+  // Writes what evolve changed from `from` to `next`: a schedule, `from`
+  // null, inserted; a hold or a cancel only where the meeting is still
+  // scheduled; minutes begun, the first day standing; and each item
+  // added, with its presenter as `presenters` names it by its number,
+  // moved or removed. False where one of them changed no row.
+  append(next: Evolved, from: Evolved | null, presenters?: Record<number, string>): Promise<boolean>
   // Locks a meeting's row and returns the hash of its saved body, empty
   // where it has none or there is no such meeting.
   lock(meeting: string): Promise<string>

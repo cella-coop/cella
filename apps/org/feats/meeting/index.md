@@ -1,6 +1,6 @@
 +++
 title = "Meeting"
-updated = 2026-12-16
+updated = 2026-12-17
 +++
 
 Circles meeting: when and where, what is on the agenda, and whether the
@@ -130,7 +130,39 @@ minutes, and its presenter as its commitment, the feat's trigger putting it in i
 an item moved to the position its entry gives, and one removed; a
 meeting held or cancelled on its entry's day; and its minutes begun on
 the entry's day, keeping their first. The feat's triggers judge each
-again as it folds.
+again as it folds. Each of its actions but a body's save makes one
+domain event, which `006-folds.sql` registers at its version
+(`cella.lets_version`), and `apps/org/events.json` records.
+
+## Evolve
+
+Its evolve (`shared/models/evolve.ts`) makes a meeting from its
+schedule, of its circle, at its time, with its title, place and link,
+scheduled on the entry's day, and its agenda from each item added, at
+the position its entry gives, its title the one its member signed or,
+left blank, the one it took (`named`), its presenter as the commitment
+the log keeps, in its meeting's circle; a move sets an item's position,
+and a remove drops it, keeping its presenter's commitment, which the
+log keeps once the row is gone, each only while its meeting is scheduled; a hold
+or a cancel settles a scheduled meeting on the entry's day; and the
+minutes are begun on the entry's day, keeping their first, never for a
+cancelled meeting. An erasure of an item's profile data takes its
+presenter's commitment. Evolve refuses what the triggers refuse as the
+folds run, an agenda changed or a meeting settled once it is settled
+and minutes for a cancelled meeting, and a schedule of a meeting there,
+an item added twice and an event on a meeting or an item not there,
+which the fold would pass over. Its body, which a body's save folds
+apart, and how a circle meets, `meeting.setting`, which no command
+writes, it leaves out. It replays a log from the meetings and items its
+founding carried, each event upcast from the version its entry was
+written at, as the notary stamped it (`$v`), to the latest before
+evolve sees it ([domain events over
+time](../../../../_corpus/doc/architecture.md#domain-events-over-time)),
+and every e2e scenario folded holds it equal to `meeting.meeting` and
+`meeting.item`, row for row ([replay
+equality](../../../../_corpus/doc/architecture.md#replay-equality)).
+Its handlers run it to make each write they append but a body's save;
+the folds stay the replay's engine.
 
 ## Circles
 
@@ -173,7 +205,9 @@ A meeting keeps a body, its free-form discussion, a Loro snapshot of core body's
 A hold, cancel or minutes of a meeting not there, and an item added to
 one, are refused by their handlers before the payload is built, in
 the guards' words: `no meeting <id>`; an item moved or removed that
-the meeting has not, as `<meeting> has no item <n>`.
+the meeting has not, as `<meeting> has no item <n>`; and what the
+triggers and the hold's guard would refuse, in their words too, as
+[the handlers](#handlers) say.
 
 Each guard's conditions are meeting's rules, declared once as data in
 `shared/models/rules.ts` ([guards from
@@ -191,17 +225,46 @@ states.
 - `schedule` (confluent): the id is `<circle>-<day>`, numbered after a
   dash for a second meeting that day.
 - `add`, `move`, `remove` (confluent), and `adding`, add's write.
-- `hold`, `cancel` (ordered): set the status and the day; the trigger
-  refuses the second.
+- `hold`, `cancel` (ordered): set the status and the day; the second
+  is refused.
 - `minute` (confluent), and `minuting`, its write: the first day stands.
+
+Each of them loads, decides, evolves and appends, as expense's do
+([handlers](../../../../_corpus/doc/architecture.md#handlers)). A hold,
+a cancel, the minutes and an agenda's add, move and remove load the
+meeting the command names, with its agenda, and who writes on what
+verdict date, and refuse, before evolve, what the triggers and the
+hold's guard would refuse, in their words: a meeting not there, `no
+meeting <id>`; an item the agenda has not, `<meeting> has no item <n>`;
+an agenda changed once its meeting is settled, `<id> was <status> on
+<day>: its agenda is fixed`; a meeting settled twice, `<id> was
+<status> on <day>`; minutes for a cancelled meeting, `<id> was
+cancelled: it has no minutes`; and a hold before the meeting's day,
+`<id> meets on <day>: it is not held before`. Then each reads the
+command as the domain event its entry will be, on that date and by the
+actor, evolves the meeting by meeting's own evolve, judges what evolve
+leaves by meeting's rules, and appends what it changed: the meeting
+scheduled, held, cancelled or minuted, an item added, moved or removed.
+An add reserves its item's number from `meeting.item`'s sequence and
+places it after the agenda's last; a move places its item at the
+midpoint of its new neighbours' positions, as the agenda was loaded. A
+hold or a cancel applies only where the meeting is still scheduled, its
+version, so one over a meeting another write settled since changes no
+row and is refused, `<id> moved on since it was read`; an item another
+write removed since is refused as one the agenda has not. A schedule
+has no meeting to load: the load counts the day's meetings of its
+circle, and the append inserts the meeting evolve makes from none,
+scheduled on the verdict date. A body's save stays a write of its own.
+The guards and triggers still judge each write as the notary settles
+it, the authority.
 
 The handlers (`server/handlers/meeting.ts`, and the body's save
 in `body.ts`) reach the database only through one port, `Meetings`
 (`server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
 opened on the write's transaction: to count a day's meetings of a
-circle and schedule one, to add, move and remove an agenda's items, to
-hold, cancel and begin the minutes of a meeting, and to lock and save
+circle, to reserve an item's number, to load a meeting with its agenda
+as evolve holds it and append what evolve changed, and to lock and save
 its body. Its pg driver, `server/drivers/pg/meetings.ts`, holds
 their SQL; the api binds each handler to it
 (`server/api/writes.ts`), `adding` and `minuting` among them,
@@ -247,7 +310,19 @@ own `kind: 'status'` column and property, never a literal of its own.
   scheduled one's moving, a settled meeting staying so, a cancelled one
   without minutes, and the hold and cancel guards, no hold before the day;
   a setting's circle and bounds, and a meeting of no circle refused
-  (`setting.test.ts`).
+  (`setting.test.ts`); the folds (`folds.test.ts`); a fixture log
+  folded by meeting's folds and replayed by its evolve giving the same
+  meetings and items, row for row, each presenter as its commitment,
+  evolve refusing what the triggers refuse, a schedule of a meeting
+  there and an event on one not, replay starting from what the founding
+  carried and an erasure taking a presenter's commitment
+  (`evolve.test.ts`); and the handlers loading, evolving and appending,
+  each refusal in its trigger's or guard's words and a hold over a
+  meeting settled since refused (`handlers.test.ts`).
+- Conformance (`_tests/conformance.test.ts`, `cella test conformance
+  meeting`): its guards' `WHEN`s are its rules compiled, and its
+  fixture log, each domain event at every version, replays through
+  every upcaster chain into evolve.
 - `_e2e/meetings.test.ts`: Lanterne's meetings seeded; Camille schedules
   coordination, its members add and reorder its agenda and table the
   rate card, mark themselves, Malik records others and may not record
@@ -264,10 +339,10 @@ its folders are its layers. Its package sits at its own folder, its
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | the meeting and its agenda, its actions, its circles' setting, its body's save, its rules and its tones; `./models` |
+| `shared/models/` | models | the meeting and its agenda, its actions, its circles' setting, its body's save, its evolve, its rules and its tones; `./models` |
 | `server/ports/` | interfaces | `Meetings`, what its handlers need of storage |
 | `server/handlers/` | handlers | `schedule`, `add` and `adding`, `move`, `remove`, `hold`, `cancel`, `minute` and `minuting`, and the body's save, each handed its port |
-| `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Meetings` port over `meeting.meeting` and `meeting.item`, its reads of meetings and agendas, its circles' reads, its body's reads and its rules compiled to its guards' SQL |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Meetings` port over `meeting.meeting` and `meeting.item`, its reads of meetings and agendas, its circles' reads, its body's reads, its rules compiled to its guards' SQL and replay equality's comparison of its tables with what evolve made, `against` |
 | `server/api/` | api | its slice, its writes bound to the pg driver, its forms, its circles' reads, its body's mount and its analytical contract; `./api` |
 | `client/hooks/` | hooks | `AgendaState`, the agenda's order shown at once, and `useAgenda` |
 | `client/components/` | components | `Create`, its New form, `Agenda` and `Settle` |

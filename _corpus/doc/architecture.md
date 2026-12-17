@@ -810,7 +810,7 @@ The same evolve serves every place that needs the next state:
 
 Expense's, task's, project's, timesheet's, bill's, invoice's, payslip's,
 account's, file's and import's evolves serve the browser and the live
-write. The log's replay still runs their SQL folds, which replay
+write, and meeting's the live write. The log's replay still runs their SQL folds, which replay
 equality holds equal to them, until `cella fold` calls a slice's evolve,
 a later change; no offline client is built.
 
@@ -1623,6 +1623,14 @@ carries it out; entering and enrolling, run inside another feat's
 write, load, evolve from none and append the person or first device the
 same way
 ([person's handlers](../../apps/org/core/feats/person/index.md#handlers)).
+Meeting's are built the same way: a hold, a cancel, the minutes and an
+agenda's add, move and remove load the meeting the command names with
+its agenda and the verdict date, refuse in its triggers' and guards'
+words what they would refuse, evolve the command's event, decide by
+meeting's rules and append what evolve changed; a schedule loads only
+how many meetings of its circle the day holds, and an add reserves its
+item's number before evolve places it at the end of the agenda
+([meeting's handlers](../../apps/org/feats/meeting/index.md#handlers)).
 With them, every feat above core but proposal loads, decides, evolves
 and appends, and of core's feats field, blob and person do, and circle,
 below; proposal's handlers still write its rows by SQL, its evolve
@@ -3291,8 +3299,8 @@ write: its handlers load, decide, evolve and append
 its folds in every e2e scenario folded and its slice test ([replay
 equality](#replay-equality)); task's, project's, timesheet's, bill's,
 invoice's, payslip's, account's, file's, import's, transaction's,
-motion's, contact's, employment's, report's, document's and
-membership's evolves make their live writes too, their handlers loading,
+motion's, contact's, employment's, report's, document's,
+membership's and meeting's evolves make their live writes too, their handlers loading,
 evolving and appending as expense's do, and so do core's field's, blob's
 and person's, the first of core's feats to, and returns' evolve makes its
 terms' adoption and its distributions' drafts, approvals and
@@ -3380,7 +3388,12 @@ them, and a
 member's shares, those `returns:part:employ` credits among them (its
 fold calls `membership.fold_credit`), which membership's evolve applies
 as `credited`, handed by account-membership-returns-transaction's own
-key. It replays expense's
+key. It replays meetings too, by meeting's evolve from the meetings and
+agenda items the founding carried, and compares each meeting with
+`meeting.meeting`, every column but its body, and each item of its
+agenda with `meeting.item`, its presenter as the fold writes it and its
+commitment as the fold applied it, an erasure taking it from both. It
+replays expense's
 grafts too, each by its own evolve from the rows the founding carried:
 the receipts expense-file attached, by a claim carrying one and by an
 attach, comparing each with `expense_file.receipt`; the filings

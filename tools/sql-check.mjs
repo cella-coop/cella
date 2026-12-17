@@ -1327,6 +1327,144 @@ export function executes(found) {
   return out
 }
 
+// What a keyed arm shows that its digest does not key, or null
+// (architecture.md, "Reading"): keyed are the relations whose column the
+// arm compares with sha256(<argument>), and each one an equality of their
+// columns, in a WHERE or in a join's ON or USING, ties to a keyed one.
+// A test keys and ties only the relations whose rows it narrows: a
+// WHERE its own query's, never an outer one's, and an outer join's ON
+// only its nullable side's, so a scalar subquery's tie or a left join's
+// never keys what the arm returns whole. A relation read beside them and
+// tied by nothing, as a second copy of the keyed table in a cross join,
+// answers every row it holds to whoever holds one secret. Only a table
+// read in the arm itself is keyed or shown: a subquery in its FROM, a
+// WITH query, a view or a function may mix its rows before the digest
+// is compared, by a cross join, a sum or a window inside it. A scalar
+// subquery the arm shows is read the same way, its relations tied by
+// its own WHERE to the arm's. An unqualified column is the relation's
+// that has it, and keys or ties none where more than one might.
+function unkeyed(q, found, column, digest) {
+  const and = (n) => (n?.BoolExpr?.boolop === 'AND_EXPR' ? n.BoolExpr.args.flatMap(and) : n ? [n] : [])
+  const nodes = []
+  const keyed = new Set()
+  // [from, to]: where from is keyed, so is to.
+  const ties = []
+  const shown = []
+  // Each test with the relations whose rows it narrows: a WHERE its
+  // query's own, an inner join's ON both its sides', an outer join's ON
+  // only its nullable side's, a full join's none.
+  const tie = (a, b, narrows) => {
+    if (narrows.has(b)) {
+      ties.push([a, b])
+    }
+    if (narrows.has(a)) {
+      ties.push([b, a])
+    }
+  }
+  const read = (q, outer) => {
+    const here = new Map()
+    const tests = []
+    const item = (n) => {
+      if (n?.JoinExpr) {
+        const j = n.JoinExpr
+        const l = item(j.larg)
+        const r = item(j.rarg)
+        const narrows = new Set({ JOIN_INNER: [...l, ...r], JOIN_LEFT: r, JOIN_RIGHT: l }[j.jointype] ?? [])
+        tests.push(...and(j.quals).map((t) => [t, narrows]))
+        for (const c of strings(j.usingClause)) {
+          const has = (id) => nodes[id].names?.includes(c)
+          for (const a of l.filter(has)) {
+            r.filter(has).forEach((b) => tie(a, b, narrows))
+          }
+        }
+        return [...l, ...r]
+      }
+      const rv = n?.RangeVar
+      const key = rv?.schemaname ? `${rv.schemaname}.${rv.relname}` : null
+      const r = key ? found.relations?.get(key) : null
+      const alias = rv ? rv.alias?.aliasname ?? rv.relname : (n?.RangeSubselect ?? n?.RangeFunction)?.alias?.aliasname ?? ''
+      nodes.push({ alias, table: Boolean(key) && !r?.view, names: key && !r?.view ? r?.names ?? null : null })
+      here.set(alias, nodes.length - 1)
+      return [nodes.length - 1]
+    }
+    const own = new Set((q.fromClause ?? []).flatMap(item))
+    tests.push(...and(q.whereClause).map((t) => [t, own]))
+    const scope = [here, ...outer]
+    const of = (ref) => {
+      const p = strings(ref.fields)
+      for (const s of scope) {
+        if (p.length >= 2) {
+          if (s.has(p.at(-2))) {
+            return [s.get(p.at(-2))]
+          }
+          continue
+        }
+        const has = [...s.values()].filter((id) => nodes[id].names?.includes(p[0]))
+        const blind = [...s.values()].filter((id) => !nodes[id].names)
+        if (has.length || blind.length) {
+          return [...has, ...blind]
+        }
+      }
+      return []
+    }
+    const one = (n) => {
+      const a = n?.ColumnRef ? of(n.ColumnRef) : []
+      return a.length === 1 ? a[0] : null
+    }
+    for (const [t, narrows] of tests) {
+      const e = t.A_Expr
+      if (e?.kind !== 'AEXPR_OP' || strings(e.name).join() !== '=') {
+        continue
+      }
+      const k = digest(e.lexpr) ? e.rexpr : digest(e.rexpr) ? e.lexpr : null
+      if (k && column(k, of) && narrows.has(one(k))) {
+        keyed.add(one(k))
+      }
+      const [l, r] = [one(e.lexpr), one(e.rexpr)]
+      if (l !== null && r !== null && l !== r) {
+        tie(l, r, narrows)
+      }
+    }
+    const visit = (key, x) => {
+      if (key === 'ColumnRef') {
+        const p = strings(x.fields)
+        const star = x.fields.at(-1)?.A_Star
+        const alias = star && p.length ? scope.find((s) => s.has(p.at(-1)))?.get(p.at(-1)) : undefined
+        shown.push(...(!star ? of(x) : !p.length ? [...here.values()] : alias === undefined ? [] : [alias]))
+      } else if (key === 'SubLink') {
+        const inner = x.subselect?.SelectStmt
+        const arms = (s) => (s?.op && s.op !== 'SETOP_NONE' ? [...arms(s.larg), ...arms(s.rarg)] : [s])
+        for (const a of inner ? arms(inner) : []) {
+          read(a, scope)
+        }
+      } else if (Array.isArray(x)) {
+        x.forEach((y) => visit(key, y))
+      } else if (x && typeof x === 'object') {
+        for (const [k, y] of Object.entries(x)) {
+          visit(k, y)
+        }
+      }
+    }
+    visit(null, q.targetList ?? [])
+  }
+  read(q, [])
+  for (let grew = true; grew; ) {
+    grew = false
+    for (const [from, to] of ties) {
+      if (keyed.has(from) && !keyed.has(to)) {
+        keyed.add(to)
+        grew = true
+      }
+    }
+  }
+  const query = [...keyed, ...shown].find((id) => !nodes[id].table)
+  if (query !== undefined) {
+    return `${nodes[query].alias || 'a subquery'}, a query and not a table, whose rows may mix before its digest is compared: read the tables it reads in the arm itself`
+  }
+  const loose = shown.find((id) => !keyed.has(id))
+  return loose === undefined ? null : `${nodes[loose].alias}, which its digest does not key`
+}
+
 // The SECURITY DEFINER functions of a feat or a graft that return rows
 // and are not declared, or whose declaration their query does not keep
 // (architecture.md, "Reading"). Such a function reads as its owner, past
@@ -1340,7 +1478,9 @@ export function executes(found) {
 //     it matches its rows by that argument's digest, a secret its caller
 //     holds, as an invitation's link does: each arm of its query compares
 //     in its WHERE a column of a table it reads with sha256(<argument>),
-//     never the digest with itself, an expression or another argument.
+//     never the digest with itself, an expression or another argument,
+//     and shows only that table's columns or those of a table an
+//     equality of their columns joins to it, never a query's (`unkeyed`).
 // What it shows it shows through a `*`, a WITH query and a subquery in
 // its FROM, read down to their tables (`lineage`).
 export function definers(found) {
@@ -1393,6 +1533,14 @@ export function definers(found) {
         out.push(`${f.path}: ${f.name} is declared keyed by ${by ?? 'nothing'}, which is not one argument it takes`)
       } else if (!arms(query).every((q, i) => matched(q, read[i].resolve))) {
         out.push(`${f.path}: ${f.name} is declared keyed by ${key}, but compares no column of its rows with its digest: compare a column of a table it reads with sha256(${key}) in its WHERE`)
+      } else {
+        for (const q of arms(query)) {
+          const loose = unkeyed(q, found, column, digest)
+          if (loose) {
+            out.push(`${f.path}: ${f.name} is declared keyed by ${key}, but shows ${loose}: compare a column of each table it shows with sha256(${key}), or join it to the table that does by an equality of their columns in its WHERE or its ON (architecture.md, "Reading")`)
+            break
+          }
+        }
       }
       continue
     }

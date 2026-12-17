@@ -4,8 +4,10 @@
 // mandate would refuse her. Camille hires Bastien with his first device,
 // and opens no candidacy for him: no one opens another's. Inès's member
 // page lists what joining asks of her, the texts, the capital, a device
-// and the circles, and reads back what she would own and decide; she
-// marks the internal rules and the statutes read, and
+// and the assembly, and reads back what she would own, and that where
+// she sits and what she decides is the members' to read: no member, she
+// reads none of the structure, not even her own seats; she marks the
+// internal rules and the statutes read, and
 // once m-2026-012 admits her every step but a working circle is done. In
 // November she submits her October and finance approves it, and Bastien
 // logs his first day. Employed eight months, he is refused applying to
@@ -243,7 +245,7 @@ test('a hire needs the manager\'s power and carries a first device; Camille hire
   assert.match(reason(ahead), /the actor holds no mandate for log-time/)
 })
 
-test('Inès\'s member page lists what joining asks of her and reads back what she would own and decide', async () => {
+test('Inès\'s member page lists what joining asks of her and reads back what she would own, and that where she sits is the members\' to read', async () => {
   const joining = await tab(ines, 'membership', ines)
   for (const says of [
     'Invited to join',
@@ -267,20 +269,21 @@ test('Inès\'s member page lists what joining asks of her and reads back what sh
     'Inès holds no shares yet',
     'the work share goes to the workers, 100 % by pay, and 50 % of each associate\'s part buys them shares, blocked five years',
     'the first repayment 12 months after they leave, in 3 yearly repayments',
-    'Inès sits in ',
-    'Web',
-    'decide by consent',
+    'Where Inès sits, and what Inès decides there, is the coop',
   ]) {
     assert.ok(rights.includes(says), `owning and deciding says ${says}`)
   }
+  // Where she sits is the structure, the members' to read: her page names
+  // no circle of hers and does not say she sits nowhere.
+  assert.ok(!rights.includes('sits in no circle') && !rights.includes('Join a working circle'), 'nor that she sits nowhere')
 })
 
-test('a member\'s page lists every mandate may grants them: Inès\'s the participant\'s in Web and none of the assembly\'s, Chloé\'s the assembly\'s beside her member role\'s', async () => {
+test('a member\'s page lists every mandate may grants them: Chloé\'s the assembly\'s beside her member role\'s; Inès, no member, reads none of her own seats or mandates', async () => {
   const theirs = await tab(ines, 'authority', ines)
-  for (const says of ['Powers held', 'Propose', 'Discuss', 'participant in Web']) {
+  for (const says of ['Powers held', 'No seat you may read', 'No mandate you may read']) {
     assert.ok(theirs.includes(says), `Inès's page says ${says}`)
   }
-  assert.ok(!theirs.includes('in Assembly'), 'she sits nowhere but Web')
+  assert.ok(!theirs.includes('participant in Web') && !theirs.includes('in Assembly'), 'and names no circle she sits in')
   const chloes = await tab('chloe@lanterne.example', 'authority', camille)
   for (const says of ['participant in Assembly', 'member in Assembly', 'participant in Marketing']) {
     assert.ok(chloes.includes(says), `Chloé's page says ${says}`)
@@ -296,18 +299,11 @@ test('a member\'s page lists every mandate may grants them: Inès\'s the partici
   assert.ok(asked.filter((a) => a.may).length > 0)
 })
 
-test('Inès, no member, reads her own seats in Web, Care and Tools and the mandates they hold, and none of the assembly\'s, no other seat and no policy; Chloé, a member, reads the whole structure', async () => {
+test('Inès, no member, reads none of the structure, not even her own seats in Web, Care and Tools or the mandates they hold, and no policy; Chloé, a member, reads the whole structure', async () => {
   const read = async <R>(actor: string, sql: string) => (await as(actor).db.query<R>(sql)).rows
-  const seats = await read<{ circle: string; member: string }>(ines, 'SELECT circle, member FROM circle.seat ORDER BY circle')
-  assert.deepEqual(seats, [{ circle: 'care', member: ines }, { circle: 'tools', member: ines }, { circle: 'web', member: ines }], 'her own seats and no one else\'s')
-  assert.deepEqual(await read(ines, 'SELECT id FROM circle.circle ORDER BY id'), [{ id: 'care' }, { id: 'tools' }, { id: 'web' }], 'the circles she sits in and no other')
-  const mandates = await read<{ grantee: string }>(ines, 'SELECT DISTINCT grantee FROM circle.mandate ORDER BY grantee')
-  assert.deepEqual(
-    mandates,
-    [{ grantee: 'care.participant' }, { grantee: 'participant' }, { grantee: 'tools.participant' }, { grantee: 'web.participant' }],
-    'the participant\'s, which her seat holds, and her circles\' copies of it, and not the member role\'s, the manager\'s or the assembly\'s',
-  )
-  for (const table of ['circle.right', 'circle.disclosure', 'circle.tenure', 'policy.policy', 'policy.wording', 'policy.value']) {
+  const sits = await all<{ circle: string }>('SELECT DISTINCT circle FROM circle.seat WHERE member = $1 ORDER BY circle', [ines])
+  assert.deepEqual(sits, [{ circle: 'care' }, { circle: 'tools' }, { circle: 'web' }], 'she sits in Web, Care and Tools')
+  for (const table of ['circle.seat', 'circle.member', 'circle.circle', 'circle.role', 'circle.grantee', 'circle.mandate', 'circle.right', 'circle.disclosure', 'circle.tenure', 'policy.policy', 'policy.wording', 'policy.value']) {
     assert.deepEqual(await read(ines, `SELECT count(*)::int AS n FROM ${table}`), [{ n: 0 }], `${table} is the members'`)
   }
   assert.deepEqual(await read(ines, `SELECT circle_policy.says('m-2021-001/1') AS s`), [{ s: null }], 'no wording quoted to her')

@@ -1,7 +1,7 @@
 // The feat's seats: their reads, and their slice, which the shell
 // mounts. Core's circles give and end a seat (`@cella/org-circle/api`).
 import type { Slice } from '@cella/org-db'
-import { circlesOf, held, named, powers, seated, seats } from '../drivers/pg/seat.ts'
+import { circlesOf, held, named, powers, readsSeats, seated, seats } from '../drivers/pg/seat.ts'
 
 export { circlesOf, held, named, powers, seated, seats } from '../drivers/pg/seat.ts'
 
@@ -21,6 +21,7 @@ export const slice: Slice = {
         held: await held(db, member),
         powers: await powers(db, member),
         name: await named(db, member),
+        readsSeats: await readsSeats(db),
       }),
     },
   },

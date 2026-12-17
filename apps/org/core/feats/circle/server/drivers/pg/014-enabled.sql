@@ -260,7 +260,7 @@ GRANT INSERT, DELETE ON circle.enabled_feature TO cella_app;
 -- are.
 ALTER TABLE circle.enabled_feature ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY;
 CREATE POLICY structure ON circle.enabled_feature TO cella_app
-  USING ((SELECT circle.whole()) OR (SELECT circle.inside()) OR circle = ANY ((SELECT circle.own())::text[])
+  USING ((SELECT circle.whole()) OR (SELECT circle.inside())
     OR (SELECT circle.published('circles'))) WITH CHECK (true);
 CREATE POLICY structure_guards ON circle.enabled_feature FOR SELECT TO cella_guards USING (true);
 

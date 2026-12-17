@@ -4581,9 +4581,9 @@ makes is held to it by tooling, never by hand:
   mandates, rights, members and tenures and the register of policies
   are under row-level security, enabled and forced, by core's own
   policies: a member of the scope, who holds the member role seated in
-  the assembly, reads every row, and anyone else signed in only their
-  own seats, the circles and roles they name and the mandates on those
-  roles
+  the assembly, reads every row, and a signed-in non-member reads no
+  private structure, not even their own seats, the circles and roles
+  those name or the mandates on those roles
   ([circle](../../apps/org/core/feats/circle/index.md#who-reads-the-structure)),
   and the parts of it the coop publishes by a rule of the assembly,
   as open books' values are set: its circles, roles, mandates, seats or

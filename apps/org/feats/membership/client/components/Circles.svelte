@@ -4,8 +4,11 @@
   import { stepTone, type StepState } from '../../shared/models/member.ts'
 
   // Joining's circles: a seat in the assembly, which the admission gives,
-  // and one in a working circle, which that circle's motion gives.
-  let { data }: { data: { seats: Seat[]; held: Held[] }; id: string } = $props()
+  // and one in a working circle, which that circle's motion gives. A
+  // reader who reads no seat, a non-member, sits in no assembly as its
+  // member, so the first step is theirs to do; whether they sit in a
+  // working circle is the members' to read, and is not listed.
+  let { data }: { data: { seats: Seat[]; held: Held[]; readsSeats: boolean }; id: string } = $props()
 
   type Step = { id: string; step: string; state: StepState; detail: string }
   const now = $derived(data.seats.filter((s) => !s.until))
@@ -18,14 +21,18 @@
       state: assembly.length ? 'done' : 'to do',
       detail: assembly.length ? assembly.map((s) => s.circleName).join(', ') : 'the admission seats a new member there',
     },
-    {
-      id: 'working',
-      step: 'Join a working circle',
-      state: working.length ? 'done' : 'to do',
-      detail: working.length
-        ? working.map((s) => (s.roleName ? `${s.circleName} as ${s.roleName}` : s.circleName)).join(', ')
-        : 'a circle seats a member by its own motion',
-    },
+    ...(data.readsSeats
+      ? [
+          {
+            id: 'working',
+            step: 'Join a working circle',
+            state: working.length ? ('done' as const) : ('to do' as const),
+            detail: working.length
+              ? working.map((s) => (s.roleName ? `${s.circleName} as ${s.roleName}` : s.circleName)).join(', ')
+              : 'a circle seats a member by its own motion',
+          },
+        ]
+      : []),
   ])
   const columns: Column<Step>[] = [
     { key: 'step', label: 'Step', value: (x) => x.step },

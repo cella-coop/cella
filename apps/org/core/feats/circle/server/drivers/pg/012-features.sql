@@ -643,12 +643,12 @@ CREATE POLICY registry ON circle.installed_feat TO cella_app USING (true) WITH C
 CREATE POLICY registry_guards ON circle.installed_feat FOR SELECT TO cella_guards USING (true);
 ALTER TABLE circle.shown ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY;
 CREATE POLICY structure ON circle.shown TO cella_app
-  USING ((SELECT circle.whole()) OR (SELECT circle.inside()) OR circle = ANY ((SELECT circle.own())::text[])
+  USING ((SELECT circle.whole()) OR (SELECT circle.inside())
     OR (SELECT circle.published('circles'))) WITH CHECK (true);
 CREATE POLICY structure_guards ON circle.shown FOR SELECT TO cella_guards USING (true);
 ALTER TABLE circle.hidden ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY;
 CREATE POLICY structure ON circle.hidden TO cella_app
-  USING ((SELECT circle.whole()) OR (SELECT circle.inside()) OR circle = ANY ((SELECT circle.own())::text[])
+  USING ((SELECT circle.whole()) OR (SELECT circle.inside())
     OR (SELECT circle.published('circles'))) WITH CHECK (true);
 CREATE POLICY structure_guards ON circle.hidden FOR SELECT TO cella_guards USING (true);
 

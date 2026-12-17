@@ -85,6 +85,16 @@ export const circlesOf = `SELECT member AS id, string_agg(DISTINCT circle, ', ' 
 export const seated = `SELECT c.id, count(DISTINCT p.member)::int AS seated
   FROM circle.circle c LEFT JOIN circle.seat p ON p.circle = c.id AND p.until IS NULL GROUP BY c.id`
 
+// Whether the reader reads where people sit: a member of the scope reads
+// every seat, and anyone signed in reads them where the coop publishes
+// its seats; a non-member reads none, not even their own, so their page
+// says where they sit is not theirs to read rather than that they sit
+// nowhere (circle's "Who reads the structure").
+export async function readsSeats(db: Db): Promise<boolean> {
+  const { rows } = await db.query<{ reads: boolean }>(`SELECT circle.inside() OR circle.published('seats') AS reads`)
+  return rows[0]?.reads ?? false
+}
+
 // A member's name, for their page to call them by when they sit nowhere.
 export async function named(db: Db, member: string): Promise<string> {
   const { rows } = await db.query<{ name: string }>('SELECT name FROM person.person WHERE address = $1', [member])

@@ -4,7 +4,9 @@
 // makes, and core's structure, and sees no row but those its slice declares
 // shared and its registries, and a view reading as its reader shows a
 // row only where every object it reads is declared shared or shows them
-// none; a member of the scope reads the structure whole. No slice opts in: the slices are read from the tree and
+// none; a member of the scope reads the structure whole, and a
+// non-member seated in a circle no more of it than a person with no
+// seat. No slice opts in: the slices are read from the tree and
 // their objects from the database, and a slice whose schema the database
 // lacks, or a schema no slice owns, fails. What Lanterne leaves empty
 // denies nothing, and is named unproven. An entry that commits to no one
@@ -325,6 +327,35 @@ test('a member of the scope reads every row of the structure', { skip: !walk.who
     }
   }
   assert.deepEqual(short, [], `${member}, a member of the scope, reads short of the structure`)
+})
+
+// A person signed in who sits in a circle and is no member of the scope
+// reads none of the structure, not even their own seats, the circles and
+// roles those name or the mandates on their roles: no row past what a
+// person with no seat reads, which is only what the coop publishes
+// ([circle](../../../feats/circle/index.md#who-reads-the-structure)).
+test('a non-member seated in a circle reads no more of the structure than a person with no seat', { skip: !walk.whole && "core's, read on a whole walk alone" }, async () => {
+  const seated: string | undefined = (
+    await su.query(
+      `SELECT DISTINCT s.member FROM circle.seat s
+       WHERE s.until IS NULL AND NOT EXISTS (
+         SELECT FROM circle.tenure t
+         WHERE t.holder = s.member AND t.role = 'member' AND t.circle = circle.assembly() AND t.until IS NULL)
+       ORDER BY 1 LIMIT 1`,
+    )
+  ).rows[0]?.member
+  assert.ok(seated, 'Lanterne seats some person who is no member')
+  const past: string[] = []
+  for (const schema of STRUCTURE) {
+    for (const read of (await su.query(OBJECTS, [schema])).rows as Read[]) {
+      // A circle's unpublished view is its circle's, read by who sits in
+      // it, not the structure's (`circle.view`).
+      if (!read.granted || read.shared || read.kind === 'function' || read.name === 'circle.view') continue
+      const [n, none] = [await as(read, seated), await as(read, nobody)]
+      if (n !== none) past.push(`${read.name} shows ${n} rows, where a person with no seat reads ${none}`)
+    }
+  }
+  assert.deepEqual(past, [], `${seated}, seated and no member, reads the structure past what the coop publishes`)
 })
 
 const camille = 'camille@lanterne.example'

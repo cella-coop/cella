@@ -3,7 +3,8 @@
   import type { Held, Seat } from '@cella/org-circle/models'
 
   // Where a member sits, and the powers their seats give them: what
-  // `circle_person.may` checks a write against.
+  // `circle_person.may` checks a write against. A reader who reads no
+  // seat, a non-member, finds both empty, saying so.
   let { data }: { data: { seats: Seat[]; held: Held[] }; id: string } = $props()
 
   const seats: Column<Seat>[] = [
@@ -21,8 +22,8 @@
 </script>
 
 <Section title="Seats" count={data.seats.length}>
-  <Table columns={seats} rows={data.seats} href={(s: Seat) => `/circles/${s.circle}`} />
+  <Table columns={seats} rows={data.seats} href={(s: Seat) => `/circles/${s.circle}`} empty="No seat you may read" />
 </Section>
 <Section title="Powers held" count={data.held.length}>
-  <Table columns={held} rows={data.held} />
+  <Table columns={held} rows={data.held} empty="No mandate you may read" />
 </Section>

@@ -1,6 +1,7 @@
 import type { Upcasters, Versions } from '@cella/org-models'
 import { upcast } from '@cella/org-models'
 import type { Crew } from './actions.ts'
+import type { Pot } from './share.ts'
 
 // Membership-project's state evolved from its own domain events
 // (architecture.md, "One command"): the shares of each project's budget
@@ -172,4 +173,39 @@ export function replay(entries: Iterable<Entry>, base: string): Evolved {
     }
   }
   return state
+}
+
+const one = (v: string | string[] | undefined): string => (Array.isArray(v) ? (v[0] ?? '') : (v ?? '')).trim()
+
+// What a pick in membership-project's People popover on a project's page
+// would leave what it shows, as the page shows at once while the write is
+// under way (immediate intent): Crew, the entry its command would log for
+// the lead and the members its fields name, `by.fields.lead` and
+// `by.fields.members` comma-separated, as its handler reads them, by
+// `actor` on `day`, read as `event` reads it and evolved on the crew
+// shown, the same evolve replay equality holds equal to the fold: the
+// crew replaced whole, its members by name in the order the page reads
+// them, or none. The page's data names no project, so the crew is evolved
+// by a key of its own. Null for a lead or a member it does not offer, one
+// not active, whose refusal the write's answer brings, and for any other
+// write. Whether the project is live is its guard's, which still decides.
+export function intended(action: string, p: Pot, by: { actor: string; day: string; fields: Record<string, string | string[]> }): Pot | null {
+  const lead = one(by.fields.lead)
+  const named = one(by.fields.members).split(',').map((a) => a.trim()).filter(Boolean)
+  const offered = new Map(p.members.map((m) => [m.address, m]))
+  if (action !== 'crew' || (lead && !offered.has(lead)) || named.some((a) => !offered.has(a))) {
+    return null
+  }
+  const shown: Evolved = {
+    shares: new Map(),
+    crews: new Map(p.lead || p.crew.length ? [['', { project: '', lead: p.lead?.address ?? null, members: p.crew.map((m) => m.address) }]] : []),
+  }
+  const e = event({ n: 0, op: 'membership-project:project:crew', actor: by.actor, date: by.day, payload: { project: '', lead: lead || null, members: named }, v: versions }, '')!
+  const next = evolve(shown, e).crews.get('')
+  const members = new Set(next?.members ?? [])
+  return {
+    ...p,
+    lead: next?.lead ? (offered.get(next.lead) ?? null) : null,
+    crew: p.members.filter((m) => members.has(m.address)),
+  }
 }

@@ -436,14 +436,16 @@ its public models and its api.**
   state it sets, never a delta, so a retry is safe; an element posts
   one write at a time, a newer one superseding any still waiting, and a
   late answer is ignored. Built for a property, a setting and
-  expense's, bill's, proposal's, membership's, invoice's, timesheet's, task's, motion's, payslip's, project's, account's, contact's, document's, returns', meeting's and core person's forms, each predicted by its own evolve, and the finance and
-  governance grafts', each by the evolve of the slice its write changes;
+  expense's, bill's, proposal's, membership's, invoice's, timesheet's, task's, motion's, payslip's, project's, account's, contact's, document's, returns', meeting's and core person's forms, each predicted by its own evolve, and the finance, governance
+  and work grafts', each by the evolve of the slice its write changes;
   employment's, file's, import's and report's forms, core field's
   Define, meeting's agenda item, invoice-transaction's payment,
   expense-file's claim and receipt, account-membership-transaction's
   payment in and draw, document-meeting's minutes begun, meeting-motion's
   tabling, a motion proposed by employment-membership-motion's or
-  membership-motion's forms and a stance are creates, each showing once
+  membership-motion's forms, a stance, project-task's new task,
+  project-timesheet's time, membership-project's share and
+  employment-project-timesheet's week are creates, each showing once
   it settles, as a New form does;
   another slice's form
   waits for its slice's evolve (L4).

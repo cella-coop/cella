@@ -453,12 +453,16 @@ its public models and its api.**
   distribution by returns'; and for the governance grafts' forms, the
   same way: document-membership's reading and meeting-membership's
   marks by the graft's own, motion-returns' approval by returns';
+  and for the work grafts', membership-project's crew, picked in a
+  popover, by the graft's own;
   employment's, file's, import's and report's forms are creates, as core
   field's Define, meeting's agenda item, invoice-transaction's payment,
   expense-file's claim and receipt, account-membership-transaction's
   payment in and draw, document-meeting's minutes begun, meeting-motion's
   tabling, a motion proposed by employment-membership-motion's or
-  membership-motion's forms and a stance are, each making a record no
+  membership-motion's forms, a stance, project-task's new task,
+  project-timesheet's time, membership-project's share and
+  employment-project-timesheet's week are, each making a record no
   page shows before it stands, so each shows once it settles; another slice's form shows its result once its slice's
   evolve runs in the browser (L4).
 
@@ -2006,7 +2010,14 @@ reading and meeting-membership's marks, a member's own and those the
 minutes' keeper records, the quorum counted again with them, by the
 graft's own evolve; motion-returns' approval, returns' own command, by
 returns' page and evolve, the parts it fixes, which the server works
-out, showing once it settles. A create predicts nothing: the record
+out, showing once it settles. The work grafts' are built so too:
+membership-project's crew, a project's lead and its members, picked in
+its People property's popover, by the graft's own evolve, the property
+and the popover showing the crew at once. A block that posts a write by
+its own script, not by a form, as the popover's picks are, posts it
+through the record as a form does (the kit's `useIntend`), so a write
+its page predicts shows at once there too. project-task's filing of a
+task is a property, which the kit shows at once. A create predicts nothing: the record
 it makes no page shows before it stands, as long as the server numbers
 it ([actions](#actions)), so employment's, file's, import's and report's
 forms, core field's Define, meeting's agenda item,
@@ -2015,8 +2026,9 @@ account-membership-transaction's payment in and draw, document-meeting's
 minutes begun, a document the server makes, meeting-motion's tabling,
 an agenda item, and a motion proposed by employment-membership-motion's
 or membership-motion's forms, an admission, a membership's fate, an
-application or a seat, each a create, show once they settle, as a New
-form does. A stance is a create too, a vote its receipt numbers, whose
+application or a seat, and project-task's new task, project-timesheet's
+time, membership-project's share and employment-project-timesheet's
+week, each a create, show once they settle, as a New form does. A stance is a create too, a vote its receipt numbers, whose
 tally the database counts (`motion.passes`), so it shows once it
 settles. A write whose element holds
 the value it sets, a drawer's property, a custom field's value among

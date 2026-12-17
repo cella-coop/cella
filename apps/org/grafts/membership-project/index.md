@@ -175,13 +175,26 @@ one beyond the budget refused, a crew is replaced whole and emptied, and
 a project not there or archived is refused. `_tests/conformance.test.ts`
 holds its guards equal to its rules and replays a fixture log holding
 `shared` and `crewed` at every version through its upcaster chain into
-its evolve.
+its evolve. `_tests/intended.test.ts`: a pick of the lead or the members
+shows the crew it sets at once, by its evolve, by name in the order the
+page reads them, the read untouched for a refusal to return to; one of
+no lead and no members shows none; one naming a member not active, and
+any other write, predict none.
 
 ## Shell
 
-Adds to each project what was shared out (a hidden column), and to a
-project's Budget tab its shares, what is left, and the form that grants
-one; to a person's Membership tab, the shares they hold.
+Adds to each project what was shared out (a hidden column); to a
+project's page its People property, its lead and its members, whose
+popover sets them, and on its Budget tab its shares, what is left, and
+the form that grants one; to a person's Membership tab, the shares they
+hold. A pick in the popover shows the crew at once, in the property and
+the popover, by its extension's `intends`, its own evolve over its own
+data on the project (`intended`), the pick posted through the record as
+a form's write is (the kit's `useIntend`); a refusal returns it to the
+crew last read and says why ([immediate
+intent](../../../../_corpus/doc/architecture.md#immediate-intent)).
+Granting a share is a create, its id the server's, so it shows once it
+settles.
 
 ## Code
 

@@ -1,5 +1,6 @@
 import type { App } from '@cella/org-ui'
 import type { Pot } from '../../../shared/models/share.ts'
+import { intended } from '../../../shared/models/evolve.ts'
 import { mounted, extend, base, lazy } from '@cella/org-ui'
 import { people, peopleTabs } from '@cella/org-person/bindings'
 import { projects, projectsTabs } from '@cella/org-project/bindings'
@@ -28,6 +29,9 @@ export const app: App = mounted('membership-project', [], [
         },
       ],
       blocks: [{ tab: projectsTabs.budget, block: Shares }],
+      // A pick in its People popover shows the crew at once, by its own
+      // evolve.
+      intends: intended,
     },
   }),
   extend(people, {

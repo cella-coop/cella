@@ -154,7 +154,10 @@ tab it adds: the hours, billable hours and what they spent, the hours by member,
 the latest entries and logging time against the project as the acting
 member, for the circle they name among those they sit in that day, the
 project's offered first where they sit in it, so the entry goes into
-their month of that circle.
+their month of that circle. Logging time is a create, an entry the server makes, so it
+shows once it settles and the extension declares no `intends`
+([immediate
+intent](../../../../_corpus/doc/architecture.md#immediate-intent)).
 
 ## Code
 

@@ -129,6 +129,11 @@ scoped to the project by that id (`scoped`, [record page
 layout](../../../../_corpus/doc/architecture.md#record-page-layout)),
 its board, filters and grouping as on its page, and under it a new task
 already in the project, under one of its open milestones if chosen.
+Filing a task is its Project property, which the kit shows at once as
+it is picked; adding one is a create, a task the server makes, so it
+shows once it settles and the extension declares no `intends`
+([immediate
+intent](../../../../_corpus/doc/architecture.md#immediate-intent)).
 
 ## Import
 

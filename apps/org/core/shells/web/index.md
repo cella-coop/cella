@@ -44,8 +44,8 @@ run is over forgotten first. A post refused before its run starts, as
 one past the relay's caps, keeps none, so its retry runs; a restart of
 the server forgets every key.
 
-The description is generated from the slice registry once, as the
-server starts (`#lib/server/openapi.ts`): a path per collection,
+The description is generated from the slice registry once, at its
+first read (`#lib/server/openapi.ts`): a path per collection,
 `/api/<collection>`, and its item, `/api/<collection>/{id}`, the query
 string what the page's address takes; a path per query,
 `/api/<slice>/<query>`, each column its `by` holds a required query
@@ -74,15 +74,25 @@ applied nothing, each refused item by its place with its reason and
 fix, and 400, 401, 404 and 415 as above. A call whose schema declares
 no JSON Schema stops the server as it starts. The session's cookie is
 the document's security scheme, and the document is read signed in, as
-every path under `/api/` is. Its `info.version` is a fingerprint, a
-hash of the paths it describes, so a call's shape changing changes it.
+every path under `/api/` is. Each command names the power its op
+registers in `cella.power`, `x-cella-power`, and says it in its
+description; one whose op registers none, as a stance or a socket's
+`host`, names none. Those powers are read once, at the description's
+first read, since only a build's migrations register one, and read
+again where that read failed. Its `info.version` is a fingerprint, a
+hash of the paths it describes, so a call's shape or its power
+changing changes it.
 
 `cella test e2e api` reads and writes through each, and `cella test e2e
 openapi` reads the description, as every slice's diff reaches it: every
 collection, query and command the registry serves
 is in it, each query's parameters its columns and each command's body
 plural where its command is, the document holding to OpenAPI 3.1's
-structure, and a query's argument changing changes the document and its
+structure, each command naming the power its op registers in
+`cella.power` and none where it registers none, Thomas and Inès
+reading their own powers at `GET /api/membership/powers`, the rows
+their Powers tab lists, and a query's argument or a command's power
+changing changes the document and its
 version. For every served command it holds the description and the
 shell to agree, body by body: each of a set of bodies, among them the
 empty object and each part well made, missing, of the wrong type or not

@@ -1117,9 +1117,9 @@ place with its reason and fix, never an item's value. A call names
 `atomic` only of a command whose label leaves it to its caller; asked
 of any other, it is refused 400 before anything is signed. A call of
 one, by `fields` as a form posts it, is the write it always was
-(`single`). The cli shell's user commands are not built; how they
+(`single`). The cli shell's user commands are not built yet; how they
 would answer a plural call is [user commands](#user-commands),
-*proposed*.
+*accepted*.
 
 ### Domain events over time
 
@@ -2885,8 +2885,12 @@ them through its form, in its slice's code, and declares none as data,
 so naming them here would write each a second time. A value its form
 cannot read, as a status no task takes, is refused, a 400 naming it,
 before anything is signed; what the command refuses of what it read is
-its 422. The document's version is its fingerprint, a hash of what it
-describes, so a call's shape changing changes it.
+its 422. Each command names the power it needs, `x-cella-power`, as
+its op registers it in `cella.power`, read once at the description's
+first read, so a client shows a command only to a person who holds it
+([user commands](#user-commands)). The document's version is its
+fingerprint, a hash of what it describes, so a call's shape or its
+power changing changes it.
 
 ```
 core/shells/rest/       built per coop
@@ -2954,10 +2958,11 @@ expense/server/api/     the calls it runs
 
 #### User commands
 
-*Proposed*, not yet ruled: how a slice's calls become user commands,
-`cella <slice> <call>`, signed by a person's device key. Nothing is
-built on it until the operator rules it; each fork below lays out its
-ways with what each costs, and recommends one.
+*Accepted*, built increment by increment: how a slice's calls become
+user commands, `cella <slice> <call>`, signed by a person's device key.
+Each fork below lays out its ways with what each costs and recommends
+one, and the operator took every recommendation on 18 Dec 2026 ("yes,
+sounds elegant"); a fork built is said in the present tense.
 
 **Where the commands come from.** Two ways. *At build*: `cella
 registry` writes each installed call, its kind, its schema and its
@@ -3057,13 +3062,17 @@ shows already reads the same decide ([rules, enforced
 twice](#rules-enforced-twice)).
 
 **What a person sees, and what a refusal prints.** The description
-lists every served call, whatever its reader may do, so the terminal
+lists every served call, whatever its reader may do, and names each
+command's power, `x-cella-power`, the one its op registers in
+`cella.power` ([rest](#rest)); a command whose op registers none, as a
+stance or a socket's `host`, names none. The powers a person's Powers
+tab lists are served as a query, membership's `powers`, `GET
+/api/membership/powers`, the reader's own: each mandate their seats give
+them and each right they hold, on the verdict date. So the terminal
 shows a command only where the person holds its power over some circle,
-or it is every person's right: the description names each command's
-power, an expansion of it, and the terminal reads the powers the
-person's Powers tab reads, served as a query. `--all` lists the rest,
-each marked with the power it needs. Showing is a convenience: the
-notary judges every call. A refusal prints each refused item by its
+or by a right, or where it names none; `--all` lists the rest, each
+marked with the power it needs. Showing is a convenience: the notary
+judges every call. A refusal prints each refused item by its
 place, its reason and its fix, as the plural call answers it:
 
 ```
@@ -3079,10 +3088,10 @@ It exits 0 where everything applied, 1 where anything was refused, and 2
 on a usage error or a 400, which prints what is wrong before anything is
 signed.
 
-**The increments**, each a lane's day, in order, once ruled:
+**The increments**, each a lane's day, in order:
 
-1. The description names each command's power, and the person's powers
-   are served as a query; `cella test e2e openapi` holds both.
+1. Built: the description names each command's power, and the person's
+   powers are served as a query; `cella test e2e openapi` holds both.
 2. A dry run: a command's post with `?dry` decides without the notary
    and signs nothing; a scenario holds that it writes no entry and
    answers as the real call's refusal would.

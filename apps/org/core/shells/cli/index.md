@@ -80,8 +80,8 @@ power and by build ([the cli shell](../../../../../_corpus/doc/architecture.md#t
   scope's database.
 - A **user** command is a slice's call, `cella <slice> <call>`, signed
   with the person's key and shown where their powers in this coop allow
-  it; none is built yet. How they would be is *proposed*, not yet
-  ruled ([user commands](../../../../../_corpus/doc/architecture.md#user-commands)):
+  it; none is built yet. How they are to be is *accepted*, ruled on
+  18 Dec 2026 ([user commands](../../../../../_corpus/doc/architecture.md#user-commands)):
   read at run time from the scope's own description, `GET
   /api/openapi.json`, so one binary serves every coop and a host's
   build keeps the admin commands alone; the scope named by the
@@ -96,7 +96,10 @@ power and by build ([the cli shell](../../../../../_corpus/doc/architecture.md#t
   `--dry-run` deciding on the server without the notary, signing
   nothing. Its forks, where the commands come from, where the key
   lives and how a dry run decides, each lay out their ways and
-  recommend one; five increments build it once the operator rules.
+  recommend one, and five increments build it: the first is built,
+  the description naming each command's power, `x-cella-power`, and
+  `GET /api/membership/powers` serving the person's own powers, which
+  the commands are shown by.
 
 `cella check rust` holds the split: after the workspace's clippy, it
 runs clippy over the crate built without default features, so a host's

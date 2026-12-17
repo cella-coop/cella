@@ -20,7 +20,7 @@ import assert from 'node:assert/strict'
 import pg from 'pg'
 import { apply, close, put } from '@cella/org-graft-membership-motion/api'
 import { openCandidacy } from '@cella/org-graft-employment-membership/api'
-import { book } from '@cella/org-graft-project-timesheet/api'
+import { logEntry as bookEntry } from '@cella/org-graft-project-timesheet/api'
 import { hireWorker, hiring } from '@cella/org-employment/api'
 import * as expenseApi from '@cella/org-expense/api'
 import * as personApi from '@cella/org-person/api'
@@ -32,6 +32,7 @@ import { reader, scope, sign } from './lanterne.ts'
 import { Shell } from './serve.ts'
 
 // Person's commands, each called with one item, answering its write's outcome.
+const book = single(bookEntry)
 const enrol = single(personApi.enrolDevice)
 const profile = single(personApi.profile)
 

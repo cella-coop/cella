@@ -1,6 +1,6 @@
 +++
 title = "payslip-timesheet"
-updated = 2026-12-16
+updated = 2026-12-17
 +++
 
 A pay run from approved time: each payslip holds the minutes of its
@@ -70,6 +70,18 @@ member's month is not approved. Its append is ordered, made in
 payslip's generation on the power to prepare payroll, so the minutes
 settle in the order the runs do.
 
+## Calls
+
+Its write, `generateRun` (`./api`), named as the payslip feat's command
+it replaces, takes a list of runs and answers `Called`, `{ applied,
+refused, entry }`: each month's run prepared and timed, all or none, as
+payslip's label for `payslip:run:generate` declares; a call of several
+is one entry, signed once. The shell serves it as a plural action, so a
+client may prepare several months in one call. It is listed in
+`tools/calls.mjs`, which holds its api for the command it serves in
+payslip's place ([plural
+calls](../../../../_corpus/doc/architecture.md#plural-calls)).
+
 ## Tests
 
 `_tests/timed.test.ts` (`cella test slice payslip-timesheet`): a run
@@ -99,9 +111,9 @@ layer, and no `src/`.
 |---|---|---|
 | `shared/models/` | models | its rules, none, and its evolve; `./models` |
 | `server/ports/` | interfaces | `Hours`, what its handler needs of storage |
-| `server/handlers/` | handlers | `generate`, handed its port |
+| `server/handlers/` | handlers | `generate`, a call of its runs, handed its port |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Hours` port, each payslip's approved minutes loaded; its guard listed `sqlOnly`; and its replay equality, `against` |
-| `server/api/` | api | its slice on payslips, its write bound to the pg driver, and `against`; `./api` |
+| `server/api/` | api | its slice on payslips, its write, `generateRun`, bound to the pg driver, and `against`; `./api` |
 
 Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
 that queries it.

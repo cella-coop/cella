@@ -15,7 +15,7 @@ import assert from 'node:assert/strict'
 import pg from 'pg'
 import * as expenseApi from '@cella/org-expense/api'
 import * as expenseTransactionApi from '@cella/org-graft-expense-transaction/api'
-import { generate } from '@cella/org-graft-payslip-timesheet/api'
+import { generateRun } from '@cella/org-graft-payslip-timesheet/api'
 import * as payslipTransactionApi from '@cella/org-graft-payslip-transaction/api'
 import * as timesheetApi from '@cella/org-timesheet/api'
 import * as capitalApi from '@cella/org-graft-account-membership-transaction/api'
@@ -28,6 +28,7 @@ import { evolved, folded, unfold } from './fold.ts'
 
 // Transaction's posting grafts' commands, each called with one item,
 // answering its write's outcome.
+const generate = single(generateRun)
 const approveExpense = single(expenseTransactionApi.approve)
 const reimburse = single(expenseTransactionApi.reimburse)
 const approveRun = single(payslipTransactionApi.approveRun)

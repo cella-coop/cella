@@ -1,7 +1,6 @@
-import type { Refused, Settled } from '@cella/org-actions'
-import { write, type Deps, type Write } from '@cella/org-db'
+import { atomic, call, type Called, type Deps, type Write } from '@cella/org-db'
 import { logging } from '@cella/org-timesheet/api'
-import type { Log, Logged } from '@cella/org-timesheet/models'
+import { actions, type Log, type Logged } from '@cella/org-timesheet/models'
 import { event, evolve, versions } from '../../shared/models/evolve.ts'
 import type { OpenBookings } from '../ports/index.ts'
 
@@ -39,8 +38,14 @@ export const booking = (w: Write<Logged>, project: string, open: OpenBookings): 
   payload: (v) => ({ ...w.payload(v), project: v.project }),
 })
 
-// Time logged against a project, by the log-time mandate.
-export async function book(input: Log & { project: string }, deps: Deps, open: OpenBookings): Promise<Settled<Booked> | Refused> {
-  const { project, ...entry } = input
-  return write(deps, booking(logging(entry), project, open))
+// Time logged against a project, by the log-time mandate: a call of the
+// timesheet feat's log, each item's entry booked to its project, each
+// item alone as the feat's label declares.
+export async function book(items: readonly (Log & { project: string })[], deps: Deps, open: OpenBookings, o: { atomic?: boolean } = {}): Promise<Called<Booked>> {
+  return call(
+    deps,
+    'timesheet:entry:log',
+    atomic(actions['timesheet:entry:log'], o.atomic),
+    items.map(({ project, ...entry }) => booking(logging(entry), project, open)),
+  )
 }

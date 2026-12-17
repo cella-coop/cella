@@ -129,3 +129,21 @@ test('a listed slice declaring no command, which holds no actions.ts, passes', a
     rmSync(repo, { recursive: true, force: true })
   }
 })
+
+test('a listed slice exporting no ./api passes where it declares no command, and is refused where it declares one', async () => {
+  const repo = mkdtempSync(join(tmpdir(), 'calls-'))
+  const bare = 'apps/org/grafts/account-returns'
+  const lacking = 'apps/org/feats/invoice'
+  try {
+    mkdirSync(join(repo, bare), { recursive: true })
+    writeFileSync(join(repo, bare, 'package.json'), JSON.stringify({ exports: { './models': './shared/models/index.ts' } }))
+    mkdirSync(join(repo, lacking, 'shared/models'), { recursive: true })
+    writeFileSync(join(repo, lacking, 'package.json'), JSON.stringify({ exports: { './models': './shared/models/index.ts' } }))
+    writeFileSync(join(repo, lacking, 'shared/models/actions.ts'), "export const actions = { 'invoice:invoice:issue': { atomic: true } }\n")
+    assert.deepEqual(await plural(repo, [bare]), [])
+    const [refused] = await plural(repo, [lacking])
+    assert.match(refused, /apps\/org\/feats\/invoice: exports no \.\/api/)
+  } finally {
+    rmSync(repo, { recursive: true, force: true })
+  }
+})

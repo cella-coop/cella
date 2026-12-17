@@ -1,13 +1,15 @@
 import type { Db } from '@cella/org-db'
 import type { Named, Statutes } from '../../../shared/models/split.ts'
 
-// Whose statement it is, by name, when the worker is a member.
-export async function named(db: Db, statement: string): Promise<Named | null> {
-  const { rows } = await db.query<Named>(
-    `SELECT m.address AS member, mp.name FROM returns.statement s JOIN (membership.member m JOIN person.person mp ON mp.address = m.address) ON m.address = s.worker WHERE s.id = $1`,
-    [statement],
+// Whose each statement is, by name, when the worker is a member, for
+// each of the statements it reads, in their order.
+export async function named(db: Db, statements: readonly string[]): Promise<(Named | null)[]> {
+  const { rows } = await db.query<Named & { statement: string }>(
+    `SELECT s.id AS statement, m.address AS member, mp.name FROM returns.statement s JOIN (membership.member m JOIN person.person mp ON mp.address = m.address) ON m.address = s.worker WHERE s.id = ANY($1::text[])`,
+    [statements],
   )
-  return rows[0] ?? null
+  const by = new Map(rows.map(({ statement, ...r }) => [statement, r]))
+  return statements.map((id) => by.get(id) ?? null)
 }
 
 // The work share's terms governing the scope's year.

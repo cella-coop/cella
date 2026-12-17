@@ -76,6 +76,7 @@ export async function motion(db: Db, ids: readonly string[]): Promise<Detail[]> 
   )
   const by = new Map(found.rows.map((r) => [r.id, r]))
   const on = new Set(seated.rows.map((r) => r.motion))
+  const left = await leftBy(db, read)
   const out: Detail[] = []
   for (const id of ids) {
     const m = by.get(id)
@@ -94,7 +95,7 @@ export async function motion(db: Db, ids: readonly string[]): Promise<Detail[]> 
       given: given.rows.filter((g) => g.motion === id).map(({ motion: _, ...g }) => g),
       actions: actions.rows.filter((a) => a.motion === id).map(({ motion: _, ...a }) => a),
       messages: messages.rows.filter((g) => g.motion === id).map(({ motion: _, ...g }) => g),
-      leaves: await leftBy(db, id),
+      leaves: left[read.indexOf(id)],
       seated: on.has(id),
       tally: tally ? { passes: tally.passes, counted: tally.counted, given: tally.given, quorate: tally.quorate } : { passes: null, counted: null, given: null, quorate: null },
       ...(await effects(db, id, m.cutoff)),

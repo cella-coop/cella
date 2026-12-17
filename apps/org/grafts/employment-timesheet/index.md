@@ -1,6 +1,6 @@
 +++
 title = "employment-timesheet"
-updated = 2026-12-14
+updated = 2026-12-17
 +++
 
 Whose time is, by one's employment. A worker logs, corrects and submits
@@ -44,6 +44,14 @@ refusing and allowing as `decide` does over generated states.
 worker's entries within their employment, one of no worker's left to the
 members, and the guard on the feat's log. Whose the actor is, the
 `people` scenario; a correction from an entry's page, `participation`.
+
+## Calls
+
+The graft declares no command and exports no `./api`: its rules and
+guards are its SQL alone, so it has no call to take a list. It is listed
+in `tools/calls.mjs` as it stands, so a call it gains is held plural
+from its first ([plural
+calls](../../../../_corpus/doc/architecture.md#plural-calls)).
 
 ## Code
 

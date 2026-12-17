@@ -10,13 +10,12 @@ import assert from 'node:assert/strict'
 import pg from 'pg'
 import type { Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
-import { book } from '../server/api/index.ts'
+import { logEntry } from '../server/api/index.ts'
 
 const db = new pg.Client()
 const scope = 'test.example'
 const lea = 'lea@test.example'
 const as: Deps = { db, actor: lea, sign: signer(scope, lea, fixture(lea, 'laptop')) }
-const reason = (out: { state: string; reason?: string }) => (out.state === 'refused' ? (out.reason ?? '') : `not refused: ${out.state}`)
 const booked = async () => (await db.query<{ entry: string; project: string }>('SELECT entry::text AS entry, project FROM project_timesheet.booking ORDER BY entry')).rows
 
 before(async () => {
@@ -41,19 +40,32 @@ after(async () => {
 })
 
 test('time logged against a project is logged and booked to it in one write', async () => {
-  const out = await book({ member: lea, day: '2026-10-22', minutes: 180, billable: true, project: 'shop' }, as)
-  assert.equal(out.state, 'settled', reason(out))
-  const entry = out.state === 'settled' ? out.value.entry : ''
-  assert.equal(out.state === 'settled' && out.value.project, 'shop')
-  assert.deepEqual(await booked(), [{ entry: String(entry), project: 'shop' }])
+  const out = await logEntry([{ member: lea, day: '2026-10-22', minutes: 180, billable: true, project: 'shop' }], as)
+  assert.deepEqual(out.refused, [])
+  assert.equal(out.applied[0].project, 'shop')
+  assert.deepEqual(await booked(), [{ entry: String(out.applied[0].entry), project: 'shop' }])
   const { rows } = await db.query<{ form: Record<string, unknown> }>(`SELECT form FROM cella.log WHERE op = 'timesheet:entry:log' ORDER BY n`)
   assert.deepEqual(rows.map((r) => r.form.project), ['shop'])
 })
 
 test('time against an archived project is refused by the trigger, leaving no entry and no booking', async () => {
   const { rows: [{ count: before }] } = await db.query<{ count: string }>('SELECT count(*) FROM timesheet.entry')
-  assert.match(reason(await book({ member: lea, day: '2026-10-23', minutes: 60, billable: true, project: 'catalogue' }, as)), /catalogue was archived on 2026-09-30: it takes no time/)
+  const out = await logEntry([{ member: lea, day: '2026-10-23', minutes: 60, billable: true, project: 'catalogue' }], as)
+  assert.equal(out.entry, null)
+  assert.match(out.refused[0]?.reason ?? 'not refused', /catalogue was archived on 2026-09-30: it takes no time/)
   const { rows: [{ count: after }] } = await db.query<{ count: string }>('SELECT count(*) FROM timesheet.entry')
   assert.equal(after, before)
   assert.equal((await booked()).length, 1)
+})
+
+test('a call of several books each entry alone, as the log declares, in one entry: the archived project\'s refused by its place', async () => {
+  const out = await logEntry([
+    { member: lea, day: '2026-10-23', minutes: 90, billable: true, project: 'shop' },
+    { member: lea, day: '2026-10-23', minutes: 30, billable: true, project: 'catalogue' },
+  ], as)
+  assert.notEqual(out.entry, null)
+  assert.deepEqual(out.applied.map((b) => b.project), ['shop'])
+  assert.deepEqual(out.refused.map((r) => r.item), [1])
+  assert.match(out.refused[0].reason, /catalogue was archived on 2026-09-30: it takes no time/)
+  assert.deepEqual((await booked()).map((b) => b.project), ['shop', 'shop'])
 })

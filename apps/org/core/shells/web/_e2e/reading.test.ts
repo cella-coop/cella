@@ -388,9 +388,7 @@ test('through the reads the shell composes, a reader who sees a motion but not t
   assert.equal(names.length, 2)
   for (const [member, reads] of [[ines, ['ex-0002', 'ex-0004', 'ex-0010', 'ex-0011', 'ex-0014', 'ex-0015']], [paul, []]] as const) {
     const db = reader(app, member)
-    for (const id of ['ex-0001', 'ex-0003']) {
-      assert.equal(await claim(db, id), null, `${member} reads no claim on ${id} from the claim's driver`)
-    }
+    assert.deepEqual(await claim(db, ['ex-0001', 'ex-0003']), [null, null], `${member} reads no claim on ex-0001 or ex-0003 from the claim's driver`)
     const listed = (await db.query<{ id: string; name: string; decider_name: string | null }>(`${claims} ORDER BY id`)).rows
     assert.deepEqual(listed.map((r) => r.id).filter((id) => id < 'ex-1000'), [...reads], `${member} reads the claims of the expenses they read alone, as the expenses' list composes them`)
     for (const r of listed) {

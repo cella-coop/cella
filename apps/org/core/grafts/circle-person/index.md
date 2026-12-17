@@ -1,6 +1,6 @@
 +++
 title = "circle-person"
-updated = 2026-12-16
+updated = 2026-12-17
 +++
 
 Core's graft joining the circles to the people, two of org's core feats
@@ -338,3 +338,11 @@ circle-person`) holds every guard it registers listed so.
 Its tests are the membership feat's (`counts.test.ts`, `may.test.ts`,
 `holds.test.ts`, `rights.test.ts`, `why-not.test.ts`, `agents.test.ts`), which run it with
 membership's standing registered, and the e2e scenarios on Lanterne.
+
+## Calls
+
+Circle-person declares no command and exports no `./api`: its rules and
+guards are its SQL alone, so it has no call to take a list. It is listed
+in `tools/calls.mjs` as it stands, so a call it gains is held plural
+from its first ([plural
+calls](../../../../../_corpus/doc/architecture.md#plural-calls)).

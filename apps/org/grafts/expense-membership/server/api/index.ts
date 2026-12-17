@@ -11,7 +11,7 @@ export { expenses } from '../drivers/pg/inbox.ts'
 export const slice: Slice = {
   name: 'expense-membership',
   extends: {
-    expenses: { list: claims, item: claim },
+    expenses: { list: claims, item: async (db, expense) => (await claim(db, [expense]))[0] },
     inbox: { rows: expenses },
   },
 }

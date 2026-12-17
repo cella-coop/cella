@@ -1,6 +1,6 @@
 +++
 title = "employment-project-timesheet"
-updated = 2026-12-16
+updated = 2026-12-17
 +++
 
 A worker's week of time on projects, and the time they import, by their
@@ -12,12 +12,23 @@ both. Declared by `timesheet`.
 
 ## Actions
 
-None of its own: each cell of the week is `project-timesheet`'s `book`
+None of its own: each cell of the week is `project-timesheet`'s `logEntry`
 for a project, or the timesheet feat's `log` for the coop's own time,
 both under `timesheet:entry:log`, and judged by its guards:
 `timesheet.logs`, `employment_timesheet.whose` and
 `membership_timesheet.whose`, and the booking's trigger,
 `project_timesheet.resolves`, a project that exists and is not archived.
+
+## Calls
+
+The graft declares no command. Its week is the grid's post, each cell
+typed into a call of one: project-timesheet's plural `logEntry` for a
+project's cell, the timesheet feat's for the coop's own time, each
+answering its write's outcome (`single`), so the first refusal stops the
+rest and the cells before it stand, as the form says. Its reads of the
+acting worker's weeks take the worker as their scope. It is listed in
+`tools/calls.mjs` ([plural
+calls](../../../../_corpus/doc/architecture.md#plural-calls)).
 
 ## Shell
 
@@ -36,7 +47,7 @@ row for the Halles shop, Web's, logs in his month of Web's, and a
 worker who sits in no circle names none, which logs in the root's.
 Each cell shows what is logged and takes the hours to add. Logging the
 week (`week`) makes one write for each cell typed into, in the grid's
-order, naming its row's circle: `project-timesheet`'s `book` for a
+order, naming its row's circle: `project-timesheet`'s `logEntry` for a
 project, billable, and the timesheet feat's log for the coop's own
 time, not billable; the first refusal stops the rest and is shown with
 the writes before it, which stand. Their cells come back as `spent`, and

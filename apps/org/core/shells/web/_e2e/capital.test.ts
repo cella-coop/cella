@@ -38,7 +38,7 @@ import { acceptMember, excludeMember, inviteMember, withdrawMember } from '@cell
 import * as capitalApi from '@cella/org-graft-account-membership-transaction/api'
 import * as accountApi from '@cella/org-account/api'
 import { plan, spreadCapital, withheld } from '@cella/org-graft-account-membership-payslip-transaction/api'
-import { generate } from '@cella/org-graft-payslip-timesheet/api'
+import { generateRun } from '@cella/org-graft-payslip-timesheet/api'
 import * as payslipTransactionApi from '@cella/org-graft-payslip-transaction/api'
 import * as timesheetApi from '@cella/org-timesheet/api'
 import { merged } from '@cella/org-document/api'
@@ -51,6 +51,7 @@ import { reacting } from '../src/lib/server/slices.ts'
 
 // Transaction's posting grafts' commands, each called with one item,
 // answering its write's outcome.
+const generate = single(generateRun)
 const approveRun = single(payslipTransactionApi.approveRun)
 const payRun = single(payslipTransactionApi.payRun)
 

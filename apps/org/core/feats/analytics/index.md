@@ -1,6 +1,6 @@
 +++
 title = "Analytics"
-updated = 2026-12-16
+updated = 2026-12-17
 +++
 
 The analytics port (`@cella/org-analytics`): what a report asks of the
@@ -193,6 +193,14 @@ it the one view no slice can, `analytics.head`: the log's head, its
 entry's number and its hash in hex, which a run reads first and is
 stamped with. It is the analytics role's only reach into the notary: the
 log itself it never reads. No report reads the head as a view.
+
+## Calls
+
+Analytics declares no command and answers no query by id: its port runs
+a report, one at a time, and reads the catalog, and its reader is the
+scope's reader. It is listed in `tools/calls.mjs` as it stands, so a
+call it gains is held plural from its first ([plural
+calls](../../../../../_corpus/doc/architecture.md#plural-calls)).
 
 ## Tests
 

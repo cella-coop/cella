@@ -1,6 +1,6 @@
 +++
 title = "returns-timesheet"
-updated = 2026-12-14
+updated = 2026-12-17
 +++
 
 How a surplus's work share divides among the workers by time worked,
@@ -53,6 +53,15 @@ counts once it is approved.
 ## Reads
 
 `division` runs as its owner over everyone's approved time, so each share it gives is the one the approval makes, whoever reads it, and keeps of them only the parts its reader reads, by the personal row's test, so called alone it shows no more than `time_share`, and is declared `audience: shared` ([reading](../../../../_corpus/doc/architecture.md#reading)); `time_share` shows each worker's to the worker and to whoever holds `distribute-surplus` (`server/drivers/pg/002-reads.sql`). `time_share` reads as its owner and filters its rows by the same test, declared `audience: shared`, which `cella check feats` holds it to.
+
+## Calls
+
+The graft declares no command: its parts are made by its trigger in the
+write that approves. Its read of how a distribution would divide,
+`parts`, takes the distributions it reads and answers each one's parts,
+in their order, in one query for the call. It is listed in
+`tools/calls.mjs` ([plural
+calls](../../../../_corpus/doc/architecture.md#plural-calls)).
 
 ## Shell
 

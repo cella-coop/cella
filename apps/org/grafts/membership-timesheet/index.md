@@ -1,6 +1,6 @@
 +++
 title = "membership-timesheet"
-updated = 2026-12-14
+updated = 2026-12-17
 +++
 
 A member's time, as the members see it: none is a suspended or former
@@ -64,6 +64,13 @@ scenarios.
 member suspended or gone is refused; an active member, one invited and a
 stranger are not this graft's to refuse; the guard is on the log and no
 trigger on the entries.
+
+## Calls
+
+The graft declares no command and answers no query by id: the inbox's
+rows are the acting member's. It is listed in `tools/calls.mjs` as it
+stands, so a call it gains is held plural from its first ([plural
+calls](../../../../_corpus/doc/architecture.md#plural-calls)).
 
 ## Code
 

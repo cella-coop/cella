@@ -9,6 +9,6 @@ export const slice: Slice = {
   name: 'employment-payslip',
   extends: {
     payslips: { list: names },
-    people: { list: salaries, item: pay },
+    people: { list: salaries, item: async (db, worker) => (await pay(db, [worker]))[0] },
   },
 }

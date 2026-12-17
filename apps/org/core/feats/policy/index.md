@@ -238,7 +238,7 @@ in their order, in one query for the call, as motion's page reads them
 for every motion together; `sentences` takes the policies it words. Its
 reads of a circle's register, `inForce`, `inOrder`, `standing` and
 `departures`, take the circle as their scope, as circle's `kept` takes
-its collection. It is listed in `tools/calls.mjs` ([plural
+its collection. It is held by `tools/calls.mjs` ([plural
 calls](../../../../../_corpus/doc/architecture.md#plural-calls)).
 
 ## Tests

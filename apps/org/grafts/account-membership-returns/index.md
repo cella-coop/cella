@@ -47,7 +47,7 @@ The graft declares no command. Its read of whose each statement is,
 `named`, takes the statements it reads and answers one name for each, in
 their order, null where the worker is no member, in one query for the
 call; the work share's terms on a member's page, `statutes`, are the
-scope's, read once whoever's page it is. It is listed in
+scope's, read once whoever's page it is. It is held by
 `tools/calls.mjs` ([plural
 calls](../../../../_corpus/doc/architecture.md#plural-calls)).
 

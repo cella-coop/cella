@@ -1,6 +1,6 @@
 +++
 title = "Task"
-updated = 2026-12-16
+updated = 2026-12-17
 +++
 
 Assignable work items: the atomic unit of the coop's work. A task stands
@@ -61,7 +61,7 @@ stands and names each refused one; a body's save is all or nothing.
 The api names each command's function by its verb, and by its entity
 after it where that is not the task: `create`, `move`, `complete`,
 `set`, `saveBody`, `postComment`, `resolveComment` and
-`reactComment`. Task is listed in `tools/calls.mjs`, so `cella check
+`reactComment`. Task is held by `tools/calls.mjs`, so `cella check
 feats` refuses one of them that takes one item or answers a write's
 outcome. A call of several is one entry, signed once; a call of one is
 the entry it always was. Its query by id, `task(db, ids)`, takes the

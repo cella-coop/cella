@@ -59,7 +59,7 @@ counts once it is approved.
 The graft declares no command: its parts are made by its trigger in the
 write that approves. Its read of how a distribution would divide,
 `parts`, takes the distributions it reads and answers each one's parts,
-in their order, in one query for the call. It is listed in
+in their order, in one query for the call. It is held by
 `tools/calls.mjs` ([plural
 calls](../../../../_corpus/doc/architecture.md#plural-calls)).
 

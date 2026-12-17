@@ -1,6 +1,6 @@
 +++
 title = "Circle"
-updated = 2026-12-16
+updated = 2026-12-17
 +++
 
 Core's circles: the coop's structure and the authority that flows
@@ -1378,7 +1378,7 @@ one is the entry it always was, as a passing motion's close, whose
 effects write one item at a time, calls each action it carries out.
 Its commands answer no query by id: circles, roles and seats are read
 by their collections, and the views a circle keeps by theirs
-(`kept`). Circle is listed in `tools/calls.mjs`, so `feat-check`
+(`kept`). Circle is held by `tools/calls.mjs`, so `feat-check`
 refuses a command of it whose api function takes one item or answers
 one write's outcome.
 

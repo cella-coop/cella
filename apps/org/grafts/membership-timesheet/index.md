@@ -68,7 +68,7 @@ trigger on the entries.
 ## Calls
 
 The graft declares no command and answers no query by id: the inbox's
-rows are the acting member's. It is listed in `tools/calls.mjs` as it
+rows are the acting member's. It is held by `tools/calls.mjs` as it
 stands, so a call it gains is held plural from its first ([plural
 calls](../../../../_corpus/doc/architecture.md#plural-calls)).
 

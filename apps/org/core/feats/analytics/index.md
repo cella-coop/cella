@@ -198,7 +198,7 @@ log itself it never reads. No report reads the head as a view.
 
 Analytics declares no command and answers no query by id: its port runs
 a report, one at a time, and reads the catalog, and its reader is the
-scope's reader. It is listed in `tools/calls.mjs` as it stands, so a
+scope's reader. It is held by `tools/calls.mjs` as it stands, so a
 call it gains is held plural from its first ([plural
 calls](../../../../../_corpus/doc/architecture.md#plural-calls)).
 

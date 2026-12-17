@@ -342,7 +342,7 @@ membership's standing registered, and the e2e scenarios on Lanterne.
 ## Calls
 
 Circle-person declares no command and exports no `./api`: its rules and
-guards are its SQL alone, so it has no call to take a list. It is listed
-in `tools/calls.mjs` as it stands, so a call it gains is held plural
+guards are its SQL alone, so it has no call to take a list. It is held
+by `tools/calls.mjs` as it stands, so a call it gains is held plural
 from its first ([plural
 calls](../../../../../_corpus/doc/architecture.md#plural-calls)).

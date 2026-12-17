@@ -26,7 +26,7 @@ typed into a call of one: project-timesheet's plural `logEntry` for a
 project's cell, the timesheet feat's for the coop's own time, each
 answering its write's outcome (`single`), so the first refusal stops the
 rest and the cells before it stand, as the form says. Its reads of the
-acting worker's weeks take the worker as their scope. It is listed in
+acting worker's weeks take the worker as their scope. It is held by
 `tools/calls.mjs` ([plural
 calls](../../../../_corpus/doc/architecture.md#plural-calls)).
 

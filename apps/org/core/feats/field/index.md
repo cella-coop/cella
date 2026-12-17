@@ -1,6 +1,6 @@
 +++
 title = "Field"
-updated = 2026-12-16
+updated = 2026-12-17
 +++
 
 Core's field store and field engine: custom fields on every record that
@@ -101,8 +101,8 @@ records at once stand or fall together where it asks, and all or
 nothing where it does not say. A call of one is the entry it always
 was. Their api functions are `define` and `fillValue`, the names
 `tools/calls.mjs` gives their ops, and `fill` is the same function as
-`fillValue`, by the name a host feat serves on its page. Field is listed
-in `tools/calls.mjs`, so `feat-check` refuses a command of it whose
+`fillValue`, by the name a host feat serves on its page. Field is held
+by `tools/calls.mjs`, so `feat-check` refuses a command of it whose
 function takes one item or answers one write's outcome.
 
 ## Handlers

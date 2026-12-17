@@ -49,7 +49,7 @@ The graft declares no command: the proposal it fills in is
 membership-motion's. Its read of a candidate's admission, `admission`,
 takes the addresses it reads and answers one admission for each, in
 their order, null for anyone who is no candidate, in one query for the
-call. It is listed in `tools/calls.mjs` ([plural
+call. It is held by `tools/calls.mjs` ([plural
 calls](../../../../_corpus/doc/architecture.md#plural-calls)).
 
 ## Code

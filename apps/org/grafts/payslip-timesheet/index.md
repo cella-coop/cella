@@ -77,7 +77,7 @@ it replaces, takes a list of runs and answers `Called`, `{ applied,
 refused, entry }`: each month's run prepared and timed, all or none, as
 payslip's label for `payslip:run:generate` declares; a call of several
 is one entry, signed once. The shell serves it as a plural action, so a
-client may prepare several months in one call. It is listed in
+client may prepare several months in one call. It is held by
 `tools/calls.mjs`, which holds its api for the command it serves in
 payslip's place ([plural
 calls](../../../../_corpus/doc/architecture.md#plural-calls)).

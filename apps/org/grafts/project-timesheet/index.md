@@ -72,7 +72,7 @@ archived project is refused by its place and the others stand, in one
 entry signed once. Its read of a project's time, `time`, takes the
 projects it reads and answers one for each, in their order, the coop's
 rate, today and the circles the actor sits in read once for the call. It
-is listed in `tools/calls.mjs`, which holds its api for the command it
+is held by `tools/calls.mjs`, which holds its api for the command it
 serves ([plural
 calls](../../../../_corpus/doc/architecture.md#plural-calls)).
 

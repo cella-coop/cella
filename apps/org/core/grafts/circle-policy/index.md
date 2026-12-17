@@ -230,7 +230,7 @@ Circle-policy declares no command: its grant and revocation are handlers
 a motion's writes run in their transaction. Its read of a mandate's
 policy, `worded`, takes the mandates it reads and answers one wording
 for each, in their order, null for one the reader cannot read, their
-sentences read once for the call. It is listed in `tools/calls.mjs`
+sentences read once for the call. It is held by `tools/calls.mjs`
 ([plural
 calls](../../../../../_corpus/doc/architecture.md#plural-calls)).
 

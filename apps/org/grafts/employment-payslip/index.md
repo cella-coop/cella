@@ -48,7 +48,7 @@ people list in its own currency, an ISK one beside a EUR one.
 The graft declares no command. Its read of a worker's pay, `pay`, takes
 the workers it reads and answers each one's latest salary and payslips,
 in their order, in two queries for the call however many workers it is
-handed. It is listed in `tools/calls.mjs` ([plural
+handed. It is held by `tools/calls.mjs` ([plural
 calls](../../../../_corpus/doc/architecture.md#plural-calls)).
 
 ## Shell

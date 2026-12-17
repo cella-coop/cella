@@ -83,7 +83,7 @@ it.
 The graft declares no command. Its read of whose an expense is and who
 decided it, `claim`, takes the expenses it reads and answers one for
 each, in their order, null for one it cannot read, in one query for the
-call; the inbox's rows are the acting member's. It is listed in
+call; the inbox's rows are the acting member's. It is held by
 `tools/calls.mjs` ([plural
 calls](../../../../_corpus/doc/architecture.md#plural-calls)).
 

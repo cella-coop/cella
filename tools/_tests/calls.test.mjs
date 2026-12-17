@@ -1,12 +1,13 @@
-// calls.mjs: a listed slice's calls take and return arrays, each command
-// declaring atomic on its label (architecture.md, "Plural calls").
+// calls.mjs: every slice's calls take and return arrays but those it lists
+// pending, each command declaring atomic on its label (architecture.md,
+// "Plural calls").
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { fn, grafted, plural, replaced, unatomic, unplural, written } from '../calls.mjs'
+import { check, fn, grafted, plural, replaced, tree, unatomic, unplural, written } from '../calls.mjs'
 
 const file = 'apps/org/feats/invoice/shared/models/actions.ts'
 
@@ -21,7 +22,7 @@ test('a command is called by its verb, and by its verb and entity where the enti
 test('a label declaring atomic true, false or caller passes, and one naming none or another value is refused', () => {
   assert.deepEqual(unatomic([{ op: 'invoice:invoice:issue', atomic: true, file }, { op: 'invoice:invoice:send', atomic: false, file }, { op: 'invoice:invoice:void', atomic: 'caller', file }]), [])
   const [none, other] = unatomic([{ op: 'invoice:invoice:issue', file }, { op: 'invoice:invoice:send', atomic: 'yes', file }])
-  assert.match(none, /invoice:invoice:issue declares no atomic: a listed slice's command declares atomic true, false or 'caller'/)
+  assert.match(none, /invoice:invoice:issue declares no atomic: a slice's command declares atomic true, false or 'caller'/)
   assert.match(other, /invoice:invoice:send declares atomic "yes"/)
 })
 
@@ -116,7 +117,7 @@ test('a graft answers for a feat\'s command its handlers write that the feat\'s 
   }
 })
 
-test('a listed slice declaring no command, which holds no actions.ts, passes', async () => {
+test('a slice declaring no command, which holds no actions.ts, passes', async () => {
   const repo = mkdtempSync(join(tmpdir(), 'calls-'))
   const dir = 'apps/org/grafts/account-motion'
   try {
@@ -130,7 +131,7 @@ test('a listed slice declaring no command, which holds no actions.ts, passes', a
   }
 })
 
-test('a listed slice exporting no ./api passes where it declares no command, and is refused where it declares one', async () => {
+test('a slice exporting no ./api passes where it declares no command, and is refused where it declares one', async () => {
   const repo = mkdtempSync(join(tmpdir(), 'calls-'))
   const bare = 'apps/org/grafts/account-returns'
   const lacking = 'apps/org/feats/invoice'
@@ -143,6 +144,69 @@ test('a listed slice exporting no ./api passes where it declares no command, and
     assert.deepEqual(await plural(repo, [bare]), [])
     const [refused] = await plural(repo, [lacking])
     assert.match(refused, /apps\/org\/feats\/invoice: exports no \.\/api/)
+  } finally {
+    rmSync(repo, { recursive: true, force: true })
+  }
+})
+
+test('a slice holding no package, as a retired graft keeping its migrations alone, passes', async () => {
+  const repo = mkdtempSync(join(tmpdir(), 'calls-'))
+  const dir = 'apps/org/grafts/expense-invoice-project-timesheet'
+  try {
+    mkdirSync(join(repo, dir, 'server/drivers/pg'), { recursive: true })
+    writeFileSync(join(repo, dir, 'server/drivers/pg/001-retired.sql'), 'SELECT 1;\n')
+    assert.deepEqual(await plural(repo, [dir]), [])
+  } finally {
+    rmSync(repo, { recursive: true, force: true })
+  }
+})
+
+// A repository of two apps' slices, each feat declaring one command its
+// api calls by one item or by a list, as `one` says.
+const repoOf = (slices) => {
+  const repo = mkdtempSync(join(tmpdir(), 'calls-'))
+  for (const [dir, one] of Object.entries(slices)) {
+    mkdirSync(join(repo, dir, 'shared/models'), { recursive: true })
+    mkdirSync(join(repo, dir, 'server/api'), { recursive: true })
+    const feat = dir.split('/').at(-1)
+    writeFileSync(join(repo, dir, 'package.json'), JSON.stringify({ exports: { './api': './server/api/index.ts' } }))
+    writeFileSync(join(repo, dir, 'shared/models/actions.ts'), `export const actions = { '${feat}:${feat}:issue': { atomic: true } }\n`)
+    writeFileSync(join(repo, dir, 'server/api/index.ts'), `interface Called<T> { applied: T[]; refused: { item: number; reason: string; fix: string | null }[]; entry: number | null }
+export const issue = async (${one ? 'item: { id: string }' : 'items: { id: string }[]'}): Promise<Called<string>> => ({ applied: [], refused: [], entry: null })
+`)
+  }
+  return repo
+}
+
+test('the tree is every slice of each app, its core\'s feats and grafts, its feats and grafts', () => {
+  const repo = repoOf({ 'apps/org/core/feats/circle': false, 'apps/org/core/grafts/circle-policy': false, 'apps/org/feats/invoice': false, 'apps/org/grafts/contact-invoice': false, 'apps/site/feats/page': false })
+  try {
+    mkdirSync(join(repo, 'apps/org/feats/gone/node_modules'), { recursive: true })
+    assert.deepEqual(tree(repo).sort(), ['apps/org/core/feats/circle', 'apps/org/core/grafts/circle-policy', 'apps/org/feats/invoice', 'apps/org/grafts/contact-invoice', 'apps/site/feats/page'], 'a folder of leftovers alone is no slice')
+  } finally {
+    rmSync(repo, { recursive: true, force: true })
+  }
+})
+
+test('a slice left off pending whose calls take one item is refused, and one on pending passes', async () => {
+  const repo = repoOf({ 'apps/org/feats/invoice': false, 'apps/org/feats/proposal': true })
+  try {
+    const held = await check(repo, new Set(['apps/org/feats/proposal']))
+    assert.deepEqual(held, { errors: [], held: 1, pending: 1 })
+    const [refused, ...rest] = (await check(repo, new Set())).errors
+    assert.match(refused, /^apps\/org\/feats\/proposal\/server\/api: issue, proposal:proposal:issue's, takes \{ id: string; \} first, not a list of items/)
+    assert.deepEqual(rest, [])
+  } finally {
+    rmSync(repo, { recursive: true, force: true })
+  }
+})
+
+test('a slice on pending whose calls are plural, and a pending name that is no slice, are refused', async () => {
+  const repo = repoOf({ 'apps/org/feats/invoice': false })
+  try {
+    const [plural, gone] = (await check(repo, new Set(['apps/org/feats/invoice', 'apps/org/feats/proposal']))).errors
+    assert.match(plural, /^tools\/calls\.mjs: apps\/org\/feats\/invoice takes and returns arrays and is still pending; take it out of pending, a list that only shrinks/)
+    assert.match(gone, /^tools\/calls\.mjs: apps\/org\/feats\/proposal is pending and is no slice of the tree; take it out of pending/)
   } finally {
     rmSync(repo, { recursive: true, force: true })
   }

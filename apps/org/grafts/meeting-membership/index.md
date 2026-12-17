@@ -115,7 +115,14 @@ that queries it.
 
 The meeting's page posts both, from `meeting-membership`'s attendance
 block; the collection carries how many were present; a person's page
-lists the meetings they were marked at.
+lists the meetings they were marked at. A mark, a member's own or one the
+minutes' keeper records, shows at once on the attendance block and the
+quorum's badge, by `meeting-membership/circles`' extension's `intends`,
+its own evolve over its own data on the meeting (`intended`); a
+refusal, as of a meeting held, returns them to the marks last read and
+says why. A guest marking themselves the first time, a row the roll
+does not hold yet, shows once it settles ([immediate
+intent](../../../../_corpus/doc/architecture.md#immediate-intent)).
 
 Slice tests: a mark as a register, fixed once held, only an active
 member's, and the self guard. `_tests/evolve.test.ts` (`cella test
@@ -124,6 +131,10 @@ replayed by its evolve gives the same marks, row for row, the last
 winning, from the marks the founding carried.
 `_tests/conformance.test.ts` also replays a fixture log holding
 `marked` at every version through its upcaster chain into its evolve.
+`_tests/intended.test.ts`: marking oneself or recording a member shows
+the mark and the quorum at once, by its evolve, the last mark winning,
+the read untouched for a refusal to return to; a member off the roll, a
+status that is none, and any other write, predict none.
 
 ## Circles
 

@@ -450,12 +450,16 @@ its public models and its api.**
   expense-project's, account-membership-transaction's repayment and
   account-membership-payslip-transaction's spread by the graft's own,
   invoice-transaction's void by invoice's and returns-transaction's
-  distribution by returns'; employment's, file's, import's and report's
-  forms are creates, as core field's Define, meeting's agenda item,
-  invoice-transaction's payment, expense-file's claim and receipt and
-  account-membership-transaction's payment in and draw are, each making
-  a record no page shows before it stands, so each shows once it
-  settles; another slice's form shows its result once its slice's
+  distribution by returns'; and for the governance grafts' forms, the
+  same way: document-membership's reading and meeting-membership's
+  marks by the graft's own, motion-returns' approval by returns';
+  employment's, file's, import's and report's forms are creates, as core
+  field's Define, meeting's agenda item, invoice-transaction's payment,
+  expense-file's claim and receipt, account-membership-transaction's
+  payment in and draw, document-meeting's minutes begun, meeting-motion's
+  tabling, a motion proposed by employment-membership-motion's or
+  membership-motion's forms and a stance are, each making a record no
+  page shows before it stands, so each shows once it settles; another slice's form shows its result once its slice's
   evolve runs in the browser (L4).
 
 ### IV. Composition
@@ -1996,17 +2000,29 @@ distribution, each the extended feat's own command, which the graft's
 handler wraps with its posting, by that feat's page and evolve, the
 entry the posting makes, numbered by the server, showing once it
 settles. A spread's instalment, which the server works out and the log
-keeps only as its commitment, shows once it settles too. A create
-predicts nothing: the record
+keeps only as its commitment, shows once it settles too. The
+governance grafts' forms are built so as well: document-membership's
+reading and meeting-membership's marks, a member's own and those the
+minutes' keeper records, the quorum counted again with them, by the
+graft's own evolve; motion-returns' approval, returns' own command, by
+returns' page and evolve, the parts it fixes, which the server works
+out, showing once it settles. A create predicts nothing: the record
 it makes no page shows before it stands, as long as the server numbers
 it ([actions](#actions)), so employment's, file's, import's and report's
 forms, core field's Define, meeting's agenda item,
-invoice-transaction's payment, expense-file's claim and receipt and
-account-membership-transaction's payment in and draw, each a create,
-show once they settle, as a New form does. A write whose element holds
+invoice-transaction's payment, expense-file's claim and receipt,
+account-membership-transaction's payment in and draw, document-meeting's
+minutes begun, a document the server makes, meeting-motion's tabling,
+an agenda item, and a motion proposed by employment-membership-motion's
+or membership-motion's forms, an admission, a membership's fate, an
+application or a seat, each a create, show once they settle, as a New
+form does. A stance is a create too, a vote its receipt numbers, whose
+tally the database counts (`motion.passes`), so it shows once it
+settles. A write whose element holds
 the value it sets, a drawer's property, a custom field's value among
-them, or a setting, shows it at once through the kit and needs no
-`intends`. Another
+them, or a setting, as a circle's features, terms, roles and rules
+and the coop's particulars on membership-motion's settings pages are,
+shows it at once through the kit and needs no `intends`. Another
 slice's form waits for its slice's L4, its button pending as any
 write's is and its record moving when the outcome comes.
 

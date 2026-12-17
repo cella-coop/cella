@@ -524,6 +524,18 @@ made under the id taken from it, and lifts a role's cap. On a
 mandate's page, the motion feat's Change… and Revoke…, whose write,
 `put`, it serves too.
 
+Each of its forms that writes is a create or a setting, so its
+extensions declare no `intends` ([immediate
+intent](../../../../_corpus/doc/architecture.md#immediate-intent)):
+Propose…, Apply to join… and Appoint… each propose a motion the server
+numbers, and a stance is a vote its receipt numbers, whose outcome and
+turnout `motion.passes` and `tally` count in SQL, so each shows once it
+settles, as a New form does; a close is the motion feat's own command,
+which its page predicts; and a value edited on a circle's Settings tab,
+the Organization page, a features or a rules page shows at once through
+the kit's settings as it commits, the change it proposes joining the
+dialog.
+
 It serves Settings' Organization page, `/settings/organization`
 ([settings](../../core/libs/ui/index.md#settings)): the coop's particulars
 in force, read from core's row (`circle.particulars()`) with the

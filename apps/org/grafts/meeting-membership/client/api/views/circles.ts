@@ -1,5 +1,6 @@
 import type { App } from '@cella/org-ui'
 import type { OnMeeting } from '../../../shared/models/roll.ts'
+import { intended } from '../../../shared/models/evolve.ts'
 import { mounted, extend, lazy } from '@cella/org-ui'
 import { meetings, meetingsTabs } from '@cella/org-meeting/bindings'
 
@@ -26,6 +27,9 @@ export const app: App = mounted('meeting-membership/circles', [], [
             ]
           : [],
       blocks: [{ tab: meetingsTabs.agenda, block: Attendance }],
+      // Marking oneself or recording a member shows the mark, and the
+      // quorum, at once, by its own evolve.
+      intends: intended,
     },
   }),
 ])

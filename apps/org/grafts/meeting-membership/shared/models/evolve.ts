@@ -1,6 +1,7 @@
 import type { Upcasters, Versions } from '@cella/org-models'
 import { upcast } from '@cella/org-models'
 import { statuses, type Status } from './attendance.ts'
+import type { OnMeeting } from './roll.ts'
 
 // Meeting-membership's state evolved from its own domain events
 // (architecture.md, "One command"): each member's mark at a meeting, by
@@ -114,4 +115,42 @@ export function replay(entries: Iterable<Entry>): Map<string, Marked> {
     }
   }
   return state
+}
+
+const one = (v: string | string[] | undefined): string => (Array.isArray(v) ? (v[0] ?? '') : (v ?? '')).trim()
+
+// Each form of the attendance block, by the op its command logs.
+const marks: Record<string, string> = { attend: 'meeting-membership:attendance:mark', record: 'meeting-membership:attendance:record' }
+
+// What a write of meeting-membership's attendance on a meeting's page
+// would leave it, as the page shows at once while the write is under way
+// (immediate intent): Mark myself, for the acting member the page read,
+// and Record, for the member its form names, `by.fields.member`, each the
+// entry its command would log for the status its form names, by `actor`
+// on `day`, read as `event` reads it and evolved on the member's mark
+// shown, the same evolve replay equality holds equal to the folds: the
+// member marked so, the last mark winning, and the seated members present
+// counted again for the quorum. The roll names no meeting, so the mark is
+// evolved by a key of its own. Null for a member the roll does not hold,
+// as a guest marking themselves the first time, whose row shows once it
+// settles, for a status none of present, excused or absent, and for any
+// other write. Whether the actor may mark them, and whether the meeting
+// is still scheduled, is its rules' and its guards', which still decide.
+export function intended(action: string, m: OnMeeting | null, by: { actor: string; day: string; fields: Record<string, string | string[]> }): OnMeeting | null {
+  const op = marks[action]
+  const member = action === 'attend' ? (m?.actor ?? '') : one(by.fields.member)
+  const status = one(by.fields.status)
+  const expected = m?.roll.find((e) => e.member === member)
+  if (!m || !op || !expected || !(statuses as readonly string[]).includes(status)) {
+    return null
+  }
+  const key = attendee({ meeting: '', member })
+  const shown = new Map<string, Marked>(expected.status ? [[key, { meeting: '', member, status: expected.status, marked: null, by: null }]] : [])
+  const e = event({ n: 0, op, actor: by.actor, date: by.day, payload: { meeting: '', member, status }, v: versions })!
+  const next = evolve(shown, e).get(key)
+  if (!next) {
+    return null
+  }
+  const roll = m.roll.map((x) => (x.member === member ? { ...x, status: next.status } : x))
+  return { ...m, roll, quorum: { ...m.quorum, present: roll.filter((x) => x.seated && x.status === 'present').length } }
 }

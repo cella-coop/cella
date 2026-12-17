@@ -108,7 +108,10 @@ the guard outside a write. `_tests/evolve.test.ts`: a fixture log folded
 by its fold and replayed by its evolve gives the same readings, row for
 row, from the readings the founding carried.
 `_tests/conformance.test.ts` replays a fixture log holding `read` at
-every version through its upcaster chain into its evolve.
+every version through its upcaster chain into its evolve. `_tests/intended.test.ts`: marking a text read shows it read on the
+day at once, by its evolve, one read already keeping its first day, the
+read untouched for a refusal to return to; a version the texts do not
+hold, and any other write, predict none.
 
 ## Code
 
@@ -135,7 +138,11 @@ that queries it.
 ## Shell
 
 On a person's page, under Joining, the texts the coop adopted, whether
-they read each, and marking one read, their own.
+they read each, and marking one read, their own. Marking it shows it
+read at once, by its extension's `intends`, its own evolve over its own
+data on the person (`intended`); a refusal, as of another member's
+reading, returns it to the reading last read and says why ([immediate
+intent](../../../../_corpus/doc/architecture.md#immediate-intent)).
 
 ## Lanterne
 

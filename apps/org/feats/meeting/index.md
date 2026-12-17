@@ -24,9 +24,18 @@ document, `document-meeting`'s.
 | meeting | scheduled → held, or cancelled; its minutes begun on `minuted` |
 | item | on the agenda while the meeting is scheduled; fixed once it is held |
 
-A meeting's statuses are its lifecycle in its models
-(`models/status.ts`), which `cella check feats` holds equal to
-`meeting.meeting`'s CHECK and the UI kit draws as the `status` kind
+A meeting's statuses are its lifecycle, declared in
+`shared/models/status.ts` with `lifecycle` from core's models library
+([lifecycles](../../../../_corpus/doc/architecture.md#lifecycles)), as
+bill's are: scheduled, held and cancelled, and two moves,
+`meeting:meeting:hold` from scheduled to held and
+`meeting:meeting:cancel` from scheduled to cancelled, each stamping
+`settled` with the write's day. Scheduling makes a meeting, scheduled,
+its column's `DEFAULT`, and is no move; no status is edited in place.
+Its rules, its SQL and its evolve's settling come from it: `cella check
+feats` holds its states equal to `meeting.meeting`'s CHECK, its
+conformance test holds that CHECK and its trigger's moves to it, and
+the UI kit draws it as the `status` kind
 ([statuses](../../core/libs/ui/index.md#statuses)): scheduled unstarted, held
 completed, cancelled cancelled, wherever a meeting's status is shown, a
 document's card of it too.
@@ -115,9 +124,14 @@ who came (`meeting-membership`), what motion an item tables
 ## Schema
 
 `meeting` (`server/drivers/pg/`): `meeting.meeting` and `meeting.item`, as in the
-entities above. `meeting.stays_settled` keeps a settled meeting settled;
-`meeting.settled_once` refuses holding or cancelling it again, even on
-the day it was settled;
+entities above. `meeting.moves`, its lifecycle's trigger, refuses an
+update setting its status or its day settled outside the lifecycle's
+moves, `(OLD.status, NEW.status) NOT IN (('scheduled', 'held'),
+('scheduled', 'cancelled'))` as core db's `lifecycleSql` writes it, so
+holding or cancelling a meeting settled already is refused, even on the
+day it was settled; `meeting.stays_settled` keeps what is no move: a
+settled meeting's time, circle, title, place and link fixed, and a
+cancelled one never minuted;
 `meeting.open_agenda` reads the meeting `FOR SHARE` on every change to
 its items and refuses one once it is held, so an edit and a concurrent
 hold are serialised, as a time entry and its month's approval are. The
@@ -164,7 +178,8 @@ left blank, the one it took (`named`), its presenter as the commitment
 the log keeps, in its meeting's circle; a move sets an item's position,
 and a remove drops it, keeping its presenter's commitment, which the
 log keeps once the row is gone, each only while its meeting is scheduled; a hold
-or a cancel settles a scheduled meeting on the entry's day; and the
+or a cancel settles a scheduled meeting on the entry's day, by its
+lifecycle's step (`status.step`); and the
 minutes are begun on the entry's day, keeping their first, never for a
 cancelled meeting. An erasure of an item's profile data takes its
 presenter's commitment. Evolve refuses what the triggers refuse as the
@@ -232,13 +247,16 @@ triggers and the hold's guard would refuse, in their words too, as
 Each guard's conditions are meeting's rules, declared once as data in
 `shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), the
-list above in that order, after the rule that the meeting is there. The
+list above in that order, after the rule that the meeting is there; a
+hold's and a cancel's rule that the write moved the meeting on its day
+is its lifecycle's (`status.after`). The
 driver, `server/drivers/pg/rules.ts`, lists each guard meeting
 registers, its two with the columns their rules read and its body's
 three `sqlOnly`, and `_tests/conformance.test.ts` (`cella test
 conformance meeting`) holds each guard's `WHEN`s equal to its rules
 compiled, and refusing and allowing as `decide` does over generated
-states.
+states, and its lifecycle's SQL to it (`lifecycleUnheld`,
+`lifecycleDisagreeing`).
 
 ## Handlers
 
@@ -345,7 +363,11 @@ own `kind: 'status'` column and property, never a literal of its own.
   each refusal in its trigger's or guard's words and a hold over a
   meeting settled since refused (`handlers.test.ts`).
 - Conformance (`_tests/conformance.test.ts`, `cella test conformance
-  meeting`): its guards' `WHEN`s are its rules compiled, and its
+  meeting`): its guards' `WHEN`s are its rules compiled; its
+  lifecycle's CHECK and trigger are written as `lifecycleSql` writes
+  them, `meeting.meeting` as installed judges every pair of statuses,
+  and one undeclared, as the lifecycle does, and is named apart with
+  its trigger dropped, a refusal added or its CHECK dropped; and its
   fixture log, each domain event at every version, replays through
   every upcaster chain into evolve.
 - `_e2e/meetings.test.ts`: Lanterne's meetings seeded; Camille schedules

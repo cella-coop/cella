@@ -38,8 +38,10 @@ CREATE TABLE meeting.item (
 
 CREATE INDEX ON meeting.item (meeting, pos);
 
--- A meeting held or cancelled stays so; only the day its minutes were
--- begun may still be set, and a cancelled meeting has none.
+-- A settled meeting's time, circle, title, place and link stay as they
+-- were, and a cancelled meeting has no minutes; only the day its minutes
+-- were begun may still be set. Its status and the day it was settled
+-- are its lifecycle's, which `meeting.moves` holds.
 CREATE FUNCTION meeting.stays_settled() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF NEW.status = 'cancelled' AND NEW.minuted IS NOT NULL THEN
@@ -47,8 +49,8 @@ BEGIN
       USING ERRCODE = 'triggered_action_exception';
   END IF;
   IF OLD.status <> 'scheduled'
-    AND (NEW.status, NEW.settled, NEW.at, NEW.circle, NEW.title, NEW.place, NEW.link)
-      IS DISTINCT FROM (OLD.status, OLD.settled, OLD.at, OLD.circle, OLD.title, OLD.place, OLD.link) THEN
+    AND (NEW.at, NEW.circle, NEW.title, NEW.place, NEW.link)
+      IS DISTINCT FROM (OLD.at, OLD.circle, OLD.title, OLD.place, OLD.link) THEN
     RAISE EXCEPTION '% was % on %', OLD.id, OLD.status, OLD.settled
       USING ERRCODE = 'triggered_action_exception';
   END IF;
@@ -59,13 +61,19 @@ $$;
 CREATE TRIGGER stays_settled BEFORE UPDATE ON meeting.meeting
   FOR EACH ROW EXECUTE FUNCTION meeting.stays_settled();
 
--- A meeting is settled once: a hold or a cancel of one settled already is
--- refused. It fires by the columns an update sets, not by the values it
+-- A meeting moves only along its lifecycle, `shared/models/status.ts`:
+-- scheduled, then held or cancelled, once; its transition is the one
+-- core db's `lifecycleSql` writes, which _tests/conformance.test.ts
+-- holds. It fires by the columns an update sets, not by the values it
 -- changes, so a second hold on the day of the first, setting the status
 -- and day the meeting holds already, is refused too.
-CREATE FUNCTION meeting.settled_once() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE FUNCTION meeting.moves() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-  IF OLD.status <> 'scheduled' THEN
+  IF (OLD.status, NEW.status) NOT IN (('scheduled', 'held'), ('scheduled', 'cancelled')) THEN
+    IF OLD.status = 'scheduled' THEN
+      RAISE EXCEPTION '% is scheduled, and cannot become %', OLD.id, NEW.status
+        USING ERRCODE = 'triggered_action_exception';
+    END IF;
     RAISE EXCEPTION '% was % on %', OLD.id, OLD.status, OLD.settled
       USING ERRCODE = 'triggered_action_exception';
   END IF;
@@ -73,8 +81,8 @@ BEGIN
 END
 $$;
 
-CREATE TRIGGER settled_once BEFORE UPDATE OF status, settled ON meeting.meeting
-  FOR EACH ROW EXECUTE FUNCTION meeting.settled_once();
+CREATE TRIGGER moves BEFORE UPDATE OF status, settled ON meeting.meeting
+  FOR EACH ROW EXECUTE FUNCTION meeting.moves();
 
 -- The agenda changes only while the meeting is scheduled: holding it
 -- fixes what was on it. The meeting's row is read FOR SHARE and hold

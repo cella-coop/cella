@@ -1,6 +1,7 @@
 import type { Upcasters, Versions } from '@cella/org-models'
 import { upcast } from '@cella/org-models'
 import type { Status } from './meeting.ts'
+import { status } from './status.ts'
 
 // A meeting's state evolved from its domain events (architecture.md,
 // "Replay equality"): a meeting scheduled, then held or cancelled on a
@@ -181,13 +182,14 @@ const placed = (s: Evolved, e: Event & { item: number }) => {
   return i
 }
 
-// A meeting settled once: a hold or a cancel of one settled already is
-// refused, as `meeting.settled_once` refuses it.
-const settling = (s: Evolved, e: Event & { day: string }, status: 'held' | 'cancelled'): Evolved => {
+// A meeting settled by its lifecycle's step: a hold or a cancel of one
+// settled already is refused, as `meeting.moves`, its lifecycle's
+// trigger, refuses it, in its words.
+const settling = (s: Evolved, e: Event & { day: string }, op: 'meeting:meeting:hold' | 'meeting:meeting:cancel'): Evolved => {
   if (s.status !== 'scheduled') {
-    throw new Error(`meeting: entry ${e.n} has ${s.id} ${status}, which was ${s.status} on ${s.settled}`)
+    throw new Error(`meeting: entry ${e.n} has ${s.id} ${status.moves[op].to}, which was ${s.status} on ${s.settled}`)
   }
-  return { ...s, status, settled: e.day }
+  return status.step(s, op, e.day)
 }
 
 // The meeting after an event, from the one before it: a schedule from
@@ -242,9 +244,9 @@ export function evolve(s: Evolved | null, e: Event): Evolved {
       return { ...s, agenda: s.agenda.filter((a) => a.id !== e.item), struck: [...s.struck, { id, presenter }] }
     }
     case 'held':
-      return settling(s, e, 'held')
+      return settling(s, e, 'meeting:meeting:hold')
     case 'cancelled':
-      return settling(s, e, 'cancelled')
+      return settling(s, e, 'meeting:meeting:cancel')
     case 'minuted':
       if (s.status === 'cancelled') {
         throw new Error(`meeting: entry ${e.n} begins the minutes of ${s.id}, which was cancelled: it has no minutes`)

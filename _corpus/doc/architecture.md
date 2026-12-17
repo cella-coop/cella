@@ -445,11 +445,18 @@ its public models and its api.**
   is safe; an element posts one write at a time, a newer one
   superseding any still waiting, and a late answer is ignored. Built in
   the kit's write path for a property, a setting and expense's, bill's, proposal's, membership's, invoice's, timesheet's, task's, motion's, payslip's, project's, account's, contact's, document's, returns', meeting's and core person's forms,
-  held by its own tests; employment's, file's, import's and report's
-  forms are creates, as core field's Define and meeting's agenda item
-  are, each making a record no page shows before it stands, so each
-  shows once it settles; another slice's form shows its
-  result once its slice's evolve runs in the browser (L4).
+  held by its own tests, and for the finance grafts' forms, each by the
+  evolve of the slice its write changes: invoice-project's,
+  expense-project's, account-membership-transaction's repayment and
+  account-membership-payslip-transaction's spread by the graft's own,
+  invoice-transaction's void by invoice's and returns-transaction's
+  distribution by returns'; employment's, file's, import's and report's
+  forms are creates, as core field's Define, meeting's agenda item,
+  invoice-transaction's payment, expense-file's claim and receipt and
+  account-membership-transaction's payment in and draw are, each making
+  a record no page shows before it stands, so each shows once it
+  settles; another slice's form shows its result once its slice's
+  evolve runs in the browser (L4).
 
 ### IV. Composition
 
@@ -1975,10 +1982,27 @@ guard stays in SQL and decides: the browser predicts what a write
 would leave, never whether it may be made. Expense's, bill's, proposal's, membership's, invoice's, timesheet's, task's, motion's, payslip's, project's, account's, contact's, document's, returns', meeting's and core person's forms are built
 so, each by its own evolve (L4); the log keeps a personal value only as
 its commitment, so a person's rename shows the name its form sends
-where evolve sets it. A create predicts nothing: the record
+where evolve sets it. A graft's form shows its result by the evolve of
+each slice its write changes, applied to the part of the record that
+slice's page shows, never a second copy: the kit's extension
+(`extend(collection, added)`) carries a graft's own `intends` beside
+its owner's, over the graft's own data on the record, and a write is
+predicted on one part, the first whose page predicts it. The finance
+grafts' forms are built so: invoice-project's charge, expense-project's
+filing, account-membership-transaction's repayment and
+account-membership-payslip-transaction's spread by the graft's own
+evolve; invoice-transaction's void and returns-transaction's
+distribution, each the extended feat's own command, which the graft's
+handler wraps with its posting, by that feat's page and evolve, the
+entry the posting makes, numbered by the server, showing once it
+settles. A spread's instalment, which the server works out and the log
+keeps only as its commitment, shows once it settles too. A create
+predicts nothing: the record
 it makes no page shows before it stands, as long as the server numbers
 it ([actions](#actions)), so employment's, file's, import's and report's
-forms, core field's Define and meeting's agenda item, each a create,
+forms, core field's Define, meeting's agenda item,
+invoice-transaction's payment, expense-file's claim and receipt and
+account-membership-transaction's payment in and draw, each a create,
 show once they settle, as a New form does. A write whose element holds
 the value it sets, a drawer's property, a custom field's value among
 them, or a setting, shows it at once through the kit and needs no

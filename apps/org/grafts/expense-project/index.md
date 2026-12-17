@@ -102,7 +102,10 @@ a filing of another member's expense, under no project or an archived
 one, or of an expense refused is refused in its rule's words, leaving
 nothing filed. `_tests/conformance.test.ts` replays a fixture log
 holding `rebilled` at every version through its upcaster chain into its
-evolve.
+evolve. `_tests/intended.test.ts`: filing an expense under a project
+shows it filed there at once, by its evolve, the read untouched for a
+refusal to return to; the coop's own, a project it does not offer, and
+any other write, predict none.
 
 ## Code
 
@@ -129,7 +132,13 @@ that queries it.
 
 Adds an expense's project to the list, the coop where it is under none,
 and to its page, a panel of its overview with the form to file it; and to a project's Budget
-tab, what was spent for it.
+tab, what was spent for it. Filing it under a project shows it there at
+once, in the panel and among its related, by its extension's
+`intends`, its own evolve over its own data on the expense
+(`intended`); a refusal, as of another member's expense, returns it to
+the project last read and says why ([immediate
+intent](../../../../_corpus/doc/architecture.md#immediate-intent)).
+Filing it under the coop's own, no project, shows once it settles.
 
 ## Lanterne
 

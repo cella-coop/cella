@@ -335,7 +335,11 @@ commitments, from the rows the founding carried; evolve refuses a write
 keeping no posting, a member subscribed twice and a repayment no
 withdrawal drew up. `_tests/conformance.test.ts` replays a fixture log
 holding each of its events at every version through its upcaster chain
-into its evolve.
+into its evolve. `_tests/intended.test.ts`: paying the next repayment
+shows it repaid on the day at once, by its evolve, with what is repaid
+and left and the repayment that comes next, the read untouched for a
+refusal to return to; a capital repaid in full, a payment in and a draw
+predict none.
 
 ## Reads
 
@@ -373,6 +377,16 @@ while some is; once they left, their repayments, each with its day and
 whether it is paid, and the button paying the next; their capital in the
 books, what they drew and what is left, the entry that subscribed it,
 and, on their own page, the draw form, unless their account is frozen.
+Paying the next repayment shows it repaid on the day at once, by its
+extension's `intends`, its own evolve over its own data on the person
+(`intended`): what is repaid and left and the next to pay move with it,
+and its entry, which the server numbers, shows once it settles; a
+refusal, as before its day, returns the repayments last read and says
+why ([immediate
+intent](../../../../_corpus/doc/architecture.md#immediate-intent)). A
+payment in and a draw are creates, each a row keyed by the entry the
+server numbers, its amount personal and kept by the log only as its
+commitment, so each shows once it settles.
 
 Its pages and blocks draw only the UI core's own components: its
 payments and repayments are the kit's `Table` columns; no raw element,

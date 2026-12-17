@@ -177,6 +177,13 @@ Adds an invoice's postings, line by line, to its page in a Postings tab,
 with the payment and void forms; and replaces the invoice feat's issue, payment and void
 with this graft's `issue`, `payment` and `annul`, which post in the same
 verdict, reading the same forms through the invoice feat's `forms`.
+A void shows the invoice voided at once, predicted by the invoice's
+page, its own command's evolve on the invoice it shows; the credit
+note's entry, which the server numbers, shows in the Postings tab once
+it settles, so its extension declares no `intends`. A payment is a
+create, a receipt and an entry the server numbers, and shows once it
+settles ([immediate
+intent](../../../../_corpus/doc/architecture.md#immediate-intent)).
 
 Its Postings tab draws only the UI core's own `Table` and `Value`
 kinds; no raw element, no `class=` and no `Intl` of its own.

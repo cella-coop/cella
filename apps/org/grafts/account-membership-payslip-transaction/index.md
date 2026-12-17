@@ -191,6 +191,11 @@ pay, row for row, and the same commitments, from the rows the founding
 carried; evolve refuses an instalment withheld twice in a month.
 `_tests/conformance.test.ts` replays a fixture log holding each of its
 events at every version through its upcaster chain into its evolve.
+`_tests/intended.test.ts`: spreading shows the plan of that many
+instalments since the day at once, by its evolve, its instalment
+unknown until it settles, the read untouched for a refusal to return
+to; a count that is no whole number above nought, and any other write,
+predict none.
 
 ## Reads
 
@@ -221,7 +226,14 @@ that queries it.
 
 Adds to a person's Membership tab their instalments from pay: how many, each, since
 when, and what each month's pay withheld; and, on their own page while
-they owe some, the form spreading it. Adds to a payslip's overview, a
+they owe some, the form spreading it. Spreading shows the plan at once,
+its count and since when, by its extension's `intends`, its own evolve
+over its own data on the person (`intended`); its instalment, which
+the server works out and the log keeps only as its commitment, shows
+once it settles, and a refusal, as of more instalments than the
+statutes allow, returns the plan last read and says why ([immediate
+intent](../../../../_corpus/doc/architecture.md#immediate-intent)).
+Adds to a payslip's overview, a
 panel after its pay, what its pay withheld for capital, beside the net
 pay and what the bank paid.
 

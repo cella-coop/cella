@@ -1,5 +1,6 @@
 import type { App } from '@cella/org-ui'
 import type { Filed } from '../../../shared/models/rebill.ts'
+import { intended } from '../../../shared/models/evolve.ts'
 import { mounted, extend, lazy } from '@cella/org-ui'
 import { expenses } from '@cella/org-expense/bindings'
 import { projects, projectsTabs } from '@cella/org-project/bindings'
@@ -17,6 +18,9 @@ export const app: App = mounted('expense-project', [], [
     page: {
       related: (f: Filed) => (f.project ? [{ label: f.title ?? f.project, sub: 'billed on to', href: `/projects/${f.project}` }] : []),
       blocks: [Project],
+      // Filing it under a project shows it there at once, by its own
+      // evolve.
+      intends: intended,
     },
   }),
   extend(projects, {

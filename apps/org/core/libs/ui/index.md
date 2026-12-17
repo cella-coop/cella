@@ -1749,12 +1749,21 @@ the chain is done, it is sent at once and the reason kept for it goes
 (`ts/_tests/record.test.ts`). The header's writes are pending
 past 100 ms while the record's write waits (`Detail`'s `writing`). The
 kit predicts nothing itself: a page without `intends`, every slice's
-but expense's, bill's, proposal's, membership's, invoice's, timesheet's, task's, motion's, payslip's, project's, account's, contact's, document's, returns', meeting's and core person's until its slice's evolve runs in the browser, posts its
-forms as before, and the guard decides on the server either way. A
-create's form, as a New form's, or employment's, file's, import's and
-report's, core field's Define and meeting's agenda item, each a create,
-is predicted by none: the record it makes no page shows before it
-stands.
+but expense's, bill's, proposal's, membership's, invoice's, timesheet's, task's, motion's, payslip's, project's, account's, contact's, document's, returns', meeting's and core person's, and the extensions of invoice-project, expense-project,
+account-membership-transaction and
+account-membership-payslip-transaction, until its slice's evolve runs
+in the browser, posts its forms as before, and the guard decides on the
+server either way. A write is predicted on one part, the first whose
+page predicts it: a graft's write that is the extended feat's own
+command, as invoice-transaction's Void is invoice's and
+returns-transaction's Distribute is returns', is predicted by that
+feat's page, by its own verb, and the graft's data, the entry its
+posting makes, which the server numbers, by none. A create's form, as
+a New form's, or employment's, file's, import's and report's, core
+field's Define, meeting's agenda item, invoice-transaction's payment,
+expense-file's claim and receipt and account-membership-transaction's
+payment in and draw, each a create, is predicted by none: the record it
+makes no page shows before it stands.
 
 The sign-in page (`SignIn`) shows what a real member sees, in a card of
 its own on the pre-sign-in `Gate`, which is wide there to lay out the card

@@ -1,10 +1,11 @@
 // What an invoice's page shows at once as a form's write leaves it
 // (architecture.md, "Immediate intent"): `intended` makes the event the
 // write's command would log and evolves the invoice shown by it, the same
-// `evolve` replay equality holds equal to the folds; an issue, a payment,
-// a void and a body's save it predicts none of; the page's own lines,
-// payments, standing and what it bills stay its own. Run by `cella test
-// slice invoice`.
+// `evolve` replay equality holds equal to the folds: a send dates it sent,
+// a void, invoice-transaction's form, voided with the reason it sends; an
+// issue, a payment and a body's save it predicts none of; the page's own
+// lines, payments, standing and what it bills stay its own. Run by `cella
+// test slice invoice`.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -55,8 +56,23 @@ test('a predicted invoice keeps its own currency, not the base', () => {
   assert.equal(intended('send', krona, julien)?.currency, 'ISK')
 })
 
-test('an issue, a payment, a void and a body save are predicted by none, and nothing is judged: a refusal is the guard\'s', () => {
-  for (const action of ['issue', 'payment', 'void', 'save']) {
+test('voiding it dates the invoice shown voided on the day, with the reason its form sends', () => {
+  const voided = intended('void', issued, { ...julien, fields: { reason: ' Issued twice ' } })
+  assert.deepEqual(voided, { ...issued, voided: julien.day, reason: 'Issued twice' })
+  assert.equal(voided?.payments, issued.payments)
+  // Its standing is `invoice.standing`'s, which the write's answer brings.
+  assert.equal(voided?.state, issued.state)
+})
+
+test('an invoice voided already, and a void with no reason, predict none: the refusal is the answer\'s', () => {
+  const once = { ...issued, voided: '2041-01-30', reason: 'Issued twice', state: 'voided' as const, overdue: false }
+  assert.equal(intended('void', once, { ...julien, fields: { reason: 'Again' } }), null)
+  assert.equal(intended('void', issued, { ...julien, fields: { reason: '  ' } }), null)
+  assert.equal(intended('void', issued, julien), null)
+})
+
+test('an issue, a payment and a body save are predicted by none, and nothing is judged: a refusal is the guard\'s', () => {
+  for (const action of ['issue', 'payment', 'save']) {
     assert.equal(intended(action, issued, julien), null, action)
   }
   // Whoever presses it, the browser predicts; the server's guard decides.

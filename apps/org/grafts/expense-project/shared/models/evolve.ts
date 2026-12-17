@@ -1,6 +1,6 @@
 import type { Upcasters, Versions } from '@cella/org-models'
 import { upcast } from '@cella/org-models'
-import type { Rebill } from './rebill.ts'
+import type { Filed, Rebill } from './rebill.ts'
 
 // Expense-project's state evolved from its own domain events
 // (architecture.md, "One command"): the project each expense is filed
@@ -87,4 +87,30 @@ export function replay(entries: Iterable<Entry>): Map<string, Rebill> {
     }
   }
   return state
+}
+
+const one = (v: string | string[] | undefined): string => (Array.isArray(v) ? (v[0] ?? '') : (v ?? '')).trim()
+
+// What a write of expense-project's panel on an expense's page would
+// leave what it shows, as the page shows at once while the write is under
+// way (immediate intent): File, the entry its command would log for the
+// project its form names, `by.fields.project`, by `actor` on `day`, read
+// as `event` reads it and evolved on the filing shown, the same evolve
+// replay equality holds equal to the fold: the expense filed under that
+// project, replacing any it was under, which the panel and its related
+// name by its title among the live projects it offers. The panel's data
+// names no expense, so the filing is evolved by a key of its own. Null
+// for the coop's own, no project, and one it does not offer, which show
+// once they settle, and for any other write. Whether the actor may file
+// it, their own expense under a live project, is its rules' and its
+// guard's, which still decide.
+export function intended(action: string, f: Filed, by: { actor: string; day: string; fields: Record<string, string | string[]> }): Filed | null {
+  const project = f.projects.find((p) => p.id === one(by.fields.project))
+  if (action !== 'rebill' || !project) {
+    return null
+  }
+  const shown = new Map<string, Rebill>(f.project ? [['', { expense: '', project: f.project }]] : [])
+  const e = event({ n: 0, op: 'expense-project:expense:rebill', actor: by.actor, date: by.day, payload: { expense: '', project: project.id }, v: versions })!
+  const next = evolve(shown, e).get('')
+  return next?.project === project.id ? { ...f, project: project.id, title: project.title } : null
 }

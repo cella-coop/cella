@@ -1,6 +1,7 @@
 import type { Upcasters, Versions } from '@cella/org-models'
 import { upcast } from '@cella/org-models'
 import { erased } from '@cella/org-account/models'
+import type { Plan } from './plan.ts'
 
 // Account-membership-payslip-transaction's state evolved from its own
 // domain events (architecture.md, "One command"): an associate's plan of
@@ -275,4 +276,39 @@ export function replay(entries: Iterable<Entry>, base: string): Instalments {
     }
   }
   return state
+}
+
+const one = (v: string | string[] | undefined): string => (Array.isArray(v) ? (v[0] ?? '') : (v ?? '')).trim()
+
+// What a write of this graft's block on a member's page would leave the
+// plan it shows, as the page shows at once while the write is under way
+// (immediate intent): Spread from my pay, the entry its command would log
+// for the count its form names, `by.fields.instalments`, by `actor` on
+// `day`, read as `event` reads it and evolved on the plan and what pay
+// withheld shown, the same evolve replay equality holds equal to the
+// folds: a plan of that many instalments since the day, counting what was
+// withheld before it. Its instalment, which the server works out from
+// what is owed and the log keeps only as its commitment, is unknown until
+// the write settles. The block's data names no member, so the plan is
+// evolved by a key of its own. Null for a count that is no whole number
+// above nought, which the shell refuses, where nothing is owed, and for
+// any other write. Whether the count is within what the statutes allow,
+// and the plan the actor's own, is its guard's, which still decides.
+export function intended(action: string, p: Plan, by: { actor: string; day: string; fields: Record<string, string | string[]> }): Plan | null {
+  const count = one(by.fields.instalments)
+  if (action !== 'spread' || !/^[0-9]+$/.test(count) || Number(count) <= 0 || p.unpaid <= 0) {
+    return null
+  }
+  const shown = empty()
+  for (const w of p.withheld) {
+    shown.withheld.set(`${w.month} `, { month: w.month, member: '', currency: '', entry: w.entry, amount: null })
+  }
+  let made: Planned | undefined
+  try {
+    const e = event({ n: 0, op: 'account:capital:spread', actor: by.actor, date: by.day, payload: { member: '', instalments: Number(count), each: { $commit: '' } }, v: versions }, '')!
+    made = evolve(shown, e, '').plans.get('')
+  } catch {
+    return null
+  }
+  return made ? { ...p, instalments: made.instalments, since: made.since, each: null } : null
 }

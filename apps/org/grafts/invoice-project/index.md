@@ -92,7 +92,10 @@ again moves the invoice, and an invoice not there is refused.
 by its evolve gives the same charges, row for row, from the charges the
 founding carried. `_tests/conformance.test.ts` replays a fixture log
 holding `charged` at every version through its upcaster chain into its
-evolve.
+evolve. `_tests/intended.test.ts`: naming a project shows the invoice
+charged to it at once, by its evolve, and moving it shows the new one,
+the read untouched for a refusal to return to; a project it does not
+offer, and any other write, predict none.
 
 ## Invariants
 
@@ -128,7 +131,12 @@ Adds to the invoices the project each charges, a column a table shows
 once a view does, drawn as the project's chip; to an invoice's page its
 project and, a panel of its overview, the form that names it; to a
 project's page what it invoiced, among its figures, and its
-invoices, on its Budget tab.
+invoices, on its Budget tab. Naming the project shows it at once, in
+the panel and as the invoice's Project, by its extension's `intends`,
+its own evolve over its own data on the invoice (`intended`); a
+refusal returns the invoice to the project last read and says why
+([immediate
+intent](../../../../_corpus/doc/architecture.md#immediate-intent)).
 
 ## Lanterne
 

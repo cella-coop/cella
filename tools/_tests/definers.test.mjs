@@ -112,6 +112,74 @@ COMMENT ON FUNCTION ledger.found(bytea, bytea) IS 'audience: keyed by secret: fo
   assert.match(await check(keyed('l.digest = sha256(found.secret)', 'key')), /ledger.found is declared keyed by key, which is not one argument it takes/)
 })
 
+test('a keyed function shows only the relations its digest keys, by itself or by an equality joining them', async () => {
+  const keyed = (body) => `${fn('found(secret bytea) RETURNS TABLE (member text)', body)}
+COMMENT ON FUNCTION ledger.found(bytea) IS 'audience: keyed by secret: for whoever holds the secret';`
+  const loose = /ledger.found is declared keyed by secret, but shows l, which its digest does not key/
+  // A second copy of the keyed table, joined to it by nothing, answers
+  // every row it holds to whoever holds one secret.
+  assert.match(await check(keyed('SELECT l.member FROM ledger.line l, ledger.line l2 WHERE l2.digest = sha256(found.secret)')), loose)
+  assert.match(await check(keyed('SELECT l.member FROM ledger.line l CROSS JOIN ledger.line l2 WHERE l2.digest = sha256(found.secret)')), loose)
+  assert.match(await check(keyed('SELECT l.member FROM ledger.line l JOIN ledger.line l2 ON true WHERE l2.digest = sha256(found.secret)')), loose)
+  assert.match(await check(keyed('SELECT l.member FROM ledger.line l, ledger.line l2 WHERE l2.digest = sha256(found.secret) AND (l.member = l2.member OR true)')), loose)
+  assert.match(await check(keyed('SELECT l.* FROM ledger.line l, ledger.line l2 WHERE l2.digest = sha256(found.secret)')), loose)
+  assert.match(await check(keyed('SELECT * FROM ledger.line l, ledger.line l2 WHERE l2.digest = sha256(found.secret)')), loose)
+  assert.match(
+    await check(keyed('SELECT l2.member FROM ledger.line l2 WHERE l2.digest = sha256(found.secret) UNION ALL SELECT l.member FROM ledger.line l, ledger.line l2 WHERE l2.digest = sha256(found.secret)')),
+    loose,
+  )
+  // Joined to the keyed one by an equality of their columns, in its
+  // WHERE, its ON or its USING, directly or through another, it shows
+  // only the rows the digest matches.
+  for (const body of [
+    'SELECT l2.member FROM ledger.line l, ledger.line l2 WHERE l.digest = sha256(found.secret) AND l2.member = l.member',
+    'SELECT l2.member FROM ledger.line l JOIN ledger.line l2 ON l2.member = l.member AND l2.amount > 0 WHERE l.digest = sha256(found.secret)',
+    'SELECT l2.member FROM ledger.line l JOIN ledger.line l2 USING (account) WHERE l.digest = sha256(found.secret)',
+    'SELECT l3.member FROM ledger.line l JOIN ledger.line l2 ON l2.account = l.account JOIN ledger.line l3 ON l3.member = l2.member WHERE l.digest = sha256(found.secret)',
+    'SELECT l.member FROM ledger.line l, ledger.line l2 WHERE l.digest = sha256(found.secret)',
+    'SELECT l.member, (SELECT max(l2.amount) FROM ledger.line l2 WHERE l2.account = l.account) FROM ledger.line l WHERE l.digest = sha256(found.secret)',
+  ]) {
+    assert.equal(await check(keyed(body)), '', body)
+  }
+  // A scalar subquery it shows is read the same way: its relations tied
+  // by its own WHERE to the keyed one, or every row they hold answers.
+  for (const body of [
+    'SELECT (SELECT string_agg(l.member, \',\') FROM ledger.line l) FROM ledger.line l2 WHERE l2.digest = sha256(found.secret)',
+    'SELECT (SELECT max(l.member) FROM ledger.line l WHERE l.amount > 0) FROM ledger.line l2 WHERE l2.digest = sha256(found.secret)',
+  ]) {
+    assert.match(await check(keyed(body)), loose, body)
+  }
+  // A test narrows only its own rows: a scalar subquery's WHERE, or an
+  // outer join's ON on its preserved side, keys nothing the arm returns.
+  for (const body of [
+    'SELECT l.member, (SELECT 1 FROM ledger.line l3 WHERE l3.digest = sha256(found.secret) AND l3.member = l.member) FROM ledger.line l, ledger.line l2 WHERE l2.digest = sha256(found.secret)',
+    'SELECT l.member FROM ledger.line l LEFT JOIN ledger.line l3 ON l3.member = l.member AND l3.digest = sha256(found.secret), ledger.line l2 WHERE l2.digest = sha256(found.secret)',
+    'SELECT l.member FROM ledger.line l2 CROSS JOIN ledger.line l LEFT JOIN ledger.line l3 ON l3.member = l.member AND l3.account = l2.account WHERE l2.digest = sha256(found.secret)',
+    'SELECT l.member FROM ledger.line l2 FULL JOIN ledger.line l ON l.member = l2.member WHERE l2.digest = sha256(found.secret)',
+  ]) {
+    assert.match(await check(keyed(body)), loose, body)
+  }
+  for (const body of [
+    'SELECT l.member, l3.amount FROM ledger.line l LEFT JOIN ledger.line l3 ON l3.member = l.member WHERE l.digest = sha256(found.secret)',
+    'SELECT l.member, l3.amount FROM ledger.line l3 RIGHT JOIN ledger.line l ON l3.member = l.member WHERE l.digest = sha256(found.secret)',
+  ]) {
+    assert.equal(await check(keyed(body)), '', body)
+  }
+  // A query it reads as a relation, a subquery in its FROM, a WITH query
+  // or a view, may mix its rows before the digest is compared, by a cross
+  // join, a sum or a window inside it: only a table is keyed or shown.
+  const view = 'CREATE VIEW ledger.both WITH (security_invoker = true) AS SELECT l.member, l2.digest FROM ledger.line l CROSS JOIN ledger.line l2;\n'
+  for (const [body, before = ''] of [
+    ['SELECT x.member FROM (SELECT l.member, l2.digest FROM ledger.line l CROSS JOIN ledger.line l2) x WHERE x.digest = sha256(found.secret)'],
+    ['WITH x AS (SELECT l.member, l2.digest FROM ledger.line l CROSS JOIN ledger.line l2) SELECT x.member FROM x WHERE x.digest = sha256(found.secret)'],
+    ['SELECT x.everyone FROM (SELECT l.digest, string_agg(l.member, \',\') OVER () AS everyone FROM ledger.line l) x WHERE x.digest = sha256(found.secret)'],
+    ['SELECT x.member FROM ledger.both x WHERE x.digest = sha256(found.secret)', view],
+    ['SELECT x.member FROM ledger.line l JOIN (SELECT l2.member FROM ledger.line l2) x ON x.member = l.member WHERE l.digest = sha256(found.secret)'],
+  ]) {
+    assert.match(await check(before + keyed(body)), /ledger.found is declared keyed by secret, but shows x, a query and not a table/, body)
+  }
+})
+
 test('a shared function shows through its star, its WITH and the subqueries in its FROM', async () => {
   const shared = (body) => `${fn('lines() RETURNS SETOF ledger.line', body)}
 COMMENT ON FUNCTION ledger.lines() IS 'audience: shared: every line';`

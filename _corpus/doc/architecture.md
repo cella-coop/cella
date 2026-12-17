@@ -4601,7 +4601,26 @@ makes is held to it by tooling, never by hand:
   `WHERE`, a column of a table it reads with `sha256(<argument>)`, so
   a row answers only the secret whose digest it holds; a digest
   compared with itself, with another expression or with another
-  argument's matches no row by its own and returns them all. A definer function that returns a scalar, as
+  argument's matches no row by its own and returns them all. Each
+  relation whose columns an arm shows is the one whose column it
+  compares with the digest, or is joined to that one by an equality
+  of their columns in its `WHERE` or its `ON`: a relation read beside
+  the keyed one and joined to it by nothing, as a second copy of the
+  same table in a cross join, answers every row it holds to whoever
+  holds one secret. A comparison or an equality keys and joins only
+  the relations whose rows it narrows: a `WHERE` its own query's,
+  never the arm's from inside a scalar subquery, and a left or right
+  join's `ON` only its nullable side's, never the side it keeps whole.
+  An equality joins as many rows as share the keyed row's value, so
+  whoever holds the secret reads every row it reaches by that column,
+  as all of a circle's rows by `circle`: the check holds that every
+  relation shown is joined, and review holds that the column joining it
+  reaches only what the secret grants. What an arm keys and shows is a
+  table it reads itself, never a subquery in its `FROM`, a `WITH` query or a view,
+  which may mix its rows before the digest is compared, by a cross
+  join, a sum or a window inside it; and a scalar subquery it shows
+  reads only tables tied the same way, by its own `WHERE`, to the
+  keyed one. A definer function that returns a scalar, as
   a capital account's `holds` does, says no more than whether and takes
   no declaration; a guard is never a definer ([trust](trust.md#guards)).
 
@@ -4612,7 +4631,13 @@ table that disables or unforces row-level security, one that drops
 declared shared; and a definer function that returns rows and is not
 declared, one declared shared that neither sums nor filters, and one
 declared keyed that compares no column of its rows with its argument's
-digest; and
+digest, or that shows a column of a relation its digest's comparison
+does not key, by itself or by an equality joining it to the keyed one
+in a test that narrows its rows, or that keys or shows one that is a
+query and not a table (its negative tests read a cross join of the
+keyed table with itself, in the arm, in a subquery, a `WITH` query and
+a view, and in a scalar subquery it shows, and one keyed only by a
+scalar subquery's tie or an outer join's `ON`); and
 a view a slice's migrations leave reading as its owner that is not
 declared shared, or one declared shared that neither sums by the
 columns it names, and by none that says whose a row is, nor filters

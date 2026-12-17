@@ -409,3 +409,40 @@ test('one publication and one disclosure rule stand at a time, so ending one rev
     await db.query('ROLLBACK')
   }
 })
+
+const keeps = (commands: string) => `Only a person, never an agent, makes a payment: {human_only: ${commands}}`
+const unkept = async (wording: string, issuer = 'ag') =>
+  (await db.query<{ r: string | null }>('SELECT circle_policy.human_only_flaw((SELECT jsonb_object_agg(m.name, m.literal) FROM policy.marks($1) m), $2) AS r', [wording, issuer])).rows[0].r
+
+test('a human-only rule is the assembly\'s, names commands by their ids, and is copied as it is adopted and revoked as it ends', async () => {
+  await staged()
+  try {
+    assert.equal(await unkept(keeps('bill:bill:pay, payslip:run:pay')), null)
+    assert.equal(await unkept(keeps('ledger:line:close')), null, 'a command of a feat not installed is no flaw')
+    assert.equal(await unkept('Refused clients are named in the internal rules'), null, 'a rule marking none is no human-only rule')
+    assert.match((await unkept(keeps('bill:bill:pay'), 'operations')) ?? '', /operations is not its assembly: the assembly adopts a human-only rule/)
+    assert.match((await unkept(keeps('pay'))) ?? '', /pay is no command: a human-only rule names each by its id, as motion:motion:vote/)
+    assert.match((await unkept(keeps(' , '))) ?? '', /names the commands only a person makes/)
+    assert.match((await unkept(`${keeps('bill:bill:pay')} from {day: 2026-01-01}`)) ?? '', /marks the commands only a person makes, not day/)
+
+    const commands = async () =>
+      (await db.query(`SELECT policy, command, to_char(revoked, 'YYYY-MM-DD') AS revoked FROM circle.human_only ORDER BY id`)).rows
+    const first = await adopt('rule', keeps('payslip:run:pay, bill:bill:pay, bill:bill:pay'), 'm-2026-022', 1)
+    await db.query('SELECT circle_policy.mandate_from($1)', [first])
+    assert.deepEqual(await commands(), [
+      { policy: first, command: 'bill:bill:pay', revoked: null },
+      { policy: first, command: 'payslip:run:pay', revoked: null },
+    ], 'each once, in the order of their ids')
+    const by = async (command: string) =>
+      (await db.query<{ p: string | null }>('SELECT circle.human_only_by($1, cella.verdict_date()) AS p', [command])).rows[0].p
+    assert.equal(await by('bill:bill:pay'), first)
+    assert.equal(await by('expense:expense:approve'), null)
+
+    await db.query(`SELECT policy.end($1, 'm-2026-023', 1)`, [first])
+    await db.query('SELECT circle_policy.mandate_ended($1)', [first])
+    assert.deepEqual((await commands()).map((c) => c.revoked), ['2026-11-21', '2026-11-21'])
+    assert.equal(await by('bill:bill:pay'), null, 'ended, it keeps nothing from an agent')
+  } finally {
+    await db.query('ROLLBACK')
+  }
+})

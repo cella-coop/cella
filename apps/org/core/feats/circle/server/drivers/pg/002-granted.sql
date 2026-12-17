@@ -30,3 +30,10 @@ CREATE TRIGGER stays_granted BEFORE UPDATE ON circle.setting_value
   FOR EACH ROW EXECUTE FUNCTION circle.stays_granted('setting value', 'policy');
 
 GRANT INSERT, UPDATE (revoked) ON circle.setting_value TO cella_app;
+
+-- A command a rule made human-only stays so on the rule's days, and
+-- stays revoked.
+CREATE TRIGGER stays_granted BEFORE UPDATE ON circle.human_only
+  FOR EACH ROW EXECUTE FUNCTION circle.stays_granted('human-only command', 'policy');
+
+GRANT INSERT, UPDATE (revoked) ON circle.human_only TO cella_app;

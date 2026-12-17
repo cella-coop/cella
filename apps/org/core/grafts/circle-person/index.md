@@ -32,16 +32,97 @@ is:
   reads. The circles' event trigger passes the people's schema by, as it
   does the register's (`circle.cored`), and `cella migrate` fails a run
   that leaves one of its tables outside them (`circle.unsecured`).
-- `002-authority.sql`: who may act, below; `circle_person.standing`,
-  `circle_person.owning` and `circle_person.binding`, registries, the
-  three tables it makes, each under `registry` as the circles' event
-  trigger puts it.
+- `002-authority.sql`: who may act, below, and the agents' operators,
+  above, `circle_person.operator`, under `circle` as the circles' event
+  trigger puts a table naming its owning circle; `circle_person.standing`,
+  `circle_person.owning` and `circle_person.binding`, registries, each
+  under `registry` as the circles' event trigger puts it.
 
 It binds the column and secures the tables, and alters nothing else of
 the feats it joins: `cella check feats` lets a core graft joining the
 circles alter a table of a core feat it joins only to put it under
 row-level policies or to bind its `circle` to its owning circle
 (`tools/_tests/core.test.mjs`).
+
+## Agents
+
+An agent is a person of kind `agent` ([person](../../feats/person/index.md#agents)),
+and every agent has an operator, who answers for it and bounds it
+([agents](../../../../../_corpus/doc/architecture.md#every-agent-has-an-operator)):
+a person, a role or a circle, which are the people's and the circles',
+so it is kept here.
+
+- `circle_person.operator`, one row per agent: the agent, its owning
+  circle, and its operator, exactly one of `person`, a person of kind
+  `person`, and `grantee`, a role or a circle, each a foreign key, the
+  keys a slice may hold. Its trigger (`circle_person.operates`) refuses a row whose agent
+  is no agent, or whose person is an agent, saying so, SQLSTATE `09000`.
+  No write brings an agent in yet, and so none writes this table.
+- `circle_person.operator_of(agent)`: the agent's operator as a write
+  names it, `person:<address>`, `role:<id>` or `circle:<id>`, or null for
+  a person, or an agent with none.
+- `circle_person.unoperated(actor, power, cents, about, day)`: why an
+  agent's operator does not give it the power over a record of the
+  circle `about` on the day, or null where it does, or where the actor
+  is no agent. A right every person holds is the agent's own, as it is
+  anyone's (`entitled`); a power held by a mandate passes only where the
+  operator gives it: a person operating it holds it too (`refused`); a
+  role operating it is granted it by a mandate in force covering the
+  record's circle, within its limit; a circle operating it issued the
+  mandate the agent holds it by. An agent with no operator uses no power
+  but its rights. Its reasons name the role or circle that operates the
+  agent and what would fix it, never a person: a person operating one is
+  "its operator, a person".
+- `circle_person.acting(actor, power, cents, about, day)`: `refused`,
+  then `unoperated`: what `empowered` and `judged` answer, so an agent
+  previews what the notary will say.
+- `circle_person.unnamed(actor, payload)`: why an agent's payload names
+  no `operator`, or another than `operator_of` says, or null where it
+  names its own or the actor is no agent; it names no person.
+- `circle_person.human`, core's agent check on every command
+  ([below](#human-only-commands)), refuses an agent's write `unnamed`
+  refuses, whatever its command, a power or none, as a vote and an
+  action a motion cites have none, so every entry an agent makes names
+  its operator as it stood on the verdict; `write` names it
+  (`Deps.operator`, [db](../../db/index.md)). `circle_person.empowered`,
+  below, then judges a power with its operator's, by `acting`; a vote's
+  and a cited action's are the motion feat's to bound by the operator,
+  as it alone reads the roll and what a motion cites (`motion.operated`,
+  [motion](../../../feats/motion/index.md#guards)).
+
+The operator's own powers are read on the verdict date, as the agent's
+are: a role's tenure ending changes who answers for its agent, not what
+the agent may do, and a mandate revoked from the role is revoked from
+its agent the same day.
+
+## Human-only commands
+
+Which commands only a person makes is the coop's, a rule its assembly
+adopts by motion ([human-only
+commands](../../../../../_corpus/doc/architecture.md#human-only-commands)),
+copied into the circles' `circle.human_only` as it is adopted
+([circle-policy](../circle-policy/index.md#human-only-commands)); whether
+the actor is an agent is the people's, so the refusal is kept here.
+
+- `circle_person.reserved(actor, op, day)`: why the actor may not make
+  the command `op` on the day, or null: it is an agent, and a rule in
+  force then makes the command human-only (`circle.human_only_by`). Its
+  reason names the command and the rule, and says what would fix it, a
+  person making it or a motion of the assembly ending the rule, never a
+  person.
+- `circle_person.human`, core's agent check, the guard on every
+  command, each registered with its fold, a power or none, as a vote has
+  none: `unnamed` for the entry's actor and payload
+  ([agents](#agents)), then `reserved` for its actor and command on the
+  verdict date. It attaches to every
+  command folded before this graft migrated and, by its trigger on
+  `cella.fold` (`circle_person.attach_human`), to every one after;
+  `sql-check` lets this graft alone register it so.
+- `circle_person.judged` asks `reserved` first, so an agent previews the
+  same refusal before it makes the write.
+
+Cella keeps no command from an agent of its own: a coop that adopted no
+such rule refuses an agent nothing here.
 
 ## Who may act
 
@@ -220,13 +301,13 @@ and removing one changes no other slice's authorization.
   from the payload their writes name. What it answers once the payload
   names its amount is `circle_person.refused(actor, power, cents, about,
   day)`: null where `may` or `entitled` grants it, else `why_not`'s
-  reason.
+  reason, and then, for an agent, `unoperated`'s (`acting`).
 - `circle_person.judged(op, about[, payload])`: the same judgement asked before the
   write, as a guard refuses as early as its terms are known ([early and
   actionable](../../../../../_corpus/doc/architecture.md#early-and-actionable)):
   what `empowered` would answer the reader (`cella.reader()`) for the
   op over a record of the circle `about` on the verdict date, by
-  `refused`, with no amount, since what an amount exceeds is judged once
+  `acting`, an agent's operator judged with it, with no amount, since what an amount exceeds is judged once
   it is given; null where it would let it, or where no such guard
   attaches to the op. `about` null asks of no record, so a record naming
   no circle is judged by whether the reader holds the power at all.
@@ -243,15 +324,17 @@ and removing one changes no other slice's authorization.
   so refused unavailable, with the reason ([the UI
   core](../../libs/ui/index.md)).
 
-Its guards are who may act, the authority the notary reads, so they
-come from no rule: its package, `@cella/org-graft-circle-person`, at its own folder,
-is laid out as every feat's is, and holds its rules, none, in
-`shared/models/rules.ts`, and its pg driver, `server/drivers/pg/rules.ts`, lists
-`circle_person.empowered` and `circle_person.hosted` `sqlOnly`, with why ([guards from
+Its three guards, who may act, who may act on a socket's command and
+core's agent check, are the authority the notary reads, so they come
+from no rule: its package, `@cella/org-graft-circle-person`, at its own
+folder, is laid out as every feat's is, and holds its rules, none, in
+`shared/models/rules.ts`, and its pg driver, `server/drivers/pg/rules.ts`,
+lists `circle_person.empowered`, `circle_person.hosted` and
+`circle_person.human` `sqlOnly`, with why ([guards from
 rules](../../../../../_corpus/doc/architecture.md#guards-from-rules)).
 `_tests/conformance.test.ts` (`cella test conformance
 circle-person`) holds every guard it registers listed so.
 
 Its tests are the membership feat's (`counts.test.ts`, `may.test.ts`,
-`holds.test.ts`, `rights.test.ts`, `why-not.test.ts`), which run it with
+`holds.test.ts`, `rights.test.ts`, `why-not.test.ts`, `agents.test.ts`), which run it with
 membership's standing registered, and the e2e scenarios on Lanterne.

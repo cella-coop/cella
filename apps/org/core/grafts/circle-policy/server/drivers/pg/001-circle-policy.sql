@@ -391,6 +391,70 @@ BEGIN
 END
 $$;
 
+-- The commands a human-only rule marks, `{human_only: motion:motion:vote,
+-- bill:bill:approve}`, each an op by its id, apart by commas, in the
+-- order of their ids, once each; none for a value that marks none.
+CREATE FUNCTION circle_policy.commands(literal text) RETURNS text[]
+LANGUAGE sql IMMUTABLE
+RETURN ARRAY(SELECT DISTINCT btrim(c) FROM regexp_split_to_table(coalesce(literal, ''), ',') c WHERE btrim(c) <> '' ORDER BY 1);
+
+-- What is wrong with a human-only rule, by its values as written
+-- (`{"human_only": "motion:motion:vote, bill:bill:approve"}`), adopted by
+-- `issuer`, or null: null too for a rule marking no `human_only`. It is
+-- the assembly's, the coop's own, and marks one or more commands, each
+-- an op by its id, `<slice>:<entity>:<verb>`, and nothing else. A
+-- command no slice installed yet is no flaw: the rule holds it once one
+-- is.
+CREATE FUNCTION circle_policy.human_only_flaw(marked jsonb, issuer text) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT CASE
+    WHEN NOT coalesce(marked, '{}') ? 'human_only' THEN NULL
+    WHEN x.other IS NOT NULL THEN 'a human-only rule marks the commands only a person makes, not ' || x.other
+    WHEN human_only_flaw.issuer IS DISTINCT FROM circle.assembly()
+      THEN 'which commands only a person makes is the coop''s, and ' || coalesce(human_only_flaw.issuer, 'a circle')
+        || ' is not its assembly: the assembly adopts a human-only rule'
+    WHEN cardinality(circle_policy.commands(marked ->> 'human_only')) = 0
+      THEN 'a human-only rule names the commands only a person makes, as {human_only: motion:motion:vote}'
+    ELSE (SELECT c || ' is no command: a human-only rule names each by its id, as motion:motion:vote, apart by commas'
+          FROM unnest(circle_policy.commands(marked ->> 'human_only')) c
+          WHERE c !~ '^[a-z][a-z-]*:[a-z][a-z-]*:[a-z][a-z-]*$'
+          LIMIT 1)
+  END
+  FROM (
+    SELECT (SELECT k FROM jsonb_object_keys(coalesce(marked, '{}')) k
+            WHERE k <> 'human_only' ORDER BY k LIMIT 1) AS other
+  ) x;
+END;
+
+-- Copies a human-only rule's commands into `circle.human_only` in the
+-- write that adopts it (`circle.reserve`). Returns how many it made, or
+-- null for a policy that marks no `human_only`; a rule whose values are
+-- unsound is refused (SQLSTATE 09000).
+CREATE FUNCTION circle_policy.human_only_from(ref text) RETURNS integer
+LANGUAGE plpgsql AS $$
+DECLARE
+  marked jsonb;
+  wrong text;
+  made integer;
+BEGIN
+  SELECT jsonb_object_agg(v.name, v.literal) INTO marked
+  FROM policy.policy p
+  JOIN policy.value v ON v.policy = p.id
+  WHERE p.id = ref AND p.kind = 'rule';
+  IF NOT coalesce(marked, '{}') ? 'human_only' THEN
+    RETURN NULL;
+  END IF;
+  SELECT circle_policy.human_only_flaw(marked, p.circle) INTO wrong FROM policy.policy p WHERE p.id = ref;
+  IF wrong IS NOT NULL THEN
+    RAISE EXCEPTION '%', wrong USING ERRCODE = 'triggered_action_exception';
+  END IF;
+  SELECT circle.reserve(ref, circle_policy.commands(marked ->> 'human_only'), p.applies, p.ends) INTO made
+  FROM policy.policy p WHERE p.id = ref;
+  RETURN made;
+END
+$$;
+
 -- Copies a mandate policy's values into the mandate they grant, with its
 -- issuer and the mandate it is issued under (`circle.issue`), or a right
 -- policy's into the right (`circle.give`), in the write that adopts it.
@@ -431,8 +495,9 @@ $$;
 -- that one's mandate; then copies a disclosure rule's values into open
 -- books (`circle_policy.disclosure_from`), a publication's into its
 -- parts (`circle_policy.publication_from`), the particulars' into theirs
--- (`circle_policy.particulars_from`) and a setting rule's into the
--- circle's value (`circle_policy.setting_from`), and a mandate or right
+-- (`circle_policy.particulars_from`), a setting rule's into the
+-- circle's value (`circle_policy.setting_from`) and a human-only rule's
+-- into its commands (`circle_policy.human_only_from`), and a mandate or right
 -- policy's into what it grants (`circle_policy.grant_from`), in the
 -- write that adopts it, the order the graft's handler appends in.
 -- Returns the mandate, or null for a right or a policy of another kind,
@@ -452,6 +517,7 @@ BEGIN
   PERFORM circle_policy.publication_from(ref);
   PERFORM circle_policy.particulars_from(ref);
   PERFORM circle_policy.setting_from(ref);
+  PERFORM circle_policy.human_only_from(ref);
   RETURN QUERY SELECT circle_policy.grant_from(ref), gone;
 END
 $$;

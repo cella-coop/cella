@@ -1,6 +1,6 @@
 +++
 title = "circle-policy"
-updated = 2026-12-15
+updated = 2026-12-16
 +++
 
 Core's graft joining the circles to the policy register, two of org's
@@ -42,7 +42,7 @@ and writes the other, through the circles' writes.
 It writes no table: a mandate is issued by `circle.issue`, a right
 given by `circle.give`, open books' values set by `circle.disclose`, a
 publication made by `circle.publish`, the particulars set by
-`circle.particularise`, and what a policy granted revoked
+`circle.particularise`, human-only commands made by `circle.reserve`, and what a policy granted revoked
 by `circle.withdraw`, each the circles' own write
 ([writes stay home](../../../../../_corpus/doc/architecture.md#writes-stay-home)).
 
@@ -69,6 +69,32 @@ another kind, and every mandate it revoked.
 `circle_policy.mandate_ended(policy)`, in the write that ends a
 policy: what it granted is revoked the day it ends (`circle.withdraw`),
 and returns the same.
+
+## Human-only commands
+
+A rule of the assembly's marking `{human_only: …}` names the commands
+only a person makes, each by its op's id, apart by commas
+([human-only
+commands](../../../../../_corpus/doc/architecture.md#human-only-commands)):
+
+```text
+Only a person, never an agent, votes: {human_only: motion:motion:vote}
+```
+
+- `circle_policy.human_only_flaw(marked, issuer)`: what is wrong with
+  one, or null: it is the assembly's, the coop's own, marks one or more
+  commands, each `<slice>:<entity>:<verb>`, and nothing else. A command
+  of a feat not installed is no flaw; the rule holds it once it is. The
+  motion feat asks it as the motion is proposed, the same SQL.
+- `circle_policy.human_only_from(policy)`, run by `mandate_from` in the
+  write that adopts it: refuses an unsound one (SQLSTATE `09000`) and
+  copies each command into `circle.human_only` on the rule's days
+  (`circle.reserve`), in the order of their ids; `circle.withdraw`
+  revokes them as it ends or is replaced. Its rows have no ids in the
+  entry, so a fold takes them from their sequence.
+
+The refusal of an agent is circle-person's
+([circle-person](../circle-person/index.md#human-only-commands)).
 
 ## Handlers
 

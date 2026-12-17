@@ -449,6 +449,31 @@ args = { kind = "mandate", wording = "The {circle: coordination} circle holds {p
 kind = "policy"
 args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: install-feats}, to install feats in the coop, by motion", takes = "scop-sarl-fr:install-feats" }
 
+# What only a person decides: votes, approvals, payments, employment and
+# membership. Cella keeps no command from an agent of its own; these
+# rules are Lanterne's, until a template supplies a new coop's, and core
+# copies their commands into circle.human_only, which the notary reads
+# to refuse an agent there.
+[[motion.action]]
+kind = "policy"
+args = { kind = "rule", wording = "Only a person, never an agent, votes: {human_only: motion:motion:vote, motion-proposal:ballot:cast}" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "rule", wording = "Only a person, never an agent, approves or refuses: {human_only: bill:bill:approve, expense:expense:approve, expense:expense:refuse, payslip:run:approve, timesheet:period:approve}" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "rule", wording = "Only a person, never an agent, makes a payment: {human_only: account:capital:repay, bill:bill:pay, expense:expense:reimburse, payslip:run:pay, transaction:transaction:pay}" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "rule", wording = "Only a person, never an agent, hires or opens a candidacy: {human_only: employment:worker:hire, employment-membership:candidacy:open}" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "rule", wording = "Only a person, never an agent, decides who is a member: {human_only: account:own:withdraw, membership:member:admit, membership:member:exclude, membership:member:invite, membership:member:reinstate, membership:member:suspend, membership:member:withdraw}" }
+
 # The founders decided it: the four members since 1 March 2021, each
 # seated in the assembly that day, consented, Paul among them.
 [[motion.vote]]

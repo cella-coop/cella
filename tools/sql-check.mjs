@@ -2061,8 +2061,9 @@ function statement(type, b, o, s, fail, owned, named, found) {
 // need and the guards on them, for feat-check to compare with its
 // actions.ts as it does a slice's.
 // A guard on an op it does not name, registered by a query or a trigger,
-// is one of the circles' two generic guards alone, which attach to every
-// op with a power; any other is refused, since feat-check could not see it.
+// is one of the circles' three generic guards alone, two attaching to
+// every op with a power and one to every command; any other is refused,
+// since feat-check could not see it.
 function collects(b, lib, found, fail) {
   const cols = (b.cols ?? []).map((c) => c.ResTarget.name)
   const literal = (v) => (v.A_Const?.isnull ? null : (v.A_Const ?? v.TypeCast?.arg?.A_Const)?.sval?.sval)
@@ -2082,12 +2083,17 @@ function collects(b, lib, found, fail) {
   }
 }
 
-// The circles' generic guards, each by the core library attaching it to
-// every op with a power: circle.attach (circle/server/drivers/pg/014-enabled.sql), and
-// circle-person's registration and its trigger (circle-person/server/drivers/pg/002-authority.sql);
-// and circle-person's on every socket's command, by its registration and
-// its trigger (circle-person/server/drivers/pg/003-hosted.sql).
-const generic = { circle: ['circle.enabling(jsonb)'], 'circle-person': ['circle_person.empowered(jsonb)', 'circle_person.hosted(jsonb)'] }
+// The circles' generic guards, each by the core library attaching it:
+// circle.attach to every op with a power (circle/server/drivers/pg/014-enabled.sql);
+// circle-person's registrations and their triggers, `empowered` to every
+// op with a power and `human` to every command with a fold
+// (circle-person/server/drivers/pg/002-authority.sql); and circle-person's
+// `hosted` on every socket's command, by its registration and its trigger
+// (circle-person/server/drivers/pg/003-hosted.sql).
+const generic = {
+  circle: ['circle.enabling(jsonb)'],
+  'circle-person': ['circle_person.empowered(jsonb)', 'circle_person.hosted(jsonb)', 'circle_person.human(jsonb)'],
+}
 
 // A registration under its owner's name: a guard on an op of a feat it may
 // see; a power only on an op of its own. Literal power rows are collected

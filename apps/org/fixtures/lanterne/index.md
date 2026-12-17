@@ -335,7 +335,14 @@ work for their circle, unbooked, never on a crew), and what the coop charges.
   ([open books](../../core/feats/circle/index.md#open-books)); and its last
   two, `/83` and `/84`, the assembly's and coordination's collective
   `adopt-proposal`, Lanterne's own, by which a motion of either adopts
-  a proposal. The internal
+  a proposal. After `/85`, the assembly's `install-feats`, its last
+  five, `/86` to `/90`, are Lanterne's human-only rules, naming its
+  votes, approvals, payments, employment and membership by their
+  commands, `{human_only: motion:motion:vote, motion-proposal:ballot:cast}`
+  and the like, which core copies into `circle.human_only` and the
+  notary holds against an agent
+  ([human-only commands](../../../../_corpus/doc/architecture.md#human-only-commands)).
+  The internal
   rules' third version, adopted by m-2026-007 on 20 June 2026, holds five
   rules: the 35-hour week, at most three remote days, the pay ratio of at
   most 1.6, the solidarity rate for associations and coops under ten

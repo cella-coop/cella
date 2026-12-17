@@ -247,6 +247,23 @@ CREATE TABLE circle.setting_value (
 
 CREATE INDEX ON circle.setting_value (circle, setting);
 
+-- The commands only a person makes, each by its op, as the assembly's
+-- rule marks them, copied as it is adopted (`circle.reserve`), on its
+-- policy's days; `revoked`, the day its rule ended or was replaced.
+-- Cella lists none of its own: a coop that adopted no such rule has none.
+CREATE TABLE circle.human_only (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  policy text NOT NULL,
+  command text NOT NULL CHECK (command ~ '^[a-z][a-z-]*:[a-z][a-z-]*:[a-z][a-z-]*$'),
+  "from" date NOT NULL,
+  until date,
+  revoked date,
+  UNIQUE (policy, command),
+  CHECK (until IS NULL OR "from" < until)
+);
+
+CREATE INDEX ON circle.human_only (command);
+
 GRANT USAGE ON SCHEMA circle TO cella_app, cella_guards;
 GRANT SELECT ON ALL TABLES IN SCHEMA circle TO cella_app, cella_guards;
 

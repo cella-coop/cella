@@ -165,7 +165,7 @@ test('replay starts from the people and devices the founding carried', async () 
   // The founding carries each table's rows, a personal value as its
   // commitment and a key as `\x…` (`cella.carry`).
   const ines = 'ines@evolved.example'
-  const person = { circle: 'ci-0001', address: ines, name: commit('d'), email: null, phone: commit('e') }
+  const person = { circle: 'ci-0001', address: ines, kind: 'person', name: commit('d'), email: null, phone: commit('e') }
   const device = { circle: 'ci-0001', key: `\\x${'c7'.repeat(32)}`, address: ines, label: commit('f'), enrolled: '2040-12-01', enrolled_by: null, revoked: null }
   const founding = entry(1, 'membership-motion:scope:found', {
     carried: { tables: [{ table: 'person.person', rows: [person] }, { table: 'person.device', rows: [device] }] },

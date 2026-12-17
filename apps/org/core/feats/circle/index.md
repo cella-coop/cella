@@ -1048,8 +1048,11 @@ entities above, `circle.disclosure`, open books' values by the rule
 that marks them, and `circle.publication`, the parts of the structure
 the publication publishes, `circle.particulars`, the coop's
 particulars, and `circle.setting_value`, a circle's value of a setting
-of `circle.setting` ([settings](#settings)), each on its rule's days
-until it is revoked, and
+of `circle.setting` ([settings](#settings)), and `circle.human_only`, the
+commands the assembly's rules keep from agents, by each command's id
+([human-only
+commands](../../../../../_corpus/doc/architecture.md#human-only-commands)),
+each on its rule's days until it is revoked, and
 `circle.feature_group` and `circle.feature`, the coop's layout, its
 groups by id and its features by feat, each one's positions distinct, and
 `circle.shown` and `circle.hidden`, each circle's rows of it

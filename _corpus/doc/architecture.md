@@ -278,11 +278,18 @@ Only a slice's own commands write its data, each through the notary.**
 - *convention*: something enters core only if every feat needs it, it
   is infrastructure rather than a domain, or it is a generic socket
   every record gets. Anything else stays a feat.
-- *proposed* (the registry): every agent has an operator: a person, a
-  role or a circle.
-- *proposed* (the notary): a human-only command refuses an agent, with
-  a reason.
-- *proposed* (no tool yet): an agent's log entry names its operator.
+- *enforced* (`circle_person.empowered` at run time; `cella test slice
+  membership`): every agent has an operator, a person, a role or a
+  circle, and uses no power by a mandate its operator does not give it.
+- *enforced* (`motion.operated` at run time; `cella test slice
+  motion`): an agent's vote and an action of its carrying out a motion
+  are bounded by its operator as much as a write with a power is.
+- *enforced* (`circle_person.human` at run time; `cella test slice
+  circle-person`): a command the coop's rules make human-only refuses
+  an agent, with the rule and what would fix it; cella makes none so.
+- *enforced* (`circle_person.human` at run time, on every command;
+  `cella test slice db`): an agent's log entry names its operator, and
+  the notary refuses one naming none or another.
 - *enforced* (`sql-check`): every document row and payload carries one
   currency: no `cella.amount` on a table that carries none and reaches
   none, or reaches two, and no fold writing an amount from its entry
@@ -1223,12 +1230,24 @@ a slice, a plugin or a graft.
 | Dry runs | Decide previews a change before it acts. |
 | Plural calls | With `atomic`, as for anyone. |
 | Reads | Row-level security holds, so what reaches a model provider is limited by design, and the vault's personal data never leaves. |
-| The log | Every entry names the agent and its operator. |
+| The log | Every entry names the agent, its actor, and its operator, `operator` in its payload. |
 
 ### Every agent has an operator
 
 An agent cannot exist without one, and holds no more than its operator
-gives it.
+gives it: a power it uses by a mandate passes only where its operator
+gives that power too, as below, and a right every person holds is its
+own, as it is anyone's. A vote and an action carrying out a motion are
+bounded the same way, though no mandate grants either: an agent votes
+only where its operator votes on the motion itself, a person on its
+roll, a role whose seats its procedure calls, the motion's own circle;
+and it carries out a motion only where its operator answers in the
+motion's circle, a person seated there, a role of it, the circle itself
+([motion](../../apps/org/feats/motion/index.md#guards)). Every entry an
+agent makes names its operator, whatever its command, a power or none,
+and core's agent check on every command refuses one naming none or
+another than its own
+([circle-person](../../apps/org/core/grafts/circle-person/index.md#agents)).
 
 | Operator | Who answers on a day | What the agent may hold | A typical agent |
 |---|---|---|---|
@@ -1238,20 +1257,36 @@ gives it.
 
 ### Human-only commands
 
-Some decisions are people's alone. A command says so, and the notary
-holds it.
+Some decisions are people's alone, and which is the coop's to say,
+never cella's: a rule its assembly adopts by motion, as every policy is
+([policies](#policies)), marks the commands only a person makes, each
+by its id, and the notary refuses an agent there. Cella hardcodes none,
+and no command declares it.
 
-```ts
-// membership/shared/models/membership.ts
-export const admit = command('admit', Admit, { actor: 'person' }) // the notary refuses an agent
+```text
+Only a person, never an agent, makes a payment: {human_only: bill:bill:pay, expense:expense:reimburse, payslip:run:pay, transaction:transaction:pay}
 ```
 
-- **Which**: votes, approvals, payments, and anything on employment or
-  membership.
-- **Refused**: the notary refuses an agent there, with a reason.
-- **Listed**: the checker lists every human-only command.
-- **Why**: it keeps agents out of the AI Act's high-risk areas and the
-  automated decisions of GDPR Article 22.
+- **Which**: the commands the coop's human-only rules in force mark; a
+  coop that adopted none lists none. A rule may name a command of a
+  feat not yet installed, which it holds once the feat is.
+- **Copied at adoption**: core copies each command into its own rows,
+  `circle.human_only`, as the rule is adopted, and revokes them as it
+  ends or is replaced; the guard reads those rows, never the wording
+  ([circle-policy](../../apps/org/core/grafts/circle-policy/index.md#human-only-commands)).
+- **Refused**: core's guard on every command, a power or none,
+  `circle_person.human`, refuses an agent's entry for one a rule in force
+  on the verdict date marks, naming the rule and what would fix it, a
+  person making it or a motion ending the rule; the preview says the
+  same before it is made
+  ([circle-person](../../apps/org/core/grafts/circle-person/index.md#human-only-commands)).
+- **Started from a template**: a new coop's rules come from the template
+  it adopts in one motion, so it need not vote for days to keep agents
+  out of what it would; until templates are built, Lanterne's founding
+  motion adopts five, naming its votes, approvals, payments, employment
+  and membership.
+- **Why**: a coop keeps agents out of the AI Act's high-risk areas and
+  the automated decisions of GDPR Article 22 by saying so here.
 
 ### Where agents run
 
@@ -3226,7 +3261,7 @@ stay as they are. Grouped, with where each stands:
 | 16–18, 30 | The rule builder, the SQL compiler, conformance, lifecycles | on main: the builder and its SQL compiler, the conformance suite and `cella test conformance`, and every slice's guards from rules ([guards from rules](#guards-from-rules)); not yet: lifecycles |
 | 21–22 | Plural calls; domain event versions | on main: the notary logs a call of several items as one entry, signed once, expense's, bill's, invoice's, payslip's, account's, file's, import's, task's, project's, timesheet's, contact's, employment's, report's, document's, membership's, transaction's, motion's and returns' calls take and return arrays, as core's circle's, person's, blob's and field's do, and those of the work grafts, contact-project, expense-project, invoice-project, membership-project, membership-task and project-task, and of the finance and membership grafts, account-transaction, contact-invoice, expense-file, document-membership, employment-membership and membership-motion, and of transaction's posting grafts, bill-transaction, expense-transaction, invoice-transaction, payslip-transaction and returns-transaction, and of the capital grafts, account-membership-transaction, account-membership-payslip-transaction and account-membership-returns-transaction, and the web shell's transports answer them ([plural calls](#plural-calls)); not yet: every other slice's, and domain event versions ([domain events over time](#domain-events-over-time)) |
 | 23–26, 29 | The pipeline, upgrade policy, support mandates, one `cella`, a scaffold | on main: one `cella`, developer commands in a developer build alone ([the cli shell](#the-cli-shell)); not yet: the rest ([operations](#operations)) |
-| 31–34 | Agents, human-only commands, the mcp shell, the agent feat | not yet ([agents](#agents)) |
+| 31–34 | Agents, human-only commands, the mcp shell, the agent feat | on main: an agent as a core person of kind `agent`, with its operator, bounded by it and named in its entries; human-only commands as the coop's rules, adopted by motion, which the notary holds against an agent ([human-only commands](#human-only-commands)); not yet: a write that brings an agent in, a template a new coop adopts them from, the mcp shell and the agent feat ([agents](#agents)) |
 | 35 | Meeting becomes event, in office, its grafts renamed | not yet: `meeting` and its grafts keep today's names |
 | 36–44 | Currency, jurisdictions, i18n, language and formats, Spain, foreign currencies, several jurisdictions, standards, shaken at install | not yet, in the order of [locales](#locales); foreign currencies and several jurisdictions later |
 | later | Rules a coop adopts by motion written in CEL, sharing the builder's evaluator, compiler and conformance | *proposed* |
@@ -3538,7 +3573,6 @@ The checks labelled *no tool yet* above, and what could hold each:
 |---|---|
 | Each pipeline run records the authority it used, beyond install by motion, which `circle.installs` already holds ([IV. Composition](#iv-composition)) | the notary |
 | Saved work degrades | `cella test`, an end-to-end retirement |
-| An agent's log entry names its operator | the notary |
 | The Ref guideline, core admission, a plugin's promotion in its own commit | review only, by design |
 
 ## Open
@@ -6109,8 +6143,9 @@ is an actor, by their address (`cella.actor()`): a person, the one kind
 built. An agent, an AI, is a person of kind `agent` with an operator
 who answers for it, holding no more than its operator gives it
 ([agents](#agents)); a service, automation, is held as an agent is.
-Neither is built, and neither holds a participant role unless a
-procedure says so.
+An agent is built as a person and its operator, and no write brings one
+in yet; a service is not built; neither holds a participant role unless
+a procedure says so.
 
 Every action is `POST /api/<feat>/<verb>` and maps to one permission, its
 id `<feat>:<entity>:<verb>`, declared in the feat's `models/actions.ts`

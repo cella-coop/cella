@@ -54,7 +54,9 @@ test('circles never nest, and one circle only is the assembly', async () => {
   // `arrange-features` sets it at once, judged by its power alone.
   // The layout and a circle's rows, by motion, are judged as sound and as
   // the entry says, as a holder's own are.
-  const guards = await db.query<{ op: string; fn: string }>(`SELECT op, fn::text FROM cella.guard WHERE op LIKE 'circle:circle:%' ORDER BY op, fn`)
+  // circle-person's human-only guard is on every command alike, which its
+  // own test holds.
+  const guards = await db.query<{ op: string; fn: string }>(`SELECT op, fn::text FROM cella.guard WHERE op LIKE 'circle:circle:%' AND fn <> 'circle_person.human(jsonb)'::regprocedure ORDER BY op, fn`)
   assert.deepEqual(guards.rows, [
     { op: 'circle:circle:arrange', fn: 'circle.arranged(jsonb)' },
     { op: 'circle:circle:enable', fn: 'circle.enabled_as(jsonb)' },

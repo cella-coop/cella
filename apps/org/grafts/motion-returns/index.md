@@ -162,6 +162,12 @@ form, which posts the returns feat's write citing that motion; to the
 returns terms' page the motion that adopted their rule; to a motion's
 page the distribution it approves and the terms its rules made; and to a
 new motion's form the drafted distributions it may move to approve.
+Approving shows the distribution approved at once, predicted by the
+distribution's page, the returns feat's own command's evolve on the
+distribution it shows; the parts it fixes, which the server works out,
+and the approval's motion marked approved show once it settles, so its
+extension declares no `intends` ([immediate
+intent](../../../../_corpus/doc/architecture.md#immediate-intent)).
 
 ## Lanterne
 

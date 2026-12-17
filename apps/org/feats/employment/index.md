@@ -287,6 +287,14 @@ worker, each opening its bytes, and another attached; what the grafts
 joining employment fill, their payslips (`employment-payslip`); and its
 own panels, where they are a worker.
 
+Neither of its forms predicts its result ([immediate
+intent](../../core/libs/ui/index.md#immediate-intent)): Hire makes a
+worker, and Attach, core blob's own command, an attachment and its
+blob, each a record no page shows before it stands, as a create is
+until devices make ids of their own; each shows once it settles, its
+button pending as any write's is and a refusal said beside it. So its
+extension of a person's page declares no `intends`.
+
 The panels are a socket, `panels` in `./models`, which a plugin owned
 by another feat fills: each plug is drawn with `{ person, data }`, the
 person's address and its owner's own part of the page, what the owner

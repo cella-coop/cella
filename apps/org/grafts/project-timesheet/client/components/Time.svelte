@@ -37,7 +37,7 @@
     ]}
   />
   {#if !data.archived}
-    <Form action="log" submit="Log time" tone="quiet" inline>
+    <Form creates action="log" submit="Log time" tone="quiet" inline>
       <Field label="Day" name="day" type="date" value={data.today} required />
       <Field label="Hours" name="hours" placeholder="7" required />
       <Field label="Kind" name="billable" options={kinds} value="billable" />

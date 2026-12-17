@@ -1,6 +1,6 @@
 +++
 title = "Report"
-updated = 2026-12-16
+updated = 2026-12-17
 +++
 
 The coop's reports: what the books and the work add up to, read through
@@ -332,7 +332,12 @@ span before's, its spans listed in the drawer's Related to move between
 margin, the time cost and how many are watched; the federation figures
 as a panel each, the split, what it posted, the capital credited and the
 work share by basis; a custom report as its chart and its rows; then its
-Notes, its body. The New form saves a custom report from its title and its definition.
+Notes, its body. The New form saves a custom report from its title and its definition:
+Save report makes a report, no record a page shows before it stands,
+so it shows once it settles ([immediate
+intent](../../core/libs/ui/index.md#immediate-intent)), its button
+pending as any write's is; a report's page posts no write but its
+body's save, so it declares no `intends`.
 Its actions are `plural` (`@cella/org-db`): a form's post calls its
 command with one item and answers its write's outcome, and a post of
 `items`, over REST or by `send`, calls it once with them all, answering

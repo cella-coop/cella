@@ -1,6 +1,6 @@
 +++
 title = "Import"
-updated = 2026-12-16
+updated = 2026-12-17
 +++
 
 What a coop brings in from the tools it leaves, the five to eight a small
@@ -208,7 +208,12 @@ panel of its lines, each with its write, its outcome and its entry or
 reason, then its Notes, its body (`panels`, [record page
 layout](../../../../_corpus/doc/architecture.md#record-page-layout)). `cella import <kind> <file>
 --as <address> [--dry-run]` runs the same from the command line
-([the CLI](../../core/shells/cli/index.md)).
+([the CLI](../../core/shells/cli/index.md)). New's Run makes an import,
+its lines each settled or refused by a write of its own, no record a
+page shows before it stands, so it shows once it settles ([immediate
+intent](../../core/libs/ui/index.md#immediate-intent)), its button
+pending as any write's is; an import's page posts no write but its
+body's save, so it declares no `intends`.
 
 Its pages and blocks draw only the UI core's own components: no raw
 element, no `class=`, no `phosphor-svelte` and no `Intl` of its own.

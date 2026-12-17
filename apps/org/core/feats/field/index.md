@@ -175,6 +175,15 @@ columns, filters, sorts and analytics over custom fields, and field
 plugs, a slice's own values keyed by the record's Ref, drawn the same
 way.
 
+Neither write needs a page's `intends` ([immediate
+intent](../../../../../_corpus/doc/architecture.md#immediate-intent)): a
+fill is a property's, whose popover holds the value it sets and shows
+it at once through the kit, back to the value last read where it is
+refused; and a define is a create, a field numbered by the server that
+no page shows before it stands, so `Define` shows once it settles, as
+a New form does, its button pending as any write's is and a refusal
+said beside it.
+
 ## Folds
 
 `field.fold_define(entry)` folds a define as its entry names it, by the

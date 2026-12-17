@@ -262,8 +262,9 @@ invoice the replay misses, one it holds alone and a changed column.
 it sent dates the invoice a page shows sent on the day, its lines,
 payments and standing untouched and its currency its own; one already
 sent keeps its first day and a voided one stays unsent, as evolve keeps
-them; an issue, a payment, a void and a body's save are predicted by
-none.
+them; voiding it dates the invoice voided on the day with the reason
+its form sends, and one voided already predicts none; an issue, a
+payment and a body's save are predicted by none.
 
 ## Handlers
 
@@ -407,7 +408,12 @@ with whom it bills among its properties; it marks it sent (`send`),
 whose result the page shows at once, dated the day the page read it,
 predicted by its evolve (`intended`, [immediate
 intent](../../core/libs/ui/index.md#immediate-intent)) until the write's answer
-reads the invoice again; refused, the invoice returns as read. It links
+reads the invoice again; refused, the invoice returns as read. A void,
+its own command, which `invoice-transaction`'s form makes, its page
+predicts the same way: the invoice voided on the day at once, the
+reason its form sends shown as its Why, where evolve keeps only its
+commitment; its standing, which `invoice.standing` reads, moves when
+the write's answer reads it again. It links
 its PDF. It is laid out as `panels`
 ([record page layout](../../../../_corpus/doc/architecture.md#record-page-layout)):
 it opens on its Lines, its lines with their net, VAT and total ruled off

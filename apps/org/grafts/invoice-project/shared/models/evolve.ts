@@ -1,5 +1,6 @@
 import type { Upcasters, Versions } from '@cella/org-models'
 import { upcast } from '@cella/org-models'
+import type { Charged } from './charge.ts'
 
 // Invoice-project's state evolved from its own domain events
 // (architecture.md, "One command"): the project each invoice charges, by
@@ -98,4 +99,29 @@ export function replay(entries: Iterable<Entry>): Map<string, Charge> {
     }
   }
   return state
+}
+
+const one = (v: string | string[] | undefined): string => (Array.isArray(v) ? (v[0] ?? '') : (v ?? '')).trim()
+
+// What a write of invoice-project's panel on an invoice's page would leave
+// what it shows, as the page shows at once while the write is under way
+// (immediate intent): Charge, the entry its command would log for the
+// project its form names, `by.fields.project`, by `actor` on `day`, read
+// as `event` reads it and evolved on the charge shown, the same evolve
+// replay equality holds equal to the fold: the invoice charged to that
+// project, moved from any it was, which the panel and the invoice's
+// Project property name by its title among the projects it offers. The
+// panel's data names no invoice, so the charge is evolved by a key of its
+// own. Null for a project it does not offer, whose refusal the write's
+// answer brings, and for any other write. The server's trigger still
+// decides whether the project exists.
+export function intended(action: string, c: Charged, by: { actor: string; day: string; fields: Record<string, string | string[]> }): Charged | null {
+  const project = c.projects.find((p) => p.id === one(by.fields.project))
+  if (action !== 'charge' || !project) {
+    return null
+  }
+  const shown = new Map<string, Charge>(c.project ? [['', { invoice: '', project: c.project.id }]] : [])
+  const e = event({ n: 0, op: 'invoice-project:invoice:link', actor: by.actor, date: by.day, payload: { invoice: '', project: project.id }, v: versions })!
+  const next = evolve(shown, e).get('')
+  return next?.project === project.id ? { ...c, project } : null
 }

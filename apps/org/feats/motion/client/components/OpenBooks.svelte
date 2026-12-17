@@ -23,7 +23,7 @@
         : `Totals of ${figures} are shared with no member beyond what their own rights open.`}
     />
     <Explained items={state.items} />
-    <Form action="put" submit="Propose these values" reset={false}>
+    <Form creates action="put" submit="Propose these values" reset={false}>
       <Hidden name="kind" value="disclose" />
       <Field label="Fewest people in a total" name="arg.contributors" type="number" step="1" bind:value={state.contributors} required />
       <Field label="Most one person may put in, %" name="arg.largest" type="number" step="any" bind:value={state.largest} required />
@@ -33,7 +33,7 @@
     </Form>
     {#if disclosure.policy}
       <Note text="Or propose sharing none: every member then reads only the totals their own rights open." />
-      <Form action="put" submit="Propose sharing none" tone="quiet">
+      <Form creates action="put" submit="Propose sharing none" tone="quiet">
         <Hidden name="kind" value="withhold" />
         <Hidden name="arg.policy" value={disclosure.policy} />
         <Field label="Deadline" name="deadline" type="date" required />

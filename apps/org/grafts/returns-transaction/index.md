@@ -179,7 +179,12 @@ that queries it.
 Adds to a distribution's page, among its related links once it is
 distributed, the entry that posted it, linking to the transaction; and,
 where the posting that follows the approval was refused, the Distribute
-button, citing the motion that approved the split.
+button, citing the motion that approved the split. Distributing shows
+the split distributed at once, predicted by the distribution's page,
+returns' own command's evolve on the split it shows; the entry that
+posts it, which the server numbers, shows once it settles, so its
+extension declares no `intends` ([immediate
+intent](../../../../_corpus/doc/architecture.md#immediate-intent)).
 
 ## Lanterne
 

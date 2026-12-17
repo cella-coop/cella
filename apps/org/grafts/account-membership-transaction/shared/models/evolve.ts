@@ -2,6 +2,8 @@ import type { Upcasters, Versions } from '@cella/org-models'
 import { upcast } from '@cella/org-models'
 import { erased } from '@cella/org-account/models'
 import { whole } from '@cella/org-db'
+import type { Called } from './capital.ts'
+import type { Account } from './draw.ts'
 
 // Account-membership-transaction's state evolved from its own domain
 // events (architecture.md, "One command"): a member's capital, their
@@ -384,4 +386,48 @@ export function replay(entries: Iterable<Entry>, base: string): Capital {
     }
   }
   return state
+}
+
+// A member's capital as their page shows it, this graft's data on the
+// person: their account and draws, and their capital paid in and out.
+export type Shown = Account & { called: Called }
+
+// What a write of this graft's blocks on a member's page would leave what
+// they show, as the page shows at once while the write is under way
+// (immediate intent): Pay repayment, the entry its command would log for
+// the repayment that comes next, the one its button names, by `actor` on
+// `day`, read as `event` reads it and evolved on the repayments shown,
+// the same evolve replay equality holds equal to the folds: that
+// repayment repaid on the day, what is repaid and left moved by its
+// amount, and the next still to repay the one that comes next. Its entry,
+// which the server numbers as it posts, shows once it settles. The
+// blocks' data names no member, so the repayments are evolved by a key
+// of their own. Null where none is left to repay, and for a payment in
+// and a draw, each a row keyed by the entry the server numbers, its
+// amount personal, which show once they settle. Whether the repayment is
+// due yet is its guard's, which still decides.
+export function intended(action: string, s: Shown, by: { actor: string; day: string }): Shown | null {
+  const c = s.called
+  if (action !== 'repay' || c.next === null) {
+    return null
+  }
+  const shown = empty()
+  for (const r of c.repayments) {
+    shown.repayments.set(` ${r.n}`, { member: '', n: r.n, due: r.due, currency: '', amount: r.amount, entry: r.entry, paid: r.paid })
+  }
+  let made: RepaymentDue | undefined
+  try {
+    const e = event({ n: 0, op: 'account:capital:repay', actor: by.actor, date: by.day, payload: { member: '', n: c.next, entry: '', posting: {} }, v: versions }, '')!
+    made = evolve(shown, e).repayments.get(` ${c.next}`)
+  } catch {
+    return null
+  }
+  const next = made
+  if (!next?.paid) {
+    return null
+  }
+  const repayments = c.repayments.map((r) => (r.n === next.n ? { ...r, paid: next.paid } : r))
+  const after = repayments.filter((r) => r.paid === null).map((r) => r.n)
+  const called = { ...c, repaid: c.repaid + next.amount, left: c.left - next.amount, next: after.length ? Math.min(...after) : null, repayments }
+  return { ...s, called }
 }

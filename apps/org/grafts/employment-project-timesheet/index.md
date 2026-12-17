@@ -54,7 +54,10 @@ the writes before it, which stand. Their cells come back as `spent`, and
 the form empties them, so logging the week again adds only what was
 refused and never a cell twice. Entries are permanent, so a cell only
 adds. This week or the one before; a note or an entry's kind other than
-the row's is not offered there.
+the row's is not offered there. Each cell's write is a create, an entry the
+server makes, so the week shows what it logged once its writes settle
+and the extension declares no `intends` ([immediate
+intent](../../../../_corpus/doc/architecture.md#immediate-intent)).
 
 ## Import
 

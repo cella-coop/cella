@@ -68,6 +68,12 @@
 // - A computed figure is no property (`figures`): a slice's `properties`
 //   holding a `money` or `number` value is refused; it declares it in
 //   `figures`, a `Stat` on the overview's Figures panel.
+// - Every form shows its result at once (`intents`): a `Form` a slice
+//   draws on a record's page posts a write the page predicts, by the
+//   `intends` of the page it is drawn on, its own, or of the extension
+//   drawing it, or, where it posts the owner's own command, of the
+//   owner's page; a create, marked `creates`, predicts nothing. A slice
+//   tools/intends.mjs lists is not yet held, a list that only shrinks.
 // - No graft joins the editor to what it embeds (`plugs`): an `embed`
 //   plug is a feat's own, on its own collection's page, and one in an
 //   app's `extends`, a graft's or a root's extension of another's page,
@@ -716,6 +722,105 @@ function ending(markup, at, close) {
   return markup.length
 }
 
+// The package a module of a slice sits in, its folder.
+const packageOf = (file) => file.replace(/\/(client|src)\/.*$/, '')
+
+// Whether a slice's `<action>` posts the command of the page's owner:
+// its server serves no write by that name, so the owner's does, or it
+// serves it as the owner's own op, as a graft's handler wraps the
+// owner's command with its posting.
+function ownersCommand(sources, dir, action, owner) {
+  const named = new RegExp(`(?:^|[\\s{,])${action.replace(/[^\w$]/g, '\\$&')}\\s*:\\s*[\\w$.]+\\(\\s*['"]([a-z][a-z-]*):`, 'g')
+  const ops = sources.filter(({ path }) => path.startsWith(`${dir}/server/`) || path.startsWith(`${dir}/src/api/`)).flatMap(({ text }) => [...text.matchAll(named)].map((m) => m[1]))
+  return ops.every((slice) => slice === owner)
+}
+
+// Immediate intent (`intents`): a `Form` a slice draws on a record's
+// page, in a block or the header's actions it places there, by its own
+// page or its extension of another's, or in a component one of those
+// draws, posts a write the page shows at once: the page it is drawn on
+// declares `intends` where the page is its own, the extension drawing it
+// declares it, or, where it posts the page owner's own command, the
+// owner's page does. A create (`creates`), whose record no page shows
+// before it stands, predicts nothing; a form behind New is a create, and
+// is no block of a page. A slice `pending` names (tools/intends.mjs) is
+// not yet held, and one listed whose forms all predict, or that draws
+// none, is refused, so the list only shrinks. `sources` are every file's
+// `{ path, text }`, paths relative to the repository.
+export function intents(sources, pending = new Set()) {
+  const out = []
+  const texts = new Map(sources.map((s) => [s.path, s.text]))
+  const apps = resolved(sources.filter(({ path }) => /(^|\/)((src\/app|client\/api\/views)\/.*|client\/api\/collections)\.ts$/.test(path) && !/\.(svelte|d)\.ts$/.test(path)).map(({ path, text }) => pages(path, text)))
+  const owners = new Map(apps.flatMap((p) => p.owned).map((o) => [o.collection, o]))
+  // Every component a placed one draws, itself among them, by its file.
+  const drawn = (file) => {
+    const seen = new Set()
+    const next = [file]
+    while (next.length) {
+      const f = next.pop()
+      if (seen.has(f) || !texts.has(f)) {
+        continue
+      }
+      seen.add(f)
+      for (const spec of imports(texts.get(f))) {
+        if (spec.startsWith('.') && spec.endsWith('.svelte')) {
+          next.push(normalize(join(dirname(f), spec)))
+        }
+      }
+    }
+    return [...seen]
+  }
+  const drawing = new Set()
+  const held = new Map()
+  const check = (placer, own) => {
+    const owner = owners.get(placer.collection)
+    const dir = packageOf(placer.file)
+    const names = [...placer.blocks.map((b) => b.name), placer.actions].filter(Boolean)
+    const files = new Set(names.flatMap((name) => {
+      const spec = placer.imports.get(name)
+      return spec?.startsWith('.') ? drawn(normalize(join(dirname(placer.file), spec))) : []
+    }))
+    for (const path of files) {
+      const lined = linedMarkup(texts.get(path))
+      for (const m of lined.matchAll(/<Form\b/g)) {
+        const tag = lined.slice(m.index, ending(lined, m.index, '>') + 1)
+        if (flag(tag, 'creates')) {
+          continue
+        }
+        drawing.add(placer.slice)
+        const action = tag.match(/\saction\s*=\s*(["'])([^"']*)\1/)?.[2]
+        const predicted = placer.intends || (!own && owner?.intends && action !== undefined && ownersCommand(sources, dir, action, owner.slice))
+        if (predicted) {
+          continue
+        }
+        const evolve = texts.has(`${dir}/shared/models/evolve.ts`) ? `${dir}/shared/models/evolve.ts` : `${dir}/shared/models`
+        const where = own ? 'its page' : `its extension of the ${placer.collection} page`
+        const refusal = `${path}:${lineAt(lined, m.index)}: ${placer.slice}'s form ${action ?? '(its action not a literal)'} on the ${placer.collection} page posts a write no page predicts, so its result waits for the server; declare ${where}'s \`intends\` by ${placer.slice}'s evolve (${evolve}), or mark the form \`creates\` where it makes a record no page shows before it stands`
+        held.set(placer.slice, [...(held.get(placer.slice) ?? []), refusal])
+      }
+    }
+  }
+  for (const o of owners.values()) {
+    check(o, true)
+  }
+  for (const e of apps.flatMap((p) => p.extended)) {
+    check(e, false)
+  }
+  for (const [slice, refusals] of held) {
+    if (!pending.has(slice)) {
+      out.push(...refusals)
+    }
+  }
+  for (const slice of pending) {
+    if (!drawing.has(slice)) {
+      out.push(`tools/intends.mjs: ${slice} is pending and draws no form on a record's page; take it out of pending, a list that only shrinks`)
+    } else if (!held.has(slice)) {
+      out.push(`tools/intends.mjs: ${slice} is pending and every form it draws is predicted; take it out of pending, a list that only shrinks`)
+    }
+  }
+  return out
+}
+
 // What a component draws at its top level that is not a panel: every tag,
 // text or expression outside a `<Panel>`, past its scripts, styles,
 // comments, control blocks, declarations and the snippets it defines.
@@ -1115,8 +1220,9 @@ const walk = (repo, dir, out = []) => {
 
 // Every package's code, its `src/` or a laid-out package's `client/`,
 // `server/` and `shared/`; a package is in the UI core when it sits at
-// `<node>/core/libs/ui/ts`.
-export function checkUi(repo, dirs) {
+// `<node>/core/libs/ui/ts`. `unpredicted` are the slices the checked
+// repository's tools/intends.mjs lists pending.
+export function checkUi(repo, dirs, unpredicted = new Set()) {
   const out = []
   const sources = []
   const core = new Set()
@@ -1141,5 +1247,6 @@ export function checkUi(repo, dirs) {
   out.push(...pageSaves(sources))
   out.push(...recordIconOverlap(sources))
   out.push(...layouts(sources))
+  out.push(...intents(sources, unpredicted))
   return out
 }

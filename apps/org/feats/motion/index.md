@@ -387,7 +387,9 @@ it dates the motion a page shows closed on the day, its cutoff, tally,
 stances and effects as read; a motion closed already is predicted none,
 as evolve refuses its close; a stance, a message and a proposal are
 predicted by none, and a close before its deadline or by anyone is
-predicted still, the guard deciding on the server.
+predicted still, the guard deciding on the server. Its proposals on a
+circle's or a mandate's page, which `put` makes, are creates, each
+form marked `creates`, so each shows once it settles.
 
 ## Handlers
 

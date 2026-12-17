@@ -169,7 +169,11 @@ that queries it.
 
 The expenses' New form, a claim with its receipt as a file; how many
 receipts each expense holds; and on an expense's page, in a Receipts tab, its receipts,
-each opening as its file, with another attached.
+each opening as its file, with another attached. A claim and a receipt
+attached are creates, each a record no page shows before it stands, so
+each shows once it settles and its extension declares no `intends`
+([immediate
+intent](../../../../_corpus/doc/architecture.md#immediate-intent)).
 
 Its records are the UI core's own `Table` and `Value` kinds; no raw
 element, no `class=` and no `Intl` of its own.

@@ -737,9 +737,13 @@ for (const dir of byName.values()) {
 
 // The client layers' rules: CSS only in the UI core, state and effects
 // only in hooks, no module-level mutable state, no server layer imported
-// by a client one, no legacy Svelte or SvelteKit form.
+// by a client one, no legacy Svelte or SvelteKit form, and no form on a
+// record's page whose write no page predicts, but a slice the checked
+// repository's tools/intends.mjs lists pending.
 const onTree = [...byName.values()].filter((d) => !shared.includes(d) && !sites.includes(d))
-errors.push(...checkUi(repo, onTree))
+const intendsFile = join(repo, 'tools/intends.mjs')
+const unpredicted = existsSync(intendsFile) ? (await import(pathToFileURL(resolve(intendsFile)).href)).pending : new Set()
+errors.push(...checkUi(repo, onTree, unpredicted))
 
 // A record's page shows at most four tabs, which the slice owning its
 // collection chooses; an extension places its blocks in them and

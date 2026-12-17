@@ -1,5 +1,7 @@
 import type { Upcasters, Versions } from '@cella/org-models'
 import { upcast } from '@cella/org-models'
+import type { Device } from './device.ts'
+import type { Person } from './person.ts'
 
 // Person's state evolved from its domain events (architecture.md, "Replay
 // equality"): the people the coop knows, by address, and their devices,
@@ -416,4 +418,56 @@ export function replay(entries: Iterable<Logged>, hosts?: Hosts): Evolved {
   }
   erase()
   return state
+}
+
+// A person's page as it reads them: the person, with their devices.
+type Shown = Person & { devices: Device[] }
+
+// A personal value as `intended` stands it in for evolve, which reads
+// only that one is there; the value itself the page shows from its form.
+const standing: Committed = { commitment: '', n: 0 }
+
+const one = (v: string | string[] | undefined) => (typeof v === 'string' ? v : null)
+
+// What a write of a person's page would leave them, as the page shows at
+// once while the write is under way (immediate intent): the entry its
+// command would log, by `actor` on `day` from its form's fields, read as
+// `events` reads it and applied to the person shown by `evolve`, the same
+// evolve replay equality holds equal to the folds. A rename sets the name
+// its form names, which the page shows as typed where evolve sets it,
+// since the log keeps a personal value only as its commitment; a
+// revocation dates the device its form names revoked on the day, and the
+// page draws it revoked. An empty name, which its command leaves as it
+// was, a device the person does not hold or one revoked already, which
+// evolve passes over, it predicts none of, so their answer shows once it
+// settles. Whose profile or device it is, and whether the device revokes
+// itself, the server's guard still decides.
+export function intended(action: string, p: Shown, by: { actor: string; day: string; fields: Record<string, string | string[]> }): Shown | null {
+  const person: PersonRow = { address: p.address, name: standing, email: p.email === null ? null : standing, phone: p.phone === null ? null : standing }
+  const devices = new Map(p.devices.map((d): [string, DeviceRow] => [d.key, { key: d.key, address: d.address, label: standing, enrolled: d.enrolled, enrolled_by: null, revoked: d.revoked }]))
+  const shown: Evolved = { people: new Map([[p.address, person]]), devices, commitments: new Map() }
+  try {
+    if (action === 'profile') {
+      const name = one(by.fields.name)
+      if (!name) {
+        return null
+      }
+      const entry = { n: 0, op: 'person:person:profile', actor: by.actor, date: by.day, payload: { person: p.address, fields: ['name'], values: { name: { $commit: '' } } } }
+      const next = events(entry).reduce(evolve, shown).people.get(p.address)
+      return next?.name ? { ...p, name } : null
+    }
+    if (action === 'revoke') {
+      const key = one(by.fields.key)?.toLowerCase() ?? ''
+      const was = devices.get(key)
+      if (!was || was.revoked !== null) {
+        return null
+      }
+      const entry = { n: 0, op: 'person:device:revoke', actor: by.actor, date: by.day, payload: { key, revoked: by.day } }
+      const revoked = events(entry).reduce(evolve, shown).devices.get(key)?.revoked ?? null
+      return revoked === null ? null : { ...p, devices: p.devices.map((d) => (d.key === key ? { ...d, revoked, state: 'revoked' as const } : d)) }
+    }
+  } catch {
+    return null
+  }
+  return null
 }

@@ -125,9 +125,13 @@ closed; a motion the reader does not read shows as Restricted, by its
 item alone, never its id, its title or its circle, as a Ref resolves
 ([references](../../../../_corpus/doc/architecture.md#references)).
 While the meeting is scheduled, an open motion is tabled as a new item,
-named by its member. On a motion's page, the meetings it is tabled at
-whose agenda its reader reads. The minutes' motions draw through core's
-embed socket, by the motion feat's own plug
+named by its member. Tabling one is a create, an agenda item the server
+numbers, so it shows once it settles and the extension declares no
+`intends` ([immediate
+intent](../../../../_corpus/doc/architecture.md#immediate-intent)). On
+a motion's page, the meetings it is tabled at whose agenda its reader
+reads. The minutes' motions draw through core's embed socket, by the
+motion feat's own plug
 ([embeds](../../../../_corpus/doc/architecture.md#embeds)); this graft
 draws no embed.
 

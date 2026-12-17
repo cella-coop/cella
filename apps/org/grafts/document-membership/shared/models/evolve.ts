@@ -1,6 +1,6 @@
 import type { Upcasters, Versions } from '@cella/org-models'
 import { upcast } from '@cella/org-models'
-import type { Marked, Read } from './reading.ts'
+import type { Marked, Read, Texts } from './reading.ts'
 
 // Document-membership's state evolved from its own domain events
 // (architecture.md, "One command"): each member's reading of a version,
@@ -100,4 +100,30 @@ export function replay(entries: Iterable<Entry>): Map<string, Marked> {
     }
   }
   return state
+}
+
+const one = (v: string | string[] | undefined): string => (Array.isArray(v) ? (v[0] ?? '') : (v ?? '')).trim()
+
+// What a write of document-membership's texts on a member's page would
+// leave them, as the page shows at once while the write is under way
+// (immediate intent): Mark read, the entry its command would log for the
+// version its form names, `by.fields.version`, by `actor` on `day`, read
+// as `event` reads it and evolved on the member's reading shown, the same
+// evolve replay equality holds equal to the fold: the text read on the
+// day, one read already keeping its first day. The texts name no member,
+// so the reading is evolved by a key of its own. Null for a version the
+// texts do not hold, and for any other write. Whether the actor may mark
+// it, their own reading, is its rules' and its guard's, which still
+// decide.
+export function intended(action: string, t: Texts, by: { actor: string; day: string; fields: Record<string, string | string[]> }): Texts | null {
+  const version = one(by.fields.version)
+  const text = t.texts.find((x) => x.version === version)
+  if (action !== 'read' || !text) {
+    return null
+  }
+  const key = reading({ version, member: '' })
+  const shown = new Map<string, Marked>(text.read ? [[key, { version, member: '', read: text.read }]] : [])
+  const e = event({ n: 0, op: 'document-membership:version:read', actor: by.actor, date: by.day, payload: { version, member: '' }, v: versions })!
+  const next = evolve(shown, e).get(key)
+  return next ? { ...t, texts: t.texts.map((x) => (x.version === version ? { ...x, read: next.read } : x)) } : null
 }

@@ -197,7 +197,10 @@ and every e2e scenario folded holds it equal to `meeting.meeting` and
 `meeting.item`, row for row ([replay
 equality](../../../../_corpus/doc/architecture.md#replay-equality)).
 Its handlers run it to make each write they append but a body's save;
-the folds stay the replay's engine.
+the folds stay the replay's engine. Its page runs it too (`intended`):
+a hold or a cancel shows the meeting held or cancelled on the day at
+once, its activity with it, while the write is under way ([immediate
+intent](../../../../_corpus/doc/architecture.md#immediate-intent)).
 
 ## Circles
 
@@ -340,7 +343,10 @@ core's `Ordered` list, its items dragged into order (each drop the
 removed and added while the meeting is scheduled, with what the grafts
 add under it, the motions it tables and who came. Its circle, day,
 place and link are its properties. Holding and cancelling are the
-header's writes.
+header's writes, each shown at once by its page's `intends`, the
+meeting's own evolve; a refusal, as a hold before its day, returns it
+to the meeting last read and says why. An item added to the agenda is
+numbered by the server, so it shows once it settles, as a create does.
 
 Its pages and blocks draw only the UI core's own components: no raw
 element, no `class=`, no `phosphor-svelte` and no `Intl` of its own.
@@ -361,7 +367,9 @@ own `kind: 'status'` column and property, never a literal of its own.
   carried and an erasure taking a presenter's commitment
   (`evolve.test.ts`); and the handlers loading, evolving and appending,
   each refusal in its trigger's or guard's words and a hold over a
-  meeting settled since refused (`handlers.test.ts`).
+  meeting settled since refused (`handlers.test.ts`); and a hold and a
+  cancel shown at once by its evolve, a meeting settled already and an
+  item added predicting none (`intended.test.ts`).
 - Conformance (`_tests/conformance.test.ts`, `cella test conformance
   meeting`): its guards' `WHEN`s are its rules compiled; its
   lifecycle's CHECK and trigger are written as `lifecycleSql` writes

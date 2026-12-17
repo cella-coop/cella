@@ -1,6 +1,7 @@
 import { lazy, icons, collection, page, type SettingsPage, type Tone, type ViewHandle } from '@cella/org-ui'
 import type { Person } from '../../../shared/models/person.ts'
 import type { Ask } from '../../../shared/models/inbox.ts'
+import { intended } from '../../../shared/models/evolve.ts'
 import { columns } from '../../components/devices.ts'
 import { people, peopleTabs } from '../collections.ts'
 
@@ -61,6 +62,9 @@ const personPage = page<any>(people, {
   layout: 'panels',
   blocks: [{ tab: peopleTabs.authority, block: Devices }],
   actions: Profile,
+  // Its rename and a device's revocation show their result at once, by
+  // its own evolve.
+  intends: intended,
 })
 
 // Every device: which are still live, the newest first.

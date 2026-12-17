@@ -28,6 +28,7 @@
     tone = 'primary',
     inline = false,
     reset = true,
+    creates = false,
     ready = true,
     bare = false,
     button = false,
@@ -57,6 +58,10 @@
     tone?: 'primary' | 'quiet' | 'danger' | 'positive'
     inline?: boolean
     reset?: boolean
+    // Its write makes a record no page shows before it stands, as an
+    // agenda item or a receipt: it predicts nothing, and shows once it
+    // settles, as a form behind New does (immediate intent).
+    creates?: boolean
     // Whether there is anything to post yet.
     ready?: boolean
     children?: Snippet
@@ -110,11 +115,12 @@
             return f.result as Answer
           }, route)
         // A write its record's page predicts shows its result at once, one
-        // write per record at a time (`intend`); any other, once it settles,
-        // sent behind the record's predicted writes under way (`after`).
+        // write per record at a time (`intend`); any other, a create among
+        // them, once it settles, sent behind the record's predicted writes
+        // under way (`after`).
         // Its page predicts it from the fields this form submits.
         const fields = fielded(new FormData(f.element), formOf(remote.action))
-        const predicted = record?.intends(action, writes.actor, fields)
+        const predicted = creates ? null : record?.intends(action, writes.actor, fields)
         let answer: Answer
         if (predicted) {
           answer = (await writes.intend(predicted.intent, predicted.value, predicted.posting(posting))).answer

@@ -45,7 +45,10 @@ On an invited candidate's member page, under Joining: while a motion
 moves to admit them, which one and until when; once their probation is
 over and none does, the proposal to admit them, its shares the ones they
 pledged, its deadline two weeks on and its reasons written from their
-hire and probation, posted to membership-motion's `propose`.
+hire and probation, posted to membership-motion's `propose`. The
+proposal is a create, a motion the server numbers, so it shows once it
+settles and the extension declares no `intends` ([immediate
+intent](../../../../_corpus/doc/architecture.md#immediate-intent)).
 
 ## Calls
 

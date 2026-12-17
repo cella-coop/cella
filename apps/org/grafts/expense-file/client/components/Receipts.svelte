@@ -17,7 +17,7 @@
   {#if data.receipts.length}
     <Table {columns} rows={data.receipts} href={(r: Receipt) => `/files/${r.id}/content`} />
   {/if}
-  <Form action="attach" submit="Attach" tone="quiet" inline>
+  <Form creates action="attach" submit="Attach" tone="quiet" inline>
     <Field label={data.receipts.length ? 'Another receipt' : `A receipt for ${id}`} name="file" type="file" accept="image/*,application/pdf" required />
   </Form>
 </Section>

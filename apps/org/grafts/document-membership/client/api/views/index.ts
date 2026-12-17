@@ -1,4 +1,5 @@
 import type { App } from '@cella/org-ui'
+import { intended } from '../../../shared/models/evolve.ts'
 import { mounted, extend, lazy } from '@cella/org-ui'
 import { people, peopleTabs } from '@cella/org-person/bindings'
 
@@ -9,6 +10,10 @@ const Texts = lazy(() => import('../../components/Texts.svelte'))
 // the coop adopted and whether they read each.
 export const app: App = mounted('document-membership', [], [
   extend(people, {
-    page: { blocks: [{ tab: peopleTabs.membership, block: Texts }] },
+    page: {
+      blocks: [{ tab: peopleTabs.membership, block: Texts }],
+      // Marking a text read shows it read at once, by its own evolve.
+      intends: intended,
+    },
   }),
 ])

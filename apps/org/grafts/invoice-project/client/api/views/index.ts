@@ -1,5 +1,6 @@
 import type { App } from '@cella/org-ui'
 import type { Charged, Invoiced } from '../../../shared/models/charge.ts'
+import { intended } from '../../../shared/models/evolve.ts'
 import { mounted, extend, amountsIn, figuresIn, lazy } from '@cella/org-ui'
 import { invoices } from '@cella/org-invoice/bindings'
 import { projects, projectsTabs } from '@cella/org-project/bindings'
@@ -18,6 +19,8 @@ export const app: App = mounted('invoice-project', [], [
       properties: (c: Charged) => [{ label: 'Project', value: c.project?.title ?? null, href: c.project ? `/projects/${c.project.id}` : undefined }],
       related: (c: Charged) => (c.project ? [{ label: c.project.title, sub: 'project', href: `/projects/${c.project.id}` }] : []),
       blocks: [Project],
+      // Naming its project shows it at once, by its own evolve.
+      intends: intended,
     },
   }),
   extend(projects, {

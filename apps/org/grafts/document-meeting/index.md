@@ -134,7 +134,11 @@ that queries it.
   document feat's `Reader`, its embeds drawn through core's embed
   socket, the meeting's card and each motion's; how many
   versions they have and which is adopted; and a link to write them in
-  the editor. Until they are begun, beginning them.
+  the editor. Until they are begun, beginning them, a create: the
+  document the server makes no page shows before it stands, so the
+  minutes show once it settles and the extension declares no `intends`
+  ([immediate
+  intent](../../../../_corpus/doc/architecture.md#immediate-intent)).
 - The minutes open on the meeting's card, an embed of its Ref,
   `meetings/<id>`, which the meeting feat plugs into core's embed socket
   ([embeds](../../../../_corpus/doc/architecture.md#embeds)); this graft

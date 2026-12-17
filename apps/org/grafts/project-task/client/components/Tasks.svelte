@@ -14,7 +14,7 @@
 
 {#if !data.archived}
   <Section title="New task">
-    <Form action="task" submit="Add task" tone="quiet" inline>
+    <Form creates action="task" submit="Add task" tone="quiet" inline>
       <Field label="Title" name="title" required />
       <Field label="Milestone" name="milestone" options={milestones} value="" />
       <Field label="Priority" name="priority" options={priorities} value="normal" />

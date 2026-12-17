@@ -308,22 +308,33 @@ export function replay(entries: Iterable<Entry>, base: string): Map<string, Evol
 // applied to the invoice shown by `evolve`, the same evolve replay
 // equality holds equal to the folds: a send dates it sent on the day,
 // keeping the first day of one already sent and leaving a voided one
-// unsent. What evolve keeps in its own shape, the name and address billed
-// and the reason as their commitments and the seller, stays the page's,
-// as do its lines, payments and standing, which a send leaves as they
-// are. The page offers one such write, Mark sent; an issue, a payment, a
-// void and a body's save are predicted by none and show their result
-// once they settle. The server's guard still decides whether the write
-// may be made.
-const predicted = new Set(['send'])
+// unsent; a void dates it voided on the day, and one voided already,
+// which evolve refuses, predicts none. What evolve keeps in its own
+// shape, the name and address billed and the reason as their commitments
+// and the seller, stays the page's, as do its lines, payments and
+// standing, which `invoice.standing` reads and the write's answer brings;
+// a void's reason, which the log keeps only as its commitment, is shown
+// as its form sends it, `by.fields.reason`. The page offers Mark sent,
+// and invoice-transaction's form the void, its own command wrapped with
+// its posting; an issue, a payment and a body's save are predicted by
+// none and show their result once they settle. The server's guard still
+// decides whether the write may be made, as a void once anything was
+// paid.
 const unread: Seller = { name: null, form: null, capital: null, siren: null, rcs: null, vat: null, seat: null }
+const one = (v: string | string[] | undefined): string => (Array.isArray(v) ? (v[0] ?? '') : (v ?? '')).trim()
 
-export function intended(action: string, s: Detail, by: { actor: string; day: string }): Detail | null {
-  const e = predicted.has(action) ? event({ n: 0, op: `invoice:invoice:${action}`, actor: by.actor, date: by.day, payload: { invoice: s.id, sent: by.day }, v: versions }, s.currency) : null
-  if (!e) {
+export function intended(action: string, s: Detail, by: { actor: string; day: string; fields?: Record<string, string | string[]> }): Detail | null {
+  const reason = one(by.fields?.reason)
+  const payload = action === 'send' ? { invoice: s.id, sent: by.day } : action === 'void' && reason ? { invoice: s.id, voided: by.day, reason: { $commit: '' } } : null
+  if (!payload) {
     return null
   }
   const shown: Evolved = { ...s, bill_to: { commitment: null, n: 0 }, bill_address: null, reason: null, seller: unread }
-  const { bill_to: _, bill_address: __, reason: ___, seller: ____, ...next } = evolve(shown, e)
-  return { ...s, ...next }
+  try {
+    const e = event({ n: 0, op: `invoice:invoice:${action}`, actor: by.actor, date: by.day, payload, v: versions }, s.currency)!
+    const { bill_to: _, bill_address: __, reason: ___, seller: ____, ...next } = evolve(shown, e)
+    return { ...s, ...next, reason: action === 'void' ? reason : s.reason }
+  } catch {
+    return null
+  }
 }

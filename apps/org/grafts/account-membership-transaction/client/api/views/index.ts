@@ -1,5 +1,6 @@
 import type { App } from '@cella/org-ui'
 import type { Account } from '../../../shared/models/draw.ts'
+import { intended } from '../../../shared/models/evolve.ts'
 import { mounted, extend, lazy } from '@cella/org-ui'
 import { people, peopleTabs } from '@cella/org-person/bindings'
 
@@ -18,6 +19,9 @@ export const app: App = mounted('account-membership-transaction', [], [
         { tab: peopleTabs.membership, block: Paid },
         { tab: peopleTabs.membership, block: Draws },
       ],
+      // Paying the next repayment shows it repaid at once, by its own
+      // evolve.
+      intends: intended,
     },
   }),
 ])

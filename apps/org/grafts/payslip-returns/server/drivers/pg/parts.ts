@@ -19,7 +19,7 @@ export async function parts(db: Db, distributions: readonly string[]): Promise<P
   const { rows } = await db.query<Part & { distribution: string }>(
     `SELECT w.distribution, w.member AS id, w.member, w.basis, w.paid_in, w.amount, w.currency
      FROM payslip_returns.work_share w
-     JOIN returns.distribution x ON x.id = w.distribution AND x.approved IS NULL
+     JOIN returns.drafted x ON x.id = w.distribution AND x.approved IS NULL
      WHERE w.distribution = ANY($1::text[]) ORDER BY w.amount DESC, w.member`,
     [distributions],
   )

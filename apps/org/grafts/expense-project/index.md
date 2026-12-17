@@ -24,6 +24,10 @@ read, each under its own feat's row-level policies, in its own circle. A
 filing's write names the expense's circle, the one its power is asked
 over.
 
+## Reads
+
+expense-project reads the feats it joins only through their published queries, never their tables, but for the sums it shares ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): expense's `expense.claims` and project's `project.portfolio`, each reading as its reader, so a project's expenses show only those its reader reads. Its guard reads them as `cella_guards`, whom the feats' row-level policies let read the whole, so a guard judging past what its reader reads needs no feat's guard query. Its analytical contract reads expense's, `expense.expenses`, as its owner. `spent`, which shares a project's sums with every reader, as its audience declares, reads expense's table as its owner, listed in `tools/joined.mjs`: Postgres reads a reader's query nested in an owner's view as the view's reader.
+
 ## Actions
 
 `expense-project:expense:rebill` (confluent, `claim-expense`, every employee's right, each item alone): files an expense

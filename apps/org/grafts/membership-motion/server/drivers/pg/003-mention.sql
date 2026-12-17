@@ -5,7 +5,7 @@ CREATE FUNCTION membership_motion.named(handle text) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE WHEN count(*) = 1 THEN min(m.address) END
-  FROM membership.member m
+  FROM membership.roster m
   WHERE m.address = lower(handle)
      OR (strpos(handle, '@') = 0 AND split_part(m.address, '@', 1) = lower(handle));
 END;
@@ -13,7 +13,7 @@ END;
 -- Who each message mentions, by the handles its text gives.
 CREATE VIEW membership_motion.mention WITH (security_invoker = true) AS
 SELECT x.receipt AS message, x.motion, x.member AS author, h.handle, membership_motion.named(h.handle) AS member, x.at
-FROM motion.message x
+FROM motion.messages x
 CROSS JOIN LATERAL unnest(x.mentions) AS h(handle);
 
 -- motion:message:post — each handle the message mentions names one

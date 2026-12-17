@@ -31,6 +31,10 @@ tables](../../../../_corpus/doc/architecture.md#link-tables)): a motion
 moving to approve a distribution reads where its action reads, in the
 motion's circle.
 
+## Reads
+
+motion-returns reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): motion's `motion.docket` and `motion.actions`, and returns' `returns.adopted_terms` and `returns.drafted`, each reading as its reader. `motion_returns.approval` reads as its reader too, so a reader sees a motion moving to approve a distribution only where they read the motion's action. Its guards read them too, run as `cella_guards`, whom the feats' row-level policies let read the whole, so a guard judging past what its reader reads needs no feat's guard query.
+
 ## Guards
 
 - `motion_returns.approves`, on `returns:distribution:approve`, and on

@@ -10,6 +10,10 @@ COMMENT ON FUNCTION payslip_returns.division(text) IS 'audience: shared: a share
 REVOKE EXECUTE ON FUNCTION payslip_returns.division(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION payslip_returns.division(text) TO cella_app, cella_guards;
 
+-- It reads the distribution's table as its owner, never `returns.drafted`:
+-- Postgres reads a reader's query nested in an owner's view as the view's
+-- reader, and a worker reads their share whoever reads the distribution
+-- (tools/joined.mjs).
 CREATE OR REPLACE VIEW payslip_returns.work_share AS
 SELECT d.id AS distribution, v.worker AS member, v.quantity AS basis, v.cents AS amount, v.paid_in, d.currency::text AS currency
 FROM returns.distribution d

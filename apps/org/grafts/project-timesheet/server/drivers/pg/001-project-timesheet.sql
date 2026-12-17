@@ -31,10 +31,10 @@ CREATE FUNCTION project_timesheet.resolves() RETURNS trigger LANGUAGE plpgsql AS
 DECLARE
   archived date;
 BEGIN
-  IF NOT EXISTS (SELECT FROM timesheet.entry e WHERE e.id = NEW.entry) THEN
+  IF NOT EXISTS (SELECT FROM timesheet.logged e WHERE e.id = NEW.entry) THEN
     RAISE EXCEPTION 'no entry %', NEW.entry USING ERRCODE = 'triggered_action_exception';
   END IF;
-  SELECT p.archived INTO archived FROM project.project p WHERE p.id = NEW.project;
+  SELECT p.archived INTO archived FROM project.portfolio p WHERE p.id = NEW.project;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'no project %', NEW.project USING ERRCODE = 'triggered_action_exception';
   END IF;
@@ -56,7 +56,7 @@ SELECT b.project, e.id AS entry, e.member, e.day, e.minutes / 60.0 AS hours, e.b
        (SELECT cella.minor(r.hourly) FROM project_timesheet.rate r WHERE r.since <= e.day ORDER BY r.since DESC LIMIT 1) AS hourly,
        e.minutes
 FROM project_timesheet.booking b
-JOIN timesheet.entry e ON e.id = b.entry;
+JOIN timesheet.logged e ON e.id = b.entry;
 
 -- Each project's time: its hours, its billable hours, and what that time
 -- spent of the budget, billable hours at the rate, in cents.

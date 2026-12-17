@@ -8,6 +8,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
+import { postgres as hours } from '../server/drivers/pg/hours.ts'
 
 const db = new pg.Client()
 const lea = 'lea@lanterne.example'
@@ -64,4 +65,17 @@ test('once approved, each payslip holds its member\'s minutes, summed over their
   assert.equal(await timed(), null)
   const { rows } = await db.query(`SELECT member, minutes FROM payslip.payslip ORDER BY member`)
   assert.deepEqual(rows, [{ member: lea, minutes: 885 }, { member: thomas, minutes: 420 }])
+})
+
+test('the minutes a run reads read as their reader: one who reads no payslip reads none', async () => {
+  await db.query(`SELECT set_config('cella.actor', $1, false)`, [lea])
+  assert.deepEqual((await hours(db).load('2026-10')).worked, [{ member: lea, minutes: 885 }, { member: thomas, minutes: 420 }])
+  await db.query('BEGIN')
+  try {
+    await db.query('SET LOCAL ROLE cella_app')
+    await db.query(`SELECT set_config('cella.actor', 'nobody@lanterne.example', true)`)
+    assert.deepEqual((await hours(db).load('2026-10')).worked, [])
+  } finally {
+    await db.query('ROLLBACK')
+  }
 })

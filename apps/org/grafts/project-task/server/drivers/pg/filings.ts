@@ -8,11 +8,11 @@ import type { By, Filings, Held, OpenFilings } from '../../ports/index.ts'
 const by = `current_setting('cella.actor') AS actor, to_char(cella.verdict_date(), 'YYYY-MM-DD') AS today`
 
 // The Filings port over `project_task.filing`, reading the task and its
-// circle from `task.task`, on a write's transaction.
+// circle from `task.worklist`, on a write's transaction.
 export const postgres: OpenFilings = (tx: Db): Filings => ({
   async load(task) {
     const { rows } = await tx.query<{ t: Held | null; f: Filing | null } & By>(
-      `SELECT (SELECT row_to_json(r) FROM (SELECT t.circle, t.id FROM task.task t WHERE t.id = $1) r) AS t,
+      `SELECT (SELECT row_to_json(r) FROM (SELECT t.circle, t.id FROM task.worklist t WHERE t.id = $1) r) AS t,
          (SELECT row_to_json(r) FROM (SELECT f.task, f.project, f.milestone FROM project_task.filing f WHERE f.task = $1) r) AS f,
          ${by}`,
       [task],

@@ -43,6 +43,8 @@ people list in its own currency, an ISK one beside a EUR one.
 
 `slip` reads as its reader, each worker's payslips as their pay does (`server/drivers/pg/002-reads.sql`).
 
+employment-payslip reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): employment's `employment.staff` and payslip's `payslip.slips`, `payslip.salaries` and `payslip.schedule`, each reading as its reader, so a worker's payslip shows only to whoever reads both the worker and the payslip. Its guard reads them as `cella_guards`, whom the feats' row-level policies let read the whole, so a guard judging past what its reader reads needs no feat's guard query.
+
 ## Calls
 
 The graft declares no command. Its read of a worker's pay, `pay`, takes

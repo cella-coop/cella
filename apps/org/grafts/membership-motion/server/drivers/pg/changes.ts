@@ -43,7 +43,7 @@ export async function changes(db: Db, motion: string): Promise<Shown[]> {
             CASE WHEN m.kind = 'amend-role' THEN (SELECT r.name FROM circle.role r WHERE r.id = m.args ->> 'role')
                  ELSE (SELECT c.name FROM circle.circle c WHERE c.id = m.args ->> 'circle') END AS name,
             coalesce((SELECT g.name FROM circle.feature_group g WHERE g.id = m.args ->> 'group'), m.args ->> 'group', m.args ->> 'item', m.args ->> 'feature') AS what
-     FROM motion.action m JOIN motion.motion d ON d.id = m.motion
+     FROM motion.actions m JOIN motion.docket d ON d.id = m.motion
      WHERE m.motion = $1 AND m.kind IN ('arrange-features', 'show-group', 'hide-item', 'enable-feature', 'amend-circle', 'amend-role')
      ORDER BY m.n`,
     [motion],

@@ -1,14 +1,29 @@
 // Minutes, on a database holding the app's core, the document and
 // meeting feats and this graft: minutes tie one meeting to one document,
 // both existing, and `document_meeting.keeps` refuses a write naming
-// other minutes than the meeting's. Run by `cella test slice
-// document-meeting`.
+// other minutes than the meeting's; it reads meeting through its
+// query as its reader, so it offers a meeting only to whoever reads it.
+// Run by `cella test slice document-meeting`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
+import { summaries } from '../server/drivers/pg/minutes.ts'
 
 const db = new pg.Client()
+
+// What `actor`, who holds no mandate here, reads by `read` as the app,
+// through the row-level policies the feats' queries read under.
+const readsAs = async <T>(actor: string, read: () => Promise<T>) => {
+  await db.query('BEGIN')
+  try {
+    await db.query('SET LOCAL ROLE cella_app')
+    await db.query(`SELECT set_config('cella.actor', $1, true)`, [actor])
+    return await read()
+  } finally {
+    await db.query('ROLLBACK')
+  }
+}
 
 before(async () => {
   await db.connect()
@@ -43,4 +58,10 @@ test('a write names the meeting\'s own minutes, or none', async () => {
   assert.equal(await keeps({ meeting: 'ag-2026-06-20', document: 'minutes-ag-2026-06-20' }), null)
   assert.equal(await keeps({ meeting: 'ag-2026-10-31' }), null)
   assert.equal(await keeps({ meeting: 'ag-2026-06-20', document: 'rate-card-2027' }), "ag-2026-06-20's minutes are not rate-card-2027")
+})
+
+test('the meetings a document\'s page offers are those its reader reads: one who reads none of the assembly\'s meetings is offered none', async () => {
+  const ids = (ms: { id: string }[]) => ms.map((m) => m.id).filter((id) => id.startsWith('ag-2026-'))
+  assert.deepEqual(ids(await summaries(db)), ['ag-2026-10-31', 'ag-2026-06-20'])
+  assert.deepEqual(ids(await readsAs('nobody@lanterne.example', () => summaries(db))), [])
 })

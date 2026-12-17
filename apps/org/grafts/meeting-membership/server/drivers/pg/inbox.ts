@@ -9,7 +9,7 @@ export const meetings: Read = {
                c.name AS about, to_char(coalesce(m.scheduled, m.at::date), 'YYYY-MM-DD') AS since,
                to_char(m.at, 'YYYY-MM-DD') AS due, '/meetings/' || m.id AS href, m.at
         FROM meeting_membership.roll r
-        JOIN meeting.meeting m ON m.id = r.meeting AND m.status = 'scheduled' AND m.at::date >= cella.verdict_date()
+        JOIN meeting.calendar m ON m.id = r.meeting AND m.status = 'scheduled' AND m.at::date >= cella.verdict_date()
         JOIN circle.circle c ON c.id = m.circle
         WHERE r.member = cella.reader() AND r.seated AND r.status IS NULL`,
   order: 'at',

@@ -7,10 +7,10 @@ export const stances: Read = {
   sql: `SELECT 'stance/' || d.id AS id, 'stance' AS kind, d.title AS what, d.id || ' · ' || p.label AS about,
                to_char(d.proposed, 'YYYY-MM-DD') AS since, to_char(d.deadline, 'YYYY-MM-DD') AS due,
                '/motions/' || d.id || '?tab=stances' AS href
-        FROM motion.roll r
-        JOIN motion.motion d ON d.id = r.motion AND d.closed IS NULL
-        JOIN motion.procedure p ON p.id = d.procedure
+        FROM motion.rolls r
+        JOIN motion.docket d ON d.id = r.motion AND d.closed IS NULL
+        JOIN motion.followed p ON p.id = d.procedure
         WHERE r.member = cella.reader() AND circle_person.counts(r.member, d.circle, cella.verdict_date())
-          AND NOT EXISTS (SELECT FROM motion.vote v WHERE v.motion = d.id AND v.member = r.member)`,
+          AND NOT EXISTS (SELECT FROM motion.votes v WHERE v.motion = d.id AND v.member = r.member)`,
   order: 'due, id',
 }

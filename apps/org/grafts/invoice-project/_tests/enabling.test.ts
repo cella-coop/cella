@@ -13,6 +13,7 @@ import pg from 'pg'
 import { single, type Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
 import * as api from '../server/api/index.ts'
+import { charged } from '../server/drivers/pg/charge.ts'
 
 // The graft's link, called with one item, answering its write's outcome.
 const link = single(api.linkInvoice)
@@ -76,4 +77,22 @@ test('an invoice named again moves to the project named, and one not there is re
   assert.deepEqual(out.state === 'settled' && out.value, { invoice: 'F-2026-0001', project: 'fair', circle: 'web' })
   assert.deepEqual((await db.query(`SELECT invoice, project FROM invoice_project.charge`)).rows, [{ invoice: 'F-2026-0001', project: 'fair' }])
   assert.equal(reason(await link({ invoice: 'F-2099-0404', project: 'fair' }, as)), 'no invoice F-2099-0404')
+})
+
+// What `run` reads as the app for one who holds no mandate here, through
+// the row-level policies the feats' published queries read under.
+const asNobody = async <T>(run: () => Promise<T>): Promise<T> => {
+  await db.query('BEGIN')
+  try {
+    await db.query('SET LOCAL ROLE cella_app')
+    await db.query(`SELECT set_config('cella.actor', 'nobody@test.example', true)`)
+    return await run()
+  } finally {
+    await db.query('ROLLBACK')
+  }
+}
+
+test('the projects an invoice may bill read as their reader: one who reads no project reads none', async () => {
+  assert.deepEqual((await charged(db, ['F-2026-0001']))[0].projects.map((p) => p.id), ['fair', 'shop'])
+  assert.deepEqual(await asNobody(() => charged(db, ['F-2026-0001'])), [{ project: null, projects: [] }])
 })

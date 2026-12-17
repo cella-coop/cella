@@ -23,7 +23,7 @@ export const tasks: Importer = {
   title: 'Tasks',
   formats: 'CSV with the columns title, and project, priority, status and due if it has them; Asana’s task export reads too',
   read: async (text, db) => {
-    const { rows: projects } = await db.query<{ id: string; title: string }>('SELECT id, title FROM project.project WHERE archived IS NULL')
+    const { rows: projects } = await db.query<{ id: string; title: string }>('SELECT id, title FROM project.portfolio WHERE archived IS NULL')
     return csv(text).map(({ line, fields }) => {
       const title = (fields.title ?? fields.Name ?? '').trim()
       // Asana lists a task's projects with a comma between them, and a

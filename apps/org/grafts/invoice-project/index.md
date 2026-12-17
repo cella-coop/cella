@@ -31,6 +31,10 @@ read, each under its own feat's row-level policies, in its own circle. A
 link's write names the invoice's circle, the one its power is asked
 over.
 
+## Reads
+
+invoice-project reads the feats it joins only through their published queries, never their tables, but for the sums it shares ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): invoice's `invoice.billing` and project's `project.portfolio`, each reading as its reader, so a project's invoices show only those its reader reads, and its trigger reads them too. Its analytical contract reads invoice's, `invoice.invoices`, as its owner. `invoiced`, which shares a project's sums with every reader, as its audience declares, reads invoice's table as its owner, listed in `tools/joined.mjs`: Postgres reads a reader's query nested in an owner's view as the view's reader.
+
 ## Actions
 
 | Action | Label | Power | Atomic | Why |

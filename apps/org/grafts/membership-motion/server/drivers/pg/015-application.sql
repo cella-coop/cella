@@ -15,7 +15,7 @@ BEGIN ATOMIC
   SELECT coalesce(
     CASE
       WHEN d.id IS NULL THEN 'the application puts no motion to admit the applicant'
-      WHEN (SELECT count(*) FROM motion.action a WHERE a.motion = d.id) <> 1
+      WHEN (SELECT count(*) FROM motion.actions a WHERE a.motion = d.id) <> 1
         OR NOT EXISTS (SELECT FROM membership_motion.action a WHERE a.motion = d.id AND a.kind = 'admit' AND a.member = p.member)
         THEN d.id || ' does not ask only to admit the applicant'
     END,
@@ -28,7 +28,7 @@ BEGIN ATOMIC
     motion.fixed(payload)
   )
   FROM (SELECT payload ->> 'member' AS member, payload ->> 'motion' AS motion) p
-  LEFT JOIN motion.motion d ON d.id = p.motion;
+  LEFT JOIN motion.docket d ON d.id = p.motion;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES

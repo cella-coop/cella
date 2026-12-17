@@ -14,5 +14,5 @@ BEGIN ATOMIC
       THEN 'the actor holds no seat in ' || m.circle || ': its agenda is its members'''
   END
   FROM (SELECT payload ->> 'meeting' AS meeting) w
-  LEFT JOIN meeting.meeting m ON m.id = w.meeting;
+  LEFT JOIN meeting.calendar m ON m.id = w.meeting;
 END;

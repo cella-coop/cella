@@ -4,8 +4,8 @@ CREATE FUNCTION document_motion.linked(ref text) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT coalesce(
-    (SELECT d.id FROM document.document d WHERE d.id = lower(ref)),
-    (SELECT v.document FROM document.version v WHERE v.id = lower(ref))
+    (SELECT d.id FROM document.written d WHERE d.id = lower(ref)),
+    (SELECT v.document FROM document.versions v WHERE v.id = lower(ref))
   );
 END;
 

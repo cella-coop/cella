@@ -4,7 +4,7 @@ CREATE SCHEMA payslip_timesheet;
 CREATE FUNCTION payslip_timesheet.minutes(member text, month text) RETURNS integer
 LANGUAGE sql STABLE
 RETURN (
-  SELECT coalesce(sum(e.minutes), 0)::integer FROM timesheet.entry e
+  SELECT coalesce(sum(e.minutes), 0)::integer FROM timesheet.logged e
   WHERE e.member = minutes.member AND timesheet.month_of(e.day) = minutes.month
 );
 
@@ -30,7 +30,7 @@ BEGIN ATOMIC
   FROM (SELECT payload ->> 'month' AS month) x
   LEFT JOIN LATERAL (
     SELECT p.member, s.circle, s.state
-    FROM payslip.payslip p
+    FROM payslip.slips p
     LEFT JOIN timesheet.sheet s ON s.member = p.member AND s.month = p.month
     WHERE p.month = x.month AND s.approved IS NULL
     ORDER BY p.member, s.circle
@@ -38,7 +38,7 @@ BEGIN ATOMIC
   ) u ON true
   LEFT JOIN LATERAL (
     SELECT p.member
-    FROM payslip.payslip p
+    FROM payslip.slips p
     WHERE p.month = x.month AND p.minutes IS DISTINCT FROM payslip_timesheet.minutes(p.member, p.month)
     ORDER BY p.member
     LIMIT 1

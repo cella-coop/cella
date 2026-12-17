@@ -15,12 +15,12 @@ export async function onMeeting(db: Db, meetings: readonly string[]): Promise<On
     `SELECT asked.meeting, i.id::text AS id, a.n, i.title, t.motion
      FROM unnest($1::text[]) AS asked(meeting)
      CROSS JOIN LATERAL meeting_motion.tabling(asked.meeting) t
-     JOIN meeting.item i ON i.id = t.item
-     JOIN (SELECT id, (row_number() OVER (PARTITION BY meeting ORDER BY pos, id))::int AS n FROM meeting.item WHERE meeting = ANY($1::text[])) a ON a.id = i.id
+     JOIN meeting.agenda i ON i.id = t.item
+     JOIN (SELECT id, (row_number() OVER (PARTITION BY meeting ORDER BY pos, id))::int AS n FROM meeting.agenda WHERE meeting = ANY($1::text[])) a ON a.id = i.id
      ORDER BY asked.meeting, a.n`,
     [meetings],
   )
-  const open = await db.query<{ id: string; open: boolean }>(`SELECT id, status = 'scheduled' AS open FROM meeting.meeting WHERE id = ANY($1::text[])`, [meetings])
+  const open = await db.query<{ id: string; open: boolean }>(`SELECT id, status = 'scheduled' AS open FROM meeting.calendar WHERE id = ANY($1::text[])`, [meetings])
   const motions = await summaries(db)
   const read = new Map(motions.map((d) => [d.id, d]))
   const tabled = (m: string): Tabled[] =>
@@ -43,8 +43,8 @@ export async function onMeeting(db: Db, meetings: readonly string[]): Promise<On
 export async function sittings(db: Db, motions: readonly string[]): Promise<Sitting[][]> {
   const { rows } = await db.query<Sitting & { motion: string }>(
     `SELECT DISTINCT t.motion, m.id AS meeting, m.title, to_char(m.at, 'YYYY-MM-DD"T"HH24:MI') AS at, m.status
-     FROM meeting_motion.tabled t JOIN meeting.meeting m ON m.id = t.meeting
-     JOIN meeting.item i ON i.id = t.item
+     FROM meeting_motion.tabled t JOIN meeting.calendar m ON m.id = t.meeting
+     JOIN meeting.agenda i ON i.id = t.item
      WHERE t.motion = ANY($1::text[]) ORDER BY at DESC`,
     [motions],
   )

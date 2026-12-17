@@ -1,8 +1,6 @@
--- Whose time an entry is, as a guard on its log rather than a trigger on
--- the timesheet feat's table: a graft refuses a feat's write by a guard on
--- the op, which the notary runs.
-DROP TRIGGER whose ON timesheet.entry;
-DROP FUNCTION membership_timesheet.whose();
+-- Whose time an entry is, as a guard on its log: a graft refuses a feat's
+-- write by a guard on the op, which the notary runs. It reads membership's
+-- published query as cella_guards, who reads the whole.
 
 -- Its WHENs are membership-timesheet's rules, shared/models/rules.ts,
 -- compiled by its driver; _tests/conformance.test.ts holds them
@@ -21,7 +19,7 @@ BEGIN ATOMIC
     WHEN m.status IN ('suspended', 'exited') THEN 'the member is ' || m.status || ': a member suspended or gone logs no time'
   END
   FROM (SELECT payload ->> 'member' AS member) p
-  LEFT JOIN membership.member m ON m.address = p.member;
+  LEFT JOIN membership.roster m ON m.address = p.member;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES

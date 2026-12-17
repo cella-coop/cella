@@ -20,13 +20,13 @@ CREATE INDEX ON meeting_membership.attendance (member);
 
 -- Both sides resolve: the meeting exists and is still scheduled, since
 -- holding it fixes who came, and the member is an active one. The
--- meeting's row is read FOR SHARE, as its agenda's are, so a mark and a
--- concurrent hold are serialised.
+-- meeting is read by `meeting.pinned`, its row FOR SHARE, as its agenda's
+-- trigger reads it, so a mark and a concurrent hold are serialised.
 CREATE FUNCTION meeting_membership.resolves() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
-  m meeting.meeting;
+  m meeting.calendar;
 BEGIN
-  SELECT * INTO m FROM meeting.meeting WHERE id = NEW.meeting FOR SHARE;
+  SELECT * INTO m FROM meeting.pinned(NEW.meeting);
   IF NOT FOUND THEN
     RAISE EXCEPTION 'no meeting %', NEW.meeting USING ERRCODE = 'triggered_action_exception';
   END IF;
@@ -34,7 +34,7 @@ BEGIN
     RAISE EXCEPTION '% was % on %: who came is fixed', m.id, m.status, m.settled
       USING ERRCODE = 'triggered_action_exception';
   END IF;
-  IF NOT EXISTS (SELECT FROM membership.member mm WHERE mm.address = NEW.member AND mm.status = 'active') THEN
+  IF NOT EXISTS (SELECT FROM membership.roster mm WHERE mm.address = NEW.member AND mm.status = 'active') THEN
     RAISE EXCEPTION 'the attendee is no active member: only a member attends'
       USING ERRCODE = 'triggered_action_exception';
   END IF;

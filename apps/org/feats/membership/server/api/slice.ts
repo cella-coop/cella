@@ -8,6 +8,7 @@ import { inbox } from '../drivers/pg/inbox.ts'
 import { judge, may } from '../drivers/pg/seat.ts'
 import { members as importing } from './imports.ts'
 import { contract } from './contract.ts'
+import { queries } from './queries.ts'
 
 // The feat's server side as the shell mounts it, on core's
 // collections: on each person the membership they hold, an invitation
@@ -36,7 +37,7 @@ export const slice: Slice = {
     'membership:member:suspend',
     'membership:member:withdraw',
   ],
-  queries: contract,
+  queries: { ...contract, ...queries },
   imports: { members: importing },
   joins: { op: 'membership:member:accept', invited: invitation, accept: single(acceptMember) },
   // A member, by the Ref their records on file are tied to, read as the

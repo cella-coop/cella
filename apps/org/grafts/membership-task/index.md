@@ -25,6 +25,10 @@ assignment reads where the task and the member both read, each under its
 own feat's row-level policies, in its own circle. An assignment's write
 names the task's circle, the one its power is asked over.
 
+## Reads
+
+membership-task reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): task's `task.worklist` and membership's `membership.roster`, each reading as its reader, and `membership.active`, whether a person is an active member on a day, so a task's assignee shows only on a task its reader reads. Its guard reads them as `cella_guards`, whom the feats' row-level policies let read the whole, so a guard judging past what its reader reads needs no feat's guard query.
+
 ## Actions
 
 | Action | Label | Power | Atomic | Why |

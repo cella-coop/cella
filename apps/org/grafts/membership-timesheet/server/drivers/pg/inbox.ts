@@ -11,7 +11,7 @@ export const approvals: Read = {
                'Approve ' || to_char(to_date(p.month, 'YYYY-MM'), 'FMMonth YYYY') || '’s time in ' || c.name AS what, coalesce(pp.name, p.member) AS about,
                to_char(p.submitted, 'YYYY-MM-DD') AS since, NULL AS due, '/people/' || p.member AS href,
                p.month, p.member, p.circle
-        FROM timesheet.period p
+        FROM timesheet.periods p
         JOIN circle.circle c ON c.id = p.circle
         LEFT JOIN person.person pp ON pp.address = p.member
         WHERE p.submitted IS NOT NULL AND p.approved IS NULL AND p.member <> cella.reader()

@@ -16,9 +16,9 @@ export async function weighed(db: Db, motion: string): Promise<Weighing[]> {
             to_char(c.considered, 'YYYY-MM-DD') AS considered, coalesce(r.note, '') AS note, to_char(r.revised, 'YYYY-MM-DD') AS revised,
             r.canonical::json AS canonical, (SELECT l.n FROM proposal.latest l WHERE l.proposal = c.proposal) AS latest
      FROM motion_proposal.considered c
-     JOIN motion.motion m ON m.id = c.motion
-     LEFT JOIN proposal.proposal p ON p.id = c.proposal
-     LEFT JOIN proposal.revision r ON r.proposal = c.proposal AND r.n = c.revision
+     JOIN motion.docket m ON m.id = c.motion
+     LEFT JOIN proposal.filed p ON p.id = c.proposal
+     LEFT JOIN proposal.revisions r ON r.proposal = c.proposal AND r.n = c.revision
      WHERE c.motion = $1
      ORDER BY c.adopts DESC, length(c.proposal), c.proposal`,
     [motion],
@@ -33,7 +33,7 @@ export async function weighed(db: Db, motion: string): Promise<Weighing[]> {
 export async function offered(db: Db, motion: string | null = null): Promise<{ value: string; label: string }[]> {
   const { rows } = await db.query<{ value: string; label: string }>(
     `SELECT l.id AS value, l.id || ': ' || p.title AS label
-     FROM proposal.proposal p JOIN proposal.latest l ON l.proposal = p.id
+     FROM proposal.filed p JOIN proposal.latest l ON l.proposal = p.id
      WHERE p.state = 'open'
        AND NOT EXISTS (SELECT FROM motion_proposal.weighing w WHERE w.proposal = p.id AND w.motion IS DISTINCT FROM $1)
        AND NOT EXISTS (SELECT FROM motion_proposal.considered c WHERE c.proposal = p.id AND c.motion = $1)
@@ -48,10 +48,10 @@ export async function offered(db: Db, motion: string | null = null): Promise<{ v
 // weigh among the others.
 export async function onMotion(db: Db, motion: string): Promise<OnMotion | null> {
   const { rows } = await db.query<{ open: boolean }>(
-    `SELECT m.closed IS NULL AND NOT EXISTS (SELECT FROM motion.vote v WHERE v.motion = m.id)
+    `SELECT m.closed IS NULL AND NOT EXISTS (SELECT FROM motion.votes v WHERE v.motion = m.id)
             AND circle_person.sits_in(cella.reader(), m.circle, cella.verdict_date())
-            AND EXISTS (SELECT FROM motion.action a WHERE a.motion = m.id AND a.kind = 'choice') AS open
-     FROM motion.motion m WHERE m.id = $1`,
+            AND EXISTS (SELECT FROM motion.actions a WHERE a.motion = m.id AND a.kind = 'choice') AS open
+     FROM motion.docket m WHERE m.id = $1`,
     [motion],
   )
   if (!rows[0]) {
@@ -69,8 +69,8 @@ export async function onProposal(db: Db, proposal: string): Promise<OnProposal> 
             to_char(c.considered, 'YYYY-MM-DD') AS considered, m.title AS "motionTitle",
             to_char(m.deadline, 'YYYY-MM-DD') AS deadline, to_char(m.closed, 'YYYY-MM-DD') AS closed
      FROM motion_proposal.considered c
-     JOIN motion.motion m ON m.id = c.motion
-     JOIN proposal.proposal p ON p.id = c.proposal
+     JOIN motion.docket m ON m.id = c.motion
+     JOIN proposal.filed p ON p.id = c.proposal
      WHERE c.proposal = $1
      ORDER BY m.proposed DESC, length(m.id) DESC, m.id DESC`,
     [proposal],
@@ -83,5 +83,5 @@ export async function onProposal(db: Db, proposal: string): Promise<OnProposal> 
 export const stages = `SELECT p.id,
     CASE WHEN p.state = 'open' AND w.motion IS NOT NULL THEN 'considering' ELSE p.state END AS stage,
     w.motion AS weighing
-  FROM proposal.proposal p
+  FROM proposal.filed p
   LEFT JOIN LATERAL (SELECT x.motion FROM motion_proposal.weighing x WHERE x.proposal = p.id ORDER BY x.motion LIMIT 1) w ON true`

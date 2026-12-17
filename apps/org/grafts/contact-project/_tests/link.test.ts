@@ -12,6 +12,7 @@ import pg from 'pg'
 import { single, type Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
 import * as api from '../server/api/index.ts'
+import { commissioned as projectsOf } from '../server/drivers/pg/commission.ts'
 
 // The graft's link, called with one item, answering its write's outcome.
 const link = single(api.linkProject)
@@ -58,4 +59,23 @@ test('a project not there is refused before anything is written, and a contact t
   assert.equal(reason(await link({ project: 'p-404', contact: 'halles' }, as)), 'no project p-404')
   assert.match(reason(await link({ project: 'shop', contact: 'mill' }, as)), /mill is no client, so no project is for it: set its client role on its page first/)
   assert.deepEqual(await commissioned(), [{ project: 'shop', contact: 'clairval' }])
+})
+
+// What `run` reads as the app for one who holds no mandate here, through
+// the row-level policies the feats' published queries read under.
+const asNobody = async <T>(run: () => Promise<T>): Promise<T> => {
+  await db.query('BEGIN')
+  try {
+    await db.query('SET LOCAL ROLE cella_app')
+    await db.query(`SELECT set_config('cella.actor', 'nobody@test.example', true)`)
+    return await run()
+  } finally {
+    await db.query('ROLLBACK')
+  }
+}
+
+test("a client's projects read as their reader: one who reads no project reads none of them", async () => {
+  await db.query(`INSERT INTO contact_project.commission (project, contact) VALUES ('shop', 'halles') ON CONFLICT (project) DO UPDATE SET contact = excluded.contact`)
+  assert.deepEqual((await projectsOf(db, ['halles']))[0].map((p) => p.id), ['shop'])
+  assert.deepEqual(await asNobody(() => projectsOf(db, ['halles'])), [[]])
 })

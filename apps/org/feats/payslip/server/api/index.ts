@@ -5,6 +5,7 @@ import type { Form, Slice } from '@cella/org-db'
 import { listing, next, payslip, payslips } from '../drivers/pg/payslip.ts'
 import type { Run } from '../../shared/models/payslip.ts'
 import { contract } from './contract.ts'
+import { queries } from './queries.ts'
 import { bodyActions, bodyMount, withBody } from './body.ts'
 
 export { approveRun, approving, generateRun, generating, payRun, paying, saveBody, timing } from './writes.ts'
@@ -28,7 +29,7 @@ export const slice: Slice = {
   // Its public ops, which other slices guard on, run or react to, and
   // whose requests only expand (tools/public.mjs).
   public: ['payslip:run:approve', 'payslip:run:generate', 'payslip:run:pay'],
-  queries: contract,
+  queries: { ...contract, ...queries },
   collections: {
     payslips: {
       list: listing,

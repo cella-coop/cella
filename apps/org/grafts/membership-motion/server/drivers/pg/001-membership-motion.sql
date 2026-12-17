@@ -16,7 +16,7 @@ SELECT motion.register_carries('exclude', 'Exclude a member', '[{"name": "member
 CREATE VIEW membership_motion.action WITH (security_invoker = true) AS
 SELECT m.motion, m.n, m.kind, m.args ->> 'member' AS member,
        CASE WHEN m.args ->> 'shares' ~ '^[0-9]{1,9}$' THEN (m.args ->> 'shares')::integer END AS shares
-FROM motion.action m
+FROM motion.actions m
 WHERE m.kind IN ('admit', 'suspend', 'reinstate', 'exclude');
 
 -- Whether a cited motion has not yet carried what it asks: it is no
@@ -25,7 +25,7 @@ WHERE m.kind IN ('admit', 'suspend', 'reinstate', 'exclude');
 -- says nothing of such a motion, and that reason comes first.
 CREATE FUNCTION membership_motion.uncarried(ref text) RETURNS boolean
 LANGUAGE sql STABLE
-RETURN NOT coalesce((SELECT d.closed IS NOT NULL AND motion.passes(d.id) FROM motion.motion d WHERE d.id = ref), false);
+RETURN NOT coalesce((SELECT d.closed IS NOT NULL AND motion.passes(d.id) FROM motion.docket d WHERE d.id = ref), false);
 
 -- Each guard's WHENs are membership-motion's rules, shared/models/rules.ts,
 -- compiled by its driver, but those it marks sqlOnly, and the guards it
@@ -51,7 +51,7 @@ BEGIN ATOMIC
       WHEN m.kind = 'exclude' AND mm.status NOT IN ('active', 'suspended') THEN 'the member is ' || mm.status || ', not active or suspended'
     END AS r
     FROM membership_motion.action m
-    LEFT JOIN membership.member mm ON mm.address = m.member
+    LEFT JOIN membership.roster mm ON mm.address = m.member
     WHERE m.motion = payload ->> 'motion'
   ) x
   WHERE r IS NOT NULL
@@ -72,7 +72,7 @@ BEGIN ATOMIC
     ) THEN d.id || ' does not admit the member' || coalesce(' with ' || p.shares || ' shares', '')
   END
   FROM (SELECT payload ->> 'motion' AS motion, payload ->> 'member' AS member, (payload ->> 'shares')::integer AS shares) p
-  LEFT JOIN motion.motion d ON d.id = p.motion;
+  LEFT JOIN motion.docket d ON d.id = p.motion;
 END;
 
 -- membership:member:suspend, membership:member:reinstate,
@@ -89,7 +89,7 @@ BEGIN ATOMIC
     ) THEN d.id || ' does not ' || split_part(cella.action(), ':', 3) || ' the member'
   END
   FROM (SELECT payload ->> 'motion' AS motion, payload ->> 'member' AS member) p
-  LEFT JOIN motion.motion d ON d.id = p.motion;
+  LEFT JOIN motion.docket d ON d.id = p.motion;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES

@@ -24,7 +24,7 @@ export async function commissioned(db: Db, contacts: readonly string[]): Promise
   const { rows } = await db.query<Omit<Commissioned, 'budget'> & { budget: string | null; contact: string }>(
     `SELECT m.contact, p.id, p.title, to_char(p.started, 'YYYY-MM-DD') AS started, to_char(p.due, 'YYYY-MM-DD') AS due,
             cella.minor(p.budget) AS budget
-     FROM contact_project.commission m JOIN project.project p ON p.id = m.project
+     FROM contact_project.commission m JOIN project.portfolio p ON p.id = m.project
      WHERE m.contact = ANY($1::text[]) ORDER BY p.started DESC, p.id`,
     [contacts],
   )

@@ -10,7 +10,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
 BEGIN ATOMIC
   SELECT m.member, x.id, x.title, x.deadline, x.closed, x.proposed
   FROM membership_motion.action m
-  JOIN motion.motion x ON x.id = m.motion
+  JOIN motion.docket x ON x.id = m.motion
   WHERE m.kind = 'admit'
     AND ((SELECT circle.whole()) OR x.circle = ANY ((SELECT cella.circles('motion'))::text[]) OR m.member = cella.reader());
 END;

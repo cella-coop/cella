@@ -30,8 +30,8 @@ BEGIN ATOMIC
     WHEN p.archived IS NOT NULL THEN p.id || ' was archived on ' || p.archived::text
   END
   FROM (SELECT payload ->> 'expense' AS expense, payload ->> 'project' AS project) x
-  LEFT JOIN expense.expense e ON e.id = x.expense
-  LEFT JOIN project.project p ON p.id = x.project;
+  LEFT JOIN expense.claims e ON e.id = x.expense
+  LEFT JOIN project.portfolio p ON p.id = x.project;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES ('expense-project:expense:rebill', 'expense_project.files(jsonb)', 'expense-project');
@@ -42,7 +42,10 @@ INSERT INTO cella.power (op, power, amount, owner) VALUES
   ('expense-project:expense:rebill', 'claim-expense', NULL, 'expense-project');
 
 -- What each project's members spent for it, to bill on, by status, per
--- currency: never one sum of unlike currencies.
+-- currency: never one sum of unlike currencies. It reads expense's table as
+-- its owner, never `expense.claims`: Postgres reads a reader's query
+-- nested in an owner's view as the view's reader, and these sums are
+-- every reader's (tools/joined.mjs).
 CREATE VIEW expense_project.spent AS
 SELECT r.project, e.currency, count(*)::integer AS expenses,
        coalesce(sum(expense.total(e)) FILTER (WHERE e.status IN ('approved', 'reimbursed')), 0) AS approved,

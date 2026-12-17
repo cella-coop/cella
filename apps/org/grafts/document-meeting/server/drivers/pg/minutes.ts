@@ -6,7 +6,7 @@ import type { OnDocument, OnMeeting, Summary } from '../../../shared/models/minu
 // names the one it minutes.
 export async function summaries(db: Db): Promise<Summary[]> {
   const { rows } = await db.query<Summary>(
-    `SELECT id, title, circle, to_char(at, 'YYYY-MM-DD"T"HH24:MI') AS at, status FROM meeting.meeting ORDER BY at DESC`,
+    `SELECT id, title, circle, to_char(at, 'YYYY-MM-DD"T"HH24:MI') AS at, status FROM meeting.calendar ORDER BY at DESC`,
   )
   return rows
 }
@@ -19,14 +19,14 @@ export async function summaries(db: Db): Promise<Summary[]> {
 export async function onMeeting(db: Db, meetings: readonly string[]): Promise<OnMeeting[]> {
   const { rows } = await db.query<{ meeting: string; document: string; title: string; versions: number; latest: string | null; adopted: string | null }>(
     `SELECT n.meeting, n.document, d.title,
-            (SELECT count(*)::int FROM document.version v WHERE v.document = d.id) AS versions,
-            (SELECT v.id FROM document.version v WHERE v.document = d.id ORDER BY v.n DESC LIMIT 1) AS latest,
+            (SELECT count(*)::int FROM document.versions v WHERE v.document = d.id) AS versions,
+            (SELECT v.id FROM document.versions v WHERE v.document = d.id ORDER BY v.n DESC LIMIT 1) AS latest,
             (SELECT a.version FROM document.adopted a WHERE a.document = d.id) AS adopted
-     FROM document_meeting.minutes n JOIN document.document d ON d.id = n.document
+     FROM document_meeting.minutes n JOIN document.written d ON d.id = n.document
      WHERE n.meeting = ANY($1::text[])`,
     [meetings],
   )
-  const status = await db.query<{ id: string; status: string }>('SELECT id, status FROM meeting.meeting WHERE id = ANY($1::text[])', [meetings])
+  const status = await db.query<{ id: string; status: string }>('SELECT id, status FROM meeting.calendar WHERE id = ANY($1::text[])', [meetings])
   const out: OnMeeting[] = []
   for (const m of meetings) {
     const kept = rows.find((r) => r.meeting === m)

@@ -1,6 +1,6 @@
 +++
 title = "Account"
-updated = 2026-12-16
+updated = 2026-12-17
 +++
 
 The coop's accounts and what its members own: the chart of accounts,
@@ -599,6 +599,10 @@ its folders are its layers. Its package sits at its own folder, its
   read from the work share's terms (`returns`) until the members adopt
   a capital rule that marks one.
 - Each member may draw up to 500 € on their account.
+
+## Queries
+
+The grafts joining account read it only through the queries its server api declares, `server/api/queries.ts`, never its tables: `account.adopted_terms`, each capital terms adopted, the policy it copies and the day it applies from, a view in `server/drivers/pg/017-queries.sql` reading as its reader under the terms' row-level policies ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)). account-motion reads it, its guards as `cella_guards`, who reads the whole. The grafts listed in `tools/joined.mjs` read its tables still.
 
 ## Analytics
 

@@ -10,6 +10,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
+import { parts } from '../server/drivers/pg/parts.ts'
 
 const db = new pg.Client()
 const rows = async <R>(sql: string, values: unknown[] = []) => (await db.query(sql, values)).rows as R[]
@@ -58,6 +59,18 @@ test('the pay portion divides by what each was paid that year, the equal portion
     { member: 'ana@x', amount: '600000' },
     { member: 'ben@x', amount: '150000' },
   ])
+})
+
+test('the shares by pay read as their reader: one who reads neither the distribution nor a worker\'s pay reads none', async () => {
+  assert.deepEqual((await parts(db, ['2025']))[0].map((p) => p.member), ['ana@x', 'ben@x'])
+  await db.query('BEGIN')
+  try {
+    await db.query('SET LOCAL ROLE cella_app')
+    await db.query(`SELECT set_config('cella.actor', 'nobody@x', true)`)
+    assert.deepEqual(await parts(db, ['2025']), [[]])
+  } finally {
+    await db.query('ROLLBACK')
+  }
 })
 
 test('a worker who left on 30 November counts eleven months, and one who left the year before none', async () => {

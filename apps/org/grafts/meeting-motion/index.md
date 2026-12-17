@@ -34,6 +34,10 @@ circle and to no one else. The graft's reads resolve each motion as
 their reader, so a reader of the agenda who cannot read the motion an
 item tables sees it as Restricted.
 
+## Reads
+
+meeting-motion reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): meeting's `meeting.calendar` and `meeting.agenda`, and motion's `motion.docket`, each reading as its reader, so a meeting's tabled items show a motion only to whoever reads it, and its trigger, judging a write as its member reads (`circle.reads`), reads the docket too.
+
 ## Actions
 
 Tabling is the meeting feat's `meeting:item:add`, run with the link in

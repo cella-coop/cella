@@ -12,6 +12,19 @@ const db = new pg.Client()
 
 const guard = async (fn: string, payload: object) => (await db.query<{ r: string | null }>(`SELECT membership_motion.${fn}($1) AS r`, [payload])).rows[0].r
 
+// What `actor`, who holds no mandate here, reads of `sql` as the app,
+// through the row-level policies the feats' queries read under.
+const readsAs = async (actor: string, sql: string) => {
+  await db.query('BEGIN')
+  try {
+    await db.query('SET LOCAL ROLE cella_app')
+    await db.query(`SELECT set_config('cella.actor', $1, true)`, [actor])
+    return (await db.query(sql)).rows
+  } finally {
+    await db.query('ROLLBACK')
+  }
+}
+
 before(async () => {
   await db.connect()
   await db.query(
@@ -79,4 +92,10 @@ test('an admission a close carries seats the member it admits', async () => {
     "m-1 admits a member this write seats nowhere: an admission seats its member in the motion's circle",
   )
   assert.equal(await guard('closes', { motion: 'm-1', member: 'ines@lanterne.example', shares: 20, seat: 0 }), "m-1 admits a member this write seats nowhere: an admission seats its member in the motion's circle")
+})
+
+test('the actions read motion through its query as their reader: one who reads none of the assembly\'s motions reads none of their actions', async () => {
+  const sql = `SELECT motion, kind, member FROM membership_motion.action WHERE motion = 'm-1'`
+  assert.deepEqual((await db.query(sql)).rows, [{ motion: 'm-1', kind: 'admit', member: 'ines@lanterne.example' }])
+  assert.deepEqual(await readsAs('nobody@lanterne.example', sql), [])
 })

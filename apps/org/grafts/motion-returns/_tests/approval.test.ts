@@ -15,6 +15,19 @@ const guard = async (fn: string, payload: object) => (await db.query<{ r: string
 const decide = (id: string) =>
   db.query(`INSERT INTO motion.motion (id, circle, proposer, title, method, procedure, proposed, deadline) VALUES ($1, 'ag', 'camille@lanterne.example', 'Split', 'consent', 'consent', '2026-10-24', '2026-11-07')`, [id])
 
+// What `actor`, who holds no mandate here, reads of `sql` as the app,
+// through the row-level policies the feats' queries read under.
+const readsAs = async (actor: string, sql: string) => {
+  await db.query('BEGIN')
+  try {
+    await db.query('SET LOCAL ROLE cella_app')
+    await db.query(`SELECT set_config('cella.actor', $1, true)`, [actor])
+    return (await db.query(sql)).rows
+  } finally {
+    await db.query('ROLLBACK')
+  }
+}
+
 before(async () => {
   await db.connect()
   await db.query(`SET cella.clock = '2026-10-24'`)
@@ -62,4 +75,10 @@ test('a draft moved again is approved by a motion moving to, and a proposal nami
   assert.equal(await guard('motion_returns.approves', { distribution: '2026', motion: 'm-11' }), 'm-11 does not approve 2026')
   await db.query(`INSERT INTO motion.action (motion, n, kind, args) VALUES ('m-14', 2, 'distribution', '{"distribution": "1999"}')`)
   assert.equal(await guard('motion_returns.asks_to_approve', { motion: 'm-14' }), 'no distribution 1999 to approve')
+})
+
+test('the approvals read motion through its query as their reader: one who reads none of the assembly\'s motions reads no motion moving to approve', async () => {
+  const sql = `SELECT motion FROM motion_returns.approval WHERE distribution = '2025'`
+  assert.deepEqual((await db.query(sql)).rows, [{ motion: 'm-12' }])
+  assert.deepEqual(await readsAs('nobody@lanterne.example', sql), [])
 })

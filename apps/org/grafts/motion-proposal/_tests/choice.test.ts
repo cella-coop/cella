@@ -18,6 +18,19 @@ import pg from 'pg'
 const db = new pg.Client()
 const at = (n: number) => `member${n}@lanterne.example`
 const guard = async (fn: string, payload: object) => (await db.query<{ r: string | null }>(`SELECT ${fn}($1) AS r`, [payload])).rows[0].r
+
+// What `actor`, who holds no mandate here, reads of `sql` as the app,
+// through the row-level policies the feats' queries read under.
+const readsAs = async (actor: string, sql: string) => {
+  await db.query('BEGIN')
+  try {
+    await db.query('SET LOCAL ROLE cella_app')
+    await db.query(`SELECT set_config('cella.actor', $1, true)`, [actor])
+    return (await db.query(sql)).rows
+  } finally {
+    await db.query('ROLLBACK')
+  }
+}
 let receipt = 5000
 let number = 400
 
@@ -408,4 +421,12 @@ test('a rule replaced or ended on the day a choice is proposed still counts that
   } finally {
     await db.query(`SET cella.clock = '2026-11-03'`)
   }
+})
+
+test('a choice reads motion through its queries as its reader: one who reads none of the assembly\'s motions reads no choice, nor its options', async () => {
+  const id = await choice('plurality')
+  const choices = `SELECT motion, method FROM motion_proposal.choice WHERE motion = '${id}'`
+  assert.deepEqual((await db.query(choices)).rows, [{ motion: id, method: 'plurality' }])
+  assert.deepEqual(await readsAs('nobody@lanterne.example', choices), [])
+  assert.deepEqual(await readsAs('nobody@lanterne.example', `SELECT option FROM motion_proposal.option WHERE motion = '${id}'`), [])
 })

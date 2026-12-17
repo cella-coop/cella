@@ -1,12 +1,14 @@
 // Motions tabled, on a database holding the app's core, the motion
 // and meeting feats and this graft: an item tables a motion that
 // exists, from its own meeting's agenda, and in a write one its member
-// reads; the link reads where both its ends read. Run by `cella test slice
+// reads; the link reads where both its ends read; and it reads the
+// meetings a motion is tabled at as its reader. Run by `cella test slice
 // meeting-motion`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
+import { sittings } from '../server/drivers/pg/tabled.ts'
 
 const db = new pg.Client()
 let item = 0
@@ -155,6 +157,19 @@ test('the link reads where both its ends read, and tabling names an item\'s moti
     assert.deepEqual(await as(sacha), { links: ['m-2026-016'], told: ['m-2026-016'] }, 'one who reads both ends')
     assert.deepEqual(await as(noa), { links: [], told: ['m-2026-016'] }, 'one who reads the item alone')
     assert.deepEqual(await as(ivo), { links: [], told: [] }, 'one who reads neither')
+  } finally {
+    await db.query('ROLLBACK')
+  }
+})
+
+test('the meetings a motion is tabled at read as their reader: one who reads none of Coordination\'s meetings reads none', async () => {
+  await db.query('BEGIN')
+  try {
+    await db.query(`INSERT INTO meeting_motion.tabled (item, meeting, motion) VALUES ($1, 'coordination-2026-10-12', 'm-2026-011')`, [item])
+    assert.deepEqual((await sittings(db, ['m-2026-011']))[0].map((s) => s.meeting), ['coordination-2026-10-12'])
+    await db.query('SET LOCAL ROLE cella_app')
+    await db.query(`SELECT set_config('cella.actor', 'nobody@lanterne.example', true)`)
+    assert.deepEqual(await sittings(db, ['m-2026-011']), [[]])
   } finally {
     await db.query('ROLLBACK')
   }

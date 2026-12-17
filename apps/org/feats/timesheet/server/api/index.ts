@@ -6,6 +6,7 @@ import { approvePeriod, correctEntry, logEntry, submitPeriod } from './writes.ts
 import { entries, item, months } from '../drivers/pg/timesheet.ts'
 import * as forms from './forms.ts'
 import { contract } from './contract.ts'
+import { queries } from './queries.ts'
 import { bodyActions, bodyMount, withBody } from './body.ts'
 
 export { approvePeriod, correctEntry, correcting, logEntry, logging, saveBody, submitPeriod, submitting } from './writes.ts'
@@ -22,7 +23,7 @@ export const slice: Slice = {
   // Its public ops, which other slices guard on, run or react to, and
   // whose requests only expand (tools/public.mjs).
   public: ['timesheet:entry:log', 'timesheet:period:approve', 'timesheet:period:submit'],
-  queries: contract,
+  queries: { ...contract, ...queries },
   collections: {
     timesheets: {
       list: entries,

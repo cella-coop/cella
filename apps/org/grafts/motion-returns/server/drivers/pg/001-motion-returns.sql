@@ -9,7 +9,7 @@ CREATE SCHEMA motion_returns;
 -- action names a drafted distribution is the guard on the proposal.
 CREATE VIEW motion_returns.approval WITH (security_invoker = true) AS
 SELECT m.args ->> 'distribution' AS distribution, m.motion
-FROM motion.action m
+FROM motion.actions m
 WHERE m.kind = 'distribution';
 
 -- Each guard's WHENs, in this file and those after it, are
@@ -29,7 +29,7 @@ BEGIN ATOMIC
       THEN d.id || ' does not approve ' || coalesce(p.distribution, 'a distribution')
   END
   FROM (SELECT payload ->> 'motion' AS motion, payload ->> 'distribution' AS distribution) p
-  LEFT JOIN motion.motion d ON d.id = p.motion;
+  LEFT JOIN motion.docket d ON d.id = p.motion;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES ('returns:distribution:approve', 'motion_returns.approves(jsonb)', 'motion-returns');
@@ -52,14 +52,14 @@ BEGIN ATOMIC
       WHEN g.policy IS NOT NULL AND m.args ->> 'replaces' IS DISTINCT FROM g.policy
         THEN 'the work share''s terms replace the latest, ' || g.policy
     END AS r
-    FROM motion.action m
-    LEFT JOIN LATERAL (SELECT t.policy FROM returns.terms t ORDER BY t."from" DESC, t.adopted DESC, t.id DESC LIMIT 1) g ON true
+    FROM motion.actions m
+    LEFT JOIN LATERAL (SELECT t.policy FROM returns.adopted_terms t ORDER BY t."from" DESC, t.adopted DESC, t.id DESC LIMIT 1) g ON true
     WHERE m.motion = payload ->> 'motion' AND m.kind = 'policy' AND m.args ->> 'kind' = 'rule'
       AND returns.reads(motion.marked(m.args ->> 'wording'))
     UNION ALL
     SELECT t.policy || ' are the work share''s terms: later terms replace them, and none end them'
-    FROM motion.action m
-    JOIN returns.terms t ON t.policy = m.args ->> 'policy'
+    FROM motion.actions m
+    JOIN returns.adopted_terms t ON t.policy = m.args ->> 'policy'
     WHERE m.motion = payload ->> 'motion' AND m.kind = 'end'
   ) x
   WHERE r IS NOT NULL
@@ -80,9 +80,9 @@ BEGIN ATOMIC
       THEN d.id || ' adopted no rule ' || coalesce(p.policy, '')
   END
   FROM (SELECT payload ->> 'motion' AS motion, payload ->> 'policy' AS policy) p
-  LEFT JOIN motion.motion d ON d.id = p.motion
+  LEFT JOIN motion.docket d ON d.id = p.motion
   LEFT JOIN policy.policy r ON r.id = p.policy
-  LEFT JOIN motion.action m ON m.motion = r.motion AND m.n = r.n;
+  LEFT JOIN motion.actions m ON m.motion = r.motion AND m.n = r.n;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES ('returns:terms:adopt', 'motion_returns.adopts(jsonb)', 'motion-returns');

@@ -13,8 +13,8 @@ BEGIN ATOMIC
       WHEN v.id IS NULL THEN 'no version ' || coalesce(m.args ->> 'version', 'is named') || ' to adopt'
       WHEN count(*) OVER (PARTITION BY v.document) > 1 THEN m.motion || ' moves to adopt ' || v.document || ' twice'
     END AS r
-    FROM motion.action m
-    LEFT JOIN document.version v ON v.id = m.args ->> 'version'
+    FROM motion.actions m
+    LEFT JOIN document.versions v ON v.id = m.args ->> 'version'
     WHERE m.motion = payload ->> 'motion' AND m.kind = 'adopt'
   ) x
   WHERE r IS NOT NULL

@@ -14,10 +14,10 @@ COMMENT ON TABLE document_meeting.minutes IS 'link: meeting = meeting.meeting.id
 -- Both sides resolve: the meeting and the document exist.
 CREATE FUNCTION document_meeting.resolves() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-  IF NOT EXISTS (SELECT FROM meeting.meeting m WHERE m.id = NEW.meeting) THEN
+  IF NOT EXISTS (SELECT FROM meeting.calendar m WHERE m.id = NEW.meeting) THEN
     RAISE EXCEPTION 'no meeting %', NEW.meeting USING ERRCODE = 'triggered_action_exception';
   END IF;
-  IF NOT EXISTS (SELECT FROM document.document d WHERE d.id = NEW.document) THEN
+  IF NOT EXISTS (SELECT FROM document.written d WHERE d.id = NEW.document) THEN
     RAISE EXCEPTION 'no document %', NEW.document USING ERRCODE = 'triggered_action_exception';
   END IF;
   RETURN NEW;

@@ -47,7 +47,7 @@ export const postgres: Open = (tx: Db): Motions => ({
 
   async locks(motion) {
     const { rows } = await tx.query<{ circle: string }>(
-      `SELECT DISTINCT m.args ->> 'circle' AS circle FROM motion.action m WHERE m.motion = $1 AND m.kind IN ('arrange-features', 'show-group', 'hide-item', 'enable-feature', 'amend-circle') AND m.args ? 'circle'`,
+      `SELECT DISTINCT m.args ->> 'circle' AS circle FROM motion.actions m WHERE m.motion = $1 AND m.kind IN ('arrange-features', 'show-group', 'hide-item', 'enable-feature', 'amend-circle') AND m.args ? 'circle'`,
       [motion],
     )
     return rows.map((r) => r.circle)
@@ -57,7 +57,7 @@ export const postgres: Open = (tx: Db): Motions => ({
   // at its close.
   async carrying(motion) {
     const { rows } = await tx.query<Carrying>(
-      `SELECT m.n, m.kind, m.args, d.circle FROM motion.action m JOIN motion.motion d ON d.id = m.motion
+      `SELECT m.n, m.kind, m.args, d.circle FROM motion.actions m JOIN motion.docket d ON d.id = m.motion
        WHERE m.motion = $1 AND d.closed IS NOT NULL AND coalesce((motion.tally(d.id)).passes, false)
        ORDER BY m.n`,
       [motion],
@@ -77,7 +77,7 @@ export const postgres: Open = (tx: Db): Motions => ({
   async keep(row) {
     await tx.query(
       `INSERT INTO membership_motion.replaced (motion, op, subject, what, was)
-       SELECT d.id, $2, $3, $4, $5::jsonb FROM motion.motion d WHERE d.id = $1`,
+       SELECT d.id, $2, $3, $4, $5::jsonb FROM motion.docket d WHERE d.id = $1`,
       [row.motion, row.op, row.subject, row.what, JSON.stringify(row.was ?? null)],
     )
   },

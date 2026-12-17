@@ -14,8 +14,8 @@ BEGIN ATOMIC
       WHEN l.id IS NULL THEN 'no distribution ' || coalesce(m.args ->> 'distribution', 'is named') || ' to approve'
       WHEN l.approved IS NOT NULL THEN l.id || ' was approved on ' || to_char(l.approved, 'YYYY-MM-DD')
     END AS r
-    FROM motion.action m
-    LEFT JOIN returns.distribution l ON l.id = m.args ->> 'distribution'
+    FROM motion.actions m
+    LEFT JOIN returns.drafted l ON l.id = m.args ->> 'distribution'
     WHERE m.motion = payload ->> 'motion' AND m.kind = 'distribution'
   ) x
   WHERE r IS NOT NULL

@@ -206,6 +206,10 @@ its guards hold it to. The New motion form names the circle's method
 beside `Choose among proposals`, its helper saying that several
 proposals are decided by it.
 
+## Reads
+
+motion-proposal reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): motion's `motion.docket`, `motion.actions`, `motion.followed`, `motion.votes` and `motion.rolls`, and proposal's `proposal.filed`, `proposal.revisions` and `proposal.latest`, each reading as its reader, as its own views do, so a reader sees a choice's options only where they read the motion and the proposals it weighs. Its functions that run as their owner, `in_force` and `count`, read them past every row-level policy, as they read the tables before. Its guards read them too, run as `cella_guards`, whom the feats' row-level policies let read the whole, so a guard judging past what its reader reads needs no feat's guard query.
+
 ## Schema
 
 `motion_proposal` (`server/drivers/pg/`):

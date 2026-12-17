@@ -1,6 +1,6 @@
 +++
 title = "Proposal"
-updated = 2026-12-16
+updated = 2026-12-17
 +++
 
 An idea put to the coop, apart from any motion that decides it: drafted
@@ -340,6 +340,10 @@ the assembly and coordination `adopt-proposal` (`m-2021-001/83` and
 - The year (`ts/_e2e/fold.test.ts`) drafts, co-authors, writes, revises,
   publishes, discusses and withdraws proposals, its assembly's motion
   adopts one, and a choice weighs three, so every proposal action folds.
+
+## Queries
+
+The grafts joining proposal read it only through the queries its server api declares, `server/api/queries.ts`, never its tables: `proposal.filed`, each proposal, its state and the motion that took it up; `proposal.revisions`, each revision, its number and the hash of its content; and `proposal.latest`, each proposal's latest revision, views in `server/drivers/pg/` reading as their reader under the tables' row-level policies ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)). motion-proposal reads them, its guards as `cella_guards`, who reads the whole.
 
 ## Analytics
 

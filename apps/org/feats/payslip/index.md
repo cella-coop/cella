@@ -1,6 +1,6 @@
 +++
 title = "Payslip"
-updated = 2026-12-16
+updated = 2026-12-17
 +++
 
 Pay: each worker's salary, member or not, and a pay run each month, one
@@ -324,7 +324,7 @@ its folders are its layers. Its package sits at its own folder, its
 | `server/ports/` | interfaces | `Payslips`, what its handlers need of storage |
 | `server/handlers/` | handlers | `generate`, `approve` and `pay`, the specs `generating`, `approving` and `paying`, `timing`, and the body's save, each handed its port |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Payslips` port over `payslip.*`, its reads of payslips and the next month, its body's reads, its rules compiled to its guards' SQL, and its folded runs and payslips compared for replay equality |
-| `server/api/` | api | its slice, its writes bound to the pg driver, its body's mount and its analytical contract; `./api` |
+| `server/api/` | api | its slice, its writes bound to the pg driver, its body's mount, its published queries and its analytical contract; `./api` |
 | `client/components/` | components | `Prepare`, `Run` and `Slip` |
 | `client/api/` | bindings | the handle of its `payslips` collection, in `collections.ts`, by which other slices extend or list it and its views mount it; `./bindings` |
 | `client/api/views/` | app | its views by core's specs, the `payslips` collection and its page, which the shell mounts by spec; `./app` |
@@ -342,6 +342,10 @@ workers' months to be approved, Inès's with the members': employed since
 September 2025 and not yet a member, she was paid by the previous tool
 apart from the runs it carried over, and from October her 2 200 € is a
 run's, so October's run holds eleven payslips, 28 200 € gross.
+
+## Queries
+
+Its published queries ([queries in SQL](../../../../_corpus/doc/architecture.md#queries-in-sql)), `server/drivers/pg/007-queries.sql`, read as their reader reads them, under the tables' own row-level policies: `payslip.slips`, each payslip, its month, member, minutes and figures in its currency; `payslip.salaries`, each salary, its member, the days it is in force and its gross in its currency; and `payslip.schedule`, each pay run by its month and the days it was generated, approved and paid. A graft joining the payslip feat reads it only through them, never its tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): employment-payslip, payslip-returns and payslip-timesheet, their guards as `cella_guards`, who reads the whole, so payslip publishes no guard query; payslip-returns's division, which divides every salary of a year, reads them as its owner. They are declared among its calls, in `server/api/queries.ts`, and the web shell serves each as any query. The grafts listed in `tools/joined.mjs` read its tables still.
 
 ## Analytics
 

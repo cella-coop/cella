@@ -23,6 +23,10 @@ takes core's policy `ends`, so a meeting's minutes read where the
 meeting and the document both read, each under its own feat's row-level
 policies, in its own circle.
 
+## Reads
+
+document-meeting reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): meeting's `meeting.calendar`, and document's `document.written`, `document.versions` and `document.adopted`, each reading as its reader, so a meeting's minutes show their document, its versions and its adoption only to whoever reads them, and the meetings a document's page offers are those its reader reads. Its guard reads only its own minutes.
+
 ## Actions
 
 Beginning the minutes is the meeting feat's `meeting:meeting:minute`,

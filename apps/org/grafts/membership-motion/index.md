@@ -15,7 +15,7 @@ roll](../../feats/motion/index.md#the-roll)). Declared by the
 
 `membership_motion` (`server/drivers/pg/`) holds one table, `membership_motion.replaced`, what
 each change a closed motion carried out replaced ([folds](#folds)); the actions are the motion
-feat's `motion.action`, of the kinds this graft registers by
+feat's, read through its query `motion.actions`, of the kinds this graft registers by
 `motion.register_carries`, each with the action that carries it out: `admit` (`member`, `shares`), `suspend`, `reinstate` and `exclude`
 (`member`). `membership_motion.action` reads them with the member each
 names and, for an admission, the shares as a whole number. The app role
@@ -25,6 +25,10 @@ Every record names its owning circle, `circle`, a foreign key into
 core's circles ([owning
 circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
 assembly's, unless the write that makes it names another.
+
+## Reads
+
+membership-motion reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): motion's `motion.docket`, `motion.actions`, `motion.messages`, `motion.followed`, `motion.votes` and `motion.rolls`, and membership's `membership.roster`, each reading as its reader, as `membership_motion.action`, `seating` and `mention` do, so a reader sees a motion's action only where they read the motion. Its guards read them too, run as `cella_guards`, whom the feats' row-level policies let read the whole, so a guard judging past what its reader reads needs no feat's guard query.
 
 ## Guards
 

@@ -26,6 +26,10 @@ both read, each under its own feat's row-level policies, in its own
 circle. A link's write names the project's circle, the one its power is
 asked over.
 
+## Reads
+
+contact-project reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): project's `project.portfolio` and contact's `contact.named`, each reading as its reader, so a contact's projects show only the projects its reader reads, and its trigger, judging a write as its member reads, reads them too.
+
 ## Actions
 
 | Action | Label | Power | Atomic | Why |

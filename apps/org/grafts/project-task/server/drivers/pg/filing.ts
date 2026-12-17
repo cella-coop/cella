@@ -6,7 +6,7 @@ export const place = (project: string, milestone?: number | null) => (milestone 
 
 // Each task's project, by task, which a board may group by, and its id,
 // by which the project's page jumps to its tasks.
-export const projectOf = 'SELECT f.task AS id, p.title AS project, f.project AS project_id FROM project_task.filing f JOIN project.project p ON p.id = f.project'
+export const projectOf = 'SELECT f.task AS id, p.title AS project, f.project AS project_id FROM project_task.filing f JOIN project.portfolio p ON p.id = f.project'
 
 // Where each task of the ids it reads is filed, in their order, nowhere
 // where it is in no project, each with the places it may be filed, each
@@ -14,14 +14,14 @@ export const projectOf = 'SELECT f.task AS id, p.title AS project, f.project AS 
 export async function filed(db: Db, tasks: readonly string[]): Promise<Filed[]> {
   const { rows } = await db.query<{ task: string; project: string; title: string; milestone: number | null; phase: string | null }>(
     `SELECT f.task, f.project, p.title, f.milestone, m.title AS phase
-     FROM project_task.filing f JOIN project.project p ON p.id = f.project
-     LEFT JOIN project.milestone m ON m.project = f.project AND m.n = f.milestone
+     FROM project_task.filing f JOIN project.portfolio p ON p.id = f.project
+     LEFT JOIN project.phases m ON m.project = f.project AND m.n = f.milestone
      WHERE f.task = ANY($1::text[])`,
     [tasks],
   )
   const { rows: places } = await db.query<{ project: string; title: string; n: number | null; phase: string | null }>(
     `SELECT p.id AS project, p.title, m.n, m.title AS phase
-     FROM project.project p LEFT JOIN project.milestone m ON m.project = p.id
+     FROM project.portfolio p LEFT JOIN project.phases m ON m.project = p.id
      WHERE p.archived IS NULL ORDER BY p.title, m.n NULLS FIRST`,
   )
   const options = places.flatMap((r, i) => [
@@ -50,10 +50,10 @@ export async function tasksOf(db: Db, projects: readonly string[]): Promise<Task
     [projects],
   )
   const { rows: milestones } = await db.query<{ project: string; n: number; title: string }>(
-    'SELECT project, n, title FROM project.milestone WHERE project = ANY($1::text[]) AND completed IS NULL ORDER BY n',
+    'SELECT project, n, title FROM project.phases WHERE project = ANY($1::text[]) AND completed IS NULL ORDER BY n',
     [projects],
   )
-  const { rows: live } = await db.query<{ id: string; archived: boolean }>('SELECT id, archived IS NOT NULL AS archived FROM project.project WHERE id = ANY($1::text[])', [projects])
+  const { rows: live } = await db.query<{ id: string; archived: boolean }>('SELECT id, archived IS NOT NULL AS archived FROM project.portfolio WHERE id = ANY($1::text[])', [projects])
   const archived = new Map(live.map((r) => [r.id, r.archived]))
   return projects.map((p) => ({
     tasks: listed.filter((t) => t.project === p).map(({ project: _, ...t }) => t),
@@ -65,4 +65,4 @@ export async function tasksOf(db: Db, projects: readonly string[]): Promise<Task
 // How many of each project's tasks are done, by project, `0 / 0` where it
 // has none.
 export const counts = `SELECT p.id, coalesce(c.done, 0) || ' / ' || coalesce(c.tasks, 0) AS tasks
-  FROM project.project p LEFT JOIN project_task.count c ON c.project = p.id`
+  FROM project.portfolio p LEFT JOIN project_task.count c ON c.project = p.id`

@@ -8,7 +8,7 @@ export const postgres: Open = (tx: Db): Weighing => ({
   async cast(motion, member, marks) {
     const { rows } = await tx.query<Kept>(
       `INSERT INTO motion_proposal.ballot (circle, receipt, motion, member, marks, at)
-       SELECT d.circle, cella.receipt(), d.id, $2, $3::jsonb::text, cella.verdict_date() FROM motion.motion d WHERE d.id = $1
+       SELECT d.circle, cella.receipt(), d.id, $2, $3::jsonb::text, cella.verdict_date() FROM motion.docket d WHERE d.id = $1
        RETURNING receipt, motion.secret(motion) AS secret`,
       [motion, member, JSON.stringify(marks)],
     )
@@ -36,7 +36,7 @@ export const postgres: Open = (tx: Db): Weighing => ({
   },
 
   async circleOf(motion) {
-    const { rows } = await tx.query<{ circle: string }>('SELECT circle FROM motion.motion WHERE id = $1', [motion])
+    const { rows } = await tx.query<{ circle: string }>('SELECT circle FROM motion.docket WHERE id = $1', [motion])
     return rows[0]?.circle
   },
 
@@ -55,12 +55,12 @@ export const postgres: Open = (tx: Db): Weighing => ({
   async adopting(motion) {
     const { rows } = await tx.query<Adopting>(
       `SELECT split_part(a.args ->> 'revision', '@', 1) AS proposal, split_part(a.args ->> 'revision', '@', 2)::integer AS revision, a.n
-       FROM motion.action a JOIN motion.motion d ON d.id = a.motion
+       FROM motion.actions a JOIN motion.docket d ON d.id = a.motion
        WHERE a.motion = $1 AND a.kind = 'proposal' AND a.args ->> 'revision' ~ '^p-[0-9]+@[0-9]+$'
          AND d.closed IS NOT NULL AND coalesce((motion.tally(d.id)).passes, false)
        UNION ALL
        SELECT x.proposal, x.revision, a.n
-       FROM motion.action a JOIN motion.motion d ON d.id = a.motion
+       FROM motion.actions a JOIN motion.docket d ON d.id = a.motion
        CROSS JOIN LATERAL motion_proposal.adopted(d.id) x
        WHERE a.motion = $1 AND a.kind = 'choice' AND x.proposal IS NOT NULL
          AND d.closed IS NOT NULL AND coalesce((motion.tally(d.id)).passes, false)

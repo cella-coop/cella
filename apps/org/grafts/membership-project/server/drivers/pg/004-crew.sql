@@ -25,7 +25,7 @@ CREATE FUNCTION membership_project.crewed() RETURNS trigger LANGUAGE plpgsql AS 
 DECLARE
   archived date;
 BEGIN
-  SELECT p.archived INTO archived FROM project.project p WHERE p.id = NEW.project;
+  SELECT p.archived INTO archived FROM project.portfolio p WHERE p.id = NEW.project;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'no project %', NEW.project USING ERRCODE = 'triggered_action_exception';
   END IF;
@@ -64,7 +64,7 @@ BEGIN ATOMIC
     WHEN p.archived IS NOT NULL THEN p.id || ' was archived on ' || p.archived
   END
   FROM (SELECT payload ->> 'project' AS project) w
-  LEFT JOIN project.project p ON p.id = w.project;
+  LEFT JOIN project.portfolio p ON p.id = w.project;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES

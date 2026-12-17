@@ -14,7 +14,7 @@ export async function standing(db: Db, member: string, actor?: string | null): P
   const found = await db.query<Omit<Standing, 'member' | 'open' | 'own'>>(
     `SELECT m.status, to_char(m.applied, 'YYYY-MM-DD') AS applied, ${decider} AS decider,
             person.holds($1, 'employee', cella.verdict_date()) AS employee, to_char(cella.verdict_date() + 14, 'YYYY-MM-DD') AS until
-     FROM circle.applied() d LEFT JOIN membership.member m ON m.address = $1
+     FROM circle.applied() d LEFT JOIN membership.roster m ON m.address = $1
      WHERE (m.address IS NOT NULL OR $2)`,
     [member, own],
   )
@@ -23,7 +23,7 @@ export async function standing(db: Db, member: string, actor?: string | null): P
   }
   const open = await db.query<Standing['open'][number]>(
     `SELECT d.id AS motion, d.title, to_char(d.deadline, 'YYYY-MM-DD') AS deadline
-     FROM membership_motion.action a JOIN motion.motion d ON d.id = a.motion
+     FROM membership_motion.action a JOIN motion.docket d ON d.id = a.motion
      WHERE a.member = $1 AND d.closed IS NULL ORDER BY d.deadline`,
     [member],
   )
@@ -74,7 +74,7 @@ export async function amending(db: Db, circle: string): Promise<Amending | null>
   const { rows } = await db.query<Omit<Amending, 'roles'>>(
     `SELECT c.id AS circle, c.name, c.purpose, c.procedure,
             (SELECT coalesce(json_agg(json_build_object('value', o.id, 'label', o.label) ORDER BY o.label), '[]')
-             FROM motion.procedure o WHERE o.id IN (SELECT membership_motion.procedures(cella.verdict_date()))) AS procedures,
+             FROM motion.followed o WHERE o.id IN (SELECT membership_motion.procedures(cella.verdict_date()))) AS procedures,
             json_build_object('circle', d.id, 'name', d.name, 'deadline', to_char(cella.verdict_date() + 14, 'YYYY-MM-DD')) AS decider,
             c.name || '''s name, purpose and procedure change only by a motion of ' || d.name || ', which holds amend-circle: no one''s own write amends a circle' AS refused,
             c.name || '''s roles are made and changed only by a motion of ' || d.name || ', which holds amend-circle: no one''s own write changes a role' AS making,

@@ -10,8 +10,8 @@ RETURNS TABLE (member text, minutes bigint)
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT e.member, sum(e.minutes)::bigint
-  FROM timesheet.entry e
-  JOIN timesheet.period p ON p.member = e.member AND p.month = timesheet.month_of(e.day) AND p.circle = e.circle
+  FROM timesheet.logged e
+  JOIN timesheet.periods p ON p.member = e.member AND p.month = timesheet.month_of(e.day) AND p.circle = e.circle
   WHERE p.approved IS NOT NULL AND e.day >= make_date(basis.year, 1, 1) AND e.day < make_date(basis.year + 1, 1, 1)
   GROUP BY e.member;
 END;
@@ -27,7 +27,7 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   WITH worked AS (
     SELECT b.member, b.minutes, row_number() OVER (ORDER BY b.member) AS n
-    FROM returns.distribution d
+    FROM returns.drafted d
     CROSS JOIN LATERAL returns_timesheet.basis(d.year) b
     WHERE d.id = ref AND b.minutes > 0
   ),
@@ -39,7 +39,7 @@ BEGIN ATOMIC
   -- distribution's circle, a graft's reach and a write, which divides
   -- the whole.
   SELECT w.member, 'hours', w.minutes, NULL::text, s.hours[w.n]
-  FROM worked w CROSS JOIN split s, returns.distribution d
+  FROM worked w CROSS JOIN split s, returns.drafted d
   WHERE s.hours[w.n] > 0 AND d.id = ref
     AND ((SELECT circle.whole()) OR d.circle = ANY ((SELECT cella.circles('returns'))::text[]) OR w.member = cella.reader() OR cella.reaches('returns', w.member));
 END;
@@ -58,15 +58,15 @@ BEGIN ATOMIC
     WHEN EXISTS (
       (SELECT v.worker, v.quantity, v.cents FROM returns_timesheet.division(d.id) v)
       EXCEPT ALL
-      (SELECT p.worker, p.quantity, cella.minor(p.amount) FROM returns.part p WHERE p.distribution = d.id AND p.basis = 'hours')
+      (SELECT p.worker, p.quantity, cella.minor(p.amount) FROM returns.allotted p WHERE p.distribution = d.id AND p.basis = 'hours')
     ) OR EXISTS (
-      (SELECT p.worker, p.quantity, cella.minor(p.amount) FROM returns.part p WHERE p.distribution = d.id AND p.basis = 'hours')
+      (SELECT p.worker, p.quantity, cella.minor(p.amount) FROM returns.allotted p WHERE p.distribution = d.id AND p.basis = 'hours')
       EXCEPT ALL
       (SELECT v.worker, v.quantity, v.cents FROM returns_timesheet.division(d.id) v)
     ) THEN d.id || '''s parts by time worked are not its portion divided by the minutes approved in ' || d.year
   END
   FROM (SELECT payload ->> 'distribution' AS distribution) x
-  JOIN returns.distribution d ON d.id = x.distribution;
+  JOIN returns.drafted d ON d.id = x.distribution;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES ('returns:distribution:approve', 'returns_timesheet.divides(jsonb)', 'returns-timesheet');

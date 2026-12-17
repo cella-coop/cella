@@ -18,9 +18,9 @@ COMMENT ON TABLE document_membership.reading IS 'link: version = document.versio
 -- latest adoption, with the day they read it, or none.
 CREATE VIEW document_membership.texts WITH (security_invoker = true) AS
 SELECT m.address AS member, d.id AS document, d.title, a.version, a.adopted, r.read
-FROM membership.member m
+FROM membership.roster m
 CROSS JOIN document.adopted a
-JOIN document.document d ON d.id = a.document
+JOIN document.written d ON d.id = a.document
 LEFT JOIN document_membership.reading r ON r.version = a.version AND r.member = m.address;
 
 -- Its guard's WHENs are document-membership's rules,
@@ -40,7 +40,7 @@ BEGIN ATOMIC
       THEN 'the member''s reading of ' || p.version || ' was not marked by this write'
   END
   FROM (SELECT payload ->> 'member' AS member, payload ->> 'version' AS version) p
-  LEFT JOIN document.version v ON v.id = p.version
+  LEFT JOIN document.versions v ON v.id = p.version
   LEFT JOIN document_membership.reading r ON r.version = p.version AND r.member = p.member;
 END;
 

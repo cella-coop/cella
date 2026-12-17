@@ -33,6 +33,10 @@ their own, so it keeps no circle of its own and declares its ends, `task
 under its own feat's row-level policies, in its own circle. A filing's
 write names the task's circle, the one its power is asked over.
 
+## Reads
+
+project-task reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): project's `project.portfolio` and `project.phases`, and task's `task.worklist`, each reading as its reader, so `project_task.tasks` and `project_task.count` show a project only the tasks its reader reads, and its trigger reads them too. Its binding, `project_task.bound`, reads the project's circle from `project.portfolio`, as `cella_guards` where a guard calls it, whom project's row-level policies let read the whole.
+
 ## Actions
 
 | Action | Label | Power | Atomic | Why |

@@ -1,6 +1,6 @@
 +++
 title = "Document"
-updated = 2026-12-16
+updated = 2026-12-17
 +++
 
 The coop's texts: statutes, internal rules, rate cards, policies and
@@ -676,6 +676,10 @@ its folders are its layers. Its package sits at its own folder, its
 - Malik commented on version 2's retainer price, asking whether Nuvola's
   renewal in January keeps the current rate; he objects to m-2026-011,
   which would adopt version 2, by its hash, open until 9 November.
+
+## Queries
+
+The grafts joining document read it only through the queries its server api declares, `server/api/queries.ts`, never its tables: `document.written`, each document by its id and title, and `document.versions`, each version, its number and the hash of its content, views in `server/drivers/pg/009-queries.sql`, and `document.adopted`, each document's binding version, its latest adoption, a view of `server/drivers/pg/001-document.sql`, each reading as its reader under the tables' row-level policies ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)). document-meeting, document-membership and document-motion read them, their guards as `cella_guards`, who reads the whole. The grafts listed in `tools/joined.mjs` read its tables still.
 
 ## Analytics
 

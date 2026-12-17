@@ -312,7 +312,7 @@ its folders are its layers. Its package sits at its own folder, its
 | `server/ports/` | interfaces | `Tasks` and `Threads`, what its handlers need of storage |
 | `server/handlers/` | handlers | `create`, `move`, `complete`, `set`, the body's `saveBody`, and a comment's `post`, `resolve` and `react`, each taking a list and handed its port, and the spec `creating` |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Tasks` and `Threads` ports over `task.*`, its reads of `task.*`, its comments' and its Inbox's mentions, its rules compiled to its guards' SQL, and its folded tasks compared for replay equality |
-| `server/api/` | api | its slice, its writes bound to the pg driver, its forms and its analytical contract; `./api` |
+| `server/api/` | api | its slice, its writes bound to the pg driver, its forms, its published query and its analytical contract; `./api` |
 | `client/components/` | components | `Comments`, `Complete` and `Create` |
 | `client/api/` | bindings | the handle of its `tasks` collection, in `collections.ts`, by which other slices extend or list it and its views mount it; `./bindings` |
 | `client/api/views/` | app | its views by core's specs, the `tasks` collection, its page and its card, which the shell mounts by spec; `./app` |
@@ -407,6 +407,10 @@ Yusuf's Inbox until he answers.
   lands second is refused for its base and its browser merges the saved
   body, so the column and a reload hold both members' edits, and every
   entry replaced the body its base names.
+
+## Queries
+
+Its published query ([queries in SQL](../../../../_corpus/doc/architecture.md#queries-in-sql)), `server/drivers/pg/009-queries.sql`, `task.worklist`, reads each task, its circle, title, status, priority and days, as its reader reads it, under its row-level policies. A graft joining the task feat reads it only through it, never its table ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): membership-task and project-task, their guards as `cella_guards`, who reads the whole, so task publishes no guard query. It is declared among its calls, in `server/api/queries.ts`, and the web shell serves it as any query.
 
 ## Analytics
 

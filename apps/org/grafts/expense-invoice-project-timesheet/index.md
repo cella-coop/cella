@@ -15,7 +15,7 @@ declares it so its migrations stay.
 
 Its migrations stay until launch squashes the tree's: `server/drivers/pg/001` made
 `expense_invoice_project_timesheet`, its thresholds and its `margin(day)`,
-and `server/drivers/pg/002` drops all three. The thresholds are the `report` feat's.
+and `server/drivers/pg/002` drops all three; its `margin(day)` read project only through its published query, `project.portfolio`, never its table ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)). The thresholds are the `report` feat's.
 
 It keeps no link table ([link
 tables](../../../../_corpus/doc/architecture.md#link-tables)): the

@@ -11,6 +11,10 @@ COMMENT ON FUNCTION returns_timesheet.division(text) IS 'audience: shared: a sha
 REVOKE EXECUTE ON FUNCTION returns_timesheet.division(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION returns_timesheet.division(text) TO cella_app, cella_guards;
 
+-- It reads the distribution's table as its owner, never `returns.drafted`:
+-- Postgres reads a reader's query nested in an owner's view as the view's
+-- reader, and a worker reads their share whoever reads the distribution
+-- (tools/joined.mjs).
 CREATE VIEW returns_timesheet.time_share AS
 SELECT d.id AS distribution, v.worker AS member, v.quantity AS minutes, v.cents AS amount
 FROM returns.distribution d

@@ -31,6 +31,10 @@ invitee reads their own, since they read their own membership. A
 reading's write names the version's circle, the one its power is asked
 over.
 
+## Reads
+
+document-membership reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): membership's `membership.roster`, and document's `document.written`, `document.versions` and `document.adopted`, each reading as its reader. `document_membership.texts` reads as its reader too, so it lists a member's text only where its reader reads both the member and the document. Its guard reads them as `cella_guards`, whom the feats' row-level policies let read the whole, so a guard judging past what its reader reads needs no feat's guard query.
+
 ## Actions
 
 | Action | Label | Power | Atomic | Why |

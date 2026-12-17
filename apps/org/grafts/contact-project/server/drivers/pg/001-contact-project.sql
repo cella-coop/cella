@@ -16,13 +16,13 @@ CREATE INDEX ON contact_project.commission (contact);
 -- client, holding the client role, when the link is made.
 CREATE FUNCTION contact_project.resolves() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-  IF NOT EXISTS (SELECT FROM project.project p WHERE p.id = NEW.project) THEN
+  IF NOT EXISTS (SELECT FROM project.portfolio p WHERE p.id = NEW.project) THEN
     RAISE EXCEPTION 'no project %', NEW.project USING ERRCODE = 'triggered_action_exception';
   END IF;
-  IF NOT EXISTS (SELECT FROM contact.contact c WHERE c.id = NEW.contact) THEN
+  IF NOT EXISTS (SELECT FROM contact.named c WHERE c.id = NEW.contact) THEN
     RAISE EXCEPTION 'no contact %', NEW.contact USING ERRCODE = 'triggered_action_exception';
   END IF;
-  IF NOT EXISTS (SELECT FROM contact.contact c WHERE c.id = NEW.contact AND c.client IS NOT NULL) THEN
+  IF NOT EXISTS (SELECT FROM contact.named c WHERE c.id = NEW.contact AND c.client IS NOT NULL) THEN
     RAISE EXCEPTION '% is no client, so no project is for it: set its client role on its page first', NEW.contact
       USING ERRCODE = 'triggered_action_exception';
   END IF;

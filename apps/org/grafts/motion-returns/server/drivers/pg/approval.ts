@@ -4,8 +4,8 @@ import type { Approval } from '../../../shared/models/approval.ts'
 const columns = `a.distribution AS id, a.distribution, l.year, a.motion, d.title, to_char(d.closed, 'YYYY-MM-DD') AS closed,
   to_char(l.approved, 'YYYY-MM-DD') AS approved`
 const from = `FROM motion_returns.approval a
-  JOIN returns.distribution l ON l.id = a.distribution
-  JOIN motion.motion d ON d.id = a.motion`
+  JOIN returns.drafted l ON l.id = a.distribution
+  JOIN motion.docket d ON d.id = a.motion`
 
 // The motions approving each distribution, or the distributions each
 // motion approves, for each of the ids it reads, in their order.
@@ -19,7 +19,7 @@ export async function approvals(db: Db, by: 'distribution' | 'motion', ids: read
 // New form offers them.
 export async function drafts(db: Db): Promise<{ value: string; label: string }[]> {
   const { rows } = await db.query<{ value: string; label: string }>(
-    `SELECT l.id AS value, l.year || ' distribution' AS label FROM returns.distribution l WHERE l.approved IS NULL ORDER BY l.year`,
+    `SELECT l.id AS value, l.year || ' distribution' AS label FROM returns.drafted l WHERE l.approved IS NULL ORDER BY l.year`,
   )
   return rows
 }

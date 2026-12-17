@@ -8,7 +8,7 @@ import type { Open, Reading } from '../../ports/index.ts'
 export const postgres: Open = (tx: Db): Reading => ({
   async load(version, member) {
     const { rows } = await tx.query<{ circle: string | null; read: string | null; actor: string; today: string }>(
-      `SELECT (SELECT circle FROM document.version WHERE id = $1) AS circle,
+      `SELECT (SELECT circle FROM document.versions WHERE id = $1) AS circle,
          (SELECT to_char(read, 'YYYY-MM-DD') FROM document_membership.reading WHERE version = $1 AND member = $2) AS read,
          current_setting('cella.actor') AS actor, to_char(cella.verdict_date(), 'YYYY-MM-DD') AS today`,
       [version, member],

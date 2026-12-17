@@ -14,6 +14,19 @@ const ines = 'ines@lanterne.example'
 const bastien = 'bastien@lanterne.example'
 
 const all = async <R>(sql: string, values: unknown[] = []) => (await db.query(sql, values)).rows as R[]
+
+// What `actor`, who holds no mandate here, reads of `sql` as the app,
+// through the row-level policies the feats' queries read under.
+const readsAs = async (actor: string, sql: string) => {
+  await db.query('BEGIN')
+  try {
+    await db.query('SET LOCAL ROLE cella_app')
+    await db.query(`SELECT set_config('cella.actor', $1, true)`, [actor])
+    return (await db.query(sql)).rows
+  } finally {
+    await db.query('ROLLBACK')
+  }
+}
 const admissions = () =>
   all<{ address: string; stage: string; motion: string | null; due: boolean }>(
     'SELECT address, stage, motion, due FROM employment_membership_motion.admission ORDER BY address',
@@ -54,4 +67,10 @@ test('an open motion to admit her holds the proposal back; once it closes withou
   assert.deepEqual((await admissions()).find((a) => a.address === ines), { address: ines, stage: 'invited', motion: 'm-1', due: false })
   await db.query(`UPDATE motion.motion SET closed = '2026-10-31', cutoff = 1 WHERE id = 'm-1'`)
   assert.deepEqual((await admissions()).find((a) => a.address === ines), { address: ines, stage: 'invited', motion: 'm-1', due: true })
+})
+
+test('the motion moving to admit her reads motion through its query: Inès, whom it names, reads it, and one who reads none of the assembly\'s motions does not', async () => {
+  const sql = `SELECT member, motion FROM employment_membership_motion.admitting() WHERE motion = 'm-1'`
+  assert.deepEqual(await readsAs(ines, sql), [{ member: ines, motion: 'm-1' }])
+  assert.deepEqual(await readsAs('nobody@lanterne.example', sql), [])
 })

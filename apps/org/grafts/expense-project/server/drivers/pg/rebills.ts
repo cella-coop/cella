@@ -11,9 +11,9 @@ const by = `current_setting('cella.actor') AS actor, to_char(cella.verdict_date(
 export const postgres: Open = (tx: Db): Rebills => ({
   async load(expense, project) {
     const { rows } = await tx.query<{ e: Claimed | null; f: Rebill | null; p: Project | null } & By>(
-      `SELECT (SELECT row_to_json(r) FROM (SELECT e.circle, e.id, e.member, e.status FROM expense.expense e WHERE e.id = $1) r) AS e,
+      `SELECT (SELECT row_to_json(r) FROM (SELECT e.circle, e.id, e.member, e.status FROM expense.claims e WHERE e.id = $1) r) AS e,
          (SELECT row_to_json(r) FROM (SELECT f.expense, f.project FROM expense_project.rebill f WHERE f.expense = $1) r) AS f,
-         (SELECT row_to_json(r) FROM (SELECT p.id, to_char(p.archived, 'YYYY-MM-DD') AS archived FROM project.project p WHERE p.id = $2) r) AS p,
+         (SELECT row_to_json(r) FROM (SELECT p.id, to_char(p.archived, 'YYYY-MM-DD') AS archived FROM project.portfolio p WHERE p.id = $2) r) AS p,
          ${by}`,
       [expense, project],
     )

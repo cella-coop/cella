@@ -4,6 +4,6 @@
 CREATE VIEW document_meeting.minuted AS
 SELECT n.meeting, n.document, m.circle, d.circle AS document_circle
 FROM document_meeting.minutes n
-JOIN meeting.meeting m ON m.id = n.meeting
-JOIN document.document d ON d.id = n.document;
+JOIN meeting.meetings m ON m.id = n.meeting
+JOIN document.documents d ON d.id = n.document;
 COMMENT ON VIEW document_meeting.minuted IS 'audience: scoped by circle';

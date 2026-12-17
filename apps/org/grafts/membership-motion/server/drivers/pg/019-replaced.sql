@@ -32,7 +32,7 @@ BEGIN ATOMIC
          coalesce(payload ->> 'role', payload ->> 'circle'),
          coalesce(payload ->> 'group', payload ->> 'item', payload ->> 'feature', ''),
          payload -> 'was'
-  FROM motion.motion d
+  FROM motion.docket d
   WHERE d.id = payload ->> 'motion' AND payload ? 'was'
   ON CONFLICT DO NOTHING;
 END;

@@ -8,6 +8,7 @@ import { basis, bases } from '../drivers/pg/terms.ts'
 import { parts, statement, statements } from '../drivers/pg/statement.ts'
 import * as forms from './forms.ts'
 import { contract } from './contract.ts'
+import { queries } from './queries.ts'
 import { bodyActionsDistribution, bodyMountDistribution, withBodyDistribution } from './body-distribution.ts'
 import { bodyActionsTerms, bodyMountTerms, withBodyTerms } from './body-terms.ts'
 
@@ -28,7 +29,7 @@ export const slice: Slice = {
   // Its public ops, which other slices guard on, run or react to, and
   // whose requests only expand (tools/public.mjs).
   public: ['returns:distribution:approve', 'returns:distribution:distribute', 'returns:part:employ', 'returns:terms:adopt'],
-  queries: contract,
+  queries: { ...contract, ...queries },
   collections: {
     distributions: {
       list: years,

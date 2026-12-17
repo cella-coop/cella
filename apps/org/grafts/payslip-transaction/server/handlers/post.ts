@@ -1,7 +1,6 @@
-import type { Refused, Settled } from '@cella/org-actions'
-import { refusal, whole, personal, write, type Db, type Deps, type Write } from '@cella/org-db'
+import { atomic, call, refusal, whole, personal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
 import { approving, paying } from '@cella/org-payslip/api'
-import type { Ran, Run } from '@cella/org-payslip/models'
+import { actions, type Ran, type Run } from '@cella/org-payslip/models'
 import { day, decide } from '@cella/org-models'
 import { logged, record } from '@cella/org-transaction/api'
 import type { Entry } from '@cella/org-transaction/models'
@@ -11,7 +10,7 @@ import type { Books, Open } from '../ports/index.ts'
 
 type Posts = 'accrual' | 'payment'
 
-const ops: Readonly<Record<Posts, string>> = { accrual: 'payslip:run:approve', payment: 'payslip:run:pay' }
+const ops: Readonly<Record<Posts, keyof typeof actions>> = { accrual: 'payslip:run:approve', payment: 'payslip:run:pay' }
 
 // A personal figure a graft above kept of a payment's lines, by its
 // personal column and its subject.
@@ -70,7 +69,7 @@ async function posted(tx: Db, books: Books, v: Ran, posts: Posts): Promise<{ ent
   return { entry, posting, kept }
 }
 
-function posting(w: Write<Ran>, posts: Posts, open: Open): Write<Ran & { entry: string | null }> {
+export function posting(w: Write<Ran>, posts: Posts, open: Open): Write<Ran & { entry: string | null }> {
   // The entry it posts and the personal figures the grafts above kept of
   // it, which its payload keeps for their folds, each as its commitment.
   let made: { posting: Entry; kept: Kept[] } | null = null
@@ -96,15 +95,16 @@ function posting(w: Write<Ran>, posts: Posts, open: Open): Write<Ran & { entry: 
   }
 }
 
-// Approves a run and accrues it: gross pay and the employer's
+// Approves runs and accrues each: gross pay and the employer's
 // contributions charged, net pay owed the members and contributions owed
-// the social funds.
-export async function approve(input: Run, deps: Deps, open: Open): Promise<Settled<Ran & { entry: string | null }> | Refused> {
-  return write(deps, posting(approving(input, deps.actor), 'accrual', open))
+// the social funds; a call is approved whole or not, as the payslip
+// feat's label declares.
+export async function approve(items: readonly Run[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Ran & { entry: string | null }>> {
+  return call(deps, ops.accrual, atomic(actions[ops.accrual], o.atomic), items.map((i) => posting(approving(i, deps.actor), 'accrual', open)))
 }
 
-// Pays an approved run from the bank: what the members and the social
-// funds are owed, settled.
-export async function pay(input: Run, deps: Deps, open: Open): Promise<Settled<Ran & { entry: string | null }> | Refused> {
-  return write(deps, posting(paying(input), 'payment', open))
+// Pays approved runs from the bank: what the members and the social
+// funds are owed, settled; a call paid whole or not.
+export async function pay(items: readonly Run[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Ran & { entry: string | null }>> {
+  return call(deps, ops.payment, atomic(actions[ops.payment], o.atomic), items.map((i) => posting(paying(i), 'payment', open)))
 }

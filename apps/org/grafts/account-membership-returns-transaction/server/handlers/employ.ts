@@ -1,5 +1,5 @@
-import { whole, done, personal, refusal, write, type Deps, type Done, type Write } from '@cella/org-db'
-import type { actions } from '@cella/org-returns/models'
+import { atomic, call, whole, done, personal, refusal, single, type Called, type Deps, type Done, type Write } from '@cella/org-db'
+import { actions } from '@cella/org-returns/models'
 import { crediting } from '@cella/org-membership/api'
 import { logged, record } from '@cella/org-transaction/api'
 import type { Entry } from '@cella/org-transaction/models'
@@ -23,6 +23,7 @@ const op = 'returns:part:employ' satisfies keyof typeof actions
 // holds it, evolves by the command read as its domain event, `employed`,
 // by the actor on the verdict date, and the credit evolve made is
 // appended, refused where another write credited the part since the load.
+// One item's write.
 export function employing(input: Employ, open: Open): Write<Credited> {
   // The entry it posts, which its payload keeps for its fold.
   let posting: Entry | null = null
@@ -82,8 +83,10 @@ export function employing(input: Employ, open: Open): Write<Credited> {
   }
 }
 
-export function employ(input: Employ, deps: Deps, open: Open) {
-  return write(deps, employing(input, open))
+// Associates' parts employed in shares, each standing alone, as the
+// returns feat's label declares.
+export async function employ(items: readonly Employ[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Credited>> {
+  return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => employing(i, open)))
 }
 
 // What follows a distribution: each associate whose part buys shares
@@ -91,12 +94,12 @@ export function employ(input: Employ, deps: Deps, open: Open) {
 // signed the distribution, the member who approved the split, and citing
 // the same motion. A refused one leaves the distribution and every credit
 // before it settled, and says why. Where no part buys a share, no write
-// is made.
+// is made. An effect writes a call of one.
 export async function credited(request: unknown, deps: Deps, open: Open): Promise<Done[]> {
   const { distribution, motion } = request as { distribution: string; motion: string }
   const out: Done[] = []
   for (const member of await open(deps.db).employable(distribution)) {
-    out.push(done(op, await employ({ distribution, member, motion }, deps, open)))
+    out.push(done(op, await single(employ, open)({ distribution, member, motion }, deps)))
   }
   return out
 }

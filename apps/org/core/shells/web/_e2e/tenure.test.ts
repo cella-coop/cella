@@ -15,9 +15,13 @@ import pg from 'pg'
 import * as motionApi from '@cella/org-motion/api'
 import { carried, close, propose } from '@cella/org-graft-membership-motion/api'
 import * as expenseApi from '@cella/org-expense/api'
-import { approve as approveExpense } from '@cella/org-graft-expense-transaction/api'
+import * as expenseTransactionApi from '@cella/org-graft-expense-transaction/api'
 import { type Deps, single } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
+
+// Transaction's posting grafts' commands, each called with one item,
+// answering its write's outcome.
+const approveExpense = single(expenseTransactionApi.approve)
 
 // Expense's and motion's commands, each called with one item, answering its write's outcome.
 const capture = single(expenseApi.capture)

@@ -5,6 +5,10 @@ import { postgres } from '../drivers/pg/books.ts'
 
 // The graft's writes, each handler bound to the Books port's pg driver,
 // so the shell and a test call them by name and never see the port
-// (architecture.md, "Ports and drivers").
-export const approve = (input: Act, deps: Deps) => posts.approve(input, deps, postgres)
-export const pay = (input: Act, deps: Deps) => posts.pay(input, deps, postgres)
+// (architecture.md, "Ports and drivers"). Each takes a list of items and
+// answers what applied and what was refused (architecture.md, "Plural
+// calls"), atomic as the bill feat's label declares.
+type Asked = { atomic?: boolean }
+
+export const approve = (items: Act[], deps: Deps, o: Asked = {}) => posts.approve(items, deps, postgres, o)
+export const pay = (items: Act[], deps: Deps, o: Asked = {}) => posts.pay(items, deps, postgres, o)

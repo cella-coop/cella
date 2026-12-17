@@ -11,14 +11,23 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import * as accountApi from '@cella/org-account/api'
-import { draw } from '@cella/org-graft-account-membership-transaction/api'
+import * as capitalApi from '@cella/org-graft-account-membership-transaction/api'
 import { generate } from '@cella/org-graft-payslip-timesheet/api'
-import { approve as approveRun, pay as payRun } from '@cella/org-graft-payslip-transaction/api'
+import * as payslipTransactionApi from '@cella/org-graft-payslip-transaction/api'
 import * as timesheetApi from '@cella/org-timesheet/api'
 import * as transactionApi from '@cella/org-transaction/api'
 import { type Deps, single } from '@cella/org-db'
 import { folded, tables, unfold } from './fold.ts'
 import { reader, sign } from './lanterne.ts'
+
+// Transaction's posting grafts' commands, each called with one item,
+// answering its write's outcome.
+const approveRun = single(payslipTransactionApi.approveRun)
+const payRun = single(payslipTransactionApi.payRun)
+
+// The capital grafts' commands, each called with one item, answering
+// its write's outcome.
+const draw = single(capitalApi.draw)
 
 // Account's and transaction's commands, each called with one item, answering its write's outcome.
 const open = single(accountApi.openPeriod)

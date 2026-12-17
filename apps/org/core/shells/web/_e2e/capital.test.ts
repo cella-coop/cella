@@ -35,11 +35,11 @@ import pg from 'pg'
 import { close, propose, put } from '@cella/org-graft-membership-motion/api'
 import * as motionApi from '@cella/org-motion/api'
 import { acceptMember, excludeMember, inviteMember, withdrawMember } from '@cella/org-membership/api'
-import { called, pay, repay, withdraw as withdrawCapital, withdrawOwn } from '@cella/org-graft-account-membership-transaction/api'
+import * as capitalApi from '@cella/org-graft-account-membership-transaction/api'
 import * as accountApi from '@cella/org-account/api'
-import { plan, spread, withheld } from '@cella/org-graft-account-membership-payslip-transaction/api'
+import { plan, spreadCapital, withheld } from '@cella/org-graft-account-membership-payslip-transaction/api'
 import { generate } from '@cella/org-graft-payslip-timesheet/api'
-import { approve as approveRun, pay as payRun } from '@cella/org-graft-payslip-transaction/api'
+import * as payslipTransactionApi from '@cella/org-graft-payslip-transaction/api'
 import * as timesheetApi from '@cella/org-timesheet/api'
 import { merged } from '@cella/org-document/api'
 import * as documentApi from '@cella/org-document/api'
@@ -48,6 +48,19 @@ import { done, type Deps, single } from '@cella/org-db'
 import { fixture, random, sha256, signer } from '@cella/org-sign'
 import { reader, scope, sign } from './lanterne.ts'
 import { reacting } from '../src/lib/server/slices.ts'
+
+// Transaction's posting grafts' commands, each called with one item,
+// answering its write's outcome.
+const approveRun = single(payslipTransactionApi.approveRun)
+const payRun = single(payslipTransactionApi.payRun)
+
+// The capital grafts' commands, each called with one item, answering
+// its write's outcome.
+const pay = single(capitalApi.payCapital)
+const repay = single(capitalApi.repayCapital)
+const withdrawCapital = single(capitalApi.withdrawCapital)
+const withdrawOwn = single(capitalApi.withdrawOwn)
+const spread = single(spreadCapital)
 
 // Membership's commands, each called with one item, answering its write's outcome.
 const accept = single(acceptMember)
@@ -141,7 +154,7 @@ test('the statutes value a share at 50 €, and Paul, who left, is owed his 1 50
      FROM account.terms t WHERE t.id = account.capital_for(cella.verdict_date())`,
   )
   assert.deepEqual(t, { terms: founded, share: '5000', minimum: 20, instalments: 10, delay: 12, repayments: 3 })
-  const c = await called(await reading(julien), paul)
+  const c = (await capitalApi.called(await reading(julien), [paul]))[0]
   assert.deepEqual(
     c.repayments.map((r) => [r.n, r.due, r.amount, r.paid]),
     [
@@ -175,7 +188,7 @@ test('m-2026-012 admits Inès, and the subscription that follows, an effect of t
     { account: '4562', side: 'debit', cents: '100000' },
     { account: '1012', side: 'credit', cents: '100000' },
   ])
-  const c = await called(await reading(ines), ines)
+  const c = (await capitalApi.called(await reading(ines), [ines]))[0]
   assert.deepEqual({ subscribed: c.subscribed, paid: c.paid, unpaid: c.unpaid }, { subscribed: 1_000_00, paid: 0, unpaid: 1_000_00 })
   assert.equal(await balance('101312'), 0, 'her account holds what she pays in, nothing yet')
   await balanced()
@@ -188,7 +201,7 @@ test('she spreads it over the statutes\' ten instalments from her pay; more is r
   assert.match(reason(forHer), /the actor may spread only their own subscription/)
   const p = settled(await spread({ member: ines, instalments: 10 }, as(ines)))
   assert.equal(p.each, 100_00)
-  const mine = await plan(await reading(ines), ines, ines)
+  const mine = (await plan(await reading(ines), [ines], ines))[0]
   assert.deepEqual({ instalments: mine.instalments, each: mine.each, since: mine.since, own: mine.own }, { instalments: 10, each: 100_00, since: '2026-10-31', own: true })
 })
 
@@ -216,7 +229,7 @@ test('Paul\'s first repayment is refused the day before it falls due and by the 
   assert.equal(await balance('4567'), -1_000_00)
   const twice = await repay({ member: paul, n: 1 }, as(julien))
   assert.match(reason(twice), /the member's repayment 1 was paid on 2026-11-30/)
-  const c = await called(await reading(julien), paul)
+  const c = (await capitalApi.called(await reading(julien), [paul]))[0]
   assert.deepEqual({ repaid: c.repaid, left: c.left, next: c.next }, { repaid: 500_00, left: 1_000_00, next: 2 })
   await balanced()
 })
@@ -253,12 +266,12 @@ test('November\'s run pays Inès, a member now, and its payment withholds her fi
   assert.equal(await balance('512'), bank - Number(due.net) - Number(due.charges) + 100_00, 'the bank pays her less by the instalment')
   assert.equal(await balance('421'), owed, 'her pay is settled whole')
 
-  const c = await called(await reading(ines), ines)
+  const c = (await capitalApi.called(await reading(ines), [ines]))[0]
   assert.deepEqual({ paid: c.paid, unpaid: c.unpaid, via: c.payments.map((p) => p.via) }, { paid: 100_00, unpaid: 900_00, via: ['pay'] })
   assert.equal(await balance('101312'), -100_00, 'her account holds what she paid in')
-  const slip = await withheld(await reading(ines), `2026-11~${ines}`)
+  const slip = (await withheld(await reading(ines), [`2026-11~${ines}`]))[0]
   assert.deepEqual({ amount: slip?.amount, entry: slip?.entry }, { amount: 100_00, entry })
-  assert.equal((await plan(await reading(ines), ines, ines)).withheld.length, 1)
+  assert.equal((await plan(await reading(ines), [ines], ines))[0].withheld.length, 1)
   await balanced()
 })
 
@@ -304,7 +317,7 @@ test('an exclusion the assembly carries is followed by the freeze and the withdr
   }
   assert.equal((await one<{ frozen: boolean }>(`SELECT frozen FROM account.account WHERE code = '101308'`)).frozen, true)
   assert.equal(await balance('101308'), 0, 'what it held moved to 4567')
-  const c = await called(await reading(julien), malik)
+  const c = (await capitalApi.called(await reading(julien), [malik]))[0]
   assert.deepEqual({ owed: c.owed, repayments: c.repayments.map((r) => [r.n, r.due]) }, {
     owed: -before,
     repayments: [
@@ -354,7 +367,7 @@ test('Amina withdraws by her own right, followed by her own freeze and withdrawa
   }
   assert.equal((await one<{ frozen: boolean }>(`SELECT frozen FROM account.account WHERE code = '101309'`)).frozen, true)
   assert.equal(await balance('101309'), 0, 'what it held moved to 4567')
-  const c = await called(await reading(julien), amina)
+  const c = (await capitalApi.called(await reading(julien), [amina]))[0]
   assert.deepEqual({ owed: c.owed, repayments: c.repayments.map((r) => [r.n, r.due]) }, {
     owed: -before,
     repayments: [
@@ -429,7 +442,7 @@ test('an own withdrawal settled after later terms were adopted draws its repayme
   assert.ok(before < 0, 'Hugo\'s account holds his capital')
   settled(await freezeOwn({ holder: hugo }, alone(hugo)))
   settled(await withdrawOwn({ member: hugo }, alone(hugo)))
-  const c = await called(await reading(julien), hugo)
+  const c = (await capitalApi.called(await reading(julien), [hugo]))[0]
   assert.deepEqual({ owed: c.owed, repayments: c.repayments.map((r) => [r.n, r.due]) }, {
     owed: -before,
     repayments: [

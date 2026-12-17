@@ -9,13 +9,19 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { parse } from 'smol-toml'
 import pg from 'pg'
-import { annul, issue, payment } from '@cella/org-graft-invoice-transaction/api'
+import * as invoiceTransactionApi from '@cella/org-graft-invoice-transaction/api'
 import { linkBilling } from '@cella/org-graft-contact-invoice/api'
 import * as invoiceApi from '@cella/org-invoice/api'
 import * as transactionApi from '@cella/org-transaction/api'
 import * as accountApi from '@cella/org-account/api'
 import { single, type Deps } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
+
+// Transaction's posting grafts' commands, each called with one item,
+// answering its write's outcome.
+const annul = single(invoiceTransactionApi.void)
+const issue = single(invoiceTransactionApi.issue)
+const payment = single(invoiceTransactionApi.payment)
 
 // Invoice's send, account's close and contact-invoice's link, each
 // called with one item, answering its write's outcome.

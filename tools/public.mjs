@@ -2,9 +2,9 @@
 // (_corpus/doc/architecture.md, "V. Evolution"). A domain event or command
 // other slices reach is marked public by its feat, in its slice's
 // `public`: one another slice guards on (a `cella.guard` row it owns),
-// runs as a write of its own (`action(op, …)`) or reacts to (`on`). Each
-// public op's request, the TypeScript type its feat's `action` reads as
-// the compiler sees it, is fingerprinted member by member into
+// runs as a write of its own (`action(op, …)`, or a graft's `plural(op,
+// …)` of another feat's op, one item of its call) or reacts to (`on`). Each public op's request, the
+// TypeScript type its feat's `action` reads as the compiler sees it, is fingerprinted member by member into
 // `apps/org/public.json`, which is committed. With --check it refuses an
 // op others reach that its feat does not mark public, a public op or a
 // member of its request that is gone or whose type changed, and one not
@@ -377,7 +377,12 @@ export function read(repo) {
           reached.push({ op, by: slice, how: 'hooks' })
         }
       }
-      if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'action' && node.arguments.length >= 3) {
+      // A graft's plural action of another feat's op, as bill-transaction
+      // serves bill's approve: its command takes a list, and its request
+      // is one item. A slice's plural action of its own op is read by its
+      // handler's write.
+      const many = ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'plural' && feat(text(node.arguments[0]) ?? slice) !== slice
+      if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && (node.expression.text === 'action' || many) && node.arguments.length >= 3) {
         const op = text(node.arguments[0])
         if (op && feat(op) !== slice) {
           reached.push({ op, by: slice, how: 'runs' })
@@ -388,7 +393,9 @@ export function read(repo) {
           const fn = handler && checker.getTypeOfSymbolAtLocation(handler, node)
           const param = fn && fn.getCallSignatures()[0]?.getParameters()[0]
           if (param) {
-            request(op, checker.getTypeOfSymbolAtLocation(param, node), node, path, sf)
+            const taken = checker.getTypeOfSymbolAtLocation(param, node)
+            const item = many && checker.isArrayType(taken) ? checker.getTypeArguments(taken)[0] : taken
+            request(op, item, node, path, sf)
           }
         }
       }

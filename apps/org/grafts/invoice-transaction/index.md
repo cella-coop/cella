@@ -1,6 +1,6 @@
 +++
 title = "invoice-transaction"
-updated = 2026-12-16
+updated = 2026-12-17
 +++
 
 An issued invoice, its payments and its void post balanced transactions,
@@ -107,6 +107,25 @@ upcaster chain into its evolve.
 
 ## Handlers
 
+Every command takes a list of items and answers one shape, `Called`
+([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+what applied, the items' values in the call's order; what was refused,
+each item by its place with its reason and fix; and the one entry that
+logged the call. The graft has no label of its own: each
+command is the invoice feat's, atomic as its label in the invoice
+feat's `shared/models/actions.ts` declares: an issue and a payment
+`false`, each invoice or payment of a call standing alone, a refused
+issue spending no number and posting nothing; a void `true`, a call
+of several voided whole or not. Its api names the writes `issue`,
+`payment` and `void`, the invoice feat's commands it replaces, the
+void written `annul` inside it. A call of several is one entry, signed once,
+each item posting its own entry through the transaction feat's
+published write in its own savepoint; a call of one is the write it
+always was. Decide and evolve stay singular, the handlers mapping them
+over the call's items.
+ Its read of an invoice's postings takes the ids it reads and
+answers one list for each, in their order.
+
 `issue`, `payment` and `annul` (the void) wrap the invoice feat's write
 specs: the invoice moved by the invoice feat's own handler, then the
 posting, then `cella.submit` once, the payload carrying the entry as the
@@ -136,7 +155,7 @@ and no `src/`.
 |---|---|---|
 | `shared/models/` | models | a posting as an invoice's page shows it, its rules, and its evolve; `./models` |
 | `server/ports/` | interfaces | `Books`, what its handlers need of storage |
-| `server/handlers/` | handlers | `issue`, `payment` and `annul`, handed the port |
+| `server/handlers/` | handlers | `issue`, `payment` and `annul`, each taking a list and handed the port, and `posting`, one item's write wrapped with its posting |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Books` port, an event's or a payment's lines, the invoice's currency and its postings loaded and the posting that links its entry appended; its reads of an invoice's postings; its rules compiled to its guards' SQL; and its replay equality, `against` |
 | `server/api/` | api | its slice, its invoice importer, its writes bound to the pg driver (`writes.ts`), its analytical contract and `against`; `./api` |
 | `client/components/` | components | `Books` |
@@ -162,7 +181,7 @@ kinds; no raw element, no `class=` and no `Intl` of its own.
 Invoices to issue from a spreadsheet, a CSV with a row for each line,
 rows sharing an `invoice` making one and an `address` column giving the
 address billed, without which an invoice is refused at issue: the
-importer `invoices`, each issued now as the importing
+importer `invoices`, each issued now, a call of one, as the importing
 member, numbered in the coop's current series, the latest with numbers left, and posted.
 Invoices issued before cella are in the old books and come in through the
 FEC as entries, so nothing is posted twice

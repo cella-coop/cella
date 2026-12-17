@@ -24,16 +24,24 @@ import assert from 'node:assert/strict'
 import pg from 'pg'
 import * as returnsApi from '@cella/org-returns/api'
 import * as accountApi from '@cella/org-account/api'
-import { distribute } from '@cella/org-graft-returns-transaction/api'
+import * as returnsTransactionApi from '@cella/org-graft-returns-transaction/api'
 import { reacting } from '../src/lib/server/slices.ts'
 import { federation } from '@cella/org-report/api'
 import { scoped } from '@cella/org-analytics/api'
 import { reading as analytics } from './port.ts'
-import { employ, employed, figures, owed } from '@cella/org-graft-account-membership-returns-transaction/api'
+import { employed, employPart, figures, owed } from '@cella/org-graft-account-membership-returns-transaction/api'
 import * as motionApi from '@cella/org-motion/api'
 import { close, propose } from '@cella/org-graft-membership-motion/api'
 import { done as made, type Deps, single } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
+
+// Transaction's posting grafts' commands, each called with one item,
+// answering its write's outcome.
+const distribute = single(returnsTransactionApi.distributeDistribution)
+
+// The capital grafts' commands, each called with one item, answering
+// its write's outcome.
+const employ = single(employPart)
 
 // Account's and motion's commands, each called with one item, answering its write's outcome.
 const open = single(accountApi.openPeriod)
@@ -233,18 +241,18 @@ test('each member reads their statement, which reconciles with the books; their 
   assert.deepEqual(sheet?.lines.map((l) => [l.basis, l.weight, l.portion, l.amount]), [['salary', 100, 27_630_00, part]])
   assert.equal(sheet?.terms?.id, founded)
 
-  const became = await employed(app, id)
+  const became = (await employed(app, [id]))[0]
   assert.equal((became?.capital ?? 0) + (became?.cash ?? 0), part)
   assert.equal(became?.movements.at(-1)?.balance, (await one<{ shares: number }>('SELECT shares FROM membership.member WHERE address = $1', [camille])).shares * share)
   assert.equal(became?.movements.at(-1)?.amount, became?.capital)
 
-  assert.deepEqual((await owed(app, camille, camille)).map((s) => [s.id, s.part, s.capital + s.cash, s.capital, s.distributed]), [[id, part, part, became?.capital, true]])
-  assert.deepEqual(await owed(await reading(julien), camille, julien), [])
+  assert.deepEqual((await owed(app, [camille], camille))[0].map((s) => [s.id, s.part, s.capital + s.cash, s.capital, s.distributed]), [[id, part, part, became?.capital, true]])
+  assert.deepEqual((await owed(await reading(julien), [camille], julien))[0], [])
 })
 
 test('the year\'s return to the federation reconciles with the split, the parts and the shares', async () => {
   // The return is the coop's: Chloé, who reads no colleague's part, reads it whole.
-  const f = Object.fromEntries((await figures(await reading(chloe), '2025')).map((x) => [x.id, x.value]))
+  const f = Object.fromEntries((await figures(await reading(chloe), ['2025']))[0].map((x) => [x.id, x.value]))
   assert.equal(f.surplus, 61_400_00)
   assert.equal(f.work, 27_630_00)
   assert.equal(Number(f.legal) + Number(f.development) + Number(f.work) + Number(f.interest), 61_400_00)
@@ -259,7 +267,7 @@ test('the year\'s return to the federation reconciles with the split, the parts 
 })
 
 test('the report feat\'s federation figures, read through the analytics shell, are the return\'s, and its entry posts each share', async () => {
-  const f = Object.fromEntries((await figures(await reading(chloe), '2025')).map((x) => [x.id, Number(x.value) || x.value]))
+  const f = Object.fromEntries((await figures(await reading(chloe), ['2025']))[0].map((x) => [x.id, Number(x.value) || x.value]))
   const shell = await analytics(su, 40, '2026-11-02')
   try {
     // Read as Camille, a member who reads every circle by open books, as

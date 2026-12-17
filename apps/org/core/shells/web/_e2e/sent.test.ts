@@ -14,10 +14,14 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import type { Browser, BrowserContext, Page } from 'playwright-core'
-import { issue } from '@cella/org-graft-invoice-transaction/api'
-import type { Deps } from '@cella/org-db'
+import * as invoiceTransactionApi from '@cella/org-graft-invoice-transaction/api'
+import { single, type Deps } from '@cella/org-db'
 import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 import { reader, sign } from './lanterne.ts'
+
+// Transaction's posting grafts' commands, each called with one item,
+// answering its write's outcome.
+const issue = single(invoiceTransactionApi.issue)
 
 const julien = 'julien@lanterne.example'
 

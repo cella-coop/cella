@@ -36,11 +36,15 @@ import { circles } from '@cella/org-motion/api'
 import type { circles as circleMotions } from '@cella/org-motion/models'
 import { carried, close, propose } from '@cella/org-graft-membership-motion/api'
 import * as billApi from '@cella/org-bill/api'
-import { approve } from '@cella/org-graft-bill-transaction/api'
+import * as billTransactionApi from '@cella/org-graft-bill-transaction/api'
 import { type Deps, single } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
 import { inBrowsers, serve, signIn } from './browser.ts'
 import { choose } from './controls.ts'
+
+// Transaction's posting grafts' commands, each called with one item,
+// answering its write's outcome.
+const approve = single(billTransactionApi.approve)
 
 // Motion's commands, each called with one item, answering its write's outcome.
 const vote = single(motionApi.vote)

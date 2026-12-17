@@ -8,16 +8,20 @@
 // `saveBody`, takes a list as its first argument and answers a call's
 // result, `{ applied, refused, entry }`, as the compiler sees it. A
 // command its own handlers never name that a graft's handlers write is
-// that graft's call, held once the graft is listed. A slice joins the
-// list once its calls are plural, and the list only grows.
+// that graft's call, held once the graft is listed, a reaction's write
+// among them; and a listed graft's
+// api answers for each command of a feat it joins that its slice serves
+// in the feat's place, its handlers writing it, as bill-transaction's
+// `approve` replaces bill's. A slice joins the list once its calls are
+// plural, and the list only grows.
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { dirname, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { home } from './layers.mjs'
 
-export const PLURAL = ['apps/org/core/feats/blob', 'apps/org/core/feats/circle', 'apps/org/core/feats/field', 'apps/org/core/feats/person', 'apps/org/feats/account', 'apps/org/feats/bill', 'apps/org/feats/contact', 'apps/org/feats/document', 'apps/org/feats/employment', 'apps/org/feats/expense', 'apps/org/feats/file', 'apps/org/feats/import', 'apps/org/feats/invoice', 'apps/org/feats/membership', 'apps/org/feats/motion', 'apps/org/feats/payslip', 'apps/org/feats/project', 'apps/org/feats/report', 'apps/org/feats/returns', 'apps/org/feats/task', 'apps/org/feats/timesheet', 'apps/org/feats/transaction', 'apps/org/grafts/account-transaction', 'apps/org/grafts/contact-invoice', 'apps/org/grafts/contact-project', 'apps/org/grafts/document-membership', 'apps/org/grafts/employment-membership', 'apps/org/grafts/expense-file', 'apps/org/grafts/expense-project', 'apps/org/grafts/invoice-project', 'apps/org/grafts/membership-motion', 'apps/org/grafts/membership-project', 'apps/org/grafts/membership-task', 'apps/org/grafts/project-task']
+export const PLURAL = ['apps/org/core/feats/blob', 'apps/org/core/feats/circle', 'apps/org/core/feats/field', 'apps/org/core/feats/person', 'apps/org/feats/account', 'apps/org/feats/bill', 'apps/org/feats/contact', 'apps/org/feats/document', 'apps/org/feats/employment', 'apps/org/feats/expense', 'apps/org/feats/file', 'apps/org/feats/import', 'apps/org/feats/invoice', 'apps/org/feats/membership', 'apps/org/feats/motion', 'apps/org/feats/payslip', 'apps/org/feats/project', 'apps/org/feats/report', 'apps/org/feats/returns', 'apps/org/feats/task', 'apps/org/feats/timesheet', 'apps/org/feats/transaction', 'apps/org/grafts/account-membership-payslip-transaction', 'apps/org/grafts/account-membership-returns-transaction', 'apps/org/grafts/account-membership-transaction', 'apps/org/grafts/account-transaction', 'apps/org/grafts/bill-transaction', 'apps/org/grafts/contact-invoice', 'apps/org/grafts/contact-project', 'apps/org/grafts/document-membership', 'apps/org/grafts/employment-membership', 'apps/org/grafts/expense-file', 'apps/org/grafts/expense-project', 'apps/org/grafts/expense-transaction', 'apps/org/grafts/invoice-project', 'apps/org/grafts/invoice-transaction', 'apps/org/grafts/membership-motion', 'apps/org/grafts/membership-project', 'apps/org/grafts/membership-task', 'apps/org/grafts/payslip-transaction', 'apps/org/grafts/project-task', 'apps/org/grafts/returns-transaction']
 
 // The values `atomic` takes.
 const ATOMIC = [true, false, 'caller']
@@ -63,6 +67,25 @@ export function grafted(handlers, grafts, ops) {
     })
     : []
   return ops.filter((op) => !naming(own, op) && naming(theirs, op))
+}
+
+// The ops of `ops`, a feat's the graft at `root` joins, that the graft
+// serves in the feat's place: its slice's api names each as the action it
+// serves, `plural('<op>'` or `action('<op>'`, and its handlers write it.
+export function replaced(root, ops) {
+  const api = sources(join(root, home(root, 'api')))
+  const own = sources(join(root, home(root, 'handlers')))
+  return ops.filter((op) => naming(own, op) && api.some((t) => t.includes(`plural('${op}'`) || t.includes(`action('${op}'`)))
+}
+
+// The ops of `ops`, a feat's at `owner` the graft at `root` joins, that
+// are the graft's call: the feat's own handlers name none, and the
+// graft's handlers name each, a reaction's write among them, as
+// account-membership-transaction's subscription follows an admission.
+export function written(root, owner, ops) {
+  const theirs = sources(join(owner, home(owner, 'handlers')))
+  const own = sources(join(root, home(root, 'handlers')))
+  return ops.filter((op) => !naming(theirs, op) && naming(own, op))
 }
 
 // Each label naming no `atomic`, or one of another value.
@@ -124,7 +147,8 @@ export async function plural(repo, listed = PLURAL) {
   for (const dir of listed) {
     const root = join(repo, dir)
     const file = join(root, home(root, 'models'), 'actions.ts')
-    const { actions } = await import(pathToFileURL(file).href)
+    // A graft that only serves its feats' commands declares none of its own.
+    const { actions } = existsSync(file) ? await import(pathToFileURL(file).href) : { actions: {} }
     const labels = Object.entries(actions ?? {}).map(([op, l]) => ({ op, atomic: l.atomic, file: join(dir, home(root, 'models'), 'actions.ts') }))
     out.push(...unatomic(labels))
     const api = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).exports?.['./api']
@@ -134,7 +158,20 @@ export async function plural(repo, listed = PLURAL) {
     }
     // A command a graft writes is its call, held once the graft is listed.
     const theirs = grafted(join(root, home(root, 'handlers')), join(dirname(dirname(root)), 'grafts'), labels.map((l) => l.op))
-    out.push(...unplural(repo, join(root, api), labels.map((l) => l.op).filter((op) => !theirs.includes(op)), join(dir, dirname(api))))
+    // A graft's api answers for the commands of the feats it joins that
+    // it serves in their place, each atomic as its feat's label declares.
+    const served = []
+    if (basename(dirname(root)) === 'grafts') {
+      for (const feat of basename(root).split('-')) {
+        const owner = join(dirname(dirname(root)), 'feats', feat)
+        const declared = join(owner, home(owner, 'models'), 'actions.ts')
+        if (existsSync(declared)) {
+          const ops = Object.keys((await import(pathToFileURL(declared).href)).actions ?? {})
+          served.push(...replaced(root, ops), ...written(root, owner, ops))
+        }
+      }
+    }
+    out.push(...unplural(repo, join(root, api), [...new Set([...labels.map((l) => l.op).filter((op) => !theirs.includes(op)), ...served])], join(dir, dirname(api))))
   }
   return out
 }

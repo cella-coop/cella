@@ -1,6 +1,5 @@
-import type { Outcome } from '@cella/org-actions'
-import { personal, refusal, write, type Deps } from '@cella/org-db'
-import type { actions } from '@cella/org-account/models'
+import { atomic, call, personal, refusal, type Called, type Deps, type Write } from '@cella/org-db'
+import { actions } from '@cella/org-account/models'
 import { codes, logged, record } from '@cella/org-transaction/api'
 import type { Entry } from '@cella/org-transaction/models'
 import type { Draw, Drawn } from '../../shared/models/draw.ts'
@@ -22,11 +21,11 @@ const op = 'account:account:draw' satisfies keyof typeof actions
 // the command read as its domain event, `drew`, by the actor on the
 // verdict date, and the draw evolve made is appended: its entry is the
 // one this write has just recorded, which no other write holds, so its
-// append checks nothing.
-export async function draw(input: Draw, deps: Deps, open: Open): Promise<Outcome<(typeof actions)[typeof op], Drawn>> {
+// append checks nothing. One item's write.
+export function drawing(input: Draw, open: Open): Write<Drawn> {
   // The entry it posts, which its payload keeps for its fold.
   let posting: Entry | null = null
-  return write(deps, {
+  return {
     op,
     request: input,
     state: async (tx) => {
@@ -58,5 +57,11 @@ export async function draw(input: Draw, deps: Deps, open: Open): Promise<Outcome
     // The amount is the member's capital: the log keeps its commitment,
     // and its lines', which are theirs (`logged`).
     payload: (v) => ({ ...v, amount: personal('account_membership_transaction.draw.amount', v.member, v.amount), ...(posting ? { posting: logged(posting) } : {}) }),
-  })
+  }
+}
+
+// Draws for members, each on their own account; a call drawn whole or
+// not, as the account feat's label declares.
+export async function draw(items: readonly Draw[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Drawn>> {
+  return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => drawing(i, open)))
 }

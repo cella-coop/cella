@@ -1,6 +1,6 @@
 +++
 title = "returns-transaction"
-updated = 2026-12-16
+updated = 2026-12-17
 +++
 
 A year's distribution in the books: distributing an approved split posts
@@ -92,6 +92,23 @@ equality](../../../../_corpus/doc/architecture.md#replay-equality)).
 
 ## Handlers
 
+Every command takes a list of items and answers one shape, `Called`
+([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
+what applied, the items' values in the call's order; what was refused,
+each item by its place with its reason and fix; and the one entry that
+logged the call. The graft has no label of its own: its
+command is the returns feat's, atomic as its label in the returns
+feat's `shared/models/actions.ts` declares, `true`, so a call of
+several distributions is distributed whole or not. Its api names the
+write `distributeDistribution`, the returns feat's command it
+replaces. A call of several is one entry, signed once,
+each item posting its own entry through the transaction feat's
+published write in its own savepoint; a call of one is the write it
+always was. Decide and evolve stay singular, the handlers mapping them
+over the call's items.
+ Its read of where a distribution stands takes the ids it
+reads and answers one value for each, in their order.
+
 `distribute` (ordered, `approve-distribution` by motion) wraps the returns feat's
 `distributing`: the distribution marked, then its posting, which loads,
 decides, evolves and appends, as expense's handlers do
@@ -109,7 +126,7 @@ approved the split, and `motion-returns`'s guards check it.
 
 ## Reactions
 
-- To `returns:distribution:approve`: `distribute`, an effect citing
+- To `returns:distribution:approve`: `distribute`, a call of one, an effect citing
   the approval in its transaction, its actor whoever signed it, citing its motion,
   and judged by its own guards. A refused one is forgone, leaving the split approved
   and undistributed, and says why, as when the verdict date's month is
@@ -140,7 +157,7 @@ and no `src/`.
 |---|---|---|
 | `shared/models/` | models | where a distribution stands in the books, its rules, and its evolve; `./models` |
 | `server/ports/` | interfaces | `Books`, what its handlers need of storage |
-| `server/handlers/` | handlers | `distribute` and its reaction `distributed`, handed the port |
+| `server/handlers/` | handlers | `distribute`, taking a list, and its reaction `distributed`, each handed the port, and `distributing`, one item's write with its posting |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Books` port, a distribution's lines and entry loaded and the link to its entry appended; its reads of where a distribution stands; its rules compiled to its guards' SQL; and its replay equality, `against` |
 | `server/api/` | api | its slice, its write and reaction bound to the pg driver (`writes.ts`), its analytical contract and `against`; `./api` |
 | `client/components/` | components | `Distribute` |

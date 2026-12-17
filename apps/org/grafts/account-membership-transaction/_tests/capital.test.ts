@@ -17,7 +17,7 @@ import assert from 'node:assert/strict'
 import pg from 'pg'
 import { whole, type Write } from '@cella/org-db'
 import { freezing } from '@cella/org-account/api'
-import { subscribing, withdrawing } from '@cella/org-graft-account-membership-transaction/api'
+import { subscribing, withdrawing, withdrawingOwn } from '@cella/org-graft-account-membership-transaction/api'
 
 const db = new pg.Client()
 const ines = 'ines@lanterne.example'
@@ -364,7 +364,7 @@ test('a subscription and a withdrawal fold into the rows each wrote; a payment i
   await db.query('ROLLBACK')
 
   await db.query(`UPDATE membership.member SET status = 'exited', exited = '2026-10-31', exit = 'withdrew' WHERE address = $1`, [lou])
-  const withdrawn = await folds(withdrawing({ member: lou }, 'account:own:withdraw'), 'account_membership_transaction.fold_withdraw')
+  const withdrawn = await folds(withdrawingOwn({ member: lou }), 'account_membership_transaction.fold_withdraw')
   assert.deepEqual(
     { owed: withdrawn.owed, cancelled: withdrawn.cancelled, repayments: withdrawn.repayments, lines: withdrawn.posting.lines },
     {

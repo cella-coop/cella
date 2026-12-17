@@ -21,9 +21,13 @@ import { carried, close, propose } from '@cella/org-graft-membership-motion/api'
 import * as timesheetApi from '@cella/org-timesheet/api'
 import * as transactionApi from '@cella/org-transaction/api'
 import * as expenseApi from '@cella/org-expense/api'
-import { approve } from '@cella/org-graft-expense-transaction/api'
+import * as expenseTransactionApi from '@cella/org-graft-expense-transaction/api'
 import { type Deps, single } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
+
+// Transaction's posting grafts' commands, each called with one item,
+// answering its write's outcome.
+const approve = single(expenseTransactionApi.approve)
 
 // Timesheet's command, called with one item, answering its write's outcome.
 const log = single(timesheetApi.logEntry)

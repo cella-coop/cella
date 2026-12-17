@@ -4,13 +4,13 @@
 // once they left, their capital repaid, recording each from there. What
 // follows an admission, the subscription, and an exit, the withdrawal,
 // are this graft's reactions, each a write of its own after it.
-import { action, minor, type Db, type Form, type Slice } from '@cella/org-db'
-import { draw, pay, repay, subscribed, withdrawn, withdrawnOwn } from './writes.ts'
+import { minor, plural, type Db, type Form, type Slice } from '@cella/org-db'
+import { draw, payCapital, repayCapital, subscribed, withdrawn, withdrawnOwn } from './writes.ts'
 import { account } from '../drivers/pg/draw.ts'
 import { called, next } from '../drivers/pg/capital.ts'
 import { contract } from './contract.ts'
 
-export { draw, pay, paying, repay, subscribe, subscribed, subscribing, withdraw, withdrawing, withdrawn, withdrawnOwn, withdrawOwn } from './writes.ts'
+export { draw, payCapital, paying, repayCapital, subscribeCapital, subscribed, subscribing, withdrawCapital, withdrawing, withdrawingOwn, withdrawn, withdrawnOwn, withdrawOwn } from './writes.ts'
 export { account } from '../drivers/pg/draw.ts'
 export { called } from '../drivers/pg/capital.ts'
 export { against } from '../drivers/pg/replay.ts'
@@ -26,7 +26,7 @@ const theirs = (member: string | undefined) => {
 // A member's page: their draws and account, and their capital paid in
 // and out.
 async function item(db: Db, member: string, actor: string | null) {
-  return { ...(await account(db, member, actor)), called: await called(db, member) }
+  return { ...(await account(db, [member], actor))[0], called: (await called(db, [member]))[0] }
 }
 
 export const slice: Slice = {
@@ -36,9 +36,9 @@ export const slice: Slice = {
     people: {
       item,
       actions: {
-        draw: action('account:account:draw', (form: Form, id) => ({ member: theirs(id), cents: minor(form.get('amount')) }), draw),
-        pay: action('account:capital:pay', (form: Form, id) => ({ member: theirs(id), cents: minor(form.get('amount')) }), pay),
-        repay: action('account:capital:repay', async (_form: Form, id, deps) => ({ member: theirs(id), n: await next(deps.db, theirs(id)) }), repay),
+        draw: plural('account:account:draw', (form: Form, id) => ({ member: theirs(id), cents: minor(form.get('amount')) }), draw),
+        pay: plural('account:capital:pay', (form: Form, id) => ({ member: theirs(id), cents: minor(form.get('amount')) }), payCapital),
+        repay: plural('account:capital:repay', async (_form: Form, id, deps) => ({ member: theirs(id), n: await next(deps.db, theirs(id)) }), repayCapital),
       },
     },
   },

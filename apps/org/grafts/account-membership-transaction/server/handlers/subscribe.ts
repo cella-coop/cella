@@ -1,6 +1,5 @@
-import type { Outcome } from '@cella/org-actions'
-import { whole, done, personal, refusal, write, type Deps, type Done, type Write } from '@cella/org-db'
-import type { actions } from '@cella/org-account/models'
+import { atomic, call, whole, done, personal, refusal, single, type Called, type Deps, type Done, type Write } from '@cella/org-db'
+import { actions } from '@cella/org-account/models'
 import { holding } from '@cella/org-account/api'
 import { codes, logged, record } from '@cella/org-transaction/api'
 import type { Entry } from '@cella/org-transaction/models'
@@ -73,8 +72,10 @@ export function subscribing(input: Subscribe, open: Open): Write<Subscribed> {
   }
 }
 
-export async function subscribe(input: Subscribe, deps: Deps, open: Open): Promise<Outcome<(typeof actions)[typeof op], Subscribed>> {
-  return write(deps, subscribing(input, open))
+// Members admitted subscribe their shares; a call subscribed whole or
+// not, as the account feat's label declares.
+export async function subscribe(items: readonly Subscribe[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Subscribed>> {
+  return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => subscribing(i, open)))
 }
 
 // What follows an admission, whichever write admits: the member's
@@ -82,8 +83,8 @@ export async function subscribe(input: Subscribe, deps: Deps, open: Open): Promi
 // one the admission requires, so a subscription refused forgoes the
 // admission with it. Where the terms or the month refuse the shares on
 // the verdict date, the subscription writes nothing and its guard refuses
-// it, saying why.
+// it, saying why. An effect writes a call of one.
 export async function subscribed(request: unknown, deps: Deps, open: Open): Promise<Done[]> {
   const { member, motion } = request as { member: string; motion: string }
-  return [done(op, await subscribe({ member, motion }, deps, open))]
+  return [done(op, await single(subscribe, open)({ member, motion }, deps))]
 }

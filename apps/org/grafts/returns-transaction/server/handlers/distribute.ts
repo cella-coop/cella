@@ -1,7 +1,6 @@
-import type { Refused, Settled } from '@cella/org-actions'
-import { refusal, whole, done, write, type Deps, type Done } from '@cella/org-db'
-import { distributing } from '@cella/org-returns/api'
-import type { Distribute, Distributed } from '@cella/org-returns/models'
+import { atomic, call, refusal, single, whole, done, type Called, type Deps, type Done, type Write } from '@cella/org-db'
+import { distributing as spec } from '@cella/org-returns/api'
+import { actions, type Distribute, type Distributed } from '@cella/org-returns/models'
 import { day, decide } from '@cella/org-models'
 import { logged, record } from '@cella/org-transaction/api'
 import type { Entry } from '@cella/org-transaction/models'
@@ -9,7 +8,7 @@ import { event, evolve, versions } from '../../shared/models/evolve.ts'
 import { rules } from '../../shared/models/rules.ts'
 import type { Open } from '../ports/index.ts'
 
-const op = 'returns:distribution:distribute'
+const op = 'returns:distribution:distribute' satisfies keyof typeof actions
 
 // Distributes an approved split and posts it in one write: the returns
 // feat's state, then the posting, which loads, decides, evolves and
@@ -23,12 +22,12 @@ const op = 'returns:distribution:distribute'
 // the motion that approved the split. The guards decide again, the
 // authority: that the split was approved (`returns.distributes`), by that
 // motion (motion-returns's), and that the entry posts exactly the split
-// (`posted`), which they alone check.
-export async function distribute(input: Distribute, deps: Deps, open: Open): Promise<Settled<Distributed & { entry: string }> | Refused> {
-  const w = distributing(input)
+// (`posted`), which they alone check. One item's write.
+export function distributing(input: Distribute, open: Open): Write<Distributed & { entry: string }> {
+  const w = spec(input)
   // The entry it posts, which its payload keeps for its fold.
   let posting: Entry | null = null
-  return write(deps, {
+  return {
     op: w.op,
     request: w.request,
     state: async (tx, proof) => {
@@ -56,15 +55,21 @@ export async function distribute(input: Distribute, deps: Deps, open: Open): Pro
       return { ...value, entry }
     },
     payload: (v) => ({ ...w.payload(v), entry: v.entry, ...(posting ? { posting: logged(posting) } : {}) }),
-  })
+  }
+}
+
+// Distributes approved splits and posts each; a call distributed whole
+// or not, as the returns feat's label declares.
+export async function distribute(items: readonly Distribute[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Distributed & { entry: string }>> {
+  return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => distributing(i, open)))
 }
 
 // What follows an approval: the split distributed and posted, a write of
 // its own signed by whoever signed the approval and citing its motion,
 // with the request the reactions to a distribution read, so the credits
-// of shares follow it.
+// of shares follow it: a call of one, as an effect writes.
 export async function distributed(request: unknown, deps: Deps, open: Open): Promise<Done[]> {
   const { distribution, motion } = request as Distribute
   const input = { distribution, motion }
-  return [done('returns:distribution:distribute', await distribute(input, deps, open))]
+  return [done(op, await single(distribute, open)(input, deps))]
 }

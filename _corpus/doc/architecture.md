@@ -988,7 +988,12 @@ invoice-project's, membership-project's, membership-task's and
 project-task's, and the finance and membership grafts',
 account-transaction's, contact-invoice's, expense-file's,
 document-membership's, employment-membership's and
-membership-motion's, follow them, as every command of core's circle,
+membership-motion's, and transaction's posting grafts',
+bill-transaction's, expense-transaction's, invoice-transaction's,
+payslip-transaction's and returns-transaction's, and the capital
+grafts', account-membership-transaction's,
+account-membership-payslip-transaction's and
+account-membership-returns-transaction's, follow them, as every command of core's circle,
 person, blob and field does
 ([layers and state](#layers-and-state)). Each command's label in its
 `models/actions.ts` declares `atomic`: `true`, all or nothing; `false`,
@@ -1018,11 +1023,17 @@ hyphenated verb's later words after the entity (`save-period` on
 takes a list first and answers `Called`, as the compiler sees it; a
 command its labels declare that its own handlers never name and a
 graft's handler writes is that graft's call, held once the graft is
-listed.
+listed, its api held for it by the function its op names, a reaction's
+write among them, as account-membership-transaction's
+`subscribeCapital` follows an admission; and a listed graft's api is held for every command of a feat it
+joins that its slice serves in the feat's place, its handlers writing
+it, by the function that command's op names, atomic as that feat's
+label declares, as bill-transaction's `approve` and `pay` replace
+bill's own.
 
 The web shell's transports answer a plural call for every command
 whose collection's action is `plural` (`@cella/org-db`), expense's,
-bill's, invoice's, payslip's, account's, file's, import's, task's, project's, timesheet's, contact's, employment's, report's, document's, membership's, transaction's, motion's and returns', circle's feature and layout commands', person's, blob's and field's, and the work grafts' and the finance and membership grafts', today: its REST, `POST /api/<feat>/<verb>` with `items`, and its
+bill's, invoice's, payslip's, account's, file's, import's, task's, project's, timesheet's, contact's, employment's, report's, document's, membership's, transaction's, motion's and returns', circle's feature and layout commands', person's, blob's and field's, and the work grafts', the finance and membership grafts', transaction's posting grafts' and the capital grafts', today: its REST, `POST /api/<feat>/<verb>` with `items`, and its
 remote function, `send` with `items` ([remote
 functions](#remote-functions)). Each item's fields are read into its
 input by the action's reader, as a form's are, the command is called
@@ -3213,7 +3224,7 @@ stay as they are. Grouped, with where each stands:
 | 9, 20 | Core's embed socket; the reference index | both on main ([embeds](#embeds), [references](#references)); sheet and deck, with their plugs, not yet |
 | 10–15, 19, 27–28 | Plugins and their generated barrels, the registry's effects, custom fields, public contracts, attachments, posting | on main: the registry wiring a plugin's effects and plugs, and the checks that keep `plugins/` memoryless ([how a plugin acts](#how-a-plugin-acts)), and public contracts' fingerprints (`cella check public`); attachments, core's blob and its socket ([attachments](#attachments)), and custom fields, core's field store and engine and task's socket ([custom fields](#custom-fields)); not yet: any plugin, the generated barrels and posting ([plugins](#plugins)) |
 | 16–18, 30 | The rule builder, the SQL compiler, conformance, lifecycles | on main: the builder and its SQL compiler, the conformance suite and `cella test conformance`, and every slice's guards from rules ([guards from rules](#guards-from-rules)); not yet: lifecycles |
-| 21–22 | Plural calls; domain event versions | on main: the notary logs a call of several items as one entry, signed once, expense's, bill's, invoice's, payslip's, account's, file's, import's, task's, project's, timesheet's, contact's, employment's, report's, document's, membership's, transaction's, motion's and returns' calls take and return arrays, as core's circle's, person's, blob's and field's do, and those of the work grafts, contact-project, expense-project, invoice-project, membership-project, membership-task and project-task, and of the finance and membership grafts, account-transaction, contact-invoice, expense-file, document-membership, employment-membership and membership-motion, and the web shell's transports answer them ([plural calls](#plural-calls)); not yet: every other slice's, and domain event versions ([domain events over time](#domain-events-over-time)) |
+| 21–22 | Plural calls; domain event versions | on main: the notary logs a call of several items as one entry, signed once, expense's, bill's, invoice's, payslip's, account's, file's, import's, task's, project's, timesheet's, contact's, employment's, report's, document's, membership's, transaction's, motion's and returns' calls take and return arrays, as core's circle's, person's, blob's and field's do, and those of the work grafts, contact-project, expense-project, invoice-project, membership-project, membership-task and project-task, and of the finance and membership grafts, account-transaction, contact-invoice, expense-file, document-membership, employment-membership and membership-motion, and of transaction's posting grafts, bill-transaction, expense-transaction, invoice-transaction, payslip-transaction and returns-transaction, and of the capital grafts, account-membership-transaction, account-membership-payslip-transaction and account-membership-returns-transaction, and the web shell's transports answer them ([plural calls](#plural-calls)); not yet: every other slice's, and domain event versions ([domain events over time](#domain-events-over-time)) |
 | 23–26, 29 | The pipeline, upgrade policy, support mandates, one `cella`, a scaffold | on main: one `cella`, developer commands in a developer build alone ([the cli shell](#the-cli-shell)); not yet: the rest ([operations](#operations)) |
 | 31–34 | Agents, human-only commands, the mcp shell, the agent feat | not yet ([agents](#agents)) |
 | 35 | Meeting becomes event, in office, its grafts renamed | not yet: `meeting` and its grafts keep today's names |

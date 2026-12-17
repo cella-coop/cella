@@ -1,6 +1,5 @@
-import type { Outcome } from '@cella/org-actions'
-import { whole, done, plus, personal, refusal, write, type Deps, type Done, type Write } from '@cella/org-db'
-import type { actions } from '@cella/org-account/models'
+import { atomic, call, whole, done, plus, personal, refusal, single, type Called, type Deps, type Done, type Write } from '@cella/org-db'
+import { actions } from '@cella/org-account/models'
 import { codes, logged, record } from '@cella/org-transaction/api'
 import type { Entry, Line } from '@cella/org-transaction/models'
 import type { Withdraw, Withdrawn } from '../../shared/models/capital.ts'
@@ -30,7 +29,7 @@ type Op = 'account:capital:withdraw' | 'account:own:withdraw'
 // `withdrawn`, by the actor on the verdict date, and the withdrawal and
 // the repayments evolve made are appended, with what it cancelled,
 // refused where another write withdrew the member since the load.
-export function withdrawing(input: Withdraw, open: Open, op: Op = 'account:capital:withdraw'): Write<Withdrawn> {
+function leaving(input: Withdraw, open: Open, op: Op): Write<Withdrawn> {
   // The entry it posts and the repayments it draws up, which its payload
   // keeps for its fold.
   let posting: Entry | null = null
@@ -91,28 +90,44 @@ export function withdrawing(input: Withdraw, open: Open, op: Op = 'account:capit
   }
 }
 
-export async function withdraw(input: Withdraw, deps: Deps, open: Open): Promise<Outcome<(typeof actions)['account:capital:withdraw'], Withdrawn>> {
-  return write(deps, withdrawing(input, open))
+// One item's write: the withdrawal an exclusion follows, citing its
+// motion.
+export function withdrawing(input: Withdraw, open: Open): Write<Withdrawn> {
+  return { ...leaving(input, open, 'account:capital:withdraw'), op: 'account:capital:withdraw', request: input }
+}
+
+// One item's write: the associate's own withdrawal, citing none.
+export function withdrawingOwn(input: { member: string }, open: Open): Write<Withdrawn> {
+  return { ...leaving({ member: input.member }, open, 'account:own:withdraw'), op: 'account:own:withdraw', request: input }
+}
+
+// Departed associates' capital withdrawn; a call withdrawn whole or not,
+// as the account feat's label declares.
+export async function withdraw(items: readonly Withdraw[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Withdrawn>> {
+  const op = 'account:capital:withdraw'
+  return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => withdrawing(i, open)))
 }
 
 // The same withdrawal as the associate's own, once they withdrew by their
 // right, citing no motion; that they are the actor is `account.owns`.
-export async function withdrawOwn(input: { member: string }, deps: Deps, open: Open): Promise<Outcome<(typeof actions)['account:own:withdraw'], Withdrawn>> {
-  return write(deps, withdrawing({ member: input.member }, open, 'account:own:withdraw'))
+export async function withdrawOwn(items: readonly { member: string }[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Withdrawn>> {
+  const op = 'account:own:withdraw'
+  return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => withdrawingOwn(i, open)))
 }
 
 // What follows an exit: the associate's capital withdrawn, a write of its
 // own signed by whoever signed the exit, citing the motion that excluded
 // them, or as their own where they withdrew. Where no terms govern the
 // exit, or they hold and owe nothing, nothing is drawn up and no write is
-// made: their capital stays frozen where it is.
+// made: their capital stays frozen where it is. An effect writes a call
+// of one.
 export async function withdrawn(request: unknown, deps: Deps, open: Open): Promise<Done[]> {
   const { member, motion } = request as { member: string; motion: string }
   if (!(await open(deps.db).holds(member))) {
     return []
   }
   const input = { member, motion }
-  return [done('account:capital:withdraw', await withdraw(input, deps, open))]
+  return [done('account:capital:withdraw', await single(withdraw, open)(input, deps))]
 }
 
 export async function withdrawnOwn(request: unknown, deps: Deps, open: Open): Promise<Done[]> {
@@ -121,5 +136,5 @@ export async function withdrawnOwn(request: unknown, deps: Deps, open: Open): Pr
     return []
   }
   const input = { member }
-  return [done('account:own:withdraw', await withdrawOwn(input, deps, open))]
+  return [done('account:own:withdraw', await single(withdrawOwn, open)(input, deps))]
 }

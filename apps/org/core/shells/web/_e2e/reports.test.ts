@@ -13,7 +13,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { approve } from '@cella/org-graft-expense-transaction/api'
+import * as expenseTransactionApi from '@cella/org-graft-expense-transaction/api'
 import { custom, draw, margins, save as saves, spans, statement } from '@cella/org-report/api'
 import type { Custom, Rubric, Save, Saved, Statement } from '@cella/org-report/models'
 import { single, type Deps } from '@cella/org-db'
@@ -21,6 +21,10 @@ import { scoped } from '@cella/org-analytics/api'
 import { reader, sign } from './lanterne.ts'
 import { reading, type Reading } from './port.ts'
 import { Shell } from './serve.ts'
+
+// Transaction's posting grafts' commands, each called with one item,
+// answering its write's outcome.
+const approve = single(expenseTransactionApi.approve)
 
 const su = new pg.Client()
 const server = new Shell(su)

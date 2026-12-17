@@ -1,6 +1,6 @@
 // The graft's writes: a bill event and its posting, in one write; its
 // reads, and its slice, which the shell mounts.
-import { action, type Slice } from '@cella/org-db'
+import { plural, type Slice } from '@cella/org-db'
 import { forms } from '@cella/org-bill/api'
 import { approve, pay } from './writes.ts'
 import { postings } from '../drivers/pg/posting.ts'
@@ -17,10 +17,10 @@ export const slice: Slice = {
   queries: contract,
   extends: {
     bills: {
-      item: postings,
+      item: async (db, id) => (await postings(db, [id]))[0],
       actions: {
-        approve: action('bill:bill:approve', (_, id) => forms.act(id ?? ''), approve),
-        pay: action('bill:bill:pay', (_, id) => forms.act(id ?? ''), pay),
+        approve: plural('bill:bill:approve', (_, id) => forms.act(id ?? ''), approve),
+        pay: plural('bill:bill:pay', (_, id) => forms.act(id ?? ''), pay),
       },
     },
   },

@@ -1,7 +1,6 @@
-import type { Refused, Settled } from '@cella/org-actions'
-import { refusal, whole, write, type Db, type Deps, type Write } from '@cella/org-db'
+import { atomic, call, refusal, whole, type Called, type Db, type Deps, type Write } from '@cella/org-db'
 import { approving, reimbursing } from '@cella/org-expense/api'
-import type { Act, Acted } from '@cella/org-expense/models'
+import { actions, type Act, type Acted } from '@cella/org-expense/models'
 import { day, decide } from '@cella/org-models'
 import { logged, record } from '@cella/org-transaction/api'
 import type { Entry } from '@cella/org-transaction/models'
@@ -49,7 +48,7 @@ async function posted(tx: Db, books: Books, op: Op, v: Acted, posts: Posts): Pro
   return { entry, posting }
 }
 
-function posting(w: Write<Acted>, posts: Posts, open: Open): Write<Acted & { entry: string | null }> {
+export function posting(w: Write<Acted>, posts: Posts, open: Open): Write<Acted & { entry: string | null }> {
   // The entry it posts, which its payload keeps for its fold.
   let kept: Entry | null = null
   return {
@@ -65,15 +64,17 @@ function posting(w: Write<Acted>, posts: Posts, open: Open): Write<Acted & { ent
   }
 }
 
-// Approves an expense and charges it: its category and deductible VAT
+// Approves expenses and charges each: its category and deductible VAT
 // debited, what is owed the member (421) credited. The approver's limit
-// and budget cap its amount.
-export async function approve(input: Act, deps: Deps, open: Open): Promise<Settled<Acted & { entry: string | null }> | Refused> {
-  return write(deps, posting(approving(input), 'charge', open))
+// and budget cap each amount; a call is approved whole or not, as the
+// expense feat's label declares.
+export async function approve(items: readonly Act[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Acted & { entry: string | null }>> {
+  return call(deps, 'expense:expense:approve', atomic(actions['expense:expense:approve'], o.atomic), items.map((i) => posting(approving(i), 'charge', open)))
 }
 
-// Reimburses an approved expense: what is owed the member settled from
-// the bank, under reimburse-expense and its limit.
-export async function reimburse(input: Act, deps: Deps, open: Open): Promise<Settled<Acted & { entry: string | null }> | Refused> {
-  return write(deps, posting(reimbursing(input), 'payment', open))
+// Reimburses approved expenses: what is owed each member settled from
+// the bank, under reimburse-expense and its limit; a call paid whole or
+// not.
+export async function reimburse(items: readonly Act[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Acted & { entry: string | null }>> {
+  return call(deps, 'expense:expense:reimburse', atomic(actions['expense:expense:reimburse'], o.atomic), items.map((i) => posting(reimbursing(i), 'payment', open)))
 }

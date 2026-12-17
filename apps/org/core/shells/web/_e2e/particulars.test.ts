@@ -12,10 +12,14 @@ import assert from 'node:assert/strict'
 import pg from 'pg'
 import * as motionApi from '@cella/org-motion/api'
 import { carried, close, propose } from '@cella/org-graft-membership-motion/api'
-import { issue } from '@cella/org-graft-invoice-transaction/api'
+import * as invoiceTransactionApi from '@cella/org-graft-invoice-transaction/api'
 import { named } from '@cella/org-log/api'
 import { type Deps, single } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
+
+// Transaction's posting grafts' commands, each called with one item,
+// answering its write's outcome.
+const issue = single(invoiceTransactionApi.issue)
 
 // Motion's commands, each called with one item, answering its write's outcome.
 const vote = single(motionApi.vote)

@@ -802,22 +802,32 @@ export const ends = (said) => said.replace(/^link:/, '').split(',').map((e) => e
 // commented 'record: why', and none is excepted.
 // A graft's op binds a record of a feat it joins past its own, so it
 // registers that end, the circle core's guard on the power judges too
-// (`circle_person.register_binding`), but the ops `pending` lists, a list
-// that only shrinks: a listed op that registers an end, or is no graft's
-// op with a power, is refused there (architecture.md, "Permission
-// propagation"). That an op registers every end it binds, and not one,
-// no tool sees.
+// (`circle_person.register_binding`), unless its graft declares it binds
+// nothing past its record but a member, which is no end, as a person is
+// (`circle_person.register_unbound`), but the ops `pending` lists, a list
+// that only shrinks: a listed op that registers an end, is declared to
+// bind only a member, or is no graft's op with a power, is refused there,
+// and so is a member declared of an op that is no graft's op with a
+// power (architecture.md, "Permission propagation"). That an op registers
+// every end it binds, and not one, and that a declared member names a
+// member, no tool sees.
 export function bindings(found, pending = new Set()) {
   const out = []
   const bound = new Set((found.bindings ?? []).map((b) => b.op))
+  const unbound = new Set((found.unbound ?? []).map((u) => u.op))
   const ops = (found.powers ?? []).filter((p) => p.graft)
-  for (const p of ops.filter((p) => !bound.has(p.op) && !pending.has(p.op))) {
-    out.push(`${p.path ?? p.owner}: ${p.op} registers a power and no end it binds: register the circle of each record its link binds, by circle_person.register_binding, with the power that end's feat names (architecture.md, "Permission propagation")`)
+  for (const p of ops.filter((p) => !bound.has(p.op) && !unbound.has(p.op) && !pending.has(p.op))) {
+    out.push(`${p.path ?? p.owner}: ${p.op} registers a power and no end it binds: register the circle of each record its link binds, by circle_person.register_binding, with the power that end's feat names, or, where it binds nothing past its record but a member, which is no end, declare each payload member naming one by circle_person.register_unbound (architecture.md, "Permission propagation")`)
   }
   const graftOps = new Set(ops.map((p) => p.op))
+  for (const u of (found.unbound ?? []).filter((u) => !graftOps.has(u.op))) {
+    out.push(`${u.at ?? u.owner}: declares the member ${u.member} of ${u.op}, which is no graft's op with a power: declare a member only of an op its graft registers a power for (architecture.md, "Permission propagation")`)
+  }
   for (const op of pending) {
     if (bound.has(op)) {
       out.push(`tools/bindings.mjs: ${op} registers an end now; take it out of pending, a list that only shrinks`)
+    } else if (unbound.has(op)) {
+      out.push(`tools/bindings.mjs: ${op} is declared to bind only a member now; take it out of pending, a list that only shrinks`)
     } else if (!graftOps.has(op)) {
       out.push(`tools/bindings.mjs: ${op} is no graft's op with a power; take it out of pending, a list that only shrinks`)
     }
@@ -1678,6 +1688,10 @@ function registersBy(call, o, fail, found) {
     registersEnd(call, o, fail, found)
     return
   }
+  if (f === 'circle_person.register_unbound') {
+    registersMember(call, o, fail, found)
+    return
+  }
   if (f === 'cella.lets_refer' || f === 'cella.lets_ref') {
     refers(f, call, o, fail)
     return
@@ -1851,6 +1865,28 @@ function registersEnd(call, o, fail, found) {
     fail(`registers the end ${fn} of ${op}: an end is read by a function in its graft's own schema, ${schemaOf(o.name)}`)
   }
   ;(found.bindings ??= []).push({ op, owner: o.name, at: found.at })
+}
+
+// `circle_person.register_unbound(op, member, owner)`: a payload member
+// of an op naming a member of the coop, which is no end, declared by a
+// graft under its own name, each argument a literal, so the check sees
+// every op that binds only a member (architecture.md, "Permission
+// propagation").
+function registersMember(call, o, fail, found) {
+  const args = (call.args ?? []).map((a) => a?.A_Const?.sval?.sval)
+  if (args.length !== 3 || args.includes(undefined)) {
+    fail('calls circle_person.register_unbound with an argument that is no literal string, which the check cannot see')
+    return
+  }
+  const [op, member, owner] = args
+  if (o.kind !== 'graft') {
+    fail(`declares the member ${member} of ${op} by circle_person.register_unbound: only a graft declares what the ops of the feats it joins bind`)
+    return
+  }
+  if (owner !== o.name) {
+    fail(`declares the member ${member} of ${op} by circle_person.register_unbound as ${owner}, not as itself, ${o.name}`)
+  }
+  ;(found.unbound ??= []).push({ op, member, owner: o.name, at: found.at })
 }
 
 function statement(type, b, o, s, fail, owned, named, found) {

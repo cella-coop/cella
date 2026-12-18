@@ -1,6 +1,6 @@
 +++
 title = "membership-project"
-updated = 2026-12-17
+updated = 2026-12-18
 +++
 
 Shares of a project's budget: a right granted to a member to spend up to
@@ -103,7 +103,13 @@ compiled, and refusing and allowing as `decide` does over generated
 states.
 
 `002-powers.sql` registers the power in `cella.power`, and the
-membership feat checks it.
+membership feat checks it. A crew and a share bind no record past their
+project but a member, which is no end, as a person is, so neither
+registers an end and each is judged over the project's circle alone,
+never the member's: `002-powers.sql` declares the crew's `lead` and
+`members` and the share's `member` members
+(`circle_person.register_unbound`, [permission
+propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 ## Invariants
 

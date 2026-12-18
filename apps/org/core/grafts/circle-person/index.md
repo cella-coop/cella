@@ -1,6 +1,6 @@
 +++
 title = "circle-person"
-updated = 2026-12-17
+updated = 2026-12-18
 +++
 
 Core's graft joining the circles to the people, two of org's core feats
@@ -35,7 +35,8 @@ is:
 - `002-authority.sql`: who may act, below, and the agents' operators,
   above, `circle_person.operator`, under `circle` as the circles' event
   trigger puts a table naming its owning circle; `circle_person.standing`,
-  `circle_person.owning` and `circle_person.binding`, registries, each
+  `circle_person.owning`, `circle_person.binding` and
+  `circle_person.unbound`, registries, each
   under `registry` as the circles' event trigger puts it.
 
 It binds the column and secures the tables, and alters nothing else of
@@ -228,9 +229,20 @@ and removing one changes no other slice's authorization.
   project it files a task under, and task's creation the project a task
   is made in, each by `manage-project`; an op registering none binds
   nothing past its own record. `sql-check` refuses a graft's op with a
-  power that registers no end, but those `tools/bindings.mjs` lists, a
+  power that registers no end and is not declared to bind only a
+  member, by `register_unbound`, but those `tools/bindings.mjs` lists, a
   list that only shrinks; that an op registers every end it binds no
   tool sees.
+- `circle_person.register_unbound(op, member, owner)`: a graft declares
+  in `circle_person.unbound` each payload member of its action naming a
+  member of the coop, which is no end, as a person is: the action is
+  judged over its own record's circle alone, never the member's.
+  membership-project's crew declares its `lead` and its `members`, its
+  share its `member`, and membership-task's assignment its `member`.
+  Core's guard reads none of it; it is the graft's word that the op
+  binds nothing past its own record but a member, which `sql-check`
+  reads ([permission
+  propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 - `circle_person.hosted`, on every socket's command (`server/drivers/pg/003-hosted.sql`),
   as blob's `blob:attachment:attach`, which names no power of its own:
   the actor holds the power the record's own feat names for it, as

@@ -5,9 +5,11 @@
 // own, so core's guard on the power judges the actor's power over that
 // record's circle too, by each end the op registers
 // (`circle_person.register_binding`). The SQL check refuses a graft's op
-// with a power that registers no end, unless it is listed here, and a
-// listed op that registers one or is no graft's op with a power, so the
-// list only shrinks. `feat-check` counts it.
+// with a power that registers no end and is not declared to bind only a
+// member (`circle_person.register_unbound`), unless it is listed here,
+// and a listed op that registers one, is declared to bind only a member,
+// or is no graft's op with a power, so the list only shrinks.
+// `feat-check` counts it.
 
 export const pending = new Set([
   'account-transaction:entry:carry',
@@ -20,8 +22,5 @@ export const pending = new Set([
   'invoice-project:invoice:link',
   'meeting-membership:attendance:mark',
   'meeting-membership:attendance:record',
-  'membership-project:project:crew',
-  'membership-project:project:share',
-  'membership-task:task:assign',
   'motion-proposal:proposal:consider',
 ])

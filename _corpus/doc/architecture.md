@@ -2544,11 +2544,23 @@ names a project, whose actor holds `edit-task` over its task's circle
 and not `manage-project` over its project's, are refused, naming the
 project's circle. The ends it judges are those each graft registers
 (`circle_person.register_binding`); that they are `flows.json`'s, and
-that an op registers every end it binds, no tool yet holds. `sql-check`
-(`bindings`) refuses a graft's op with a power that registers no end,
-but those `tools/bindings.mjs` lists, which bind a record of a feat
-their graft joins and register no end for it yet, a list that only
-shrinks: a listed op that registers one is refused there. A graft's reads and its guards' are *enforced*: `sql-check`
+that an op registers every end it binds, no tool yet holds. A member is
+no end, as a person is: a graft's op naming a member of the coop judges
+no power over the member's circle, only the power its own record's feat
+names, over the record's own circle. Crewing a project and sharing its
+budget, membership-project's `membership-project:project:crew` and
+`membership-project:project:share`, and assigning a task,
+membership-task's `membership-task:task:assign`, bind no record past
+their own but a member, so each registers no end, and its graft
+declares so, each payload member naming a member
+(`circle_person.register_unbound`). `sql-check` (`bindings`) refuses a
+graft's op with a power that registers no end and is not declared to
+bind only a member, but those `tools/bindings.mjs` lists, which
+bind a record of a feat their graft joins and register no end for it
+yet, a list that only shrinks: a listed op that registers one, or is
+declared to bind only a member, is refused there. That a declared
+member names a member of the coop, and that the op binds nothing else,
+no tool sees. A graft's reads and its guards' are *enforced*: `sql-check`
 (`joined`) refuses every relation a graft's SQL names of a feat it
 joins, in a view, a policy or a function's body, that is neither a
 query the feat declares in its server api (`view: '<feat>.<view>'`) nor

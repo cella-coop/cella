@@ -81,6 +81,7 @@ test('every table of a feat or a graft names its owning circle, never null, keye
     'circle_person.binding',
     'circle_person.owning',
     'circle_person.standing',
+    'circle_person.unbound',
     'motion.ask_guard',
     'motion.carries',
     'motion.cite_guard',

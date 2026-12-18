@@ -70,7 +70,7 @@ CREATE FUNCTION motion.balloted(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN d.id IS NOT NULL AND d.ballot IS DISTINCT FROM p.ballot THEN d.id || ' is taken by ' || d.ballot || ' ballot, not ' || coalesce(p.ballot, 'none named')
+    WHEN d.id IS NOT NULL AND d.ballot IS DISTINCT FROM p.ballot THEN 'motion ' || coalesce(d.id::text, 'none') || ' is taken by ' || coalesce(d.ballot::text, 'none') || ' ballot, not ' || coalesce(p.ballot::text, 'none') || ' as its payload names. Name the ballot it is taken by.'
   END
   FROM (SELECT payload ->> 'motion' AS motion, payload ->> 'ballot' AS ballot) p
   JOIN motion.motion d ON d.id = p.motion;
@@ -83,9 +83,9 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN motion.secret(p.motion) <> FALSE AND p.committed <> TRUE
-      THEN p.motion || ' is a secret ballot: its stance is logged by its commitment alone'
+      THEN 'motion ' || coalesce(p.motion::text, 'none') || ' is a secret ballot: a stance on it is logged by its commitment alone. Commit to the stance.'
     WHEN motion.secret(p.motion) <> TRUE AND p.committed <> FALSE
-      THEN p.motion || ' is an open ballot: its stance is logged as given'
+      THEN 'motion ' || coalesce(p.motion::text, 'none') || ' is an open ballot: a stance on it is logged as given. Give the stance as it is.'
   END
   FROM (
     SELECT payload ->> 'motion' AS motion,

@@ -2,9 +2,9 @@ import { atomic, call, refusal, type Called, type Deps, type Write } from '@cell
 import { day } from '@cella/org-models'
 import { actions } from '../../shared/models/actions.ts'
 import type { Close, Closed } from '../../shared/models/motion.ts'
-import { closes } from '../../shared/models/rules.ts'
+import { closes, openUntil } from '../../shared/models/rules.ts'
 import type { Open } from '../ports/index.ts'
-import { decided, evolved, happened, moved, opened } from './evolved.ts'
+import { decided, evolved, happened, moved, opened, refusing } from './evolved.ts'
 
 const op = 'motion:motion:close'
 
@@ -33,10 +33,10 @@ export function closing(input: Close, open: Open): Write<Closed> {
       }
       const m = opened(state, input.motion)
       if (by.today < m.deadline) {
-        throw refusal(`${m.id} is open until ${m.deadline}`)
+        throw refusing(openUntil, { id: m.id, deadline: m.deadline })
       }
       const next = evolved(state, happened(op, { motion: m.id, cutoff: receipt }, by)).motions.get(m.id)!
-      decided(closes, op, { id: next.id, closed: day(next.closed!), deadline: day(next.deadline), today: day(by.today) })
+      decided(closes, op, { which: m.id, id: next.id, closed: day(next.closed!), deadline: day(next.deadline), today: day(by.today) })
       if (!(await motions.close(next))) {
         throw moved(m.id)
       }

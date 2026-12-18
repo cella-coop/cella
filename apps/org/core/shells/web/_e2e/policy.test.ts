@@ -208,7 +208,7 @@ test('two passed motions replace the same policy: the first close replaces it, a
   settled(await close({ motion: second }, as(camille)))
   const out = await carried(second, as(camille))
   assert.deepEqual(out.map((d) => [d.op, d.state]), [['motion:policy:adopt', 'refused']])
-  assert.match(out[0].reason ?? '', new RegExp(`${second}/1 does not replace ${motion}/1: ${first}/1 replaces ${motion}/1 already, from 2026-12-12`))
+  assert.match(out[0].reason ?? '', new RegExp(`action 1 of motion ${second} does not replace ${motion}/1: ${first}/1 replaces ${motion}/1 already, from 2026-12-12`))
   assert.notEqual((await one<{ closed: string | null }>('SELECT closed FROM motion.motion WHERE id = $1', [second])).closed, null, 'the close stands')
   assert.equal((await one<{ n: string }>('SELECT count(*) AS n FROM policy.policy WHERE motion = $1', [second])).n, '0')
   assert.deepEqual(

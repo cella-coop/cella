@@ -65,7 +65,6 @@ export const unsaid = new Set([
   'membership-project',
   'membership-task',
   'membership-timesheet',
-  'motion',
   'motion-proposal',
   'payslip',
   'payslip-returns',

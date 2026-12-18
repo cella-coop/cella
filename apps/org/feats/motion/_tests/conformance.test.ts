@@ -2,7 +2,8 @@
 // lists, from its rules or SQL's alone; each guard's WHENs are its rules,
 // compiled, token for token and in order; and over generated states, the
 // compiled SQL, run by Postgres, refuses and allows as `decide` does in
-// TypeScript, by the same rule (core db's suite). Several guards judge one
+// TypeScript, by the same rule and in the same words (core db's suite),
+// each THEN its rule's words compiled. Several guards judge one
 // command here, so each is held to the rules it names; and a fixture log
 // holding each of its domain events at every version replays through its
 // upcaster chain into its evolve (core models' `replays`). Run by
@@ -13,7 +14,7 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
 import { day, replays, type Written } from '@cella/org-models'
-import { disagreeing, seedOf, unheld, unlisted, vary, type Guard } from '@cella/org-db'
+import { disagreeing, seedOf, unheld, unlisted, unsaid, vary, type Guard } from '@cella/org-db'
 import {
   empty,
   evolve,
@@ -28,6 +29,7 @@ import {
   type Deciding,
   type Ending,
   type Event,
+  type Mandating,
   type Evolved,
   type Posting,
   type Proposing,
@@ -65,6 +67,10 @@ test('each guard\'s WHENs are its rules, compiled, in order', () => {
   assert.deepEqual(unheld(sql, rules, guards), [])
 })
 
+test('each guard\'s THENs are its rules\' words, so a refusal reads the same in the preview and from the notary', () => {
+  assert.deepEqual(unsaid(sql, rules, guards), [])
+})
+
 const [sofia, hugo] = ['sofia@lanterne.example', 'hugo@lanterne.example']
 const [yesterday, today, tomorrow] = [day('2026-10-23'), day('2026-10-24'), day('2026-10-25')]
 
@@ -75,6 +81,8 @@ const near =
     vary(n, 400, seedOf(op))
 
 const adopting: Adopting = {
+  which: 'mo-1',
+  numbered: 1,
   id: 'mo-1',
   circle: 'assembly',
   step: 1,
@@ -102,9 +110,14 @@ const adopting: Adopting = {
   named: 'po-1',
   committed: 'ab',
   today,
+  replacement: null,
+  defaulted: null,
+  protection: null,
 }
 
 const ending: Ending = {
+  which: 'mo-1',
+  numbered: 1,
   id: 'mo-1',
   circle: 'assembly',
   action: 'end',
@@ -117,23 +130,28 @@ const ending: Ending = {
   dated: '2026-10-24',
   today,
   stamp: '2026-10-24',
+  protection: null,
 }
 
-const cited = near<Citing>({ fitting: { id: 'mo-1', closed: yesterday }, others: { closed: [null] }, absent: { id: null, closed: null } })
+const cited = near<Citing>({
+  fitting: { which: 'mo-1', id: 'mo-1', closed: yesterday, circle: 'assembly', method: 'consent' },
+  others: { closed: [null] },
+  absent: { id: null, closed: null, circle: null, method: null },
+})
 
 const states: Record<string, (op: string) => object[]> = {
   'motion.closes': near<Closing>({
-    fitting: { id: 'mo-1', closed: today, deadline: yesterday, today },
+    fitting: { which: 'mo-1', id: 'mo-1', closed: today, deadline: yesterday, today },
     others: { closed: [null, yesterday], deadline: [today, tomorrow] },
     absent: { id: null, closed: null, deadline: null },
   }),
   'motion.authored': near<Authoring>({
-    fitting: { id: 'mo-1', author: 'assembly', named: 'assembly', circle: 'assembly', kind: 'circle' },
+    fitting: { which: 'mo-1', id: 'mo-1', author: 'assembly', named: 'assembly', circle: 'assembly', kind: 'circle', today },
     others: { author: ['treasurer', 'coordination'], named: [null, 'treasurer', 'coordination'], kind: ['role'] },
     absent: { id: null, author: null, circle: null, kind: null },
   }),
   'motion.proposes': near<Proposing>({
-    fitting: { id: 'mo-1', proposed: today, closed: null, deadline: tomorrow, actions: [{ n: 1 }], named: 1, today },
+    fitting: { which: 'mo-1', id: 'mo-1', proposed: today, closed: null, deadline: tomorrow, actions: [{ n: 1 }], named: 1, today },
     others: { proposed: [yesterday], closed: [today], deadline: [today, yesterday], actions: [[], [{ n: 1 }, { n: 2 }]], named: [0, 2] },
     absent: { id: null, proposed: null, closed: null, deadline: null, actions: [] },
   }),
@@ -143,21 +161,25 @@ const states: Record<string, (op: string) => object[]> = {
     absent: { id: null, ballot: null },
   }),
   'motion.decides_by': near<Deciding>({
-    fitting: { applies: yesterday, ends: null, today },
+    fitting: { procedure: 'consent', applies: yesterday, ends: null, today },
     others: { applies: [today, tomorrow], ends: [today, tomorrow] },
     absent: { applies: null, ends: null },
   }),
-  'motion.sits': near<Citing>({ fitting: { id: 'mo-1', closed: null }, others: {}, absent: { id: null } }),
+  'motion.sits': near<Citing>({ fitting: { which: 'mo-1', id: 'mo-1', closed: null, circle: 'assembly', method: 'consent' }, others: {}, absent: { id: null, circle: null, method: null } }),
   'motion.own_stance': near<Standing>({ fitting: { member: sofia, actor: sofia }, others: { member: [hugo, null], actor: [null, hugo] } }),
-  'motion.on_roll': near<Rolled>({ fitting: { roll: sofia }, others: { roll: [null] } }),
-  'motion.seals': near<Sealing>({ fitting: { secret: false, committed: false }, others: { secret: [true], committed: [true] } }),
+  'motion.on_roll': near<Rolled>({ fitting: { roll: sofia, motion: 'mo-1', circle: 'assembly', unseated: null }, others: { roll: [null] } }),
+  'motion.seals': near<Sealing>({ fitting: { motion: 'mo-1', secret: false, committed: false }, others: { secret: [true], committed: [true] } }),
   'motion.posts': near<Posting>({
-    fitting: { message: 7, member: sofia, motion: 'mo-1', reply: 3, named: 'mo-1', replying: 3, actor: sofia },
+    fitting: { numbered: '7', message: 7, member: sofia, motion: 'mo-1', reply: 3, named: 'mo-1', replying: 3, actor: sofia },
     others: { member: [hugo], actor: [null, hugo], named: ['mo-2', null], reply: [null, 4], replying: [null, 4] },
     absent: { message: null, member: null, motion: null, reply: null },
   }),
   'motion.carried': cited,
-  'motion.mandated': cited,
+  'motion.mandated': near<Mandating>({
+    fitting: { which: 'mo-1', id: 'mo-1', circle: 'assembly', power: 'adopt-policy', op: 'motion:policy:adopt' },
+    others: {},
+    absent: { id: null, circle: null },
+  }),
   'motion.adopts': near<Adopting>({
     fitting: adopting,
     others: {
@@ -199,7 +221,7 @@ const states: Record<string, (op: string) => object[]> = {
   }),
 }
 
-test('over generated states, the compiled SQL refuses and allows as decide does, by the same rule', async () => {
+test('over generated states, the compiled SQL refuses and allows as decide does, by the same rule and in the same words', async () => {
   for (const g of ruled) {
     assert.deepEqual(await disagreeing(db, rules, g as Guard<object>, states[g.fn]), [], g.fn)
   }

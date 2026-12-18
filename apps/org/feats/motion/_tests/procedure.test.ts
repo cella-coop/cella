@@ -197,7 +197,7 @@ test('adopting a procedure policy makes its procedure, or names the built-in one
       await db.query('ROLLBACK')
     }
   }
-  assert.match((await decides('2026-11-21')) ?? '', /statutory is no procedure in force: m-2026-092\/1 ended on 2026-11-21/)
+  assert.match((await decides('2026-11-21')) ?? '', /procedure statutory is in no policy in force on 2026-11-21\. Put it to a procedure in force today\./)
 })
 
 test('a circle defaulting to a procedure whose policy was replaced decides by its successor, and no motion ends the one it defaults to', async () => {

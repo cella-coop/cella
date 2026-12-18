@@ -379,9 +379,7 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN r.applies > cella.verdict_date() OR r.ends <= cella.verdict_date()
-      THEN o.id || ' is no procedure in force: ' || r.id
-        || CASE WHEN r.applies > cella.verdict_date() THEN ' applies from ' || to_char(r.applies, 'YYYY-MM-DD')
-                ELSE ' ended on ' || to_char(r.ends, 'YYYY-MM-DD') END
+      THEN 'procedure ' || coalesce(o.id::text, 'none') || ' is in no policy in force on ' || coalesce(cella.verdict_date()::text, 'none') || '. Put it to a procedure in force today.'
   END
   FROM motion.motion d
   JOIN motion.procedure o ON o.id = d.procedure
@@ -483,43 +481,39 @@ CREATE FUNCTION motion.adopts(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion, 'is cited')
-    WHEN m.kind IS DISTINCT FROM 'policy' THEN d.id || ' adopts no policy as its action ' || coalesce(p.n::text, '?')
+    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion::text, 'none') || '. Name a motion the coop holds.'
+    WHEN m.kind IS DISTINCT FROM 'policy' THEN 'motion ' || coalesce(d.id::text, 'none') || ' adopts no policy as its action ' || coalesce(p.n::text, 'none') || '. Name an action of the motion that adopts a policy.'
     WHEN (m.args ->> 'until')::date <= greatest(coalesce((m.args ->> 'from')::date, cella.verdict_date()), cella.verdict_date())
-      THEN d.id || '/' || m.n || ' would end on ' || (m.args ->> 'until') || ', not after '
-        || to_char(greatest(coalesce((m.args ->> 'from')::date, cella.verdict_date()), cella.verdict_date()), 'YYYY-MM-DD')
-        || ', the day it applies: a policy ends after the day it applies'
+      THEN 'action ' || coalesce(m.n::text, 'none') || ' of motion ' || coalesce(d.id::text, 'none') || ' would end on ' || coalesce(((m.args ->> 'until')::date)::text, 'none') || ', not after ' || coalesce((greatest(coalesce((m.args ->> 'from')::date, cella.verdict_date()), cella.verdict_date()))::text, 'none') || ', the day it applies: a policy ends after the day it applies. Adopt it while its end is still to come.'
     WHEN motion.replacement_flaw(d.circle, m.args ->> 'kind', nullif(m.args ->> 'replaces', ''),
         greatest(coalesce((m.args ->> 'from')::date, cella.verdict_date()), cella.verdict_date()), d.id || '/' || m.n) IS NOT NULL
-      THEN d.id || '/' || m.n || ' does not replace ' || (m.args ->> 'replaces') || ': '
-        || motion.replacement_flaw(d.circle, m.args ->> 'kind', nullif(m.args ->> 'replaces', ''),
-          greatest(coalesce((m.args ->> 'from')::date, cella.verdict_date()), cella.verdict_date()), d.id || '/' || m.n)
-    WHEN r.id IS NULL OR r.id IS DISTINCT FROM p.policy THEN d.id || ' adopted no policy '|| coalesce(p.policy, '') || ' by this write'
+      THEN 'action ' || coalesce(m.n::text, 'none') || ' of motion ' || coalesce(d.id::text, 'none') || ' does not replace ' || coalesce((m.args ->> 'replaces')::text, 'none') || ': ' || coalesce((motion.replacement_flaw(d.circle, m.args ->> 'kind', nullif(m.args ->> 'replaces', ''), greatest(coalesce((m.args ->> 'from')::date, cella.verdict_date()), cella.verdict_date()), d.id || '/' || m.n))::text, 'none') || '. Replace a policy in force that no other replaced.'
+    WHEN r.id IS NULL OR r.id IS DISTINCT FROM p.policy THEN 'motion ' || coalesce(d.id::text, 'none') || ' adopted no policy ' || coalesce(p.policy::text, 'none') || ' by this write. Name the policy the write adopted.'
     WHEN r.circle <> d.circle OR r.kind <> m.args ->> 'kind' OR r.motion <> d.id OR r.n <> m.n
       OR r.hash <> policy.hash(m.args ->> 'wording', m.args ->> 'friendly')
-      THEN r.id || ' is not the policy ' || d.id || ' adopts'
-    WHEN encode(r.hash, 'hex') IS DISTINCT FROM p.hash THEN 'the entry does not commit to ' || r.id || '''s hash'
+      THEN 'policy ' || coalesce(r.id::text, 'none') || ' is not the one motion ' || coalesce(d.id::text, 'none') || ' adopts. Adopt the policy as its action words it.'
+    WHEN encode(r.hash, 'hex') IS DISTINCT FROM p.hash THEN 'the entry does not commit to policy ' || coalesce(r.id::text, 'none') || '''s hash. Commit to its hash.'
     WHEN r.adopted <> cella.verdict_date()
       OR r.applies <> greatest(coalesce((m.args ->> 'from')::date, cella.verdict_date()), cella.verdict_date())
       OR r.ends IS DISTINCT FROM (m.args ->> 'until')::date
       OR r.replaces IS DISTINCT FROM m.args ->> 'replaces'
-      THEN r.id || ' does not apply on the days ' || d.id || ' names'
+      THEN 'policy ' || coalesce(r.id::text, 'none') || ' does not apply on the days motion ' || coalesce(d.id::text, 'none') || ' names. Adopt it on the days its action names.'
     WHEN r.replaces IS NOT NULL AND NOT EXISTS (
       SELECT FROM policy.policy o WHERE o.id = r.replaces AND o.ends = r.applies
-    ) THEN r.replaces || ' does not end the day ' || r.id || ' applies'
-    WHEN r.protected IS DISTINCT FROM m.args ->> 'protected' THEN r.id || ' is not protected as ' || d.id || ' names'
-    WHEN r.takes IS DISTINCT FROM nullif(m.args ->> 'takes', '') THEN r.id || ' does not take the default ' || d.id || ' names'
+    ) THEN 'policy ' || coalesce(r.replaces::text, 'none') || ' does not end the day policy ' || coalesce(r.id::text, 'none') || ' applies. End the policy it replaces that day.'
+    WHEN r.protected IS DISTINCT FROM m.args ->> 'protected' THEN 'policy ' || coalesce(r.id::text, 'none') || ' is not protected as motion ' || coalesce(d.id::text, 'none') || ' names. Protect it as its action names.'
+    WHEN r.takes IS DISTINCT FROM nullif(m.args ->> 'takes', '') THEN 'policy ' || coalesce(r.id::text, 'none') || ' does not take the default motion ' || coalesce(d.id::text, 'none') || ' names. Take the default its action names.'
     WHEN policy.takes_flaw(r.takes, r.kind, m.args ->> 'wording', m.args ->> 'friendly', r.protected) IS NOT NULL
-      THEN policy.takes_flaw(r.takes, r.kind, m.args ->> 'wording', m.args ->> 'friendly', r.protected)
+      THEN 'policy ' || coalesce(r.id::text, 'none') || ' takes its default otherwise than that default reads: ' || coalesce(policy.takes_flaw(r.takes, r.kind, m.args ->> 'wording', m.args ->> 'friendly', r.protected)::text, 'none') || '. Word and protect it as the default reads.'
     WHEN r.replaces IS NOT NULL AND motion.protection_flaw(r.replaces, d.id) IS NOT NULL
-      THEN motion.protection_flaw(r.replaces, d.id)
+      THEN 'the policy it replaces is protected from motion ' || coalesce(d.id::text, 'none') || ': ' || coalesce(motion.protection_flaw(r.replaces, d.id)::text, 'none') || '. Replace it by a motion decided as its protection asks.'
     WHEN r.kind = 'procedure' AND NOT EXISTS (
       SELECT FROM motion.procedure o, motion.terms(motion.marked_by(r.id)) t
       WHERE o.policy = r.id AND o.id = t.id
         AND (o.method, o.share_num, o.share_den, o.quorum_num, o.quorum_den, o.ballot)
           IS NOT DISTINCT FROM (t.method, t.share_num, t.share_den, t.quorum_num, t.quorum_den, t.ballot)
         AND motion.parties(o.id) = ARRAY(SELECT n.kind || ' ' || n.grantee FROM motion.named(t.voters, t.veto, t.consult) n ORDER BY 1)
-    ) THEN r.id || ' makes no procedure on the terms it marks'
+    ) THEN 'policy ' || coalesce(r.id::text, 'none') || ' makes no procedure on the terms it marks. Make the procedure its values say.'
   END
   FROM (SELECT payload ->> 'motion' AS motion, (payload ->> 'n')::integer AS n, payload ->> 'policy' AS policy, payload ->> 'hash' AS hash) p
   LEFT JOIN motion.motion d ON d.id = p.motion
@@ -535,14 +529,14 @@ CREATE FUNCTION motion.ends(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion, 'is cited')
-    WHEN m.kind IS DISTINCT FROM 'end' THEN d.id || ' ends no policy as its action ' || coalesce(p.n::text, '?')
-    WHEN r.id IS NULL OR r.id IS DISTINCT FROM p.policy THEN d.id || ' ends no policy ' || coalesce(p.policy, '')
-    WHEN r.circle <> d.circle THEN r.id || ' is not ' || d.circle || '''s to end'
+    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion::text, 'none') || '. Name a motion the coop holds.'
+    WHEN m.kind IS DISTINCT FROM 'end' THEN 'motion ' || coalesce(d.id::text, 'none') || ' ends no policy as its action ' || coalesce(p.n::text, 'none') || '. Name an action of the motion that ends a policy.'
+    WHEN r.id IS NULL OR r.id IS DISTINCT FROM p.policy THEN 'motion ' || coalesce(d.id::text, 'none') || ' ends no policy ' || coalesce(p.policy::text, 'none') || '. Name the policy its action ends.'
+    WHEN r.circle <> d.circle THEN 'policy ' || coalesce(r.id::text, 'none') || ' is not ' || coalesce(d.circle::text, 'none') || '''s to end. End a policy of the motion''s circle.'
     WHEN r.ends IS DISTINCT FROM cella.verdict_date() OR r.ended_by IS DISTINCT FROM d.id || '/' || m.n
       OR p.ends IS DISTINCT FROM to_char(cella.verdict_date(), 'YYYY-MM-DD')
-      THEN r.id || ' was not ended by this write'
-    WHEN motion.protection_flaw(r.id, d.id) IS NOT NULL THEN motion.protection_flaw(r.id, d.id)
+      THEN 'the write did not end policy ' || coalesce(r.id::text, 'none') || '. End it on the verdict date, by the motion''s action.'
+    WHEN motion.protection_flaw(r.id, d.id) IS NOT NULL THEN 'policy ' || coalesce(r.id::text, 'none') || ' is protected from motion ' || coalesce(d.id::text, 'none') || ': ' || coalesce(motion.protection_flaw(r.id, d.id)::text, 'none') || '. End it by a motion decided as its protection asks.'
   END
   FROM (SELECT payload ->> 'motion' AS motion, (payload ->> 'n')::integer AS n, payload ->> 'policy' AS policy, payload ->> 'ends' AS ends) p
   LEFT JOIN motion.motion d ON d.id = p.motion

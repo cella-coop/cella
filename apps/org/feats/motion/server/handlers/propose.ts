@@ -56,7 +56,7 @@ export function proposing(input: Propose, open: Open): Write<Proposed> {
       }
       const made = [...next.actions.values()]
       const today = day(by.today)
-      decided(proposes, op, { id: m.id, proposed: day(m.proposed), closed: null, deadline: day(m.deadline), actions: made, named: input.actions.length, today })
+      decided(proposes, op, { which: m.id, id: m.id, proposed: day(m.proposed), closed: null, deadline: day(m.deadline), actions: made, named: input.actions.length, today })
       decided(balloted, op, { id: m.id, ballot: m.ballot, named: ballot })
       if (!(await motions.propose(m, { title: input.title, body: input.body }))) {
         throw refusal(`${motion} was taken since it was read`)

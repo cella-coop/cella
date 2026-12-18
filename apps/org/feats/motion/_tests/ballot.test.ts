@@ -73,20 +73,20 @@ test('election is built in, a majority by secret ballot; the others are open', a
 
 test('motion.balloted refuses a proposal whose ballot is not its payload\'s', async () => {
   assert.equal(await balloted({ motion: 'm-2026-302', ballot: 'secret' }), null)
-  assert.equal(await balloted({ motion: 'm-2026-302', ballot: 'open' }), 'm-2026-302 is taken by secret ballot, not open')
-  assert.equal(await balloted({ motion: 'm-2026-301' }), 'm-2026-301 is taken by open ballot, not none named')
+  assert.equal(await balloted({ motion: 'm-2026-302', ballot: 'open' }), 'motion m-2026-302 is taken by secret ballot, not open as its payload names. Name the ballot it is taken by.')
+  assert.equal(await balloted({ motion: 'm-2026-301' }), 'motion m-2026-301 is taken by open ballot, not none as its payload names. Name the ballot it is taken by.')
 })
 
 test('motion.seals refuses a secret stance logged as given, and an open one logged by its commitment', async () => {
   assert.equal(await seals({ motion: 'm-2026-302', member: at('camille'), stance: commitment }), null)
   assert.equal(
     await seals({ motion: 'm-2026-302', member: at('camille'), stance: 'for' }),
-    'm-2026-302 is a secret ballot: its stance is logged by its commitment alone',
+    'motion m-2026-302 is a secret ballot: a stance on it is logged by its commitment alone. Commit to the stance.',
   )
   assert.equal(await seals({ motion: 'm-2026-301', member: at('camille'), stance: 'for' }), null)
   assert.equal(
     await seals({ motion: 'm-2026-301', member: at('camille'), stance: commitment }),
-    'm-2026-301 is an open ballot: its stance is logged as given',
+    'motion m-2026-301 is an open ballot: a stance on it is logged as given. Give the stance as it is.',
   )
 })
 

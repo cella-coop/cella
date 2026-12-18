@@ -1,6 +1,7 @@
 import { refusal } from '@cella/org-db'
-import { decide, type Declared } from '@cella/org-models'
+import { decide, words, type Declared } from '@cella/org-models'
 import { event, evolve, versions, type Commitment, type Event, type Evolved, type MotionRow } from '../../shared/models/evolve.ts'
+import { known } from '../../shared/models/rules.ts'
 import type { By } from '../ports/index.ts'
 
 // Each of motion's handlers is a load, a decide, an evolve and an append
@@ -32,8 +33,15 @@ export const evolved = (s: Evolved, e: Event): Evolved => {
 export const decided = (rules: readonly Declared[], op: string, state: Parameters<typeof decide>[2]): void => {
   const refused = decide(rules, op, state)
   if (refused) {
-    throw refusal(`${refused.refuse.reason}. ${refused.refuse.fix}`)
+    throw refusing(refused, state)
   }
+}
+
+// A refusal in a rule's words, its reason and its fix, each `{field}`
+// the value `state` holds, as its guard says them.
+export const refusing = (rule: Declared, state: Parameters<typeof words>[1]): Error => {
+  const { reason, fix } = words(rule, state)
+  return refusal(reason, fix)
 }
 
 // The motion a command names, open, as the load found it: none or one
@@ -41,7 +49,7 @@ export const decided = (rules: readonly Declared[], op: string, state: Parameter
 export const opened = (s: Evolved, motion: string): MotionRow => {
   const m = s.motions.get(motion)
   if (!m) {
-    throw refusal(`no motion ${motion}`)
+    throw refusing(known, { which: motion })
   }
   if (m.closed !== null) {
     throw refusal(`${motion} is closed`)

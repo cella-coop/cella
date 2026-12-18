@@ -22,6 +22,7 @@ import {
   type Closing,
   type Deciding,
   type Ending,
+  type Mandating,
   type Posting,
   type Proposing,
   type Rolled,
@@ -35,6 +36,7 @@ import {
 // its record is there, which a rule before it holds, compares with `=`.
 
 const closing: Columns<Closing> = {
+  which: { sql: 'p.id' },
   id: { sql: 'd.id' },
   closed: { sql: 'd.closed', type: 'date' },
   deadline: { sql: 'd.deadline', type: 'date' },
@@ -43,16 +45,19 @@ const closing: Columns<Closing> = {
 
 // The author's kind is its grantee's, `g`, which its foreign key holds.
 const authoring: Columns<Authoring> = {
+  which: { sql: 'p.motion' },
   id: { sql: 'd.id' },
   author: { sql: 'd.author', notNull: true },
   named: { sql: 'p.author' },
   circle: { sql: 'd.circle', notNull: true },
   kind: { sql: 'g.kind', notNull: true },
+  today: { sql: 'cella.verdict_date()', notNull: true, type: 'date' },
 }
 
 // The motion's actions are its rows in `motion.action`; the payload's,
 // as many as it lists.
 const proposing: Columns<Proposing> = {
+  which: { sql: 'p.id' },
   id: { sql: 'd.id' },
   proposed: { sql: 'd.proposed', type: 'date' },
   closed: { sql: 'd.closed' },
@@ -70,14 +75,28 @@ const balloting: Columns<Balloting> = {
 
 // The policy that made the motion's procedure, `r`.
 const deciding: Columns<Deciding> = {
+  procedure: { sql: 'o.id', notNull: true },
   applies: { sql: 'r.applies', type: 'date' },
   ends: { sql: 'r.ends', type: 'date' },
   today: { sql: 'cella.verdict_date()', notNull: true, type: 'date' },
 }
 
+// The motion's circle and method, `d`.
 const citing: Columns<Citing> = {
+  which: { sql: 'p.motion' },
   id: { sql: 'd.id' },
   closed: { sql: 'd.closed' },
+  circle: { sql: 'd.circle' },
+  method: { sql: 'd.method' },
+}
+
+// The cited write's power, `c`, of `motion.cites`.
+const mandating: Columns<Mandating> = {
+  which: { sql: 'payload ->> \'motion\'' },
+  id: { sql: 'd.id' },
+  circle: { sql: 'd.circle' },
+  power: { sql: 'c.power', notNull: true },
+  op: { sql: 'c.op', notNull: true },
 }
 
 const standing: Columns<Standing> = {
@@ -85,18 +104,24 @@ const standing: Columns<Standing> = {
   actor: { sql: 'cella.actor()' },
 }
 
-// The member's row on the roll, `r`.
+// The member's row on the roll, `r`, and why their seat in the motion's
+// circle does not count that day.
 const rolled: Columns<Rolled> = {
   roll: { sql: 'r.member' },
+  motion: { sql: 'p.motion' },
+  circle: { sql: 'd.circle' },
+  unseated: { sql: 'circle_person.unseated(p.member, d.circle, cella.verdict_date())' },
 }
 
 const sealing: Columns<Sealing> = {
+  motion: { sql: 'p.motion' },
   secret: { sql: 'motion.secret(p.motion)', notNull: true },
   committed: { sql: 'p.committed', notNull: true },
 }
 
 // The message, `m`, by its receipt.
 const posting: Columns<Posting> = {
+  numbered: { sql: 'p.message' },
   message: { sql: 'm.receipt' },
   member: { sql: 'm.member' },
   motion: { sql: 'm.motion' },
@@ -111,6 +136,8 @@ const posting: Columns<Posting> = {
 const starts = 'greatest(coalesce((m.args ->> \'from\')::date, cella.verdict_date()), cella.verdict_date())'
 
 const adopting: Columns<Adopting> = {
+  which: { sql: 'p.motion' },
+  numbered: { sql: 'p.n', type: 'number' },
   id: { sql: 'd.id', notNull: true },
   circle: { sql: 'd.circle', notNull: true },
   step: { sql: 'm.n', notNull: true },
@@ -138,9 +165,14 @@ const adopting: Columns<Adopting> = {
   named: { sql: 'p.policy' },
   committed: { sql: 'p.hash' },
   today: { sql: 'cella.verdict_date()', notNull: true, type: 'date' },
+  replacement: { sql: `motion.replacement_flaw(d.circle, m.args ->> 'kind', nullif(m.args ->> 'replaces', ''), ${starts}, d.id || '/' || m.n)` },
+  defaulted: { sql: 'policy.takes_flaw(r.takes, r.kind, m.args ->> \'wording\', m.args ->> \'friendly\', r.protected)' },
+  protection: { sql: 'motion.protection_flaw(r.replaces, d.id)' },
 }
 
 const ending: Columns<Ending> = {
+  which: { sql: 'p.motion' },
+  numbered: { sql: 'p.n', type: 'number' },
   id: { sql: 'd.id' },
   circle: { sql: 'd.circle', notNull: true },
   action: { sql: 'm.kind' },
@@ -153,6 +185,7 @@ const ending: Columns<Ending> = {
   dated: { sql: 'p.ends' },
   today: { sql: 'cella.verdict_date()', notNull: true, type: 'date' },
   stamp: { sql: 'to_char(cella.verdict_date(), \'YYYY-MM-DD\')', notNull: true },
+  protection: { sql: 'motion.protection_flaw(r.id, d.id)' },
 }
 
 // Core's guards on a policy's adoption and end, which this feat attaches
@@ -182,7 +215,7 @@ export const guards = [
   { fn: 'motion.seals', on: ['motion:motion:vote'], columns: sealing, rules: seals } satisfies Guard<Sealing>,
   { fn: 'motion.posts', on: ['motion:message:post'], columns: posting, rules: posts } satisfies Guard<Posting>,
   { fn: 'motion.carried', on: cites, columns: citing, rules: carried } satisfies Guard<Citing>,
-  { fn: 'motion.mandated', on: cites, columns: citing, rules: mandated } satisfies Guard<Citing>,
+  { fn: 'motion.mandated', on: cites, columns: mandating, rules: mandated } satisfies Guard<Mandating>,
   { fn: 'motion.adopts', on: ['motion:policy:adopt'], columns: adopting, rules: adopts } satisfies Guard<Adopting>,
   { fn: 'motion.ends', on: ['motion:policy:end'], columns: ending, rules: ends } satisfies Guard<Ending>,
   { fn: 'motion.asks', sqlOnly: 'several records: each policy and each end the motion carries, against the policies in force, their procedures and their defaults' },

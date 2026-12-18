@@ -1,4 +1,4 @@
-import { atomic, call, personal, refusal, type Called, type Deps, type Write } from '@cella/org-db'
+import { atomic, call, personal, type Called, type Deps, type Write } from '@cella/org-db'
 import { actions } from '../../shared/models/actions.ts'
 import type { Cast, Vote } from '../../shared/models/motion.ts'
 import { ownStance, seals } from '../../shared/models/rules.ts'
@@ -26,9 +26,6 @@ export function voting(input: Vote, open: Open): Write<Cast> {
       const { state, receipt, by } = await motions.load(input.motion)
       const m = opened(state, input.motion)
       secret = m.ballot === 'secret'
-      if (input.member !== by.actor) {
-        throw refusal('the actor may not vote for another member: a stance is the voter\'s own')
-      }
       decided(ownStance, op, { member: input.member, actor: by.actor })
       const e = happened(op, { motion: m.id, member: input.member, stance: secret ? pending : input.stance, receipt }, by)
       const next = evolved(state, e).votes.get(receipt)!

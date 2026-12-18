@@ -88,9 +88,9 @@ CREATE FUNCTION motion.closes(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN d.id IS NULL THEN 'no motion ' || p.id
-    WHEN d.closed IS DISTINCT FROM cella.verdict_date() THEN d.id || ' was not closed by this write'
-    WHEN d.closed < d.deadline THEN d.id || ' is open until ' || to_char(d.deadline, 'YYYY-MM-DD')
+    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.id::text, 'none') || '. Name a motion the coop holds.'
+    WHEN d.closed IS DISTINCT FROM cella.verdict_date() THEN 'the write did not close motion ' || coalesce(d.id::text, 'none') || ' on its day. Close an open motion.'
+    WHEN d.closed < d.deadline THEN 'motion ' || coalesce(d.id::text, 'none') || ' is open until ' || coalesce(d.deadline::text, 'none') || '. Close it on ' || coalesce(d.deadline::text, 'none') || ' or after.'
   END
   FROM (SELECT payload ->> 'motion' AS id) p
   LEFT JOIN motion.motion d ON d.id = p.id;
@@ -106,18 +106,17 @@ CREATE FUNCTION motion.authored(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion, 'is named')
+    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion::text, 'none') || '. Name a motion the coop holds.'
     WHEN d.author IS DISTINCT FROM p.author
-      THEN d.id || ' is proposed as ' || d.author || ', not as ' || coalesce(p.author, 'no one') || ' as its payload names'
+      THEN 'motion ' || coalesce(d.id::text, 'none') || ' is proposed as ' || coalesce(d.author::text, 'none') || ', not as ' || coalesce(p.author::text, 'none') || ' as its payload names. Name the author it is proposed as.'
     WHEN d.author <> d.circle AND g.kind = 'circle'
-      THEN 'a motion of ' || d.circle || ' is proposed as ' || d.circle || ' or as a role its proposer holds, not as ' || d.author || ', another circle'
+      THEN 'a motion of ' || coalesce(d.circle::text, 'none') || ' is proposed as ' || coalesce(d.circle::text, 'none') || ' or as a role, not as ' || coalesce(d.author::text, 'none') || ', another circle. Propose it as its circle, or as a role you hold.'
     WHEN d.author <> d.circle AND NOT EXISTS (
       SELECT FROM circle.tenure t
       WHERE t.role = d.author AND t.holder = cella.actor()
         AND (t.since IS NULL OR t.since <= cella.verdict_date())
         AND (t.until IS NULL OR t.until > cella.verdict_date())
-    ) THEN 'the ' || d.author || ' role is held by no tenure of the proposer''s on '
-      || to_char(cella.verdict_date(), 'YYYY-MM-DD') || ': propose as ' || d.circle || ', or as a role held that day'
+    ) THEN 'the ' || coalesce(d.author::text, 'none') || ' role is held by no tenure of the proposer''s on ' || coalesce(cella.verdict_date()::text, 'none') || '. Propose it as ' || coalesce(d.circle::text, 'none') || ', or as a role you hold that day.'
   END
   FROM (SELECT payload ->> 'motion' AS motion, payload ->> 'author' AS author) p
   LEFT JOIN motion.motion d ON d.id = p.motion

@@ -63,6 +63,16 @@ JOIN account.rubric r ON r.id = e.part AND r.kind = 'line'
 GROUP BY e.sheet, e.total, e.part;
 COMMENT ON VIEW account.totals IS 'audience: shared by sheet, total, line';
 
+-- The accounts members hold under each parent, by their codes alone, with
+-- no label and no holder: what a graft that sums the journal by account
+-- sums each into its parent's code by, as account-transaction does.
+CREATE VIEW account.held AS
+SELECT a.parent, array_agg(a.code ORDER BY a.code) AS accounts
+FROM account.account a
+WHERE a.holder IS NOT NULL
+GROUP BY a.parent;
+COMMENT ON VIEW account.held IS 'audience: shared by parent';
+
 -- Amounts held to the coop's base until foreign exchange is built, which
 -- a report may sum with no currency beside them.
 COMMENT ON COLUMN account.capital_terms.share IS 'money: base';

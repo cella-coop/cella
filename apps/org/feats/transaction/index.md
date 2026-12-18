@@ -1,6 +1,6 @@
 +++
 title = "Transaction"
-updated = 2026-12-17
+updated = 2026-12-18
 +++
 
 The journal: every movement of money in the coop, as balanced
@@ -457,4 +457,4 @@ The journal's published queries ([queries in SQL](../../../../_corpus/doc/archit
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `transaction.months` to the analytics shell: the transaction feat's analytical contract. A line on a member's capital account is theirs, and only the account-transaction graft knows which accounts are held, so the journal shows here only as sums over every line: each month's entries and what they moved. It is shared by `month`. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `transaction.months` to the analytics shell: the transaction feat's analytical contract. A line on a member's capital account is theirs, and only the account-transaction graft knows which accounts are held, so the journal shows here only as sums: `transaction.months`, shared by `month`, each month's entries and what they moved, and `transaction.postings`, shared by `entry`, `day` and `account`, what each entry posted to each account on its day, which the grafts that know whose an account is sum into their own contracts, as account-transaction's `movements` sums it by day with a member's capital account in its parent's code ([analytical contracts](../../../../_corpus/doc/architecture.md#analytical-contracts)). `transaction.postings` is counted by every line: its contributions, `transaction.postings_contributions`, are each line of each of its cells by the person it names, or by no one where it names none, read by transaction's powers. A line on a member's capital account is theirs whether or not its writer named them, and only a graft knows which accounts are held, so a cell reads only to a reader whose powers over the journal cover its lines' circles, as the journal's own row-level policies open it, to the member whose own lines it all is, or where open books shares it ([what is withheld](../../core/feats/analytics/index.md#what-is-withheld)); `_e2e/analytics-shell.test.ts` holds that a line on a member's capital account naming no one is withheld from a reader outside the books and read by finance's holder. Its views are declared published queries, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads them, but the contributions, which only the port reads.

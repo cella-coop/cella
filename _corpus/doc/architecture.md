@@ -2574,11 +2574,11 @@ Postgres locks a row through a view only for a role that may update the
 view, which no graft is granted. A graft's analytical contract reads as
 its owner, and Postgres reads a reader's query nested in a view as
 whoever reads the outer view, there `cella_analytics`, so a contract's
-view reads a feat it joins through none of the feat's queries:
-account-transaction's `movements`, account-membership-transaction's
-capital months and account-membership-returns-transaction's `posted`
-still read the journal's and the chart's tables, until their contracts
-publish what they sum. A
+view reads a feat it joins through the feat's own contract, whose views
+are among the queries the feat declares and `cella_analytics` reads,
+and never its tables, which `joined` refuses there as anywhere: as
+account-transaction's `movements` sums `transaction.postings` by
+`account.held` ([analytical contracts](#analytical-contracts)). A
 graft that reads a feat's tables today is listed in `tools/joined.mjs`
 with the tables it reads, a list that only shrinks as the read path
 moves it ([layers and state](#layers-and-state)): a listed table it no
@@ -3623,12 +3623,12 @@ bill-transaction, expense-transaction, invoice-transaction,
 payslip-transaction and returns-transaction, the pairs account-returns,
 contact-invoice, expense-file and expense-membership, the membership
 pairs account-membership, account-membership-returns and
-employment-membership, and the capital quad
-account-membership-payslip-transaction, which read no table of a feat
-they join, only its published queries; account-transaction and the
-capital triples account-membership-transaction and
-account-membership-returns-transaction read their tables only in their
-analytical contracts, six tables in all; expense-project,
+employment-membership, account-transaction, the capital triples
+account-membership-transaction and
+account-membership-returns-transaction, whose analytical contracts read
+the journal and the chart through transaction's and account's, and the
+capital quad account-membership-payslip-transaction, which read no
+table of a feat they join, only its published queries; expense-project,
 invoice-project, payslip-returns, project-timesheet and returns-timesheet
 read one table each, for the sums and shares they show every reader who
 may see them, since Postgres reads a reader's query nested in an owner's
@@ -5114,6 +5114,24 @@ the drop to the last read as the role: a migration or a contract that
 fails rolls it all back, so the database keeps the migrations it had and
 the views published before, and the role reads them as it did.
 
+A graft's contract reads a feat it joins only through that feat's own
+contract, never its tables, as all its SQL reads a feat only through
+its published queries ([permission
+propagation](#permission-propagation)). Postgres reads a view nested in
+another as the outer view's owner reads it, but a view that reads as
+its reader as whoever reads the outer one, there `cella_analytics`,
+granted none of a feat's queries: so a graft's contract reads the
+feat's contract, whose views `cella migrate` applies before it in tree
+order and grants `cella_analytics`, and the nested read is the role's
+as the outer one is. A feat publishes in its contract what the grafts
+joining it sum or filter by, as transaction's `transaction.postings`,
+what each entry posted to each account on its day, and account's
+`account.held`, the accounts members hold under each parent, from
+which account-transaction's `movements`,
+account-membership-transaction's capital months and
+account-membership-returns-transaction's `posted` sum the journal, a
+member's capital account into its parent's code.
+
 A view reads as its owner, so the role needs no grant on a table, and a
 view shares what its slice agrees to share and no more:
 
@@ -5182,11 +5200,16 @@ two reports is a withheld cell ([the port](../../apps/org/core/feats/analytics/i
 `payslip.months`, `timesheet.months`, `project_timesheet.months` and
 `.forecasts`, `returns.parts`,
 `account_membership_returns_transaction.credits`,
-`account_membership_transaction.capital_months` and
-`expense_project.totals` are counted. The journal's views,
-`account_transaction.movements` and what they sum, are not yet: whether
-the members' right to the accounts opens the books whatever open books
-says is the operator's to rule.
+`account_membership_transaction.capital_months`, `expense_project.totals`
+and `transaction.postings` are counted. A line on a member's capital
+account is their own figure whether or not it names them, and only a
+graft knows which accounts are held, so `transaction.postings` is
+counted by every line, each by the person it names or by no one: a cell
+holding a line that names no one reads only to a reader whose powers
+over the journal cover its circle. The journal's sums by account,
+`account_transaction.movements` and what the statements sum of it, are
+not yet: whether the members' right to the accounts opens the books
+whatever open books says is the operator's to rule.
 
 `cella check feats` enforces this: `tools/sql-check.mjs` refuses in a
 contract anything but views in the slice's own schema and comments on

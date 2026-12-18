@@ -12,4 +12,11 @@ export const contract: Record<string, Query> = {
     columns: ['month', 'entries', 'lines', 'debit', 'credit'],
     order: ['month'],
   },
+  postings: {
+    view: 'transaction.postings',
+    published: true,
+    by: [],
+    columns: ['entry', 'day', 'account', 'debit', 'credit'],
+    order: ['entry', 'account'],
+  },
 }

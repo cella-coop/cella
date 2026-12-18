@@ -1,6 +1,6 @@
 +++
 title = "Analytics"
-updated = 2026-12-18
+updated = 2026-12-20
 +++
 
 The analytics port (`@cella/org-analytics`): what a report asks of the
@@ -58,7 +58,8 @@ imports.
 A run returns the `head` it read (the log's entry number and hash, 0 and
 null before the first write), the columns with their DuckDB types, the
 rows, `more` when there were more rows than it returned, and `withheld`,
-how many cells of the counted views it read it left out. A whole
+how many cells of the counted views it read it left out, by either test
+([what is withheld](#what-is-withheld)). A whole
 number reads as a number while it is one exactly, else as its digits; an
 exact decimal, a date and a time as text.
 
@@ -173,6 +174,32 @@ every floor still withholds a special part below its floor. Where a
 view draws on contributions the catalog lacks, the port refuses the
 report, saying which.
 
+Two cells can each pass and still give a person's figures away by their
+difference: a month of `timesheet.months` less the same month of one
+project's `project_timesheet.months` is everyone's time on everything
+else, which may be one person's. So the port checks every two cells the
+test above would show of two **related** counted views, whose
+contributions are the same or draw on the same, as
+`project_timesheet.months`' and `.forecasts`' both draw on
+timesheet's: where the two agree on every key their views share and one
+cell's contributors are all among the other's, the difference is tested
+as a cell, on each measure both views sum, its contributors those whose
+part differs and each one's part what they put into the larger less what
+they put into the smaller. It is tested by the stricter values of the
+two cells, and a special measure at their floors too. Where it fails,
+the smaller cell, the one fewer people put into, or, as many, the one of
+the view first by name, is withheld too; but where the smaller is the
+reader's own, which they read whole whatever is withheld, the larger is.
+A larger cell of the reader's own is checked as any other: they read it
+exact, so a smaller cell open books shares them, of a feat their powers
+do not cover, is withheld where the two differ by too few people. Only
+two cells of their own need no check. The check is made at once over the cells the test above shows,
+never one pair after another, so no order among them changes which it
+withholds and the same report withholds the same cells. It reads every
+related counted view whether or not the report reads it, so the smaller
+of two cells is withheld from every report, and no two runs release
+between them a pair one run would not.
+
 A cell with no contribution, a project no one has logged time on, is
 no one's figure and reads. A contribution that names no person, as a
 journal line that names no one in `transaction.postings_contributions`,
@@ -187,11 +214,10 @@ counted view it read that it left out, `withheld`, so a page can say a
 figure is missing; the contributions themselves, each person's part,
 never leave the shell.
 
-What it does not stop: one shared view differenced against another over
-the same people, as `timesheet.months` against
-`project_timesheet.months`, or a cell's value before and after a member
-joins or a correction lands, or what a reader knows from outside the
-books. `read` alone opens no contribution here, as it opens no one's
+What it does not stop: a cell's value across runs, before and after a
+member joins or a correction lands; a cell less two or more others
+together, as the check is of pairs; or what a reader knows from outside
+the books. `read` alone opens no contribution here, as it opens no one's
 pay, so a member who reads a circle's expenses by open books reads a
 withheld cell of `expense_project.totals` withheld.
 
@@ -233,8 +259,13 @@ graft's counted view drawing on a feat's contributions is withheld at
 the stricter floor, counted on its own contributors, until the rule
 loosens both views; a special part stays withheld at its floor under a
 rule that removes every floor, and a cell putting nothing into it
-reads; and contributions declaring no floor, or drawing on a view the
-catalog lacks, are refused.
+reads; two cells of related views whose difference is one person's hour
+are not both released, the smaller withheld whether a report reads one
+view or both, and the larger where the smaller is the reader's own; a
+smaller shared cell differing by one person from a larger one the
+reader reads whole, by their powers over another feat, is withheld; and
+contributions declaring no floor, or drawing on a view the catalog
+lacks, are refused.
 
 The e2e scenario `analytics-shell` starts a shell on the test database
 with `cella analytics start`, then checks that it reads only as

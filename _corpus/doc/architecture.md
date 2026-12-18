@@ -5618,6 +5618,16 @@ of any one of its measures, by the disclosure values open books holds
 withheld cell is left out before any report sums it, so a total over
 the view is the sum of the cells it shows, and no difference between
 two reports is a withheld cell ([the port](../../apps/org/core/feats/analytics/index.md#what-is-withheld)).
+Two cells the port would release are checked on their difference as on
+a cell: for each measure, where a cell of a counted view and one of a
+related view, whose contributions are the same or draw on the same,
+agree on every key they share and one's contributors are all among the
+other's, the larger less the smaller is tested at the stricter of the
+two's values, and the smaller is withheld where it fails, the larger
+the reader's own or not, or the larger where the smaller is the
+reader's own. So a month of
+`project_timesheet.months` is never had from `timesheet.months` less
+the other projects' (the operator, 18 December).
 `payslip.months`, `timesheet.months`, `project_timesheet.months` and
 `.forecasts`, `returns.parts`,
 `account_membership_returns_transaction.credits`,

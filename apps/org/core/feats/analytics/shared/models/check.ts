@@ -395,58 +395,145 @@ export function compile(report: Report, catalog: Catalog, db = 'scope'): { sql: 
     return either.length ? `(${either.join(' OR ')})` : 'FALSE'
   }
   const views = Object.entries(report.from)
-  // The cells of a counted view its reader may not read: those whose every
-  // contribution is neither theirs nor in a circle their powers over its
-  // feat cover, and that open books does not share, by its contributions,
-  // each person's part of each measure the view sums counted by its size,
-  // at the values `released` gives: a cell too few people put into, or one
-  // or two make most of on any one measure, is withheld, and a special
-  // measure is tested at its floor too, in a cell anyone put into it.
-  // A measure no one put into discloses no share, but a cell no one put
-  // into on any is withheld. Where no rule stands, it shares none.
-  // A contributions view's amounts are in one currency for each of its
-  // keys: a month's payslips, a distribution's parts and credits, the
-  // capital and the base-only project totals each are, so a cell sums
-  // like with like.
-  const withheld = (view: string): string | null => {
+  const reader = report.reader as Reader
+  // A counted view's contributions, the keys of its cells, the measures
+  // it sums, each a column of the contributions by the name of the view's
+  // own, and the values `released` gives it for the reader's rule.
+  const counted = (view: string) => {
     const by = counter(catalog, view)
     if (!by) {
       return null
     }
     const cut = (catalog[view].audience as { by: string[] }).by
-    const keys = cut.map(quote).join(', ')
-    // The measures, each a column of the contributions by the name of the
-    // view's own.
     const sums = Object.keys(catalog[by.view].columns).filter((c) => c in catalog[view].columns && !cut.includes(c))
-    const reader = report.reader as Reader
+    return { by, cut, sums, at: released(catalog, view, reader.disclosure ?? null) }
+  }
+  // Each person's part of each measure of each cell, counted by its size,
+  // and whether it is the reader's own: theirs, or in a circle their
+  // powers over its feat cover.
+  const parts = (view: string): string => {
+    const { by, cut, sums } = counted(view)!
+    const keys = cut.map(quote).join(', ')
     const opens = reader.opens?.[by.feat] ?? []
     const own = [
       reader.person !== null ? `"person" = ${text(reader.person)}` : '',
       opens.length ? `"circle" IN (${opens.map(text).join(', ')})` : '',
     ].filter(Boolean)
-    const at = released(catalog, view, reader.disclosure ?? null)
+    return [
+      `SELECT ${keys}, "person", bool_and(coalesce(${own.length ? own.join(' OR ') : 'FALSE'}, FALSE)) AS own`,
+      ...sums.map((m, i) => `, sum(abs(${quote(m)})) AS a${i}`),
+      `FROM ${table(by.view)} GROUP BY ${keys}, "person"`,
+    ].join(' ')
+  }
+  const passes = (c: string, i: number, v: Disclosure) =>
+    `${c}.l${i} * 100 <= ${v.largest} * ${c}.t${i} AND (${c}.l${i} + ${c}.s${i}) * 100 <= ${v.two} * ${c}.t${i}`
+  // The cells of a counted view, each with its contributors, whether it
+  // is the reader's own, and, on each measure, its whole, its largest
+  // part and its second; and whether the reader may read it, `shown`:
+  // their own, or shared by open books at the values `released` gives, a
+  // cell too few people put into, or one or two make most of on any one
+  // measure, withheld, and a special measure tested at its floor too, in
+  // a cell anyone put into it. A measure no one put into discloses no
+  // share, but a cell no one put into on any is withheld. Where no rule
+  // stands, it shares none.
+  // A contributions view's amounts are in one currency for each of its
+  // keys: a month's payslips, a distribution's parts and credits, the
+  // capital and the base-only project totals each are, so a cell sums
+  // like with like.
+  const cells = (view: string): string => {
+    const { cut, sums, at } = counted(view)!
+    const keys = cut.map(quote).join(', ')
     const d = at?.values
-    const passes = (i: number, v: Disclosure) => `_c.l${i} * 100 <= ${v.largest} * _c.t${i} AND (_c.l${i} + _c.s${i}) * 100 <= ${v.two} * _c.t${i}`
     const shared =
       at && d && sums.length
         ? `(_c.n >= ${d.contributors} AND (${sums.map((_, i) => `_c.t${i} > 0`).join(' OR ')}) AND ${sums
             .map((m, i) => {
               if (!at.special.has(m)) {
-                return `(_c.t${i} = 0 OR (${passes(i, d)}))`
+                return `(_c.t${i} = 0 OR (${passes('_c', i, d)}))`
               }
               const s = strictest([d, at.floor])
-              return `(_c.t${i} = 0 OR (_c.n >= ${s.contributors} AND ${passes(i, s)}))`
+              return `(_c.t${i} = 0 OR (_c.n >= ${s.contributors} AND ${passes('_c', i, s)}))`
             })
             .join(' AND ')})`
         : 'FALSE'
     return [
-      `SELECT ${keys} FROM (`,
+      `SELECT _c.*, (_c.own OR ${shared}) AS shown FROM (`,
       `SELECT ${keys}, count(*) AS n, bool_and(_p.own) AS own`,
       ...sums.map((_, i) => `, sum(_p.a${i}) AS t${i}, max(_p.a${i}) AS l${i}, coalesce(sum(_p.a${i}) FILTER (WHERE _p.r${i} = 2), 0) AS s${i}`),
-      `FROM (SELECT ${keys}, bool_and(coalesce(${own.length ? own.join(' OR ') : 'FALSE'}, FALSE)) AS own`,
-      ...sums.map((m, i) => `, sum(abs(${quote(m)})) AS a${i}, row_number() OVER (PARTITION BY ${keys} ORDER BY sum(abs(${quote(m)})) DESC, "person") AS r${i}`),
-      `FROM ${table(by.view)} GROUP BY ${keys}, "person") AS _p GROUP BY ${keys}) AS _c`,
-      `WHERE NOT (_c.own OR ${shared})`,
+      `FROM (SELECT _q.*`,
+      ...sums.map((_, i) => `, row_number() OVER (PARTITION BY ${keys} ORDER BY _q.a${i} DESC, _q."person") AS r${i}`),
+      `FROM (${parts(view)}) AS _q) AS _p GROUP BY ${keys}) AS _c`,
+    ].join(' ')
+  }
+  // The counted views related to one: those whose contributions are its
+  // own or draw on the same, each sound and summing a measure of a name
+  // it sums. A run checks every one, whether the report reads it or not.
+  const lineage = (view: string) => {
+    const by = counter(catalog, view)
+    return by ? [by.view, ...by.drawing] : []
+  }
+  const related = (view: string): string[] =>
+    Object.keys(catalog)
+      .filter((w) => w !== view && counter(catalog, w)?.floor && lineage(w).every((n) => catalog[n]?.audience.kind === 'contributions'))
+      .filter((w) => lineage(w).some((n) => lineage(view).includes(n)) && counted(w)!.sums.some((m) => counted(view)!.sums.includes(m)))
+      .sort()
+  // The cells withheld by their difference, of `small`'s or of `large`'s:
+  // a cell of `small` shown whose contributors are all among those of a
+  // cell of `large` shown, agreeing on every key the two views share,
+  // fewer of them or, as many, its view's name first, where each person's
+  // part of the larger less their part of the smaller, on any measure
+  // both sum, fails as a cell at the stricter values of the two, a special
+  // measure's at their floors too. The smaller is withheld, whether or not
+  // the larger is the reader's own, which they read exact; but where the
+  // smaller is their own, which they read whole whatever is withheld, the
+  // larger is, and two cells of their own need no check.
+  const differenced = (small: string, large: string, pick: 'small' | 'large'): string => {
+    const [s, l] = [counted(small)!, counted(large)!]
+    const both = s.sums.filter((m) => l.sums.includes(m))
+    const meets = (a: string, b: string, keys: string[]) => keys.map((k) => `${a}.${quote(k)} IS NOT DISTINCT FROM ${b}.${quote(k)}`)
+    const on = meets('_s', '_l', s.cut.filter((k) => l.cut.includes(k)))
+    const v = strictest([s.at?.values, l.at?.values].filter((d): d is Disclosure => !!d))
+    const tests = both.map((m, k) => {
+      const at = s.at?.special.has(m) || l.at?.special.has(m) ? strictest([v, s.at!.floor, l.at!.floor]) : v
+      return `(_x.t${k} = 0 OR (_x.n${k} >= ${at.contributors} AND ${passes('_x', k, at)}))`
+    })
+    const larger = `SELECT * FROM (${parts(large)}) AS _q WHERE ${meets('_q', '_l', l.cut).join(' AND ')}`
+    const smaller = `SELECT * FROM (${parts(small)}) AS _q WHERE ${meets('_q', '_s', s.cut).join(' AND ')}`
+    const difference = [
+      `SELECT ${both
+        .map((_, k) => `count(*) FILTER (WHERE _d.d${k} > 0) AS n${k}, coalesce(sum(_d.d${k}), 0) AS t${k}, coalesce(max(_d.d${k}), 0) AS l${k}, coalesce(sum(_d.d${k}) FILTER (WHERE _d.r${k} = 2), 0) AS s${k}`)
+        .join(', ')}`,
+      `FROM (SELECT _e.*`,
+      ...both.map((_, k) => `, row_number() OVER (ORDER BY _e.d${k} DESC, _e."person") AS r${k}`),
+      `FROM (SELECT _pl."person"`,
+      ...both.map((m, k) => `, abs(_pl.a${l.sums.indexOf(m)} - coalesce(_ps.a${s.sums.indexOf(m)}, 0)) AS d${k}`),
+      `FROM (${larger}) AS _pl LEFT JOIN (${smaller}) AS _ps ON _ps."person" IS NOT DISTINCT FROM _pl."person") AS _e) AS _d`,
+    ].join(' ')
+    const nests = `NOT EXISTS (SELECT 1 FROM (${smaller}) AS _ps WHERE NOT EXISTS (SELECT 1 FROM (${larger}) AS _pl WHERE _pl."person" IS NOT DISTINCT FROM _ps."person"))`
+    const side = pick === 'small' ? '_s' : '_l'
+    return [
+      `SELECT ${(pick === 'small' ? s : l).cut.map((k) => `${side}.${quote(k)}`).join(', ')}`,
+      `FROM (${cells(small)}) AS _s JOIN (${cells(large)}) AS _l ON ${on.length ? on.join(' AND ') : 'TRUE'}`,
+      `JOIN LATERAL (${difference}) AS _x ON TRUE`,
+      `WHERE _s.shown AND _l.shown AND ${pick === 'small' ? 'NOT _s.own' : '_s.own AND NOT _l.own'}`,
+      `AND (_s.n < _l.n OR (_s.n = _l.n AND ${small < large ? 'TRUE' : 'FALSE'}))`,
+      `AND ${nests} AND NOT (${tests.join(' AND ')})`,
+    ].join(' ')
+  }
+  // The cells of a counted view its reader may not read: those the cell
+  // test withholds, and those withheld by their difference from a cell of
+  // a related view, all at once over the cells the cell test shows, so no
+  // order among them changes which. A view open books shares none of, as
+  // where no rule stands, shows only the reader's own cells, none of them
+  // withheld by its difference.
+  const withheld = (view: string): string | null => {
+    const at = counted(view)
+    if (!at) {
+      return null
+    }
+    return [
+      `SELECT ${at.cut.map((k) => `_c.${quote(k)}`).join(', ')} FROM (${cells(view)}) AS _c WHERE NOT _c.shown`,
+      ...(at.at?.values ? related(view).flatMap((w) => [`UNION ${differenced(view, w, 'small')}`, `UNION ${differenced(w, view, 'large')}`]) : []),
     ].join(' ')
   }
   // A view as the report reads it: a counted one without the cells its
@@ -507,11 +594,11 @@ export function compile(report: Report, catalog: Catalog, db = 'scope'): { sql: 
   ]
     .filter(Boolean)
     .join(' ')
-  const counted = views.map(([, view]) => withheld(view)).filter((c): c is string => c !== null)
+  const left = views.map(([, view]) => withheld(view)).filter((c): c is string => c !== null)
   return {
     sql,
     limit,
-    withheld: counted.length ? `SELECT ${counted.map((c) => `(SELECT count(*) FROM (${c}) AS _w)`).join(' + ')} AS n` : null,
+    withheld: left.length ? `SELECT ${left.map((c) => `(SELECT count(*) FROM (${c}) AS _w)`).join(' + ')} AS n` : null,
   }
 }
 

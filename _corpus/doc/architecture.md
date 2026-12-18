@@ -7227,10 +7227,15 @@ scenario that stages state around the notary, as only the host may,
 undoes it before it ends; one whose logged writes then build on what it
 staged, which no log can rebuild, says why in an `// unfolded:` line,
 and is not folded: today editor, which carries its documents in,
-notarised, which registers a test's effect, provenance and
-requirements, since no write makes a role yet, and install, which
-stages feats available that Lanterne's founding installed, so a fresh
-scope's install, in founding, folds instead. The vault's
+notarised, which registers a test's effect, front, whose writes land
+on a cluster of its own that the run's fold cannot reach, withheld,
+which hands a role's tenure around the notary to a person who is no
+member, and install, which stages feats available that Lanterne's
+founding installed, so a fresh scope's install, in founding, folds
+instead. A scenario that needs a role makes it and seats its holder by
+a motion it carries, `circle:role:make` and `circle:seat:add`, as
+role-seat does, and folds: provenance and requirements make Web's lead
+role so. The vault's
 sweep redacts a restricted class once its clock runs out, on no write,
 so the log holds no entry for it, and a swept scope folds to the
 commitments the sweep has since redacted.

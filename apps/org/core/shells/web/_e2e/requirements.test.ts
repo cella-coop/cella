@@ -1,13 +1,12 @@
 // A motion's requirements are the procedures on its mandate's chain, end
-// to end on a seeded Lanterne, through the handlers: the assembly adopts
-// a procedure that consults coordination, and coordination grants Web
+// to end on a seeded Lanterne, through the handlers: the assembly makes
+// Web's lead role by a motion, and adopts a procedure that consults coordination, and coordination grants Web
 // adopt-policy under its own, by that procedure; a motion of Web adopting
 // a rule is decided by it whatever its proposal names, and its close is
 // refused until someone of coordination has spoken on it, a word from
 // Web's own counting for nothing; and a mandate issued under a chain
 // asking two thirds may ask no looser procedure, while one asking none
 // is decided by the chain's. Run by `cella test e2e requirements`.
-// unfolded: it stages Web's lead role around the notary, which its logged writes then name, since no write makes a role yet
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -43,7 +42,7 @@ const settled = <T>(out: { state: string; value?: T; reason?: string }): T => {
   return out.value as T
 }
 
-type Action = { kind: string; args: Record<string, string> }
+type Action = { kind: string; args: Record<string, string | number> }
 
 // A motion of `circle` carrying its actions, proposed by `by`, consented
 // to by everyone on its roll; returns it.
@@ -93,10 +92,9 @@ let webber = ''
 
 before(async () => {
   await su.connect()
-  // The host stages Web's own lead role around the notary, as only a
-  // superuser may: no write makes a role yet.
-  await su.query('SET cella.unbound = on')
-  await su.query(`INSERT INTO circle.role (id, circle, name, duty, holders) VALUES ('web-lead', 'web', 'Web lead', 'runs Web', 1)`)
+  // The assembly makes Web's own lead role.
+  const made = await decided('ag', 'Web has a lead', [{ kind: 'role', args: { circle: 'web', name: 'Web lead', duty: 'runs Web', holders: 1 } }], '2026-10-26', '2026-11-02')
+  assert.deepEqual(made.map((d) => [d.op, d.state, d.reason ?? '']), [['circle:role:make', 'settled', '']])
 })
 
 after(async () => {

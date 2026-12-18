@@ -1,6 +1,7 @@
 // Mandates form a provenance tree, end to end on a seeded Lanterne,
-// through the handlers: every mandate of the founding motion is a root
-// the assembly issued; the assembly grants coordination approve-expense
+// through the handlers: the assembly makes Web's lead role and seats
+// Amina in it by a motion; every mandate of the founding motion is a
+// root the assembly issued; the assembly grants coordination approve-expense
 // within 1 000 € a month until the end of 2027, and coordination, under
 // it, grants Web's lead the same; a grant of 2 000 € a month under it is
 // refused, as is one outlasting its term; the chain of Web's lead's
@@ -8,7 +9,6 @@
 // to Léa revokes no mandate; and the assembly ending coordination's
 // mandate revokes Web's lead's under it the same day, after which
 // Léa's approval is refused. Run by `cella test e2e provenance`.
-// unfolded: it stages Web's lead role around the notary, which its logged writes then name, since no write makes a role yet
 
 import { test as runTest } from 'node:test'
 import { createStory } from './story.ts'
@@ -68,7 +68,7 @@ async function spent(label: string, day: string) {
 
 // A motion of `circle` carrying its actions, consented to by everyone on
 // its roll and carried out on its deadline; returns what was carried.
-async function decided(circle: string, title: string, actions: { kind: string; args: Record<string, string> }[], from: string, deadline: string) {
+async function decided(circle: string, title: string, actions: { kind: string; args: Record<string, string | number> }[], from: string, deadline: string) {
   await on(from)
   const { motion } = settled(await propose({ circle, title, procedure: 'consent', deadline, body: '', actions }, as(camille)))
   for (const { member } of await all<{ member: string }>('SELECT member FROM motion.roll WHERE motion = $1', [motion])) {
@@ -90,10 +90,21 @@ const mandate = (grantee: string, budget: string, until?: string) => ({
 
 before(async () => {
   await su.connect()
-  // The host stages Web's own lead role around the notary, as only a
-  // superuser may: no write makes a role yet.
-  await su.query('SET cella.unbound = on')
-  await su.query(`INSERT INTO circle.role (id, circle, name, duty, holders) VALUES ('web-lead', 'web', 'Web lead', 'runs Web', 1)`)
+  // The assembly makes Web's own lead role and seats Amina in it.
+  const made = await decided(
+    'ag',
+    'Web has a lead',
+    [
+      { kind: 'role', args: { circle: 'web', name: 'Web lead', duty: 'runs Web', holders: 1 } },
+      { kind: 'seat', args: { circle: 'web', member: amina, role: 'web-lead' } },
+    ],
+    '2026-10-26',
+    '2026-11-02',
+  )
+  assert.deepEqual(made.map((d) => [d.op, d.state, d.reason ?? '']), [
+    ['circle:role:make', 'settled', ''],
+    ['circle:seat:add', 'settled', ''],
+  ])
 })
 
 after(async () => {
@@ -162,8 +173,6 @@ test('the chain of Web\'s lead\'s mandate reads from the assembly down', async (
 })
 
 test('handing Web\'s lead from Amina to Léa revokes no mandate, and each approves a Web expense under it', async () => {
-  // The host stages Amina's tenure of Web's lead, as only a superuser may.
-  await su.query(`INSERT INTO circle.tenure (circle, holder, role, since) VALUES ('web', $1, 'web-lead', '2026-11-23')`, [amina])
   await on('2026-11-23')
   settled(await approveExpense({ expense: await spent('Usability test incentives', '2026-11-23') }, as(amina)))
 

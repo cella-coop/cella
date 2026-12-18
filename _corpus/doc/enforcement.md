@@ -208,3 +208,4 @@ moves to [the rules](#the-rules) in the commit that builds its check.
 | Every pipeline run records the authority it used: a motion, a mandate or an upgrade policy | [IV. Composition](architecture.md#iv-composition) | proposed | the notary |
 | An install is refused where an offered language lacks messages in an installed feat | [IV. Composition](architecture.md#iv-composition) | proposed | the registry |
 | Saved work that points at a retired or available feat shows it as unavailable, and retiring first lists what it will hide | [V. Evolution](architecture.md#v-evolution) | proposed | no tool yet |
+| A change inside a feat is gated by its own fine-grained flag | [Flags](architecture.md#flags) | proposed | no tool yet: not declared, not turned on, not retired |

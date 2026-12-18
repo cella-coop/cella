@@ -7494,3 +7494,35 @@ a feat it requires, as on any other feat. Groups are for navigation only; they a
 directories. A coop enables the feats it uses; a disabled feat's pages are
 not served and its jobs and subscriptions go inert. Built-in feats are
 always on.
+
+## Flags
+
+The coarse flags are core's, out of what a coop installs and what each
+circle uses of it, so a feat ships in a release and stands in front of
+nobody until a coop turns it on ([releases](operations.md#releases)).
+Three say it, each apart
+([features](../../apps/org/core/feats/circle/index.md#features)):
+
+- **installed**: a feat the coop has not installed by motion, and its
+  `feat.toml` does not mark `builtin`, is no feature of its scope;
+  `circle.installed()` reads core's three, `circle`, `person` and
+  `policy`, and every feat of the catalogue installed or built in.
+- **shown**: a circle's sidebar draws only the groups of the coop's
+  layout it shows, `circle.shown`, less the menu items it hides,
+  `circle.hidden`, as `circle.features` spells them
+  ([the shell](../../apps/org/core/libs/ui/index.md#components)); that
+  is display alone and changes no write.
+- **enabled**: a feat's write in a circle that has not enabled it,
+  `circle.enabled_feature`, is refused by core's one guard of enabling,
+  a graft's where any feat it joins is not enabled, and a retired
+  feat's in every circle.
+
+- *proposed*: a change inside a feat, not yet whole, wants a flag finer
+  than install, layout or enabling, since neither waits on one change: it is
+  declared in the feat's own code, beside its [feat
+  flags](#feat-flags) in `feat.toml` or nearer the change itself, never
+  in core's tables, which hold the coarse ones; it is turned on by the
+  operator, for one scope, never by a member and never by motion,
+  since it governs no one's rights; and once the change is whole, the
+  flag and the branch it chose between are both removed in the commit
+  that finishes it, never left standing once nothing reads it.

@@ -257,7 +257,7 @@ https://staging.cella.coop/`. A release that fails any of them never
 deploys and is never tried again, and a promotion only switches
 production to one that passed them all. Exposure is the graft architecture's: a feat a
 scope has not installed, or a circle has not enabled, is in the release
-and not in front of anyone.
+and not in front of anyone ([flags](architecture.md#flags)).
 
 `cella release qualify`, at a candidate's commit ([the
 CLI](../../apps/org/core/shells/cli/index.md#commands)), records the

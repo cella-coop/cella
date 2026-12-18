@@ -15,19 +15,21 @@ COMMENT ON COLUMN account_membership_returns_transaction.credits.amount IS 'mone
 
 -- What each distribution's entry and the credits that follow it posted,
 -- by account: a member's capital account is summed into its parent's
--- code, so no row is one member's.
+-- code, so no row is one member's: it sums transaction's postings, each
+-- held account into its parent by account's held accounts, and reads
+-- neither feat's tables.
 CREATE VIEW account_membership_returns_transaction.posted AS
-SELECT x.distribution, CASE WHEN a.holder IS NULL THEN a.code ELSE a.parent END AS code,
-       coalesce(sum(cella.minor(l.amount)) FILTER (WHERE l.side = 'debit'), 0)::bigint AS debit,
-       coalesce(sum(cella.minor(l.amount)) FILTER (WHERE l.side = 'credit'), 0)::bigint AS credit
+SELECT x.distribution, coalesce(h.parent, p.account) AS code,
+       coalesce(sum(p.debit), 0)::bigint AS debit,
+       coalesce(sum(p.credit), 0)::bigint AS credit
 FROM (
   SELECT d.distribution, d.entry FROM returns_transaction.distribution d
   UNION ALL
   SELECT c.distribution, c.entry FROM account_membership_returns_transaction.credit c
 ) x
-JOIN transaction.line l ON l.entry = x.entry
-JOIN account.account a ON a.code = l.account
-GROUP BY x.distribution, CASE WHEN a.holder IS NULL THEN a.code ELSE a.parent END;
+JOIN transaction.postings p ON p.entry = x.entry
+LEFT JOIN account.held h ON p.account = ANY (h.accounts)
+GROUP BY x.distribution, coalesce(h.parent, p.account);
 COMMENT ON VIEW account_membership_returns_transaction.posted IS 'audience: shared by distribution, code';
 
 COMMENT ON COLUMN account_membership_returns_transaction.posted.code IS 'not personal: a held account is summed into its parent''s code';

@@ -484,3 +484,54 @@ test('a counted view withholds a cell one person dominates on any measure it sum
     await stage(null)
   }
 })
+
+test('a line on a member\'s capital account that names no one is withheld from a reader outside the books, and read by whoever keeps them', async () => {
+  // An entry crediting a member's capital account, its lines naming no
+  // person, as a fixture may post one: set beside the fixture's past their
+  // triggers and the log, and taken back after, so the scenario's log
+  // still folds to it.
+  const [held] = await rows<{ code: string }>(`SELECT code FROM account.account WHERE holder IS NOT NULL ORDER BY code LIMIT 1`)
+  const [keeper] = await rows<{ holder: string }>(`SELECT holder FROM circle.tenure WHERE role = 'finance' ORDER BY holder LIMIT 1`)
+  assert.ok(held && keeper, 'Lanterne holds a member\'s capital account and a finance role\'s holder')
+  const entry = 'je-9901'
+  const stage = async (on: boolean) => {
+    await su.query('BEGIN')
+    await su.query('SET LOCAL cella.unbound = on')
+    await su.query('SET LOCAL session_replication_role = replica')
+    await su.query('DELETE FROM transaction.line WHERE entry = $1', [entry])
+    await su.query('DELETE FROM transaction.entry WHERE id = $1', [entry])
+    if (on) {
+      await su.query(`INSERT INTO transaction.entry (id, date, label) VALUES ($1, '2030-02-14', 'A capital line')`, [entry])
+      await su.query(
+        `INSERT INTO transaction.line (entry, n, account, side, amount) VALUES ($1, 1, '512', 'debit', cella.amount(12300)), ($1, 2, $2, 'credit', cella.amount(12300))`,
+        [entry, held.code],
+      )
+    }
+    await su.query('COMMIT')
+  }
+  const read = (actor: string) =>
+    scoped(analytics, reader(app, actor)).run({
+      from: { p: 'transaction.postings' },
+      fields: ['p.account', 'p.credit'],
+      where: [{ field: 'p.entry', op: '=', value: entry }],
+      order: ['p.account'],
+    })
+  try {
+    await stage(true)
+    // Each line counts, as no one's where it names no one.
+    assert.deepEqual(await rows(`SELECT account, person FROM transaction.postings_contributions WHERE entry = '${entry}' ORDER BY account`), [
+      { account: '512', person: null },
+      { account: held.code, person: null },
+    ].sort((a, b) => a.account.localeCompare(b.account)))
+    // Hugo keeps no books: neither the member's account nor the bank's
+    // line beside it reads.
+    const hugos = await read(hugo)
+    assert.deepEqual(hugos.rows, [], 'withheld from a reader outside the books')
+    assert.ok(hugos.withheld >= 2)
+    // Finance's holder records the entries, so the journal is theirs to read.
+    const theirs = (await read(keeper.holder)).rows.map((r) => [r['p.account'], Number(r['p.credit'])])
+    assert.deepEqual(theirs, [['512', 0], [held.code, 12300]].sort((a, b) => String(a[0]).localeCompare(String(b[0]))), 'read whole by whoever keeps the books')
+  } finally {
+    await stage(false)
+  }
+})

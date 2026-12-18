@@ -28,8 +28,10 @@ CREATE TABLE sale.sale (circle text NOT NULL DEFAULT circle.assembly() REFERENCE
 `
 
 // The check's errors and the read path's, over a feat ledger publishing
-// `ledger.lines`, a feat sale, and the graft ledger-sale joining them.
-async function check(ledger, graft, pending = new Map()) {
+// `ledger.lines`, a feat sale, and the graft ledger-sale joining them;
+// `contracts`, each owner's analytical contract by its folder, the
+// ledger's published views `ledger.totals`.
+async function check(ledger, graft, pending = new Map(), contracts = {}) {
   const repo = mkdtempSync(join(tmpdir(), 'cella-joined-'))
   try {
     const at = (p) => join(repo, 'apps/org', p)
@@ -38,9 +40,12 @@ async function check(ledger, graft, pending = new Map()) {
       mkdirSync(at(`${name}/server/api`), { recursive: true })
       writeFileSync(at(`${name}/feat.toml`), `name = "${name.split('/')[1]}"\n`)
       writeFileSync(at(`${name}/server/drivers/pg/001.sql`), sql)
+      if (contracts[name]) {
+        writeFileSync(at(`${name}/server/drivers/pg/analytics.sql`), contracts[name])
+      }
     }
     writeFileSync(at('feat.toml'), 'name = "org"\n')
-    writeFileSync(at('feats/ledger/server/api/contract.ts'), `export const queries = { lines: { view: 'ledger.lines', by: [], columns: ['id'], order: [] } }\n`)
+    writeFileSync(at('feats/ledger/server/api/contract.ts'), `export const queries = { lines: { view: 'ledger.lines', by: [], columns: ['id'], order: [] }, totals: { view: 'ledger.totals', published: true, by: [], columns: ['id', 'amount'], order: [] } }\n`)
     const found = { powers: [], guards: [], cites: [], stances: [], personal: [], impersonal: [], columns: [], foreign: [] }
     const errors = await checkSql(repo, ['apps/org'], new Set(['cella', 'ledger', 'sale', 'ledger_sale', 'circle']), found)
     return [...errors, ...unshared(found), ...joined(found, pending)].join('\n')
@@ -73,6 +78,31 @@ test('a table the pending list holds passes, and one the graft no longer reads i
   assert.doesNotMatch(await check(feat(), body, new Map([['ledger-sale', ['sale.sale']]])), /sale\.sale/)
   const errors = await check(feat(), body, new Map([['ledger-sale', ['sale.sale', 'ledger.line']]]))
   assert.match(errors, /tools\/joined\.mjs: ledger-sale reads ledger\.line no longer, .*take it out of pending, a list that only shrinks/)
+})
+
+// A graft's analytical contract reads as its owner, and Postgres reads a
+// reader's query nested in it as cella_analytics, so it reads a feat it
+// joins through the feat's own contract, never its tables
+// (architecture.md, "Analytical contracts").
+const totals = `CREATE VIEW ledger.totals AS SELECT l.id, sum(l.amount)::bigint AS amount FROM ledger.line l GROUP BY l.id;
+COMMENT ON VIEW ledger.totals IS 'audience: shared by id';
+`
+
+test('a graft\'s analytical contract reading a joined feat\'s table is refused, and one reading its contract passes', async () => {
+  const through = await check(feat(), graft(''), new Map(), {
+    'feats/ledger': totals,
+    'grafts/ledger-sale': `CREATE VIEW ledger_sale.billed_totals AS SELECT b.sale, sum(t.amount)::bigint AS amount FROM ledger_sale.billed b JOIN ledger.totals t ON t.id = b.line GROUP BY b.sale;
+COMMENT ON VIEW ledger_sale.billed_totals IS 'audience: shared by sale';
+`,
+  })
+  assert.doesNotMatch(through, /ledger\.totals|a table of/)
+  const errors = await check(feat(), graft(''), new Map(), {
+    'feats/ledger': totals,
+    'grafts/ledger-sale': `CREATE VIEW ledger_sale.billed_totals AS SELECT b.sale, sum(l.amount)::bigint AS amount FROM ledger_sale.billed b JOIN ledger.line l ON l.id = b.line GROUP BY b.sale;
+COMMENT ON VIEW ledger_sale.billed_totals IS 'audience: shared by sale';
+`,
+  })
+  assert.match(errors, /analytics\.sql: ledger-sale reads ledger\.line, a table of ledger, which it joins: a graft reads a feat only through its published queries, ledger\.lines, ledger\.totals/)
 })
 
 test('a guard query read in a guard the graft registers passes', async () => {

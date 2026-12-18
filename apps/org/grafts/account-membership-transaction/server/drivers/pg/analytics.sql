@@ -4,22 +4,24 @@
 -- The capital is in the base: the terms price a share in it
 -- (`account.terms_flaw`), and each move's entry is posted in its own
 -- currency to the journal, which is held to the base, so the months sum
--- like with like.
+-- like with like. Each entry's day is read through transaction's
+-- contract, its postings, never the journal's table.
 CREATE VIEW account_membership_transaction.capital_months AS
+WITH entries AS (SELECT DISTINCT t.entry, t.day FROM transaction.postings t)
 SELECT x.month, sum(x.subscribed)::bigint AS subscribed, sum(x.paid)::bigint AS paid,
        sum(x.drawn)::bigint AS drawn, sum(x.repaid)::bigint AS repaid
 FROM (
-  SELECT to_char(e.date, 'YYYY-MM') AS month, cella.minor(s.amount) AS subscribed, 0 AS paid, 0 AS drawn, 0 AS repaid
-  FROM account_membership_transaction.subscription s JOIN transaction.entry e ON e.id = s.entry
+  SELECT to_char(e.day, 'YYYY-MM') AS month, cella.minor(s.amount) AS subscribed, 0 AS paid, 0 AS drawn, 0 AS repaid
+  FROM account_membership_transaction.subscription s JOIN entries e ON e.entry = s.entry
   UNION ALL
-  SELECT to_char(e.date, 'YYYY-MM'), 0, cella.minor(p.amount), 0, 0
-  FROM account_membership_transaction.paid p JOIN transaction.entry e ON e.id = p.entry
+  SELECT to_char(e.day, 'YYYY-MM'), 0, cella.minor(p.amount), 0, 0
+  FROM account_membership_transaction.paid p JOIN entries e ON e.entry = p.entry
   UNION ALL
-  SELECT to_char(e.date, 'YYYY-MM'), 0, 0, cella.minor(d.amount), 0
-  FROM account_membership_transaction.draw d JOIN transaction.entry e ON e.id = d.entry
+  SELECT to_char(e.day, 'YYYY-MM'), 0, 0, cella.minor(d.amount), 0
+  FROM account_membership_transaction.draw d JOIN entries e ON e.entry = d.entry
   UNION ALL
-  SELECT to_char(e.date, 'YYYY-MM'), 0, 0, 0, cella.minor(r.amount)
-  FROM account_membership_transaction.repayment r JOIN transaction.entry e ON e.id = r.entry
+  SELECT to_char(e.day, 'YYYY-MM'), 0, 0, 0, cella.minor(r.amount)
+  FROM account_membership_transaction.repayment r JOIN entries e ON e.entry = r.entry
 ) x
 GROUP BY x.month;
 COMMENT ON VIEW account_membership_transaction.capital_months IS 'audience: shared by month';
@@ -28,20 +30,21 @@ COMMENT ON VIEW account_membership_transaction.capital_months IS 'audience: shar
 -- and repaid each apart, which the port reads to withhold a month too few
 -- members or one or two of them make on any of them, and no report reads.
 CREATE VIEW account_membership_transaction.capital_months_contributions AS
+WITH entries AS (SELECT DISTINCT t.entry, t.day FROM transaction.postings t)
 SELECT x.month, x.person, x.circle, sum(x.subscribed)::bigint AS subscribed, sum(x.paid)::bigint AS paid,
        sum(x.drawn)::bigint AS drawn, sum(x.repaid)::bigint AS repaid
 FROM (
-  SELECT to_char(e.date, 'YYYY-MM') AS month, s.member AS person, s.circle, cella.minor(s.amount) AS subscribed, 0 AS paid, 0 AS drawn, 0 AS repaid
-  FROM account_membership_transaction.subscription s JOIN transaction.entry e ON e.id = s.entry
+  SELECT to_char(e.day, 'YYYY-MM') AS month, s.member AS person, s.circle, cella.minor(s.amount) AS subscribed, 0 AS paid, 0 AS drawn, 0 AS repaid
+  FROM account_membership_transaction.subscription s JOIN entries e ON e.entry = s.entry
   UNION ALL
-  SELECT to_char(e.date, 'YYYY-MM'), p.member, p.circle, 0, cella.minor(p.amount), 0, 0
-  FROM account_membership_transaction.paid p JOIN transaction.entry e ON e.id = p.entry
+  SELECT to_char(e.day, 'YYYY-MM'), p.member, p.circle, 0, cella.minor(p.amount), 0, 0
+  FROM account_membership_transaction.paid p JOIN entries e ON e.entry = p.entry
   UNION ALL
-  SELECT to_char(e.date, 'YYYY-MM'), d.member, d.circle, 0, 0, cella.minor(d.amount), 0
-  FROM account_membership_transaction.draw d JOIN transaction.entry e ON e.id = d.entry
+  SELECT to_char(e.day, 'YYYY-MM'), d.member, d.circle, 0, 0, cella.minor(d.amount), 0
+  FROM account_membership_transaction.draw d JOIN entries e ON e.entry = d.entry
   UNION ALL
-  SELECT to_char(e.date, 'YYYY-MM'), r.member, r.circle, 0, 0, 0, cella.minor(r.amount)
-  FROM account_membership_transaction.repayment r JOIN transaction.entry e ON e.id = r.entry
+  SELECT to_char(e.day, 'YYYY-MM'), r.member, r.circle, 0, 0, 0, cella.minor(r.amount)
+  FROM account_membership_transaction.repayment r JOIN entries e ON e.entry = r.entry
 ) x
 GROUP BY x.month, x.person, x.circle;
 COMMENT ON VIEW account_membership_transaction.capital_months_contributions IS 'audience: contributions to account_membership_transaction.capital_months, read by account';

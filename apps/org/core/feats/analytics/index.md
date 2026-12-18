@@ -1,6 +1,6 @@
 +++
 title = "Analytics"
-updated = 2026-12-17
+updated = 2026-12-18
 +++
 
 The analytics port (`@cella/org-analytics`): what a report asks of the
@@ -155,7 +155,11 @@ the view, the rows of it whose cell is
   none is owed, is no one's figure and passes.
 
 A cell with no contribution, a project no one has logged time on, is
-no one's figure and reads. Where no disclosure rule stands, only the
+no one's figure and reads. A contribution that names no person, as a
+journal line that names no one in `transaction.postings_contributions`,
+is a contributor of its own that is no reader's: the reader's own only
+where its circle is one `opens` names, so a cell holding one reads to
+whoever's powers cover it, or where open books shares it. Where no disclosure rule stands, only the
 reader's own cells read. Every other cell is left out before the report
 joins, filters or sums, so each total a report shows is the sum of the
 cells it may show: a margin is never the whole less a withheld cell,

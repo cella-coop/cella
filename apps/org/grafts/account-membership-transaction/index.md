@@ -1,6 +1,6 @@
 +++
 title = "account-membership-transaction"
-updated = 2026-12-17
+updated = 2026-12-18
 +++
 
 Members' capital in the books: what a member subscribes on joining and
@@ -345,7 +345,7 @@ predict none.
 
 Subscriptions, payments in, draws, withdrawals and repayments read as the member's capital account does, for the member and capital's readers (`server/drivers/pg/003-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)); `drawn`, `called` and `owed` read as their reader.
 
-It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)), never their tables: the members through membership's `membership.roster`, the capital accounts and the capital terms through account's `account.accounts` and `account.adopted`, and the journal through transaction's `transaction.entries` and `transaction.lines`, each reading as its reader, so what a member holds, drew and paid in shows only to whoever reads their account and its lines. `holds` reads them as its owner and says only whether; its guards, `draws`, `pays`, `repays`, `subscribes` and `withdraws`, read them as `cella_guards`, who reads every member, account, term and line, so they need no guard query. Its analytical contract's capital months alone read the journal's entries by their table, as it reads as its owner ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)), listed in `tools/joined.mjs` until transaction's contract publishes the entries' months. `_tests/capital.test.ts` holds that, read whole, a member's capital account and what it holds are there, and one in no circle reads none of it.
+It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)), never their tables: the members through membership's `membership.roster`, the capital accounts and the capital terms through account's `account.accounts` and `account.adopted`, and the journal through transaction's `transaction.entries` and `transaction.lines`, each reading as its reader, so what a member holds, drew and paid in shows only to whoever reads their account and its lines. `holds` reads them as its owner and says only whether; its guards, `draws`, `pays`, `repays`, `subscribes` and `withdraws`, read them as `cella_guards`, who reads every member, account, term and line, so they need no guard query. Its analytical contract's capital months read each entry's day through transaction's contract, `transaction.postings`, never the journal's table, as a contract reads as its owner and Postgres reads a reader's query nested in it as `cella_analytics` ([analytical contracts](../../../../_corpus/doc/architecture.md#analytical-contracts)); `_tests/contract.test.ts` holds its rows and its contributions equal to the moves summed by their entries' months, as it read them before. `_tests/capital.test.ts` holds that, read whole, a member's capital account and what it holds are there, and one in no circle reads none of it.
 
 ## Code
 

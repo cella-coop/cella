@@ -3,9 +3,11 @@
 // and this graft: the journal by account and day sums each account's
 // lines, a member's capital account summed into its parent's code so no
 // row is one member's; it balances, as the journal does; and the role
-// reads the views and nothing beneath them, and writes nothing. The
-// slice's other tests share the database, so this one keeps to accounts
-// and a month of its own. Run by `cella test slice account-transaction`.
+// reads the views and nothing beneath them, and writes nothing; and the
+// movements are the rows the graft read from the feats' tables before
+// it read their contracts. The slice's other tests share the database,
+// so this one keeps to accounts and a month of its own. Run by `cella
+// test slice account-transaction`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -79,6 +81,26 @@ test('the movements balance, and add up to the journal\'s months and to the bala
   assert.equal(r.m.debit, r.m.credit)
   assert.deepEqual(r.j, r.m)
   assert.deepEqual(r.b, r.m)
+})
+
+// The view as the graft read it before transaction's and account's
+// contracts published what it sums, straight from their tables: the
+// contract's rows are the same, read in one statement on one snapshot.
+const fromTables = `SELECT CASE WHEN a.holder IS NULL THEN a.code ELSE a.parent END AS code, e.date AS day, to_char(e.date, 'YYYY-MM') AS month,
+         coalesce(sum(cella.minor(l.amount)) FILTER (WHERE l.side = 'debit'), 0)::bigint AS debit,
+         coalesce(sum(cella.minor(l.amount)) FILTER (WHERE l.side = 'credit'), 0)::bigint AS credit
+  FROM transaction.line l JOIN transaction.entry e ON e.id = l.entry JOIN account.account a ON a.code = l.account
+  GROUP BY CASE WHEN a.holder IS NULL THEN a.code ELSE a.parent END, e.date`
+
+test('the movements are the journal\'s lines summed by their accounts, as read from the tables', async () => {
+  const now = 'SELECT code, day, month, debit, credit FROM account_transaction.movements'
+  const { rows: [r] } = await db.query<{ gone: number; gained: number; rows: number }>(
+    `SELECT (SELECT count(*) FROM (${fromTables} EXCEPT ALL ${now}) x)::int AS gone,
+            (SELECT count(*) FROM (${now} EXCEPT ALL ${fromTables}) x)::int AS gained,
+            (SELECT count(*) FROM account_transaction.movements)::int AS rows`,
+  )
+  assert.deepEqual(r, { gone: 0, gained: 0, rows: r.rows })
+  assert.ok(r.rows >= 5)
 })
 
 test('the chart shows the accounts no one holds, and the role reads no table beneath the views', async () => {

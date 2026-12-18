@@ -54,4 +54,11 @@ export const contract: Record<string, Query> = {
     columns: ['sheet', 'total', 'line', 'sign'],
     order: ['sheet', 'total', 'line'],
   },
+  held: {
+    view: 'account.held',
+    published: true,
+    by: [],
+    columns: ['parent', 'accounts'],
+    order: ['parent'],
+  },
 }

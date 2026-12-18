@@ -1,17 +1,18 @@
 -- The account-transaction graft's analytical contract: the journal by
--- account and day, what every statement and the trial balance sum. Each
--- line is resolved to its account; a member's capital account is summed
--- into its parent's code, so no row is one member's.
+-- account and day, what every statement and the trial balance sum. It
+-- sums what each entry posted to each account, transaction's postings,
+-- and a member's capital account into its parent's code, by account's
+-- held accounts, so no row is one member's; it reads the feats only
+-- through their contracts.
 CREATE VIEW account_transaction.movements AS
-SELECT CASE WHEN a.holder IS NULL THEN a.code ELSE a.parent END AS code,
-       e.date AS day,
-       to_char(e.date, 'YYYY-MM') AS month,
-       coalesce(sum(cella.minor(l.amount)) FILTER (WHERE l.side = 'debit'), 0)::bigint AS debit,
-       coalesce(sum(cella.minor(l.amount)) FILTER (WHERE l.side = 'credit'), 0)::bigint AS credit
-FROM transaction.line l
-JOIN transaction.entry e ON e.id = l.entry
-JOIN account.account a ON a.code = l.account
-GROUP BY CASE WHEN a.holder IS NULL THEN a.code ELSE a.parent END, e.date;
+SELECT coalesce(h.parent, p.account) AS code,
+       p.day,
+       to_char(p.day, 'YYYY-MM') AS month,
+       coalesce(sum(p.debit), 0)::bigint AS debit,
+       coalesce(sum(p.credit), 0)::bigint AS credit
+FROM transaction.postings p
+LEFT JOIN account.held h ON p.account = ANY (h.accounts)
+GROUP BY coalesce(h.parent, p.account), p.day;
 COMMENT ON VIEW account_transaction.movements IS 'audience: shared by code, day';
 
 COMMENT ON COLUMN account_transaction.movements.code IS 'not personal: a held account is summed into its parent''s code';

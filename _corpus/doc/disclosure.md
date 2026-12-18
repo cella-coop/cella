@@ -2,7 +2,7 @@
 title = "When a coop's shared totals expose a member"
 name = "disclosure"
 type = "doc"
-updated = 2026-12-18
+updated = 2026-12-19
 reviewed = 2026-11-05
 +++
 
@@ -105,13 +105,21 @@ and the settings above bind only the first.
   threshold's.
 - **Figures that are no one's**: `circle.*`, `motion.procedures`,
   `file.classes`, `analytics.head`, `invoice_project.*` (what clients are
-  charged) and `membership_motion.tally` (a motion's counts, for whoever
+  charged: `invoice_project.invoiced`, what each project was invoiced,
+  reads invoice's contract, `invoice.invoices`, and a project's page
+  reads it through the port, counted by no one and with no floor) and `membership_motion.tally` (a motion's counts, for whoever
   reads the motion). No setting here applies to them.
 
-The views that keep each part for the reader its personal row opens it to
-(`payslip_returns.work_share`, `returns_timesheet.time_share`,
-`account_membership.capital` and their functions) show a reader only their
-own part, and are not shared totals in this sense.
+A worker's two shares of the surplus before an approval
+(`payslip_returns.work_share`, `returns_timesheet.time_share`) are
+releases by right: each reads as its reader a function that reads as its
+owner and keeps each part for the distribution's readers and the worker
+(`payslip_returns.work_shares`, `returns_timesheet.time_shares`), never
+through the port, and so does a member's capital
+(`account_membership.capital` and its function), kept for the reader its
+personal row opens it to. Each shows a reader only their own part or
+every part by their right to the record, and none is a shared total in
+this sense ([one release path](26-12-18-one-release-path.md)).
 
 ## Sources
 

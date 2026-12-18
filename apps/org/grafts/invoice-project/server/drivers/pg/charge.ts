@@ -1,4 +1,5 @@
 import { numbered, plus, whole, type Db } from '@cella/org-db'
+import type { Analytics } from '@cella/org-analytics'
 import type { Billed, Charged, Invoiced } from '../../../shared/models/charge.ts'
 
 // The project each invoice bills, by invoice; one its reader cannot read
@@ -24,18 +25,36 @@ export async function charged(db: Db, invoices: readonly string[]): Promise<Char
 }
 
 // What each project invoiced, net of VAT and voids, by project, per
-// currency, each amount its minor units as text; none where it has no
-// invoice.
-export const invoicedBy = `SELECT p.id, coalesce((SELECT jsonb_agg(jsonb_build_object('currency', i.currency, 'amount', i.net::text) ORDER BY i.currency)
-    FROM invoice_project.invoiced i WHERE i.project = p.id AND i.net <> 0), '[]') AS invoiced
+// currency, of the invoices its reader reads, each amount its minor units
+// as text; none where they read none: a project's whole is read through
+// the port, on its page. Its charges read through core's `circle.linked`.
+export const invoicedBy = `SELECT p.id, coalesce((SELECT jsonb_agg(jsonb_build_object('currency', n.currency, 'amount', n.net::text) ORDER BY n.currency)
+    FROM (SELECT i.currency, sum(cella.minor(i.net)) FILTER (WHERE i.voided IS NULL) AS net
+      FROM circle.linked(NULL::invoice_project.charge) c JOIN invoice.billing i ON i.id = c.invoice
+      WHERE c.project = p.id GROUP BY i.currency) n WHERE n.net <> 0), '[]') AS invoiced
   FROM project.portfolio p`
 
 // The invoices of each project of the ids it reads, in their order, the
-// latest first. Its charges read through core's `circle.linked`, each of
-// a project its reader reads, so an invoice they cannot read is a
-// Restricted row after those they read, every field null, and none of
-// what its nets sum.
-export async function invoiced(db: Db, projects: readonly string[]): Promise<Invoiced[]> {
+// latest first, and what it invoiced. Its charges read through core's
+// `circle.linked`, each of a project its reader reads, so an invoice they
+// cannot read is a Restricted row after those they read, every field
+// null. What it invoiced, net of voids, per currency, is read through the
+// port, `invoice_project.invoiced`, which every reader reads whole, since
+// an invoice's net is no person's; where the port cannot answer, as a
+// server with no analytics shell, it is the sum of the invoices its
+// reader reads.
+export async function invoiced(port: Analytics, db: Db, projects: readonly string[]): Promise<Invoiced[]> {
+  const total = await port
+    .run({
+      from: { i: 'invoice_project.invoiced' },
+      fields: ['i.project', 'i.currency', 'i.net'],
+      where: [{ field: 'i.project', op: 'in', value: [...projects] }],
+      order: ['i.project', 'i.currency'],
+    })
+    .then(
+      (r) => r.rows,
+      () => null,
+    )
   const { rows } = await db.query<{ project: string; id: string | null; label: string | null; issued: string | null; currency: string | null; net: string | null; voided: string | null }>(
     `SELECT c.project, i.id, i.label, to_char(i.issued, 'YYYY-MM-DD') AS issued, i.currency, cella.minor(i.net) AS net, to_char(i.voided, 'YYYY-MM-DD') AS voided
      FROM circle.linked(NULL::invoice_project.charge) c JOIN project.portfolio p ON p.id = c.project
@@ -45,8 +64,12 @@ export async function invoiced(db: Db, projects: readonly string[]): Promise<Inv
   )
   return projects.map((p) => {
     const invoices: Billed[] = rows.filter((r) => r.project === p).map(({ project: _, ...r }) => ({ ...r, net: whole(r.net, true) }))
-    // What they invoiced, net of voids, per currency, of the invoices its
-    // reader reads: never one sum of unlike ones.
+    if (total) {
+      const nets = total.filter((t) => t['i.project'] === p).map((t) => ({ currency: String(t['i.currency']), amount: whole(t['i.net']) }))
+      return { invoices, nets: nets.filter((n) => n.amount !== 0) }
+    }
+    // What the invoices its reader reads invoiced, net of voids, per
+    // currency: never one sum of unlike ones.
     const live = invoices.filter((i): i is Billed & { currency: string; net: number } => i.currency !== null && i.net !== null && !i.voided)
     const nets = [...new Set(live.map((i) => i.currency))].map((currency) => ({ currency, amount: plus(...live.filter((i) => i.currency === currency).map((i) => i.net)) }))
     return { invoices, nets }

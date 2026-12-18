@@ -11,15 +11,29 @@ COMMENT ON FUNCTION returns_timesheet.division(text) IS 'audience: shared: a sha
 REVOKE EXECUTE ON FUNCTION returns_timesheet.division(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION returns_timesheet.division(text) TO cella_app, cella_guards;
 
--- It reads the distribution's table as its owner, never `returns.drafted`:
--- Postgres reads a reader's query nested in an owner's view as the view's
--- reader, and a worker reads their share whoever reads the distribution
--- (tools/joined.mjs).
-CREATE VIEW returns_timesheet.time_share AS
-SELECT d.id AS distribution, v.worker AS member, v.quantity AS minutes, v.cents AS amount
-FROM returns.distribution d
-CROSS JOIN LATERAL returns_timesheet.division(d.id) v
-WHERE (SELECT cella.sees('returns')) OR d.circle = ANY ((SELECT cella.circles('returns'))::text[]) OR v.worker = cella.reader() OR cella.reaches('returns', v.worker);
-COMMENT ON VIEW returns_timesheet.time_share IS 'audience: shared: a share that needs every worker''s time to divide, it keeps each worker''s for the readers their personal row opens it to';
+-- Each worker's share before an approval is a release by right: it reads
+-- as its owner, since a worker reads their share whoever reads the
+-- distribution, and keeps each for the readers its own test opens it to:
+-- its worker, a reader of the distribution, a graft's reach and a write.
+-- It reads the distribution through returns' published query as its
+-- owner, never returns' table: Postgres reads a reader's query nested in
+-- an owner's view as the view's reader, and in a definer function as its
+-- owner. `time_share` reads it as its reader.
+CREATE FUNCTION returns_timesheet.time_shares()
+RETURNS TABLE (distribution text, member text, minutes bigint, amount bigint)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+BEGIN ATOMIC
+  SELECT d.id, v.worker, v.quantity, v.cents
+  FROM returns.drafted d
+  CROSS JOIN LATERAL returns_timesheet.division(d.id) v
+  WHERE (SELECT circle.whole()) OR d.circle = ANY ((SELECT cella.circles('returns'))::text[]) OR v.worker = cella.reader() OR cella.reaches('returns', v.worker);
+END;
+COMMENT ON FUNCTION returns_timesheet.time_shares() IS 'audience: shared: a share that needs every worker''s time to divide, it keeps each worker''s for the readers of the distribution, the worker and a graft''s reach';
+REVOKE EXECUTE ON FUNCTION returns_timesheet.time_shares() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION returns_timesheet.time_shares() TO cella_app, cella_guards;
+
+CREATE VIEW returns_timesheet.time_share WITH (security_invoker = true) AS
+SELECT s.distribution, s.member, s.minutes, s.amount
+FROM returns_timesheet.time_shares() s;
 
 GRANT SELECT ON returns_timesheet.time_share TO cella_app, cella_guards;

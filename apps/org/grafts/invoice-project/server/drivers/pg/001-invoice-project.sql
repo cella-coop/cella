@@ -28,17 +28,6 @@ $$;
 CREATE TRIGGER resolves BEFORE INSERT OR UPDATE ON invoice_project.charge
   FOR EACH ROW EXECUTE FUNCTION invoice_project.resolves();
 
--- What each project has invoiced, net of VAT and voids, in cents. It reads
--- invoice's table as its owner, never `invoice.billing`: Postgres reads a
--- reader's query nested in an owner's view as the view's reader, and
--- these sums are every reader's (tools/joined.mjs).
-CREATE VIEW invoice_project.invoiced AS
-SELECT c.project, i.currency, coalesce(sum(cella.minor(i.net)) FILTER (WHERE i.voided IS NULL), 0)::bigint AS net
-FROM invoice_project.charge c
-JOIN invoice.invoice i ON i.id = c.invoice
-GROUP BY c.project, i.currency;
-COMMENT ON VIEW invoice_project.invoiced IS 'audience: shared by project, currency: what each project invoiced per currency, summed over every invoice charged to it in that currency, never one sum of unlike currencies';
-
 GRANT USAGE ON SCHEMA invoice_project TO cella_app, cella_guards;
-GRANT SELECT ON invoice_project.charge, invoice_project.invoiced TO cella_app, cella_guards;
+GRANT SELECT ON invoice_project.charge TO cella_app, cella_guards;
 GRANT INSERT, UPDATE ON invoice_project.charge TO cella_app;

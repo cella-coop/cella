@@ -2791,7 +2791,13 @@ of what it lets out, which only the port reads, as project-timesheet's
 read `timesheet.entries_contributions`. A page shows a graft's total of
 members' figures through the port as its reader, as a project's page
 shows `expense_project.spent` and `project_timesheet.burn`, never through
-a view that reads as its owner. A
+a view that reads as its owner, and so does a total of no one's figures,
+as `invoice_project.invoiced`, which every reader reads whole. What a
+reader reads by right, not as a total, as a worker's share of the
+surplus before an approval, a graft releases through a `SECURITY
+DEFINER` function declared shared that filters ([reading](#reading)),
+reading the feat's published query as its owner, as payslip-returns'
+`work_shares` reads `returns.drafted`. A
 graft that reads a feat's tables today is listed in `tools/joined.mjs`
 with the tables it reads, a list that only shrinks as the read path
 moves it ([layers and state](#layers-and-state)): a listed table it no
@@ -3932,7 +3938,7 @@ timesheet, membership, payslip, contact, account, document, employment,
 import, file, project, motion, report, returns, transaction and meeting
 too, each held the same way: every feat's code sits in its layers at its
 own folder, its SQL in its pg driver. L7 is held by
-`sql-check` and done for thirty-four grafts, employment-project-timesheet,
+`sql-check` and done for every graft, employment-project-timesheet,
 membership-payslip, motion's six, account-motion, document-motion,
 employment-membership-motion, membership-motion, motion-proposal and
 motion-returns, the document and meeting grafts, document-meeting,
@@ -3952,12 +3958,13 @@ the journal and the chart through transaction's and account's, and the
 capital quad account-membership-payslip-transaction, and expense-project
 and project-timesheet, whose shared totals are counted views of their
 contracts read through the port, which read no table of a feat they
-join, only what it publishes; invoice-project, payslip-returns and
-returns-timesheet read one table each, for the sums and shares they show every reader who
-may see them, since Postgres reads a reader's query nested in an owner's
-view as the view's reader. No other graft reads a table of a feat it
-joins; each that does is listed beside its tables in
-`tools/joined.mjs`, a list that only shrinks
+join, only what it publishes; invoice-project, whose `invoiced` is a
+view of its contract reading invoice's; and payslip-returns and
+returns-timesheet, whose shares before an approval are releases by
+right, functions that read returns' published query as their owner and
+filter. No graft reads a table of a feat it joins; one that did would
+be listed beside its tables in `tools/joined.mjs`, a list that only
+shrinks and lists none
 ([permission propagation](#permission-propagation)).
 
 #### Replay equality
@@ -5305,13 +5312,16 @@ view that joins a record another circle owns, such as an expense's
 claim or a document's adoption, reads as its reader and shows of that
 record what the reader may read; and so does a sum kept per record, a
 bill's VAT or an invoice's standing, which the check cannot tell from a
-shared total. Of the views the app role reads, five read as their
-owner, each declared shared: the statements' spans (`account.report`);
-a project's invoicing, summed by project (`invoice_project.invoiced`);
-and a member's capital and a worker's two
-shares of the surplus, kept by their reader's test
-(`account_membership.capital`, `payslip_returns.work_share`,
-`returns_timesheet.time_share`). Every other reads as its reader.
+shared total. Of the views the app role reads, two read as their
+owner, each declared shared: the statements' spans (`account.report`)
+and a member's capital, kept by their reader's test
+(`account_membership.capital`). Every other reads as its reader: a
+worker's two shares of the surplus before an approval
+(`payslip_returns.work_share`, `returns_timesheet.time_share`) read
+functions that read as their owner and filter, releases by right
+(`payslip_returns.work_shares`, `returns_timesheet.time_shares`), and a
+project's invoicing (`invoice_project.invoiced`) is its graft's
+analytical contract's, read through the port.
 The e2e scenario `reading` proves it on the database the migrations
 make, whatever made or granted a view: it fails a view the app role
 may read that reads as its owner and is not declared shared. It reads

@@ -94,7 +94,7 @@ export const installed: Slice[] = [
   motionProposal,
   contactInvoice,
   contactProject,
-  invoiceProject,
+  invoiceProject(port),
   membershipProject,
   membershipTask,
   projectTask,

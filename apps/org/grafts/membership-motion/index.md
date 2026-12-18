@@ -1,6 +1,6 @@
 +++
 title = "membership-motion"
-updated = 2026-12-18
+updated = 2026-12-19
 +++
 
 What a motion decides of a membership: admitting someone invited,
@@ -83,13 +83,24 @@ decide, the terms `role_terms`, `amend_terms`, `make_terms` and
 and signer. Every guard on `motion:motion:propose`, `mentions` and
 `puts` is `sqlOnly` whole, each a `SELECT` over several records.
 `admits` and `closes`, both on an admission, each name their own rules;
-`admits`' is the cited motion there, with no other way to hold. The driver,
+`admits`' is the cited motion there, with no other way to hold. Each
+guard of a write a motion carries says its rule's words, its reason and
+its fix with the values it read, a `sqlOnly` rule's among them: the
+cited motion by its id as the payload names it, the seat by its number,
+the circle, the role, the feats and the shares, the day, the counts of
+founders, and the flaw a reading function finds (`role_terms`,
+`amend_terms`, `make_terms`, `remake_terms`, `arrange_flaw`,
+`install_root_flaw`, `circle_person.unseated`), and never a person; so a
+refusal reads the same in the preview and from the notary: `motion
+m-2026-012 does not seat the member in ops as treasurer. Cite the motion
+that seats the member there.` The driver,
 `server/drivers/pg/rules.ts`, lists each guard the graft registers, with
 the columns its rules read or why it is SQL's alone, and
 `_tests/conformance.test.ts` (`cella test conformance
 membership-motion`) holds each guard's `WHEN`s equal to its rules
-compiled, and refusing and allowing as `decide` does over generated
-states.
+compiled and its `THEN`s to their words, and refusing and allowing as
+`decide` does, in the same words, over generated states
+([conformance](../../../../_corpus/doc/architecture.md#conformance)).
 
 ## Folds
 

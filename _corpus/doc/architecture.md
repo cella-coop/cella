@@ -984,7 +984,10 @@ the words Postgres says for the first rule to refuse are those `said`
 writes in TypeScript. A slice's conformance test that does not call
 `unsaid` is refused by `cella check feats`, but for a slice
 `tools/guards.mjs` lists `unsaid`, its guards still saying words of
-their own, a list that only shrinks, expense first out of it.
+their own, a list that only shrinks, expense first out of it; proposal
+and motion-proposal stay on it beside the slices it still lists, since
+the motion stream removes them after the refactor
+([layers and state](#layers-and-state)).
 
 The same test replays the slice's fixture log through every upcaster
 chain into its evolve, by core models' `replays`, where its models

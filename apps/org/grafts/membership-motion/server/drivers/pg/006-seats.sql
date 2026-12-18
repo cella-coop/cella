@@ -70,13 +70,13 @@ CREATE FUNCTION membership_motion.unseats(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND s.id IS NULL THEN 'no seat of the member''s is held in ' || coalesce(p.circle, 'no circle')
-    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND s.until IS DISTINCT FROM cella.verdict_date() THEN 'seat ' || s.id || ' was not ended by this write'
-    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND d.id IS NULL THEN 'no motion ' || coalesce(p.motion, 'is cited')
+    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND s.id IS NULL THEN 'no seat ' || coalesce(p.seat::text, 'none') || ' of the member''s is held in ' || coalesce(p.circle::text, 'none') || '. Name the seat the write ended.'
+    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND s.until IS DISTINCT FROM cella.verdict_date() THEN 'seat ' || coalesce(s.id::text, 'none') || ' was not ended by this write. End the seat on ' || coalesce(cella.verdict_date()::text, 'none') || '.'
+    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND d.id IS NULL THEN 'no motion ' || coalesce(p.motion::text, 'none') || '. Cite the motion that carries the write.'
     WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND NOT EXISTS (
       SELECT FROM membership_motion.seating g
       WHERE g.motion = d.id AND g.kind = 'unseat' AND g.circle = s.circle AND g.member = s.member AND g.role IS NOT DISTINCT FROM s.role
-    ) THEN d.id || ' does not end the member''s seat in ' || s.circle
+    ) THEN 'motion ' || coalesce(d.id::text, 'none') || ' does not end the member''s seat in ' || coalesce(s.circle::text, 'none') || '. Cite the motion that ends it.'
   END
   FROM (SELECT (payload ->> 'seat')::bigint AS seat, payload ->> 'circle' AS circle,
                payload ->> 'member' AS member, payload ->> 'motion' AS motion) p
@@ -168,15 +168,16 @@ CREATE FUNCTION membership_motion.seats_role(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND (s.id IS NULL OR s.role IS NULL) THEN 'no seat of a role ' || coalesce(p.seat::text, 'is named')
+    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND (s.id IS NULL OR s.role IS NULL) THEN 'no seat of a role ' || coalesce(p.seat::text, 'none') || '. Name the role''s seat the write added.'
     WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND (s.since IS DISTINCT FROM cella.verdict_date() OR s.until IS NOT NULL)
-      THEN 'seat ' || s.id || ' was not added by this write'
-    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND d.id IS NULL THEN 'no motion ' || coalesce(p.motion, 'is cited')
+      THEN 'seat ' || coalesce(s.id::text, 'none') || ' was not added by this write. Add the seat from ' || coalesce(cella.verdict_date()::text, 'none') || '.'
+    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND d.id IS NULL THEN 'no motion ' || coalesce(p.motion::text, 'none') || '. Cite the motion that carries the write.'
     WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND NOT EXISTS (
       SELECT FROM motion.actions m
       WHERE m.motion = d.id AND m.kind = 'seat-role' AND m.args ->> 'circle' = s.circle AND m.args ->> 'role' = s.role
-    ) THEN d.id || ' does not seat the ' || s.role || ' role in ' || s.circle
-    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE THEN membership_motion.role_terms('seat-role', s.circle, s.role, false, s.id)
+    ) THEN 'motion ' || coalesce(d.id::text, 'none') || ' does not seat the ' || coalesce(s.role::text, 'none') || ' role in ' || coalesce(s.circle::text, 'none') || '. Cite the motion that seats it.'
+    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND membership_motion.role_terms('seat-role', s.circle, s.role, false, s.id) IS NOT NULL
+      THEN 'the ' || coalesce(s.role::text, 'none') || ' role''s seat is not on the terms a role sits by: ' || coalesce(membership_motion.role_terms('seat-role', s.circle, s.role, false, s.id)::text, 'none') || '. Seat a role there is in another circle, once.'
   END
   FROM (SELECT (payload ->> 'seat')::bigint AS seat, payload ->> 'motion' AS motion) p
   LEFT JOIN circle.member s ON s.id = p.seat
@@ -190,13 +191,13 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND (s.id IS NULL OR s.role IS NULL)
-      THEN 'the ' || coalesce(p.role, 'no') || ' role holds no seat in ' || coalesce(p.circle, 'no circle') || ' to end'
-    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND s.until IS DISTINCT FROM cella.verdict_date() THEN 'seat ' || s.id || ' was not ended by this write'
-    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND d.id IS NULL THEN 'no motion ' || coalesce(p.motion, 'is cited')
+      THEN 'the ' || coalesce(p.role::text, 'none') || ' role holds no seat in ' || coalesce(p.circle::text, 'none') || ' to end. Name the role''s seat the write ended.'
+    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND s.until IS DISTINCT FROM cella.verdict_date() THEN 'seat ' || coalesce(s.id::text, 'none') || ' was not ended by this write. End the seat on ' || coalesce(cella.verdict_date()::text, 'none') || '.'
+    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND d.id IS NULL THEN 'no motion ' || coalesce(p.motion::text, 'none') || '. Cite the motion that carries the write.'
     WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND NOT EXISTS (
       SELECT FROM motion.actions m
       WHERE m.motion = d.id AND m.kind = 'unseat-role' AND m.args ->> 'circle' = s.circle AND m.args ->> 'role' = s.role
-    ) THEN d.id || ' does not end the ' || s.role || ' role''s seat in ' || s.circle
+    ) THEN 'motion ' || coalesce(d.id::text, 'none') || ' does not end the ' || coalesce(s.role::text, 'none') || ' role''s seat in ' || coalesce(s.circle::text, 'none') || '. Cite the motion that ends it.'
   END
   FROM (SELECT (payload ->> 'seat')::bigint AS seat, payload ->> 'circle' AS circle,
                payload ->> 'role' AS role, payload ->> 'motion' AS motion) p
@@ -218,20 +219,20 @@ CREATE FUNCTION membership_motion.creates(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND c.id IS NULL THEN 'no circle ' || coalesce(p.circle, 'is named')
-    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND c.assembly = TRUE THEN c.id || ' is the assembly, which the founding makes'
-    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND d.id IS NULL THEN 'no motion ' || coalesce(p.motion, 'is cited')
+    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND c.id IS NULL THEN 'no circle ' || coalesce(p.circle::text, 'none') || '. Name the circle the write made.'
+    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND c.assembly = TRUE THEN coalesce(c.id::text, 'none') || ' is the assembly, which the founding makes. Create a working circle.'
+    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND d.id IS NULL THEN 'no motion ' || coalesce(p.motion::text, 'none') || '. Cite the motion that carries the write.'
     WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND NOT EXISTS (
       SELECT FROM motion.actions m
       WHERE m.motion = d.id AND m.kind = 'circle' AND m.args ->> 'id' = c.id
         AND m.args ->> 'name' = c.name AND coalesce(m.args ->> 'purpose', '') = c.purpose
-    ) THEN d.id || ' does not create ' || c.id || ' as ' || c.name
+    ) THEN 'motion ' || coalesce(d.id::text, 'none') || ' does not create ' || coalesce(c.id::text, 'none') || ' as ' || coalesce(c.name::text, 'none') || '. Cite the motion that creates it.'
     WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND p.bundle IS DISTINCT FROM to_jsonb(circle.bundle(cella.verdict_date()))
-      THEN 'the creation of ' || c.id || ' names no bundle but the one in force on its verdict date'
+      THEN 'the creation of ' || coalesce(c.id::text, 'none') || ' names no bundle but the one in force on ' || coalesce(cella.verdict_date()::text, 'none') || '. Name the bundle in force.'
     WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND (p.copies IS DISTINCT FROM circle.copies(c.id)
         OR ARRAY(SELECT (x ->> 'template')::bigint FROM jsonb_array_elements(circle.copies(c.id)) x ORDER BY 1)
           IS DISTINCT FROM circle.bundle(cella.verdict_date()))
-      THEN 'the creation of ' || c.id || ' carries no copies but its own, one of each mandate of the bundle in force on its verdict date'
+      THEN 'the creation of ' || coalesce(c.id::text, 'none') || ' carries no copies but its own, one of each mandate of the bundle in force on ' || coalesce(cella.verdict_date()::text, 'none') || '. Issue the circle its copy of the bundle in force.'
   END
   FROM (SELECT payload ->> 'circle' AS circle, payload ->> 'motion' AS motion, payload -> 'bundle' AS bundle, payload -> 'copies' AS copies) p
   LEFT JOIN circle.circle c ON c.id = p.circle
@@ -350,15 +351,15 @@ CREATE FUNCTION membership_motion.amends(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN c.id IS NULL THEN 'no circle ' || coalesce(p.circle, 'is named') || ': a motion amends a circle there is, by its id'
-    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion, 'is cited')
+    WHEN c.id IS NULL THEN 'no circle ' || coalesce(p.circle::text, 'none') || ': a motion amends a circle there is. Name a circle by its id.'
+    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion::text, 'none') || '. Cite the motion that carries the write.'
     WHEN NOT EXISTS (
       SELECT FROM motion.actions m
       WHERE m.motion = d.id AND m.kind = 'amend-circle' AND m.args ->> 'circle' = c.id
         AND (m.args - 'circle') = p.terms
         AND NOT EXISTS (SELECT FROM jsonb_each(p.terms) t WHERE t.value IS DISTINCT FROM membership_motion.terms(c.id) -> t.key)
-    ) THEN d.id || ' does not amend ' || c.id || ' to ' || p.terms::text
-    ELSE membership_motion.amend_terms(c.id, p.terms, p.was)
+    ) THEN 'motion ' || coalesce(d.id::text, 'none') || ' does not amend ' || coalesce(c.id::text, 'none') || ' to ' || coalesce(p.terms::text, 'none') || '. Cite the motion that amends it.'
+    WHEN membership_motion.amend_terms(c.id, p.terms, p.was) IS NOT NULL THEN 'the amendment of ' || coalesce(c.id::text, 'none') || ' is not on the terms a circle is amended by: ' || coalesce(membership_motion.amend_terms(c.id, p.terms, p.was)::text, 'none') || '. Amend it as amend_terms allows.'
   END
   FROM (SELECT payload ->> 'circle' AS circle, payload ->> 'motion' AS motion,
                payload - ARRAY['circle', 'motion', 'was', '$v'] AS terms, payload -> 'was' AS was) p
@@ -490,14 +491,14 @@ CREATE FUNCTION membership_motion.arranges(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN d.id IS NULL THEN 'no motion ' || coalesce(payload ->> 'motion', 'is cited')
+    WHEN d.id IS NULL THEN 'no motion ' || coalesce((payload ->> 'motion')::text, 'none') || '. Cite the motion that carries the write.'
     WHEN NOT EXISTS (
       SELECT FROM motion.actions m
       WHERE m.motion = d.id AND m.kind = 'arrange-features' AND m.args ->> 'circle' = payload ->> 'circle'
         AND circle.spelt(m.args ->> 'features') = circle.spelt(payload ->> 'features')
     )
-      THEN d.id || ' does not arrange ' || coalesce(payload ->> 'circle', 'the coop') || '''s features as ' || coalesce(payload ->> 'features', 'none')
-    ELSE membership_motion.arrange_flaw(d.circle, payload ->> 'circle')
+      THEN 'motion ' || coalesce(d.id::text, 'none') || ' does not arrange ' || coalesce((payload ->> 'circle')::text, 'none') || '''s features as ' || coalesce((payload ->> 'features')::text, 'none') || '. Cite the motion that arranges them.'
+    WHEN membership_motion.arrange_flaw(d.circle, payload ->> 'circle') IS NOT NULL THEN 'motion ' || coalesce(d.id::text, 'none') || ' may not arrange ' || coalesce((payload ->> 'circle')::text, 'none') || ' any longer: ' || coalesce(membership_motion.arrange_flaw(d.circle, payload ->> 'circle')::text, 'none') || '. Put it to a circle holding it.'
   END
   FROM (SELECT) one
   LEFT JOIN motion.docket d ON d.id = payload ->> 'motion';
@@ -513,14 +514,14 @@ CREATE FUNCTION membership_motion.shows(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN d.id IS NULL THEN 'no motion ' || coalesce(payload ->> 'motion', 'is cited')
+    WHEN d.id IS NULL THEN 'no motion ' || coalesce((payload ->> 'motion')::text, 'none') || '. Cite the motion that carries the write.'
     WHEN NOT EXISTS (
       SELECT FROM motion.actions m
       WHERE m.motion = d.id AND m.kind = 'show-group' AND m.args ->> 'circle' = payload ->> 'circle'
         AND m.args ->> 'group' = payload ->> 'group' AND membership_motion.yes(m.args ->> 'shown') = (payload ->> 'shown')::boolean
     )
-      THEN d.id || ' does not set whether ' || coalesce(payload ->> 'circle', 'a circle') || ' shows ' || coalesce(payload ->> 'group', 'a group') || ' so'
-    ELSE membership_motion.arrange_flaw(d.circle, payload ->> 'circle')
+      THEN 'motion ' || coalesce(d.id::text, 'none') || ' does not set whether ' || coalesce((payload ->> 'circle')::text, 'none') || ' shows ' || coalesce((payload ->> 'group')::text, 'none') || ' so. Cite the motion that sets it.'
+    WHEN membership_motion.arrange_flaw(d.circle, payload ->> 'circle') IS NOT NULL THEN 'motion ' || coalesce(d.id::text, 'none') || ' may not arrange ' || coalesce((payload ->> 'circle')::text, 'none') || ' any longer: ' || coalesce(membership_motion.arrange_flaw(d.circle, payload ->> 'circle')::text, 'none') || '. Put it to a circle holding it.'
   END
   FROM (SELECT) one
   LEFT JOIN motion.docket d ON d.id = payload ->> 'motion';
@@ -530,14 +531,14 @@ CREATE FUNCTION membership_motion.hides(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN d.id IS NULL THEN 'no motion ' || coalesce(payload ->> 'motion', 'is cited')
+    WHEN d.id IS NULL THEN 'no motion ' || coalesce((payload ->> 'motion')::text, 'none') || '. Cite the motion that carries the write.'
     WHEN NOT EXISTS (
       SELECT FROM motion.actions m
       WHERE m.motion = d.id AND m.kind = 'hide-item' AND m.args ->> 'circle' = payload ->> 'circle'
         AND m.args ->> 'item' = payload ->> 'item' AND membership_motion.yes(m.args ->> 'hidden') = (payload ->> 'hidden')::boolean
     )
-      THEN d.id || ' does not set whether ' || coalesce(payload ->> 'circle', 'a circle') || ' hides ' || coalesce(payload ->> 'item', 'a menu item') || ' so'
-    ELSE membership_motion.arrange_flaw(d.circle, payload ->> 'circle')
+      THEN 'motion ' || coalesce(d.id::text, 'none') || ' does not set whether ' || coalesce((payload ->> 'circle')::text, 'none') || ' hides ' || coalesce((payload ->> 'item')::text, 'none') || ' so. Cite the motion that sets it.'
+    WHEN membership_motion.arrange_flaw(d.circle, payload ->> 'circle') IS NOT NULL THEN 'motion ' || coalesce(d.id::text, 'none') || ' may not arrange ' || coalesce((payload ->> 'circle')::text, 'none') || ' any longer: ' || coalesce(membership_motion.arrange_flaw(d.circle, payload ->> 'circle')::text, 'none') || '. Put it to a circle holding it.'
   END
   FROM (SELECT) one
   LEFT JOIN motion.docket d ON d.id = payload ->> 'motion';
@@ -547,14 +548,14 @@ CREATE FUNCTION membership_motion.enables(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN d.id IS NULL THEN 'no motion ' || coalesce(payload ->> 'motion', 'is cited')
+    WHEN d.id IS NULL THEN 'no motion ' || coalesce((payload ->> 'motion')::text, 'none') || '. Cite the motion that carries the write.'
     WHEN NOT EXISTS (
       SELECT FROM motion.actions m
       WHERE m.motion = d.id AND m.kind = 'enable-feature' AND m.args ->> 'circle' = payload ->> 'circle'
         AND m.args ->> 'feature' = payload ->> 'feature' AND membership_motion.yes(m.args ->> 'enabled') = (payload ->> 'enabled')::boolean
     )
-      THEN d.id || ' does not set whether ' || coalesce(payload ->> 'circle', 'a circle') || ' enables ' || coalesce(payload ->> 'feature', 'a feature') || ' so'
-    ELSE membership_motion.arrange_flaw(d.circle, payload ->> 'circle')
+      THEN 'motion ' || coalesce(d.id::text, 'none') || ' does not set whether ' || coalesce((payload ->> 'circle')::text, 'none') || ' enables ' || coalesce((payload ->> 'feature')::text, 'none') || ' so. Cite the motion that sets it.'
+    WHEN membership_motion.arrange_flaw(d.circle, payload ->> 'circle') IS NOT NULL THEN 'motion ' || coalesce(d.id::text, 'none') || ' may not arrange ' || coalesce((payload ->> 'circle')::text, 'none') || ' any longer: ' || coalesce(membership_motion.arrange_flaw(d.circle, payload ->> 'circle')::text, 'none') || '. Put it to a circle holding it.'
   END
   FROM (SELECT) one
   LEFT JOIN motion.docket d ON d.id = payload ->> 'motion';
@@ -734,11 +735,12 @@ CREATE FUNCTION membership_motion.makes(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN membership_motion.uncarried(p.motion) <> TRUE AND r.id IS NULL THEN 'no role ' || coalesce(p.role, 'is named') || ': a motion makes a role this write made'
-    WHEN membership_motion.uncarried(p.motion) <> TRUE AND d.id IS NULL THEN 'no motion ' || coalesce(p.motion, 'is cited')
+    WHEN membership_motion.uncarried(p.motion) <> TRUE AND r.id IS NULL THEN 'no role ' || coalesce(p.role::text, 'none') || '. Name the role the write made or changed.'
+    WHEN membership_motion.uncarried(p.motion) <> TRUE AND d.id IS NULL THEN 'no motion ' || coalesce(p.motion::text, 'none') || '. Cite the motion that carries the write.'
     WHEN membership_motion.uncarried(p.motion) <> TRUE AND m.n IS NULL
-      THEN d.id || ' does not make the ' || r.id || ' role in ' || r.circle || ' as ' || r.name
-    WHEN membership_motion.uncarried(p.motion) <> TRUE THEN membership_motion.make_terms(d.id, m.n, m.args, r.id)
+      THEN 'motion ' || coalesce(d.id::text, 'none') || ' does not make the ' || coalesce(r.id::text, 'none') || ' role in ' || coalesce(r.circle::text, 'none') || ' as ' || coalesce(r.name::text, 'none') || '. Cite the motion that makes it.'
+    WHEN membership_motion.uncarried(p.motion) <> TRUE AND membership_motion.make_terms(d.id, m.n, m.args, r.id) IS NOT NULL
+      THEN 'the ' || coalesce(r.id::text, 'none') || ' role is not on the terms a role is made by: ' || coalesce(membership_motion.make_terms(d.id, m.n, m.args, r.id)::text, 'none') || '. Make it as make_terms allows.'
   END
   FROM (SELECT payload ->> 'role' AS role, payload ->> 'motion' AS motion) p
   LEFT JOIN circle.role r ON r.id = p.role
@@ -761,15 +763,16 @@ CREATE FUNCTION membership_motion.remakes(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN membership_motion.uncarried(p.motion) <> TRUE AND r.id IS NULL THEN 'no role ' || coalesce(p.role, 'is named') || ': a motion amends a role there is, by its id'
-    WHEN membership_motion.uncarried(p.motion) <> TRUE AND d.id IS NULL THEN 'no motion ' || coalesce(p.motion, 'is cited')
+    WHEN membership_motion.uncarried(p.motion) <> TRUE AND r.id IS NULL THEN 'no role ' || coalesce(p.role::text, 'none') || '. Name the role the write made or changed.'
+    WHEN membership_motion.uncarried(p.motion) <> TRUE AND d.id IS NULL THEN 'no motion ' || coalesce(p.motion::text, 'none') || '. Cite the motion that carries the write.'
     WHEN membership_motion.uncarried(p.motion) <> TRUE AND NOT EXISTS (
       SELECT FROM motion.actions m
       WHERE m.motion = d.id AND m.kind = 'amend-role' AND m.args ->> 'role' = r.id
         AND (m.args - 'role') = p.terms
         AND NOT EXISTS (SELECT FROM jsonb_each(p.terms) t WHERE t.value IS DISTINCT FROM membership_motion.duties(r.id) -> t.key)
-    ) THEN d.id || ' does not amend the ' || r.id || ' role to ' || p.terms::text
-    WHEN membership_motion.uncarried(p.motion) <> TRUE THEN membership_motion.remake_terms(r.id, p.terms, p.was)
+    ) THEN 'motion ' || coalesce(d.id::text, 'none') || ' does not amend the ' || coalesce(r.id::text, 'none') || ' role to ' || coalesce(p.terms::text, 'none') || '. Cite the motion that amends it.'
+    WHEN membership_motion.uncarried(p.motion) <> TRUE AND membership_motion.remake_terms(r.id, p.terms, p.was) IS NOT NULL
+      THEN 'the amendment of the ' || coalesce(r.id::text, 'none') || ' role is not on the terms a role is amended by: ' || coalesce(membership_motion.remake_terms(r.id, p.terms, p.was)::text, 'none') || '. Amend it as remake_terms allows.'
   END
   FROM (SELECT payload ->> 'role' AS role, payload ->> 'motion' AS motion,
                payload - ARRAY['role', 'motion', 'was', '$v'] AS terms, payload -> 'was' AS was) p
@@ -835,13 +838,13 @@ CREATE FUNCTION membership_motion.installs(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN d.id IS NULL THEN 'no motion ' || coalesce(payload ->> 'motion', 'is cited')
+    WHEN d.id IS NULL THEN 'no motion ' || coalesce((payload ->> 'motion')::text, 'none') || '. Cite the motion that carries the write.'
     WHEN NOT EXISTS (
       SELECT FROM motion.actions m
       WHERE m.motion = d.id AND m.kind = 'install-feat' AND m.args ->> 'feats' = payload ->> 'names'
     )
-      THEN d.id || ' does not install ' || coalesce(payload ->> 'names', 'any feat')
-    ELSE membership_motion.install_root_flaw(d.circle)
+      THEN 'motion ' || coalesce(d.id::text, 'none') || ' does not install ' || coalesce((payload ->> 'names')::text, 'none') || '. Cite the motion that installs them.'
+    WHEN membership_motion.install_root_flaw(d.circle) IS NOT NULL THEN 'motion ' || coalesce(d.id::text, 'none') || ' may not install ' || coalesce((payload ->> 'names')::text, 'none') || ': ' || coalesce(membership_motion.install_root_flaw(d.circle)::text, 'none') || '. Put the install to a circle holding it over the root.'
   END
   FROM (SELECT) one
   LEFT JOIN motion.docket d ON d.id = payload ->> 'motion';
@@ -890,13 +893,13 @@ CREATE FUNCTION membership_motion.retires(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN d.id IS NULL THEN 'no motion ' || coalesce(payload ->> 'motion', 'is cited')
+    WHEN d.id IS NULL THEN 'no motion ' || coalesce((payload ->> 'motion')::text, 'none') || '. Cite the motion that carries the write.'
     WHEN NOT EXISTS (
       SELECT FROM motion.actions m
       WHERE m.motion = d.id AND m.kind = 'retire-feat' AND m.args ->> 'feats' = payload ->> 'names'
     )
-      THEN d.id || ' does not retire ' || coalesce(payload ->> 'names', 'any feat')
-    ELSE membership_motion.install_root_flaw(d.circle)
+      THEN 'motion ' || coalesce(d.id::text, 'none') || ' does not retire ' || coalesce((payload ->> 'names')::text, 'none') || '. Cite the motion that retires them.'
+    WHEN membership_motion.install_root_flaw(d.circle) IS NOT NULL THEN 'motion ' || coalesce(d.id::text, 'none') || ' may not retire ' || coalesce((payload ->> 'names')::text, 'none') || ': ' || coalesce(membership_motion.install_root_flaw(d.circle)::text, 'none') || '. Put the retire to a circle holding it over the root.'
   END
   FROM (SELECT) one
   LEFT JOIN motion.docket d ON d.id = payload ->> 'motion';

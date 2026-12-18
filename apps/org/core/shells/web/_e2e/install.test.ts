@@ -158,7 +158,7 @@ test('a circle whose install-feats covers another circle than the root installs 
     assert.match(reason(await installing('report')), root)
     const out = await decided(motion)
     assert.deepEqual(out.map((d) => [d.op, d.state]), [['circle:circle:install', 'refused']])
-    assert.match(out[0].reason ?? '', root)
+    assert.match(out[0].reason ?? '', new RegExp(`^motion ${motion} may not install report: ag holds install-feats by no mandate covering the coop's root, ag: put the motion to a circle holding it over the root\\. Put the install to a circle holding it over the root\\.$`))
     assert.deepEqual(await feats('circle.available()'), ['report'], 'the refused install installed nothing')
   } finally {
     await scoped(null)

@@ -89,9 +89,9 @@ test('an admission a close carries seats the member it admits', async () => {
   assert.equal((await db.query<{ p: boolean }>(`SELECT motion.passes('m-1') AS p`)).rows[0].p, true)
   assert.equal(
     await guard('closes', { motion: 'm-1', member: 'ines@lanterne.example', shares: 20 }),
-    "m-1 admits a member this write seats nowhere: an admission seats its member in the motion's circle",
+    "motion m-1 admits a member this write seats nowhere: an admission seats its member in the motion's circle. Seat the member the admission admits.",
   )
-  assert.equal(await guard('closes', { motion: 'm-1', member: 'ines@lanterne.example', shares: 20, seat: 0 }), "m-1 admits a member this write seats nowhere: an admission seats its member in the motion's circle")
+  assert.equal(await guard('closes', { motion: 'm-1', member: 'ines@lanterne.example', shares: 20, seat: 0 }), "motion m-1 admits a member this write seats nowhere: an admission seats its member in the motion's circle. Seat the member the admission admits.")
 })
 
 test('the actions read motion through its query as their reader: one who reads none of the assembly\'s motions reads none of their actions', async () => {

@@ -1,6 +1,6 @@
 +++
 title = "Person"
-updated = 2026-12-17
+updated = 2026-12-18
 +++
 
 Everyone the coop knows, by the address they sign with, and their
@@ -112,7 +112,11 @@ first device, which signs the acceptance that enrols it. Either way the
 first device names
 no device that enrolled it, and so do the devices of people the seed
 loads from before the log. Each later device is enrolled by one of the
-person's current keys. A person who has lost every device recovers from
+person's current keys, a browser's or a terminal's alike: a terminal's key, made
+in its operating system's keystore by `cella device enrol`, is enrolled
+by the link and pairing code the terminal prints, as a new browser's
+is by its sign-in page's, and revoked from another device, as any is
+([the cli](../../shells/cli/index.md#commands)). A person who has lost every device recovers from
 their guardians' shares, which enrols a new key under the same address;
 recovery is not built.
 
@@ -497,8 +501,8 @@ devices are the acting person's Account settings, `/settings/account`
 ([settings](../../libs/ui/index.md#settings)), which this core's `./app`
 mounts in the Settings section, saving the name, email and phone each by
 `profile` as it is left. Account settings also enrol a later device: a form for
-the key another browser made and a name for it, filled in from the link
-that browser's sign-in page shows (`?enrol=<key>&label=<name>`), posting
+the key another browser or a terminal made and a name for it, filled in from the link
+that browser's sign-in page or `cella device enrol` shows (`?enrol=<key>&label=<name>`), posting
 `enrol` for the acting person's own address, signed by the device they use.
 A link carrying a key could come from anyone, so the form enrols only on a
 pairing code: a short code (`pairCode`, six base32 characters of a hash of

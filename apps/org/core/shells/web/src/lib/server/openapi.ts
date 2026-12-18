@@ -4,13 +4,15 @@ import { called, KEY } from './called.ts'
 import type { Command } from './slices.ts'
 
 // What the shell serves over HTTP, as the slice registry mounts it
-// (`served` in `slices.ts`), and the schema of an item's read, whose `id`
-// an item's path takes.
+// (`served` in `slices.ts`), the schema of an item's read, whose `id` an
+// item's path takes, and the power each op needs, by op, as its slice's
+// SQL registers it in `cella.power`.
 export interface Serving {
   collections: string[]
   queries: Map<string, Query>
   commands: Map<string, Command[]>
   item: Schema<{ id: string }>
+  powers: ReadonlyMap<string, string>
 }
 
 // A command's body as JSON Schema: an object of its properties.
@@ -53,7 +55,13 @@ const components: Record<string, Shape> = {
   },
   Outcome: {
     type: 'object',
-    properties: { done: { $ref: '#/components/schemas/Done' }, called: { $ref: '#/components/schemas/Answered' } },
+    properties: { done: { $ref: '#/components/schemas/Done' }, called: { $ref: '#/components/schemas/Answered' }, dry: { $ref: '#/components/schemas/Dry' } },
+  },
+  Dry: {
+    type: 'object',
+    description: 'what a dry run did not judge: each guard the notary registers for the op, by its function, which runs only at the submit a dry run never reaches',
+    properties: { unjudged: { type: 'array', items: said } },
+    required: ['unjudged'],
   },
   Sign: {
     type: 'object',
@@ -89,8 +97,10 @@ const id = (...words: string[]) => words.join('_').replace(/[^A-Za-z0-9_]/g, '_'
 // The OpenAPI 3.1 document of every call `s` serves, each parameter and
 // body the JSON Schema its call's Standard Schema declares (`shape`), so
 // no shape is written twice; its version a fingerprint of its paths and
-// shapes, so a call's shape changing changes it. `cookie` is the
-// session's, which every path is read or posted under.
+// shapes, so a call's shape changing changes it; and each command's
+// power, `x-cella-power`, where its op registers one, so a client shows a
+// command only to a person who holds it. `cookie` is the session's, which
+// every path is read or posted under.
 export function openapi(s: Serving, cookie: string) {
   const paths: Record<string, Record<string, unknown>> = {}
   const at = (path: string) => (paths[path] ??= {})
@@ -131,6 +141,7 @@ export function openapi(s: Serving, cookie: string) {
   const schemas = { ...components, Proof: proof }
   for (const [path, forms] of [...s.commands].sort(([a], [b]) => a.localeCompare(b))) {
     const op = forms[0]!.action.op
+    const power = s.powers.get(op)
     const named = forms.map((f) => `${f.collection}.${f.write}`)
     const plural = forms.filter((f) => f.action.call).map((f) => `${f.collection}.${f.write}`)
     const formed = (body: Body, names: string[]): Body => ({
@@ -141,8 +152,12 @@ export function openapi(s: Serving, cookie: string) {
     at(`/api/${path}`).post = {
       operationId: id('post', path),
       summary: `the command ${op}`,
-      description: `Run as the session’s person, signed by their device: answered with what to sign, 202, until the proof posted back settles it.${forms.length > 1 ? ` More than one form runs it, so the post names one as form: ${named.join(', ')}.` : ''} Its fields are those its form reads, by the names the form gives them; no command declares them as data, so this document names none. A value its form cannot read is a 400 naming it, before anything is signed; what the command refuses of what it read is its 422.`,
-      parameters: [{ name: 'Idempotency-Key', in: 'header', required: false, schema: { type: 'string', pattern: KEY.source }, description: 'runs the command once for its person however often it is posted' }],
+      ...(power ? { 'x-cella-power': power } : {}),
+      description: `Run as the session’s person, signed by their device: answered with what to sign, 202, until the proof posted back settles it.${power ? ` It needs the power ${power}, its x-cella-power, which a mandate or a right grants its person over the record’s circle.` : ' Its op registers no power, so it names none: what allows it is its guards’.'}${forms.length > 1 ? ` More than one form runs it, so the post names one as form: ${named.join(', ')}.` : ''} Its fields are those its form reads, by the names the form gives them; no command declares them as data, so this document names none. A value its form cannot read is a 400 naming it, before anything is signed; what the command refuses of what it read is its 422.`,
+      parameters: [
+        { name: 'dry', in: 'query', required: false, schema: { type: 'string' }, description: 'a dry run: decides as the real call would and answers at once with its outcome and dry, signing nothing and logging nothing; it takes no proof, and its key is not read' },
+        { name: 'Idempotency-Key', in: 'header', required: false, schema: { type: 'string', pattern: KEY.source }, description: 'runs the command once for its person however often it is posted' },
+      ],
       requestBody: { required: true, content: { 'application/json': { schema: { oneOf: [formed(single, named), ...(plural.length ? [formed(many, plural)] : []), ref('Proof')] } } } },
       responses: {
         '200': outcome('settled, or a plural call of which any item applied'),

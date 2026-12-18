@@ -4,9 +4,12 @@
 // collection and its item, every query and every command the slice
 // registry serves, each query's parameters its columns and each command's
 // body taking items only where its command is plural; with no session it
-// is a 401, as every path under `/api/` is. The same calls describe
-// alike, and a query's argument changing changes the description and its
-// version. For every served command, a body its description takes is one
+// is a 401, as every path under `/api/` is. Each command names the power
+// its op registers in `cella.power` as its `x-cella-power`, and Thomas
+// and Inès read their own powers at `GET /api/membership/powers`, the
+// rows their Powers tab lists. The same calls describe alike, and a
+// query's argument or a command's power changing changes the description
+// and its version. For every served command, a body its description takes is one
 // the shell takes (`taken`), by exactly one alternative, and one it
 // refuses the shell refuses; a value a command's form cannot read is a
 // 400 before anything is signed. It reads every slice's calls, so every
@@ -22,6 +25,8 @@ import { argument, texts } from '@cella/org-db'
 import { openapi } from '../src/lib/server/openapi.ts'
 import { served } from '../src/lib/server/slices.ts'
 import { taken } from '../src/lib/server/called.ts'
+import { seats } from '@cella/org-membership/api'
+import { reader } from './lanterne.ts'
 import { Shell } from './serve.ts'
 
 const su = new pg.Client()
@@ -89,9 +94,41 @@ test('Thomas finds every call the shell serves described at GET /api/openapi.jso
   assert.equal(res.status, 401, 'read signed in, as every path under /api/')
 })
 
-test('a query’s argument changing changes the description and its version, and what is served alike describes alike', async () => {
-  const serving = { ...served(), item: texts(['name', 'id', 'search']) }
+test('every served command names the power its op registers in cella.power, as x-cella-power, and one registering none names none', async () => {
+  const doc = (await shell.json('/api/openapi.json', thomas)) as Described
+  const registered = new Map((await su.query<{ op: string; power: string }>('SELECT op, power FROM cella.power')).rows.map((r) => [r.op, r.power]))
+  let named = 0
+  for (const [path, forms] of served().commands) {
+    const op = doc.paths[`/api/${path}`]!.post as Op & { 'x-cella-power'?: string }
+    assert.equal(op['x-cella-power'], registered.get(forms[0]!.action.op), `${path} names ${forms[0]!.action.op}’s power`)
+    named += op['x-cella-power'] ? 1 : 0
+  }
+  assert.ok(named, 'some served command names its power')
+  assert.ok((doc.paths['/api/expense/submit']!.post as Op & { 'x-cella-power'?: string })['x-cella-power'], 'an expense’s submit names its power')
+})
+
+test('Thomas reads his own powers at GET /api/membership/powers, the rows his Powers tab lists, and Inès hers', async () => {
+  const app = new pg.Client({ user: 'cella_app' })
+  await app.connect()
+  try {
+    for (const person of [thomas, 'ines@lanterne.example']) {
+      const answered = (await shell.json('/api/membership/powers', person)) as { id: string; power: string; mandate: string | null; right_kind: string | null }[]
+      const listed = await seats.powers(reader(app, person), person)
+      assert.ok(listed.length, `${person} holds some power`)
+      const key = (r: { id: string; power: string; mandate: string | null }, right: string | null) => `${r.id} ${r.power} ${r.mandate} ${right}`
+      assert.deepEqual(answered.map((r) => key(r, r.right_kind)).sort(), listed.map((r) => key(r, r.right)).sort(), `${person}’s query lists what their tab does`)
+    }
+  } finally {
+    await app.end()
+  }
+})
+
+test('a query’s argument changing changes the description and its version, and a command’s power changing does too; what is served alike describes alike', async () => {
+  const serving = { ...served(), item: texts(['name', 'id', 'search']), powers: new Map<string, string>() }
   const [path, q] = [...serving.queries][0]!
+  const [, forms] = [...serving.commands][0]!
+  const powered = openapi({ ...serving, powers: new Map([[forms[0]!.action.op, 'test-power']]) }, 'cella-session')
+  assert.notEqual(powered.info.version, openapi(serving, 'cella-session').info.version, 'a command’s power is in its version')
   const was = openapi(serving, 'cella-session')
   assert.deepEqual(openapi(serving, 'cella-session'), was, 'the same calls, the same description')
   const queries = new Map(serving.queries).set(path, { ...q, by: [...q.by, 'circle'] })

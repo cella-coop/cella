@@ -11,4 +11,13 @@ export const queries: Record<string, Query> = {
     columns: ['circle', 'address', 'status', 'since', 'shares', 'invited', 'applied', 'suspended', 'reinstated', 'exited', 'exit'],
     order: ['address'],
   },
+  // The reader's own powers on the verdict date, as their Powers tab lists
+  // them, which a client with no page reads to show only the commands its
+  // person may make (architecture.md, "User commands").
+  powers: {
+    view: 'membership.powers',
+    by: [],
+    columns: ['id', 'power', 'mandate', 'circle', 'circle_name', 'role', 'role_name', 'tenure', 'since', 'until', 'limit_minor', 'budget_minor', 'per', 'scope', 'scope_name', 'right_kind'],
+    order: ['power', 'id'],
+  },
 }

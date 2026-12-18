@@ -45,32 +45,21 @@ export async function held(db: Db, member: string): Promise<Held[]> {
 }
 
 // Every power a person holds on the verdict date and what through, as
-// `circle_person.may` and `circle_person.entitled` grant it: each mandate
+// `circle_person.may` and `circle_person.entitled` grant it, read once
+// by `membership.powers_of` (`020-powers.sql`), which the reader's own
+// query, `membership.powers`, reads too: each mandate
 // `circle_person.holds` gives, in the circle of its seat, with the tenure
 // that holds its role there, a circle's role's by the role it is, none
-// for the participant's, and its caps and scope; and each right `circle_person.rights` gives, with its power and
-// limit, which it reads as its owner and answers the reader for
-// themselves, or for anyone where they are a member: never by joining
-// `circle.right`, which a non-member reads no row of. A power held twice
-// is listed twice.
+// for the participant's, and its caps and scope; and each right
+// `circle_person.rights` gives, with its power and limit, which it reads
+// as its owner and answers the reader for themselves, or for anyone where
+// they are a member: never by joining `circle.right`, which a non-member
+// reads no row of. A power held twice is listed twice.
 export async function powers(db: Db, member: string): Promise<Power[]> {
   const { rows } = await db.query<Power>(
-    `SELECT 'm' || md.id || '@' || h.circle || coalesce('#' || t.id, '') AS id, md.power, md.id::text AS mandate,
-       h.circle, c.name AS "circleName", t.role, r.name AS "roleName", t.id::text AS tenure,
-       to_char(t.since, 'YYYY-MM-DD') AS since, to_char(t.until, 'YYYY-MM-DD') AS until,
-       cella.minor(md."limit") AS "limit", cella.minor(md.budget) AS budget, md.per, md.scope, sc.name AS "scopeName", NULL::text AS "right"
-     FROM circle_person.holds($1, cella.verdict_date()) h
-     JOIN circle.mandate md ON md.id = h.mandate
-     JOIN circle.circle c ON c.id = h.circle
-     LEFT JOIN circle.grantee cg ON cg.id = md.grantee AND cg.kind = 'circle_role'
-     LEFT JOIN circle.tenure t ON t.holder = $1 AND t.role = coalesce(cg.role, md.grantee) AND t.circle = h.circle
-       AND (t.since IS NULL OR t.since <= cella.verdict_date()) AND (t.until IS NULL OR t.until > cella.verdict_date())
-     LEFT JOIN circle.role r ON r.id = t.role
-     LEFT JOIN circle.circle sc ON sc.id = md.scope
-     UNION ALL
-     SELECT 'r' || g.id, g.power, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL,
-       cella.minor(g."limit"), NULL, NULL, NULL, NULL, g."right"
-     FROM circle_person.rights($1, cella.verdict_date()) g
+    `SELECT id, power, mandate, circle, circle_name AS "circleName", role, role_name AS "roleName", tenure, since, until,
+       "limit", budget, per, scope, scope_name AS "scopeName", "right"
+     FROM membership.powers_of($1)
      ORDER BY power, "right" NULLS FIRST, "circleName", tenure NULLS LAST, mandate`,
     [member],
   )

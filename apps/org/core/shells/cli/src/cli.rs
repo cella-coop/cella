@@ -4,7 +4,12 @@ use clap::{Parser, Subcommand, ValueEnum};
 
 /// Cella's one entry point: every development and production task.
 #[derive(Parser)]
-#[command(name = "cella", version, about)]
+#[command(
+    name = "cella",
+    version,
+    about,
+    after_help = "A slice's call is `cella <slice> <call> [--<field> <value>]…`, read from the scope's description and signed by this terminal's key; `cella <slice>` lists its calls."
+)]
 pub struct Cli {
     /// Stream each tool's output instead of one line per step
     #[arg(short, long, global = true)]
@@ -264,6 +269,18 @@ pub enum Command {
     Key {
         #[command(subcommand)]
         command: Key,
+    },
+
+    /// The scopes this terminal reaches, each by the person's address there and its server's URL
+    Scope {
+        #[command(subcommand)]
+        command: Scope,
+    },
+
+    /// This terminal's device key in a scope, held in the operating system's keystore
+    Device {
+        #[command(subcommand)]
+        command: Device,
     },
 }
 
@@ -577,6 +594,53 @@ pub enum Key {
 }
 
 #[derive(Subcommand)]
+pub enum Scope {
+    /// Add a scope by the person's address there and its server's URL, HTTPS but on this machine's own loopback
+    Add {
+        /// The person's address, such as ana@lanterne.coop
+        address: String,
+
+        /// The scope's server, such as https://lanterne.coop
+        url: String,
+    },
+    /// List the scopes this terminal knows, the default marked, each with its enrolled device
+    List,
+    /// Make a known scope the default
+    Use {
+        /// The person's address there
+        address: String,
+    },
+}
+
+#[derive(Subcommand)]
+pub enum Device {
+    /// Make this terminal's key in the keystore and wait while a browser where the person is signed in enrols it
+    Enrol {
+        /// What the device is called in the person's devices, such as laptop
+        #[arg(long)]
+        label: String,
+
+        /// The scope, by the person's address there; the default unset
+        #[arg(long, value_name = "ADDRESS")]
+        scope: Option<String>,
+
+        /// How long to wait for the enrolment, in seconds
+        #[arg(long, value_name = "SECONDS", default_value_t = 600)]
+        wait: u64,
+    },
+    /// Wait while another of the person's devices revokes this terminal's key, then take it from the keystore
+    Revoke {
+        /// The scope, by the person's address there; the default unset
+        #[arg(long, value_name = "ADDRESS")]
+        scope: Option<String>,
+
+        /// How long to wait for the revocation, in seconds
+        #[arg(long, value_name = "SECONDS", default_value_t = 600)]
+        wait: u64,
+    },
+}
+
+#[derive(Subcommand)]
 pub enum Preview {
     /// Build the extension and the shell, then copy the shell's build whole to a directory of its own, apart from a preview that runs
     Build {
@@ -630,7 +694,7 @@ mod tests {
             }
             assert!(!query, "a host's build has `cella analytics query`");
         }
-        for admin in [
+        for every in [
             "migrate",
             "backup",
             "restore",
@@ -644,10 +708,12 @@ mod tests {
             "vault",
             "key",
             "analytics",
+            "scope",
+            "device",
         ] {
             assert!(
-                has(admin),
-                "`cella {admin}` is an admin command, in every build"
+                has(every),
+                "`cella {every}` is an admin or a user command, in every build"
             );
         }
     }

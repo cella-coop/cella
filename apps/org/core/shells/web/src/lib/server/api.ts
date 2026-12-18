@@ -18,12 +18,12 @@ export const plain = (v: unknown): string =>
 
 // An answer as the endpoint sends it: what to sign, 202, or the outcome
 // with its status, a Pending 202 as it is taken and not yet decided, and
-// a plural call's `called` beside it.
+// a plural call's `called` beside it, and a dry run's `dry`.
 export function reply(a: Answer): Response {
   if ('sign' in a) {
     return Response.json({ sign: a.sign }, { status: 202 })
   }
-  return Response.json({ done: a.done, ...(a.called ? { called: a.called } : {}) }, { status: a.done?.state === 'pending' ? 202 : a.status })
+  return Response.json({ done: a.done, ...(a.called ? { called: a.called } : {}), ...(a.dry ? { dry: a.dry } : {}) }, { status: a.done?.state === 'pending' ? 202 : a.status })
 }
 
 // A query over HTTP, for a client with no page: its argument validated by

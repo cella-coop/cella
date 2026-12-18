@@ -4,6 +4,7 @@ import { copy } from '#lib/server/device.ts'
 import { ends, holds, renew, touch } from '#lib/server/leases.ts'
 import { safe } from '#lib/server/back.ts'
 import { end, ended, read } from '#lib/server/session.ts'
+import { fingerprint } from '#lib/server/described.ts'
 
 const themes = ['light', 'dark', 'system'] as const
 
@@ -116,6 +117,15 @@ export const handle: Handle = async ({ event, resolve }) => {
   const until = ends()
   if (until) {
     response.headers.set('x-cella-demo-ends', String(until))
+  }
+  // Every answer of a call names the description's fingerprint, so a
+  // client that keeps the description, as the cli shell does, reads it
+  // again only when it changed (architecture.md, "Rest").
+  if (event.url.pathname.startsWith('/api/')) {
+    const version = await fingerprint()
+    if (version) {
+      response.headers.set('cella-description', version)
+    }
   }
   return response
 }

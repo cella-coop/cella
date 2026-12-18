@@ -25,9 +25,14 @@ dev = []
 blake3 = { workspace = true }
 cella-guards = { workspace = true }
 clap = { workspace = true }
-rand_core = { workspace = true }
-zeroize = { workspace = true }
-
-[dev-dependencies]
 ed25519-dalek = { workspace = true }
+# The OS keystore a terminal's device key is held in: the Secret Service,
+# the macOS Keychain or the Windows credential store.
+keyring = "4"
+rand_core = { workspace = true }
 serde_json = { workspace = true }
+sha2 = { workspace = true }
+# HTTPS to a scope's server, by rustls on aws-lc-rs, whose key exchange is
+# post-quantum hybrid, and webpki's roots.
+ureq = { version = "3.6", default-features = false, features = ["rustls"] }
+zeroize = { workspace = true }

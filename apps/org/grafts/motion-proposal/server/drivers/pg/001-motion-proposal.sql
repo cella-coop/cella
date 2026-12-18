@@ -225,3 +225,16 @@ BEGIN ATOMIC
 END;
 
 SELECT cella.lets_fold('motion-proposal:proposal:consider', 1, 'motion_proposal.fold_consider(jsonb)', 'motion-proposal');
+
+-- Its record's own feat is an end too (architecture.md, "Permission
+-- propagation"): the motion's circle, read from the motion by the id the payload's `motion`
+-- names through motion's published query, `motion.docket`, never its table, null
+-- where there is none, so circle-person's guard judges propose over the
+-- circle the motion is in, and not only over the one the payload names.
+CREATE FUNCTION motion_proposal.owning(id text) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT r.circle FROM motion.docket r WHERE r.id = owning.id;
+END;
+
+SELECT circle_person.register_binding('motion-proposal:proposal:consider', 'motion', 'motion_proposal.owning(text)', 'propose', 'motion-proposal');

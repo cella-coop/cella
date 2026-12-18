@@ -5,7 +5,8 @@
 // over Ops's proposals beside propose over Web's motions; `unbound`, what
 // the guard asks of every end, refuses it, naming Ops, while the actor
 // holds no discuss there, and lets it once they do. A proposal not there
-// is refused as such. Run by `cella test slice motion-proposal`.
+// is refused as such. The motion is an end too, its record's own, so the
+// motion weighed is one of Web's. Run by `cella test slice motion-proposal`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -31,6 +32,10 @@ before(async () => {
        ('web-lead', circle.assembly(), 'propose', 'm-2026-102/1', '2026-01-01', 'web')`,
   )
   await db.query(`INSERT INTO circle.tenure (circle, holder, role) VALUES ('web', $1, 'web-lead')`, [ana])
+  await db.query(
+    `INSERT INTO motion.motion (id, circle, proposer, title, method, procedure, proposed, deadline) VALUES ('m-2026-901', 'web', $1, 'Pick a rota', 'consent', 'consent', '2026-10-20', '2026-11-03')`,
+    [ana],
+  )
   await db.query(`INSERT INTO proposal.proposal (circle, id, title, state, created, opened) VALUES ('ops', 'p-77', 'A new rota', 'open', '2026-10-01', '2026-10-02')`)
 })
 

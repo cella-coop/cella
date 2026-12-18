@@ -3,7 +3,8 @@
 // membership feats and this graft: the write names the meeting's circle,
 // read from the meeting, and a request naming another is refused as not
 // what its member signed; attendance at a meeting of Web's is refused
-// while Web enables no meeting, membership needing no enabling, and
+// while Web enables no meeting, saying the record binds a record of
+// Web's, the meeting its own end, membership needing no enabling, and
 // settles once it does. Run by `cella test slice meeting-membership`.
 
 import { after, before, test } from 'node:test'
@@ -22,7 +23,7 @@ const record = (input: Parameters<typeof recordAttendance>[0][number], deps: Dep
 const reason = (out: Called<unknown>) => out.refused[0]?.reason ?? 'not refused: applied'
 const enable = (circle: string, feat: string) => db.query('INSERT INTO circle.enabled_feature (circle, feat) VALUES ($1, $2)', [circle, feat])
 const refusal = (feat: string, circle: string, enables: string) =>
-  new RegExp(`^${feat} is not enabled in ${circle}, which enables ${enables}: enabling ${feat} in ${circle} \\(enable-feature, arrange-features\\) would allow it$`)
+  new RegExp(`^meeting-membership:attendance:record binds a record of ${circle}: ${feat} is not enabled in ${circle}, which enables ${enables}: enabling ${feat} in ${circle} \\(enable-feature, arrange-features\\) would allow it$`)
 
 before(async () => {
   await db.connect()

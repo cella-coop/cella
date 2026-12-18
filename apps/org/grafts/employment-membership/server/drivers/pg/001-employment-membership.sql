@@ -107,3 +107,16 @@ SELECT circle_person.register_unbound('employment-membership:candidacy:open', 'w
 GRANT USAGE ON SCHEMA employment_membership TO cella_app, cella_guards;
 GRANT SELECT ON employment_membership.candidacy, employment_membership.path TO cella_app, cella_guards;
 GRANT INSERT ON employment_membership.candidacy TO cella_app;
+
+-- Its record's own feat is an end too (architecture.md, "Permission
+-- propagation"): the circle of the worker's contract, read from the employment by the id the payload's `worker`
+-- names through employment's published query, `employment.contracts`, never its table, null
+-- where there is none, so circle-person's guard judges apply-membership over the
+-- circle the employment is in, and not only over the one the payload names.
+CREATE FUNCTION employment_membership.owning(id text) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT r.circle FROM employment.contracts r WHERE r.address = owning.id;
+END;
+
+SELECT circle_person.register_binding('employment-membership:candidacy:open', 'worker', 'employment_membership.owning(text)', 'apply-membership', 'employment-membership');

@@ -51,9 +51,12 @@ Its reads of an assignment read it through `circle.linked`, so an assignment sho
 `002-powers.sql` registers the power in `cella.power`, which core
 circle-person's guard checks over the task's circle, the one the write
 names. An assignment binds no record past its task but a member, which
-is no end, as a person is, so it registers no end and is judged over
-the task's circle alone, never the member's: `002-powers.sql` declares
-its `member` a member (`circle_person.register_unbound`, [permission
+is no end, as a person is, so it is judged over the task's circle
+alone, never the member's: its one end is the task, its record's own,
+the payload's `task` read by `membership_task.owning(id)`, its circle
+through task's `task.worklist`, by `edit-task`, so the task's circle is
+judged as the task holds it, and `002-powers.sql` declares its
+`member` a member (`circle_person.register_unbound`, [permission
 propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 Every command takes a list of items and answers one shape, `Called`

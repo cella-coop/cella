@@ -152,10 +152,14 @@ who is not is refused, the lead first, then the members in their order.
 
 `002-powers.sql` registers the power in `cella.power`, and the
 membership feat checks it. A placing and a share bind no record past their
-project but a member, which is no end, as a person is, so neither
-registers an end and each is judged over the project's circle alone,
-never the member's: `002-powers.sql` declares the placing's `lead` and
-`members` and the share's `member` members
+project but a member, which is no end, as a person is, so each is
+judged over the project's circle alone, never the member's:
+`002-powers.sql` declares the placing's `lead` and `members` and the
+share's `member` members. A placing registers its project, its
+record's own, as an end, the payload's `project` read by
+`membership_project.owning(id)`, its circle through project's
+`project.portfolio`, by `manage-project`, so the project's circle is
+judged as the project holds it; a share registers none
 (`circle_person.register_unbound`, [permission
 propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 

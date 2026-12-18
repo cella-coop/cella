@@ -817,8 +817,8 @@ export const ends = (said) => said.replace(/^link:/, '').split(',').map((e) => e
 // (`circle_person.register_unbound`), with no exception, and a member
 // declared of an op that is no graft's op with a power is refused
 // (architecture.md, "Permission propagation"). That an op registers
-// every end it binds, and not one, and that a declared member names a
-// member, no tool sees.
+// every end it binds, and no other, `cella check flows` holds
+// (tools/flows.mjs); that a declared member names a member, no tool sees.
 export function bindings(found) {
   const out = []
   const bound = new Set((found.bindings ?? []).map((b) => b.op))
@@ -1864,7 +1864,7 @@ function registersEnd(call, o, fail, found) {
   if (fn.split('.')[0] !== schemaOf(o.name)) {
     fail(`registers the end ${fn} of ${op}: an end is read by a function in its graft's own schema, ${schemaOf(o.name)}`)
   }
-  ;(found.bindings ??= []).push({ op, owner: o.name, at: found.at })
+  ;(found.bindings ??= []).push({ op, member: args[1], fn, power: args[3], owner: o.name, at: found.at })
 }
 
 // `circle_person.register_unbound(op, member, owner)`: a payload member

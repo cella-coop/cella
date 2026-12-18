@@ -1,7 +1,8 @@
 // membership-task's assignment judged by core's guard of enabling, on a
 // database holding the app's core, the membership and task feats and
 // this graft: a task of Web's given to a member is refused while Web
-// enables no task, naming the feature and Web, membership needing no
+// enables no task, naming the feature and Web and saying the assignment
+// binds a record of Web's, the task its own end, membership needing no
 // enabling, and settles once it enables tasks, its entry naming the
 // task's circle. Run by `cella test slice membership-task`.
 
@@ -22,7 +23,7 @@ const as: Deps = { db, actor, sign: signer(scope, actor, fixture(actor, 'laptop'
 const reason = (out: { state: string; reason?: string }) => (out.state === 'refused' ? (out.reason ?? '') : `not refused: ${out.state}`)
 const enable = (circle: string, feat: string) => db.query('INSERT INTO circle.enabled_feature (circle, feat) VALUES ($1, $2)', [circle, feat])
 const refusal = (feat: string, circle: string, enables: string) =>
-  new RegExp(`^${feat} is not enabled in ${circle}, which enables ${enables}: enabling ${feat} in ${circle} \\(enable-feature, arrange-features\\) would allow it$`)
+  new RegExp(`^membership-task:task:assign binds a record of ${circle}: ${feat} is not enabled in ${circle}, which enables ${enables}: enabling ${feat} in ${circle} \\(enable-feature, arrange-features\\) would allow it$`)
 
 before(async () => {
   await db.connect()

@@ -62,3 +62,16 @@ SELECT circle_person.register_unbound('document-membership:version:read', 'membe
 GRANT USAGE ON SCHEMA document_membership TO cella_app, cella_guards;
 GRANT SELECT ON document_membership.reading, document_membership.texts TO cella_app, cella_guards;
 GRANT INSERT, UPDATE (read) ON document_membership.reading TO cella_app;
+
+-- Its record's own feat is an end too (architecture.md, "Permission
+-- propagation"): the version's circle, read from the document by the id the payload's `version`
+-- names through document's published query, `document.versions`, never its table, null
+-- where there is none, so circle-person's guard judges mark-read over the
+-- circle the document is in, and not only over the one the payload names.
+CREATE FUNCTION document_membership.owning(id text) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT r.circle FROM document.versions r WHERE r.id = owning.id;
+END;
+
+SELECT circle_person.register_binding('document-membership:version:read', 'version', 'document_membership.owning(text)', 'mark-read', 'document-membership');

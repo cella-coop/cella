@@ -63,3 +63,16 @@ SELECT circle_person.register_binding('expense-project:expense:rebill', 'project
 GRANT USAGE ON SCHEMA expense_project TO cella_app, cella_guards;
 GRANT SELECT ON expense_project.rebill TO cella_app, cella_guards;
 GRANT INSERT, UPDATE ON expense_project.rebill TO cella_app;
+
+-- Its record's own feat is an end too (architecture.md, "Permission
+-- propagation"): the expense's circle, read from the expense by the id the payload's `expense`
+-- names through expense's published query, `expense.claims`, never its table, null
+-- where there is none, so circle-person's guard judges claim-expense over the
+-- circle the expense is in, and not only over the one the payload names.
+CREATE FUNCTION expense_project.owning(id text) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT r.circle FROM expense.claims r WHERE r.id = owning.id;
+END;
+
+SELECT circle_person.register_binding('expense-project:expense:rebill', 'expense', 'expense_project.owning(text)', 'claim-expense', 'expense-project');

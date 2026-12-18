@@ -51,12 +51,13 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
 INSERT INTO cella.power (op, power, amount, owner) VALUES
   ('expense-file:expense:attach', 'claim-expense', NULL, 'expense-file');
 
--- Attaching binds the receipt it stores too, so it needs upload-file, the
--- power the file feat names over its files and every person's right,
--- over the file's circle as well: its owning circle, read through file's
--- published query, `file.kept`, by the id the payload's `file` names,
--- null where there is none. circle-person's guard judges the expense's
--- circle first, then this one.
+-- Attaching binds the receipt it stores too, and so does a capture
+-- carrying one, so each needs upload-file, the power the file feat names
+-- over its files and every person's right, over the file's circle as
+-- well: its owning circle, read through file's published query,
+-- `file.kept`, by the id the payload's `file` names, null where there is
+-- none, as a capture without a receipt names none. circle-person's guard
+-- judges the expense's circle first, then this one.
 CREATE FUNCTION expense_file.bound(file text) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -64,7 +65,21 @@ BEGIN ATOMIC
 END;
 
 SELECT circle_person.register_binding('expense-file:expense:attach', 'file', 'expense_file.bound(text)', 'upload-file', 'expense-file', 'files');
+SELECT circle_person.register_binding('expense:expense:capture', 'file', 'expense_file.bound(text)', 'upload-file', 'expense-file', 'files');
 
 GRANT USAGE ON SCHEMA expense_file TO cella_app, cella_guards;
 GRANT SELECT ON expense_file.receipt TO cella_app, cella_guards;
 GRANT INSERT ON expense_file.receipt TO cella_app;
+
+-- Its record's own feat is an end too (architecture.md, "Permission
+-- propagation"): the expense's circle, read from the expense by the id the payload's `expense`
+-- names through expense's published query, `expense.claims`, never its table, null
+-- where there is none, so circle-person's guard judges claim-expense over the
+-- circle the expense is in, and not only over the one the payload names.
+CREATE FUNCTION expense_file.owning(id text) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT r.circle FROM expense.claims r WHERE r.id = owning.id;
+END;
+
+SELECT circle_person.register_binding('expense-file:expense:attach', 'expense', 'expense_file.owning(text)', 'claim-expense', 'expense-file');

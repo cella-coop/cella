@@ -50,7 +50,11 @@ onto a project: `001-expense-project.sql` registers that end, the
 payload's `project` read by `expense_project.bound(project)`, the
 project's owning circle, its kind `projects`, with
 `circle_person.register_binding`, and core's guard on the power judges
-both, the expense's circle first. A mandate scoped `held` on the project
+both, the expense's circle first. The expense is an end too, its
+record's own: the payload's `expense` read by
+`expense_project.owning(id)`, its circle through expense's
+`expense.claims`, by `claim-expense`, so the expense's circle is judged
+as the expense holds it. A mandate scoped `held` on the project
 member role covers the one project its holder holds the role for, so
 Sofia files her own expense under the Brand project she is a project
 member of, and filing it under another project of Brand's, which she is

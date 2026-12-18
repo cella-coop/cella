@@ -58,3 +58,16 @@ BEGIN ATOMIC
 END;
 
 SELECT circle_person.register_binding('account-transaction:entry:carry', 'opened', 'account_transaction.bound(text)', 'carry-books', 'account-transaction');
+
+-- Its record's own feat is an end too (architecture.md, "Permission
+-- propagation"): the entry's circle, read from the transaction by the id the payload's `entry`
+-- names through transaction's published query, `transaction.entries`, never its table, null
+-- where there is none, so circle-person's guard judges carry-books over the
+-- circle the transaction is in, and not only over the one the payload names.
+CREATE FUNCTION account_transaction.owning(id text) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT r.circle FROM transaction.entries r WHERE r.id = owning.id;
+END;
+
+SELECT circle_person.register_binding('account-transaction:entry:carry', 'entry', 'account_transaction.owning(text)', 'carry-books', 'account-transaction');

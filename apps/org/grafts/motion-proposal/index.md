@@ -297,7 +297,10 @@ read by `motion_proposal.bound(proposal)`, its owning circle through
 proposal's `proposal.filed`, with `circle_person.register_binding`, and
 core's guard on the power judges the motion's circle first, then the
 proposal's, refusing an actor who lacks `discuss` there, naming its
-circle and what would fix it ([permission
+circle and what would fix it. The motion is an end too, its record's
+own: the payload's `motion` read by `motion_proposal.owning(id)`, its
+circle through motion's `motion.docket`, by `propose`, so the motion's
+circle is judged as the motion holds it ([permission
 propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 A ballot
 needs `vote`, which the motion's procedure gives the seats on its roll,

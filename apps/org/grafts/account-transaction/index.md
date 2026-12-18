@@ -82,7 +82,11 @@ registers that end, each code of the payload's `opened` read by
 `account_transaction.bound(code)`, the account's owning circle through
 account's `account.accounts`, with `circle_person.register_binding`;
 core's guard on the power judges the entry's circle first, then each
-account's in the list's order, and a carry opening none binds none
+account's in the list's order, and a carry opening none binds none. The
+entry is an end too, its record's own: the payload's `entry` read by
+`account_transaction.owning(id)`, its circle through transaction's
+`transaction.entries`, by `carry-books`, so the entry's circle is
+judged as the entry holds it, not only as the payload names it
 ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 - `account_transaction.carries`, on `account-transaction:entry:carry`:

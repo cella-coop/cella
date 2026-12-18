@@ -13,7 +13,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
 import { day, replays, type Written } from '@cella/org-models'
 import { disagreeing, seedOf, unheld, unlisted, vary } from '@cella/org-db'
-import { evolve, rules, upcasters, versions, type Crewing, type Event, type Evolved } from '../shared/models/index.ts'
+import { evolve, rules, upcasters, versions, type Placing, type Event, type Evolved } from '../shared/models/index.ts'
 import { guards } from '../server/drivers/pg/rules.ts'
 
 const dir = new URL('../server/drivers/pg/', import.meta.url)
@@ -44,8 +44,8 @@ test('each guard\'s WHENs are its rules, compiled, in order', () => {
 
 // States near one each command's guard lets stand.
 const near = {
-  'membership-project:project:crew': {
-    fitting: { project: 'pr-0001', archived: null } satisfies Crewing,
+  'membership-project:project:place': {
+    fitting: { project: 'pr-0001', archived: null } satisfies Placing,
     others: { archived: [day('2026-10-24')] },
     absent: { project: null, archived: null },
   },
@@ -60,17 +60,19 @@ test('over generated states, the compiled SQL refuses and allows as decide does,
 })
 
 // Membership-project's fixture log: each of its domain events at every
-// version, from 1 to its latest, as the log wrote it.
+// version, from 1 to its latest, as the log wrote it: `crewed`, the
+// frozen v1 of the op before its rename, empties what `placed` set, as
+// evolve reads it as `placed`.
 const log: Written<Event>[] = [
   { v: 1, event: { type: 'shared', n: 1, id: 1, project: 'pr-1', member: 'lea@test.example', currency: 'EUR', amount: 60000, granted: '2026-10-24' } },
-  { v: 1, event: { type: 'crewed', n: 2, project: 'pr-1', lead: 'lea@test.example', members: ['lea@test.example'] } },
-  { v: 1, event: { type: 'crewed', n: 3, project: 'pr-2', lead: 'lea@test.example', members: [] } },
+  { v: 1, event: { type: 'placed', n: 2, project: 'pr-1', lead: 'lea@test.example', members: ['lea@test.example'] } },
+  { v: 1, event: { type: 'placed', n: 3, project: 'pr-2', lead: 'lea@test.example', members: [] } },
   { v: 1, event: { type: 'crewed', n: 4, project: 'pr-2', lead: null, members: [] } },
 ]
 
 test('its fixture log replays through every upcaster chain into evolve', () => {
-  const fold = (events: readonly Event[]) => events.reduce((s, e) => evolve(s, e), { shares: new Map(), crews: new Map() } as Evolved)
+  const fold = (events: readonly Event[]) => events.reduce((s, e) => evolve(s, e), { shares: new Map(), placed: new Map() } as Evolved)
   const state = replays({ versions, upcasters, fold }, log)
   assert.deepEqual([...state.shares.values()], [{ id: 1, project: 'pr-1', member: 'lea@test.example', currency: 'EUR', amount: 60000, granted: '2026-10-24' }])
-  assert.deepEqual([...state.crews.values()], [{ project: 'pr-1', lead: 'lea@test.example', members: ['lea@test.example'] }])
+  assert.deepEqual([...state.placed.values()], [{ project: 'pr-1', lead: 'lea@test.example', members: ['lea@test.example'] }])
 })

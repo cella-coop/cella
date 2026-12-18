@@ -18,7 +18,7 @@ const projectPage = page<any>(projects, {
   title: (p: Detail) => p.title,
   subtitle: (p: Detail) => p.id,
   summary: (p: Detail) => p.summary,
-  // Its state, its circle, its client and crew (the grafts'), then
+  // Its state, its circle, its client and project members (the grafts'), then
   // its dates, each placed by its kind; Created, Updated and by whom
   // sit in their own History at the drawer's foot instead, kept off
   // this page's crowded top (`history: false`, below).

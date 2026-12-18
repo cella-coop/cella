@@ -1,12 +1,12 @@
 import { whole, type Db } from '@cella/org-db'
-import type { Crewed, Granted, Held, Pot } from '../../../shared/models/share.ts'
+import type { Placed, Granted, Held, Pot } from '../../../shared/models/share.ts'
 
 // What each project has shared out, by project, nothing where it has
 // shared none.
 export const shared = 'SELECT project AS id, shared FROM membership_project.pot'
 
 // The pot of each project of the ids it reads, in their order: its
-// budget, its shares and its crew, with the active members a share or a
+// budget, its shares and its project members, with the active members a share or a
 // seat may go to, read once for the call.
 export async function pot(db: Db, projects: readonly string[]): Promise<Pot[]> {
   const { rows } = await db.query<{ project: string; budget: string | null; shared: string; remaining: string | null; archived: boolean }>(
@@ -23,11 +23,11 @@ export async function pot(db: Db, projects: readonly string[]): Promise<Pot[]> {
   const { rows: members } = await db.query<{ address: string; name: string }>(
     `SELECT m.address, p.name FROM membership.roster m JOIN person.person p ON p.address = m.address WHERE membership.active(m.address, cella.verdict_date()) ORDER BY p.name`,
   )
-  const { rows: leads } = await db.query<Crewed & { project: string }>(
+  const { rows: leads } = await db.query<Placed & { project: string }>(
     `SELECT l.project, l.member AS address, p.name FROM membership_project.lead l JOIN person.person p ON p.address = l.member WHERE l.project = ANY($1::text[])`,
     [projects],
   )
-  const { rows: crew } = await db.query<Crewed & { project: string }>(
+  const { rows: placed } = await db.query<Placed & { project: string }>(
     `SELECT m.project, m.member AS address, p.name FROM membership_project.member m JOIN person.person p ON p.address = m.member WHERE m.project = ANY($1::text[]) ORDER BY p.name`,
     [projects],
   )
@@ -43,7 +43,7 @@ export async function pot(db: Db, projects: readonly string[]): Promise<Pot[]> {
       members,
       archived: r?.archived ?? false,
       lead: of(leads, p)[0] ?? null,
-      crew: of(crew, p),
+      placed: of(placed, p),
     }
   })
 }

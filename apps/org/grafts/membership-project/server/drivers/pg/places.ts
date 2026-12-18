@@ -1,6 +1,6 @@
 import type { Db } from '@cella/org-db'
-import type { Crew } from '../../../shared/models/actions.ts'
-import type { By, Crews, Held, OpenCrews } from '../../ports/index.ts'
+import type { Place } from '../../../shared/models/actions.ts'
+import type { By, Places, Held, OpenPlaces } from '../../ports/index.ts'
 
 // Who writes, as the write's transaction reads (`write` sets it; the
 // notary's `cella.actor()` names them only as it judges), and the
@@ -10,9 +10,9 @@ const by = `current_setting('cella.actor') AS actor, to_char(cella.verdict_date(
 // The project, its circle, currency and archiving, from `project.portfolio`.
 const project = `(SELECT row_to_json(r) FROM (SELECT p.circle, p.id, p.currency, to_char(p.archived, 'YYYY-MM-DD') AS archived FROM project.portfolio p WHERE p.id = $1) r) AS p`
 
-// The Crews port over `membership_project.lead`, `.member` and `.share`,
+// The Places port over `membership_project.lead`, `.member` and `.share`,
 // reading the project from `project.portfolio`, on a write's transaction.
-export const postgres: OpenCrews = (tx: Db): Crews => ({
+export const postgres: OpenPlaces = (tx: Db): Places => ({
   async load(id) {
     const { rows } = await tx.query<{ p: Held | null; lead: string | null; members: string[] } & By>(
       `SELECT ${project},
@@ -22,8 +22,8 @@ export const postgres: OpenCrews = (tx: Db): Crews => ({
       [id],
     )
     const { p, lead, members, actor, today } = rows[0]
-    const crewed: Crew | null = lead === null && members.length === 0 ? null : { project: id, lead, members }
-    return { project: p, crewed, by: { actor, today } }
+    const placed: Place | null = lead === null && members.length === 0 ? null : { project: id, lead, members }
+    return { project: p, placed, by: { actor, today } }
   },
   async claim(id) {
     const { rows } = await tx.query<{ p: Held | null; share: string } & By>(
@@ -33,7 +33,7 @@ export const postgres: OpenCrews = (tx: Db): Crews => ({
     const { p, share, actor, today } = rows[0]
     return { project: p, share: Number(share), by: { actor, today } }
   },
-  async crew(id, next) {
+  async place(id, next) {
     await tx.query('DELETE FROM membership_project.lead WHERE project = $1', [id])
     if (next?.lead) {
       await tx.query('INSERT INTO membership_project.lead (project, member) VALUES ($1, $2)', [id, next.lead])

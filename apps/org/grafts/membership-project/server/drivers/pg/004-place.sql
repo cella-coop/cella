@@ -1,7 +1,7 @@
 -- Who runs a project day to day, its lead and its members, independent
 -- of who wrote its log: at most one lead, as many members as join it,
 -- both active members as membership-task's assignee is one. The last
--- crew written replaces the whole of it. Links, no records of their own:
+-- placing written replaces the whole of it. Links, no records of their own:
 -- they keep no circle and read where their project and their member both
 -- read, by core's policy ends.
 CREATE TABLE membership_project.lead (
@@ -21,7 +21,7 @@ CREATE INDEX ON membership_project.member (member);
 
 -- Both sides resolve: the project exists and is live, as a share's is, and
 -- the member is active, as membership-task's assignee is.
-CREATE FUNCTION membership_project.crewed() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE FUNCTION membership_project.placed() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
   archived date;
 BEGIN
@@ -33,17 +33,17 @@ BEGIN
     RAISE EXCEPTION '% was archived on %', NEW.project, archived USING ERRCODE = 'triggered_action_exception';
   END IF;
   IF NOT membership.active(NEW.member, cella.verdict_date()) THEN
-    RAISE EXCEPTION 'a crew member named is no active member: a project''s crew is of active members' USING ERRCODE = 'triggered_action_exception';
+    RAISE EXCEPTION 'a project member named is no active member: a project''s members are active members' USING ERRCODE = 'triggered_action_exception';
   END IF;
   RETURN NEW;
 END
 $$;
 
-CREATE TRIGGER crewed BEFORE INSERT OR UPDATE ON membership_project.lead
-  FOR EACH ROW EXECUTE FUNCTION membership_project.crewed();
+CREATE TRIGGER placed BEFORE INSERT OR UPDATE ON membership_project.lead
+  FOR EACH ROW EXECUTE FUNCTION membership_project.placed();
 
-CREATE TRIGGER crewed BEFORE INSERT OR UPDATE ON membership_project.member
-  FOR EACH ROW EXECUTE FUNCTION membership_project.crewed();
+CREATE TRIGGER placed BEFORE INSERT OR UPDATE ON membership_project.member
+  FOR EACH ROW EXECUTE FUNCTION membership_project.placed();
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON membership_project.lead, membership_project.member TO cella_app;
 GRANT SELECT ON membership_project.lead, membership_project.member TO cella_guards;
@@ -52,11 +52,11 @@ GRANT SELECT ON membership_project.lead, membership_project.member TO cella_guar
 -- compiled by its driver; _tests/conformance.test.ts holds them
 -- equal.
 
--- membership-project:project:crew — the project it names exists and is
+-- membership-project:project:place — the project it names exists and is
 -- live. The trigger refuses a missing or archived project where a row is
--- written; this refuses one, in its words, where none is, a crew of no
+-- written; this refuses one, in its words, where none is, a placing of no
 -- lead and no members.
-CREATE FUNCTION membership_project.crews(payload jsonb) RETURNS text
+CREATE FUNCTION membership_project.places(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
@@ -68,4 +68,4 @@ BEGIN ATOMIC
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES
-  ('membership-project:project:crew', 'membership_project.crews(jsonb)', 'membership-project');
+  ('membership-project:project:place', 'membership_project.places(jsonb)', 'membership-project');

@@ -88,13 +88,13 @@ export function work(read, fail) {
     }
   }
 
-  for (const c of read('graft.membership-project').crew ?? []) {
-    has(projects, c.project, 'project', 'crew')
+  for (const c of read('graft.membership-project').place ?? []) {
+    has(projects, c.project, 'project', 'place')
     if (c.lead) {
-      active(c.lead, `crew of ${c.project}, its lead`)
+      active(c.lead, `members of ${c.project}, its lead`)
     }
     for (const member of c.members ?? []) {
-      active(member, `crew of ${c.project}`)
+      active(member, `members of ${c.project}`)
     }
   }
 

@@ -2,9 +2,9 @@
 // the membership and project feats and this graft: a share is granted
 // under the id it claims, in its project's currency on the verdict date,
 // and one beyond what is left of the budget refused by the graft's
-// trigger; a crew written whole replaces the one before it, one of no
+// trigger; a placing written whole replaces the one before it, one of no
 // lead and no members leaving none; a project not there is refused before
-// anything is written, and one archived by the crew's rules. Run by
+// anything is written, and one archived by the placing's rules. Run by
 // `cella test slice membership-project`.
 
 import { after, before, test } from 'node:test'
@@ -15,7 +15,7 @@ import { fixture, signer } from '@cella/org-sign'
 import * as api from '../server/api/index.ts'
 
 // The graft's writes, each called with one item, answering its write's outcome.
-const crew = single(api.crewProject)
+const place = single(api.placeProject)
 const share = single(api.shareProject)
 
 const db = new pg.Client()
@@ -24,7 +24,7 @@ const actor = 'camille@test.example'
 const hugo = 'hugo@test.example'
 const as: Deps = { db, actor, sign: signer(scope, actor, fixture(actor, 'laptop')) }
 const reason = (out: { state: string; reason?: string }) => (out.state === 'refused' ? (out.reason ?? '') : `not refused: ${out.state}`)
-const crewOf = async (project: string) => ({
+const membersOf = async (project: string) => ({
   lead: (await db.query<{ member: string }>('SELECT member FROM membership_project.lead WHERE project = $1', [project])).rows.map((r) => r.member),
   members: (await db.query<{ member: string }>('SELECT member FROM membership_project.member WHERE project = $1 ORDER BY member', [project])).rows.map((r) => r.member),
 })
@@ -70,19 +70,19 @@ test('a share is granted under the id it claims, in its project\'s currency on t
   assert.equal(reason(await share({ project: 'p-404', member: hugo, amount: 100 }, as)), 'no project p-404')
 })
 
-test('a crew written whole replaces the one before it, and one of no lead and no members leaves none', async () => {
-  const out = await crew({ project: 'ferrand', lead: hugo, members: [hugo, actor] }, as)
+test('a placing written whole replaces the one before it, and one of no lead and no members leaves none', async () => {
+  const out = await place({ project: 'ferrand', lead: hugo, members: [hugo, actor] }, as)
   assert.equal(out.state, 'settled', reason(out))
-  assert.deepEqual(await crewOf('ferrand'), { lead: [hugo], members: [actor, hugo] })
-  const again = await crew({ project: 'ferrand', lead: null, members: [actor] }, as)
+  assert.deepEqual(await membersOf('ferrand'), { lead: [hugo], members: [actor, hugo] })
+  const again = await place({ project: 'ferrand', lead: null, members: [actor] }, as)
   assert.equal(again.state, 'settled', reason(again))
-  assert.deepEqual(await crewOf('ferrand'), { lead: [], members: [actor] })
-  const emptied = await crew({ project: 'ferrand', lead: null, members: [] }, as)
+  assert.deepEqual(await membersOf('ferrand'), { lead: [], members: [actor] })
+  const emptied = await place({ project: 'ferrand', lead: null, members: [] }, as)
   assert.equal(emptied.state, 'settled', reason(emptied))
-  assert.deepEqual(await crewOf('ferrand'), { lead: [], members: [] })
+  assert.deepEqual(await membersOf('ferrand'), { lead: [], members: [] })
 })
 
-test('a crew of a project not there is refused before anything is written, and of one archived by its rules', async () => {
-  assert.equal(reason(await crew({ project: 'p-404', lead: null, members: [] }, as)), 'no project p-404')
-  assert.match(reason(await crew({ project: 'labels', lead: null, members: [] }, as)), /the project was archived/)
+test('a placing of a project not there is refused before anything is written, and of one archived by its rules', async () => {
+  assert.equal(reason(await place({ project: 'p-404', lead: null, members: [] }, as)), 'no project p-404')
+  assert.match(reason(await place({ project: 'labels', lead: null, members: [] }, as)), /the project was archived/)
 })

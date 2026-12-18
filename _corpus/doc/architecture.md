@@ -475,7 +475,7 @@ its public models and its api.**
   distribution by returns'; and for the governance grafts' forms, the
   same way: document-membership's reading and meeting-membership's
   marks by the graft's own, motion-returns' approval by returns'; and
-  for the work grafts', membership-project's crew, picked in a popover,
+  for the work grafts', membership-project's project members, picked in a popover,
   by the graft's own; employment's, file's, import's and report's forms
   are creates, as core field's Define, meeting's agenda item,
   invoice-transaction's payment, expense-file's claim and receipt,
@@ -1832,9 +1832,9 @@ Contact-invoice's link, contact-project's and invoice-project's each
 load the record linked, its link and the verdict date, evolve the link
 by `billed`, `commissioned` or `charged` and append it, confluent, the
 trigger still refusing a contact that is no client or a record not
-there. Membership-project's crew loads the project and its crew,
-evolves the crew by `crewed`, judges the project by its rules and
-appends the crew whole, confluent too; its share loads the project,
+there. Membership-project's placing loads the project and its project
+members, evolves them by `placed`, judges the project by its rules and
+appends them whole, confluent too; its share loads the project,
 claiming the id the share takes, evolves it by `shared` in the
 project's currency and appends it, bounded on the budget, which the
 trigger judges under the project's lock
@@ -2066,9 +2066,9 @@ minutes' keeper records, the quorum counted again with them, by the
 graft's own evolve; motion-returns' approval, returns' own command, by
 returns' page and evolve, the parts it fixes, which the server works
 out, showing once it settles. The work grafts' are built so too:
-membership-project's crew, a project's lead and its members, picked in
-its People property's popover, by the graft's own evolve, the property
-and the popover showing the crew at once. A block that posts a write by
+membership-project's project members, a project's lead and the rest,
+picked in its People property's popover, by the graft's own evolve, the
+property and the popover showing them at once. A block that posts a write by
 its own script, not by a form, as the popover's picks are, posts it
 through the record as a form does (the kit's `useIntend`), so a write
 its page predicts shows at once there too. project-task's filing of a
@@ -2593,8 +2593,8 @@ project's circle. The ends it judges are those each graft registers
 that an op registers every end it binds, no tool yet holds. A member is
 no end, as a person is: a graft's op naming a member of the coop judges
 no power over the member's circle, only the power its own record's feat
-names, over the record's own circle. Crewing a project and sharing its
-budget, membership-project's `membership-project:project:crew` and
+names, over the record's own circle. Placing members on a project and sharing
+its budget, membership-project's `membership-project:project:place` and
 `membership-project:project:share`, and assigning a task,
 membership-task's `membership-task:task:assign`, bind no record past
 their own but a member, so each registers no end, and its graft
@@ -3787,8 +3787,8 @@ invoices contact-invoice billed to a contact, comparing each with
 `contact_invoice.billing`; the projects contact-project linked to the
 contact each is for, comparing each with `contact_project.commission`;
 the invoices invoice-project charged to a project, comparing each with
-`invoice_project.charge`; and the budget shares and crews
-membership-project granted and wrote, comparing them with
+`invoice_project.charge`; and the budget shares and project
+members membership-project granted and wrote, comparing them with
 `membership_project.share`, `.lead` and `.member`; every column but each
 one's circle. It replays membership-motion too,
 from the rows the founding carried: what
@@ -3869,7 +3869,7 @@ quantity and amount as the fold writes them and their commitments as
 the fold applied them; and the journal, from the entries, lines and counter the founding carried and the postings a graft's writes carry, comparing `transaction.entry`, `transaction.line` and `transaction.journal` with what evolve holds, every column but an entry's receipt, which its fold reads from the log, body and circle, and every commitment the fold applied to a person's figure; and the files, from the files the founding carried and the stores an attaching graft's writes carry, comparing each with `file.file`, every column but its hash, which the database computes from its bytes, its circle and its body, its bytes by their md5, a personal file's name and bytes as the fold writes them and their commitments as the fold applied them; and the runs of each import, from the runs the founding carried and each import recorded, comparing each with `import.run`, every column but its body and circle, its lines at every depth; and the members' own reports, from the reports the founding carried and each save, comparing each with `report.report`, every column but its body and circle, its definition as JSON whose keys the fold orders; and core's fields and their fills, from the rows the founding carried and each define and fill, comparing `field.field` and `field.value` with what evolve holds, every column, a fill's value as JSON whose keys the fold orders; and core's blobs and attachments, from the rows the founding carried, each attach and each store a host's write hands `blob.fold_storing`, comparing `blob.blob` and `blob.attachment` with what evolve holds, every column but a blob's hash, its bytes by their md5, a personal blob's name and bytes as the fold writes them and their commitments as the fold applied them; and core's people and their devices, from the rows the founding carried, each profile, enrolment and revocation, and the person a feat's write enters and the first device it enrols, which its entry hands person's folds and person's evolve reads by person's own keys, comparing `person.person` and `person.device` with what evolve holds, every column but each one's circle, which circle-person's default sets, a personal value as the fold writes it and its commitments as the fold applied them, an erasure taking them from both; and core's circles, from the circles, roles, seats, layout, features, installs and views the founding carried, the members an admission seats and each show, hide, enable, icon, install, retire and save, comparing `circle.circle`, `circle.role`, `circle.member`, `circle.tenure`, `circle.feature_group`, `circle.feature`, `circle.known`, `circle.shown`, `circle.hidden`, `circle.enabled_feature`, `circle.installed_feat` and `circle.view` with what evolve holds, a view's spec as JSON whose keys the fold orders ([circle's folds](../../apps/org/core/feats/circle/index.md#folds)); and core's policy register, from the policies, wordings and values the founding carried and each adoption and end a passed motion's write hands the register, which policy's evolve reads by policy's own keys, an adoption's terms from the action of the motion that carried it, comparing `policy.policy`, `policy.wording` and `policy.value` with what evolve holds, every column, a hash as hex and a value as JSON. `cella test e2e`
 runs it after it folds each scenario (`_e2e/replayed.ts`), so every
 scenario folded fails where its log evolves to other expenses, bills,
-circles, roles, seats, layouts, features, installs, views, memberships, proposals, tasks, invoices, timesheets, payslip runs, contacts, documents, projects, workers, motions, accounts, distributions, journal entries, files, imports, reports, fields, fills, blobs, attachments, people, devices, policies, receipts, rebills, postings, mandates, copies, a finance graft's links from an entry to what it posted, a member's capital, the carries, a plan of instalments, what a run withheld, a part's credit, filings, bookings, assignments, timed minutes, billings, commissions, charges, budget shares or crews than it folds to, naming each difference; the
+circles, roles, seats, layouts, features, installs, views, memberships, proposals, tasks, invoices, timesheets, payslip runs, contacts, documents, projects, workers, motions, accounts, distributions, journal entries, files, imports, reports, fields, fills, blobs, attachments, people, devices, policies, receipts, rebills, postings, mandates, copies, a finance graft's links from an entry to what it posted, a member's capital, the carries, a plan of instalments, what a run withheld, a part's credit, filings, bookings, assignments, timed minutes, billings, commissions, charges, budget shares or project members than it folds to, naming each difference; the
 fold and finance scenarios call it too, the year asserting it evolves
 expenses, and expense's slice test folds a fixture log by the SQL folds
 and replays it by evolve, and compares the two the same way.
@@ -3907,8 +3907,8 @@ account-membership-returns-transaction's the credits it employs, and the work gr
 project-timesheet's its bookings, payslip-timesheet's a run's minutes
 and membership-task's its assignments, and the grafts linking contacts,
 invoices, projects and members: contact-invoice's, contact-project's and
-invoice-project's their links, and membership-project's its crews and
-budget shares; and membership-motion's what each change a motion
+invoice-project's their links, and membership-project's its project
+members and budget shares; and membership-motion's what each change a motion
 carries out replaced, and its founding, and document-membership's its
 readings and employment-membership's its candidacies. Every other slice's
 handlers and folds still write by SQL alone, its evolve held equal to
@@ -5763,7 +5763,7 @@ SQL posts and links the entry the transaction feat's `record` made,
 which its handler calls on the same transaction. Of the work grafts,
 employment-membership's, membership-project's, membership-task's,
 payslip-timesheet's, project-task's and project-timesheet's handlers
-are handed their ports, `Candidacies`, `Crews`, `Assignments`, `Hours`,
+are handed their ports, `Candidacies`, `Places`, `Assignments`, `Hours`,
 `Filings` and `Bookings`. No feat's or graft's handler calls a query of
 its own.
 

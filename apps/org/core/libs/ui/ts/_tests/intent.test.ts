@@ -126,9 +126,9 @@ test("a property's intended value is drawn as its edit would leave it", () => {
   assert.equal(intended({ label: 'Status', value: 'To do', edit: status }, status, 'doing').value, 'Doing', 'a choice by its label')
   const lifecycle = { label: 'Status', value: 'todo', kind: 'status', states: {} } as unknown as Prop
   assert.equal(intended(lifecycle, status, 'doing').value, 'doing', "a lifecycle's state as it is")
-  const crew: Prop = { label: 'Crew', value: null, people: ['a@x'] }
-  assert.deepEqual(intended(crew, { ...status, multi: true }, 'a@x,b@x').people, ['a@x', 'b@x'])
-  assert.deepEqual((intended(crew, { ...status, multi: true }, 'a@x,b@x').edit as Edit).current, ['a@x', 'b@x'], 'its editor opens on the intended choice, so the next builds on it')
+  const placed: Prop = { label: 'Project members', value: null, people: ['a@x'] }
+  assert.deepEqual(intended(placed, { ...status, multi: true }, 'a@x,b@x').people, ['a@x', 'b@x'])
+  assert.deepEqual((intended(placed, { ...status, multi: true }, 'a@x,b@x').edit as Edit).current, ['a@x', 'b@x'], 'its editor opens on the intended choice, so the next builds on it')
   assert.equal((intended({ label: 'Status', value: 'To do', edit: status }, status, 'doing').edit as Edit).current, 'doing')
   const due: Edit = { kind: 'date', write: 'set', field: 'due' }
   assert.equal(intended({ label: 'Due', value: '2026-12-01' }, due, '2026-12-24').value, '2026-12-24')
@@ -260,9 +260,9 @@ test("a write's first post that got no answer is sent once more, and only once",
 })
 
 test('a value posted is said as its edit says what it holds, so a kept draft compares with the page', () => {
-  const crew: Edit = { kind: 'pick', write: 'crew', field: 'crew', multi: true, current: ['a@x', 'b@x'] }
-  assert.equal(spoken(crew, 'a@x,b@x'), editValue(crew))
-  assert.equal(spoken(crew, editValue(crew)), editValue(crew))
+  const placed: Edit = { kind: 'pick', write: 'place', field: 'members', multi: true, current: ['a@x', 'b@x'] }
+  assert.equal(spoken(placed, 'a@x,b@x'), editValue(placed))
+  assert.equal(spoken(placed, editValue(placed)), editValue(placed))
   const title: Edit = { kind: 'text', write: 'set', field: 'title', current: 'Ploughs, harrows' }
   assert.equal(spoken(title, 'Ploughs, harrows'), editValue(title), 'a text keeps its commas')
 })

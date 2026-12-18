@@ -176,16 +176,16 @@ years before them, by rules seeded with `history.toml`'s `seed`, so the same
 years come every time, and `cella seed` loads them in the founding with the
 rest. Nothing is typed by hand: a rule reads who worked when, in which
 circle and as which member (a former member and an employee who is no member
-work for their circle, unbooked, never on a crew), and what the coop charges.
+work for their circle, unbooked, never a project member), and what the coop charges.
 
 - **Projects.** About 130 client projects, one-month jobs among them, which
   each of Web, Brand and Marketing keeps two or three going, as its people
-  allow, from the founding to April 2026, each for a client, with a crew of
-  members, milestones, a budget set from the hours its crew spends at the
+  allow, from the founding to April 2026, each for a client, with its project
+  members, milestones, a budget set from the hours they spend at the
   rate card of its day, and a circle's own project a year, which every
   hour not sold goes to. All are finished by 30 June 2026 and those
   finished two months before are archived.
-- **Tasks.** Each client project's tasks, done by its crew within its
+- **Tasks.** Each client project's tasks, done by its project members within its
   dates, filed under its milestones, a third of them with a short thread.
 - **Time.** Every working day of every worker, seven hours, from their
   first day to 31 August 2026: the hours of each project they are on, the

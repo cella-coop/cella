@@ -7,9 +7,9 @@ export const actions = {
   // what is left of it runs out; a call's shares, one split of the
   // budget, granted all or none
   'membership-project:project:share': bounded('budget', { power: 'set-budget', amount: 'amount', atomic: true }),
-  // the last crew written stands, its lead and its members, independent
-  // of who edits the project; each project of a call crewed alone
-  'membership-project:project:crew': confluent({ power: 'manage-project', atomic: false }),
+  // the last placing written stands, its lead and its members, independent
+  // of who edits the project; each project of a call placed alone
+  'membership-project:project:place': confluent({ power: 'manage-project', atomic: false }),
 } satisfies Actions
 
 export interface Share {
@@ -22,7 +22,7 @@ export interface Share {
   currency?: string | null
 }
 
-export interface Crew {
+export interface Place {
   project: string
   // An address, or none to leave the project led by no one.
   lead: string | null

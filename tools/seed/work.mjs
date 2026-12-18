@@ -1,5 +1,5 @@
 // seed, work: loads a mock coop's projects with their milestones,
-// budgets and shares, their crew, its lead and its members, its tasks,
+// budgets and shares, their project members, the lead and the rest, its tasks,
 // each its circle's, and its timesheets into the project,
 // task and timesheet schemas and their grafts' (contact-project,
 // invoice-project, membership-project, membership-task, project-task,
@@ -57,7 +57,7 @@ export async function work(db, read, day) {
     )
   }
 
-  for (const c of read('graft.membership-project').crew ?? []) {
+  for (const c of read('graft.membership-project').place ?? []) {
     if (c.lead) {
       await db.query('INSERT INTO membership_project.lead (project, member) VALUES ($1, $2)', [c.project, c.lead])
     }

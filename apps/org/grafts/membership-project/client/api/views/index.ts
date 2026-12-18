@@ -6,13 +6,13 @@ import { people, peopleTabs } from '@cella/org-person/bindings'
 import { projects, projectsTabs } from '@cella/org-project/bindings'
 
 // Its components, each fetched only by a route that draws it.
-const Crew = lazy(() => import('../../components/Crew.svelte'))
+const ProjectMembers = lazy(() => import('../../components/ProjectMembers.svelte'))
 const Held = lazy(() => import('../../components/Held.svelte'))
 const Shares = lazy(() => import('../../components/Shares.svelte'))
 
 // The graft's client side: what each project has shared out of its
 // budget, a project's shares and granting one in its Budget tab, its
-// crew, its lead and its members, set in its People property's popover, and a member's
+// project members, the lead and the rest, set in its People property's popover, and a member's
 // shares under Own and decide.
 export const app: App = mounted('membership-project', [], [
   extend(projects, {
@@ -24,12 +24,12 @@ export const app: App = mounted('membership-project', [], [
         {
           label: 'People',
           value: null,
-          people: [...new Set([...(p.lead ? [p.lead.address] : []), ...p.crew.map((m) => m.address)])],
-          edit: { block: Crew, data: p },
+          people: [...new Set([...(p.lead ? [p.lead.address] : []), ...p.placed.map((m) => m.address)])],
+          edit: { block: ProjectMembers, data: p },
         },
       ],
       blocks: [{ tab: projectsTabs.budget, block: Shares }],
-      // A pick in its People popover shows the crew at once, by its own
+      // A pick in its People popover shows the project members at once, by its own
       // evolve.
       intends: intended,
     },

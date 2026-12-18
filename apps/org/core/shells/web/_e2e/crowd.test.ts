@@ -89,8 +89,10 @@ async function own(browser: Browser, actor: string) {
   return {
     errors,
     async rename(name: string) {
-      await form.getByLabel('Name').fill(name)
-      await form.getByRole('button', { name: 'Rename' }).click()
+      // Exactly: a refused rename leaves the form's mark, "Why Rename was
+      // not done", which a substring match of "Name" or "Rename" also finds.
+      await form.getByLabel('Name', { exact: true }).fill(name)
+      await form.getByRole('button', { name: 'Rename', exact: true }).click()
       const shown = page.locator('.outcome')
       await shown.waitFor({ timeout: 10 * bound })
       const outcome = { state: await shown.getAttribute('data-state'), text: await shown.innerText() }

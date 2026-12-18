@@ -129,14 +129,14 @@ test('a reply to a reply, resolving a reply and a mention of no one are refused,
   const posts = async (payload: unknown) => (await one<{ why: string | null }>(`SELECT task.posts($1) AS why`, [payload])).why
   const resolves = async (payload: unknown) => (await one<{ why: string | null }>(`SELECT task.resolves($1) AS why`, [payload])).why
   await db.query(`INSERT INTO task.comment (id, task, author, parent, text, posted) VALUES (9020, 't-9003', $1, 9012, 'A reply to a reply', '2041-01-27')`, [sacha])
-  assert.equal(await posts({ task: 't-9003', comment: 9020, parent: 9012, text: 'A reply to a reply', mentions: [] }), 'comment 9012 is a reply: reply to its root, comment 9010')
-  assert.equal(await resolves({ comment: 9012, resolved: true }), 'comment 9012 is a reply: resolve its root, comment 9010')
+  assert.equal(await posts({ task: 't-9003', comment: 9020, parent: 9012, text: 'A reply to a reply', mentions: [] }), 'comment 9012 is a reply. Reply to its root, comment 9010.')
+  assert.equal(await resolves({ comment: 9012, resolved: true }), 'comment 9012 is a reply. Resolve its root, comment 9010.')
   assert.equal(await resolves({ comment: 9010, resolved: true }), null)
-  assert.equal(await posts({ task: 't-9003', comment: 9030 }), 'no comment 9030')
+  assert.equal(await posts({ task: 't-9003', comment: 9030 }), 'no comment 9030. Name the comment the write posted.')
   await db.query(`INSERT INTO task.comment (id, task, author, parent, text, posted) VALUES (9031, 't-9003', $1, NULL, 'For @[nobody@folded.example]', '2041-01-27')`, [sacha])
   assert.match(
     (await posts({ task: 't-9003', comment: 9031, parent: null, text: 'For @[nobody@folded.example]', mentions: ['nobody@folded.example'] })) ?? '',
-    /^a mention names no one the coop knows/,
+    /^a mention names no one the coop knows\. Mention someone the picker offers\.$/,
   )
 })
 
@@ -161,11 +161,11 @@ test('a reaction folds on and off as its entry says, once per comment, person an
 test('a reaction not of the six, or where the circle has reactions off, is refused, naming the circle and the rule', async () => {
   const reacts = async (payload: unknown) => (await one<{ why: string | null }>(`SELECT task.reacts($1) AS why`, [payload])).why
   assert.equal(await reacts({ comment: 9010, emoji: '👍', on: false }), null)
-  assert.equal(await reacts({ comment: 9010, emoji: '💩', on: true }), '💩 is no reaction: react with one of 👍 ❤️ 😄 🎉 👀 🙏')
+  assert.equal(await reacts({ comment: 9010, emoji: '💩', on: true }), '💩 is no reaction. React with one of 👍 ❤️ 😄 🎉 👀 🙏.')
   const { a } = await one<{ a: string }>('SELECT circle.assembly() AS a')
   await db.query(`INSERT INTO circle.setting_value (policy, circle, setting, value, "from") VALUES ('m-2041-001/1', $1, 'reactions', 'off', '2000-01-01')`, [a])
   assert.equal(
     await reacts({ comment: 9010, emoji: '👍', on: false }),
-    `reactions are off in ${a}, by rule m-2041-001/1: a rule turning them on, adopted by motion, lets a comment take them`,
+    `reactions are off in ${a}, by rule m-2041-001/1. Adopt a rule turning them on, by motion.`,
   )
 })

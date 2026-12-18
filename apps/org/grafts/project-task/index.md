@@ -149,9 +149,10 @@ from the filings the founding carried. `_tests/file.test.ts`: a task is
 filed and moved, one made on a project's page is filed in the same
 write, and a task not there or an archived project is refused, leaving
 nothing filed. `_tests/enabling.test.ts`: a filing is refused until its
-circle enables project and task. `_tests/conformance.test.ts` replays a
-fixture log holding `filed` at every version through its upcaster chain
-into its evolve.
+circle enables project and task. `_tests/conformance.test.ts` holds
+that it registers no guard, so it says no words of its own, and replays
+a fixture log holding `filed` at every version through its upcaster
+chain into its evolve.
 
 ## Invariants
 

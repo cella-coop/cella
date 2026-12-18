@@ -116,8 +116,8 @@ test('a second placing replaces the first whole, ending the tenures it drops and
 })
 
 test('a placing of a project not there is refused before anything is written, and of one archived by its rules', async () => {
-  assert.equal(reason(await place({ project: 'p-404', lead: null, members: [] }, as)), 'no project p-404')
-  assert.match(reason(await place({ project: 'labels', lead: null, members: [] }, as)), /the project was archived/)
+  assert.equal(reason(await place({ project: 'p-404', lead: null, members: [] }, as)), 'no project p-404. Name a project the coop holds.')
+  assert.equal(reason(await place({ project: 'labels', lead: null, members: [] }, as)), 'labels was archived on 2026-08-31. Set the members of a live project.')
 })
 
 test('a placing naming a person who is no active member is refused, and seats no one', async () => {

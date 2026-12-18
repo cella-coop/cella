@@ -1,8 +1,9 @@
 // Task's conformance: every guard it registers is one its pg driver
 // lists, from its rules or SQL's alone; each guard's WHENs are its rules,
-// compiled, token for token and in order; and over generated states, the
-// compiled SQL, run by Postgres, refuses and allows as `decide` does in
-// TypeScript, by the same rule (core db's suite); and a fixture log
+// compiled, token for token and in order, and each THEN its rule's words;
+// and over generated states, the compiled SQL, run by Postgres, refuses
+// and allows as `decide` does in TypeScript, by the same rule and in the
+// same words (core db's suite); and a fixture log
 // holding each of its domain events at every version replays through its
 // upcaster chain into its evolve (core models' `replays`); and the
 // readers its preview names, whom a mention may name, are those
@@ -13,7 +14,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
-import { caseWhens, disagreeing, judging, seedOf, unheld, unlisted, unread, vary, type Db, type Seat } from '@cella/org-db'
+import { caseWhens, disagreeing, judging, seedOf, unheld, unlisted, unread, unsaid, vary, type Db, type Seat } from '@cella/org-db'
 import { replays, type Written } from '@cella/org-models'
 import { evolve, rules, upcasters, versions, type Event, type Evolved, type Posting, type Reacting, type Resolving } from '../shared/models/index.ts'
 import { guards } from '../server/drivers/pg/rules.ts'
@@ -45,6 +46,10 @@ test('each guard\'s WHENs are its rules, compiled, in order', () => {
   assert.deepEqual(unheld(sql, rules, guards), [])
 })
 
+test('each guard\'s THENs are its rules\' words, so a refusal reads the same in the preview and from the notary', () => {
+  assert.deepEqual(unsaid(sql, rules, guards), [])
+})
+
 // A comment's mentions, in order, against those its payload names are
 // arrays, which its guard compares as text[] by a sqlOnly rule: one list
 // has many texts, `[ "hugo" ]` as `["hugo"]`. The post guard lets a
@@ -67,8 +72,8 @@ test('a comment\'s mentions, the guard compares as text[]', async () => {
       judging(db, 'task.posts', sofia, `{"comment": "90001", "task": "tk-mentions", "text": "Over to @[hugo] and @[ines]", "mentions": ${mentions}}`)
     assert.equal(await posts(`[ "${hugo}" , "${ines}" ]`), null)
     assert.equal(await posts(`["${hugo}","${ines}"]`), null)
-    assert.equal(await posts(`["${ines}", "${hugo}"]`), 'comment 90001 was posted otherwise than its payload names')
-    assert.equal(await posts(`["${hugo}"]`), 'comment 90001 was posted otherwise than its payload names')
+    assert.equal(await posts(`["${ines}", "${hugo}"]`), 'comment 90001 was posted otherwise than its payload names. Post it as the payload names it.')
+    assert.equal(await posts(`["${hugo}"]`), 'comment 90001 was posted otherwise than its payload names. Post it as the payload names it.')
   } finally {
     await db.query('ROLLBACK')
   }
@@ -82,6 +87,7 @@ const [sofia, hugo, ines] = ['sofia@lanterne.example', 'hugo@lanterne.example', 
 const near = {
   'task:comment:post': {
     fitting: {
+      named: '7',
       id: 7,
       above: null,
       unknown: null,
@@ -96,6 +102,7 @@ const near = {
     } satisfies Posting,
     others: {
       above: [1],
+      named: [null, '8'],
       unknown: ['nobody@lanterne.example'],
       author: [hugo],
       actor: [null, hugo],
@@ -106,20 +113,20 @@ const near = {
     absent: { id: null, above: null, author: null, task: null, parent: null, text: null },
   },
   'task:comment:resolve': {
-    fitting: { id: 3, parent: null } satisfies Resolving,
-    others: { parent: [1] },
+    fitting: { named: '3', id: 3, parent: null } satisfies Resolving,
+    others: { named: [null, '4'], parent: [1] },
     absent: { id: null, parent: null },
   },
   'task:comment:react': {
-    fitting: { id: 7, emoji: '👍', reactions: 'on', turned: true, reacted: true } satisfies Reacting,
-    others: { emoji: [null, '🦄'], reactions: [null, 'off'], turned: [null, false], reacted: [false] },
-    absent: { id: null, reactions: null, reacted: false },
+    fitting: { named: '7', id: 7, emoji: '👍', circle: 'web', reactions: 'on', policy: null, turned: true, reacted: true } satisfies Reacting,
+    others: { named: [null, '8'], emoji: [null, '🦄'], circle: ['root'], reactions: [null, 'off'], policy: ['r-0003'], turned: [null, false], reacted: [false] },
+    absent: { id: null, circle: null, reactions: null, reacted: false },
   },
 } as const
 
 const states = (op: string) => vary(near[op as keyof typeof near] as Parameters<typeof vary>[0], 400, seedOf(op))
 
-test('over generated states, the compiled SQL refuses and allows as decide does, by the same rule', async () => {
+test('over generated states, the compiled SQL refuses and allows as decide does, by the same rule and in the same words', async () => {
   for (const g of guards) {
     assert.deepEqual(await disagreeing(db, rules, g, states), [], g.fn)
   }

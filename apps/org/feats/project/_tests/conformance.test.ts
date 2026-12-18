@@ -1,8 +1,9 @@
 // Project's conformance: every guard it registers is one its pg driver
 // lists, from its rules or SQL's alone; each guard's WHENs are its
-// rules, compiled, token for token and in order; and over generated
-// states, the compiled SQL, run by Postgres, refuses and allows as
-// `decide` does in TypeScript, by the same rule (core db's suite); and a
+// rules, compiled, token for token and in order, and each THEN its
+// rule's words; and over generated states, the compiled SQL, run by
+// Postgres, refuses and allows as `decide` does in TypeScript, by the
+// same rule and in the same words (core db's suite); and a
 // fixture log holding each of its domain events at every version replays
 // through its upcaster chain into its evolve (core models' `replays`);
 // and the readers its preview names, whom a mention may name, are those
@@ -14,7 +15,7 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
 import { replays, type Written } from '@cella/org-models'
-import { base, disagreeing, seedOf, unheld, unlisted, unread, vary, type Db, type Seat } from '@cella/org-db'
+import { base, disagreeing, seedOf, unheld, unlisted, unread, unsaid, vary, type Db, type Seat } from '@cella/org-db'
 import { evolve, rules, upcasters, versions, type Budgeting, type Event, type Evolved, type Posting, type Reacting, type Resolving } from '../shared/models/index.ts'
 import { guards } from '../server/drivers/pg/rules.ts'
 import { readers } from '../server/drivers/pg/comment.ts'
@@ -45,35 +46,39 @@ test('each guard\'s WHENs are its rules, compiled, in order', () => {
   assert.deepEqual(unheld(sql, rules, guards), [])
 })
 
+test('each guard\'s THENs are its rules\' words, so a refusal reads the same in the preview and from the notary', () => {
+  assert.deepEqual(unsaid(sql, rules, guards), [])
+})
+
 const [sofia, hugo] = ['sofia@lanterne.example', 'hugo@lanterne.example']
 
 // States near one each command's guard lets stand.
 const near = {
   'project:project:budget': {
-    fitting: { id: 'website', budget: 1500000, amount: 1500000 } satisfies Budgeting,
-    others: { budget: [null, 900000], amount: [null, 900000] },
+    fitting: { named: 'website', id: 'website', budget: 1500000, amount: 1500000 } satisfies Budgeting,
+    others: { named: [null, 'launch'], budget: [null, 900000], amount: [null, 900000] },
     absent: { id: null, budget: null },
   },
   'project:comment:post': {
-    fitting: { comment: 12, author: sofia, project: 'website', parent: 7, text: 'Looks right.', above: null, named: 'website', answers: 7, wrote: 'Looks right.', actor: sofia } satisfies Posting,
-    others: { above: [3], author: [hugo], actor: [null, hugo], project: ['launch'], parent: [null, 9], answers: [null], text: ['Looks wrong.'] },
+    fitting: { asked: '12', comment: 12, author: sofia, project: 'website', parent: 7, text: 'Looks right.', above: null, named: 'website', answers: 7, wrote: 'Looks right.', actor: sofia } satisfies Posting,
+    others: { asked: [null, '13'], above: [3], author: [hugo], actor: [null, hugo], project: ['launch'], parent: [null, 9], answers: [null], text: ['Looks wrong.'] },
     absent: { comment: null, author: null, project: null, parent: null, text: null, above: null },
   },
   'project:comment:resolve': {
-    fitting: { comment: 7, parent: null } satisfies Resolving,
-    others: { parent: [3] },
+    fitting: { asked: '7', comment: 7, parent: null } satisfies Resolving,
+    others: { asked: [null, '8'], parent: [3] },
     absent: { comment: null, parent: null },
   },
   'project:comment:react': {
-    fitting: { comment: 7, emoji: '🎉', turned: true } satisfies Reacting,
-    others: { emoji: [null, '🔥', '👍'], turned: [null, false] },
-    absent: { comment: null },
+    fitting: { asked: '7', comment: 7, emoji: '🎉', circle: 'web', policy: null, turned: true } satisfies Reacting,
+    others: { asked: [null, '8'], emoji: [null, '🔥', '👍'], circle: ['root'], policy: ['r-0003'], turned: [null, false] },
+    absent: { comment: null, circle: null },
   },
 } as const
 
 const states = (op: string) => vary(near[op as keyof typeof near] as Parameters<typeof vary>[0], 400, seedOf(op))
 
-test('over generated states, the compiled SQL refuses and allows as decide does, by the same rule', async () => {
+test('over generated states, the compiled SQL refuses and allows as decide does, by the same rule and in the same words', async () => {
   for (const g of guards) {
     assert.deepEqual(await disagreeing(db, rules, g, states), [], g.fn)
   }

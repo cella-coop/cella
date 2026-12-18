@@ -1,6 +1,6 @@
 +++
 title = "Timesheet"
-updated = 2026-12-19
+updated = 2026-12-20
 +++
 
 Time worked, by worker and day, member or not, and each worker's
@@ -91,8 +91,8 @@ confluent. At rung 1 the entry's triggers read its period `FOR SHARE` and
 the approval updates it, so Postgres serialises them. A correction of
 an entry not there, or of one its actor cannot read, is refused by its
 handler as it loads it, before its payload is built, in the same words,
-its guard's: `no entry <id>`, so a refusal never tells that an entry
-exists. Every other refusal before the
+its guard's: `no entry <id>. Name an entry the coop holds.`, so a
+refusal never tells that an entry exists. Every other refusal before the
 append is said below.
 
 Each of timesheet's handlers loads, decides, evolves and appends, as
@@ -109,16 +109,17 @@ entry will be, and evolves what it loaded by timesheet's own evolve.
 What evolve would refuse is refused before it, in the words of the
 trigger or the guard that refuses it: a log into an approved month,
 `the member's <month> in <circle> was approved on <day>: it takes no new
-entries`; a correction of no entry, `no entry <id>`, and of one in an
+entries`; a correction of no entry, `no entry <id>. Name an entry the
+coop holds.`, and of one in an
 approved month, `…: its entries stand`; a submission of an approved
 month, `the member's <month> in <circle> was approved on <day>`, as an
 approval of one is; and an approval of a month not there, `the member
-has no timesheet for <month> in <circle>`, or not submitted, `the
-member's <month> in <circle> is not submitted`. Timesheet's rules then
-judge what evolve leaves, before anything is written, in the rule's
-words after what it judged, `the entry on <day>: …`, `entry <id>: …` or
-`the member's <month> in <circle>: …`, so a week of entries names the
-day refused: an entry its worker's own and on a day that has come, a month
+has no timesheet for <month> in <circle>. Name a month its member logged
+time in.`, or not submitted, `the member's <month> in <circle> is not
+submitted`. Timesheet's rules then judge what evolve leaves, before
+anything is written, in the rule's words, its reason and its fix with
+the values it read, the day, the month and its circle, or the entry:
+an entry its worker's own and on a day that has come, a month
 submitted by its member with time in it, approved by someone other than
 its member once it is over, and an entry corrected by its worker. The
 guards and the triggers still judge every write as the notary settles
@@ -224,13 +225,20 @@ entry is its worker's own, on a day that has come; a month is
 submitted by its member, the write submitting it, with time in it; it
 is approved, by the write's actor on the verdict date, by someone other
 than its member, once it is over; and an entry is corrected by its
-worker. The guards stay hand-written SQL, the authority, and say the
-refusal's words; the driver, `server/drivers/pg/rules.ts`, lists
+worker. The guards stay hand-written SQL, the authority, and each says
+its rule's words, its reason and its fix with the values it read, a day,
+a month and its circle, the first day after a month, and an entry by
+the id the payload names, and never the member, so a refusal reads the
+same in the preview and from the notary; the driver,
+`server/drivers/pg/rules.ts`, lists
 each guard timesheet registers, its four with the columns their rules
 read and its body's three `sqlOnly`, and `_tests/conformance.test.ts`
 (`cella test conformance timesheet`) holds each guard's `WHEN`s equal
-to its rules compiled, and refusing and allowing as `decide` does over
-generated states. The triggers, that an entry has time, lowers it alone
+to its rules compiled and its `THEN`s to their words, and refusing and
+allowing as `decide` does over generated states, by the same rule and in
+the same words ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules),
+[conformance](../../../../_corpus/doc/architecture.md#conformance)). The triggers, that an entry has time, lowers it alone
 and goes into no approved month, and that a month stays approved, stay
 SQL's: they are no guard.
 

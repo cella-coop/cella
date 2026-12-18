@@ -1,8 +1,9 @@
 // Timesheet's conformance: every guard it registers is one its pg driver
 // lists, from its rules or SQL's alone; each guard's WHENs are its rules,
-// compiled, token for token and in order; and over generated states, the
-// compiled SQL, run by Postgres, refuses and allows as `decide` does in
-// TypeScript, by the same rule (core db's suite); and a fixture log
+// compiled, token for token and in order, and each THEN its rule's words;
+// and over generated states, the compiled SQL, run by Postgres, refuses
+// and allows as `decide` does in TypeScript, by the same rule and in the
+// same words (core db's suite); and a fixture log
 // holding each of its domain events at every version replays through its
 // upcaster chain into its evolve (core models' `replays`). Run by `cella
 // test conformance timesheet`.
@@ -12,7 +13,7 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
 import { day, replays, type Written } from '@cella/org-models'
-import { disagreeing, seedOf, unheld, unlisted, vary } from '@cella/org-db'
+import { disagreeing, seedOf, unheld, unlisted, unsaid, vary } from '@cella/org-db'
 import { evolve, key, rules, upcasters, versions, type Approving, type Correcting, type Event, type Evolved, type Logging, type Submitting } from '../shared/models/index.ts'
 import { guards } from '../server/drivers/pg/rules.ts'
 
@@ -42,6 +43,10 @@ test('each guard\'s WHENs are its rules, compiled, in order', () => {
   assert.deepEqual(unheld(sql, rules, guards), [])
 })
 
+test('each guard\'s THENs are its rules\' words, so a refusal reads the same in the preview and from the notary', () => {
+  assert.deepEqual(unsaid(sql, rules, guards), [])
+})
+
 const [sofia, hugo] = ['sofia@lanterne.example', 'hugo@lanterne.example']
 
 // States near one each command's guard lets stand.
@@ -51,25 +56,25 @@ const near = {
     others: { member: [hugo, null], day: [day('2026-10-24'), day('2026-10-25')], actor: [null, hugo] },
   },
   'timesheet:period:submit': {
-    fitting: { member: sofia, actor: sofia, period: sofia, submitted: day('2026-11-01'), entries: 3 } satisfies Submitting,
-    others: { member: [hugo, null], actor: [null, hugo], period: [null], submitted: [null], entries: [0, 3] },
+    fitting: { member: sofia, month: '2026-10', circle: 'web', actor: sofia, period: sofia, submitted: day('2026-11-01'), entries: 3 } satisfies Submitting,
+    others: { member: [hugo, null], month: ['2026-09'], circle: ['root'], actor: [null, hugo], period: [null], submitted: [null], entries: [0, 3] },
     absent: { period: null, submitted: null, entries: null },
   },
   'timesheet:period:approve': {
-    fitting: { member: sofia, approved: day('2026-11-02'), approver: hugo, end: day('2026-11-01'), actor: hugo, today: day('2026-11-02') } satisfies Approving,
-    others: { approved: [null, day('2026-11-01')], approver: [null, sofia, hugo], actor: [null, sofia], end: [day('2026-11-03')] },
+    fitting: { month: '2026-10', circle: 'web', member: sofia, approved: day('2026-11-02'), approver: hugo, end: day('2026-11-01'), actor: hugo, today: day('2026-11-02') } satisfies Approving,
+    others: { month: [null, '2026-09'], circle: ['root'], member: [hugo], approved: [null, day('2026-11-01')], approver: [null, sofia, hugo], actor: [null, sofia], end: [day('2026-11-03')] },
     absent: { member: null, approved: null, approver: null, end: null },
   },
   'timesheet:entry:correct': {
-    fitting: { entry: 'en-1', member: sofia, actor: sofia } satisfies Correcting,
-    others: { member: [hugo, null], actor: [null, hugo] },
+    fitting: { named: 'en-1', entry: 'en-1', member: sofia, actor: sofia } satisfies Correcting,
+    others: { named: [null, 'en-2'], member: [hugo, null], actor: [null, hugo] },
     absent: { entry: null, member: null },
   },
 } as const
 
 const states = (op: string) => vary(near[op as keyof typeof near] as Parameters<typeof vary>[0], 400, seedOf(op))
 
-test('over generated states, the compiled SQL refuses and allows as decide does, by the same rule', async () => {
+test('over generated states, the compiled SQL refuses and allows as decide does, by the same rule and in the same words', async () => {
   for (const g of guards) {
     assert.deepEqual(await disagreeing(db, rules, g, states), [], g.fn)
   }

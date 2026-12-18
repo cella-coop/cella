@@ -1,6 +1,6 @@
 +++
 title = "project-timesheet"
-updated = 2026-12-19
+updated = 2026-12-20
 +++
 
 Time against a project, what it spent of the budget, what it cost the
@@ -152,9 +152,10 @@ holds. `_tests/book.test.ts`: time logged against a
 project is logged and booked in one write, and time against an archived
 project is refused, leaving no entry; a call of two, one on an
 archived project, books the other alone in one entry and refuses it by
-its place. `_tests/conformance.test.ts`
-replays a fixture log holding `booked` at every version through its
-upcaster chain into its evolve. `_tests/reads.test.ts`: a project's
+its place. `_tests/conformance.test.ts` holds that it registers no
+guard, so it says no words of its own, and replays a fixture log
+holding `booked` at every version through its upcaster chain into its
+evolve. `_tests/reads.test.ts`: a project's
 latest entries, read as a reader of the project alone, show an entry of
 another circle as a Restricted row after the one they read, every field
 null, and its hours by member only the member they read; the Project

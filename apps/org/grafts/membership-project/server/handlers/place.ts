@@ -1,8 +1,8 @@
 import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
-import { day, decide } from '@cella/org-models'
+import { day, decide, words } from '@cella/org-models'
 import { actions, heldFor, roles, type Place } from '../../shared/models/actions.ts'
 import { event, evolve, versions } from '../../shared/models/evolve.ts'
-import { rules } from '../../shared/models/rules.ts'
+import { held, rules } from '../../shared/models/rules.ts'
 import type { OpenPlaces, Tenure } from '../ports/index.ts'
 import { loading } from './project.ts'
 
@@ -53,20 +53,23 @@ function placedOf(project: string, tenures: Tenure[]): Place | null {
 export const placing = (input: Place, open: OpenPlaces): Write<Placed> => ({
   op,
   request: input,
-  load: loading(input.project, open),
+  load: loading(input.project, open, words(held, { named: input.project })),
   state: async (tx) => {
     const places = open(tx)
     const named = [...(input.lead ? [input.lead] : []), ...input.members]
     const { project, tenures, inactive, by } = await places.load(input.project, named)
     if (!project) {
-      throw refusal(`no project ${input.project}`)
+      const { reason, fix } = words(held, { named: input.project })
+      throw refusal(reason, fix)
     }
     const placed = placedOf(project.id, tenures)
     const e = event({ n: 0, op, actor: by.actor, date: by.today, payload: { project: project.id, lead: input.lead, members: input.members }, v: versions }, project.currency)!
     const next = evolve({ shares: new Map(), placed: new Map(placed ? [[placed.project, placed]] : []) }, e).placed.get(project.id) ?? null
-    const refused = decide(rules, op, { project: project.id, archived: project.archived ? day(project.archived) : null, inactive })
+    const judged = { named: input.project, project: project.id, archived: project.archived ? day(project.archived) : null, inactive }
+    const refused = decide(rules, op, judged)
     if (refused) {
-      throw refusal(refused.refuse.reason, refused.refuse.fix)
+      const { reason, fix } = words(refused, judged)
+      throw refusal(reason, fix)
     }
     const wanted = [
       ...(next?.lead ? [{ member: next.lead, role: roles.lead as string }] : []),

@@ -1,8 +1,8 @@
 import { atomic, call, personal, refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
-import { day, decide } from '@cella/org-models'
+import { day, decide, words } from '@cella/org-models'
 import { actions } from '../../shared/models/actions.ts'
 import { event, evolve, key, versions, type Evolved, type Month } from '../../shared/models/evolve.ts'
-import { rules } from '../../shared/models/rules.ts'
+import { entered, rules, sheeted } from '../../shared/models/rules.ts'
 import type { Approved, Correct, Corrected, Log, Logged, Period, Submitted } from '../../shared/models/timesheet.ts'
 import type { By, Open, Timesheets } from '../ports/index.ts'
 
@@ -29,13 +29,14 @@ const happened = (op: Action, payload: Record<string, unknown>, by: By) =>
   event({ n: 0, op, actor: by.actor, date: by.today, payload, v: versions })!
 
 // Decides by timesheet's rules over what evolve leaves, so a write they
-// refuse is refused before anything is written, in the rule's words
-// after what it judged, the entry or the month, so a week of entries
-// names the day refused.
-const decided = (op: Action, what: string, state: Record<string, unknown>) => {
+// refuse is refused before anything is written, in the rule's words, its
+// reason and its fix with the values it read, so a week of entries names
+// the day refused.
+const decided = (op: Action, state: Record<string, unknown>) => {
   const refused = decide(rules, op, state)
   if (refused) {
-    throw refusal(`${what}: ${refused.refuse.reason}`, refused.refuse.fix)
+    const { reason, fix } = words(refused, state)
+    throw refusal(reason, fix)
   }
 }
 
@@ -85,7 +86,7 @@ export const logging = (input: Log, open: Open): Write<Logged> => ({
     approved(s.months.get(key({ member: input.member, month: input.day.slice(0, 7), circle })), ': it takes no new entries')
     const made = { entry, circle, member: input.member, day: input.day, billable: input.billable, note: input.note ?? '' }
     const next = evolve(s, happened(op, { ...made, minutes: pending }, by))
-    decided(op, `the entry on ${input.day}`, { member: input.member, day: day(input.day), actor: by.actor, today: day(by.today) })
+    decided(op, { member: input.member, day: day(input.day), actor: by.actor, today: day(by.today) })
     await appended(port, next, s, input.minutes, `the member's ${input.day.slice(0, 7)} in ${circle}`)
     return { entry, circle, member: input.member, day: input.day, minutes: input.minutes, billable: input.billable }
   },
@@ -104,7 +105,8 @@ export async function log(items: readonly Log[], deps: Deps, open: Open, o: Aske
 export const loading = (entry: string, open: Open) => async (db: Db): Promise<Evolved> => {
   const s = await open(db).load(entry)
   if (!s) {
-    throw refusal(`no entry ${entry}`)
+    const { reason, fix } = words(entered, { named: entry })
+    throw refusal(reason, fix)
   }
   return s
 }
@@ -130,7 +132,7 @@ export const correcting = (input: Correct, open: Open): Write<Corrected, Evolved
     const t = [...s.entries.values()][0]
     approved([...s.months.values()][0], ': its entries stand')
     const next = evolve(s, happened(op, { entry: t.id, member: t.member, minutes: pending }, by))
-    decided(op, `entry ${t.id}`, { entry: t.id, member: t.member, actor: by.actor })
+    decided(op, { named: input.entry, entry: t.id, member: t.member, actor: by.actor })
     await appended(port, next, s, input.minutes, `entry ${t.id}`)
     return { ...input, member: t.member, day: t.day, circle: t.circle }
   },
@@ -161,7 +163,7 @@ const moving = async (port: Timesheets, op: Action, input: Period, s: Evolved, j
   const entries = await port.entries(input)
   const next = evolve(s, happened(op, { member: input.member, month: input.month, circle: input.circle }, by))
   const m = next.months.get(key(input))!
-  decided(op, `the member's ${input.month} in ${input.circle}`, judged(m, entries, by))
+  decided(op, { month: input.month, circle: input.circle, ...judged(m, entries, by) })
   await appended(port, next, s, null, `the member's ${input.month} in ${input.circle}`)
   return m
 }
@@ -206,7 +208,8 @@ const approving = (input: Period, open: Open): Write<Approved, Evolved> => ({
   request: input,
   load: period(input, open, (m) => {
     if (!m) {
-      throw refusal(`the member has no timesheet for ${input.month} in ${input.circle}`)
+      const { reason, fix } = words(sheeted, { month: input.month, circle: input.circle })
+      throw refusal(reason, fix)
     }
     approved(m)
     if (!m.submitted) {

@@ -128,7 +128,7 @@ eachBrowser((name, launch) => {
       const reply = await su.query<{ id: string }>(`SELECT id FROM task.comment WHERE task = $1 AND author = $2`, [task, thomas])
       const refused = await post({ task, parent: Number(reply.rows[0].id), text: 'And another thing' }, { db: reader(app, lea), actor: lea, sign: sign(lea) })
       assert.equal(refused.state, 'refused', `${name}: a reply to a reply is refused`)
-      assert.equal('reason' in refused && refused.reason, `comment ${reply.rows[0].id} is a reply: reply to its root, comment ${root.rows[0].id}`)
+      assert.equal('reason' in refused && refused.reason, `comment ${reply.rows[0].id} is a reply. Reply to its root, comment ${root.rows[0].id}.`)
 
       // The founding's thread on the go-live checklist waits on Yusuf.
       const c = await open(yusuf, '/inbox', 'dark')

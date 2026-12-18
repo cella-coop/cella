@@ -93,7 +93,8 @@ stand, and two moves of one task resolve to the later receipt. A write
 over a task not there, or a comment not there, or over one its actor
 cannot read, is refused by its handler as it loads it, before its
 payload is built, in the same words, the guards': `no task <id>`,
-`no comment <id>`, so a refusal never tells that a task exists. A move
+`no comment <id>. Name a comment of the task.`, so a refusal never tells
+that a task exists. A move
 sets any status short of done, and moving a done task back reopens it;
 done is a completion, which records its day and keeps the first one.
 A body is saved by an editor's browser, signed by its device, at a pause
@@ -238,15 +239,23 @@ is none of core body's six, one where the comment's circle has
 `reactions` off, and one not on or off as its payload names. That a
 comment's mentions, in order, are those its payload names compares two
 `text[]`, which the builder has no term for, so it is a `sqlOnly` rule
-at its place, its own `WHEN` with the same refusal. The
+at its place, its own `WHEN` with the same refusal. The guards stay
+hand-written SQL, the authority, and each says its rule's words, its
+reason and its fix with the values it read, the comment by the id the
+payload names, its parent and its root, the emoji, and the circle and
+the rule that turned reactions off, so a refusal reads the same in the
+preview and from the notary. The
 driver, `server/drivers/pg/rules.ts`, lists each guard task registers,
 its comments' three with the columns their rules read and its body's
 two, `task.contributed` and `task.based`, `sqlOnly`, and
 `_tests/conformance.test.ts` (`cella test conformance task`)
-holds each guard's `WHEN`s equal to its rules compiled, and refusing and
-allowing as `decide` does over generated states; and the readers it
-names, whom a mention of a task may name, `readers`, equal to those row-level
-security lets read it (`unread`).
+holds each guard's `WHEN`s equal to its rules compiled and its `THEN`s
+to their words, and refusing and allowing as `decide` does over
+generated states, by the same rule and in the same words; and the
+readers it names, whom a mention of a task may name, `readers`, equal
+to those row-level security lets read it (`unread`) ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules),
+[conformance](../../../../_corpus/doc/architecture.md#conformance)).
 
 Every record names its owning circle, `circle`, a foreign key into
 core's circles ([owning

@@ -73,8 +73,8 @@ LEFT JOIN project.milestone m ON m.project = p.id
 GROUP BY p.id;
 
 -- Its guard's WHENs are project's rules,
--- shared/models/rules.ts, compiled by its driver;
--- _tests/conformance.test.ts holds them equal.
+-- shared/models/rules.ts, compiled by its driver, and its THENs their
+-- words; _tests/conformance.test.ts holds them equal.
 
 -- project:project:budget — the write set the budget it names. Whether the
 -- budget still covers what was shared from it is the membership-project
@@ -83,8 +83,8 @@ CREATE FUNCTION project.budgets(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN p.id IS NULL THEN 'no project ' || coalesce(w.id, 'is named')
-    WHEN cella.minor(p.budget) IS DISTINCT FROM w.cents THEN p.id || '''s budget was not set by this write'
+    WHEN p.id IS NULL THEN 'no project ' || coalesce(w.id::text, 'none') || '. Name a project the coop holds.'
+    WHEN cella.minor(p.budget) IS DISTINCT FROM w.cents THEN coalesce(p.id::text, 'none') || '''s budget was not set by this write. Set the budget the payload names.'
   END
   FROM (SELECT payload ->> 'project' AS id, (payload ->> 'amount')::bigint AS cents) w
   LEFT JOIN project.project p ON p.id = w.id;

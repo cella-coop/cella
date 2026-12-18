@@ -1,9 +1,9 @@
 import { atomic, call, refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
-import { decide } from '@cella/org-models'
+import { decide, words } from '@cella/org-models'
 import { actions } from '../../shared/models/actions.ts'
 import { event, evolve, versions, type Evolved } from '../../shared/models/evolve.ts'
 import type { Add, Added, Archive, Archived, Budget, Budgeted, Complete, Completed, Create, Created, Icon, Iconed } from '../../shared/models/project.ts'
-import { rules } from '../../shared/models/rules.ts'
+import { budgetable, rules } from '../../shared/models/rules.ts'
 import type { By, OpenProjects } from '../ports/index.ts'
 
 type Action = keyof typeof actions
@@ -69,12 +69,13 @@ export async function create(items: readonly Create[], deps: Deps, open: OpenPro
 }
 
 // How a write over a project loads it: the words a project not there is
-// refused in, or one without what `has` asks of it; the words an
+// refused in, or one without what `has` asks of it, a rule's reason and
+// fix apart where its guard's rule says them; the words an
 // archived project is refused in after its day, none for a write one
 // takes, an archive; and what the command's event names beyond its
 // payload, from the project loaded.
 export interface Loading {
-  missing: string
+  missing: string | { reason: string; fix: string }
   has?: (s: Evolved) => boolean
   live?: string
   made?: (s: Evolved, by: By) => Record<string, unknown>
@@ -89,7 +90,7 @@ export const loading =
   async (db: Db): Promise<Evolved> => {
     const s = await open(db).load(project)
     if (!s || (how.has && !how.has(s))) {
-      throw refusal(how.missing)
+      throw typeof how.missing === 'string' ? refusal(how.missing) : refusal(how.missing.reason, how.missing.fix)
     }
     return s
   }
@@ -106,9 +107,11 @@ const evolving = async (tx: Db, open: OpenProjects, op: Action, payload: { proje
     throw refusal(`${s.id} was archived on ${s.archived}${how.live}`)
   }
   const next = evolve(s, happened(op, { ...payload, ...how.made?.(s, by) }, by, base), base)
-  const refused = decide(rules, op, { id: next.id, budget: next.budget, amount: payload.amount ?? null })
+  const judged = { named: payload.project, id: next.id, budget: next.budget, amount: payload.amount ?? null }
+  const refused = decide(rules, op, judged)
   if (refused) {
-    throw refusal(`${refused.refuse.reason}. ${refused.refuse.fix}`)
+    const { reason, fix } = words(refused, judged)
+    throw refusal(reason, fix)
   }
   if (!(await port.append(next, s))) {
     throw refusal(`${s.id} moved on since it was read`)
@@ -173,10 +176,10 @@ export async function completeMilestone(items: readonly Complete[], deps: Deps, 
 // before anything is written. Ordered: `project.budgets` checks the write
 // set it, and the membership-project graft's guard that it still covers
 // the shares. A budget of no project is refused in the words of
-// `project.budgets`.
+// `project.budgets`, its rule's.
 const budgeting = (input: Budget, open: OpenProjects): Write<Budgeted, Evolved> => {
   const how: Loading = {
-    missing: `no project ${input.project}`,
+    missing: words(budgetable, { named: input.project }),
     live: '',
     made: (s) => {
       if (input.currency != null && input.currency !== s.currency) {

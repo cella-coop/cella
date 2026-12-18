@@ -4,7 +4,8 @@ INSERT INTO cella.power (op, power, amount, owner) VALUES
   ('membership-task:task:assign', 'edit-task', NULL, 'membership-task');
 
 -- Its WHENs are membership-task's rules, shared/models/rules.ts,
--- compiled by its driver; _tests/conformance.test.ts holds them
+-- compiled by its driver, and its THENs their words;
+-- _tests/conformance.test.ts holds them
 -- equal.
 
 -- membership-task:task:assign — the task it names exists. The graft's
@@ -14,7 +15,7 @@ CREATE FUNCTION membership_task.assigns(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN t.id IS NULL THEN 'no task ' || coalesce(w.task, 'is named')
+    WHEN t.id IS NULL THEN 'no task ' || coalesce(w.task::text, 'none') || '. Name a task the coop holds.'
   END
   FROM (SELECT payload ->> 'task' AS task) w
   LEFT JOIN task.worklist t ON t.id = w.task;

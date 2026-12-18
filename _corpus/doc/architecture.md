@@ -2606,10 +2606,14 @@ a Restricted row and count it, and the work grafts' reads, contact-invoice,
 contact-project, expense-file, expense-project, invoice-project,
 membership-project, membership-task and project-timesheet, show a
 reader of either end the other as Restricted, each held by its slice
-test (`cella test slice <graft>`). `circle.linked` reads a link to a
+test (`cella test slice <graft>`), and so do the governance grafts'
+reads, document-meeting, document-membership, meeting-membership and
+meeting-motion, each held by its slice test too; membership-motion's
+link has one end, its motion, so its table already reads to whoever
+reads that end. `circle.linked` reads a link to a
 reader of any end, and only a link (`cella test slice project-task`;
 `cella test e2e denial`, which reads every link through it as a reader
-in no circle and finds no row). The governance and posting grafts'
+in no circle and finds no row). The posting grafts'
 queries over a link still read its table, so they drop a link whose
 other end their reader cannot read, until each moves onto it; no tool
 yet refuses one that does not. A move is *accepted*: ruled on 15 Dec and not yet built.
@@ -4429,8 +4433,9 @@ alone, never its id, its kind or its title. Core reads it so, as
 owner, whose owner reads each end under that end's own row-level
 policies as the reader
 ([reading](../../apps/org/core/feats/circle/index.md#reading)); a project's
-tasks and the work grafts' reads read their links through it, and the
-governance and posting grafts' queries move onto it (*accepted*). A link whose record moves to another circle
+tasks, the work grafts' reads and the governance grafts' read their
+links through it, and the posting grafts' queries move onto it
+(*accepted*). A link whose record moves to another circle
 stands, and each read of it is judged again as its reader
 (*accepted*).
 

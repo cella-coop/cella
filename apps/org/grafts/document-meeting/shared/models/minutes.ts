@@ -1,5 +1,9 @@
 import type { Canon } from '@cella/org-body/models'
 
+// A record of the other end its reader cannot read: Restricted, every
+// field null.
+export type Restricted<T> = { [K in keyof T]: null }
+
 // A meeting as a document's page names the one it minutes.
 export interface Summary {
   id: string
@@ -20,16 +24,18 @@ export interface Minutes {
   adopted: string | null
 }
 
-// The graft's data on a meeting's page: its minutes, if begun, whether
-// they may still be.
+// The graft's data on a meeting's page: its minutes, if begun, Restricted
+// where they are kept in a document its reader cannot read, and whether
+// they may still be begun.
 export interface OnMeeting {
-  minutes: Minutes | null
+  minutes: Minutes | Restricted<Minutes> | null
   cancelled: boolean
 }
 
-// The graft's data on a document's page: the meeting it minutes, if any.
+// The graft's data on a document's page: the meeting it minutes, if any,
+// Restricted where its reader cannot read it.
 export interface OnDocument {
-  of: Summary | null
+  of: Summary | Restricted<Summary> | null
 }
 
 export interface Minute {

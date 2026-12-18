@@ -44,23 +44,3 @@ CREATE TRIGGER resolves BEFORE INSERT OR UPDATE ON meeting_motion.tabled
 GRANT USAGE ON SCHEMA meeting_motion TO cella_app, cella_guards;
 GRANT SELECT, INSERT ON meeting_motion.tabled TO cella_app;
 GRANT SELECT ON meeting_motion.tabled TO cella_guards;
-
--- The motion each item of a meeting tables, to whoever reads the item's
--- circle and to no one else. It runs as its owner, since the link reads
--- only where its motion reads too, and a reader of the agenda is told an
--- item tables a motion they do not read, which the reads then resolve as
--- them: Restricted, by its item alone.
-CREATE FUNCTION meeting_motion.tabling(meeting text)
-RETURNS TABLE (item bigint, motion text)
-LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
-BEGIN ATOMIC
-  SELECT t.item, t.motion
-  FROM meeting_motion.tabled t
-  JOIN meeting.agenda i ON i.id = t.item AND i.meeting = t.meeting
-  WHERE t.meeting = tabling.meeting
-    AND ((SELECT circle.whole()) OR i.circle = ANY ((SELECT circle.reads('{meeting}'))::text[]));
-END;
-
-REVOKE EXECUTE ON FUNCTION meeting_motion.tabling(text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION meeting_motion.tabling(text) TO cella_app;
-COMMENT ON FUNCTION meeting_motion.tabling(text) IS 'audience: shared by meeting: which motion each item of a meeting tables, for whoever reads the item';

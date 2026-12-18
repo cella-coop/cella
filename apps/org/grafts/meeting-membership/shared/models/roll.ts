@@ -1,11 +1,12 @@
 export type Status = 'present' | 'excused' | 'absent'
 
 // A member at a meeting: expected, seated in its circle on its day, or a
-// guest who marked themselves; and their mark, if any.
+// guest who marked themselves; and their mark, if any. A guest its reader
+// cannot read is Restricted, their id, address and name null.
 export interface Expected {
-  id: string
-  member: string
-  name: string
+  id: string | null
+  member: string | null
+  name: string | null
   seated: boolean
   status: Status | null
 }

@@ -9,13 +9,15 @@ export interface Marked extends Read {
 }
 
 // A text a member is to read: a document's binding version, adopted on a
-// day, and the day they read it, or none.
+// day, and the day they read it, or none. A reading of a version its
+// reader cannot read is Restricted: its id, document, title, version and
+// adoption null, its day the reading's own.
 export interface Text {
-  id: string
-  document: string
-  title: string
-  version: string
-  adopted: string
+  id: string | null
+  document: string | null
+  title: string | null
+  version: string | null
+  adopted: string | null
   read: string | null
 }
 

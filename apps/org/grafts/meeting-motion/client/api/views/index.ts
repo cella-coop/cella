@@ -8,7 +8,8 @@ const Tabled = lazy(() => import('../../components/Tabled.svelte'))
 
 // The graft's client side: under a meeting's agenda the motions it
 // tables and where each stands, and tabling one; on a motion's page,
-// the meetings it is tabled at.
+// the meetings it is tabled at. An end its reader cannot read is
+// Restricted, linking nowhere, as a Ref they cannot read shows.
 export const app: App = mounted('meeting-motion', [], [
   extend(meetings, {
     page: {
@@ -19,7 +20,10 @@ export const app: App = mounted('meeting-motion', [], [
   }),
   extend(motions, {
     page: {
-      related: (s: Sitting[]) => s.map((m) => ({ label: m.title, sub: `${date(m.at)}, ${m.status}`, href: `/meetings/${m.meeting}` })),
+      related: (s: Sitting[]) =>
+        s.map((m) =>
+          m.meeting === null || m.title === null || m.at === null ? { label: 'Restricted', sub: 'meeting' } : { label: m.title, sub: `${date(m.at)}, ${m.status}`, href: `/meetings/${m.meeting}` },
+        ),
     },
   }),
 ])

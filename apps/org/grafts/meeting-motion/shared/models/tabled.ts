@@ -21,12 +21,13 @@ export interface OnMeeting {
   open: boolean
 }
 
-// A meeting a motion is tabled at, as the motion's page lists it.
+// A meeting a motion is tabled at, as the motion's page lists it; one
+// its reader cannot read is Restricted, every field null.
 export interface Sitting {
-  meeting: string
-  title: string
-  at: string
-  status: string
+  meeting: string | null
+  title: string | null
+  at: string | null
+  status: string | null
 }
 
 // An item added to the agenda with the motion it tables, and what

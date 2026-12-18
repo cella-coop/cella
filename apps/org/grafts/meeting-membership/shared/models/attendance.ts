@@ -1,10 +1,11 @@
 export const statuses = ['present', 'excused', 'absent'] as const
 export type Status = (typeof statuses)[number]
 
-// A member's mark at a meeting, by whom and when.
+// A member's mark at a meeting, by whom and when; of a member its
+// reader cannot read, Restricted: its member, name and who marked it null.
 export interface Mark {
-  member: string
-  name: string
+  member: string | null
+  name: string | null
   status: Status
   marked: string | null
   by: string | null
@@ -18,10 +19,11 @@ export interface Attend {
   status: Status
 }
 
-// A meeting a member was marked at, as their page lists it.
+// A meeting a member was marked at, as their page lists it; one its
+// reader cannot read is Restricted, its id, title and time null.
 export interface Attended {
-  meeting: string
-  title: string
-  at: string
+  meeting: string | null
+  title: string | null
+  at: string | null
   status: Status
 }

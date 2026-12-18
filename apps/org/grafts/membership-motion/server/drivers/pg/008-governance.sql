@@ -1,7 +1,9 @@
 -- motion:motion:propose — who decides what of seats: a seat is the
 -- motion of a circle that may decide about its circle, never its own
--- but for the assembly's (`motion.decides`), and names an
--- active member for a role of that circle; ending one names a seat held.
+-- but for the assembly's (`motion.decides`), and names a person whose
+-- seat counts there (`circle_person.counts`), for a role of that circle:
+-- an active member in the assembly, and elsewhere any person membership
+-- has not suspended or let go; ending one names a seat held.
 -- Which circle admits, suspends and lets members go is the collective
 -- mandates', which the motion feat's guard `empowers` reads.
 CREATE FUNCTION membership_motion.circle_asks(payload jsonb) RETURNS text
@@ -10,8 +12,9 @@ BEGIN ATOMIC
   SELECT r FROM (
     SELECT CASE
       WHEN NOT EXISTS (SELECT FROM circle.circle c WHERE c.id = g.circle) THEN 'no circle ' || coalesce(g.circle, 'is named')
-      WHEN g.kind = 'seat' AND NOT EXISTS (SELECT FROM membership.roster m WHERE m.address = g.member AND m.status = 'active')
-        THEN 'the member to seat is not an active member'
+      WHEN g.kind = 'seat' AND NOT circle_person.counts(g.member, g.circle, cella.verdict_date())
+        THEN 'the member may not sit in ' || g.circle || ': '
+          || circle_person.unseated(g.member, g.circle, cella.verdict_date())
       WHEN g.kind = 'seat' AND g.role IS NOT NULL
         AND NOT EXISTS (SELECT FROM circle.role x WHERE x.id = g.role AND x.circle IN (g.circle, '*'))
         THEN 'no role ' || g.role || ' in ' || g.circle

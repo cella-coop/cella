@@ -1,6 +1,8 @@
 // What a motion asks of members, on a database holding the app's core,
 // the motion and member feats and this graft: the kinds it registers,
-// `membership_motion.asks` checking each action applies to its member, and
+// `membership_motion.asks` checking each action applies to its member,
+// `circle_asks` seating a person who is no member outside the assembly
+// alone, and
 // the guards on a suspension, a reinstatement and an exclusion naming
 // what the cited motion asks. Run by `cella test slice membership-motion`.
 
@@ -51,6 +53,19 @@ before(async () => {
        ('m-4', 1, 'exclude', '{"member": "old@lanterne.example"}'),
        ('m-5', 1, 'reinstate', '{"member": "chloe@lanterne.example"}')`,
   )
+  // Brand and coordination, circles beside the assembly: coordination
+  // may decide who sits in Brand, and Brand may not decide it itself.
+  await db.query(`INSERT INTO circle.circle (id, name) VALUES ('brand', 'Brand'), ('coordination', 'Coordination') ON CONFLICT DO NOTHING`)
+  await db.query(
+    `INSERT INTO motion.motion (id, circle, proposer, title, method, procedure, proposed, deadline) VALUES
+       ('m-6', 'coordination', 'camille@lanterne.example', 'Seat Inès in Brand', 'consent', 'consent', '2026-10-14', '2026-10-31'),
+       ('m-7', 'ag', 'camille@lanterne.example', 'Seat Inès in the assembly', 'consent', 'consent', '2026-10-14', '2026-10-31')`,
+  )
+  await db.query(
+    `INSERT INTO motion.action (motion, n, kind, args) VALUES
+       ('m-6', 1, 'seat', '{"circle": "brand", "member": "ines@lanterne.example"}'),
+       ('m-7', 1, 'seat', '{"circle": "ag", "member": "ines@lanterne.example"}')`,
+  )
 })
 
 after(async () => {
@@ -68,6 +83,14 @@ test('a proposal asks of each member what can become of them', async () => {
   assert.equal(await guard('asks', { motion: 'm-2' }), 'the member is active, not invited')
   assert.equal(await guard('asks', { motion: 'm-4' }), 'the member is exited, not active or suspended')
   assert.equal(await guard('asks', { motion: 'm-5' }), 'the member is active, not suspended')
+})
+
+test('a seat outside the assembly asks no membership: Inès, invited and no member, is seated in Brand by coordination, and refused in the assembly by her membership', async () => {
+  assert.equal(await guard('circle_asks', { motion: 'm-6' }), null)
+  assert.equal(
+    await guard('circle_asks', { motion: 'm-7' }),
+    "the member may not sit in ag: its seats are its active members', their membership being invited",
+  )
 })
 
 test('a suspension, a reinstatement or an exclusion cites a motion that asks it of that member', async () => {

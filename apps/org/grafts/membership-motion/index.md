@@ -379,10 +379,14 @@ she is on no roll of the assembly's.
 
 - `membership_motion.circle_asks`, on `motion:motion:propose`: a seat
   given or ended is the motion of a circle that may decide about it,
-  never itself but for the assembly (`motion.decides`), and names for a role of that circle, or as
-  a plain seat, an active member in the assembly and elsewhere any
-  person whom membership has not suspended or let go; or a seat held. A
-  seat names a circle there is, or one an earlier `circle` action of the
+  never itself but for the assembly (`motion.decides`), and names for a
+  role of that circle, or as a plain seat, a person whose seat counts
+  there (`circle_person.counts`); or a seat held. Only the assembly's
+  seats ask an active membership: elsewhere a seat goes to any person
+  whom membership has not suspended or let go, so Inès, employed and
+  invited, is seated in Brand by a motion of another circle, and a
+  motion seating her in the assembly is refused at its proposal, the
+  reason naming her membership, invited, as what bars it. A seat names a circle there is, or one an earlier `circle` action of the
   same motion creates. Which circle admits, suspends and lets
   members go is no rule of this graft's: it is the one holding the
   collective mandate for it, the motion feat's guard `empowers`, and in

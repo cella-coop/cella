@@ -1,6 +1,6 @@
 +++
 title = "motion-returns"
-updated = 2026-12-17
+updated = 2026-12-18
 +++
 
 A year's distribution and the motion of the assembly that approves its
@@ -65,11 +65,18 @@ list above in that order: the cited motion is there, and the rule the
 terms copy is one its policy action adopted. Which of the motion's
 actions moves to approve a distribution, and what a proposal asks of the
 returns terms and the drafts, read several records, so that rule and
-`asks` and `asks_to_approve` whole are `sqlOnly`. The driver,
-`server/drivers/pg/rules.ts`, lists each guard motion-returns registers,
-and `_tests/conformance.test.ts` (`cella test conformance
-motion-returns`) holds each guard's `WHEN`s equal to its rules compiled,
-and refusing and allowing as `decide` does over generated states.
+`asks` and `asks_to_approve` whole are `sqlOnly`. Each guard from
+rules says its rule's words, its reason and its fix with the values it
+read, a `sqlOnly` rule's among them, the motion, the distribution and
+the policy as the payload names them, so a refusal reads the same in
+the preview and from the notary: `motion m-11 does not approve
+distribution 2025. Cite the motion that moved to approve it.` The
+driver, `server/drivers/pg/rules.ts`, lists each guard motion-returns
+registers, and `_tests/conformance.test.ts` (`cella test conformance
+motion-returns`) holds each guard's `WHEN`s equal to its rules compiled
+and its `THEN`s to their words, and refusing and allowing as `decide`
+does, in the same words, over generated states
+([conformance](../../../../_corpus/doc/architecture.md#conformance)).
 
 ## Folds
 

@@ -107,7 +107,7 @@ test('a suspension that leaves its member reinstated is refused, and the handler
     payload: () => request,
   })
   assert.equal(lax.state, 'refused')
-  assert.match((lax as { reason?: string }).reason ?? '', /left them reinstated since 2025-04-01/)
+  assert.match((lax as { reason?: string }).reason ?? '', /a suspension clears the day the last was lifted\. Clear the member's reinstatement as you suspend them\./)
   const out = await suspendMember([request], as(camille))
   assert.equal(out.refused.length, 0, out.refused[0]?.reason)
   assert.ok(out.entry !== null, 'the call is an entry')

@@ -132,10 +132,10 @@ test('a move its lifecycle does not make, and a member not there, are refused be
     await assert.rejects(admitting(db, { member: hana, shares: 2, motion: 'm-handlers' }, open), /^Error: the member is active already, since 2024-01-10$/)
   })
   await inside(async () => {
-    await assert.rejects(admitting(db, { member: 'no-one@handlers.example', shares: 2, motion: 'm-handlers' }, open), /^Error: the write names no member$/)
+    await assert.rejects(admitting(db, { member: 'no-one@handlers.example', shares: 2, motion: 'm-handlers' }, open), /^Error: no such member\. Name a member the coop holds\.$/)
   })
   assert.equal(reason(await suspend([{ member: fabien, motion: 'm-handlers' }], as(camille), open)), 'the member is suspended already, since 2026-11-02')
-  assert.equal(reason(await suspend([{ member: 'no-one@handlers.example', motion: 'm-handlers' }], as(camille), open)), 'the member named is not one of the coop\'s')
+  assert.equal(reason(await suspend([{ member: 'no-one@handlers.example', motion: 'm-handlers' }], as(camille), open)), 'no such member')
   assert.equal(seen.appends, 0, 'no refused write reached the append')
 })
 

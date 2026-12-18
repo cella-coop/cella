@@ -1,9 +1,9 @@
 import { atomic, call, personal, refusal, type Called, type Deps, type Write } from '@cella/org-db'
-import { day, decide } from '@cella/org-models'
+import { day, decide, words, type Declared } from '@cella/org-models'
 import { actions } from '../../shared/models/actions.ts'
 import { event, evolve, versions, type Evolved } from '../../shared/models/evolve.ts'
 import type { Add, Added, Minute, Minuted, Move, Moved, Remove, Removed, Schedule, Scheduled, Settle, Settled } from '../../shared/models/meeting.ts'
-import { rules } from '../../shared/models/rules.ts'
+import { known, onItsDay, rules } from '../../shared/models/rules.ts'
 import type { By, Meetings, Open } from '../ports/index.ts'
 
 type Action = keyof typeof actions
@@ -33,17 +33,26 @@ const pending = { $commit: '' }
 // Decides by meeting's rules over the meeting evolve leaves, so a write
 // they refuse is refused before anything is written, in the rule's words.
 const decided = (op: Action, s: Evolved, by: By): Evolved => {
-  const refused = decide(rules, op, {
+  const state = {
+    named: s.id,
     id: s.id,
     status: s.status,
     settled: s.settled === null ? null : day(s.settled),
     day: day(s.at.slice(0, 10)),
     today: day(by.today),
-  })
+  }
+  const refused = decide(rules, op, state)
   if (refused) {
-    throw refusal(refused.refuse.reason, refused.refuse.fix)
+    throw refusing(refused, state)
   }
   return s
+}
+
+// A refusal in a rule's words, its reason and its fix, each `{field}`
+// the value `state` holds, as its guard says them.
+export const refusing = (rule: Declared, state: Parameters<typeof words>[1]): Error => {
+  const { reason, fix } = words(rule, state)
+  return refusal(reason, fix)
 }
 
 // Loads the meeting the command names, refused in the guards' words
@@ -51,7 +60,7 @@ const decided = (op: Action, s: Evolved, by: By): Evolved => {
 const loaded = async (port: Meetings, meeting: string) => {
   const { meeting: s, by } = await port.load(meeting)
   if (!s) {
-    throw refusal(`no meeting ${meeting}`)
+    throw refusing(known, { named: meeting })
   }
   return { s, by }
 }
@@ -215,7 +224,7 @@ function settle(op: 'meeting:meeting:hold' | 'meeting:meeting:cancel', status: '
       }
       const meets = s.at.slice(0, 10)
       if (status === 'held' && meets > by.today) {
-        throw refusal(`${s.id} meets on ${meets}: it is not held before`, 'Hold it on its day or after.')
+        throw refusing(onItsDay, { id: s.id, day: meets })
       }
       const next = await evolving(port, op, s, by, {})
       return { meeting: next.id, circle: next.circle, status, settled: next.settled! }

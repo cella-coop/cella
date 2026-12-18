@@ -1,12 +1,19 @@
 import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
-import { decide } from '@cella/org-models'
+import { decide, words, type Declared } from '@cella/org-models'
 import { actions } from '../../shared/models/actions.ts'
 import { statuses, type Attend } from '../../shared/models/attendance.ts'
 import { attendee, event, evolve, versions } from '../../shared/models/evolve.ts'
-import { rules } from '../../shared/models/rules.ts'
+import { known, rules } from '../../shared/models/rules.ts'
 import type { Open } from '../ports/index.ts'
 
 type Action = keyof typeof actions
+
+// A refusal in a rule's words, its reason and its fix, each `{field}`
+// the value `state` holds, as its guard says them.
+const refusing = (rule: Declared, state: Parameters<typeof words>[1]): Error => {
+  const { reason, fix } = words(rule, state)
+  return refusal(reason, fix)
+}
 
 // Marks a member present, excused or absent, the last mark winning, on
 // the verdict date, as the actor: the meeting and the member's mark at it
@@ -31,16 +38,17 @@ function marking<O extends Action>(op: O) {
       const port = open(tx)
       const { meeting: m, mark: was, by } = await port.load(input.meeting, input.member)
       if (!m) {
-        throw refusal(`no meeting ${input.meeting}`)
+        throw refusing(known, { named: input.meeting })
       }
       if (m.status !== 'scheduled') {
         throw refusal(`${m.id} was ${m.status} on ${m.settled}: who came is fixed`)
       }
       const e = event({ n: 0, op, actor: by.actor, date: by.today, payload: { ...input }, v: versions })!
       const next = evolve(new Map(was ? [[attendee(was), was]] : []), e).get(attendee(input))!
-      const refused = decide(rules, op, { member: next.member, meeting: m.id, actor: by.actor })
+      const state = { member: next.member, named: input.meeting, meeting: m.id, circle: m.circle, day: null, actor: by.actor }
+      const refused = decide(rules, op, state)
       if (refused) {
-        throw refusal(refused.refuse.reason, refused.refuse.fix)
+        throw refusing(refused, state)
       }
       await port.append(next)
       return { ...input, circle: m.circle }

@@ -383,7 +383,7 @@ test('the second year runs with no fixture SQL: finance opens 2027, closes 2026 
   await on('2027-01-29')
   settled(await close({ motion }, as(camille)))
   const old = await approve({ distribution: '2026', motion: 'm-2026-006' }, as(camille))
-  assert.match(reason(old), /m-2026-006 does not approve 2026/)
+  assert.match(reason(old), /motion m-2026-006 does not approve distribution 2026\. Cite the motion that moved to approve it\./)
   const approved = await approve({ distribution: '2026', motion }, reacting(as(camille)))
   settled(approved)
   const shared = await one<{ n: number; cents: number }>(

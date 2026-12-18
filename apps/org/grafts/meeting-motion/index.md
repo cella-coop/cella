@@ -1,6 +1,6 @@
 +++
 title = "meeting-motion"
-updated = 2026-12-17
+updated = 2026-12-18
 +++
 
 Motions on an agenda: an item that tables a motion, and where the
@@ -151,8 +151,10 @@ a write and outside one; the link reading where both its ends read; and
 log folded by its fold and replayed by its evolve gives the same
 tablings, row for row, from the tablings the founding carried.
 `_tests/conformance.test.ts` (`cella test conformance meeting-motion`)
-replays a fixture log holding `tabled` at every version through its
-upcaster chain into its evolve.
+holds that it registers no guard, so no refusal of its says words of
+its own ([conformance](../../../../_corpus/doc/architecture.md#conformance)),
+and replays a fixture log holding `tabled` at every version through
+its upcaster chain into its evolve.
 
 ## Analytics
 

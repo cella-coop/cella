@@ -8,10 +8,10 @@ CREATE OR REPLACE FUNCTION meeting_membership.sits(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN m.id IS NULL THEN 'no meeting ' || coalesce(w.meeting, 'is named')
-    WHEN cella.actor() IS NULL THEN 'an agenda is drawn up by a member of its circle, and this write has no actor'
+    WHEN m.id IS NULL THEN 'no meeting ' || coalesce(w.meeting::text, 'none') || '. Name a meeting the coop holds.'
+    WHEN cella.actor() IS NULL THEN 'an agenda is drawn up by a member of its circle, and this write has no actor. Draw it up as a member.'
     WHEN NOT circle_person.sits_in(cella.actor(), m.circle, cella.verdict_date())
-      THEN 'the actor holds no seat in ' || m.circle || ': its agenda is its members'''
+      THEN 'the actor holds no seat in ' || coalesce(m.circle::text, 'none') || ': its agenda is its members''. Ask a member seated in its circle.'
   END
   FROM (SELECT payload ->> 'meeting' AS meeting) w
   LEFT JOIN meeting.calendar m ON m.id = w.meeting;

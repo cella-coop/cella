@@ -117,9 +117,11 @@ CREATE FUNCTION meeting.holds(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN m.id IS NULL THEN 'no meeting ' || coalesce(w.id, 'is named')
-    WHEN m.status <> 'held' OR m.settled IS DISTINCT FROM cella.verdict_date() THEN m.id || ' was not held by this write'
-    WHEN m.at::date > cella.verdict_date() THEN m.id || ' meets on ' || to_char(m.at, 'YYYY-MM-DD') || ': it is not held before'
+    WHEN m.id IS NULL THEN 'no meeting ' || coalesce(w.id::text, 'none') || '. Name a meeting the coop holds.'
+    WHEN m.status <> 'held' OR m.settled IS DISTINCT FROM cella.verdict_date()
+      THEN 'the write did not hold the meeting on its day. Hold a scheduled meeting.'
+    WHEN m.at::date > cella.verdict_date()
+      THEN 'meeting ' || coalesce(m.id::text, 'none') || ' meets on ' || coalesce((m.at::date)::text, 'none') || ', and is not held before its day. Hold it on ' || coalesce((m.at::date)::text, 'none') || ' or after.'
   END
   FROM (SELECT payload ->> 'meeting' AS id) w
   LEFT JOIN meeting.meeting m ON m.id = w.id;
@@ -131,8 +133,9 @@ CREATE FUNCTION meeting.cancels(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN m.id IS NULL THEN 'no meeting ' || coalesce(w.id, 'is named')
-    WHEN m.status <> 'cancelled' OR m.settled IS DISTINCT FROM cella.verdict_date() THEN m.id || ' was not cancelled by this write'
+    WHEN m.id IS NULL THEN 'no meeting ' || coalesce(w.id::text, 'none') || '. Name a meeting the coop holds.'
+    WHEN m.status <> 'cancelled' OR m.settled IS DISTINCT FROM cella.verdict_date()
+      THEN 'the write did not cancel the meeting on its day. Cancel a scheduled meeting.'
   END
   FROM (SELECT payload ->> 'meeting' AS id) w
   LEFT JOIN meeting.meeting m ON m.id = w.id;

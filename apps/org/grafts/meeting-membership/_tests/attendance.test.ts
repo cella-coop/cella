@@ -79,5 +79,5 @@ test('only an active member attends, and only a meeting that exists', async () =
 
 test('outside a write there is no actor, so no mark is the actor\'s own', async () => {
   const { rows } = await db.query<{ r: string }>('SELECT meeting_membership.marks($1) AS r', [{ meeting: 'coordination-2026-10-26', member: malik }])
-  assert.equal(rows[0].r, "a member marks only their own attendance; another's is recorded by the minutes' keeper")
+  assert.equal(rows[0].r, "a member marks their own attendance alone. Mark yourself, or ask the minutes' keeper to record another.")
 })

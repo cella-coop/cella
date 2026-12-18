@@ -134,11 +134,11 @@ test('what the triggers and the hold\'s guard would refuse is refused before the
   const later = `${root}-2026-10-24-2`
   const ahead = settledOf<Scheduled>(await once(schedule, { circle: root, title: 'Ahead', day: '2026-11-20', time: '10:00' }, as(keeper), open))
   seen.appends = 0
-  assert.equal(reason(await once(hold, { meeting: ahead.meeting }, as(keeper), open)), `${ahead.meeting} meets on 2026-11-20: it is not held before. Hold it on its day or after.`)
+  assert.equal(reason(await once(hold, { meeting: ahead.meeting }, as(keeper), open)), `meeting ${ahead.meeting} meets on 2026-11-20, and is not held before its day. Hold it on 2026-11-20 or after.`)
   assert.equal(reason(await once(add, { meeting: made, title: 'Any other business' }, as(keeper), open)), `${made} was held on 2026-10-24: its agenda is fixed`)
   assert.equal(reason(await once(cancel, { meeting: made }, as(keeper), open)), `${made} was held on 2026-10-24`)
   assert.equal(reason(await once(move, { meeting: ahead.meeting, item: 999999, to: 0 }, as(keeper), open)), `${ahead.meeting} has no item 999999`)
-  assert.equal(reason(await once(hold, { meeting: 'nowhere' }, as(keeper), open)), 'no meeting nowhere')
+  assert.equal(reason(await once(hold, { meeting: 'nowhere' }, as(keeper), open)), 'no meeting nowhere. Name a meeting the coop holds.')
   assert.equal(seen.appends, 0, 'no refused write reached the append')
   settledOf(await once(cancel, { meeting: later }, as(keeper), open))
   assert.equal(reason(await once(minute, { meeting: later }, as(keeper), open)), `${later} was cancelled: it has no minutes`)

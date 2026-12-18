@@ -1,4 +1,4 @@
-import { rule } from '@cella/org-models'
+import { rule, type Day } from '@cella/org-models'
 
 // Meeting-membership's rules, declared once as data (architecture.md,
 // "Rules, enforced twice"). Its guards in `server/drivers/pg/` are the authority, run
@@ -16,16 +16,27 @@ export interface Marking {
 }
 
 // What `meeting_membership.sits` and `meeting_membership.records` judge:
-// the meeting the payload names, its id null where there is none, and
-// who wrote it.
+// the meeting the payload names, as it names it and as it is, its id,
+// circle and day null where there is none, and who wrote it.
 export interface Seating {
+  named: string | null
   meeting: string | null
+  circle: string | null
+  day: Day | null
   actor: string | null
 }
 
 const mark = 'meeting-membership:attendance:mark'
 const record = 'meeting-membership:attendance:record'
 const items = ['meeting:item:add', 'meeting:item:move', 'meeting:item:remove']
+
+// The meeting is there; a mark or a record of a meeting not there is
+// refused in the same words before its payload is built.
+export const known = rule<Seating>({
+  on: [...items, record],
+  when: (s) => s.meeting.exists(),
+  refuse: { reason: 'no meeting {named}', fix: 'Name a meeting the coop holds.' },
+})
 
 // In the order each guard tries them: the first that refuses says why.
 export const rules = [
@@ -34,11 +45,7 @@ export const rules = [
     when: (s) => s.member.eq(s.actor),
     refuse: { reason: 'a member marks their own attendance alone', fix: 'Mark yourself, or ask the minutes\' keeper to record another.' },
   }),
-  rule<Seating>({
-    on: [...items, record],
-    when: (s) => s.meeting.exists(),
-    refuse: { reason: 'no such meeting', fix: 'Name a meeting the coop holds.' },
-  }),
+  known,
   rule<Seating>({
     on: items,
     when: (s) => s.actor.exists(),
@@ -47,11 +54,11 @@ export const rules = [
   rule({
     on: items,
     sqlOnly: 'several records: the actor\'s seats in the meeting\'s circle on the verdict date, by circle_person.sits_in',
-    refuse: { reason: 'the actor holds no seat in the meeting\'s circle: its agenda is its members\'', fix: 'Ask a member seated in its circle.' },
+    refuse: { reason: 'the actor holds no seat in {circle}: its agenda is its members\'', fix: 'Ask a member seated in its circle.' },
   }),
   rule({
     on: record,
     sqlOnly: 'several records: the seats in the meeting\'s circle on its day, by circle.seated',
-    refuse: { reason: 'the member holds no seat in the meeting\'s circle on its day', fix: 'Let them mark themselves, as a guest.' },
+    refuse: { reason: 'the member holds no seat in {circle} on {day}', fix: 'Let them mark themselves, as a guest.' },
   }),
 ]

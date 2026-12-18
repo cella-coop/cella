@@ -3,6 +3,7 @@ import { enrolling, entering } from '@cella/org-person/api'
 import { actions } from '../../shared/models/actions.ts'
 import { evolve } from '../../shared/models/evolve.ts'
 import type { Accept, Accepted, Applied, Apply, End, Ended, Invite, Invited, Link, Withdraw } from '../../shared/models/member.ts'
+import { known } from '../../shared/models/rules.ts'
 import type { Open } from '../ports/index.ts'
 import { happened, moving, stale } from './member.ts'
 
@@ -207,7 +208,7 @@ function ending<O extends 'membership:member:suspend' | 'membership:member:exclu
       // words, which name no one, and is forgone, letting the motion's
       // next action go.
       const none = () =>
-        op === 'membership:member:withdraw' ? new Error(`${input.member} is no member`) : refusal('the member named is not one of the coop\'s')
+        op === 'membership:member:withdraw' ? new Error(`${input.member} is no member`) : refusal(known.refuse.reason, known.refuse.fix)
       const next = await moving(open(tx), op, { member: input.member }, none)
       return { member: input.member, on: (op === 'membership:member:suspend' ? next.suspended : next.exited) ?? '' }
     },
@@ -233,7 +234,7 @@ function reinstating(input: End, open: Open): Write<Ended> {
     op: 'membership:member:reinstate',
     request: input,
     state: async (tx) => {
-      const next = await moving(open(tx), 'membership:member:reinstate', { member: input.member }, () => refusal('the member named is not one of the coop\'s'))
+      const next = await moving(open(tx), 'membership:member:reinstate', { member: input.member }, () => refusal(known.refuse.reason, known.refuse.fix))
       return { member: input.member, on: next.reinstated ?? '' }
     },
     payload: (v) => ({ member: v.member, motion: input.motion }),

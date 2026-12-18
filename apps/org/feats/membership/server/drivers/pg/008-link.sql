@@ -26,8 +26,9 @@ CREATE OR REPLACE FUNCTION membership.carries(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN p.link IS NOT NULL AND l.member IS DISTINCT FROM p.member THEN 'the invitation carries no link its payload names'
-    WHEN p.link IS NOT NULL AND l.made IS DISTINCT FROM cella.verdict_date() THEN 'the link was not made by this write'
+    WHEN p.link IS NOT NULL AND l.member IS DISTINCT FROM p.member
+      THEN 'the invitation carries no link its payload names. Name the link made for the member.'
+    WHEN p.link IS NOT NULL AND l.made IS DISTINCT FROM cella.verdict_date() THEN 'the link was not made by the write. Make the link as you invite.'
   END
   FROM (SELECT payload ->> 'member' AS member, payload ->> 'link' AS link) p
   LEFT JOIN membership.link l ON encode(l.digest, 'hex') = p.link;
@@ -39,10 +40,11 @@ CREATE FUNCTION membership.links(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN m.address IS NULL THEN 'the write names no one invited'
-    WHEN m.status <> 'invited' THEN 'the member is ' || m.status
-    WHEN i.member IS NOT NULL THEN 'the member has taken up their invitation already'
-    WHEN l.member IS DISTINCT FROM p.member OR l.made IS DISTINCT FROM cella.verdict_date() THEN 'the link was not made by this write'
+    WHEN m.address IS NULL THEN 'no such member. Name a member the coop holds.'
+    WHEN m.status <> 'invited' THEN 'the member is ' || coalesce(m.status::text, 'none') || ', and a link is for someone invited. Invite them first.'
+    WHEN i.member IS NOT NULL THEN 'the member has taken up their invitation. They need no new link.'
+    WHEN l.member IS DISTINCT FROM p.member OR l.made IS DISTINCT FROM cella.verdict_date()
+      THEN 'the write did not make the link. Make a new link for the member.'
   END
   FROM (SELECT payload ->> 'member' AS member, payload ->> 'link' AS link) p
   LEFT JOIN membership.member m ON m.address = p.member
@@ -57,15 +59,15 @@ CREATE FUNCTION membership.accepts(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN cella.actor() IS DISTINCT FROM p.member THEN 'an invitation is taken up by whom it invites, not by the actor'
-    WHEN m.status IS DISTINCT FROM 'invited' THEN 'the member named is not invited'
+    WHEN cella.actor() IS DISTINCT FROM p.member THEN 'an invitation is taken up by whom it invites. Sign in as the invitee.'
+    WHEN m.status IS DISTINCT FROM 'invited' THEN 'the member named is not invited. Take up an invitation still open.'
     WHEN l.member IS DISTINCT FROM p.member
-      THEN 'the link is not the invited member''s'
+      THEN 'the link is not the invitee''s. Open a link the invitation made.'
     WHEN i.accepted IS DISTINCT FROM cella.verdict_date() OR encode(i.key, 'hex') IS DISTINCT FROM p.key
-      THEN 'the invitation was not taken up by this write'
-    WHEN encode(cella.device(), 'hex') IS DISTINCT FROM p.key THEN 'an invitation is taken up by the device it enrols'
+      THEN 'the write did not take up the invitation. Take it up with the key the payload names.'
+    WHEN encode(cella.device(), 'hex') IS DISTINCT FROM p.key THEN 'an invitation is taken up by the device it enrols. Sign with the new device.'
     WHEN d.address IS DISTINCT FROM p.member OR d.enrolled_by IS NOT NULL OR d.enrolled IS DISTINCT FROM cella.verdict_date()
-      THEN 'device ' || left(p.key, 16) || ' was not enrolled by this write'
+      THEN 'the write did not enrol the device. Enrol the invitee''s first device as you take it up.'
   END
   FROM (SELECT payload ->> 'member' AS member, payload ->> 'link' AS link, payload ->> 'key' AS key) p
   LEFT JOIN membership.member m ON m.address = p.member

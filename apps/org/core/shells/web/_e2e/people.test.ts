@@ -377,7 +377,7 @@ test('Bastien, employed eight months, is refused applying and opening his own ca
 test('a year on, Bastien applies by his right: his candidacy opens, and the motion to admit him is put to the assembly, which must rule on it', async () => {
   await on('2027-11-02')
   const forHim = await apply({ member: bastien, shares: 20, deadline: '2027-11-16', body: '' }, as(thomas))
-  assert.match(reason(forHim), /the actor may not apply for another: only for themselves/)
+  assert.match(reason(forHim), /a member withdraws, applies and erases for themselves alone\. Sign in as the member it is of\./)
   // Asking fewer shares than the statutes do, his application is refused
   // at once, saying what would fix it, and he applies again.
   const fewer = await apply({ member: bastien, shares: 10, deadline: '2027-11-16', body: '' }, as(bastien))

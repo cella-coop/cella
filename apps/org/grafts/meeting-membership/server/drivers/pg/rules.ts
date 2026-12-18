@@ -4,14 +4,17 @@ import type { Marking, Seating } from '../../../shared/models/rules.ts'
 // Where each field a rule reads sits in meeting-membership's guards
 // (`server/drivers/pg/001-meeting-membership.sql`, `server/drivers/pg/003-roll.sql` and
 // `server/drivers/pg/004-seated.sql`): the payload as `w`, the meeting it names as `m`,
-// and the notary's actor.
+// its circle and its day, and the notary's actor.
 const marked: Columns<Marking> = {
   member: { sql: 'w.member' },
   actor: { sql: 'cella.actor()' },
 }
 
 const seated: Columns<Seating> = {
+  named: { sql: 'w.meeting' },
   meeting: { sql: 'm.id' },
+  circle: { sql: 'm.circle' },
+  day: { sql: 'm.at::date', type: 'date' },
   actor: { sql: 'cella.actor()' },
 }
 

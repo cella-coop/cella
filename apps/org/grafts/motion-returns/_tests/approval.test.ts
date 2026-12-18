@@ -43,8 +43,8 @@ after(async () => {
 
 test('approving cites the motion that approves the distribution, never another', async () => {
   assert.equal(await guard('motion_returns.approves', { distribution: '2025', motion: 'm-12' }), null)
-  assert.equal(await guard('motion_returns.approves', { distribution: '2025', motion: 'm-11' }), 'm-11 does not approve 2025')
-  assert.equal(await guard('motion_returns.approves', { distribution: '2025', motion: 'm-9' }), 'no motion m-9')
+  assert.equal(await guard('motion_returns.approves', { distribution: '2025', motion: 'm-11' }), 'motion m-11 does not approve distribution 2025. Cite the motion that moved to approve it.')
+  assert.equal(await guard('motion_returns.approves', { distribution: '2025', motion: 'm-9' }), 'no motion m-9. Cite a motion the coop holds.')
 })
 
 test('the actions cite a motion, so the roll\'s guard attaches to them, and what follows an approval is judged by the motion that approved it', async () => {
@@ -72,7 +72,7 @@ test('a draft moved again is approved by a motion moving to, and a proposal nami
   assert.deepEqual(await approving(), [{ motion: 'm-13' }, { motion: 'm-14' }])
   assert.equal(await guard('motion_returns.asks_to_approve', { motion: 'm-14' }), null)
   assert.equal(await guard('motion_returns.approves', { distribution: '2026', motion: 'm-14' }), null)
-  assert.equal(await guard('motion_returns.approves', { distribution: '2026', motion: 'm-11' }), 'm-11 does not approve 2026')
+  assert.equal(await guard('motion_returns.approves', { distribution: '2026', motion: 'm-11' }), 'motion m-11 does not approve distribution 2026. Cite the motion that moved to approve it.')
   await db.query(`INSERT INTO motion.action (motion, n, kind, args) VALUES ('m-14', 2, 'distribution', '{"distribution": "1999"}')`)
   assert.equal(await guard('motion_returns.asks_to_approve', { motion: 'm-14' }), 'no distribution 1999 to approve')
 })

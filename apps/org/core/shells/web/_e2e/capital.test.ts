@@ -353,7 +353,7 @@ test('an excluded member neither freezes nor withdraws their capital as their ow
 
 test('Amina withdraws by her own right, followed by her own freeze and withdrawal of her capital, each an effect of it, hers; no one withdraws another, nor excludes without the assembly\'s motion', async () => {
   await on('2026-12-09')
-  assert.match(reason(await withdraw({ member: amina }, as(julien))), /the actor may not withdraw another member's membership: only their own/)
+  assert.match(reason(await withdraw({ member: amina }, as(julien))), /a member withdraws, applies and erases for themselves alone\. Sign in as the member it is of\./)
   assert.match(reason(await exclude({ member: amina, motion: 'm-2026-999' }, as(camille))), /no motion m-2026-999/)
   assert.equal((await one<{ status: string }>('SELECT status FROM membership.member WHERE address = $1', [amina])).status, 'active')
   const before = await balance('101309')

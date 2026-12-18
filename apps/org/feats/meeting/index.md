@@ -1,6 +1,6 @@
 +++
 title = "Meeting"
-updated = 2026-12-17
+updated = 2026-12-18
 +++
 
 Circles meeting: when and where, what is on the agenda, and whether the
@@ -242,7 +242,7 @@ A meeting keeps a body, its free-form discussion, a Loro snapshot of core body's
 
 A hold, cancel or minutes of a meeting not there, and an item added to
 one, are refused by their handlers before the payload is built, in
-the guards' words: `no meeting <id>`; an item moved or removed that
+the guards' words: `no meeting <id>. Name a meeting the coop holds.`; an item moved or removed that
 the meeting has not, as `<meeting> has no item <n>`; and what the
 triggers and the hold's guard would refuse, in their words too, as
 [the handlers](#handlers) say.
@@ -252,14 +252,19 @@ Each guard's conditions are meeting's rules, declared once as data in
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), the
 list above in that order, after the rule that the meeting is there; a
 hold's and a cancel's rule that the write moved the meeting on its day
-is its lifecycle's (`status.after`). The
-driver, `server/drivers/pg/rules.ts`, lists each guard meeting
-registers, its two with the columns their rules read and its body's
-three `sqlOnly`, and `_tests/conformance.test.ts` (`cella test
+is its lifecycle's (`status.after`). Each guard says its rule's
+words, its reason and its fix with the values it read, the meeting by
+the id the payload names and the day it meets, so a refusal reads the
+same in the preview and from the notary: `meeting ag-2026-10-31 meets
+on 2026-10-31, and is not held before its day. Hold it on 2026-10-31
+or after.` The driver, `server/drivers/pg/rules.ts`, lists each guard
+meeting registers, its two with the columns their rules read and its
+body's three `sqlOnly`, and `_tests/conformance.test.ts` (`cella test
 conformance meeting`) holds each guard's `WHEN`s equal to its rules
-compiled, and refusing and allowing as `decide` does over generated
-states, and its lifecycle's SQL to it (`lifecycleUnheld`,
-`lifecycleDisagreeing`).
+compiled and its `THEN`s to their words, and refusing and allowing as
+`decide` does, in the same words, over generated states, and its
+lifecycle's SQL to it (`lifecycleUnheld`, `lifecycleDisagreeing`)
+([conformance](../../../../_corpus/doc/architecture.md#conformance)).
 
 ## Handlers
 
@@ -281,12 +286,13 @@ a cancel, the minutes and an agenda's add, move and remove load the
 meeting the command names, with its agenda, and who writes on what
 verdict date, and refuse, before evolve, what the triggers and the
 hold's guard would refuse, in their words: a meeting not there, `no
-meeting <id>`; an item the agenda has not, `<meeting> has no item <n>`;
+meeting <id>. Name a meeting the coop holds.`; an item the agenda has not, `<meeting> has no item <n>`;
 an agenda changed once its meeting is settled, `<id> was <status> on
 <day>: its agenda is fixed`; a meeting settled twice, `<id> was
 <status> on <day>`; minutes for a cancelled meeting, `<id> was
 cancelled: it has no minutes`; and a hold before the meeting's day,
-`<id> meets on <day>: it is not held before`. Then each reads the
+`meeting <id> meets on <day>, and is not held before its day. Hold it
+on <day> or after.` Then each reads the
 command as the domain event its entry will be, on that date and by the
 actor, evolves the meeting by meeting's own evolve, judges what evolve
 leaves by meeting's rules, and appends what it changed: the meeting

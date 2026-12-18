@@ -1,6 +1,6 @@
 +++
 title = "payslip-transaction"
-updated = 2026-12-17
+updated = 2026-12-18
 +++
 
 A pay run's approval and its payment post balanced entries, in the same
@@ -45,6 +45,12 @@ payslip.run.month`. It takes core's policy `ends`, so a posting reads
 where the entry and the run both read, each under its own feat's
 row-level policies, in its own circle. A posting is made by the run's
 own write, which names the run's circle, and names none of its own.
+Its read of a payslip's postings reads it through core's
+`circle.linked` instead, the postings either of whose ends their reader
+reads
+([reading](../../core/feats/circle/index.md#reading)), so a posting
+shows to a reader of either end, the other as Restricted
+([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 ## Guards
 
@@ -107,7 +113,9 @@ by its evolve gives the same links, row for row, from the links the
 founding carried; evolve refuses an approval keeping no posting and a
 run accrued twice. `_tests/conformance.test.ts` replays a fixture log
 holding `accrued` and `disbursed` at every version through its upcaster
-chain into its evolve.
+chain into its evolve. `_tests/reads.test.ts`: a payslip's postings, read as the member it pays, who reads its run
+and not the books, show each entry as Restricted, its event alone; as a
+reader of the books alone, none; and as a reader of both, each whole.
 
 ## Handlers
 
@@ -163,6 +171,8 @@ them by name, and no graft above puts a trigger on `posting`.
 
 It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)), never their tables: a run's payslips and the run through payslip's `payslip.booked` and `payslip.runs`, and an entry and its lines through transaction's `transaction.entries` and `transaction.lines`, each reading as its reader, so `lines` and `unposted` answer for a reader only what they read. Its guards, `accrued` and `paid`, read the run they judge through `payslip.runs` and the entry it posted through the journal's guard query, `transaction.journal_entries`, which only `cella_guards` reads.
 
+Its read of a payslip's postings reads its run's through `circle.linked`, so a posting shows to a reader of either end, the end they cannot read as Restricted, by its role's words alone, never its id: a payslip's postings, in its page's Related, show an entry its reader cannot read as Restricted, what it posted of the run alone, its id and day null, linking nowhere, after those they read. It reads only the postings of a run its reader reads, through `payslip.runs`, as a member reads the run they are paid in, and each entry through transaction's `transaction.entries`, as its reader reads it, so a member who reads no line of the books reads each entry of their run as Restricted. No read of the graft's starts from an entry, so a reader of the books alone reads no posting of a run they cannot read. `_tests/reads.test.ts` (`cella test slice payslip-transaction`) holds it as a member paid in the run, who reads the run alone, as a reader of the books alone and as a reader of both.
+
 ## Code
 
 Payslip-transaction is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
@@ -187,7 +197,7 @@ that queries it.
 
 Replaces the payslip feat's approve and pay with these, and lists the
 entries a payslip's run posted on its page, as jumps in the drawer's
-Related, the UI core's own, drawing nothing of its own.
+Related, one its reader cannot read as Restricted, linking nowhere, the UI core's own, drawing nothing of its own.
 
 ## Lanterne
 

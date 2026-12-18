@@ -4,11 +4,17 @@
 
   // The entries the invoice's events posted, and the writes that post
   // more: a payment, the bank debited and clients credited; a void, its
-  // credit note, refused by `invoice.voids` once anything was paid.
+  // credit note, refused by `invoice.voids` once anything was paid. An
+  // entry its reader cannot read is a Restricted row after them, its
+  // event alone, linking nowhere, keyed by its place, since it shows no
+  // id.
   let { data }: { data: Posted[]; id: string } = $props()
 
-  const columns: Column<Posted>[] = [
-    { key: 'entry', label: 'Entry', kind: 'mono', value: (p) => p.entry },
+  type Row = Omit<Posted, 'id'> & { id: string }
+  const rows = $derived<Row[]>(data.map((p, n) => ({ ...p, id: p.id ?? `restricted-${n}` })))
+
+  const columns: Column<Row>[] = [
+    { key: 'entry', label: 'Entry', kind: 'mono', value: (p) => p.entry ?? 'Restricted' },
     { key: 'event', label: 'Event', value: (p) => p.event },
     { key: 'date', label: 'Date', kind: 'date', value: (p) => p.date },
     { key: 'account', label: 'Account', kind: 'mono', value: (p) => p.account },
@@ -19,7 +25,7 @@
 </script>
 
 <Section title="Postings" count={data.length}>
-  <Table {columns} rows={data} href={(p: Posted) => `/transactions/${p.entry}`} />
+  <Table {columns} {rows} href={(p: Row) => (p.entry ? `/transactions/${p.entry}` : undefined)} />
 </Section>
 
 <Section title="Record a payment">

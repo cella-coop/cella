@@ -11,7 +11,10 @@ const Distribute = lazy(() => import('../../components/Distribute.svelte'))
 export const app: App = mounted('returns-transaction', [], [
   extend(distributions, {
     page: {
-      related: (p: Posted) => (p.entry ? [{ label: p.entry, sub: 'posted the split', href: `/transactions/${p.entry}` }] : []),
+      // An entry its reader cannot read, as a Ref they cannot read shows:
+      // Restricted, linking nowhere.
+      related: (p: Posted) =>
+        !p.entry ? [] : p.entry.id ? [{ label: p.entry.id, sub: 'posted the split', href: `/transactions/${p.entry.id}` }] : [{ label: 'Restricted', sub: 'posted the split' }],
       actions: Distribute,
     },
   }),

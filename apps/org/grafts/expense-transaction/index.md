@@ -1,6 +1,6 @@
 +++
 title = "expense-transaction"
-updated = 2026-12-17
+updated = 2026-12-18
 +++
 
 An expense's approval and its reimbursement post balanced entries, in the
@@ -38,7 +38,12 @@ ends, `entry = transaction.entry.id, expense = expense.expense.id`. It
 takes core's policy `ends`, so a posting reads where the entry and
 the expense both read, each under its own feat's row-level policies,
 in its own circle. A posting is made by the expense's own write,
-which names the expense's circle, and names none of its own.
+which names the expense's circle, and names none of its own. Its read
+of an expense's postings reads it through core's `circle.linked`
+instead, the postings either of whose ends their reader reads
+([reading](../../core/feats/circle/index.md#reading)), so a posting
+shows to a reader of either end, the other as Restricted
+([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 ## Guards
 
@@ -129,11 +134,15 @@ by its evolve gives the same links, row for row, from the links the
 founding carried; evolve refuses an approval keeping no posting and an
 expense charged twice. `_tests/conformance.test.ts` replays a fixture
 log holding `charged` and `paid` at every version through its upcaster
-chain into its evolve.
+chain into its evolve. `_tests/reads.test.ts`: an expense's postings, read as a reader of the expense alone, show
+each entry as one Restricted row, its event alone; as a reader of the
+books alone, none; and as a reader of both, every line whole.
 
 ## Reads
 
 It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)), never their tables: an expense through expense's `expense.booked`, its total in cents among its columns, and an entry's lines through transaction's `transaction.lines`, each reading as its reader, so `lines` and `posts` answer for a reader only what they read. Its guards, `charged` and `paid`, read the expense they judge through `expense.booked` and the entry it posted through the journal's guard query, `transaction.journal_entries`, which only `cella_guards` reads.
+
+Its read of an expense's postings reads them through `circle.linked`, so a posting shows to a reader of either end, the end they cannot read as Restricted, by its role's words alone, never its id or its title: an expense's postings, on its page, show an entry its reader cannot read as one Restricted row after those they read, its event alone, its id, day, account, side and amount null, drawn in its Postings tab as a Restricted row linking nowhere and in its Related as Restricted, its charge or its payment; none of its amounts shows. It reads only the postings of an expense its reader reads, through `expense.booked`, and each entry and its lines through transaction's `transaction.entries` and `transaction.lines`, as their reader reads them. No read of the graft's starts from an entry, so a reader of the books alone reads no posting of an expense they cannot read. `_tests/reads.test.ts` (`cella test slice expense-transaction`) holds it as a reader of the expense alone, of the books alone and of both.
 
 ## Code
 
@@ -159,7 +168,9 @@ that queries it.
 ## Shell
 
 Replaces the expense feat's approve and reimburse with these, and adds an
-expense's postings to its page in a Postings tab.
+expense's postings to its page in a Postings tab, an entry its reader
+cannot read a Restricted row linking nowhere and Restricted in its
+Related.
 
 Its Postings tab draws only the UI core's own `Table` and `Value`
 kinds; no raw element, no `class=` and no `Intl` of its own.

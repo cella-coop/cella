@@ -9,7 +9,10 @@ const says = { accrual: 'accrued the run', payment: 'paid the run', carried: 'th
 export const app: App = mounted('payslip-transaction', [], [
   extend(payslips, {
     page: {
-      related: (p: Posted[]) => p.map((x) => ({ label: x.entry, sub: says[x.event], href: `/transactions/${x.entry}` })),
+      // An entry its reader cannot read, as a Ref they cannot read shows:
+      // Restricted, what it posted of the run alone, linking nowhere.
+      related: (p: Posted[]) =>
+        p.map((x) => (x.entry ? { label: x.entry, sub: says[x.event], href: `/transactions/${x.entry}` } : { label: 'Restricted', sub: says[x.event] })),
     },
   }),
 ])

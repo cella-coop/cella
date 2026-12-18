@@ -2,11 +2,17 @@
   import { base, Section, Table, type Column } from '@cella/org-ui'
   import type { Posted } from '../../shared/models/posting.ts'
 
-  // The entries the expense's approval and reimbursement posted.
+  // The entries the expense's approval and reimbursement posted. An
+  // entry its reader cannot read is a Restricted row after them, its
+  // event alone, linking nowhere, keyed by its place, since it shows no
+  // id.
   let { data }: { data: Posted[]; id: string } = $props()
 
-  const columns: Column<Posted>[] = [
-    { key: 'entry', label: 'Entry', kind: 'mono', value: (p) => p.entry },
+  type Row = Omit<Posted, 'id'> & { id: string }
+  const rows = $derived<Row[]>(data.map((p, n) => ({ ...p, id: p.id ?? `restricted-${n}` })))
+
+  const columns: Column<Row>[] = [
+    { key: 'entry', label: 'Entry', kind: 'mono', value: (p) => p.entry ?? 'Restricted' },
     { key: 'event', label: 'Event', value: (p) => p.event },
     { key: 'date', label: 'Date', kind: 'date', value: (p) => p.date },
     { key: 'account', label: 'Account', kind: 'mono', value: (p) => p.account },
@@ -17,6 +23,6 @@
 
 {#if data.length}
   <Section title="Postings" count={data.length}>
-    <Table {columns} rows={data} href={(p: Posted) => `/transactions/${p.entry}`} />
+    <Table {columns} {rows} href={(p: Row) => (p.entry ? `/transactions/${p.entry}` : undefined)} />
   </Section>
 {/if}

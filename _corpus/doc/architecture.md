@@ -2610,13 +2610,16 @@ test (`cella test slice <graft>`), and so do the governance grafts'
 reads, document-meeting, document-membership, meeting-membership and
 meeting-motion, each held by its slice test too; membership-motion's
 link has one end, its motion, so its table already reads to whoever
-reads that end. `circle.linked` reads a link to a
+reads that end. The posting grafts' reads, bill-transaction,
+expense-transaction, invoice-transaction, payslip-transaction and
+returns-transaction, show a reader of the record an entry posts who
+cannot read the books that entry as Restricted, with no id, day,
+account or amount, each held by its slice test; none reads a link from
+the entry's side. `circle.linked` reads a link to a
 reader of any end, and only a link (`cella test slice project-task`;
 `cella test e2e denial`, which reads every link through it as a reader
-in no circle and finds no row). The posting grafts'
-queries over a link still read its table, so they drop a link whose
-other end their reader cannot read, until each moves onto it; no tool
-yet refuses one that does not. A move is *accepted*: ruled on 15 Dec and not yet built.
+in no circle and finds no row). No tool yet refuses a graft's query
+over a link that reads its table. A move is *accepted*: ruled on 15 Dec and not yet built.
 A command's binding is *enforced*, by `cella check flows`. A command is
 *enforced* for every op that registers the ends it binds
 (`circle_person.empowered` at run time; `cella test slice
@@ -4433,9 +4436,8 @@ alone, never its id, its kind or its title. Core reads it so, as
 owner, whose owner reads each end under that end's own row-level
 policies as the reader
 ([reading](../../apps/org/core/feats/circle/index.md#reading)); a project's
-tasks, the work grafts' reads and the governance grafts' read their
-links through it, and the posting grafts' queries move onto it
-(*accepted*). A link whose record moves to another circle
+tasks and the work, governance and posting grafts' reads read their
+links through it. A link whose record moves to another circle
 stands, and each read of it is judged again as its reader
 (*accepted*).
 

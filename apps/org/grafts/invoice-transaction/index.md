@@ -1,6 +1,6 @@
 +++
 title = "invoice-transaction"
-updated = 2026-12-17
+updated = 2026-12-18
 +++
 
 An issued invoice, its payments and its void post balanced transactions,
@@ -50,7 +50,12 @@ ends, `entry = transaction.entry.id, invoice = invoice.invoice.id`. It
 takes core's policy `ends`, so a posting reads where the entry and
 the invoice both read, each under its own feat's row-level policies,
 in its own circle. A posting is made by the invoice's own write,
-which names the invoice's circle, and names none of its own.
+which names the invoice's circle, and names none of its own. Its read
+of an invoice's postings reads it through core's `circle.linked`
+instead, the postings either of whose ends their reader reads
+([reading](../../core/feats/circle/index.md#reading)), so a posting
+shows to a reader of either end, the other as Restricted
+([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 ## Guards
 
@@ -108,7 +113,9 @@ by its evolve gives the same links, row for row, from the links the
 founding carried; evolve refuses a void keeping no posting and an
 invoice issued twice. `_tests/conformance.test.ts` replays a fixture
 log holding `billed`, `received` and `credited` at every version through its
-upcaster chain into its evolve.
+upcaster chain into its evolve. `_tests/reads.test.ts`: an invoice's postings, read as a reader of the invoice alone, show
+each entry as one Restricted row, its event alone; as a reader of the
+books alone, none; and as a reader of both, every line whole.
 
 ## Handlers
 
@@ -154,6 +161,8 @@ credit note behind.
 
 It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)), never their tables: an invoice and a payment through invoice's `invoice.booked` and `invoice.received`, and an entry and its lines through transaction's `transaction.entries` and `transaction.lines`, each reading as its reader, so `lines`, `payment_lines` and `unposted` answer for a reader only what they read. Its guards, `issued` and `voided`, ask `unposted`, run as `cella_guards`, which the journal's and the invoice's row-level policies let read every entry, line and invoice.
 
+Its read of an invoice's postings reads them through `circle.linked`, so a posting shows to a reader of either end, the end they cannot read as Restricted, by its role's words alone, never its id or its title: an invoice's postings, on its page, show an entry its reader cannot read as one Restricted row after those they read, its event alone, its id, day, account, side and amount null, drawn in its Postings tab as a Restricted row linking nowhere and in its Related as Restricted, its issue, a payment or its void; none of its amounts shows. It reads only the postings of an invoice its reader reads, through `invoice.booked`, and each entry and its lines through transaction's `transaction.entries` and `transaction.lines`, as their reader reads them. No read of the graft's starts from an entry, so a reader of the books alone reads no posting of an invoice they cannot read. `_tests/reads.test.ts` (`cella test slice invoice-transaction`) holds it as a reader of the invoice alone, of the books alone and of both.
+
 ## Code
 
 Invoice-transaction is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
@@ -178,6 +187,8 @@ that queries it.
 ## Shell
 
 Adds an invoice's postings, line by line, to its page in a Postings tab,
+an entry its reader cannot read a Restricted row linking nowhere and
+Restricted in its Related,
 with the payment and void forms; and replaces the invoice feat's issue, payment and void
 with this graft's `issue`, `payment` and `annul`, which post in the same
 verdict, reading the same forms through the invoice feat's `forms`.

@@ -1,6 +1,6 @@
 +++
 title = "returns-transaction"
-updated = 2026-12-17
+updated = 2026-12-18
 +++
 
 A year's distribution in the books: distributing an approved split posts
@@ -42,7 +42,12 @@ transaction.entry.id`. It takes core's policy `ends`, so a link reads
 where the distribution and the entry both read, each under its own
 feat's row-level policies, in its own circle. A link is made by the
 distribution's own write, which names the distribution's circle,
-and names none of its own.
+and names none of its own. Its read of where a distribution stands
+reads it through core's `circle.linked` instead, the links either of
+whose ends their reader reads
+([reading](../../core/feats/circle/index.md#reading)), so a link shows
+to a reader of either end, the other as Restricted
+([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 ## Guards
 
@@ -151,11 +156,15 @@ by its evolve gives the same links, row for row, from the links the
 founding carried; evolve refuses a distribution keeping no posting and
 one posted twice. `_tests/conformance.test.ts` replays a fixture log
 holding `booked` at every version through its upcaster chain into its
-evolve.
+evolve. `_tests/reads.test.ts`: where a distribution stands, read as a reader of
+the distribution alone, shows its entry as Restricted; as a reader of
+the books alone, nothing posted; and as a reader of both, its entry.
 
 ## Reads
 
 It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)), never their tables: a distribution and its split through returns' `returns.booked` and `returns.split`, and the journal through transaction's `transaction.entries` and `transaction.lines`, each reading as its reader, so `lines`, `capital` and `highest` answer for a reader only what they read. Its guards, `posted` and `reserves`, read the distribution they judge through `returns.booked` and the journal through its guard queries, `transaction.journal_entries` and `transaction.journal_lines`, which only `cella_guards` reads: the legal reserve is summed over every line whoever approves.
+
+Its read of where a distribution stands, `posted`, reads the distribution through returns' `returns.drafted`, its link through `circle.linked` and the entry through transaction's `transaction.entries`, so a link shows to a reader of either end, the end they cannot read as Restricted, by its role's words alone, never its id: a distribution its reader reads, posted by an entry they cannot read, shows that entry in its Related as Restricted, linking nowhere, its id null. It reads only the link of a distribution its reader reads; no read of the graft's starts from an entry, so a reader of the books alone reads no link of a distribution they cannot read. `_tests/reads.test.ts` (`cella test slice returns-transaction`) holds it as a reader of the distribution alone, of the books alone and of both.
 
 ## Code
 
@@ -181,7 +190,8 @@ that queries it.
 ## Shell
 
 Adds to a distribution's page, among its related links once it is
-distributed, the entry that posted it, linking to the transaction; and,
+distributed, the entry that posted it, linking to the transaction, or
+Restricted, linking nowhere, where its reader cannot read it; and,
 where the posting that follows the approval was refused, the Distribute
 button, citing the motion that approved the split. Distributing shows
 the split distributed at once, predicted by the distribution's page,

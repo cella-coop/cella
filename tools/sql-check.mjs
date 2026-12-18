@@ -83,8 +83,7 @@
 //   - a graft's, reads a feat it joins only through the queries the feat
 //     declares, and in a guard it registers through the feat's guard
 //     query, a view commented 'guard query: …' granted to cella_guards
-//     alone, which it must be, but the tables tools/joined.mjs lists
-//     (`joined`).
+//     alone, which it must be, with no exception (`joined`).
 //   - never disables nor unforces row-level security, which core's
 //     circles put every table under as it is made; reads a table that
 //     drops core's policy `circle` by a policy of its own; and makes no
@@ -2436,19 +2435,17 @@ function readsIn(tree, bodies, sigs, o, found) {
 // cella_guards alone, by name or by a schema's all made after it
 // (architecture.md, "Permissions"); and a graft's contributions view, a
 // feat's contributions view, which the feat's contract publishes for the
-// port alone. A graft `pending` lists may still read
-// the tables listed beside it, a list that only shrinks: one it no longer
-// reads is refused there. A core graft, which puts the core feats it
+// port alone, with no exception. A core graft, which puts the core feats it
 // joins under the circles' row-level policies, names their tables, and
 // the rule is a graft's of feats.
 const GUARD_QUERY = /^guard query: \S/
-export function joined(found, pending = new Map()) {
+export function joined(found) {
   const out = []
   const said = new Set()
   const say = (msg) => !said.has(msg) && said.add(msg) && out.push(msg)
   const guardQueries = new Map([...(found.views?.values() ?? [])].filter((v) => GUARD_QUERY.test(v.comment ?? '')).map((v) => [v.name, v]))
   const guards = new Set((found.guards ?? []).filter((g) => g.fn).map((g) => `${schemaOf(g.owner)}:${g.fn.split('(')[0]}`))
-  const held = new Set()
+  const guardOf = (feat) => [...guardQueries.keys()].filter((v) => v.startsWith(`${feat}.`)).join(', ')
   for (const r of found.joined ?? []) {
     const feat = r.table.split('.')[0]
     const queries = [...(found.queries?.get(feat) ?? [])]
@@ -2467,16 +2464,7 @@ export function joined(found, pending = new Map()) {
       }
       continue
     }
-    if (pending.get(r.graft)?.includes(r.table)) {
-      held.add(`${r.graft} ${r.table}`)
-      continue
-    }
-    say(`${r.path}: ${r.graft} reads ${r.table}, a table of ${feat}, which it joins: a graft reads a feat only through its published queries, ${queries.length ? queries.join(', ') : `none of which ${feat} declares yet`}, and in a guard through its guard query (architecture.md, "Permissions")`)
-  }
-  for (const [graft, tables] of pending) {
-    for (const t of tables.filter((t) => !held.has(`${graft} ${t}`))) {
-      say(`tools/joined.mjs: ${graft} reads ${t} no longer, or is no graft that joins its feat; take it out of pending, a list that only shrinks`)
-    }
+    say(`${r.path}: ${r.graft} reads ${r.table}, a table of ${feat}, which it joins: a graft reads a feat only through its published queries, ${queries.length ? queries.join(', ') : `none of which ${feat} declares yet`}, and in a guard through its guard query${guardOf(feat) ? `, ${guardOf(feat)}` : ''} (architecture.md, "Permissions")`)
   }
   // Each guard query reads as its owner, and is read by cella_guards,
   // granted SELECT and not revoked since, and by no one else.

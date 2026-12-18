@@ -326,11 +326,11 @@ feats.**
   circle it changes or binds; a link binding a record that moves
   circle stands, each read judged again as its reader
   ([permission propagation](#permission-propagation)).
-- *enforced* (`sql-check`, `tools/joined.mjs`): a graft's SQL reads a
-  feat it joins only through that feat's published queries, never its
-  tables, and a guard that must judge the whole through the feat's
-  guard query, which only `cella_guards` may read, but the tables
-  `tools/joined.mjs` lists, a list that only shrinks
+- *enforced* (`sql-check`): a graft's SQL reads a feat it joins only
+  through what that feat publishes, its published queries and its
+  contract's views, never its tables, and a guard that must judge the
+  whole through the feat's guard query, which only `cella_guards` may
+  read, with no exception
   ([permission propagation](#permission-propagation)).
 - *enforced* (`feat-check`): core grafts join core feats ([core
   grafts](#core-grafts)).
@@ -2759,7 +2759,9 @@ A graft's reads and its guards' are *enforced*: `sql-check`
 (`joined`) refuses every relation a graft's SQL names of a feat it
 joins, in a view, a policy or a function's body, that is neither a
 query the feat declares in its server api (`view: '<feat>.<view>'`) nor
-its guard query, naming the queries the feat declares. A guard query is
+its guard query, naming the queries the feat declares, its contract's
+views among them, and its guard query where it has one, with no
+exception. A guard query is
 a view in the feat's own schema commented `'guard query: <what it
 reads>'`; it reads as its owner, past every row-level policy, one
 made `WITH (security_invoker = true)` refused, so a graft reads it only
@@ -2797,13 +2799,9 @@ reader reads by right, not as a total, as a worker's share of the
 surplus before an approval, a graft releases through a `SECURITY
 DEFINER` function declared shared that filters ([reading](#reading)),
 reading the feat's published query as its owner, as payslip-returns'
-`work_shares` reads `returns.drafted`. A
-graft that reads a feat's tables today is listed in `tools/joined.mjs`
-with the tables it reads, a list that only shrinks as the read path
-moves it ([layers and state](#layers-and-state)): a listed table it no
-longer reads is refused there. Until it leaves the list, a graft reads
-those tables as [I. Sealing](#i-sealing) allows, under their row-level
-policies. A core graft names the tables of the core feats it joins to
+`work_shares` reads `returns.drafted`. No graft reads a table of a feat
+it joins, and no list excepts one ([layers and state](#layers-and-state)).
+A core graft names the tables of the core feats it joins to
 put them under the circles' row-level policies ([core
 grafts](#core-grafts)), and the rule is a graft's of feats.
 
@@ -3962,9 +3960,8 @@ join, only what it publishes; invoice-project, whose `invoiced` is a
 view of its contract reading invoice's; and payslip-returns and
 returns-timesheet, whose shares before an approval are releases by
 right, functions that read returns' published query as their owner and
-filter. No graft reads a table of a feat it joins; one that did would
-be listed beside its tables in `tools/joined.mjs`, a list that only
-shrinks and lists none
+filter. No graft reads a table of a feat it joins, and `sql-check`
+refuses one that does, with no list of exceptions
 ([permission propagation](#permission-propagation)).
 
 #### Replay equality
@@ -5079,7 +5076,7 @@ the reader ([trust](trust.md#current-limits)).
 A graft reads the feats it joins only through their published queries,
 which read as their reader, never their tables, and a guard that must
 judge the whole reads a feat's guard query, which only `cella_guards`
-may read (*enforced*, but the tables `tools/joined.mjs` lists,
+may read (*enforced*, with no exception,
 [permission propagation](#permission-propagation)), so a graft's query shows each end only
 to whoever reads it.
 

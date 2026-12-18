@@ -1144,9 +1144,6 @@ for (const dir of [...byName.values()].filter((d) => place(d)?.kind === 'plugin'
 // How many actions there are, every one of which folds.
 let actionCount = 0
 let statusCount = 0
-// How many grafts still read a joined feat's tables, and how many tables.
-let joinedCount = 0
-let joinedGrafts = 0
 // How many graft ops still register no end they bind.
 let bindingsCount = 0
 
@@ -1176,13 +1173,8 @@ if (sql) {
     errors.push(...uncurrenced(amounts, requests(repo)))
   }
   // A graft reads a feat it joins only through its published queries, and
-  // a guard through its guard query, but the tables tools/joined.mjs
-  // lists, the checked tree's own, a list that only shrinks.
-  const joinedFile = join(repo, 'tools/joined.mjs')
-  const reading = existsSync(joinedFile) ? (await import(pathToFileURL(resolve(joinedFile)).href)).pending : new Map()
-  errors.push(...joined(found, reading))
-  joinedCount = [...reading.values()].reduce((n, t) => n + t.length, 0)
-  joinedGrafts = reading.size
+  // a guard through its guard query, with no exception.
+  errors.push(...joined(found))
   // A graft's table is a link, a record of its own or a registry, with no
   // exception.
   errors.push(...links(found))
@@ -1328,4 +1320,4 @@ if (errors.length) {
   process.exit(1)
 }
 const folded = sql ? `, all ${actionCount} actions fold, all ${statusCount} statuses match their CHECK` : ''
-console.log(`feat check: ${dirs.length} packages, ${edges.length} edges, ${nodes.length} nodes, all on the tree, ${shared.length + sites.length} outside it${folded}, ${guarded.ruled.length} slices' guards from rules with ${gapCount} gaps listed, ${guarded.pending.length} pending and ${guarded.unsaid.length} unsaid (node tools/guards.mjs)${sql ? `, ${called.held} slices' calls plural and ${called.pending} pending (tools/calls.mjs), ${formed.held} slices' forms declared (tools/forms.mjs), ${eventCount} domain events versioned, ${joinedGrafts} grafts reading ${joinedCount} of their feats' tables pending (tools/joined.mjs), ${bindingsCount} graft ops binding no end pending (tools/bindings.mjs)` : ''}`)
+console.log(`feat check: ${dirs.length} packages, ${edges.length} edges, ${nodes.length} nodes, all on the tree, ${shared.length + sites.length} outside it${folded}, ${guarded.ruled.length} slices' guards from rules with ${gapCount} gaps listed, ${guarded.pending.length} pending and ${guarded.unsaid.length} unsaid (node tools/guards.mjs)${sql ? `, ${called.held} slices' calls plural and ${called.pending} pending (tools/calls.mjs), ${formed.held} slices' forms declared (tools/forms.mjs), ${eventCount} domain events versioned, ${bindingsCount} graft ops binding no end pending (tools/bindings.mjs)` : ''}`)

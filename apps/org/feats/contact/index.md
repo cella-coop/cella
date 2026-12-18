@@ -1,6 +1,6 @@
 +++
 title = "Contact"
-updated = 2026-12-19
+updated = 2026-12-20
 +++
 
 The organisations and people the coop deals with: its CRM. Companies
@@ -412,7 +412,7 @@ contact's form matters to the rate card.
 
 ## Queries
 
-Its published query ([queries in SQL](../../../../_corpus/doc/architecture.md#queries-in-sql)), `contact.named`, a view of `server/drivers/pg/001-contact.sql`, reads each contact by the name and details it goes by, core person's for a person contact, its kind, its client stage and whether it is archived, as its reader reads it, under the row-level policies of its table and of core's people. A graft joining the contact feat reads it only through it, never its table ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): contact-project and contact-invoice do. It is declared among its calls, in `server/api/queries.ts`, its circle, id, kind, name, client role and archiving, its name personal, and the web shell serves it as any query. The grafts listed in `tools/joined.mjs` read its table still.
+Its published query ([queries in SQL](../../../../_corpus/doc/architecture.md#queries-in-sql)), `contact.named`, a view of `server/drivers/pg/001-contact.sql`, reads each contact by the name and details it goes by, core person's for a person contact, its kind, its client stage and whether it is archived, as its reader reads it, under the row-level policies of its table and of core's people. A graft joining the contact feat reads it only through it, never its table ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): contact-project and contact-invoice do. It is declared among its calls, in `server/api/queries.ts`, its circle, id, kind, name, client role and archiving, its name personal, and the web shell serves it as any query.
 
 ## Analytics
 

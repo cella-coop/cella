@@ -1,6 +1,6 @@
 +++
 title = "Expense"
-updated = 2026-12-19
+updated = 2026-12-20
 +++
 
 What the coop's workers spend for it from their own pocket, to be paid back:
@@ -412,7 +412,7 @@ by Malik. Each approval and the reimbursement posted its entry.
 
 ## Queries
 
-Its published queries ([queries in SQL](../../../../_corpus/doc/architecture.md#queries-in-sql)) read as their reader reads them, under its row-level policies: `expense.booked`, `server/drivers/pg/007-queries.sql`, each expense as the books post it, its category, net and VAT, its total in cents, `expense.total`, and the days it was decided and reimbursed; and `expense.claims`, `server/drivers/pg/008-claims.sql`, each expense as a claim, whose it is, its day, label and currency, its total in minor units, where it stands, and who decided it and on what day. A graft joining the expense feat reads it only through them, never its table ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): expense-file, expense-membership and expense-transaction do, and expense-project but for the sums it shares with every reader, their guards as `cella_guards`, who reads the whole, so expense publishes no guard query. They are declared among its calls, in `server/api/queries.ts`, a claim's claimant and decider personal, and the web shell serves each as any query. The grafts listed in `tools/joined.mjs` read its table still.
+Its published queries ([queries in SQL](../../../../_corpus/doc/architecture.md#queries-in-sql)) read as their reader reads them, under its row-level policies: `expense.booked`, `server/drivers/pg/007-queries.sql`, each expense as the books post it, its category, net and VAT, its total in cents, `expense.total`, and the days it was decided and reimbursed; and `expense.claims`, `server/drivers/pg/008-claims.sql`, each expense as a claim, whose it is, its day, label and currency, its total in minor units, where it stands, and who decided it and on what day. A graft joining the expense feat reads it only through them, never its table ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): expense-file, expense-membership, expense-project and expense-transaction do, expense-project's sums of a project's spend through its contract, their guards as `cella_guards`, who reads the whole, so expense publishes no guard query. They are declared among its calls, in `server/api/queries.ts`, a claim's claimant and decider personal, and the web shell serves each as any query.
 
 ## Analytics
 

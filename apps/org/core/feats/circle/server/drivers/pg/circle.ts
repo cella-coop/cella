@@ -1,5 +1,5 @@
 import { whole, type Db, type Read } from '@cella/org-db'
-import type { Circle, Depth, Detail, Kept, Lens, Standing, Provenance, Role, Sat } from '../../../shared/models/circle.ts'
+import type { Circle, Depth, Detail, Kept, Lens, Standing, Provenance, Role, Sat, Spans } from '../../../shared/models/circle.ts'
 
 // Circles never nest, so they list the assembly first and the others by
 // name.
@@ -30,6 +30,26 @@ export async function sitting(db: Db, person: string, from: string, until: strin
     [person, from, until],
   )
   return rows
+}
+
+// Every circle a person has sat in, by any seat, the assembly first and
+// the others by name, each with its seats' spans, earliest first, so a
+// form reads the circles of whichever day it names (`sittingOn`).
+export async function spans(db: Db, person: string): Promise<Spans[]> {
+  const { rows } = await db.query<Sat & { since: string | null; until: string | null }>(
+    `SELECT c.id, c.name, to_char(s.since, 'YYYY-MM-DD') AS since, to_char(s.until, 'YYYY-MM-DD') AS until
+     FROM circle.circle c JOIN circle.seat s ON s.circle = c.id
+     WHERE s.member = $1
+     ORDER BY ${order}, s.since NULLS FIRST`,
+    [person],
+  )
+  const by = new Map<string, Spans>()
+  for (const { id, name, since, until } of rows) {
+    const c = by.get(id) ?? { id, name, spans: [] }
+    c.spans.push({ since, until })
+    by.set(id, c)
+  }
+  return [...by.values()]
 }
 
 // The circles a person may lens the coop on: every circle they read,

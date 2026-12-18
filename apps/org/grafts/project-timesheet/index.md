@@ -1,6 +1,6 @@
 +++
 title = "project-timesheet"
-updated = 2026-12-20
+updated = 2026-12-22
 +++
 
 Time against a project, what it spent of the budget, what it cost the
@@ -91,7 +91,9 @@ timesheet's label for `timesheet:entry:log` declares, so an entry on an
 archived project is refused by its place and the others stand, in one
 entry signed once. Its read of a project's time, `time`, takes the
 projects it reads and answers one for each, in their order, the coop's
-rate, today and the circles the actor sits in read once for the call. It
+rate, today and the actor's seats read once for the call: each circle
+they have sat in, with the spans they sat in it, so the form offers the
+circles of whichever day it names. It
 is held by `tools/calls.mjs`, which holds its api for the command it
 serves ([plural
 calls](../../../../_corpus/doc/architecture.md#plural-calls)).
@@ -148,7 +150,10 @@ holds. `_tests/book.test.ts`: time logged against a
 project is logged and booked in one write, and time against an archived
 project is refused, leaving no entry; a call of two, one on an
 archived project, books the other alone in one entry and refuses it by
-its place. `_tests/conformance.test.ts` holds that it registers no
+its place. `_tests/time.test.ts`: `time` read for a member whose seat
+moved from one circle to another answers both seats with their spans,
+so a day before the move offers the circle seated then and today the
+new one. `_tests/conformance.test.ts` holds that it registers no
 guard, so it says no words of its own, and replays a fixture log
 holding `booked` at every version through its upcaster chain into its
 evolve. `_tests/reads.test.ts`: a project's
@@ -186,9 +191,14 @@ be withheld where it does not, or not read, with why, where the port
 cannot answer, as on a server with no analytics shell, the rest of the
 tab drawn all the same; the hours by member, the latest entries,
 an entry its reader cannot read Restricted, and logging time against the project as the acting
-member, for the circle they name among those they sit in that day, the
-project's offered first where they sit in it, so the entry goes into
-their month of that circle. Logging time is a create, an entry the server makes, so it
+member, for the circle they name among those they sat in on the day the
+entry names, the project's offered first where they sat in it, so the
+entry goes into their month of that circle. The form offers the circles
+of the day its Day field holds, today until the member picks another,
+and offers again as the day changes, from the seats `time` read, with
+no request of its own: a past day after a seat change offers the
+circles seated then, never today's, and a day they sat in none offers
+no Circle, as for a member with no seat. Logging time is a create, an entry the server makes, so it
 shows once it settles and the extension declares no `intends`
 ([immediate
 intent](../../../../_corpus/doc/architecture.md#immediate-intent)).

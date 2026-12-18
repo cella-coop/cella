@@ -1,7 +1,6 @@
 import { whole, today, type Db } from '@cella/org-db'
 import type { Analytics } from '@cella/org-analytics'
-import { offering } from '@cella/org-circle/models'
-import { sitting } from '@cella/org-circle/api'
+import { spans } from '@cella/org-circle/api'
 import type { Time } from '../../../shared/models/booking.ts'
 
 // Each entry's project, by entry, which the timesheets group by, and
@@ -25,11 +24,11 @@ export const burns = `SELECT p.id, coalesce(b.hours, 0) AS hours, coalesce(b.use
 // books shares it, withheld otherwise, and why not where the port cannot
 // answer, as a server with no analytics shell; by member of the entries
 // its reader reads and its latest entries, one they cannot read
-// Restricted; and the circles the acting member may log time on it for
-// today: those they sit in, the project's first where they sit in it; for
-// each of the projects it reads, in their order. What every project
-// shares, the coop's rate, today and the circles the actor sits in, is
-// read once for the call.
+// Restricted; and its circle and the acting member's seats, each circle
+// they have sat in with its spans, from which the form offers the circles
+// of the day its entry names; for each of the projects it reads, in their
+// order. What every project shares, the coop's rate, today and the
+// actor's seats, is read once for the call.
 export async function time(port: Analytics, db: Db, projects: readonly string[], actor: string | null = null): Promise<Time[]> {
   const { rows, failed } = await port
     .run({
@@ -71,7 +70,7 @@ export async function time(port: Analytics, db: Db, projects: readonly string[],
     'SELECT cella.minor(hourly) AS hourly FROM project_timesheet.rate ORDER BY since DESC LIMIT 1',
   )
   const day = await today(db)
-  const sat = actor ? await sitting(db, actor, day, day) : null
+  const seats = actor ? await spans(db, actor) : []
   const burnt = new Map(rows.map((r) => [r['b.project'], r]))
   const known = new Map(found.map((p) => [p.id, p]))
   const strip = <T extends { project: string }>({ project: _, ...r }: T) => r
@@ -90,7 +89,8 @@ export async function time(port: Analytics, db: Db, projects: readonly string[],
       entries: entries.filter((e) => e.project === project).map(strip),
       today: day,
       archived: p?.archived ?? true,
-      circles: sat ? offering(sat, p?.circle ?? null) : [],
+      circle: p?.circle ?? null,
+      seats,
     }
   })
 }

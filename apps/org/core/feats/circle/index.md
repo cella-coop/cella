@@ -1,6 +1,6 @@
 +++
 title = "Circle"
-updated = 2026-12-20
+updated = 2026-12-22
 +++
 
 Core's circles: the coop's structure and the authority that flows
@@ -1277,6 +1277,11 @@ membership ([who may act](../../grafts/circle-person/index.md#who-may-act)).
   as the circles a record may be worked for, and `offering` (`./models`)
   puts the one the record's own circle names first where they sit in
   it, as the week of time offers a project's circle.
+- `spans(db, person)` (`./api`): every circle a person has sat in, in
+  the same order, each with its seats' spans, and `sittingOn`
+  (`./models`) the circles of those sat in on a day, so a form whose day
+  changes offers that day's circles with no read of its own, as a
+  project's Time form does.
 - `lenses(db, person, day)` (`./api`): every circle the person reads,
   those they sit in on the day first, then the rest, each marked
   `sits`, which the coop selector offers as the circle the member is in

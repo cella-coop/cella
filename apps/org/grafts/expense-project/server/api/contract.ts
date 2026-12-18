@@ -19,4 +19,11 @@ export const contract: Record<string, Query> = {
     columns: ['project', 'expenses', 'approved', 'pending'],
     order: ['project'],
   },
+  spent: {
+    view: 'expense_project.spent',
+    published: true,
+    by: [],
+    columns: ['project', 'currency', 'expenses', 'approved', 'pending'],
+    order: ['project', 'currency'],
+  },
 }

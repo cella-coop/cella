@@ -184,12 +184,10 @@ test('what sums the whole is the same whoever reads it: the statements, an entry
   const amount = `SELECT transaction.amount('je-0001') AS a`
   assert.deepEqual(await reading(chloe, amount), await reading(julien, amount), 'the opening entry\'s amount counts the lines she may not read')
 
-  // What each project burnt, spent and invoiced sums every entry, expense
-  // and invoice on it, whoever reads it: Chloé's time on a project is a
-  // part of it, never the whole.
+  // What each project invoiced sums every invoice on it, whoever reads
+  // it; its burn and its spending are read through the port, each cell
+  // whole to whoever reads every row in it.
   for (const sql of [
-    'SELECT project, hours, billable, spent, cost FROM project_timesheet.burn ORDER BY project',
-    'SELECT project, expenses, approved, pending FROM expense_project.spent ORDER BY project',
     'SELECT project, net FROM invoice_project.invoiced ORDER BY project',
   ]) {
     const whole = await reading(julien, sql)
@@ -287,7 +285,7 @@ test('a view the app reads reads as its reader: Inès, in Web and no member, and
   await app.query(`SELECT set_config('cella.actor', '', false)`)
 })
 
-test('every view the app role may read reads as its reader, or is declared shared: the seven that sum the whole or keep their rows by their reader\'s test', async () => {
+test('every view the app role may read reads as its reader, or is declared shared: the five that sum the whole or keep their rows by their reader\'s test', async () => {
   // Read from the database the migrations made, whatever made or granted
   // a view: a core's, a slice's, a grant on all a schema's tables.
   const { rows } = await su.query<{ view: string; comment: string | null }>(
@@ -304,10 +302,10 @@ test('every view the app role may read reads as its reader, or is declared share
   assert.deepEqual(
     rows.map((r) => r.view),
     [
-      'account.report', 'account_membership.capital', 'expense_project.spent', 'invoice_project.invoiced',
-      'payslip_returns.work_share', 'project_timesheet.burn', 'returns_timesheet.time_share',
+      'account.report', 'account_membership.capital', 'invoice_project.invoiced',
+      'payslip_returns.work_share', 'returns_timesheet.time_share',
     ],
-    'the statements\' spans, a project\'s spend, invoicing and burn, a member\'s capital and a worker\'s two shares of the surplus',
+    'the statements\' spans, a project\'s invoicing, a member\'s capital and a worker\'s two shares of the surplus',
   )
 })
 

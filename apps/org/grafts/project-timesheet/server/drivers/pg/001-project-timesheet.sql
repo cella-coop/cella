@@ -58,16 +58,6 @@ SELECT b.project, e.id AS entry, e.member, e.day, e.minutes / 60.0 AS hours, e.b
 FROM project_timesheet.booking b
 JOIN timesheet.logged e ON e.id = b.entry;
 
--- Each project's time: its hours, its billable hours, and what that time
--- spent of the budget, billable hours at the rate, in cents.
-CREATE VIEW project_timesheet.burn AS
-SELECT project,
-       sum(hours)::numeric(8, 2) AS hours,
-       coalesce(sum(hours) FILTER (WHERE billable), 0)::numeric(8, 2) AS billable,
-       coalesce(cella.round(sum(minutes::numeric * hourly) FILTER (WHERE billable) / 60.0, cella.rounding()), 0) AS spent
-FROM project_timesheet.costed
-GROUP BY project;
-
 GRANT USAGE ON SCHEMA project_timesheet TO cella_app, cella_guards;
-GRANT SELECT ON project_timesheet.booking, project_timesheet.rate, project_timesheet.costed, project_timesheet.burn TO cella_app, cella_guards;
+GRANT SELECT ON project_timesheet.booking, project_timesheet.rate, project_timesheet.costed TO cella_app, cella_guards;
 GRANT INSERT ON project_timesheet.booking TO cella_app;

@@ -12,4 +12,11 @@ export const contract: Record<string, Query> = {
     columns: ['month', 'entries', 'members', 'minutes', 'billable'],
     order: ['month'],
   },
+  entries: {
+    view: 'timesheet.entries',
+    published: true,
+    by: [],
+    columns: ['id', 'day', 'billable', 'minutes'],
+    order: ['id'],
+  },
 }

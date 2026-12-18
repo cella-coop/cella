@@ -9,10 +9,9 @@ expense under no project is the coop's own. Declared by `expense`.
 ## Schema
 
 `expense_project` (`server/drivers/pg/`): `rebill`, an expense and its project, each by
-id; `spent`, what each project's members spent for it, approved and
-pending, per currency, never one sum of unlike currencies; its
-`totals`, the reports', reads the base's alone until foreign exchange
-is built. `spent` sums every expense filed on a project for every reader, declared `audience: shared by project`.
+id. What each project's members spent for it is its analytical
+contract's, `spent`, per currency, and `totals`, the reports', the
+base's alone until foreign exchange is built ([analytics](#analytics)).
 
 `rebill` is a link table ([link
 tables](../../../../_corpus/doc/architecture.md#link-tables)): its rows link
@@ -30,13 +29,13 @@ to a reader of either end, the other as Restricted
 
 ## Reads
 
-expense-project reads the feats it joins only through their published queries, never their tables, but for the sums it shares ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): expense's `expense.claims` and project's `project.portfolio`, each reading as its reader. Its guard reads them as `cella_guards`, whom the feats' row-level policies let read the whole, so a guard judging past what its reader reads needs no feat's guard query. Its analytical contract reads expense's, `expense.expenses`, as its owner. `spent`, which shares a project's sums with every reader, as its audience declares, reads expense's table as its owner, listed in `tools/joined.mjs`: Postgres reads a reader's query nested in an owner's view as the view's reader.
+expense-project reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): expense's `expense.claims` and project's `project.portfolio`, each reading as its reader. Its guard reads them as `cella_guards`, whom the feats' row-level policies let read the whole, so a guard judging past what its reader reads needs no feat's guard query. Its analytical contract reads expense's and project's, `expense.expenses` and `project.projects`, as its owner, and the project page reads a project's spending through the port as its reader ([analytics](#analytics)), so no view of it reads as its owner for the app.
 
 Its reads of a filing read it through `circle.linked`, so a filing shows to a reader of either end, the end they cannot read as Restricted, by its role's words alone, never its id or its title:
 
 - the project an expense is filed under, on the expense's page, shows a project its reader cannot read as Restricted, billed on to, linking nowhere, its id and title null and `restricted` set, distinct from the coop's own, which is unfiled;
 - the expenses' Project column names such a project Restricted, never the coop;
-- the expenses a project's members spent for it, on the project's Budget tab, show an expense its reader cannot read as a Restricted row after those they read, its id, label, day, currency, amount and status null, drawn in its Related as Restricted, an expense; its totals stay `spent`'s, the sums it shares with every reader.
+- the expenses a project's members spent for it, on the project's Budget tab, show an expense its reader cannot read as a Restricted row after those they read, its id, label, day, currency, amount and status null, drawn in its Related as Restricted, an expense; its totals are read through the port ([analytics](#analytics)).
 
 Each reads only a filing whose own record its reader reads: an expense's project only of an expense they read, a project's expenses only of a project they read. `_tests/reads.test.ts` (`cella test slice expense-project`) holds each as a reader of the expense alone, of the project alone and of both.
 
@@ -152,7 +151,7 @@ and no `src/`.
 | `server/ports/` | interfaces | `Rebills`, what its handler needs of storage |
 | `server/handlers/` | handlers | `rebill`, taking a list, handed the port, and `rebilling`, one item's write |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Rebills` port, the expense and the project loaded as their reader, its filing read and the filing appended; its reads of an expense's project and a project's spending; its rules compiled to its guards' SQL; and its replay equality, `against` |
-| `server/api/` | api | its slice, its write bound to the pg driver (`writes.ts`), its analytical contract and `against`; `./api` |
+| `server/api/` | api | its slice, a function of the shell's analytics port, its write bound to the pg driver (`writes.ts`), its analytical contract and `against`; `./api` |
 | `client/components/` | components | `Project` and `Spent` |
 | `client/api/views/` | app | its extension of the expenses and projects collections, which the shell mounts; `./app` |
 
@@ -166,8 +165,13 @@ Adds an expense's project to the list, the coop where it is under none
 and Restricted where its reader cannot read the project, and to its
 page, a panel of its overview with the form to file it, saying
 Restricted for such a project; and to a project's Budget tab, what was
-spent for it, an expense its reader cannot read a Restricted row
-linking nowhere. Filing it under a project shows it there at
+spent for it: its totals, approved and pending per currency, read
+through the port as the page's reader reads them, exact where they read
+every expense in them, where open books shares them otherwise, and said
+to be withheld where it does not, or not read, with why, where the port
+cannot answer, as on a server with no analytics shell, the rest of the
+page drawn all the same; and its expenses, one its reader
+cannot read a Restricted row linking nowhere. Filing it under a project shows it there at
 once, in the panel and among its related, by its extension's
 `intends`, its own evolve over its own data on the expense
 (`intended`); a refusal, as of another member's expense, returns it to
@@ -179,7 +183,12 @@ Filing it under the coop's own, no project, shows once it settles.
 
 Sofia's print proofs are billed on to Maison Ferrand's packaging,
 Thomas's train to Clairval's site, Chloé's coffee to Nuvola's retainer.
+Its disclosure rule shares what a project's members spent for it where at
+least three of them put into it and none more than 80 % of it, with no
+limit on two. Whoever's powers read every expense in it reads it exact,
+as its mandates stand; a project member role, which would read it exact
+to the project's own members, is not yet built.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `expense_project.rebills` to the analytics shell: which project each expense is rebilled to; and `expense_project.totals`, each project's expenses, approved and reimbursed or still pending, in cents. `expense_project.rebills` shows each end's circle, `circle`, the expense's, and `project_circle`, the project's, and is scoped by `circle`, so a filing shows in its expense's circle, never always the assembly's; and `expense_project.totals` is shared by `project`. `expense_project.totals` is counted: `expense_project.totals_contributions` holds what each person filed on each project, approved and pending each apart, read by expense's powers, which only the port reads, to withhold a project from a reader where open books does not share it ([what is withheld](../../core/feats/analytics/index.md#what-is-withheld)). Each of its views but the contributions is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `expense_project.rebills` to the analytics shell: which project each expense is rebilled to; `expense_project.totals`, each project's expenses, approved and reimbursed or still pending, in cents, the base's alone; and `expense_project.spent`, what each project's members spent for it, approved and pending, per currency, never one sum of unlike currencies, every project a row, one with no expense on it a row of no currency and no figure, which is no one's and reads, so a project its page finds no row of is withheld. `expense_project.rebills` shows each end's circle, `circle`, the expense's, and `project_circle`, the project's, and is scoped by `circle`, so a filing shows in its expense's circle, never always the assembly's; `expense_project.totals` is shared by `project` and `expense_project.spent` by `project` and `currency`. Both are counted: `expense_project.totals_contributions` and `expense_project.spent_contributions` hold what each person filed on each project, approved and pending each apart, the latter by currency, each under a default floor of 5 contributors, the largest at most 50 % and the two largest at most 80 %, read by expense's powers, which only the port reads, to withhold a project from a reader where open books does not share it ([what is withheld](../../core/feats/analytics/index.md#what-is-withheld)). Each of its views but the contributions is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

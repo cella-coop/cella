@@ -58,7 +58,8 @@ Only a slice's own commands write its data, each through the notary.**
   declares among its calls, never its tables; a guard that must judge
   the whole reads the feat's guard query, a view commented `guard
   query: …`, in a guard the graft registers, which its migration grants
-  to `cella_guards` alone. A graft `tools/joined.mjs` lists still reads
+  to `cella_guards` alone; and a graft's contributions read the feat's
+  contributions, which only the port reads. A graft `tools/joined.mjs` lists still reads
   the tables listed beside it, a list that only shrinks.
 - *enforced* (`circle.linked`, `circle_person.empowered`, `sql-check`):
   **A graft's permissions come from the records it links**: a query

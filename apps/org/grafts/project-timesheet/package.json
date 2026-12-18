@@ -12,6 +12,7 @@
     "@cella/org-models": "workspace:*",
     "@cella/org-circle": "workspace:*",
     "@cella/org-actions": "workspace:*",
+    "@cella/org-analytics": "workspace:*",
     "@cella/org-ui": "workspace:*",
     "@cella/org-project": "workspace:*",
     "@cella/org-timesheet": "workspace:*",

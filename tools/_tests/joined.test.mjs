@@ -1,9 +1,10 @@
 // The SQL check's read path: a graft reads a feat it joins only through
 // the feat's published queries, never its tables, and a guard that must
 // judge the whole through the feat's guard query, read in a guard the
-// graft registers and granted to cella_guards alone; a graft the pending
-// list names may still read the tables listed beside it, and a listed
-// table it no longer reads is refused (architecture.md, "Permissions").
+// graft registers and granted to cella_guards alone, and its contributions
+// through the feat's contributions; a graft the pending list names may
+// still read the tables listed beside it, and a listed table it no longer
+// reads is refused (architecture.md, "Permissions").
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -13,7 +14,7 @@ import { join } from 'node:path'
 import { checkSql, joined, unshared } from '../sql-check.mjs'
 
 const feat = (guardQuery = '') => `CREATE SCHEMA ledger;
-CREATE TABLE ledger.line (circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle, id text PRIMARY KEY, amount bigint);
+CREATE TABLE ledger.line (circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle, id text PRIMARY KEY, amount bigint, person text);
 CREATE VIEW ledger.lines WITH (security_invoker = true) AS SELECT circle, id, amount FROM ledger.line;
 COMMENT ON VIEW ledger.lines IS 'query: the lines';
 GRANT SELECT ON ledger.lines TO cella_app;
@@ -104,6 +105,33 @@ COMMENT ON VIEW ledger_sale.billed_totals IS 'audience: shared by sale';
   })
   assert.match(errors, /analytics\.sql: ledger-sale reads ledger\.line, a table of ledger, which it joins: a graft reads a feat only through its published queries, ledger\.lines, ledger\.totals/)
 })
+
+// The ledger's totals counted, each person's part of them its
+// contributions, which only the port reads.
+const counted = `${totals}CREATE VIEW ledger.totals_contributions AS SELECT l.id, l.person, l.circle, sum(l.amount)::bigint AS amount FROM ledger.line l GROUP BY l.id, l.person, l.circle;
+COMMENT ON VIEW ledger.totals_contributions IS 'audience: contributions to ledger.totals, read by ledger; floor 5 contributors, largest 50%, two 80%';
+`
+
+test('a graft\'s contributions reading a joined feat\'s contributions pass, and a view of its contract that is no contributions reading them is refused', async () => {
+  const shared = `CREATE VIEW ledger_sale.billed_totals AS SELECT b.sale, sum(t.amount)::bigint AS amount FROM ledger_sale.billed b JOIN ledger.totals t ON t.id = b.line GROUP BY b.sale;
+COMMENT ON VIEW ledger_sale.billed_totals IS 'audience: shared by sale';
+`
+  const parts = await check(feat(), graft(''), new Map(), {
+    'feats/ledger': counted,
+    'grafts/ledger-sale': `${shared}CREATE VIEW ledger_sale.billed_totals_contributions AS SELECT b.sale, c.person, c.circle, sum(c.amount)::bigint AS amount FROM ledger_sale.billed b JOIN ledger.totals_contributions c ON c.id = b.line GROUP BY b.sale, c.person, c.circle;
+COMMENT ON VIEW ledger_sale.billed_totals_contributions IS 'audience: contributions to ledger_sale.billed_totals, read by ledger; floor 5 contributors, largest 50%, two 80%; drawing on ledger.totals_contributions';
+`,
+  })
+  assert.doesNotMatch(parts, /reads ledger\.totals_contributions/)
+  const errors = await check(feat(), graft(''), new Map(), {
+    'feats/ledger': counted,
+    'grafts/ledger-sale': `CREATE VIEW ledger_sale.billed_totals AS SELECT b.sale, sum(c.amount)::bigint AS amount FROM ledger_sale.billed b JOIN ledger.totals_contributions c ON c.id = b.line GROUP BY b.sale;
+COMMENT ON VIEW ledger_sale.billed_totals IS 'audience: shared by sale';
+`,
+  })
+  assert.match(errors, /analytics\.sql: ledger-sale reads ledger\.totals_contributions, a table of ledger, which it joins/)
+})
+
 
 test('a guard query read in a guard the graft registers passes', async () => {
   const errors = await check(feat(`${whole}GRANT SELECT ON ledger.whole TO cella_guards;

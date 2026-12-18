@@ -1,6 +1,6 @@
 +++
 title = "expense-invoice-project-timesheet"
-updated = 2026-12-17
+updated = 2026-12-18
 +++
 
 Retired. A project's margin, its budget burn, its forecasts and its watch
@@ -13,9 +13,10 @@ declares it so its migrations stay.
 
 ## Schema
 
-Its migrations stay until launch squashes the tree's: `server/drivers/pg/001` made
-`expense_invoice_project_timesheet`, its thresholds and its `margin(day)`,
-and `server/drivers/pg/002` drops all three; its `margin(day)` read project only through its published query, `project.portfolio`, never its table ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)). The thresholds are the `report` feat's.
+Its migrations stay until launch squashes the tree's: `server/drivers/pg/001`
+makes `expense_invoice_project_timesheet` and its thresholds, and
+`server/drivers/pg/002` drops both. The thresholds are the `report`
+feat's.
 
 It keeps no link table ([link
 tables](../../../../_corpus/doc/architecture.md#link-tables)): the

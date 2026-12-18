@@ -80,7 +80,7 @@ Each view a contract declares `audience: shared` is one of three kinds,
 and the settings above bind only the first.
 
 - **A person's measure, summed**: `payslip.months` (pay, by month);
-  `timesheet.months` and `project_timesheet.months`, `.burn` and
+  `timesheet.months` and `.entries`, and `project_timesheet.months`, `.burn` and
   `.forecasts` (members' time, and its cost at one rate);
   `returns.parts` and `account_membership_returns_transaction.credits`
   (workers' parts); `account_membership_transaction.capital_months`

@@ -19,6 +19,11 @@ contract publishes, but a contributions view, is declared by its slice
 as a query, which the web shell serves as a report of that one view
 through the port, for its reader
 ([analytical contracts](../../../../../_corpus/doc/architecture.md#analytical-contracts)).
+A slice whose page shows a total of members' figures reads it so too, a
+slice that is a function of the port the server hands it: a project's
+page reads `expense_project.spent` and `project_timesheet.burn` through
+`scoped`, as the page's reader, each cell whole where they read every row
+in it, released where open books shares it, and none where it does not.
 
 Its package sits at its own folder, beside this doc, and is laid out as every feat's is ([laid
 out](../../../../../_corpus/doc/architecture.md#laid-out)): the port's

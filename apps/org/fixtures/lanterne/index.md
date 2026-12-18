@@ -330,14 +330,22 @@ work for their circle, unbooked, never a project member), and what the coop char
   more is stricter}` to all the employees, and `/73`, at least
   `{reserve_share: 15 % | more is stricter}` to the reserves, named for no
   feat. Then `m-2021-001/82` is open books' disclosure rule, the
-  disclosure study's defaults and Lanterne's own for its payroll:
+  disclosure study's defaults and Lanterne's own for its payroll and its
+  projects' spending:
   a total of members' own figures is shared with every member where at
   least `{disclosure_contributors: 5 | more is stricter}` people put into
   it, none more than `{disclosure_largest: 50 % | less is stricter}` and
   no two more than `{disclosure_two: 80 % | less is stricter}`, and a
   month's payroll where at least
   `{disclosure_payslip__months_contributors: 8 | more is stricter}` do,
-  each copied by core, into `circle.disclosure` and `circle.disclosure_view`
+  and what a project's members spent for it where at least
+  `{disclosure_expense_project__spent_contributors: 3 | more is stricter}`
+  do and none put in more than
+  `{disclosure_expense_project__spent_largest: 80 % | less is stricter}`,
+  with no limit on two, `{disclosure_expense_project__spent_two: 100 % |
+  less is stricter}`; a project's burn is held at the five and 50 % of
+  every total; each value is copied by core into `circle.disclosure` and
+  `circle.disclosure_view`
   ([open books](../../core/feats/circle/index.md#open-books)); and its last
   two, `/83` and `/84`, the assembly's and coordination's collective
   `adopt-proposal`, Lanterne's own, by which a motion of either adopts

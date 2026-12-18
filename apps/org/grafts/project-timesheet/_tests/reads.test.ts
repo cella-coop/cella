@@ -16,6 +16,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
+import type { Analytics } from '@cella/org-analytics'
 import { projectOf, time } from '../server/drivers/pg/booking.ts'
 
 const db = new pg.Client()
@@ -24,6 +25,12 @@ const yard = 'yard-reader@test.example'
 const both = 'both-reader@test.example'
 const ada = 'reads-ada@test.example'
 const omar = 'reads-omar@test.example'
+// The port, releasing no cell: the burn it releases is the e2e's
+// (`analytics-shell`), and these reads are the bookings'.
+const none: Analytics = {
+  catalog: async () => ({}),
+  run: async () => ({ head: { n: 0, hash: null }, columns: [], rows: [], more: false, withheld: 0 }),
+}
 
 // What `read` gives `actor` on the app's role, in a transaction rolled
 // back.
@@ -39,7 +46,7 @@ async function reading<T>(actor: string, read: () => Promise<T>): Promise<T> {
 }
 
 const spent = async () => {
-  const t = (await time(db, ['reads-desk-site']))[0]
+  const t = (await time(none, db, ['reads-desk-site']))[0]
   return { members: t.members.map((m) => [m.member, m.hours]), entries: t.entries }
 }
 const project = (actor: string) => reading(actor, spent)

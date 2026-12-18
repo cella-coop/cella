@@ -2370,14 +2370,15 @@ function queried(repo, o) {
 // or none at a migration's top level, a view's or a policy's.
 function joinedIn(tree, bodies, fns, o, s, found) {
   const feats = new Set(s.feats)
-  const add = (t, fn) =>
+  const add = (t, fn, view = null) =>
     walk(t, (key, n) => {
       if (key === 'RangeVar' && feats.has(n.schemaname)) {
-        found.joined.push({ graft: o.name, table: `${n.schemaname}.${n.relname}`, fn, path: found.at })
+        found.joined.push({ graft: o.name, table: `${n.schemaname}.${n.relname}`, fn, view, path: found.at })
       }
     })
   for (const { stmt } of tree.stmts ?? []) {
-    add(stmt, stmt.CreateFunctionStmt ? strings(stmt.CreateFunctionStmt.funcname).join('.') : null)
+    const view = stmt.ViewStmt?.view?.schemaname ? `${stmt.ViewStmt.view.schemaname}.${stmt.ViewStmt.view.relname}` : null
+    add(stmt, stmt.CreateFunctionStmt ? strings(stmt.CreateFunctionStmt.funcname).join('.') : null, view)
   }
   bodies.forEach((b, i) => add(b, fns[i]))
 }
@@ -2433,7 +2434,9 @@ function readsIn(tree, bodies, sigs, o, found) {
 // through the feat's guard query, a view commented 'guard query: <what it
 // reads>', read in the body of a guard the graft registers and granted to
 // cella_guards alone, by name or by a schema's all made after it
-// (architecture.md, "Permissions"). A graft `pending` lists may still read
+// (architecture.md, "Permissions"); and a graft's contributions view, a
+// feat's contributions view, which the feat's contract publishes for the
+// port alone. A graft `pending` lists may still read
 // the tables listed beside it, a list that only shrinks: one it no longer
 // reads is refused there. A core graft, which puts the core feats it
 // joins under the circles' row-level policies, names their tables, and
@@ -2450,6 +2453,12 @@ export function joined(found, pending = new Map()) {
     const feat = r.table.split('.')[0]
     const queries = [...(found.queries?.get(feat) ?? [])]
     if (queries.includes(r.table)) {
+      continue
+    }
+    // A graft's contributions read the feat's contributions, each
+    // person's part of what it lets out, which only the port reads, as
+    // the graft's do.
+    if (r.view && found.contributing?.has(r.view) && found.contributing.has(r.table)) {
       continue
     }
     if (guardQueries.has(r.table)) {
@@ -2781,6 +2790,9 @@ function contract(tree, o, fail, found, queries) {
       }
       if (b.objtype === 'OBJECT_VIEW') {
         audiences.set(strings(b.object?.List?.items).join('.'), audience(b.comment))
+        if (CONTRIBUTIONS.test(b.comment ?? '')) {
+          ;(found.contributing ??= new Set()).add(strings(b.object?.List?.items).join('.'))
+        }
       }
     } else if (type !== 'ViewStmt') {
       fail(`holds ${type.replace(/Stmt$/, '')}: an analytical contract holds only views and comments on them`)

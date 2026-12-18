@@ -467,8 +467,12 @@ test('a counted view withholds a cell one person dominates on any measure it sum
   const even: [number, number, number] = [55000, 100000, 195000]
   try {
     // Lanterne's rule holds a month's payroll at eight people, past the
-    // five it asks of every other total: five even payslips are withheld.
-    assert.deepEqual(await rows(`SELECT view, contributors FROM circle.disclosed_views(cella.verdict_date())`), [{ view: 'payslip.months', contributors: 8 }])
+    // five it asks of every other total, and a project's spending at three:
+    // five even payslips are withheld.
+    assert.deepEqual(await rows(`SELECT view, contributors FROM circle.disclosed_views(cella.verdict_date()) ORDER BY view`), [
+      { view: 'expense_project.spent', contributors: 3 },
+      { view: 'payslip.months', contributors: 8 },
+    ])
     await stage(eight.slice(0, 5).map(() => even))
     assert.deepEqual(await read(hugo), [], 'five people are too few for a month of payroll')
     // Every measure even: Hugo, in no part of it, reads it.

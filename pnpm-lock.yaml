@@ -1626,6 +1626,9 @@ importers:
       '@cella/org-actions':
         specifier: workspace:*
         version: link:../../core/libs/actions/ts
+      '@cella/org-analytics':
+        specifier: workspace:*
+        version: link:../../core/feats/analytics
       '@cella/org-db':
         specifier: workspace:*
         version: link:../../core/libs/db/ts
@@ -2059,6 +2062,9 @@ importers:
       '@cella/org-actions':
         specifier: workspace:*
         version: link:../../core/libs/actions/ts
+      '@cella/org-analytics':
+        specifier: workspace:*
+        version: link:../../core/feats/analytics
       '@cella/org-circle':
         specifier: workspace:*
         version: link:../../core/feats/circle

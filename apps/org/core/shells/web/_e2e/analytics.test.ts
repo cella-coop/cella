@@ -100,12 +100,12 @@ test('the books by account reconcile with the trial balance to the cent, a capit
 test('each project\'s time by month adds up to its burn: minutes, and spent and cost to the cent', async () => {
   const burn = await all<{ project: string; hours: string; billable: string; spent: string; cost: string }>(
     su,
-    'SELECT project, hours::text, billable::text, spent::text, cost::text FROM project_timesheet.burn ORDER BY project',
+    'SELECT project, hours::text, billable_hours::text AS billable, spent::text, cost::text FROM project_timesheet.burn WHERE hours > 0 ORDER BY project',
   )
   assert.ok(burn.length > 0)
   const months = await all(
     analytics,
-    `SELECT project, (sum(minutes) / 60.0)::numeric(8, 2)::text AS hours, (sum(billable) / 60.0)::numeric(8, 2)::text AS billable,
+    `SELECT project, (sum(minutes) / 60.0)::numeric(10, 2)::text AS hours, (sum(billable) / 60.0)::numeric(10, 2)::text AS billable,
             round(sum(spent))::bigint::text AS spent, round(sum(cost))::bigint::text AS cost
      FROM project_timesheet.months GROUP BY project ORDER BY project`,
   )

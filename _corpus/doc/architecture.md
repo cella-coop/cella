@@ -2786,6 +2786,12 @@ are among the queries the feat declares and `cella_analytics` reads,
 and never its tables, which `joined` refuses there as anywhere: as
 account-transaction's `movements` sums `transaction.postings` by
 `account.held` ([analytical contracts](#analytical-contracts)). A
+graft's contributions read the feat's contributions, each person's part
+of what it lets out, which only the port reads, as project-timesheet's
+read `timesheet.entries_contributions`. A page shows a graft's total of
+members' figures through the port as its reader, as a project's page
+shows `expense_project.spent` and `project_timesheet.burn`, never through
+a view that reads as its owner. A
 graft that reads a feat's tables today is listed in `tools/joined.mjs`
 with the tables it reads, a list that only shrinks as the read path
 moves it ([layers and state](#layers-and-state)): a listed table it no
@@ -3943,10 +3949,11 @@ employment-membership, account-transaction, the capital triples
 account-membership-transaction and
 account-membership-returns-transaction, whose analytical contracts read
 the journal and the chart through transaction's and account's, and the
-capital quad account-membership-payslip-transaction, which read no
-table of a feat they join, only its published queries; expense-project,
-invoice-project, payslip-returns, project-timesheet and returns-timesheet
-read one table each, for the sums and shares they show every reader who
+capital quad account-membership-payslip-transaction, and expense-project
+and project-timesheet, whose shared totals are counted views of their
+contracts read through the port, which read no table of a feat they
+join, only what it publishes; invoice-project, payslip-returns and
+returns-timesheet read one table each, for the sums and shares they show every reader who
 may see them, since Postgres reads a reader's query nested in an owner's
 view as the view's reader. No other graft reads a table of a feat it
 joins; each that does is listed beside its tables in
@@ -5290,7 +5297,7 @@ shared in its comment, `'audience: shared by <columns>: why'` or
 `'audience: shared: why'`, as a definer function is, and keeps the
 same rules: what it shows is a sum every member reads, by the columns
 it names and none that says whose a row is, as the statements' spans
-and a project's burn are, or a share that needs the whole to divide,
+are, or a share that needs the whole to divide,
 which filters its rows by the same test instead, as a worker's share of
 the surplus does. `cella check feats` refuses a view in a slice's or
 core's migrations that reads as its owner and is not declared shared, so a
@@ -5298,11 +5305,10 @@ view that joins a record another circle owns, such as an expense's
 claim or a document's adoption, reads as its reader and shows of that
 record what the reader may read; and so does a sum kept per record, a
 bill's VAT or an invoice's standing, which the check cannot tell from a
-shared total. Of the views the app role reads, seven read as their
+shared total. Of the views the app role reads, five read as their
 owner, each declared shared: the statements' spans (`account.report`);
-a project's spend, invoicing and burn, summed by project
-(`expense_project.spent`, `invoice_project.invoiced`,
-`project_timesheet.burn`); and a member's capital and a worker's two
+a project's invoicing, summed by project (`invoice_project.invoiced`);
+and a member's capital and a worker's two
 shares of the surplus, kept by their reader's test
 (`account_membership.capital`, `payslip_returns.work_share`,
 `returns_timesheet.time_share`). Every other reads as its reader.
@@ -5556,8 +5562,7 @@ comment, one of two:
   below that grain. It sums at its own top level, each key of its
   `GROUP BY` a column it shows and names, as `payslip.months` sums by
   `month`; or it shows the rows of a view that sums so, each key of that
-  view's grouping shown and named, as `expense_project.totals` shows
-  `expense_project.spent` by `project`; or the rows of a table no circle
+  view's grouping shown and named; or the rows of a table no circle
   owns, a registry's, by the columns that key them,
   as `account.rubrics` shows the rubrics by `id`. The log's head, one
   row, names none: `audience: shared`.
@@ -5628,11 +5633,11 @@ the reader's own or not, or the larger where the smaller is the
 reader's own. So a month of
 `project_timesheet.months` is never had from `timesheet.months` less
 the other projects' (the operator, 18 December).
-`payslip.months`, `timesheet.months`, `project_timesheet.months` and
-`.forecasts`, `returns.parts`,
+`payslip.months`, `timesheet.months` and `.entries`,
+`project_timesheet.months`, `.forecasts` and `.burn`, `returns.parts`,
 `account_membership_returns_transaction.credits`,
 `account_membership_transaction.capital_months`, `expense_project.totals`
-and `transaction.postings` are counted. A line on a member's capital
+and `.spent` and `transaction.postings` are counted. A line on a member's capital
 account is their own figure whether or not it names them, and only a
 graft knows which accounts are held, so `transaction.postings` is
 counted by every line, each by the person it names or by no one: a cell

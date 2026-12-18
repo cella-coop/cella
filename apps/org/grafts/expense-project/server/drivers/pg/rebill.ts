@@ -1,4 +1,5 @@
 import { whole, type Db } from '@cella/org-db'
+import type { Analytics } from '@cella/org-analytics'
 import type { Filed, Spent } from '../../../shared/models/rebill.ts'
 
 // Each expense's project, by the expense's id: the coop where it is billed
@@ -29,15 +30,25 @@ export async function filed(db: Db, expenses: readonly string[]): Promise<Filed[
 }
 
 // What the members of each project of the ids it reads spent for it, in
-// their order: its totals, every expense's, from the sums it shares, and
-// its expenses, read through core's `circle.linked`, each of a project
-// its reader reads, so an expense they cannot read is a Restricted row
-// after those they read, every field null.
-export async function spent(db: Db, projects: readonly string[]): Promise<Spent[]> {
-  const total = await db.query<{ project: string; currency: string; approved: string; pending: string }>(
-    'SELECT project, currency, approved, pending FROM expense_project.spent WHERE project = ANY($1::text[]) ORDER BY currency',
-    [projects],
-  )
+// their order: its totals read through the port as the reader of `db`
+// reads them, exact where they read every expense in them, else where
+// open books shares them, withheld otherwise, and why not where the port
+// cannot answer, as a server with no analytics shell; and its expenses, read
+// through core's `circle.linked`, each of a project its reader reads, so
+// an expense they cannot read is a Restricted row after those they read,
+// every field null.
+export async function spent(port: Analytics, db: Db, projects: readonly string[]): Promise<Spent[]> {
+  const { rows: total, failed } = await port
+    .run({
+      from: { s: 'expense_project.spent' },
+      fields: ['s.project', 's.currency', 's.approved', 's.pending'],
+      where: [{ field: 's.project', op: 'in', value: [...projects] }],
+      order: ['s.project', 's.currency'],
+    })
+    .then(
+      (r) => ({ rows: r.rows, failed: null }),
+      (e: Error) => ({ rows: [], failed: e.message }),
+    )
   const { rows } = await db.query<Spent['expenses'][number] & { project: string }>(
     `SELECT r.project, e.id, e.label, to_char(e.day, 'YYYY-MM-DD') AS day, e.currency, e.total, e.status
      FROM circle.linked(NULL::expense_project.rebill) r JOIN project.portfolio p ON p.id = r.project
@@ -46,10 +57,14 @@ export async function spent(db: Db, projects: readonly string[]): Promise<Spent[
     [projects],
   )
   return projects.map((p) => {
-    const totals = total.rows.filter((t) => t.project === p)
+    const totals = total.filter((t) => t['s.project'] === p && t['s.currency'] !== null)
+    const figures = (m: string) => totals.map((t) => ({ currency: String(t['s.currency']), amount: whole(t[m]) })).filter((t) => t.amount !== 0)
     return {
-      approved: totals.map((t) => ({ currency: t.currency, amount: whole(t.approved) })).filter((t) => t.amount !== 0),
-      pending: totals.map((t) => ({ currency: t.currency, amount: whole(t.pending) })).filter((t) => t.amount !== 0),
+      approved: figures('s.approved'),
+      pending: figures('s.pending'),
+      // Every project has a row of its own, so one with none is withheld.
+      withheld: failed === null && !total.some((t) => t['s.project'] === p),
+      failed,
       expenses: rows.filter((r) => r.project === p).map(({ project: _, ...r }) => ({ ...r, total: whole(r.total, true) })),
     }
   })

@@ -7,20 +7,13 @@
 // longer reads, so the list only shrinks. `feat-check` counts it.
 
 export const pending = new Map([
-  // Its shared sums alone, `spent`, which read as their owner, every
-  // reader's: Postgres reads a reader's query nested in them as their
-  // reader, so they read the table until expense publishes what they sum.
-  ['expense-project', ['expense.expense']],
   // Its shared sums alone, `invoiced`, which read as their owner, every
-  // reader's, as `spent` reads expense's.
+  // reader's: Postgres reads a reader's query nested in them as their
+  // reader, so they read the table until invoice publishes what they sum.
   ['invoice-project', ['invoice.invoice']],
   // Its share before an approval alone, `work_share`, which reads as its
   // owner, a worker's whoever reads the distribution.
   ['payslip-returns', ['returns.distribution']],
-  // Its sums of a project's time alone, `burn` and its analytical
-  // contract's, which read as their owner, every reader's, as `spent`
-  // reads expense's.
-  ['project-timesheet', ['timesheet.entry']],
   // Its share before an approval alone, `time_share`, as payslip-returns's
   // `work_share` reads it.
   ['returns-timesheet', ['returns.distribution']],

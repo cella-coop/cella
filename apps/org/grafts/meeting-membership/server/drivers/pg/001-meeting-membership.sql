@@ -71,6 +71,13 @@ INSERT INTO cella.power (op, power, amount, owner) VALUES
   ('meeting-membership:attendance:record', 'keep-minutes', NULL, 'meeting-membership'),
   ('meeting-membership:attendance:mark', 'mark-attendance', NULL, 'meeting-membership');
 
+-- A mark is this graft's own record, in the circle of the meeting it is
+-- at, judged there by mark-attendance or keep-minutes, and binds nothing
+-- past it but its member, which is no end, as a person is: neither op
+-- registers an end (architecture.md, "Permission propagation").
+SELECT circle_person.register_unbound('meeting-membership:attendance:mark', 'member', 'meeting-membership');
+SELECT circle_person.register_unbound('meeting-membership:attendance:record', 'member', 'meeting-membership');
+
 GRANT USAGE ON SCHEMA meeting_membership TO cella_app, cella_guards;
 GRANT SELECT, INSERT, UPDATE ON meeting_membership.attendance TO cella_app;
 GRANT SELECT ON meeting_membership.attendance TO cella_guards;

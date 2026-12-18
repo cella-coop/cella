@@ -5,8 +5,9 @@
 // record of the same circle; once the tenure ends it binds none. The
 // guard on every op with a power judges each end by `unbound`, which
 // this asks of an op a scratch schema registers, binding a ward by its
-// id. A tenure held for a record seats its holder in no circle the role
-// is a member of. Run by `cella test slice circle-person`.
+// id, or each ward of a list by its own. A tenure held for a record seats
+// its holder in no circle the role is a member of. Run by `cella test
+// slice circle-person`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -17,7 +18,7 @@ const ana = 'ana@example.org'
 const day = '2026-06-01'
 const op = 'held-test:task:file'
 
-const unbound = async (ward: string, on = day) =>
+const unbound = async (ward: string | string[], on = day) =>
   (await db.query<{ why: string | null }>('SELECT circle_person.unbound($1, $2, $3, $4) AS why', [ana, op, { ward }, on])).rows[0].why
 const may = async (power: string, about: string) =>
   (await db.query<{ may: boolean }>('SELECT circle_person.may($1, $2, NULL, $3, $4) AS may', [ana, power, about, day])).rows[0].may
@@ -69,6 +70,24 @@ test('once the tenure is unseated, its mandate binds the ward no more', async ()
     await db.query(`UPDATE circle.tenure SET until = '2026-03-01' WHERE holder = $1 AND held = 'wards/a'`, [ana])
     assert.equal(await unbound('a', '2026-02-01'), null, 'before its end it still binds it')
     assert.match((await unbound('a')) ?? '', /^held-test:task:file binds a record of web: /, 'after it, it is refused')
+  } finally {
+    await db.query('ROLLBACK')
+  }
+})
+
+test('a payload member naming a list binds each record it names, in its order, and an empty one binds none', async () => {
+  await staged()
+  try {
+    const owning = async (ward: unknown) =>
+      (await db.query<{ circle: string | null; power: string | null }>('SELECT o.circle, o.power FROM circle_person.owning_of($1, $2) o', [op, { ward }])).rows
+    assert.deepEqual((await owning(['a', 'b'])).slice(1), [{ circle: 'web', power: 'keep-ward' }, { circle: 'web', power: 'keep-ward' }], 'one end for each ward of the list')
+    assert.equal((await owning([])).length, 1, 'an empty list binds none, so only the record\'s own circle is judged')
+    assert.equal(await unbound(['a']), null, 'a list of ward a alone binds what the held mandate covers')
+    assert.equal(await unbound([]), null, 'an empty list binds none')
+    const why = (await unbound(['a', 'b'])) ?? ''
+    assert.match(why, /^held-test:task:file binds a record of web: /, 'ward b, the second of the list, is judged by its own record')
+    assert.match(why, /over wards\/a alone, the record its tenure is held for/, 'and refused, since the mandate covers ward a alone')
+    assert.match((await unbound(['a', 'z'])) ?? '', /^held-test:task:file binds a record that is not there/, 'a ward not there is refused')
   } finally {
     await db.query('ROLLBACK')
   }

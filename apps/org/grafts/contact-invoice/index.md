@@ -120,7 +120,16 @@ its upcaster chain into its evolve. `_tests/reads.test.ts`: `standing` reads eac
 | link | `issue-invoice`: linking an invoice to whom it bills is invoicing | Julien, as finance |
 
 `002-powers.sql` registers it in `cella.power`, and the membership
-feat checks it.
+feat checks it. A link binds its contact too, so it also needs
+`edit-contact` over the contact's circle: `002-powers.sql` registers
+that end, the payload's `contact` read by `contact_invoice.bound(contact)`,
+the contact's owning circle through contact's `contact.named`, with
+`circle_person.register_binding`, and core's guard on the power judges
+both circles, the invoice's first, refusing an actor who lacks
+`edit-contact` over the contact's, naming its circle and what would fix
+it ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+In Lanterne, Julien holds `issue-invoice` as finance and `edit-contact`
+as a member.
 
 ## Reads
 

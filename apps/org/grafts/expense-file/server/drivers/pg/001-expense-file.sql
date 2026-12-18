@@ -51,6 +51,20 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
 INSERT INTO cella.power (op, power, amount, owner) VALUES
   ('expense-file:expense:attach', 'claim-expense', NULL, 'expense-file');
 
+-- Attaching binds the receipt it stores too, so it needs upload-file, the
+-- power the file feat names over its files and every person's right,
+-- over the file's circle as well: its owning circle, read through file's
+-- published query, `file.kept`, by the id the payload's `file` names,
+-- null where there is none. circle-person's guard judges the expense's
+-- circle first, then this one.
+CREATE FUNCTION expense_file.bound(file text) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT f.circle FROM file.kept f WHERE f.id = bound.file;
+END;
+
+SELECT circle_person.register_binding('expense-file:expense:attach', 'file', 'expense_file.bound(text)', 'upload-file', 'expense-file', 'files');
+
 GRANT USAGE ON SCHEMA expense_file TO cella_app, cella_guards;
 GRANT SELECT ON expense_file.receipt TO cella_app, cella_guards;
 GRANT INSERT ON expense_file.receipt TO cella_app;

@@ -43,3 +43,18 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
 
 INSERT INTO cella.power (op, power, amount, owner) VALUES
   ('account-transaction:entry:carry', 'carry-books', NULL, 'account-transaction');
+
+-- A carry binds each account it opens too, so it needs carry-books, the
+-- power the chart reads by, over each account's circle as well: its
+-- owning circle, read through account's published query,
+-- `account.accounts`, by each code the payload's `opened` lists, null
+-- where there is none. circle-person's guard judges the entry's circle
+-- first, then each account's in the list's order; a carry opening none
+-- binds none.
+CREATE FUNCTION account_transaction.bound(code text) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT a.circle FROM account.accounts a WHERE a.code = bound.code;
+END;
+
+SELECT circle_person.register_binding('account-transaction:entry:carry', 'opened', 'account_transaction.bound(text)', 'carry-books', 'account-transaction');

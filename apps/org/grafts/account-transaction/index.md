@@ -1,6 +1,6 @@
 +++
 title = "account-transaction"
-updated = 2026-12-19
+updated = 2026-12-20
 +++
 
 A transaction's lines post to accounts. The graft resolves each line's
@@ -75,7 +75,15 @@ balances are the à-nouveaux entry, dated in the first open month. Unlike a
 post, a carried entry may touch a cash account, since it records money
 that moved before cella; so it needs a power of its own, which no mandate
 to keep the books grants by itself. The journal's triggers still refuse
-an entry that does not balance or falls in no open period.
+an entry that does not balance or falls in no open period. A carry
+binds each account it opens too, so it needs `carry-books`, the power
+the chart reads by, over each account's circle as well: `004-carry.sql`
+registers that end, each code of the payload's `opened` read by
+`account_transaction.bound(code)`, the account's owning circle through
+account's `account.accounts`, with `circle_person.register_binding`;
+core's guard on the power judges the entry's circle first, then each
+account's in the list's order, and a carry opening none binds none
+([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 - `account_transaction.carries`, on `account-transaction:entry:carry`:
   the entry the payload names is in the journal on its date with its

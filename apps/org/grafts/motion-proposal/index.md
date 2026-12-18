@@ -1,6 +1,6 @@
 +++
 title = "motion-proposal"
-updated = 2026-12-19
+updated = 2026-12-20
 +++
 
 Motions weighing proposals: which proposals a motion weighs, at which
@@ -289,7 +289,17 @@ by its stance; and the choice policy's copy, in `motion.cites` with
 
 Weighing a proposal on a motion needs `propose`, the participant's, in
 the motion's circle, and a seat there that counts on the day: whoever
-may put a motion of a circle may have it weigh a proposal. A ballot
+may put a motion of a circle may have it weigh a proposal. Weighing
+binds the proposal too, so it also needs `discuss`, the power the
+proposal feat names over its proposals, over the proposal's circle:
+`001-motion-proposal.sql` registers that end, the payload's `proposal`
+read by `motion_proposal.bound(proposal)`, its owning circle through
+proposal's `proposal.filed`, with `circle_person.register_binding`, and
+core's guard on the power judges the motion's circle first, then the
+proposal's, refusing an actor who lacks `discuss` there, naming its
+circle and what would fix it ([permission
+propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+A ballot
 needs `vote`, which the motion's procedure gives the seats on its roll,
 as a stance does.
 

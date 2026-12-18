@@ -458,8 +458,9 @@ REVOKE EXECUTE ON FUNCTION circle_person.register_owning(text, regprocedure, tex
 
 -- How an op reads the owning circle of each record its link binds past
 -- the record it writes: `member`, the payload's member naming that
--- record's id, which a payload binding no record at that end leaves out
--- or null; `fn`, `(id) → text`, the owning circle of the record at that
+-- record's id, or a list of ids where it binds several records there,
+-- which a payload binding no record at that end leaves out, null or
+-- empty; `fn`, `(id) → text`, the owning circle of the record at that
 -- end by its id, or null where there is none; `power`, the power that
 -- end's feat names over its records; and `kind`, where it names one, the
 -- kind of record at that end, as its Ref `<kind>/<id>` is written, so a
@@ -488,6 +489,24 @@ BEGIN ATOMIC
 END;
 
 REVOKE EXECUTE ON FUNCTION circle_person.register_binding(text, text, regprocedure, text, text, text) FROM PUBLIC;
+
+-- Each record a write of `op` binds past its own, by its payload: each
+-- end its op registers, once for the id its member names, or once for
+-- each id of a list there, as a carry names the accounts it opens; a
+-- member the payload leaves out, null or an empty list, binding none.
+-- `n` numbers them in the order of their members' names, then of their
+-- place in the list, the order `owning_of` judges them in and `unbound`
+-- reads them by.
+CREATE FUNCTION circle_person.bound(op text, payload jsonb) RETURNS TABLE (fn regprocedure, power text, kind text, id text, n bigint)
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT x.fn, x.power, x.kind, e.id, row_number() OVER (ORDER BY x.member, e.k)
+  FROM circle_person.binding x
+  CROSS JOIN LATERAL jsonb_array_elements_text(CASE jsonb_typeof(bound.payload -> x.member)
+    WHEN 'array' THEN bound.payload -> x.member
+    ELSE jsonb_build_array(bound.payload -> x.member) END) WITH ORDINALITY e(id, k)
+  WHERE x.op = bound.op AND e.id IS NOT NULL;
+END;
 
 -- Each payload member of an op naming a member of the coop, which is no
 -- end, as a person is: the op is judged over its own record's circle
@@ -542,11 +561,11 @@ $$;
 -- Every circle a write of `op` changes or binds, by its payload, each
 -- with the power asked over it: first the owning circle of the record it
 -- concerns (`owned`), by the op's power, then the circle of each record
--- its link binds, by the power that end's feat names, in the order of
--- their payload members' names; a circle null where the record the
--- payload names is not there. An end whose member the payload leaves out
--- or null binds nothing and answers no row, so an op that binds nothing
--- answers one. The authority's `owning`,
+-- its link binds, by the power that end's feat names, in `bound`'s
+-- order; a circle null where the record the payload names is not there.
+-- An end whose member the payload leaves out, null or an empty list binds
+-- nothing and answers no row, so an op that binds nothing answers one.
+-- The authority's `owning`,
 -- which the notary asks of an entry's op before it opens the entry to a
 -- holder of each power over each circle, so a mandate opens the entries
 -- it would have let be written.
@@ -560,11 +579,10 @@ BEGIN
   power := (SELECT p.power FROM cella.power p WHERE p.op = owning_of.op);
   RETURN NEXT;
   FOR b IN
-    SELECT format('SELECT %I.%I($1)', p.nspname, p.proname) AS call, x.power AS asked, owning_of.payload ->> x.member AS id
-    FROM circle_person.binding x
+    SELECT format('SELECT %I.%I($1)', p.nspname, p.proname) AS call, x.power AS asked, x.id
+    FROM circle_person.bound(owning_of.op, owning_of.payload) x
     CROSS JOIN LATERAL (SELECT p.proname, n.nspname FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace WHERE p.oid = x.fn OFFSET 0) p
-    WHERE x.op = owning_of.op AND owning_of.payload ->> x.member IS NOT NULL
-    ORDER BY x.member
+    ORDER BY x.n
   LOOP
     EXECUTE b.call INTO found USING b.id;
     circle := found;
@@ -605,9 +623,8 @@ BEGIN ATOMIC
   END
   FROM circle_person.owning_of(unbound.op, unbound.payload) WITH ORDINALITY o(circle, power, n)
   LEFT JOIN (
-    SELECT 1 + row_number() OVER (ORDER BY x.member) AS n, x.kind || '/' || (unbound.payload ->> x.member) AS record
-    FROM circle_person.binding x
-    WHERE x.op = unbound.op AND unbound.payload ->> x.member IS NOT NULL
+    SELECT 1 + x.n AS n, x.kind || '/' || x.id AS record
+    FROM circle_person.bound(unbound.op, unbound.payload) x
   ) r ON r.n = o.n
   CROSS JOIN LATERAL (
     SELECT o.circle, o.n, CASE

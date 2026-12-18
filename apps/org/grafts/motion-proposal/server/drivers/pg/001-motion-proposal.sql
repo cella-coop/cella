@@ -195,6 +195,20 @@ SELECT cella.lets_follow('motion:motion:close', 'proposal:proposal:adopt', 'moti
 INSERT INTO cella.power (op, power, amount, owner) VALUES
   ('motion-proposal:proposal:consider', 'propose', NULL, 'motion-proposal');
 
+-- Weighing binds the proposal it weighs too, so it needs discuss, the
+-- power the proposal feat names over its proposals, over the proposal's
+-- circle as well: its owning circle, read through proposal's published
+-- query, `proposal.filed`, by the id the payload's `proposal` names, null
+-- where there is none. circle-person's guard judges the motion's circle
+-- first, then this one.
+CREATE FUNCTION motion_proposal.bound(proposal text) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT p.circle FROM proposal.filed p WHERE p.id = bound.proposal;
+END;
+
+SELECT circle_person.register_binding('motion-proposal:proposal:consider', 'proposal', 'motion_proposal.bound(text)', 'discuss', 'motion-proposal');
+
 GRANT USAGE ON SCHEMA motion_proposal TO cella_app, cella_guards;
 GRANT SELECT, INSERT ON motion_proposal.consideration TO cella_app;
 GRANT SELECT ON motion_proposal.consideration, motion_proposal.considered, motion_proposal.weighing TO cella_app, cella_guards;

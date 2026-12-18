@@ -53,6 +53,12 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
 INSERT INTO cella.power (op, power, amount, owner) VALUES
   ('document-membership:version:read', 'mark-read', NULL, 'document-membership');
 
+-- A reading is this graft's own record, in the circle of the version it
+-- is of, judged there by mark-read, and binds nothing past it but its
+-- member, which is no end, as a person is: it registers no end
+-- (architecture.md, "Permission propagation").
+SELECT circle_person.register_unbound('document-membership:version:read', 'member', 'document-membership');
+
 GRANT USAGE ON SCHEMA document_membership TO cella_app, cella_guards;
 GRANT SELECT ON document_membership.reading, document_membership.texts TO cella_app, cella_guards;
 GRANT INSERT, UPDATE (read) ON document_membership.reading TO cella_app;

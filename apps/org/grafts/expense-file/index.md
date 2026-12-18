@@ -36,7 +36,15 @@ shows to a reader of either end, the other as Restricted
   to an expense already claimed.
 
 Each stores the receipt about the acting member, and the log commits to
-its name and BLAKE3.
+its name and BLAKE3. An attach binds the receipt it stores too, so it
+also needs `upload-file`, the power the file feat names over its files
+and every person's right, over the file's circle: `001-expense-file.sql`
+registers that end, the payload's `file` read by
+`expense_file.bound(file)`, its owning circle through file's
+`file.kept`, its kind `files`, with `circle_person.register_binding`,
+and core's guard on the power judges the expense's circle first, then
+the file's ([permission
+propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 A claim's form declares the expense feat's fields and `file`, the
 receipt a page uploads, and an attach's `file` alone, required, so the

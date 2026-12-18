@@ -557,23 +557,32 @@ and removing one changes no other slice's authorization.
   the kind of record at that end as its Ref is written, so the end's
   Ref is `<kind>/<id>` and a mandate scoped `held` on a tenure
   held for it covers it (`held_for`). A payload leaving `member` out or
-  null binds no record at that end. project-task's filing binds the
-  project it files a task under, and task's creation the project a task
-  is made in, each by `manage-project`, contact-project's link the
-  contact it names by `edit-contact`, and expense-project's rebill and
+  null binds no record at that end; one naming a list there binds each
+  record it names, in its order, and an empty list none, as
+  `circle_person.bound` reads them for `owning_of` and `unbound` alike.
+  project-task's filing binds the project it files a task under, and
+  task's creation the project a task is made in, each by
+  `manage-project`; contact-project's and contact-invoice's links the
+  contact they name by `edit-contact`; expense-project's rebill and
   invoice-project's link the project they file onto by `charge-project`,
   its kind `projects`, so a project member's mandate scoped `held`
-  covers the project they hold the role for; an op registering none binds
-  nothing past its own record. `sql-check` refuses a graft's op with a
-  power that registers no end and is not declared to bind only a
-  member, by `register_unbound`, but those `tools/bindings.mjs` lists, a
-  list that only shrinks; that an op registers every end it binds no
-  tool sees.
+  covers the project they hold the role for; motion-proposal's weighing
+  the proposal it weighs by `discuss`; expense-file's attach the receipt
+  it stores by `upload-file`; and account-transaction's carry each
+  account it opens, a list, by `carry-books`. An op registering none
+  binds nothing past its own record. `sql-check` refuses every graft's
+  op with a power that registers no end and is not declared to bind
+  only a member, by `register_unbound`, with no exception; that an op
+  registers every end it binds no tool sees.
 - `circle_person.register_unbound(op, member, owner)`: a graft declares
   in `circle_person.unbound` each payload member of its action naming a
   member of the coop, which is no end, as a person is: the action is
   judged over its own record's circle alone, never the member's.
-  membership-task's assignment declares its `member`.
+  membership-task's assignment declares its `member`, and so do
+  document-membership's reading, meeting-membership's marking and
+  recording of attendance, and employment-membership's candidacy its
+  `member` or `worker`, each writing a record of its own in the circle
+  of the version, the meeting or the contract it is of.
   Core's guard reads none of it; it is the graft's word that the op
   binds nothing past its own record but a member, which `sql-check`
   reads ([permission

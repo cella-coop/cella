@@ -2770,7 +2770,18 @@ rebill and invoice-project's link whose actor holds `charge-project`
 neither over the project's circle nor by a mandate scoped `held` on a
 tenure held for that project, naming the project's circle, so a
 project member files onto their own project and no other of its circle,
-and finance, holding it over the coop, onto any. The ends it judges are those each graft registers
+and finance, holding it over the coop, onto any; so is contact-invoice's
+link whose actor holds `issue-invoice` over its invoice's circle and not
+`edit-contact` over its contact's, naming the contact's circle, and
+motion-proposal's weighing of a proposal on a motion whose actor holds
+`propose` over the motion's circle and not `discuss` over the
+proposal's, naming the proposal's circle. expense-file's attach binds
+the receipt it stores by `upload-file`, every person's right, over the
+file's circle, and account-transaction's carry binds each account it
+opens in the chart by `carry-books`, the power the chart reads by, over
+the account's circle: a payload member naming a list binds each record
+it names, in its order, and an empty list binds none. The ends it
+judges are those each graft registers
 (`circle_person.register_binding`); that they are `flows.json`'s, and
 that an op registers every end it binds, no tool yet holds. A member is
 no end, as a person is: a graft's op naming a member of the coop judges
@@ -2781,14 +2792,20 @@ its budget, membership-project's `membership-project:project:place` and
 membership-task's `membership-task:task:assign`, bind no record past
 their own but a member, so each registers no end, and its graft
 declares so, each payload member naming a member
-(`circle_person.register_unbound`). `sql-check` (`bindings`) refuses a
-graft's op with a power that registers no end and is not declared to
-bind only a member, but those `tools/bindings.mjs` lists, which
-bind a record of a feat their graft joins and register no end for it
-yet, a list that only shrinks: a listed op that registers one, or is
-declared to bind only a member, is refused there. That a declared
-member names a member of the coop, and that the op binds nothing else,
-no tool sees. A command's load as its reader is built in core's write
+(`circle_person.register_unbound`). So do marking a text read,
+document-membership's `document-membership:version:read`, marking and
+recording attendance, meeting-membership's
+`meeting-membership:attendance:mark` and
+`meeting-membership:attendance:record`, and opening a candidacy,
+employment-membership's `employment-membership:candidacy:open`: each
+writes a record of its own, the reading, the mark or the candidacy, in
+the circle of the version, the meeting or the contract it is of, judged
+there by the op's own power, `mark-read`, `mark-attendance`,
+`keep-minutes` or `apply-membership`, and its other end is the member
+or the worker it is for. `sql-check` (`bindings`) refuses every graft's
+op with a power that registers no end and is not declared to bind only
+a member, with no exception. That a declared member names a member of
+the coop, and that the op binds nothing else, no tool sees. A command's load as its reader is built in core's write
 path and every slice's handlers, feats', core feats' and grafts' alike.
 A graft's reads and its guards' are *enforced*: `sql-check`
 (`joined`) refuses every relation a graft's SQL names of a feat it

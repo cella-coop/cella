@@ -2,10 +2,10 @@
 // on a database holding the app's core, the membership and project feats
 // and this graft, in a transaction rolled back after: the log folded by
 // membership-project's SQL folds and replayed by its evolve gives the
-// same shares and crews, row for row, a crew written whole replacing the
+// same shares and project members, row for row, a placing written whole replacing the
 // one before it and one of no lead and no members leaving none, and
 // another slice's entry changing nothing; replay starts from the shares
-// and crews the founding carried. Run by `cella test slice
+// and project members the founding carried. Run by `cella test slice
 // membership-project`.
 
 import { after, before, test } from 'node:test'
@@ -27,8 +27,8 @@ async function fold(entries: Entry[]) {
   for (const e of entries) {
     if (e.op === 'membership-project:project:share') {
       await db.query('SELECT membership_project.fold_share($1)', [{ ...e, cause: null }])
-    } else if (e.op === 'membership-project:project:crew') {
-      await db.query('SELECT membership_project.fold_crew($1)', [{ ...e, cause: null }])
+    } else if (e.op === 'membership-project:project:place') {
+      await db.query('SELECT membership_project.fold_place($1)', [{ ...e, cause: null }])
     }
   }
 }
@@ -54,14 +54,14 @@ after(async () => {
   await db.end()
 })
 
-test('a log folded by the SQL folds and replayed by evolve gives the same shares and crews, row for row', async () => {
+test('a log folded by the SQL folds and replayed by evolve gives the same shares and project members, row for row', async () => {
   const log = [
     entry(1, 'membership-project:project:share', { project: 'evolved-site', member: sacha, amount: 60000, currency: base, circle: 'assembly', share: 9301, granted: '2041-02-03' }),
     entry(2, 'membership-project:project:share', { project: 'evolved-site', member: camille, amount: 20000, circle: 'assembly', share: 9302, granted: '2041-02-04' }),
-    entry(3, 'membership-project:project:crew', { project: 'evolved-site', lead: sacha, members: [sacha, camille], circle: 'assembly' }),
-    entry(4, 'membership-project:project:crew', { project: 'evolved-book', lead: camille, members: [], circle: 'assembly' }),
-    entry(5, 'membership-project:project:crew', { project: 'evolved-site', lead: null, members: [camille], circle: 'assembly' }),
-    entry(6, 'membership-project:project:crew', { project: 'evolved-book', lead: null, members: [], circle: 'assembly' }),
+    entry(3, 'membership-project:project:place', { project: 'evolved-site', lead: sacha, members: [sacha, camille], circle: 'assembly' }),
+    entry(4, 'membership-project:project:place', { project: 'evolved-book', lead: camille, members: [], circle: 'assembly' }),
+    entry(5, 'membership-project:project:place', { project: 'evolved-site', lead: null, members: [camille], circle: 'assembly' }),
+    entry(6, 'membership-project:project:place', { project: 'evolved-book', lead: null, members: [], circle: 'assembly' }),
     entry(7, 'contact:contact:update', { contact: 'evolved-mill', fields: ['tags'], values: { tags: [] } }),
   ]
   await db.query('SAVEPOINT logged')
@@ -71,12 +71,12 @@ test('a log folded by the SQL folds and replayed by evolve gives the same shares
     { id: 9301, project: 'evolved-site', member: sacha, currency: base, amount: 60000, granted: '2041-02-03' },
     { id: 9302, project: 'evolved-site', member: camille, currency: base, amount: 20000, granted: '2041-02-04' },
   ])
-  assert.deepEqual([...state.crews.values()], [{ project: 'evolved-site', lead: null, members: [camille] }])
+  assert.deepEqual([...state.placed.values()], [{ project: 'evolved-site', lead: null, members: [camille] }])
   assert.deepEqual(await against(db, state), [])
   await db.query('ROLLBACK TO SAVEPOINT logged')
 })
 
-test('replay starts from the shares and crews the founding carried', async () => {
+test('replay starts from the shares and project members the founding carried', async () => {
   const { circle } = (await db.query<{ circle: string }>('SELECT circle.assembly() AS circle')).rows[0]
   const carried = {
     tables: [
@@ -89,11 +89,11 @@ test('replay starts from the shares and crews the founding carried', async () =>
   const logged = [
     founding,
     entry(2, 'membership-project:project:share', { project: 'evolved-book', member: camille, amount: 10000, currency: base, circle, share: 9312, granted: '2041-02-03' }),
-    entry(3, 'membership-project:project:crew', { project: 'evolved-site', lead: camille, members: [], circle }),
+    entry(3, 'membership-project:project:place', { project: 'evolved-site', lead: camille, members: [], circle }),
   ]
   const state = replay(logged, base)
   assert.deepEqual([...state.shares.keys()], [9311, 9312])
-  assert.deepEqual([...state.crews.values()], [
+  assert.deepEqual([...state.placed.values()], [
     { project: 'evolved-book', lead: sacha, members: [sacha] },
     { project: 'evolved-site', lead: camille, members: [] },
   ])

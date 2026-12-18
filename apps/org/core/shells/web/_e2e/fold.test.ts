@@ -4,7 +4,7 @@
 // Lanterne installed every category at its founding and keeps them.
 // People keep their profiles and devices and are invited; the books take an import, invoices, bills, expenses, a
 // payroll and the capital paid in, drawn on, repaid and withdrawn; the
-// projects, each with a body, a thread and its crew, their tasks with theirs and
+// projects, each with a body, a thread and its project members, their tasks with theirs and
 // their reactions, and time, the files, documents and meetings go
 // on; a body is kept on a record of every other kind that has one;
 // the assembly passes motions whose closes carry their effects, one
@@ -240,7 +240,7 @@ const entryBody = single(transactionApi.saveBody)
 const clientOf = single(contactProjectApi.linkProject)
 const charge = single(invoiceProjectApi.linkInvoice)
 const rebill = single(expenseProjectApi.rebillExpense)
-const crew = single(membershipProjectApi.crewProject)
+const place = single(membershipProjectApi.placeProject)
 const share = single(membershipProjectApi.shareProject)
 const fileTask = single(projectTaskApi.fileTask)
 const assign = single(membershipTaskApi.assignTask)
@@ -369,7 +369,7 @@ test('24 October: contacts are kept, archived and erased, and the work goes on: 
   settled(await clientOf({ project, contact: 'terres' }, as(hugo)))
   settled(await budget({ project, amount: 8_000_00 }, as(hugo)))
   settled(await share({ project, member: sofia, amount: 2_000_00 }, as(hugo)))
-  settled(await crew({ project, lead: hugo, members: [sofia] }, as(hugo)))
+  settled(await place({ project, lead: hugo, members: [sofia] }, as(hugo)))
   settled(await milestone({ project, title: 'Proofs approved', due: '2026-11-20' }, as(hugo)))
   settled(await reach({ project, n: 1 }, as(hugo)))
   settled(await projectIcon({ project, icon: 'palette' }, as(hugo)))
@@ -720,14 +720,17 @@ test('no entry the year writes carries a personal figure in plain beside its com
   assert.deepEqual(found, [])
 })
 
-test('its log names every op cella.fold registers but the install and the retire, and folds from its founding into a fresh scope, every state table exactly', async () => {
+test('its log names every op cella.fold registers but the install, the retire and the old name of an op renamed, and folds from its founding into a fresh scope, every state table exactly', async () => {
   const { rows: [first] } = await su.query<{ op: string }>('SELECT op FROM cella.log WHERE n = 1')
   assert.equal(first.op, 'membership-motion:scope:found')
   // Lanterne installed every category at its founding, so the year has no
   // feat left to install, and keeps them, so none to retire: an install's
-  // fold and a retire's are founding's, on a fresh scope.
+  // fold and a retire's are founding's, on a fresh scope. Nor does it
+  // write membership-project:project:crew, place's name before its
+  // rename, which no command writes now and which folds only the entries
+  // a log already holds of it, as membership-project's folds test holds.
   const missed = await all<{ op: string }>(
-    `SELECT DISTINCT op FROM cella.fold WHERE op NOT IN ('circle:circle:install', 'circle:circle:retire') EXCEPT SELECT op FROM cella.log WHERE settled ORDER BY op`,
+    `SELECT DISTINCT op FROM cella.fold WHERE op NOT IN ('circle:circle:install', 'circle:circle:retire', 'membership-project:project:crew') EXCEPT SELECT op FROM cella.log WHERE settled ORDER BY op`,
   )
   assert.deepEqual(missed.map((r) => r.op), [], 'the year writes every action the tree declares but the install and the retire, which its founding left nothing to')
   try {

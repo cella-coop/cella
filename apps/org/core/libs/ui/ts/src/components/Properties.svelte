@@ -112,9 +112,9 @@
   const add = (v: string | string[]) => state.add(Array.isArray(v) ? v[0] : v)
 </script>
 
-{#snippet crew(people: string[])}
+{#snippet faces(people: string[])}
   <span class="people">
-    <span class="crew" aria-hidden="true">
+    <span class="faces" aria-hidden="true">
       {#each people.slice(0, 4) as a (a)}<Avatar name={name(a)} size="1rem" />{/each}
     </span>
     <span class="who">{people.map(name).join(', ')}</span>
@@ -125,7 +125,7 @@
   {#if empty(p)}
     <span class="blank">{p.label}</span>
   {:else if p.people}
-    {@render crew(p.people)}
+    {@render faces(p.people)}
   {:else if p.icon}
     <span class="who">{show(p.value, p.kind, p.currency)}</span>
   {:else if record(p.href)}
@@ -176,7 +176,7 @@
                 {#if t.when}<Value value={t.when.value} kind="date" size="drawer" />{/if}
                 {#if t.who}
                   <span class="people">
-                    <span class="crew" aria-hidden="true"><Avatar name={name(String(t.who.value))} size="1rem" /></span>
+                    <span class="faces" aria-hidden="true"><Avatar name={name(String(t.who.value))} size="1rem" /></span>
                     <span class="who"><span class="visually-hidden">by </span>{name(String(t.who.value))}</span>
                   </span>
                 {/if}
@@ -332,11 +332,11 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .crew {
+  .faces {
     display: inline-flex;
     flex: none;
   }
-  .crew > :global(* + *) {
+  .faces > :global(* + *) {
     margin-inline-start: -0.3rem;
     box-shadow: 0 0 0 2px var(--surface);
   }

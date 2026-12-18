@@ -45,7 +45,7 @@ const kinds = [
   { file: 'graft.expense-project', key: 'rebill', needs: ['expense', 'project'], name: (r) => `rebill of ${r.expense} to ${r.project}`, circle: (r, of) => of.expense(r.expense) },
   { file: 'graft.invoice-project', key: 'charge', needs: ['invoice', 'project'], name: (r) => `charge of ${r.invoice} to ${r.project}`, circle: (r, of) => of.invoice(r.invoice) },
   { file: 'graft.meeting-membership', key: 'attendance', needs: ['meeting'], name: (r) => `attendance at ${r.meeting}`, circle: (r, of) => of.meeting(r.meeting) },
-  { file: 'graft.membership-project', key: 'crew', needs: ['project'], name: (r) => `crew of ${r.project}`, circle: (r, of) => of.project(r.project) },
+  { file: 'graft.membership-project', key: 'place', needs: ['project'], name: (r) => `members of ${r.project}`, circle: (r, of) => of.project(r.project) },
   { file: 'graft.membership-project', key: 'share', needs: ['project'], name: (r) => `share of ${r.project} for ${r.member}`, circle: (r, of) => of.project(r.project) },
   { file: 'graft.membership-task', key: 'assignment', needs: ['task'], name: (r) => `assignment of ${r.task} to ${r.member}`, circle: (r, of) => of.task(r.task) },
   { file: 'graft.motion-proposal', key: 'consideration', needs: ['proposal'], name: (r) => `consideration of ${r.proposal} by ${r.motion}`, circle: (r, of) => of.motion(r.motion) },

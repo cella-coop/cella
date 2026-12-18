@@ -18,28 +18,36 @@ END;
 
 SELECT cella.lets_fold('membership-project:project:share', 1, 'membership_project.fold_share(jsonb)', 'membership-project');
 
--- membership-project:project:crew: who leads the project, under the
+-- membership-project:project:place: who leads the project, under the
 -- member the entry names, or no one where it names none, and who else
 -- is on it, replaced whole by the members it lists; the graft's trigger
 -- refuses one not an active member on the entry's day, as it did.
-CREATE FUNCTION membership_project.fold_crew(entry jsonb) RETURNS void
+CREATE FUNCTION membership_project.fold_place(entry jsonb) RETURNS void
 LANGUAGE sql
 BEGIN ATOMIC
-  DELETE FROM membership_project.lead WHERE project = fold_crew.entry -> 'payload' ->> 'project';
+  DELETE FROM membership_project.lead WHERE project = fold_place.entry -> 'payload' ->> 'project';
   INSERT INTO membership_project.lead (project, member)
-  SELECT fold_crew.entry -> 'payload' ->> 'project', fold_crew.entry -> 'payload' ->> 'lead'
-  WHERE fold_crew.entry -> 'payload' ->> 'lead' IS NOT NULL;
-  DELETE FROM membership_project.member WHERE project = fold_crew.entry -> 'payload' ->> 'project';
+  SELECT fold_place.entry -> 'payload' ->> 'project', fold_place.entry -> 'payload' ->> 'lead'
+  WHERE fold_place.entry -> 'payload' ->> 'lead' IS NOT NULL;
+  DELETE FROM membership_project.member WHERE project = fold_place.entry -> 'payload' ->> 'project';
   INSERT INTO membership_project.member (project, member)
-  SELECT fold_crew.entry -> 'payload' ->> 'project', m
-  FROM jsonb_array_elements_text(coalesce(fold_crew.entry -> 'payload' -> 'members', '[]')) m;
+  SELECT fold_place.entry -> 'payload' ->> 'project', m
+  FROM jsonb_array_elements_text(coalesce(fold_place.entry -> 'payload' -> 'members', '[]')) m;
 END;
 
-SELECT cella.lets_fold('membership-project:project:crew', 1, 'membership_project.fold_crew(jsonb)', 'membership-project');
+SELECT cella.lets_fold('membership-project:project:place', 1, 'membership_project.fold_place(jsonb)', 'membership-project');
+
+-- membership-project:project:crew, the same op before its rename to
+-- place, which writes nothing now: the entries the log already holds of
+-- it fold as place's do (architecture.md, "V. Evolution").
+SELECT cella.lets_fold('membership-project:project:crew', 1, 'membership_project.fold_place(jsonb)', 'membership-project');
 
 -- The version of each of its own domain events its folds make of an
 -- entry, which the notary stamps on each entry of the op and its evolve
 -- makes (architecture.md, "Domain events over time";
--- shared/models/evolve.ts): a share's, `shared`, and a crew's, `crewed`.
+-- shared/models/evolve.ts): a share's, `shared`, a project's members
+-- placed, `placed`, and `crewed`, the same as the op wrote it before its
+-- rename, frozen at v1.
 SELECT cella.lets_version('membership-project:project:share', 'shared', 1);
+SELECT cella.lets_version('membership-project:project:place', 'placed', 1);
 SELECT cella.lets_version('membership-project:project:crew', 'crewed', 1);

@@ -9,13 +9,13 @@ export interface Granted {
 
 // Who runs the project, its lead or one of its members: an active
 // member, by address and name.
-export interface Crewed {
+export interface Placed {
   address: string
   name: string
 }
 
 // A project's pot: its budget, what was shared from it and what is left,
-// with the shares and the members one may go to; and its crew, the lead
+// with the shares and the members one may go to; and its project members, the lead
 // and the rest, independent of who edits the project, with the active
 // members one may set either from.
 export interface Pot {
@@ -25,8 +25,8 @@ export interface Pot {
   shares: Granted[]
   members: { address: string; name: string }[]
   archived: boolean
-  lead: Crewed | null
-  crew: Crewed[]
+  lead: Placed | null
+  placed: Placed[]
 }
 
 // A member's shares, across projects.

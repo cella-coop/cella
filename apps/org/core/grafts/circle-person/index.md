@@ -237,7 +237,7 @@ and removing one changes no other slice's authorization.
   in `circle_person.unbound` each payload member of its action naming a
   member of the coop, which is no end, as a person is: the action is
   judged over its own record's circle alone, never the member's.
-  membership-project's crew declares its `lead` and its `members`, its
+  membership-project's placing declares its `lead` and its `members`, its
   share its `member`, and membership-task's assignment its `member`.
   Core's guard reads none of it; it is the graft's word that the op
   binds nothing past its own record but a member, which `sql-check`

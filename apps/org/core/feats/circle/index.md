@@ -883,7 +883,7 @@ move the task's, an invoice's sending the invoice's; and every graft's
 write with a power names the
 circle of the feat's record it attaches to, read as it writes, the
 invoice's for a client's billing or a project's charge, the task's for
-an assignment or a filing, the project's for a client's link, a crew or
+an assignment or a filing, the project's for a client's link, a placing or
 a share, the expense's for a receipt or a rebilling, the worker's for a
 record on their file or a candidacy, the member's for a record on
 theirs, the version's for a reading, the meeting's for attendance, the
@@ -899,7 +899,7 @@ graft refuses it, by its trigger or its guard.
 Membership is exempt as core's collections are: it is the coop's
 register, its roll of members, which every circle uses as it uses
 core's people, so neither its own writes nor a graft's joining it need
-it enabled, and Lanterne enables it nowhere: crewing a
+it enabled, and Lanterne enables it nowhere: placing members on a
 project, assigning a task, recording attendance, reading a document or opening a
 candidacy in Web needs what it joins of Web's, never membership there.
 Core's own writes are never refused by it, nor the motion feat's own,

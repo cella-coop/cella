@@ -321,9 +321,9 @@
       "membership_motion.founds(jsonb)"
     ]
   },
-  "membership-project:project:crew": {
+  "membership-project:project:place": {
     "project": [
-      "membership_project.crews(jsonb)"
+      "membership_project.places(jsonb)"
     ]
   },
   "membership-task:task:assign": {

@@ -1,5 +1,5 @@
 import type { Db } from '@cella/org-db'
-import type { Crew } from '../../shared/models/actions.ts'
+import type { Place } from '../../shared/models/actions.ts'
 import type { Shared } from '../../shared/models/evolve.ts'
 
 // Who writes, and the write's verdict date, as the notary reads them.
@@ -20,19 +20,19 @@ export interface Held {
 
 // What membership-project's handlers need of storage, said by what the
 // graft does and never by how a system does it (architecture.md, "Ports
-// and drivers"). Its pg driver, `drivers/pg/crews.ts`, implements it.
-export interface Crews {
-  // Reads the project named, null where there is none, and its crew as
+// and drivers"). Its pg driver, `drivers/pg/places.ts`, implements it.
+export interface Places {
+  // Reads the project named, null where there is none, and its project members as
   // evolve holds it, null where it has none, with who writes and the
   // verdict date.
-  load(project: string): Promise<{ project: Held | null; crewed: Crew | null; by: By }>
+  load(project: string): Promise<{ project: Held | null; placed: Place | null; by: By }>
   // Reads the project named, null where there is none, with the id the
   // share it is granted next takes, who writes and the verdict date.
   claim(project: string): Promise<{ project: Held | null; share: number; by: By }>
-  // Writes the crew evolve left the project, its lead and its members
-  // replaced whole, or none where evolve left it none: a crew is
+  // Writes the project members evolve left the project, its lead and its members
+  // replaced whole, or none where evolve left it none: a placing is
   // confluent, the last one winning, so it checks no version.
-  crew(project: string, next: Crew | null): Promise<void>
+  place(project: string, next: Place | null): Promise<void>
   // Writes the share evolve granted; the graft's trigger judges it against
   // what is left of the budget under the project's lock, the bound.
   grant(next: Shared): Promise<void>
@@ -40,4 +40,4 @@ export interface Crews {
 
 // Opens the port on the transaction a write hands its state, so its
 // statements run inside the notary's transaction.
-export type OpenCrews = (tx: Db) => Crews
+export type OpenPlaces = (tx: Db) => Places

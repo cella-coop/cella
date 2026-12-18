@@ -28,7 +28,7 @@ const pasts: Record<string, string> = {
   profile: 'updated the profile of',
   icon: 'set the icon of',
   budget: 'set the budget of',
-  crew: 'crewed',
+  place: 'set the members of',
   minute: 'minuted',
 }
 

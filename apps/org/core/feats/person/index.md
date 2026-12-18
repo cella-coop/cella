@@ -1,6 +1,6 @@
 +++
 title = "Person"
-updated = 2026-12-19
+updated = 2026-12-20
 +++
 
 Everyone the coop knows, by the address they sign with, and their
@@ -57,7 +57,7 @@ flowchart BT
 
 | Entity | Fields | Notes |
 |---|---|---|
-| person | `address`, `kind`, `name`, `email?`, `phone?` | the address is the person's for good, the pseudonym every entry names them by; `kind` is `person`, or `agent` for an AI that acts for an operator |
+| person | `address`, `kind`, `name`, `email?`, `phone?`, `discloses` | the address is the person's for good, the pseudonym every entry names them by; `kind` is `person`, or `agent` for an AI that acts for an operator; `discloses` is whether they opted their own figures into open books' disclosure rule, off by default |
 | device | `key`, `address`, `label`, `enrolled`, `enrolled_by?`, `revoked?` | `key`, the Ed25519 public key, is the device's id; `address` is the person's |
 | guardian | `address`, `guardian`, `share_commitment` | who holds a share of the person's recovery secret; not built |
 | recovery | `address`, `new_key`, `shares[]`, `opened` | a recovery in progress; not built |
@@ -136,11 +136,21 @@ recovery is not built.
 | Action | Label | Why |
 |---|---|---|
 | `POST /api/person/profile` | confluent | a person's own fields |
+| `POST /api/person/disclose` | confluent | a person's own setting, the latest standing |
 | `POST /api/person/forget` | ordered | erasure wins over every update |
 | `POST /api/person/enrol` | ordered | a stolen key must not enrol a device that survives its own revocation |
 | `POST /api/person/revoke` | ordered | ordered against that device's writes |
 
 - **profile** sets a person's own name, email or phone.
+- **disclose** sets whether the person's own figures follow [open
+  books](../circle/index.md#open-books)' disclosure rule though they
+  stand outside the electorate of the motion that adopted it: an
+  employee or a trial member without a vote, a volunteer, a contractor
+  or a member who joined since it was adopted keeps each feat's floor
+  on their own figures however the
+  rule loosens it, unless they opt in. Only the person makes it, never a
+  mandate, a motion or a role for them. It is off by default, and its
+  entry carries the flag and no figure.
 - **forget** erases a person's own contact details.
 - **enrol** adds a device, signed by a current key of the same person. It
   is ordered against revoke: enrol-then-revoke and revoke-then-enrol must
@@ -163,7 +173,7 @@ the values of the items that applied, each refused item by its place
 with its reason and fix, and the entry that logged the call, none where
 nothing applied ([plural calls](../../../../../_corpus/doc/architecture.md#plural-calls)). Each declares on its label that
 a call of several stands item by item, `atomic: false`: a person's
-fields, an erasure, an enrolment and a revocation are each their own,
+fields, a disclosure, an erasure, an enrolment and a revocation are each their own,
 so one refused keeps none of the others from standing, and a device
 whose revocation is refused never holds back the others the person
 revokes with it. A call of one is the entry it always was. Person is
@@ -175,10 +185,13 @@ Each form declares its fields beside its reader, in
 description, are those fields
 ([rest](../../../../../_corpus/doc/architecture.md#rest)): a person's
 page's profile its `name`; the Account settings' profile `name`,
-`email` and `phone`, those it changed alone; an enrolment its `key`,
+`email` and `phone`, those it changed alone; a disclosure its
+`discloses`, required, `yes` or `no`, from the Account settings for the
+acting person and from the people collection for the person its record
+names, or the actor where it names none; an enrolment its `key`,
 required, and `label`; a revocation its `key`, required; and a
 forgetting none, its record the person, each a text. So `cella person
-profile --help` lists them, and a flag or a field none declares is
+profile --help` and `cella person disclose --help` list them, and a flag or a field none declares is
 refused before anything is signed. Person is held by `tools/forms.mjs`.
 
 Erasing all of one's own personal data, once one has left the coop, is
@@ -191,13 +204,14 @@ it. A worker who was never a member is not erased yet.
 | Action | Power | Lanterne |
 |---|---|---|
 | profile | `keep-profile`, every person's right: their own | everyone |
+| disclose | `keep-profile`, every person's right: their own figures alone | everyone, for their own figures |
 | forget | `keep-profile`, every person's right: their own contact details | everyone |
 | enrol | `keep-devices`, every person's right: their own current key | everyone, for their own devices |
 | revoke | `keep-devices`, every person's right: their own key; `revoke-key` for anyone else's, not built | Julien, for a lost device reported by phone |
 | recover | not built, and not declared until it is: the guardians' threshold, with the power it needs and the mandate that grants it | a threshold the assembly sets |
 
 `003-powers.sql` registers each action's power, so none is allowed by
-omission: the four a person takes on what is their own need a power
+omission: the five a person takes on what is their own need a power
 every person's right grants ([rights](../circle/index.md#rights)),
 checked by core's guard on every power (`circle_person.empowered`), and this core's guards check
 what they keep is theirs.
@@ -207,9 +221,13 @@ what they keep is theirs.
 `person` (`server/drivers/pg/`):
 
 - `person.person`, one row per address, with its kind, `person` or
-  `agent`, the name and the optional email and phone. The app role may
-  select, insert and update the name and contact details, never the
-  kind; the guards role, `cella_guards`, may select.
+  `agent`, the name, the optional email and phone, and `discloses`,
+  `boolean NOT NULL DEFAULT false`: whether the person opted in, by
+  `disclose`, so open books' disclosure rule binds their own figures
+  though they stood outside the electorate of the motion that adopted it
+  ([open books](../circle/index.md#open-books)). The app role may
+  select, insert and update the name, contact details and `discloses`,
+  never the kind; the guards role, `cella_guards`, may select.
 - `person.device`, one row per device by its public key, with its address,
   label, the day it was enrolled, the device that signed its enrolment
   (none for a first device) and the day it was revoked. A trigger keeps a
@@ -267,6 +285,12 @@ person gains is registered personal by its address, as their name is.
 
 - `person.own_profile`, on `person:person:profile`: the profile is the
   actor's own (`cella.actor()`).
+- `person.own_disclosure`, on `person:person:disclose`: the person the
+  payload names is the actor (`cella.actor()`), so another person, and
+  an agent under its own address whatever mandate it holds, is refused:
+  `a person opts their own figures in or out of open books' disclosure
+  rule alone. Sign in as the person whose figures they are: no mandate,
+  motion or role opts in for them.`
 - `person.forgets`, on `person:person:forget`: the actor erased their own
   contact details, and nothing more.
 - `person.verifies(actor, device)`, the scope's keyring, registered in
@@ -291,7 +315,7 @@ by the first 16 characters of its key and never a person by their
 address, so a refusal reads the same in the preview and from the
 notary: `no device 3f9a0c1e2b4d5f60 is enrolled. Name a device the coop
 holds.` The driver, `server/drivers/pg/rules.ts`, lists each guard
-person registers, all four with the columns their rules read, and
+person registers, all five with the columns their rules read, and
 `_tests/conformance.test.ts` (`cella test conformance person`) holds
 each guard's `WHEN`s equal to its rules compiled and its `THEN`s to
 their words, and refusing and allowing as `decide` does, in the same
@@ -312,6 +336,8 @@ the state before it (`server/drivers/pg/007-folds.sql`, [folds](../../../../../_
   on the entry's day, unless it was revoked already.
 - `person:person:profile` (`person.fold_profile`) writes each field its
   entry names as its commitment.
+- `person:person:disclose` (`person.fold_disclose`) sets the person's
+  `discloses` to the flag its entry carries.
 - `person:person:forget` (`person.fold_forget`) writes nothing: its
   erasure folds as the notary carried it out.
 - `membership:member:invite` and `employment:worker:hire`
@@ -336,9 +362,11 @@ the state before it (`server/drivers/pg/007-folds.sql`, [folds](../../../../../_
 Its evolve (`shared/models/evolve.ts`: `events`, `evolve`, `carried`,
 `replay`) makes the people and their devices from their domain events
 as these folds do: a person entered by a feat's write, new to the
-scope, by their name's commitment and the email and phone it gave; a
-first device that write enrolled, on the entry's day, by no device; a
-profile setting the fields its entry names; a later device enrolled by
+scope, by their name's commitment and the email and phone it gave, not
+disclosing; a first device that write enrolled, on the entry's day, by
+no device; a profile setting the fields its entry names; a disclosure
+setting whether open books' rule binds the person's own figures, which
+`entered` never carries, since no one enters disclosing; a later device enrolled by
 the device its entry names, and a device revoked once, on the entry's
 day. What a feat's write brought of a person, the person it entered, the
 first device it enrolled and the device it revoked, person's evolve reads
@@ -354,13 +382,13 @@ circle is circle-person's to set, the assembly's by its default, and no
 graft evolves yet, so evolve leaves it out. It refuses a person or a
 device made twice, a device enrolled by one that is not there, a key of
 other than 32 bytes, a person left with no name and a revocation before
-its enrolment, as the tables' keys and checks refuse them; a profile of
-a person the scope does not know, and a revocation of a device revoked
+its enrolment, as the tables' keys and checks refuse them; a profile or
+a disclosure of a person the scope does not know, and a revocation of a device revoked
 already, change nothing, as their folds match no row. It replays a log
 from the people and devices its founding carried, each event upcast
 from the version its entry was written at, as the notary stamped it
 (`$v`), to the latest before evolve sees it: `entered`, `profiled`,
-`enrolled`, `revoked` and `erased` are each at v1, fingerprinted in
+`disclosed`, `enrolled`, `revoked` and `erased` are each at v1, fingerprinted in
 `apps/org/events.json`; person's own ops register theirs by
 `cella.lets_version` in `007-folds.sql`, an invitation, an acceptance,
 a hire and a person contact register `entered` and `enrolled` in their
@@ -378,8 +406,10 @@ held equal to the folds the same way.
 `_tests/evolve.test.ts` (`cella test slice person`) folds a fixture log
 by the SQL folds and replays it by evolve, a revoked device and two
 erasures among its entries, and finds the same people, devices and
-commitments; it holds that evolve refuses what the tables' keys refuse,
-and that replay starts from what the founding carried.
+commitments; it holds a person opting in and out folded and replayed
+alike, everyone off until they opt in; it holds that evolve refuses
+what the tables' keys refuse, and that replay starts from what the
+founding carried.
 
 A person's page runs it too (`intended`), so its two writes show their
 result at once while they are under way ([immediate
@@ -424,6 +454,13 @@ load inside the write's transaction.
   away refused, and the append sets them; it submits `{ person, fields,
   values }`, each value marked personal, so the log keeps a commitment
   to it.
+- `disclose` (confluent): another than the actor, an agent acting for
+  them under its own address among them, is refused as
+  `person.own_disclosure` refuses them, before anything is loaded; then
+  it loads the person as the actor reads them, and again on the write's
+  transaction. Evolve sets their `discloses` to the flag given, and the
+  append sets it; it submits `{ person, discloses }`, the flag and no
+  figure.
 - `forget` (ordered): loads the person as the actor reads them;
   another's details are refused as `person.forgets` refuses them.
   Evolve erases their contact details, their email and phone, from what
@@ -475,8 +512,8 @@ load inside the write's transaction.
 Each command's function takes a list of items and maps its builder
 over them, one write an item, which core's db runs as one call
 (`call`, [db](../../libs/db/index.md)), and answers `Called`. Each is
-named for its op as `tools/calls.mjs` names it: `profile`, `forget`,
-`enrolDevice` and `revokeDevice`.
+named for its op as `tools/calls.mjs` names it: `profile`, `disclose`,
+`forget`, `enrolDevice` and `revokeDevice`.
 
 They reach the database only through the `People` port
 (`server/ports/`, [ports and
@@ -485,7 +522,8 @@ opened on the actor's connection for a load and on the write's
 transaction for the rest: `load` the person and the devices a command
 names, as evolve holds them, as the connection reads them, `today` the
 verdict date, then
-`profile` a person's given fields, `enter` a person new to the scope,
+`profile` a person's given fields, `disclose` their flag, `enter` a
+person new to the scope,
 `enrol` a device and `revoke` one, each as evolve left it, and each
 saying whether it changed a row. Its pg driver,
 `server/drivers/pg/people.ts`, holds their SQL; the api binds each
@@ -505,7 +543,7 @@ each file in its layer, and no `src/`.
 |---|---|---|
 | `shared/models/` | models | the person, their devices, the inbox's asks, its actions, its rules and its evolve; `./models` |
 | `server/ports/` | interfaces | `People`, what its handlers need of storage |
-| `server/handlers/` | handlers | `profile`, `forget`, `enrolDevice`, `revokeDevice`, `entering` and `enrolling`, each a command a call of items, each handed the port |
+| `server/handlers/` | handlers | `profile`, `disclose`, `forget`, `enrolDevice`, `revokeDevice`, `entering` and `enrolling`, each a command a call of items, each handed the port |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `People` port over `person.*`, its reads of `person.*`, its rules' guards and its replay equality |
 | `server/api/` | api | its slice and analytical contract, each handler bound to the pg driver; `./api` |
 | `client/components/` | components | `Account`, `Devices` and `Profile`, and the devices' columns |
@@ -556,7 +594,9 @@ none, the page says it is their only device. The same fields and
 devices are the acting person's Account settings, `/settings/account`
 ([settings](../../libs/ui/index.md#settings)), which this core's `./app`
 mounts in the Settings section, saving the name, email and phone each by
-`profile` as it is left. Account settings also enrol a later device: a form for
+`profile` as it is left, and with them a switch, My figures in open
+books, off by default, saved by `disclose` for the acting person alone
+as it is switched. Account settings also enrol a later device: a form for
 the key another browser or a terminal made and a name for it, filled in from the link
 that browser's sign-in page or `cella device enrol` shows (`?enrol=<key>&label=<name>`), posting
 `enrol` for the acting person's own address, signed by the device they use.

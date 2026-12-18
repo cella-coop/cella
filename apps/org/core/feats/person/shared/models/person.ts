@@ -39,6 +39,15 @@ export interface Profiled {
   fields: string[]
 }
 
+// A person opts their own figures in or out of open books' disclosure
+// rule, which then binds them though they stood outside the electorate
+// of the motion that adopted it. Only the person makes it, and its entry
+// carries the flag and no figure.
+export interface Disclose {
+  person: string
+  discloses: boolean
+}
+
 // A person erases their own contact details.
 export interface Forget {
   person: string

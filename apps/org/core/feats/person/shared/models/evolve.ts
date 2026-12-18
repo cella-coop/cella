@@ -8,8 +8,9 @@ import type { Person } from './person.ts'
 // by key, as person's folds make them (`007-folds.sql`). A person enters
 // by a feat's write, an invitation, a hire or a person contact, which
 // `entering` ran; a first device comes with a hire or an invitation taken
-// up, which `enrolling` ran; a profile sets the fields its entry names; a
-// later device is enrolled by one of its person's own, and a device is
+// up, which `enrolling` ran; a profile sets the fields its entry names,
+// and a disclosure whether open books' rule binds the person's own
+// figures, off as they enter; a later device is enrolled by one of its person's own, and a device is
 // revoked once. What a feat's write brought of a person evolve reads by
 // person's own keys (`Hosts`): the shell that replays names the feats'
 // ops, and person names none of them. Every personal value, a name, an
@@ -46,13 +47,20 @@ export interface Committed {
   n: number
 }
 
-// A person as `person.person` holds them, but their circle.
+// A person as `person.person` holds them, but their circle and kind:
+// `discloses` whether they opted their own figures into open books'
+// disclosure rule.
 export interface PersonRow {
   address: string
   name: Committed
   email: Committed | null
   phone: Committed | null
+  discloses: boolean
 }
+
+// A person as a feat's write enters them: no one enters disclosing, so
+// `entered` carries no `discloses`, and evolve sets it off.
+export type Entered = Omit<PersonRow, 'discloses'>
 
 // A device as `person.device` holds it, but its circle: its key and the
 // key that enrolled it in hex, its days as `YYYY-MM-DD`.
@@ -101,18 +109,21 @@ export interface Hosted {
 export type Hosts = (entry: Entry) => Hosted | null
 
 // Person's domain events: a person entered by a feat's write; a profile's
-// fields set; a device enrolled, a first one by a feat's write or a later
-// one by person's own; a device revoked; an erasure of a person's classes.
+// fields set; a person's own figures opted in or out of open books'
+// disclosure rule; a device enrolled, a first one by a feat's write or a
+// later one by person's own; a device revoked; an erasure of a person's
+// classes.
 export type Event =
-  | { type: 'entered'; n: number; person: PersonRow; values: Commitment[] }
+  | { type: 'entered'; n: number; person: Entered; values: Commitment[] }
   | { type: 'profiled'; n: number; address: string; fields: Partial<Record<Column, Committed | null>>; values: Commitment[] }
+  | { type: 'disclosed'; n: number; address: string; discloses: boolean }
   | { type: 'enrolled'; n: number; device: DeviceRow; values: Commitment[] }
   | { type: 'revoked'; n: number; key: string; date: string }
   | { type: 'erased'; n: number; subject: string; classes: string[] }
 
 // Each domain event's version, frozen once written (architecture.md,
 // "Domain events over time").
-export const versions = { entered: 1, profiled: 1, enrolled: 1, revoked: 1, erased: 1 } as const satisfies Versions<Event>
+export const versions = { entered: 1, profiled: 1, disclosed: 1, enrolled: 1, revoked: 1, erased: 1 } as const satisfies Versions<Event>
 
 // Each domain event's steps from one version to the next, one pure
 // function each; none while every event is at v1.
@@ -226,6 +237,8 @@ export function events(entry: Entry, hosts: Hosts = () => null): Event[] {
       }
       return [{ type: 'profiled', n, address, fields: set, values: applied }]
     }
+    case 'person:person:disclose':
+      return [{ type: 'disclosed', n, address: String(p.person), discloses: p.discloses === true }]
     case 'person:person:forget':
       return []
   }
@@ -257,8 +270,8 @@ const taken = (c: Committed | null): Committed | null => (c ? { ...c, commitment
 // `person.person` and `person.device` refuse: a person or a device made
 // twice, a device enrolled by none there is, a profile leaving a person
 // no name, a key of other than 32 bytes and a revocation before its
-// enrolment. A profile of a person the scope does not know, and a
-// revocation of a device revoked already or none there is, change
+// enrolment. A profile or a disclosure of a person the scope does not
+// know, and a revocation of a device revoked already or none there is, change
 // nothing, as their folds' updates match no row; a profile then applies
 // no commitment either.
 export function evolve(s: Evolved, e: Event): Evolved {
@@ -267,7 +280,7 @@ export function evolve(s: Evolved, e: Event): Evolved {
       if (s.people.has(e.person.address)) {
         throw new Error(`person: entry ${e.n} enters ${e.person.address}, who is already there`)
       }
-      return { ...s, people: new Map(s.people).set(e.person.address, e.person), commitments: applying(s.commitments, e.values) }
+      return { ...s, people: new Map(s.people).set(e.person.address, { ...e.person, discloses: false }), commitments: applying(s.commitments, e.values) }
     }
     case 'profiled': {
       const was = s.people.get(e.address)
@@ -277,6 +290,13 @@ export function evolve(s: Evolved, e: Event): Evolved {
       const now = { ...was, ...e.fields }
       required(now.name, e.n, `name for ${e.address}`)
       return { ...s, people: new Map(s.people).set(e.address, now as PersonRow), commitments: applying(s.commitments, e.values) }
+    }
+    case 'disclosed': {
+      const was = s.people.get(e.address)
+      if (!was) {
+        return s
+      }
+      return { ...s, people: new Map(s.people).set(e.address, { ...was, discloses: e.discloses }) }
     }
     case 'enrolled': {
       const d = e.device
@@ -358,6 +378,7 @@ export function carried(entry: Entry): Evolved | null {
       name: required(commit('person.person.name', address, r.name), n, `name for ${address}`),
       email: commit('person.person.email', address, r.email),
       phone: commit('person.person.phone', address, r.phone),
+      discloses: r.discloses === true,
     })
   }
   for (const r of rows('person.device')) {
@@ -448,7 +469,7 @@ const one = (v: string | string[] | undefined) => (typeof v === 'string' ? v : n
 // settles. Whose profile or device it is, and whether the device revokes
 // itself, the server's guard still decides.
 export function intended(action: string, p: Shown, by: { actor: string; day: string; fields: Record<string, string | string[]> }): Shown | null {
-  const person: PersonRow = { address: p.address, name: standing, email: p.email === null ? null : standing, phone: p.phone === null ? null : standing }
+  const person: PersonRow = { address: p.address, name: standing, email: p.email === null ? null : standing, phone: p.phone === null ? null : standing, discloses: false }
   const devices = new Map(p.devices.map((d): [string, DeviceRow] => [d.key, { key: d.key, address: d.address, label: standing, enrolled: d.enrolled, enrolled_by: null, revoked: d.revoked }]))
   const shown: Evolved = { people: new Map([[p.address, person]]), devices, commitments: new Map() }
   try {

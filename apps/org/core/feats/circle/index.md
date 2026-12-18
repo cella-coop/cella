@@ -589,6 +589,26 @@ nothing, and that view stays at its floor. The disclosure study's
 defaults are every floor's today
 ([the disclosure study](../../../../../_corpus/doc/disclosure.md)).
 
+A rule's values bind only the figures of those who counted on the
+motion that adopted it, its electorate. A contributor outside it, as an
+employee or a trial member without a vote, a volunteer, a contractor or
+a member who joined after the rule was adopted, keeps each feat's floor
+on their own figures: a cell holding a part of theirs is released at
+the stricter of the rule's values and its floor, on every measure,
+unless they opted in themselves, one by one, by person's own command
+([person](../person/index.md#actions)), which no mandate, motion or role
+makes for them (the operator, 18 December). The motion feat keeps the
+electorate as it adopts each policy, by `circle.elect`, into
+`circle.electorate`, a row for each person who counted on it, and its
+fold keeps it again, so a rule adopted before someone joined binds them
+only once they opt in. Core's graft joining the circles to the people
+reads both, `circle_person.floored(day)`: every person the coop knows
+who stood outside the electorate of the rule standing on the day and has
+not opted in, none where no rule stands. It runs as its owner and only
+the app may call it, so the analytics port asks it with the disclosure
+values ([what is withheld](../analytics/index.md#what-is-withheld)), and
+no reader reads who is on it.
+
 Circle-policy copies the values for every view into `circle.disclosure`,
 and each view's into `circle.disclosure_view`, a row a view, in the
 write that adopts the rule, as it copies a mandate's values, and ends
@@ -1103,7 +1123,9 @@ that changes it
 `circle` (`core/feats/circle/server/drivers/pg/`): `circle.circle`, `circle.role`,
 `circle.grantee`, `circle.mandate` and `circle.right`, as in the
 entities above, `circle.disclosure`, open books' values by the rule
-that marks them, and `circle.publication`, the parts of the structure
+that marks them, `circle.electorate`, who counted on the motion that
+adopted each policy, by the policy ([open books](#open-books)), and
+`circle.publication`, the parts of the structure
 the publication publishes, `circle.particulars`, the coop's
 particulars, and `circle.setting_value`, a circle's value of a setting
 of `circle.setting` ([settings](#settings)), and `circle.human_only`, the

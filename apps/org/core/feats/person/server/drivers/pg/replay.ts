@@ -35,7 +35,7 @@ const differs = (what: string, evolved: Map<string, Record<string, unknown>>, he
 // evolve does not hold, or one evolve holds that the fold did not apply,
 // an erasure taking it from both.
 export async function against(db: Db, state: Evolved): Promise<string[]> {
-  const people = await db.query<Record<string, unknown> & { address: string }>('SELECT address, name, email, phone FROM person.person ORDER BY address')
+  const people = await db.query<Record<string, unknown> & { address: string }>('SELECT address, name, email, phone, discloses FROM person.person ORDER BY address')
   const devices = await db.query<Record<string, unknown> & { key: string }>(
     `SELECT encode(key, 'hex') AS key, address, label, to_char(enrolled, 'YYYY-MM-DD') AS enrolled,
        encode(enrolled_by, 'hex') AS enrolled_by, to_char(revoked, 'YYYY-MM-DD') AS revoked
@@ -44,7 +44,7 @@ export async function against(db: Db, state: Evolved): Promise<string[]> {
   const differ = [
     ...differs(
       'person',
-      new Map([...state.people].map(([a, p]) => [a, { address: p.address, name: written(p.name), email: written(p.email), phone: written(p.phone) }])),
+      new Map([...state.people].map(([a, p]) => [a, { address: p.address, name: written(p.name), email: written(p.email), phone: written(p.phone), discloses: p.discloses }])),
       new Map(people.rows.map((r) => [r.address, r])),
     ),
     ...differs(

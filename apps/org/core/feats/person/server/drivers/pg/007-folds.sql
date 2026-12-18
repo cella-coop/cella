@@ -52,6 +52,18 @@ BEGIN
 END
 $$;
 
+-- person:person:disclose: the person its entry names opts their own
+-- figures in or out of open books' disclosure rule, as its `discloses`
+-- says; the entry carries the flag and no figure.
+CREATE FUNCTION person.fold_disclose(entry jsonb) RETURNS void
+LANGUAGE plpgsql AS $$
+DECLARE
+  p jsonb := entry -> 'payload';
+BEGIN
+  UPDATE person.person SET discloses = (p ->> 'discloses')::boolean WHERE address = p ->> 'person';
+END
+$$;
+
 -- person:person:forget changes no row of its own: its erasure folds as
 -- the notary carried it out (`cella.fold_erasures`).
 CREATE FUNCTION person.fold_forget(entry jsonb) RETURNS void
@@ -148,6 +160,7 @@ $$;
 SELECT cella.lets_fold('person:device:enrol', 1, 'person.fold_enrol(jsonb)', 'person');
 SELECT cella.lets_fold('person:device:revoke', 1, 'person.fold_revoke(jsonb)', 'person');
 SELECT cella.lets_fold('person:person:profile', 1, 'person.fold_profile(jsonb)', 'person');
+SELECT cella.lets_fold('person:person:disclose', 1, 'person.fold_disclose(jsonb)', 'person');
 SELECT cella.lets_fold('person:person:forget', 1, 'person.fold_forget(jsonb)', 'person');
 SELECT cella.lets_fold('membership:member:invite', 1, 'person.fold_entering(jsonb)', 'person');
 SELECT cella.lets_fold('membership:member:accept', 1, 'person.fold_enrolling(jsonb)', 'person');
@@ -163,5 +176,6 @@ SELECT cella.lets_fold('contact:contact:add', 1, 'person.fold_contact(jsonb)', '
 -- a person or enrol a first device register `entered` and `enrolled`
 -- for their own ops, in their own SQL.
 SELECT cella.lets_version('person:person:profile', 'profiled', 1);
+SELECT cella.lets_version('person:person:disclose', 'disclosed', 1);
 SELECT cella.lets_version('person:device:enrol', 'enrolled', 1);
 SELECT cella.lets_version('person:device:revoke', 'revoked', 1);

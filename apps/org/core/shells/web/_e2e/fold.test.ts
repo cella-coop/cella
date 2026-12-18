@@ -2,7 +2,8 @@
 // through the handlers and the reactions the shell runs, every action the
 // tree declares at least once but an install and a retire, since
 // Lanterne installed every category at its founding and keeps them.
-// People keep their profiles and devices and are invited; the books take an import, invoices, bills, expenses, a
+// People keep their profiles and devices, opt their figures into open
+// books and are invited; the books take an import, invoices, bills, expenses, a
 // payroll and the capital paid in, drawn on, repaid and withdrawn; the
 // projects, each with a body, a thread and its project members, their tasks with theirs and
 // their reactions, and time, the files, documents and meetings go
@@ -122,6 +123,7 @@ const attended = single(meetingMembershipApi.recordAttendance)
 const enrol = single(personApi.enrolDevice)
 const forget = single(personApi.forget)
 const profile = single(personApi.profile)
+const disclose = single(personApi.disclose)
 const revoke = single(personApi.revokeDevice)
 
 // Field's and blob's commands, each called with one item, answering its
@@ -337,8 +339,10 @@ after(async () => {
   await su.end()
 })
 
-test('24 October: people keep their profiles and devices, Nadia and Yara are invited, and the books take October\'s FEC', async () => {
+test('24 October: people keep their profiles and devices, Inès opts her figures into open books, Nadia and Yara are invited, and the books take October\'s FEC', async () => {
   settled(await profile({ person: hugo, phone: '+33 6 00 00 00 03' }, as(hugo)))
+  // Inès, who had no vote on open books' rule, opts her own figures in.
+  settled(await disclose({ person: ines, discloses: true }, as(ines)))
   const phone = await device(chloe)
   settled(await enrol({ address: chloe, label: 'phone', key: phone.key }, as(chloe)))
   settled(await revoke({ key: phone.key }, as(chloe)))

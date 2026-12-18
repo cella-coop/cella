@@ -75,6 +75,7 @@ const folds: Record<string, string> = {
   'person:device:enrol': 'fold_enrol',
   'person:device:revoke': 'fold_revoke',
   'person:person:profile': 'fold_profile',
+  'person:person:disclose': 'fold_disclose',
   'person:person:forget': 'fold_forget',
   'membership:member:invite': 'fold_entering',
   'membership:member:accept': 'fold_enrolling',
@@ -124,7 +125,7 @@ test('a log folded by the SQL folds and replayed by evolve gives the same people
   // Camille's erasure took her email's and phone's commitments, and left
   // her name's; Sacha's took his name's and his device's label's.
   assert.deepEqual(state.people.get(camille), {
-    address: camille, name: { commitment: 'a'.repeat(64), n: 8 }, email: { commitment: null, n: 7 }, phone: { commitment: null, n: 7 },
+    address: camille, name: { commitment: 'a'.repeat(64), n: 8 }, email: { commitment: null, n: 7 }, phone: { commitment: null, n: 7 }, discloses: false,
   })
   assert.deepEqual(state.people.get(sacha)?.name, { commitment: null, n: 4 })
   assert.deepEqual(state.people.get(margaux)?.phone, null)
@@ -135,6 +136,28 @@ test('a log folded by the SQL folds and replayed by evolve gives the same people
     `person.person.name ${camille} 8 ${'a'.repeat(64)}`,
   ])
   assert.deepEqual(await against(db, state), [])
+})
+
+// A person opts their own figures into open books' disclosure rule and
+// out again, each their own write; everyone starts out, and a
+// disclosure of no one the scope knows changes nothing.
+test('a disclosure folds and replays alike, in and out, off for everyone until they opt in', async () => {
+  const disclosed = [
+    ...log(),
+    entry(14, 'person:person:disclose', { person: camille, discloses: true }, '2041-02-06'),
+    entry(15, 'person:person:disclose', { person: margaux, discloses: true }, '2041-02-06', margaux),
+    entry(16, 'person:person:disclose', { person: margaux, discloses: false }, '2041-02-07', margaux),
+    entry(17, 'person:person:disclose', { person: 'nobody@evolved.example', discloses: true }, '2041-02-07', 'nobody@evolved.example'),
+  ]
+  assert.deepEqual([...replay(log(), hosts).people.values()].map((p) => p.discloses), [false, false, false])
+  const state = replay(disclosed, hosts)
+  assert.deepEqual([state.people.get(camille)?.discloses, state.people.get(margaux)?.discloses, state.people.get(sacha)?.discloses], [true, false, false])
+  assert.equal(state.people.has('nobody@evolved.example'), false)
+  await db.query('SAVEPOINT disclosed')
+  await fold(disclosed.slice(log().length))
+  assert.deepEqual(await against(db, state), [])
+  assert.match((await against(db, replay(log(), hosts))).join('\n'), new RegExp(`^person ${camille}: evolved .*"discloses":false.*, folded .*"discloses":true`, 'm'))
+  await db.query('ROLLBACK TO SAVEPOINT disclosed')
 })
 
 test('replay equality names a device the log enrols that the fold left out, and a revocation it did not fold', async () => {
@@ -165,14 +188,14 @@ test('replay starts from the people and devices the founding carried', async () 
   // The founding carries each table's rows, a personal value as its
   // commitment and a key as `\x…` (`cella.carry`).
   const ines = 'ines@evolved.example'
-  const person = { circle: 'ci-0001', address: ines, kind: 'person', name: commit('d'), email: null, phone: commit('e') }
+  const person = { circle: 'ci-0001', address: ines, kind: 'person', name: commit('d'), email: null, phone: commit('e'), discloses: false }
   const device = { circle: 'ci-0001', key: `\\x${'c7'.repeat(32)}`, address: ines, label: commit('f'), enrolled: '2040-12-01', enrolled_by: null, revoked: null }
   const founding = entry(1, 'membership-motion:scope:found', {
     carried: { tables: [{ table: 'person.person', rows: [person] }, { table: 'person.device', rows: [device] }] },
   })
   const logged = [founding, entry(2, 'person:person:profile', { person: ines, fields: ['email'], values: { email: commit('0') } })]
   const state = replay(logged, hosts)
-  assert.deepEqual(state.people.get(ines), { address: ines, name: { commitment: 'd'.repeat(64), n: 1 }, email: { commitment: '0'.repeat(64), n: 2 }, phone: { commitment: 'e'.repeat(64), n: 1 } })
+  assert.deepEqual(state.people.get(ines), { address: ines, name: { commitment: 'd'.repeat(64), n: 1 }, email: { commitment: '0'.repeat(64), n: 2 }, phone: { commitment: 'e'.repeat(64), n: 1 }, discloses: false })
   assert.deepEqual(state.devices.get('c7'.repeat(32))?.enrolled_by, null)
   // The same log folded as `cella.fold_log` does: the founding's carried
   // rows, then each of person's entries by its fold.

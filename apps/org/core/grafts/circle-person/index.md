@@ -444,6 +444,15 @@ and removing one changes no other slice's authorization.
   reason barring it. `circle_person.sits_in(person, circle, day)`: they
   hold a seat in the circle on the day, and it counts; the guards that
   know the circle an action concerns ask it.
+- `circle_person.floored(day)`: the people whose own figures keep each
+  feat's floor under open books' disclosure rule standing on the day:
+  every person the coop knows who is not in the electorate of the motion
+  that adopted it (`circle.electorate`) and has not opted in
+  (`person.person.discloses`), none where no rule stands
+  ([open books](../../feats/circle/index.md#open-books)). It runs as its
+  owner, declared shared, since the analytics port's reader asks it for
+  every reader and writes the names into a run, which returns none, and only
+  the app may call it, so no reader reads who is on it.
 - `circle_person.may(actor, power, cents, about, day)`: the actor holds,
   on the day, a seat that counts, whose role, or the participant role
   every seat holds, has a mandate in force for the power, not revoked

@@ -218,6 +218,8 @@ export function check(report: Report, catalog: Catalog, saved = false): string[]
       reasons.push(`${as} (${view}) is counted: the circles the reader's powers over ${by.feat} cover are not given`)
     } else if (reader.disclosure === undefined || (reader.disclosure !== null && !rule(reader.disclosure))) {
       reasons.push(`${as} (${view}) is counted: open books' disclosure values are not given, null where no rule stands`)
+    } else if (reader.floored !== undefined && !(Array.isArray(reader.floored) && reader.floored.every((p) => typeof p === 'string'))) {
+      reasons.push(`${as} (${view}) is counted: those who keep each floor on their own figures are a list of people`)
     }
   }
 
@@ -409,8 +411,10 @@ export function compile(report: Report, catalog: Catalog, db = 'scope'): { sql: 
     return { by, cut, sums, at: released(catalog, view, reader.disclosure ?? null) }
   }
   // Each person's part of each measure of each cell, counted by its size,
-  // and whether it is the reader's own: theirs, or in a circle their
-  // powers over its feat cover.
+  // whether it is the reader's own: theirs, or in a circle their powers
+  // over its feat cover; and whether its person keeps each floor on their
+  // own figures, outside the electorate of the motion that adopted the
+  // rule and not opted in.
   const parts = (view: string): string => {
     const { by, cut, sums } = counted(view)!
     const keys = cut.map(quote).join(', ')
@@ -419,8 +423,10 @@ export function compile(report: Report, catalog: Catalog, db = 'scope'): { sql: 
       reader.person !== null ? `"person" = ${text(reader.person)}` : '',
       opens.length ? `"circle" IN (${opens.map(text).join(', ')})` : '',
     ].filter(Boolean)
+    const floored = reader.floored ?? []
     return [
       `SELECT ${keys}, "person", bool_and(coalesce(${own.length ? own.join(' OR ') : 'FALSE'}, FALSE)) AS own`,
+      `, ${floored.length ? `coalesce("person" IN (${floored.map(text).join(', ')}), FALSE)` : 'FALSE'} AS floored`,
       ...sums.map((m, i) => `, sum(abs(${quote(m)})) AS a${i}`),
       `FROM ${table(by.view)} GROUP BY ${keys}, "person"`,
     ].join(' ')
@@ -433,7 +439,8 @@ export function compile(report: Report, catalog: Catalog, db = 'scope'): { sql: 
   // their own, or shared by open books at the values `released` gives, a
   // cell too few people put into, or one or two make most of on any one
   // measure, withheld, and a special measure tested at its floor too, in
-  // a cell anyone put into it. A measure no one put into discloses no
+  // a cell anyone put into it, as every measure is in a cell holding a
+  // part of someone floored. A measure no one put into discloses no
   // share, but a cell no one put into on any is withheld. Where no rule
   // stands, it shares none.
   // A contributions view's amounts are in one currency for each of its
@@ -448,17 +455,15 @@ export function compile(report: Report, catalog: Catalog, db = 'scope'): { sql: 
       at && d && sums.length
         ? `(_c.n >= ${d.contributors} AND (${sums.map((_, i) => `_c.t${i} > 0`).join(' OR ')}) AND ${sums
             .map((m, i) => {
-              if (!at.special.has(m)) {
-                return `(_c.t${i} = 0 OR (${passes('_c', i, d)}))`
-              }
               const s = strictest([d, at.floor])
-              return `(_c.t${i} = 0 OR (_c.n >= ${s.contributors} AND ${passes('_c', i, s)}))`
+              const floored = `(_c.t${i} = 0 OR (_c.n >= ${s.contributors} AND ${passes('_c', i, s)}))`
+              return at.special.has(m) ? floored : `(CASE WHEN _c.floored THEN ${floored} ELSE (_c.t${i} = 0 OR (${passes('_c', i, d)})) END)`
             })
             .join(' AND ')})`
         : 'FALSE'
     return [
       `SELECT _c.*, (_c.own OR ${shared}) AS shown FROM (`,
-      `SELECT ${keys}, count(*) AS n, bool_and(_p.own) AS own`,
+      `SELECT ${keys}, count(*) AS n, bool_and(_p.own) AS own, bool_or(_p.floored) AS floored`,
       ...sums.map((_, i) => `, sum(_p.a${i}) AS t${i}, max(_p.a${i}) AS l${i}, coalesce(sum(_p.a${i}) FILTER (WHERE _p.r${i} = 2), 0) AS s${i}`),
       `FROM (SELECT _q.*`,
       ...sums.map((_, i) => `, row_number() OVER (PARTITION BY ${keys} ORDER BY _q.a${i} DESC, _q."person") AS r${i}`),
@@ -483,7 +488,8 @@ export function compile(report: Report, catalog: Catalog, db = 'scope'): { sql: 
   // fewer of them or, as many, its view's name first, where each person's
   // part of the larger less their part of the smaller, on any measure
   // both sum, fails as a cell at the stricter values of the two, a special
-  // measure's at their floors too. The smaller is withheld, whether or not
+  // measure's at their floors too, and every measure's where either cell
+  // holds a part of someone floored. The smaller is withheld, whether or not
   // the larger is the reader's own, which they read exact; but where the
   // smaller is their own, which they read whole whatever is withheld, the
   // larger is, and two cells of their own need no check.
@@ -493,10 +499,11 @@ export function compile(report: Report, catalog: Catalog, db = 'scope'): { sql: 
     const meets = (a: string, b: string, keys: string[]) => keys.map((k) => `${a}.${quote(k)} IS NOT DISTINCT FROM ${b}.${quote(k)}`)
     const on = meets('_s', '_l', s.cut.filter((k) => l.cut.includes(k)))
     const v = strictest([s.at?.values, l.at?.values].filter((d): d is Disclosure => !!d))
-    const tests = both.map((m, k) => {
-      const at = s.at?.special.has(m) || l.at?.special.has(m) ? strictest([v, s.at!.floor, l.at!.floor]) : v
-      return `(_x.t${k} = 0 OR (_x.n${k} >= ${at.contributors} AND ${passes('_x', k, at)}))`
-    })
+    const floors = strictest([v, s.at!.floor, l.at!.floor])
+    const test = (k: number, at: Disclosure) => `(_x.t${k} = 0 OR (_x.n${k} >= ${at.contributors} AND ${passes('_x', k, at)}))`
+    const tests = both.map((m, k) =>
+      s.at?.special.has(m) || l.at?.special.has(m) ? test(k, floors) : `(CASE WHEN _s.floored OR _l.floored THEN ${test(k, floors)} ELSE ${test(k, v)} END)`,
+    )
     const larger = `SELECT * FROM (${parts(large)}) AS _q WHERE ${meets('_q', '_l', l.cut).join(' AND ')}`
     const smaller = `SELECT * FROM (${parts(small)}) AS _q WHERE ${meets('_q', '_s', s.cut).join(' AND ')}`
     const difference = [

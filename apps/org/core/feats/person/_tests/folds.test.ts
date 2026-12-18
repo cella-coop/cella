@@ -63,6 +63,15 @@ test('an agent\'s device its operator enrols folds as a first device does, and i
   assert.deepEqual(await one(`SELECT to_char(revoked, 'YYYY-MM-DD') AS revoked FROM person.device WHERE key = decode($1, 'hex')`, [key]), { revoked: '2026-10-29' })
 })
 
+test('a disclosure sets whether the person\'s own figures follow open books\' rule, off until they opt in', async () => {
+  const discloses = async () => one<{ discloses: boolean }>('SELECT discloses FROM person.person WHERE address = $1', [camille])
+  assert.deepEqual(await discloses(), { discloses: false })
+  await fold('fold_disclose', 13, 'person:person:disclose', { person: camille, discloses: true }, '2026-10-30')
+  assert.deepEqual(await discloses(), { discloses: true })
+  await fold('fold_disclose', 14, 'person:person:disclose', { person: camille, discloses: false }, '2026-10-31')
+  assert.deepEqual(await discloses(), { discloses: false })
+})
+
 test('a value the log keeps plain refuses to fold, naming its field', async () => {
   await assert.rejects(
     fold('fold_profile', 8, 'person:person:profile', { person: camille, fields: ['phone'], values: { phone: '+33 6 00 00 00 00' } }),

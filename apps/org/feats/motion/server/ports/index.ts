@@ -108,6 +108,9 @@ export interface Motions {
   // Copies a procedure policy's values into the procedure it makes
   // (`motion.procedure_from`).
   procedure(policy: string): Promise<void>
+  // Keeps who counted on the motion that adopted a policy with core's
+  // circles (`motion.elect`).
+  elect(policy: string): Promise<void>
   // The hash, in hex, of a policy's wordings.
   hash(policy: string): Promise<string>
   // The circle that decides a proposal about a circle, and what is wrong

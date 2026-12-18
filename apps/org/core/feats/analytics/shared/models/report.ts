@@ -107,12 +107,15 @@ export interface Report {
 // qualified name, the owning circles whose rows their mandates open to
 // them; and, for a counted view, the circles their powers over each
 // feat's rows cover, by feat, and open books' disclosure rule, null
-// where no rule stands.
+// where no rule stands; and the people whose own figures keep each
+// feat's floor under it, who stood outside the electorate of the motion
+// that adopted it and have not opted in, none where no rule stands.
 export interface Reader {
   person: string | null
   circles: Record<string, string[]>
   opens?: Record<string, string[]>
   disclosure?: Rule | null
+  floored?: string[]
 }
 
 // Disclosure values: the fewest people a cell of a counted view counts,

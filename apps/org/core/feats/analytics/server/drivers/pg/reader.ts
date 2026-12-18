@@ -12,7 +12,8 @@ export interface Asked {
 // reading its rows, the circles those of the reader's cover, which open a
 // counted view's contributions; and open books' disclosure rule on the
 // verdict date, its values for every view and each view's, null where no
-// rule stands.
+// rule stands, and the people whose own figures keep each feat's floor
+// under it (`circle_person.floored`), which stay in the server.
 const READER = `
   SELECT cella.reader() AS person,
          (SELECT coalesce(jsonb_object_agg(v, to_jsonb(circle.reads(string_to_array(split_part(v, '.', 1), '_')))), '{}')
@@ -23,7 +24,8 @@ const READER = `
                    'every', CASE WHEN d.contributors IS NOT NULL THEN jsonb_build_object('contributors', d.contributors, 'largest', d.largest, 'two', d.two) END,
                    'views', (SELECT coalesce(jsonb_object_agg(v.view, jsonb_build_object('contributors', v.contributors, 'largest', v.largest, 'two', v.two)), '{}')
                              FROM circle.disclosed_views(cella.verdict_date()) v))
-          FROM circle.disclosed(cella.verdict_date()) d) AS disclosure`
+          FROM circle.disclosed(cella.verdict_date()) d) AS disclosure,
+         (SELECT coalesce(jsonb_agg(f ORDER BY f), '[]') FROM circle_person.floored(cella.verdict_date()) f) AS floored`
 
 type Said = { contributors: number | string; largest: number | string; two: number | string }
 

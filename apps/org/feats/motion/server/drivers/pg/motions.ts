@@ -148,6 +148,10 @@ export const postgres: Open = (tx: Db): Motions => ({
     await tx.query('SELECT motion.procedure_from($1)', [policy])
   },
 
+  async elect(policy) {
+    await tx.query('SELECT motion.elect($1)', [policy])
+  },
+
   async hash(policy) {
     const { rows } = await tx.query<{ hash: string }>(`SELECT encode(hash, 'hex') AS hash FROM policy.policy WHERE id = $1`, [policy])
     return rows[0].hash

@@ -1,6 +1,6 @@
 +++
 title = "Lanterne"
-updated = 2026-12-18
+updated = 2026-12-20
 +++
 
 # Lanterne
@@ -345,7 +345,10 @@ work for their circle, unbooked, never a project member), and what the coop char
   with no limit on two, `{disclosure_expense_project__spent_two: 100 % |
   less is stricter}`; a project's burn is held at the five and 50 % of
   every total; each value is copied by core into `circle.disclosure` and
-  `circle.disclosure_view`
+  `circle.disclosure_view`, and the ten members who counted on the
+  founding into `circle.electorate`, so the rule binds their figures, and
+  Inès's and Paul's, who had no vote on it, keep each floor until they
+  opt in
   ([open books](../../core/feats/circle/index.md#open-books)); and its last
   two, `/83` and `/84`, the assembly's and coordination's collective
   `adopt-proposal`, Lanterne's own, by which a motion of either adopts

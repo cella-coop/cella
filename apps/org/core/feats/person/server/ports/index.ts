@@ -17,6 +17,9 @@ export interface People {
   // Sets the given fields of the person evolve left, name, email or
   // phone. False where it changed no row.
   profile(next: PersonRow, given: Omit<Profile, 'person'>): Promise<boolean>
+  // Sets whether the person evolve left opted their own figures into open
+  // books' disclosure rule. False where it changed no row.
+  disclose(next: PersonRow): Promise<boolean>
   // Inserts the person evolve made, with the name, email and phone
   // given, unless someone holds their address already. False where it
   // inserted none.

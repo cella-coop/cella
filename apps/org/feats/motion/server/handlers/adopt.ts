@@ -63,6 +63,7 @@ export function adopting(input: Adopt, open: Open): Write<Adopted, Evolved | nul
       // counted by, are copied into the feat's own row in this verdict.
       evolved(state, happened('motion:policy:adopt', { policy, motion: input.motion, n: input.n }, by))
       await motions.procedure(policy)
+      await motions.elect(policy)
       const hash = await motions.hash(policy)
       return { policy, motion: input.motion, n: input.n, applies, hash }
     },

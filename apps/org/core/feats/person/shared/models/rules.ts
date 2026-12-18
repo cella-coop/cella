@@ -19,6 +19,14 @@ export interface Profiling {
   actor: string | null
 }
 
+// What `person.own_disclosure` judges: the person the payload names,
+// whose own figures it opts in or out of open books' disclosure rule,
+// null where it names none.
+export interface Disclosing {
+  person: string | null
+  actor: string | null
+}
+
 // What `person.forgets` judges: the erasure the payload carries.
 export interface Forgetting {
   // Whose data it erases. The classes it erases and restricts are JSON
@@ -59,6 +67,7 @@ export interface Revoking {
 }
 
 const profile = 'person:person:profile'
+const disclose = 'person:person:disclose'
 const forget = 'person:person:forget'
 const enrol = 'person:device:enrol'
 const revoke = 'person:device:revoke'
@@ -74,6 +83,14 @@ export const ownProfile = rule<Profiling>({
   on: profile,
   when: (s) => s.person.eq(s.actor),
   refuse: { reason: 'a person edits their own profile alone', fix: 'Sign in as the person whose profile it is.' },
+})
+export const ownFigures = rule<Disclosing>({
+  on: disclose,
+  when: (s) => s.person.eq(s.actor),
+  refuse: {
+    reason: 'a person opts their own figures in or out of open books\' disclosure rule alone',
+    fix: 'Sign in as the person whose figures they are: no mandate, motion or role opts in for them.',
+  },
 })
 export const erasing = rule<Forgetting>({
   on: forget,
@@ -115,6 +132,7 @@ export const revokedHere = rule<Revoking>({
 export const rules = [
   known,
   ownProfile,
+  ownFigures,
   erasing,
   ownDetails,
   // It erases `["contact"]` and restricts `[]`, as jsonb.

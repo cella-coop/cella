@@ -1,6 +1,6 @@
 +++
 title = "Web shell"
-updated = 2026-12-16
+updated = 2026-12-18
 +++
 
 The web shell (`apps/org/core/shells/web`, `@cella/org`) is the org
@@ -183,7 +183,9 @@ connection only while it runs, never while it waits on another: pages
 share the pool's six connections and wait their turn for one, but no
 read holds one while it waits for the next. The record's first byte,
 the median of 41 loads on the same server, went from 210 ms to 130 ms
-locally.
+locally. It stays under 300 ms, the median of five on the box at a load
+average under 16: a slice's read that slows it past that is found by
+measuring and fixed, never met by a wider budget.
 
 A route loads the script of what it draws (cause 4): each slice's
 client side names its components through `lazy`, so a record's blocks,
@@ -243,6 +245,23 @@ weight's paths Phosphor's own, so every icon is drawn as before. On
 Every route's script fell by about 174 KB, 16%, the record's by 14%;
 the times are the box's noise at that load, each run's medians apart
 by up to 200 ms both ways.
+
+A record's jumps read each extension once (the read on the record's
+server path its link tables made slow): a tally reads every collection
+naming the record through its lens, each extension a materialized CTE
+of its own ([db](../../libs/db/index.md)), never a subquery Postgres
+may read again for each row it extends. Once a link table read where
+every end reads, by core's policy `ends`, an EXISTS per end for each of
+its rows (f93e09a0d9, the landing in which `project_timesheet.booking`
+dropped its circle), reading the bookings cost about 120 ms a time, and
+the project's Timesheets jump, Postgres guessing one of the time
+entries in Camille's lens where there are ten, read them again for each:
+1.1 s of the record's first byte. On 18 Dec 2026, on the box at a load
+average of 5 to 9, the record's page alone, the median of five: before
+the link tables (fe4d28f5a6), first byte 174 ms and ready 391; after
+them (f93e09a0d9), 1,261 and 1,503; on main (2f9272cbc2), 1,249 and
+1,503; with each extension read once, 261 and 521, and in the whole
+perf run beside every route, 252 and 543.
 
 What is left is each under the margin a budget allows a route, four
 times its measured time ([budgets](#budgets)), and each needs more

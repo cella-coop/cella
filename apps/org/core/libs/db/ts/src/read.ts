@@ -176,12 +176,18 @@ function rows(st: Statement, s: Source, owned: boolean[], every = false, o = 'o'
         .join('\n  UNION ALL\n  ')
     : `SELECT 0 AS src, 0::bigint AS at, NULL::jsonb AS row WHERE false`
   const merged = [...(every ? [dated] : []), `${o}.row`, ...s.fields.map((_, i) => `coalesce(to_jsonb(e${i}) - 'id', '{}')`)].join(' || ')
-  const joins = [...(every ? [`LEFT JOIN ${making(o)} m ON m.id = ${o}.row->>'id'`] : []), ...s.fields.map((f, i) => `LEFT JOIN (${f}) e${i} ON e${i}.id::text = ${o}.row->>'id'`)].join('\n  ')
+  const joins = [...(every ? [`LEFT JOIN ${making(o)} m ON m.id = ${o}.row->>'id'`] : []), ...s.fields.map((_, i) => `LEFT JOIN ${r}e${i} e${i} ON e${i}.id::text = ${o}.row->>'id'`)].join('\n  ')
   const merging = `SELECT ${o}.src, ${o}.at, ${merged} AS row FROM ${o}\n  ${joins}`
   // A scope's conditions test the merged row, as an extension's field
   // may be what names the record.
   const scoped = s.scope?.length ? `SELECT * FROM (\n  ${merging}\n  ) s WHERE ${s.scope.map((c) => condition(st, c)).join(' AND ')}` : merging
-  return `WITH ${o} AS (\n  ${from}\n), ${r} AS MATERIALIZED (\n  ${scoped}\n)`
+  // Each extension is read once, as a CTE of its own, whatever Postgres
+  // guesses of the rows it extends: joined as a subquery, a guess of one
+  // row where there are ten reads it again for each, and a link table's
+  // `ends` policy, an EXISTS per end for each of its rows, makes every
+  // reading cost the whole table's.
+  const extensions = s.fields.map((f, i) => `${r}e${i} AS MATERIALIZED (\n  ${f}\n), `).join('')
+  return `WITH ${extensions}${o} AS (\n  ${from}\n), ${r} AS MATERIALIZED (\n  ${scoped}\n)`
 }
 
 // The SQL test of one condition; a field's value is as the row holds it

@@ -103,7 +103,8 @@ CREATE TRIGGER permanent BEFORE UPDATE OR DELETE ON transaction.line
 
 -- Each WHEN of transaction.corrects is transaction's rules,
 -- shared/models/rules.ts, compiled by its driver, but the one it
--- marks sqlOnly; _tests/conformance.test.ts holds them equal.
+-- marks sqlOnly, and each THEN its words, its reason and its fix with
+-- the values it read; _tests/conformance.test.ts holds them equal.
 
 -- transaction:transaction:adjust — the entry corrects the one the payload
 -- names, and that entry's latest correction before it is the base the
@@ -112,10 +113,12 @@ CREATE FUNCTION transaction.corrects(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN e.id IS NULL THEN 'no entry ' || coalesce(x.entry, 'is named')
-    WHEN e.corrects IS DISTINCT FROM x.corrects THEN e.id || ' does not correct ' || coalesce(x.corrects, 'an entry')
+    WHEN e.id IS NULL THEN 'no entry ' || coalesce(x.entry::text, 'none') || '. Name the entry the write posted.'
+    WHEN e.corrects IS DISTINCT FROM x.corrects
+      THEN coalesce(e.id::text, 'none') || ' does not correct ' || coalesce(x.corrects::text, 'none') || '. Correct the entry named.'
     WHEN latest.id IS DISTINCT FROM x.base
-      THEN x.corrects || ' moved: its correction is ' || coalesce(latest.id, 'none') || ', not ' || coalesce(x.base, 'none')
+      THEN coalesce(x.corrects::text, 'none') || ' moved: its correction is ' || coalesce(latest.id::text, 'none') || ', not '
+        || coalesce(x.base::text, 'none') || '. Read its latest correction and correct again.'
   END
   FROM (SELECT payload ->> 'entry' AS entry, payload ->> 'corrects' AS corrects, payload ->> 'base' AS base) x
   LEFT JOIN transaction.entry e ON e.id = x.entry

@@ -1,6 +1,6 @@
 import { check, type Analytics, type Catalog } from '@cella/org-analytics'
 import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
-import { day, decide } from '@cella/org-models'
+import { day, decide, words } from '@cella/org-models'
 import { actions } from '../../shared/models/actions.ts'
 import { breaks, event, step, versions, type Evolved } from '../../shared/models/evolve.ts'
 import { ordered, type Save, type Stored } from '../../shared/models/report.ts'
@@ -27,15 +27,17 @@ const typed = (v: unknown): string | null =>
 
 // Judges the report evolve leaves, before anything is written: one
 // breaking what `report.report` holds is refused in words that say how to
-// fix it, and the save by report's rules, in the rule's, over the report
-// as the write leaves it, by the actor on the verdict date. That what it
-// reads from is no empty object is SQL's alone, its guard's.
+// fix it, and the save by report's rules, in the rule's words, its reason
+// and its fix with the values it read, over the report as the write
+// leaves it, by the actor on the verdict date. That what it reads from is
+// no empty object is SQL's alone, its guard's.
 const decided = (r: Evolved, drawn: boolean, actor: string, today: string): Evolved => {
   const broken = breaks(r)
   if (broken) {
     throw refusal(broken)
   }
   const judged: Saving = {
+    named: r.id,
     drawn: drawn ? r.id : null,
     id: r.id,
     owner: r.owner,
@@ -46,7 +48,8 @@ const decided = (r: Evolved, drawn: boolean, actor: string, today: string): Evol
   }
   const refused = decide(rules, op, judged)
   if (refused) {
-    throw refusal(`${refused.refuse.reason}. ${refused.refuse.fix}`)
+    const { reason, fix } = words(refused, judged)
+    throw refusal(reason, fix)
   }
   return r
 }

@@ -8,23 +8,39 @@ import { rule } from '@cella/org-models'
 // leaves the journal, so a rule reads the entry it posted and the
 // payload. That a payment's lines are exactly one, read over the entry's
 // lines, is SQL's alone; so is that a correction's base is the latest,
-// which is concurrency.
+// which is concurrency. Each rule refuses in the words its guard says,
+// its reason and its fix, a `{field}` in them the value read, and never
+// names a person (architecture.md, "Conformance").
 
 // What `transaction.pays` judges: the entry the payload names, where it
 // is there, and the amount the payload names.
 export interface Paying {
+  // The entry the payload names, by its id as named.
+  entry: string | null
   id: string | null
   // In the base currency's minor units.
   amount: number | null
+  // The codes of the suppliers' account and the bank in the
+  // jurisdiction's chart, which the rule SQL alone judges reads, to say
+  // why it refuses.
+  supplier: string | null
+  bank: string | null
 }
 
 // What `transaction.corrects` judges: the entry the payload names, every
 // field of it null where there is none, and the entry the payload says
 // it corrects.
 export interface Correcting {
+  // The entry the payload names, by its id as named.
+  entry: string | null
   id: string | null
   corrects: string | null
   named: string | null
+  // The corrected entry's latest correction before this one, and the
+  // base the payload read, which the rule SQL alone judges reads, to say
+  // why it refuses.
+  latest: string | null
+  base: string | null
 }
 
 const pay = 'transaction:transaction:pay'
@@ -35,31 +51,31 @@ export const rules = [
   rule<Paying>({
     on: pay,
     when: (s) => s.id.exists(),
-    refuse: { reason: 'no such entry', fix: 'Name the entry the write posted.' },
+    refuse: { reason: 'no entry {entry}', fix: 'Name the entry the write posted.' },
   }),
   rule<Paying>({
     on: pay,
     when: (s) => s.amount.exists(),
-    refuse: { reason: 'the payment names no amount', fix: 'Name the amount paid.' },
+    refuse: { reason: '{id} names no amount', fix: 'Name the amount paid.' },
   }),
   rule({
     on: pay,
     sqlOnly: 'several records: the entry\'s lines, the supplier role debited and the bank credited by the amount, nothing else',
-    refuse: { reason: 'the entry is not a payment of the amount', fix: 'Debit the suppliers\' account and credit the bank by the amount paid, nothing else.' },
+    refuse: { reason: '{id} is not a payment of {amount} cents', fix: 'Debit {supplier} and credit {bank} by it, nothing else.' },
   }),
   rule<Correcting>({
     on: adjust,
     when: (s) => s.id.exists(),
-    refuse: { reason: 'no such entry', fix: 'Name the entry the write posted.' },
+    refuse: { reason: 'no entry {entry}', fix: 'Name the entry the write posted.' },
   }),
   rule<Correcting>({
     on: adjust,
     when: (s) => s.corrects.eq(s.named),
-    refuse: { reason: 'the entry does not correct the one the payload names', fix: 'Correct the entry named.' },
+    refuse: { reason: '{id} does not correct {named}', fix: 'Correct the entry named.' },
   }),
   rule({
     on: adjust,
     sqlOnly: 'concurrency: the corrected entry\'s latest correction before this one, by receipt, is the base the payload read',
-    refuse: { reason: 'the entry moved: its correction is another than the one read', fix: 'Read its latest correction and correct again.' },
+    refuse: { reason: '{named} moved: its correction is {latest}, not {base}', fix: 'Read its latest correction and correct again.' },
   }),
 ]

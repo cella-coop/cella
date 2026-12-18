@@ -251,12 +251,22 @@ entry is there, a payment names its amount, and a correction corrects
 the entry the payload names. That a payment's lines are exactly the two
 reads several records, and that a correction's base is the latest is
 concurrency: those rules are marked `sqlOnly`, their `WHEN`s SQL's
-alone. The driver, `server/drivers/pg/rules.ts`, lists each guard
-transaction registers, its two with the columns their rules read and
-its body's three `sqlOnly`, and `_tests/conformance.test.ts`
-(`cella test conformance transaction`) holds each guard's `WHEN`s equal
-to its rules compiled, and refusing and allowing as `decide` does over
-generated states.
+alone. Each guard says its rule's words, its reason and its fix with
+the values it read, the entry the payload names and the one it
+corrects, the amount, the codes of the suppliers' account and the bank,
+and a correction's latest before it and the base read, and never a
+person, so a refusal reads the same in the preview and from the
+notary: `no entry <id>. Name the entry the write posted.`, `<id> is
+not a payment of <amount> cents. Debit 401 and credit 512 by it,
+nothing else.` and `<corrected> moved: its correction is <latest>, not
+<base>. Read its latest correction and correct again.` among them. The
+driver, `server/drivers/pg/rules.ts`, lists each guard transaction
+registers, its two with the columns their rules read and its body's
+three `sqlOnly`, and `_tests/conformance.test.ts` (`cella test
+conformance transaction`) holds each guard's `WHEN`s equal to its rules
+compiled and its `THEN`s to their words, and refusing and allowing as
+`decide` does over generated states, by the same rule and in the same
+words ([conformance](../../../../_corpus/doc/architecture.md#conformance)).
 
 ## Folds
 
@@ -343,7 +353,9 @@ makes, and evolves the journal by it with transaction's evolve
 not balance; what the journal's triggers refuse, lines with no amount,
 lines that do not balance and a currency other than the base, is
 refused before evolve in the triggers' own words. Transaction's rules
-judge what evolve leaves, a payment's and a correction's. The append
+judge what evolve leaves, a payment's and a correction's, a write they
+refuse refused in the rule's words, its reason and its fix with the
+values it read. The append
 writes the entry evolve made, under its id, and its lines, a person's
 line with the figure the command names, which the log keeps only as its
 commitment. An entry's version is the journal's counter as read: an

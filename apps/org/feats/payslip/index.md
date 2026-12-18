@@ -1,6 +1,6 @@
 +++
 title = "Payslip"
-updated = 2026-12-19
+updated = 2026-12-20
 +++
 
 Pay: each worker's salary, member or not, and a pay run each month, one
@@ -80,18 +80,21 @@ expense's do, inside the notary's transaction `write` opens:
   out, which an approval and a payment leave as they are, with its
   circle, who writes and the write's verdict date. An approval or a
   payment of a month with no run is refused here, in its guard's words:
-  `no run for <month>`. A generation has no run to load: it is refused
-  where the month has one, in its trigger's words, `the <month> run was
-  prepared on <day>`, and otherwise reads the month's one currency,
-  `payslip.currency`, refusing a month whose salaries name several, and
-  what each salaried member is due, `payslip.due`, refusing a month
-  with none in its guard's words, `<month> has no salaried member`.
+  `no run for <month>. Prepare the month's run first.` A generation has
+  no run to load: it is refused where the month has one, in its
+  trigger's words, `the <month> run was prepared on <day>`, and
+  otherwise reads the month's one currency, `payslip.currency`, refusing
+  a month whose salaries name several, and what each salaried member is
+  due, `payslip.due`, refusing a month with none in its guard's words,
+  `<month> has no salaried member. Prepare a month whose members hold a
+  salary.`
 - **Decide** reads the command as the event its entry will be (`event`),
   on the verdict date and by the actor, each figure a commitment the
   notary makes as it settles, evolves the run by it, and judges what
   evolve leaves by payslip's rules (`decide`), so a write its rules
   refuse is refused before anything is written, in the rule's words, its
-  reason and its fix kept apart for the call's result. An
+  reason and its fix with the month it read, kept apart for the call's
+  result. An
   approval of a run approved already is refused before evolve's step, in
   its trigger's words, `the <month> run was approved on <day>`, as are a
   payment of one paid already, `the <month> run was paid on <day>`, and
@@ -142,7 +145,7 @@ Wages are owed whatever their size, so no power has a limit.
 ## Schema
 
 `payslip` (`server/drivers/pg/`): `terms`, `salary`, `run`, `payslip`; `due(month)`;
-`spread(month)`, why a run's pay is wider than the ratio; `stays`,
+`spread(month)`, whether a run's pay is wider than the ratio; `stays`,
 `once` and `approved_once`, which refuses approving a run again, even on
 the day and by the approver of the first, triggers raising SQLSTATE
 `09000`. The app role may select,
@@ -156,7 +159,7 @@ assembly's, unless the write that makes it names another. Each write
 of a run names in its payload the run's circle, as its row holds it, read
 inside the write's transaction, which the guards read. An approval or a
 payment of a run not there is refused before its payload is built, in
-its guard's words: `no run for <month>`.
+its guard's words: `no run for <month>. Prepare the month's run first.`
 
 ## Personal data
 
@@ -194,12 +197,18 @@ run is there, and the write prepared, approved, by its actor, or paid
 it on the verdict date. Those over several records are `sqlOnly`: that
 the month has salaried members, that its payslips are in one currency
 and are what its members are due, and that its spread keeps within the
-coop's ratio, `approves`' `ELSE`. The driver, `server/drivers/pg/rules.ts`,
-lists each guard payslip registers, its three with the columns their
-rules read and its body's three `sqlOnly`, and
-`_tests/conformance.test.ts` (`cella test conformance payslip`)
-holds each guard's `WHEN`s equal to its rules compiled, and refusing
-and allowing as `decide` does over generated states.
+coop's ratio, `approves`' last `WHEN`, by `spread(month)`. Each guard
+says its rule's words, its reason and its fix with the values it read,
+the month the payload names, the currencies of its payslips, and its
+highest and lowest gross with the coop's ratio, and never a member, so
+a refusal reads the same in the preview and from the notary. The
+driver, `server/drivers/pg/rules.ts`, lists each guard payslip
+registers, its three with the columns their rules read and its body's
+three `sqlOnly`, and `_tests/conformance.test.ts` (`cella test
+conformance payslip`) holds each guard's `WHEN`s equal to its rules
+compiled and its `THEN`s to their words, and refusing and allowing as
+`decide` does over generated states, by the same rule and in the same
+words ([conformance](../../../../_corpus/doc/architecture.md#conformance)).
 
 ## Folds
 

@@ -7,12 +7,16 @@ import type { Class } from './file.ts'
 // `WHEN` its guard refuses under, and its conformance test holds the two
 // equal, and refusing and allowing alike. A guard judges a write as it
 // leaves the file, so a rule reads that, what the write says it stored,
-// and who wrote it when.
+// and who wrote it when. Each rule refuses in the words its guard says,
+// its reason and its fix, a `{field}` in them the value read, and never
+// names the person a file concerns (architecture.md, "Conformance").
 
 // What `file.uploads` judges, as `file.stored` does for each graft that
 // attaches a file: the file the payload names, every field of it null
 // where there is none, and the class and subject the write names.
 export interface Storing {
+  // The file the payload names, by the id it names.
+  named: string | null
   id: string | null
   uploader: string | null
   uploaded: Day | null
@@ -33,26 +37,26 @@ export const rules = [
   rule<Storing>({
     on: upload,
     when: (s) => s.id.exists(),
-    refuse: { reason: 'no such file', fix: 'Name the file the write uploaded.' },
+    refuse: { reason: 'no file {named}', fix: 'Name the file the write uploaded.' },
   }),
   rule<Storing>({
     on: upload,
     when: (s) => s.uploader.eq(s.actor).and(s.uploaded.eq(s.today)),
-    refuse: { reason: 'the write did not upload the file, by its actor on its day', fix: 'Upload it as yourself.' },
+    refuse: { reason: '{id} was not uploaded by this write', fix: 'Upload it as yourself.' },
   }),
   rule<Storing>({
     on: upload,
     when: (s) => s.class.eq(s.namedClass),
-    refuse: { reason: 'the file is of another class than the write names', fix: 'Upload a file of the coop\'s own.' },
+    refuse: { reason: '{id} is of class {class}, not {namedClass}', fix: 'Upload a file of the coop\'s own.' },
   }),
   rule<Storing>({
     on: upload,
     when: (s) => s.subject.eq(s.namedSubject),
-    refuse: { reason: 'the file concerns another than the write names', fix: 'Upload a file that concerns no one.' },
+    refuse: { reason: '{id} concerns another person than the write names', fix: 'Upload a file that concerns no one.' },
   }),
   rule<Storing>({
     on: upload,
     when: (s) => s.bytes.exists(),
-    refuse: { reason: 'the file holds nothing', fix: 'Upload its bytes.' },
+    refuse: { reason: '{id} holds nothing', fix: 'Upload its bytes.' },
   }),
 ]

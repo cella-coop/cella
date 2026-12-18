@@ -6,6 +6,7 @@ import type { Storing } from '../../../shared/models/rules.ts'
 // (`server/drivers/pg/001-file.sql`): the file as `f`, its blob as `b`, what the
 // write names as `x`, and the notary's actor and verdict date.
 const columns: Columns<Storing> = {
+  named: { sql: 'x.id' },
   id: { sql: 'f.id' },
   uploader: { sql: 'b.uploader' },
   uploaded: { sql: 'b.uploaded' },

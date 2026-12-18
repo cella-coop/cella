@@ -1,9 +1,9 @@
 import { atomic, call, personal, refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
-import { day, decide } from '@cella/org-models'
+import { day, decide, words } from '@cella/org-models'
 import { actions } from '../../shared/models/actions.ts'
 import { event, evolve, figures, versions, type Evolved } from '../../shared/models/evolve.ts'
 import type { Ran, Run } from '../../shared/models/payslip.ts'
-import { rules, type Running } from '../../shared/models/rules.ts'
+import { prepared, rules, salaried, type Running } from '../../shared/models/rules.ts'
 import type { By, Due, Open, Payslips } from '../ports/index.ts'
 
 type Action = keyof typeof actions
@@ -23,8 +23,9 @@ type Action = keyof typeof actions
 const pending = { $commit: '' }
 
 // What payslip's rules judge of a run as evolve leaves it, by the actor
-// on the verdict date.
+// on the verdict date; what only SQL's rules read, none.
 const judged = (s: Evolved, by: By): Running => ({
+  month: s.month,
   run: s.month,
   generated: day(s.generated),
   approved: s.approved === null ? null : day(s.approved),
@@ -32,21 +33,28 @@ const judged = (s: Evolved, by: By): Running => ({
   paid: s.paid === null ? null : day(s.paid),
   actor: by.actor,
   today: day(by.today),
+  currencies: null,
+  top: null,
+  bottom: null,
+  ratio: null,
 })
 
 // The command read as the domain event its entry will be, by `actor` on
 // the verdict date, evolved on the run loaded, none for a generation, and
 // decided by payslip's rules over what evolve leaves, so a write they
-// refuse is refused before anything is written, in the rule's words.
+// refuse is refused before anything is written, in the rule's words, its
+// reason and its fix with the values it read.
 const decided = (op: Action, s: Evolved | null, payload: Record<string, unknown>, actor: string, by: By): Evolved => {
   const e = event({ n: 0, op, actor, date: by.today, payload, v: versions }, '')
   if (!e) {
     throw new Error(`payslip: ${op} is no event of a run`)
   }
   const after = evolve(s, e)
-  const refused = decide(rules, op, judged(after, by))
+  const state = judged(after, by)
+  const refused = decide(rules, op, state)
   if (refused) {
-    throw refusal(refused.refuse.reason, refused.refuse.fix)
+    const { reason, fix } = words(refused, state)
+    throw refusal(reason, fix)
   }
   return after
 }
@@ -70,7 +78,8 @@ async function appended(port: Payslips, next: Evolved, from: Evolved | null, due
 const loading = (month: string, open: Open) => async (db: Db): Promise<Evolved> => {
   const s = await open(db).load(month)
   if (!s) {
-    throw refusal(`no run for ${month}`)
+    const { reason, fix } = words(prepared, { month })
+    throw refusal(reason, fix)
   }
   return s
 }
@@ -114,7 +123,8 @@ export const generating = (input: Run, open: Open): Write<Ran> => {
       await port.currency(input.month)
       const dues = await port.dues(input.month)
       if (!dues.length) {
-        throw refusal(`${input.month} has no salaried member`)
+        const { reason, fix } = words(salaried, { month: input.month })
+        throw refusal(reason, fix)
       }
       const slips = dues.map((d) => ({ member: d.member, currency: d.currency, ...Object.fromEntries(figures.map((f) => [f, pending])) }))
       const next = decided(op, null, { month: input.month, figures: slips }, by.actor, by)

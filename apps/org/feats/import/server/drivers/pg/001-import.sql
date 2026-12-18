@@ -25,7 +25,8 @@ CREATE TABLE import.run (
 COMMENT ON COLUMN import.run.name IS 'not personal: the name the imported file was uploaded under, such as members.csv';
 
 -- Each WHEN of import.records is import's rules,
--- shared/models/rules.ts, compiled by its driver;
+-- shared/models/rules.ts, compiled by its driver, and its THENs their
+-- words, its reason and its fix with the values it read;
 -- _tests/conformance.test.ts holds them equal.
 
 -- import:run:record — the write recorded the run it names, as the actor
@@ -34,11 +35,12 @@ CREATE FUNCTION import.records(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN r.id IS NULL THEN 'no run ' || coalesce(x.run, 'is named')
-    WHEN r.actor IS DISTINCT FROM cella.actor() OR r.day IS DISTINCT FROM cella.verdict_date() THEN r.id || ' was not recorded by this write'
+    WHEN r.id IS NULL THEN 'no run ' || coalesce(x.run::text, 'none') || '. Name the run the write recorded.'
+    WHEN r.actor IS DISTINCT FROM cella.actor() OR r.day IS DISTINCT FROM cella.verdict_date()
+      THEN coalesce(r.id::text, 'none') || ' was not recorded by this write. Record your own import today.'
     WHEN r.kind IS DISTINCT FROM x.kind OR r.dry IS DISTINCT FROM x.dry OR r.settled IS DISTINCT FROM x.settled
       OR r.refused IS DISTINCT FROM x.refused
-      THEN r.id || ' is not the run the write names'
+      THEN coalesce(r.id::text, 'none') || ' is not the run the write names. Record the run as it came out.'
   END
   FROM (
     SELECT payload ->> 'run' AS run, payload ->> 'kind' AS kind, (payload ->> 'dry')::boolean AS dry,

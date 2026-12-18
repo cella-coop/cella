@@ -137,13 +137,13 @@ test('a member saves a custom report as their own on the verdict date, and saves
 
 test('another member\'s report, a built-in one and one reading no view are refused', async () => {
   const theirs = await write(as(sofia), saving({ ...budgets, title: 'Mine now' }, sofia))
-  assert.equal(reason(theirs), 'the report is another member\'s. Save a report of your own.')
+  assert.equal(reason(theirs), 'budgets-by-circle is another member\'s report, not the actor\'s. Save it under another id.')
   assert.equal((await report(db, budgets.id))?.title, 'Budgets by circle')
   const builtin = await write(as(sofia), saving({ ...budgets, id: 'margins' }, sofia))
-  assert.equal(reason(builtin), 'a report the feat draws itself is saved by no one. Save a report of your own.')
+  assert.equal(reason(builtin), 'margins is a report the feat draws itself, saved by no one. Save a report of your own.')
   const empty = await write(as(sofia), saving({ ...budgets, id: 'nothing', definition: { from: {} } }, sofia))
   assert.equal(empty.state, 'refused')
-  assert.match(empty.state === 'refused' ? empty.reason : '', /nothing reads no view/)
+  assert.match(empty.state === 'refused' ? empty.reason : '', /^nothing reads no view\. Read at least one view\.$/)
   assert.equal(await report(db, 'nothing'), null)
 })
 
@@ -164,8 +164,8 @@ test('a save writes the report evolve leaves, which the log replays to', async (
 
 test('another member\'s report, a built-in one and one breaking what the table holds are refused before the append', async () => {
   const { open, seen } = counted()
-  assert.equal(reason(await write(as(sofia), handled({ ...budgets, title: 'Mine now' }, sofia, open))), 'the report is another member\'s. Save a report of your own.')
-  assert.equal(reason(await write(as(sofia), handled({ ...budgets, id: 'income' }, sofia, open))), 'a report the feat draws itself is saved by no one. Save a report of your own.')
+  assert.equal(reason(await write(as(sofia), handled({ ...budgets, title: 'Mine now' }, sofia, open))), 'budgets-by-circle is another member\'s report, not the actor\'s. Save it under another id.')
+  assert.equal(reason(await write(as(sofia), handled({ ...budgets, id: 'income' }, sofia, open))), 'income is a report the feat draws itself, saved by no one. Save a report of your own.')
   assert.equal(reason(await write(as(sofia), handled({ ...budgets, id: 'Not An Id' }, sofia, open))), '"Not An Id" is no report\'s id: name it in lower-case letters, digits and hyphens')
   assert.equal(reason(await write(as(camille), handled({ ...budgets, title: '' }, camille, open))), 'budgets-by-circle has an empty title: give it a title')
   assert.equal(seen.appends, 0)
@@ -217,7 +217,7 @@ test('a save of several is one entry, applying each report the port and its hand
   assert.deepEqual(out.applied.map((s) => s.report), ['budgets-again', 'budgets-thrice'], JSON.stringify(out.refused))
   assert.deepEqual(out.refused.map((r) => r.item), [1, 2])
   assert.match(out.refused[0].reason, /^the analytics port refuses this report: transaction\.line is no view the slices publish/)
-  assert.equal(out.refused[1].reason, 'a report the feat draws itself is saved by no one. Save a report of your own.')
+  assert.deepEqual(out.refused[1], { item: 2, reason: 'income is a report the feat draws itself, saved by no one', fix: 'Save a report of your own.' })
   assert.equal(await entries(), before + 1, 'one entry for the call')
   const { rows } = await db.query<{ form: { $call: unknown[] } }>('SELECT form FROM cella.log WHERE n = $1', [out.entry])
   assert.equal(rows[0].form.$call.length, 4, 'the entry holds every item in its place')

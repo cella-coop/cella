@@ -140,9 +140,9 @@ test('a write of no invoice, and a second void, are refused before the append', 
   settledOf(await once(annul, { invoice: made.invoice, reason: 'Wrong client' }, as(clerk), open))
   seen.appends = 0
   assert.equal(reason(await once(annul, { invoice: made.invoice, reason: 'Again' }, as(clerk), open)), `${made.invoice} was voided on 2026-10-24`)
-  assert.equal(reason(await once(send, { invoice: 'H-2026-9999' }, as(clerk), open)), 'no invoice H-2026-9999')
-  assert.equal(reason(await once(annul, { invoice: 'H-2026-9999', reason: 'None' }, as(clerk), open)), 'no invoice H-2026-9999')
-  assert.equal(reason(await once(payment, { invoice: 'H-2026-9999', at: '2026-10-24', amount: 100, reference: 'VIR-NONE' }, as(clerk), open)), 'no invoice H-2026-9999')
+  assert.equal(reason(await once(send, { invoice: 'H-2026-9999' }, as(clerk), open)), 'no invoice H-2026-9999. Name an invoice the coop holds.')
+  assert.equal(reason(await once(annul, { invoice: 'H-2026-9999', reason: 'None' }, as(clerk), open)), 'no invoice H-2026-9999. Name an invoice the coop holds.')
+  assert.equal(reason(await once(payment, { invoice: 'H-2026-9999', at: '2026-10-24', amount: 100, reference: 'VIR-NONE' }, as(clerk), open)), 'no invoice H-2026-9999. Name an invoice the coop holds.')
   assert.equal(seen.appends, 0, 'no refused write reached the append')
 })
 
@@ -173,12 +173,12 @@ test('a command on an invoice its actor cannot read is refused as one on an invo
   const made = settledOf<Issued>(await once(issue, issuing, as(clerk), open))
   seen.appends = 0
   const before = await entries()
-  assert.equal(reason(await once(send, { invoice: made.invoice }, as(stranger), open)), `no invoice ${made.invoice}`)
-  assert.equal(reason(await once(send, { invoice: 'H-2026-9999' }, as(stranger), open)), 'no invoice H-2026-9999', 'the same words as an invoice not there')
-  assert.equal(reason(await once(annul, { invoice: made.invoice, reason: 'Hidden' }, as(stranger), open)), `no invoice ${made.invoice}`)
-  assert.equal(reason(await once(payment, { invoice: made.invoice, at: '2026-10-24', amount: 100, reference: 'VIR-HIDDEN' }, as(stranger), open)), `no invoice ${made.invoice}`)
+  assert.equal(reason(await once(send, { invoice: made.invoice }, as(stranger), open)), `no invoice ${made.invoice}. Name an invoice the coop holds.`)
+  assert.equal(reason(await once(send, { invoice: 'H-2026-9999' }, as(stranger), open)), 'no invoice H-2026-9999. Name an invoice the coop holds.', 'the same words as an invoice not there')
+  assert.equal(reason(await once(annul, { invoice: made.invoice, reason: 'Hidden' }, as(stranger), open)), `no invoice ${made.invoice}. Name an invoice the coop holds.`)
+  assert.equal(reason(await once(payment, { invoice: made.invoice, at: '2026-10-24', amount: 100, reference: 'VIR-HIDDEN' }, as(stranger), open)), `no invoice ${made.invoice}. Name an invoice the coop holds.`)
   const saved = await saveBody([{ invoice: made.invoice, snapshot: new Uint8Array(), base: '', contributors: [stranger] }], as(stranger), open)
-  assert.deepEqual(saved.refused, [{ item: 0, reason: `no invoice ${made.invoice}`, fix: null }])
+  assert.deepEqual(saved.refused, [{ item: 0, reason: `no invoice ${made.invoice}`, fix: 'Name an invoice the coop holds.' }])
   assert.equal(seen.appends, 0, 'no refused write reached the append')
   assert.equal(await entries(), before, 'nothing is logged')
   settledOf(await once(send, { invoice: made.invoice }, as(clerk), open))
@@ -216,7 +216,7 @@ test('a void of several with any item refused applies none, refuses every item b
     applied: [],
     refused: [
       { item: 0, reason: 'the call is atomic and item 1 was refused', fix: 'Fix item 1, or call without it.' },
-      { item: 1, reason: 'no invoice H-2026-9999', fix: null },
+      { item: 1, reason: 'no invoice H-2026-9999', fix: 'Name an invoice the coop holds.' },
     ],
     entry: null,
   }, 'the item rolled back with the call is refused by the call\'s reason, the one that rolled it back by its own')

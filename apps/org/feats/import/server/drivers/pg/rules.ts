@@ -6,6 +6,7 @@ import type { Judged } from '../../../shared/models/rules.ts'
 // (`server/drivers/pg/001-import.sql`): the run as `r`, the payload as `x`, and
 // the notary's actor and verdict date.
 const columns: Columns<Judged> = {
+  named: { sql: 'x.run' },
   id: { sql: 'r.id' },
   actor: { sql: 'r.actor' },
   day: { sql: 'r.day' },

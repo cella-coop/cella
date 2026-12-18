@@ -59,22 +59,16 @@ export const unsaid = new Set([
   'expense-membership',
   'expense-project',
   'expense-transaction',
-  'file',
-  'import',
-  'invoice',
   'invoice-project',
   'invoice-transaction',
   'motion-proposal',
-  'payslip',
   'payslip-returns',
   'payslip-timesheet',
   'payslip-transaction',
   'proposal',
-  'report',
   'returns',
   'returns-timesheet',
   'returns-transaction',
-  'transaction',
 ])
 
 // A slice by its SQL, its pg driver, `<slice>/server/drivers/pg`: its

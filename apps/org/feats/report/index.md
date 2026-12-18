@@ -1,6 +1,6 @@
 +++
 title = "Report"
-updated = 2026-12-19
+updated = 2026-12-20
 +++
 
 The coop's reports: what the books and the work add up to, read through
@@ -191,13 +191,19 @@ that order: the report is none the feat draws, it is there, it is the
 actor's, the write saved it, and its definition reads a view: from an
 object, and no empty one. That last compares JSON as `jsonb`, which
 the builder has no term for, one JSON having many texts: it is
-`sqlOnly`, its `WHEN` SQL's. The
+`sqlOnly`, its `WHEN` SQL's. The guard says each rule's words, its
+reason and its fix with the values it read, the report by the id the
+payload names, and never its owner, so a refusal reads the same in the
+preview and from the notary: `no report <id>. Name the report the write
+saved.`, `<id> is another member's report, not the actor's. Save it
+under another id.` or `<id> reads no view. Read at least one view.`. The
 driver, `server/drivers/pg/rules.ts`, lists each guard report
 registers, `report.saves` with the columns its rules read and its
 body's three `sqlOnly`, and `_tests/conformance.test.ts` (`cella
 test conformance report`) holds the guard's `WHEN`s equal to its rules
-compiled, and refusing and allowing as `decide` does over generated
-states.
+compiled and its `THEN`s to their words, and refusing and allowing as
+`decide` does over generated states, by the same rule and in the same
+words ([conformance](../../../../_corpus/doc/architecture.md#conformance)).
 
 ## Folds
 
@@ -264,7 +270,8 @@ lower-case letters, digits and hyphens, or with an empty title, breaks
 what `report.report` holds and is refused in words that say how to fix
 it; then report's rules (`shared/models/rules.ts`), so a report
 the feat draws itself or another member's is refused before anything is
-written, in the rule's reason and fix. Its last rule, that what a
+written, in the rule's words, its reason and its fix with the values it
+read, as the guard says them. Its last rule, that what a
 definition reads from is no empty object, is SQL's alone, and the guard
 refuses it as the notary settles. Only then does the save write: the
 append inserts the report evolve made from none only where no report

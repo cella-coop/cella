@@ -51,7 +51,8 @@ CREATE TABLE report.threshold (
 );
 
 -- Each WHEN of report.saves is report's rules, shared/models/rules.ts,
--- compiled by its driver; _tests/conformance.test.ts holds them
+-- compiled by its driver, and its THENs their words, its reason and its
+-- fix with the values it read; _tests/conformance.test.ts holds them
 -- equal. What a definition reads from is JSON, compared as `jsonb`, which
 -- the builder has no term for: that WHEN is its sqlOnly rule, by hand.
 
@@ -63,12 +64,12 @@ CREATE FUNCTION report.saves(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN d.id IS NOT NULL THEN d.id || ' is a report the feat draws itself, saved by no one'
-    WHEN r.id IS NULL THEN 'no report ' || coalesce(x.id, 'is named')
-    WHEN r.owner IS DISTINCT FROM cella.actor() THEN r.id || ' is another member''s report, not the actor''s: save it under another id'
-    WHEN r.saved IS DISTINCT FROM cella.verdict_date() THEN r.id || ' was not saved by this write'
-    WHEN json_typeof(r.definition -> 'from') IS DISTINCT FROM 'object' THEN r.id || ' reads no view'
-    WHEN (r.definition -> 'from')::jsonb = '{}'::jsonb THEN r.id || ' reads no view'
+    WHEN d.id IS NOT NULL THEN coalesce(d.id::text, 'none') || ' is a report the feat draws itself, saved by no one. Save a report of your own.'
+    WHEN r.id IS NULL THEN 'no report ' || coalesce(x.id::text, 'none') || '. Name the report the write saved.'
+    WHEN r.owner IS DISTINCT FROM cella.actor() THEN coalesce(r.id::text, 'none') || ' is another member''s report, not the actor''s. Save it under another id.'
+    WHEN r.saved IS DISTINCT FROM cella.verdict_date() THEN coalesce(r.id::text, 'none') || ' was not saved by this write. Save it today.'
+    WHEN json_typeof(r.definition -> 'from') IS DISTINCT FROM 'object' THEN coalesce(r.id::text, 'none') || ' reads no view. Read at least one view.'
+    WHEN (r.definition -> 'from')::jsonb = '{}'::jsonb THEN coalesce(r.id::text, 'none') || ' reads no view. Read at least one view.'
   END
   FROM (SELECT saves.payload ->> 'report' AS id) x
   LEFT JOIN report.drawn d ON d.id = x.id

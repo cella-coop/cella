@@ -121,14 +121,14 @@ test('a payment is 401 debited and 512 credited by its amount, and nothing else,
   assert.equal(await pays(paid.id, 2400_00), null)
   assert.match((await pays(paid.id, 1_00)) ?? '', /is not a payment of 100 cents/)
   const rentPaid = await post(rent)
-  assert.match((await pays(rentPaid.id, 1200_00)) ?? '', /is not a payment of 120000 cents: 401 debited and 512 credited by it, nothing else/)
+  assert.match((await pays(rentPaid.id, 1200_00)) ?? '', /is not a payment of 120000 cents\. Debit 401 and credit 512 by it, nothing else\.$/)
   const split = await post([
     { account: '401', side: 'debit', cents: 2400_00 },
     { account: '512', side: 'credit', cents: 1200_00 },
     { account: '512', side: 'credit', cents: 1200_00 },
   ])
   assert.match((await pays(split.id, 2400_00)) ?? '', /is not a payment/)
-  assert.equal(await pays('je-9999', 1_00), 'no entry je-9999')
+  assert.equal(await pays('je-9999', 1_00), 'no entry je-9999. Name the entry the write posted.')
 })
 
 test('a correction names its base, and a second from the same base is refused by transaction.corrects', async () => {
@@ -138,7 +138,7 @@ test('a correction names its base, and a second from the same base is refused by
   const guard = async (entry: string | undefined, base: string | null) =>
     (await db.query<{ r: string | null }>('SELECT transaction.corrects($1) AS r', [{ entry, corrects: 'je-0001', base }])).rows[0].r
   assert.equal(await guard(first.id, null), null)
-  assert.equal(await guard(second.id, null), `je-0001 moved: its correction is ${first.id}, not none`)
+  assert.equal(await guard(second.id, null), `je-0001 moved: its correction is ${first.id}, not none. Read its latest correction and correct again.`)
   assert.equal(await guard(second.id, first.id ?? null), null)
 })
 

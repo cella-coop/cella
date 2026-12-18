@@ -104,13 +104,13 @@ test('a salary is due until its last day, and nothing in a month after it ended'
 
 test('a run is prepared with exactly what its members are due', async () => {
   await db.query(`INSERT INTO payslip.run (month, generated) VALUES ('2026-10', '2026-11-02')`)
-  assert.equal(await guard('generates', { month: '2026-10' }), '2026-10\'s payslips are not what its salaried members are due')
+  assert.equal(await guard('generates', { month: '2026-10' }), '2026-10\'s payslips are not what its salaried members are due. Prepare the run again from its salaries.')
   await db.query(
     `INSERT INTO payslip.payslip (month, member, gross, employee, employer, net)
      SELECT '2026-10', member, cella.amount(gross), cella.amount(employee), cella.amount(employer), cella.amount(net) FROM payslip.due('2026-10')`,
   )
   assert.equal(await guard('generates', { month: '2026-10' }), null)
-  assert.equal(await guard('generates', { month: '2026-09' }), '2026-09\'s run was not prepared by this write')
+  assert.equal(await guard('generates', { month: '2026-09' }), '2026-09\'s run was not prepared by this write. Prepare the run of a month with salaried members.')
 })
 
 test('a payslip\'s net is its gross less the employee\'s contributions', async () => {
@@ -146,11 +146,11 @@ test('the highest salary is at most the ratio times the lowest', async () => {
     `INSERT INTO payslip.payslip (month, member, gross, employee, employer, net)
      SELECT '2026-12', member, cella.amount(gross), cella.amount(employee), cella.amount(employer), cella.amount(net) FROM payslip.due('2026-12')`,
   )
-  const spread = async (month: string) => (await db.query<{ r: string | null }>('SELECT payslip.spread($1) AS r', [month])).rows[0].r
-  assert.equal(await spread('2026-12'), '2026-12\'s highest salary, 300000 cents, is more than 1.60 times its lowest, 150000 cents')
-  assert.equal(await spread('2026-10'), null)
+  const spread = async (month: string) => (await db.query<{ r: boolean }>('SELECT payslip.spread($1) AS r', [month])).rows[0].r
+  assert.equal(await spread('2026-12'), true)
+  assert.equal(await spread('2026-10'), false)
   // Outside a write there is no actor, so no approval is this write's.
-  assert.equal(await guard('approves', { month: '2026-10' }), '2026-10\'s run was not approved by this write')
+  assert.equal(await guard('approves', { month: '2026-10' }), '2026-10\'s run was not approved by this write. Approve a prepared run.')
 })
 
 test('a run is in its salaries\' one currency, and one whose salaries name several is refused, never summed nor labelled with one of them', async () => {
@@ -177,7 +177,7 @@ test('the notary\'s guard on a run refuses payslips in several currencies, and p
     await db.query(slips)
     assert.equal(
       await guard('generates', { month: '2027-02' }),
-      '2027-02\'s payslips are in EUR and ISK: a run sums its pay in one currency, and foreign exchange is not yet supported: pay every salary of the month in one currency',
+      '2027-02\'s payslips are in EUR and ISK: a run sums its pay in one currency, and foreign exchange is not yet supported. Pay every salary of the month in one currency.',
     )
   } finally {
     await db.query('ROLLBACK')
@@ -189,7 +189,7 @@ test('the notary\'s guard on a run refuses payslips in several currencies, and p
     assert.equal(await guard('generates', { month: '2027-02' }), null)
     // Every figure as due, but in krónur, not its salary's euros.
     await db.query(`UPDATE payslip.payslip SET currency = 'ISK' WHERE month = '2027-02'`)
-    assert.equal(await guard('generates', { month: '2027-02' }), '2027-02\'s payslips are not what its salaried members are due')
+    assert.equal(await guard('generates', { month: '2027-02' }), '2027-02\'s payslips are not what its salaried members are due. Prepare the run again from its salaries.')
   } finally {
     await db.query('ROLLBACK')
   }
@@ -351,9 +351,9 @@ test('each handler writes the run and payslips evolve leaves, which its entries 
 test('a write over a run prepared, approved or paid already, or not there, or that the rules refuse, is refused before the append', async () => {
   const { open, seen } = counted()
   assert.equal(reason(await once(generate, { month: '2027-03' }, as(officer), open)), 'the 2027-03 run was prepared on 2026-11-02')
-  assert.equal(reason(await once(generate, { month: '2024-06' }, as(officer), open)), '2024-06 has no salaried member')
-  assert.equal(reason(await once(approve, { month: '2024-07' }, as(officer), open)), 'no run for 2024-07')
-  assert.equal(reason(await once(pay, { month: '2024-07' }, as(officer), open)), 'no run for 2024-07')
+  assert.equal(reason(await once(generate, { month: '2024-06' }, as(officer), open)), '2024-06 has no salaried member. Prepare a month whose members hold a salary.')
+  assert.equal(reason(await once(approve, { month: '2024-07' }, as(officer), open)), 'no run for 2024-07. Prepare the month\'s run first.')
+  assert.equal(reason(await once(pay, { month: '2024-07' }, as(officer), open)), 'no run for 2024-07. Prepare the month\'s run first.')
   assert.equal(reason(await once(approve, { month: '2027-03' }, as(officer), open)), 'the 2027-03 run was approved on 2026-11-02')
   assert.equal(reason(await once(pay, { month: '2027-03' }, as(officer), open)), 'the 2027-03 run was paid on 2026-11-02')
   assert.equal(seen.appends, 0, 'no refused write reached the append')
@@ -361,7 +361,7 @@ test('a write over a run prepared, approved or paid already, or not there, or th
   assert.equal(reason(await once(pay, { month: '2027-04' }, as(officer), open)), 'the 2027-04 run is not approved')
   assert.equal(
     reason(await write(as(officer), approving({ month: '2027-04' }, 'someone@handlers.example', open))),
-    'the write did not approve the run, by its actor on its day. Approve a prepared run.',
+    '2027-04\'s run was not approved by this write. Approve a prepared run.',
   )
   assert.equal(seen.appends, 1, 'only the generation reached the append')
 })
@@ -377,9 +377,9 @@ test('a command on a run or a payslip its actor cannot read is refused as one no
   const { open, seen } = counted()
   const entries = async () => Number((await db.query<{ n: string }>('SELECT count(*) AS n FROM cella.log')).rows[0].n)
   const before = await entries()
-  assert.equal(reason(await once(approve, { month: '2027-03' }, as(stranger), open)), 'no run for 2027-03')
-  assert.equal(reason(await once(approve, { month: '2024-07' }, as(stranger), open)), 'no run for 2024-07', 'the same words as a run not there')
-  assert.equal(reason(await once(pay, { month: '2027-03' }, as(stranger), open)), 'no run for 2027-03')
+  assert.equal(reason(await once(approve, { month: '2027-03' }, as(stranger), open)), 'no run for 2027-03. Prepare the month\'s run first.')
+  assert.equal(reason(await once(approve, { month: '2024-07' }, as(stranger), open)), 'no run for 2024-07. Prepare the month\'s run first.', 'the same words as a run not there')
+  assert.equal(reason(await once(pay, { month: '2027-03' }, as(stranger), open)), 'no run for 2027-03. Prepare the month\'s run first.')
   const { rows: [slip] } = await db.query<{ id: string }>(`SELECT id FROM payslip.payslip WHERE month = '2027-03' ORDER BY id LIMIT 1`)
   const saved = await saveBody([{ payslip: slip.id, snapshot: new Uint8Array(), base: '', contributors: [stranger] }], as(stranger), open)
   assert.deepEqual(saved.refused, [{ item: 0, reason: `no payslip ${slip.id}`, fix: null }])

@@ -43,6 +43,20 @@ INSERT INTO cella.guard (op, fn, owner) VALUES ('expense-project:expense:rebill'
 INSERT INTO cella.power (op, power, amount, owner) VALUES
   ('expense-project:expense:rebill', 'claim-expense', NULL, 'expense-project');
 
+-- A filing binds its project too, so it needs charge-project over the
+-- project's circle as well: the project's owning circle, read from the
+-- project by the id the payload's `project` names, null where there is
+-- none, its kind `projects`, so a project member's mandate scoped held
+-- covers the project they hold the role for. circle-person's guard
+-- judges the expense's circle first, then this one.
+CREATE FUNCTION expense_project.bound(project text) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT p.circle FROM project.portfolio p WHERE p.id = bound.project;
+END;
+
+SELECT circle_person.register_binding('expense-project:expense:rebill', 'project', 'expense_project.bound(text)', 'charge-project', 'expense-project', 'projects');
+
 -- What each project's members spent for it is its analytical contract's,
 -- `expense_project.spent`, read through the port (analytics.sql).
 

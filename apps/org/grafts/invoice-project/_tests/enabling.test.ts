@@ -2,7 +2,8 @@
 // holding the app's core, the invoice and project feats and this graft:
 // an invoice of Web's named as a project's is refused while Web enables
 // neither invoice nor project, then while it enables invoice alone, each
-// refusal naming the feature and Web, and settles once it enables both,
+// refusal naming the feature and Web, the project's saying the charge
+// binds a record of Web's, and settles once it enables both,
 // its entry naming the invoice's circle; named again, it moves to the
 // project named, and an invoice not there is refused before anything is
 // written. Run by `cella test slice invoice-project`.
@@ -24,8 +25,8 @@ const actor = 'julien@test.example'
 const as: Deps = { db, actor, sign: signer(scope, actor, fixture(actor, 'laptop')) }
 const reason = (out: { state: string; reason?: string }) => (out.state === 'refused' ? (out.reason ?? '') : `not refused: ${out.state}`)
 const enable = (circle: string, feat: string) => db.query('INSERT INTO circle.enabled_feature (circle, feat) VALUES ($1, $2)', [circle, feat])
-const refusal = (feat: string, circle: string, enables: string) =>
-  new RegExp(`^${feat} is not enabled in ${circle}, which enables ${enables}: enabling ${feat} in ${circle} \\(enable-feature, arrange-features\\) would allow it$`)
+const refusal = (feat: string, circle: string, enables: string, bound = false) =>
+  new RegExp(`^${bound ? `invoice-project:invoice:link binds a record of ${circle}: ` : ''}${feat} is not enabled in ${circle}, which enables ${enables}: enabling ${feat} in ${circle} \\(enable-feature, arrange-features\\) would allow it$`)
 
 before(async () => {
   await db.connect()
@@ -64,7 +65,7 @@ test("an invoice of Web's is named a project's only once Web enables invoice and
   const c = 'web'
   assert.match(reason(await link({ invoice: 'F-2026-0001', project: 'shop' }, as)), refusal('invoice', c, 'no feature'))
   await enable(c, 'invoice')
-  assert.match(reason(await link({ invoice: 'F-2026-0001', project: 'shop' }, as)), refusal('project', c, 'invoice'))
+  assert.match(reason(await link({ invoice: 'F-2026-0001', project: 'shop' }, as)), refusal('project', c, 'invoice', true))
   await enable(c, 'project')
   const out = await link({ invoice: 'F-2026-0001', project: 'shop' }, as)
   assert.equal(out.state, 'settled', reason(out))

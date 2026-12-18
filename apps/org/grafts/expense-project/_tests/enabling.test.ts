@@ -2,9 +2,10 @@
 // database holding the app's core, the expense and project feats and
 // this graft: an expense of Web's filed under a project is refused while
 // Web enables neither expense nor project, then while it enables expense
-// alone, each refusal naming the feature and Web, and settles once it
-// enables both, its entry naming the expense's circle. Run by `cella test
-// slice expense-project`.
+// alone, each refusal naming the feature and Web, the project's saying
+// the filing binds a record of Web's, and settles once it enables both,
+// its entry naming the expense's circle. Run by `cella test slice
+// expense-project`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -22,8 +23,8 @@ const actor = 'sofia@test.example'
 const as: Deps = { db, actor, sign: signer(scope, actor, fixture(actor, 'laptop')) }
 const reason = (out: { state: string; reason?: string }) => (out.state === 'refused' ? (out.reason ?? '') : `not refused: ${out.state}`)
 const enable = (circle: string, feat: string) => db.query('INSERT INTO circle.enabled_feature (circle, feat) VALUES ($1, $2)', [circle, feat])
-const refusal = (feat: string, circle: string, enables: string) =>
-  new RegExp(`^${feat} is not enabled in ${circle}, which enables ${enables}: enabling ${feat} in ${circle} \\(enable-feature, arrange-features\\) would allow it$`)
+const refusal = (feat: string, circle: string, enables: string, bound = false) =>
+  new RegExp(`^${bound ? `expense-project:expense:rebill binds a record of ${circle}: ` : ''}${feat} is not enabled in ${circle}, which enables ${enables}: enabling ${feat} in ${circle} \\(enable-feature, arrange-features\\) would allow it$`)
 
 before(async () => {
   await db.connect()
@@ -53,7 +54,7 @@ test("an expense of Web's is filed under a project only once Web enables expense
   const c = 'web'
   assert.match(reason(await rebill({ expense: 'ex-9001', project: 'shop' }, as)), refusal('expense', c, 'no feature'))
   await enable(c, 'expense')
-  assert.match(reason(await rebill({ expense: 'ex-9001', project: 'shop' }, as)), refusal('project', c, 'expense'))
+  assert.match(reason(await rebill({ expense: 'ex-9001', project: 'shop' }, as)), refusal('project', c, 'expense', true))
   await enable(c, 'project')
   const out = await rebill({ expense: 'ex-9001', project: 'shop' }, as)
   assert.equal(out.state, 'settled', reason(out))

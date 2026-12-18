@@ -30,6 +30,27 @@ const repo = process.argv[2] ?? process.cwd()
 const root = join(repo, 'apps/org/fixtures')
 const errors = []
 
+// The role templates the slices register from their migrations
+// (`circle.register_role`), each a role every circle has, as the
+// participant's is, which a fixture's mandate may name as it names a
+// role of its own.
+const templates = (() => {
+  const out = new Set()
+  const walk = (dir) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      if (e.isDirectory() && e.name !== 'node_modules' && !e.name.startsWith('.')) {
+        walk(join(dir, e.name))
+      } else if (e.isFile() && e.name.endsWith('.sql')) {
+        for (const m of readFileSync(join(dir, e.name), 'utf8').matchAll(/circle\.register_role\(\s*'([a-z][a-z0-9-]*)'/g)) {
+          out.add(m[1])
+        }
+      }
+    }
+  }
+  walk(join(repo, 'apps/org'))
+  return out
+})()
+
 const check = (name) => {
   const dir = join(root, name)
   const read = (file) => {
@@ -63,9 +84,10 @@ const check = (name) => {
   }
 
   const circles = ids(circle.circle)
-  // The participant role is built in: core's migration makes it.
-  const roles = new Set([...ids(circle.role), 'participant'])
-  const everywhere = new Set([...(circle.role ?? []).filter((r) => r.circle === '*').map((r) => r.id), 'participant'])
+  // The participant role is built in: core's migration makes it; and so
+  // is each role template a slice registers.
+  const roles = new Set([...ids(circle.role), 'participant', ...templates])
+  const everywhere = new Set([...(circle.role ?? []).filter((r) => r.circle === '*').map((r) => r.id), 'participant', ...templates])
   // Circles never nest: none names a parent, and one only is the assembly.
   for (const c of circle.circle ?? []) {
     if ('parent' in c) {

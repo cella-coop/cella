@@ -1852,14 +1852,15 @@ function folds(call, o, fail, found) {
   ;(found.folds ??= []).push({ op, version, fn, owner: name })
 }
 
-// `circle_person.register_binding(op, member, fn, power, owner)`: an end
-// an op binds past the record it writes, registered by a graft under its
-// own name, by a function in its own schema, each argument a literal, so
-// the check sees every op's ends (architecture.md, "Permission
+// `circle_person.register_binding(op, member, fn, power, owner[, kind])`:
+// an end an op binds past the record it writes, registered by a graft
+// under its own name, by a function in its own schema, each argument a
+// literal, the end's kind among them where it names one, so the check
+// sees every op's ends (architecture.md, "Permission
 // propagation").
 function registersEnd(call, o, fail, found) {
   const args = (call.args ?? []).map((a) => a?.A_Const?.sval?.sval)
-  if (args.length !== 5 || args.includes(undefined)) {
+  if (args.length < 5 || args.length > 6 || args.includes(undefined)) {
     fail('calls circle_person.register_binding with an argument that is no literal string, which the check cannot see')
     return
   }

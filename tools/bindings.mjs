@@ -17,8 +17,6 @@ export const pending = new Set([
   'document-membership:version:read',
   'employment-membership:candidacy:open',
   'expense-file:expense:attach',
-  'expense-project:expense:rebill',
-  'invoice-project:invoice:link',
   'meeting-membership:attendance:mark',
   'meeting-membership:attendance:record',
   'motion-proposal:proposal:consider',

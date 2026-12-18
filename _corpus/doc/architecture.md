@@ -2765,7 +2765,12 @@ where it names a project, whose actor holds `edit-task` over its task's
 circle and not `manage-project` over its project's, are refused, naming
 the project's circle; so is contact-project's link whose actor holds
 `manage-project` over its project's circle and not `edit-contact` over
-its contact's, naming the contact's circle. The ends it judges are those each graft registers
+its contact's, naming the contact's circle; and so are expense-project's
+rebill and invoice-project's link whose actor holds `charge-project`
+neither over the project's circle nor by a mandate scoped `held` on a
+tenure held for that project, naming the project's circle, so a
+project member files onto their own project and no other of its circle,
+and finance, holding it over the coop, onto any. The ends it judges are those each graft registers
 (`circle_person.register_binding`); that they are `flows.json`'s, and
 that an op registers every end it binds, no tool yet holds. A member is
 no end, as a person is: a graft's op naming a member of the coop judges

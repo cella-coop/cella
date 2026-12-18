@@ -55,6 +55,11 @@ test("a graft's op registering the end it binds passes", async () => {
   assert.equal(await check(power + end), '')
 })
 
+test("an end naming its kind, a sixth literal, passes, and one no literal is refused", async () => {
+  assert.equal(await check(power + end.replace("'ledger-sale');", "'ledger-sale', 'sales');")), '')
+  assert.match(await check(power + end.replace("'ledger-sale');", "'ledger-sale', kind);")), /calls circle_person.register_binding with an argument that is no literal string/)
+})
+
 test("a graft's op with a power and no end is refused, unless the pending list names it", async () => {
   assert.match(await check(power), /ledger-sale:line:bill registers a power and no end it binds: register the circle of each record its link binds/)
   assert.equal(await check(power, new Set(['ledger-sale:line:bill'])), '')

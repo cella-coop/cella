@@ -30,7 +30,7 @@ export async function readers(db: Db, id: string): Promise<Named[]> {
   const { rows } = await db.query<Named>(
     `SELECT p.address AS person, p.name FROM person.person p, project.project t
      WHERE t.id = $1 AND p.name <> 'redacted'
-       AND EXISTS (SELECT FROM unnest(ARRAY['read', 'manage-project', 'set-budget']) AS w (power)
+       AND EXISTS (SELECT FROM unnest(ARRAY['read', 'manage-project', 'set-budget', 'charge-project']) AS w (power)
                    WHERE circle_person.may(p.address, w.power, NULL, t.circle, cella.verdict_date()))
      ORDER BY p.name, p.address`,
     [id],

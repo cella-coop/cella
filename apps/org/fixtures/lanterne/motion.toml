@@ -425,11 +425,12 @@ args = { kind = "mandate", wording = "The {role: member} role holds {power: read
 # Open books' disclosure rule, with the disclosure study's defaults: a
 # total of members' own figures, a month's payroll or a project's time,
 # reads to every member only where at least five people put into it and
-# no one or two make most of it. Core copies its values into
-# circle.disclosure, which the analytics port reads.
+# no one or two make most of it, and a month's payroll where at least
+# eight do. Core copies its values into circle.disclosure and
+# circle.disclosure_view, which the analytics port reads.
 [[motion.action]]
 kind = "policy"
-args = { kind = "rule", wording = "Open books shares a total of members' own figures with every member where at least {disclosure_contributors: 5 | more is stricter} people put into it, none of them more than {disclosure_largest: 50 % | less is stricter} of it and no two more than {disclosure_two: 80 % | less is stricter}" }
+args = { kind = "rule", wording = "Open books shares a total of members' own figures with every member where at least {disclosure_contributors: 5 | more is stricter} people put into it, none of them more than {disclosure_largest: 50 % | less is stricter} of it and no two more than {disclosure_two: 80 % | less is stricter}; and a month's payroll where at least {disclosure_payslip__months_contributors: 8 | more is stricter} people put into it, none of them more than {disclosure_payslip__months_largest: 50 % | less is stricter} of it and no two more than {disclosure_payslip__months_two: 80 % | less is stricter}" }
 
 # Proposals: the assembly and coordination each adopt one by motion,
 # under a collective mandate of their own, as they adopt a document's

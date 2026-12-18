@@ -33,7 +33,7 @@ FROM expense_project.rebill r
 JOIN expense.expenses e ON e.id = r.expense
 WHERE e.currency = cella.base()
 GROUP BY r.project, e.member, e.circle;
-COMMENT ON VIEW expense_project.totals_contributions IS 'audience: contributions to expense_project.totals, read by expense';
+COMMENT ON VIEW expense_project.totals_contributions IS 'audience: contributions to expense_project.totals, read by expense; floor 5 contributors, largest 50%, two 80%';
 COMMENT ON COLUMN expense_project.totals_contributions.person IS 'personal: who filed it, which only the port reads';
 
 -- Amounts held to the coop's base until foreign exchange is built, which

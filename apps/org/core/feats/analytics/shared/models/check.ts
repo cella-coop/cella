@@ -1,4 +1,4 @@
-import { MAX_ROWS, type Catalog, type Column, type Disclosure, type Filter, type Reader, type Report, type Type, type Value } from './report.ts'
+import { MAX_ROWS, type Audience, type Catalog, type Column, type Disclosure, type Filter, type Reader, type Report, type Rule, type Type, type Value } from './report.ts'
 
 // A report the port refuses, with every reason it found.
 export class Invalid extends Error {
@@ -197,18 +197,26 @@ export function check(report: Report, catalog: Catalog, saved = false): string[]
     }
   }
   // A counted view's run, its reader with the circles their powers over
-  // its contributions' feat cover, and open books' disclosure values.
+  // its contributions' feat cover, and open books' disclosure rule; and
+  // its contributions, with the floor they declare and every view they
+  // draw on in the catalog.
   for (const [as, view] of saved ? [] : views) {
     const by = counter(catalog, view)
     if (!by) {
       continue
+    }
+    if (!by.floor) {
+      reasons.push(`${as} (${view}) is counted, and its contributions, ${by.view}, declare no floor: '; floor <n> contributors, largest <p>%, two <q>%'`)
+    }
+    for (const d of by.drawing.filter((d) => catalog[d]?.audience.kind !== 'contributions')) {
+      reasons.push(`${as} (${view}) is counted, and its contributions draw on ${d}, which is no contributions view the slices publish`)
     }
     const opens = reader?.opens?.[by.feat] ?? []
     if (!reader) {
       reasons.push(`${as} (${view}) is counted: a report reading it names its reader`)
     } else if (!reader.opens || typeof reader.opens !== 'object' || !Array.isArray(opens) || !opens.every((c) => typeof c === 'string')) {
       reasons.push(`${as} (${view}) is counted: the circles the reader's powers over ${by.feat} cover are not given`)
-    } else if (reader.disclosure === undefined || (reader.disclosure !== null && !disclosure(reader.disclosure))) {
+    } else if (reader.disclosure === undefined || (reader.disclosure !== null && !rule(reader.disclosure))) {
       reasons.push(`${as} (${view}) is counted: open books' disclosure values are not given, null where no rule stands`)
     }
   }
@@ -242,12 +250,13 @@ export function check(report: Report, catalog: Catalog, saved = false): string[]
   return [...new Set(reasons)]
 }
 
-// The contributions view that counts a shared view, and the feat whose
-// powers read its rows; none for a view no contributions count.
-export function counter(catalog: Catalog, view: string): { view: string; feat: string } | null {
+// The contributions view that counts a shared view, the feat whose
+// powers read its rows, the floor it declares and the contributions it
+// draws on; none for a view no contributions count.
+export function counter(catalog: Catalog, view: string): { view: string; feat: string; floor: Disclosure | null; drawing: string[] } | null {
   for (const [name, v] of Object.entries(catalog)) {
     if (v.audience.kind === 'contributions' && v.audience.of === view && catalog[view]?.audience.kind === 'shared') {
-      return { view: name, feat: v.audience.feat }
+      return { view: name, feat: v.audience.feat, floor: v.audience.floor, drawing: v.audience.drawing }
     }
   }
   return null
@@ -257,7 +266,47 @@ export function counter(catalog: Catalog, view: string): { view: string; feat: s
 // shares in percent, the second no less than the first.
 function disclosure(d: Disclosure): boolean {
   const share = (x: unknown) => typeof x === 'number' && Number.isFinite(x) && x >= 0 && x <= 100
-  return typeof d === 'object' && Number.isInteger(d.contributors) && d.contributors >= 1 && share(d.largest) && share(d.two) && d.largest <= d.two
+  return !!d && typeof d === 'object' && Number.isInteger(d.contributors) && d.contributors >= 1 && share(d.largest) && share(d.two) && d.largest <= d.two
+}
+
+// Whether a disclosure rule is sound: its values for every view, or
+// null, and each view's.
+function rule(r: Rule): boolean {
+  return (
+    typeof r === 'object' &&
+    (r.every === null || disclosure(r.every)) &&
+    !!r.views &&
+    typeof r.views === 'object' &&
+    Object.values(r.views).every(disclosure)
+  )
+}
+
+// The strictest of disclosure values: the most contributors any asks,
+// and the smallest shares.
+export function strictest(ds: Disclosure[]): Disclosure {
+  return {
+    contributors: Math.max(...ds.map((d) => d.contributors)),
+    largest: Math.min(...ds.map((d) => d.largest)),
+    two: Math.min(...ds.map((d) => d.two)),
+  }
+}
+
+// The values a counted view's cells are released at, by its
+// contributions and those they draw on, each read as the rule names it
+// for the view it counts, else as the rule's values for every view, else
+// as its floor: `values` the strictest of them, null where no rule
+// stands; and `special`, the measures any of them marks special, held at
+// the strictest of those values and every floor.
+export function released(catalog: Catalog, view: string, r: Rule | null): { values: Disclosure | null; floor: Disclosure; special: Set<string> } | null {
+  const by = counter(catalog, view)
+  if (!by?.floor) {
+    return null
+  }
+  const inputs = [by.view, ...by.drawing].map((name) => ({ name, audience: catalog[name].audience as Extract<Audience, { kind: 'contributions' }> }))
+  const floors = inputs.map((i) => i.audience.floor as Disclosure)
+  const values = r ? strictest(inputs.map((i) => r.views[i.audience.of] ?? r.every ?? (i.audience.floor as Disclosure))) : null
+  const special = new Set(inputs.flatMap((i) => Object.entries(catalog[i.name].columns).filter(([, c]) => c.special).map(([c]) => c)))
+  return { values, floor: strictest(floors), special }
 }
 
 function filter(f: Filter, c: Column | null, reasons: string[]) {
@@ -349,8 +398,10 @@ export function compile(report: Report, catalog: Catalog, db = 'scope'): { sql: 
   // The cells of a counted view its reader may not read: those whose every
   // contribution is neither theirs nor in a circle their powers over its
   // feat cover, and that open books does not share, by its contributions,
-  // each person's part of each measure the view sums counted by its size:
-  // a cell one or two people make most of on any one measure is withheld.
+  // each person's part of each measure the view sums counted by its size,
+  // at the values `released` gives: a cell too few people put into, or one
+  // or two make most of on any one measure, is withheld, and a special
+  // measure is tested at its floor too, in a cell anyone put into it.
   // A measure no one put into discloses no share, but a cell no one put
   // into on any is withheld. Where no rule stands, it shares none.
   // A contributions view's amounts are in one currency for each of its
@@ -373,11 +424,19 @@ export function compile(report: Report, catalog: Catalog, db = 'scope'): { sql: 
       reader.person !== null ? `"person" = ${text(reader.person)}` : '',
       opens.length ? `"circle" IN (${opens.map(text).join(', ')})` : '',
     ].filter(Boolean)
-    const d = reader.disclosure
+    const at = released(catalog, view, reader.disclosure ?? null)
+    const d = at?.values
+    const passes = (i: number, v: Disclosure) => `_c.l${i} * 100 <= ${v.largest} * _c.t${i} AND (_c.l${i} + _c.s${i}) * 100 <= ${v.two} * _c.t${i}`
     const shared =
-      d && sums.length
+      at && d && sums.length
         ? `(_c.n >= ${d.contributors} AND (${sums.map((_, i) => `_c.t${i} > 0`).join(' OR ')}) AND ${sums
-            .map((_, i) => `(_c.t${i} = 0 OR (_c.l${i} * 100 <= ${d.largest} * _c.t${i} AND (_c.l${i} + _c.s${i}) * 100 <= ${d.two} * _c.t${i}))`)
+            .map((m, i) => {
+              if (!at.special.has(m)) {
+                return `(_c.t${i} = 0 OR (${passes(i, d)}))`
+              }
+              const s = strictest([d, at.floor])
+              return `(_c.t${i} = 0 OR (_c.n >= ${s.contributors} AND ${passes(i, s)}))`
+            })
             .join(' AND ')})`
         : 'FALSE'
     return [

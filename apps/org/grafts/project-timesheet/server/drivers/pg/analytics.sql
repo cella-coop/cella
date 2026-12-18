@@ -79,7 +79,7 @@ JOIN timesheet.entry e ON e.id = b.entry
 LEFT JOIN LATERAL (SELECT cella.minor(x.hourly) AS hourly FROM project_timesheet.rate x WHERE x.since <= e.day ORDER BY x.since DESC LIMIT 1) r ON true
 LEFT JOIN LATERAL (SELECT cella.minor(x.hourly) AS hourly FROM project_timesheet.cost x WHERE x.since <= e.day ORDER BY x.since DESC LIMIT 1) c ON true
 GROUP BY b.project, to_char(e.day, 'YYYY-MM'), e.member, e.circle;
-COMMENT ON VIEW project_timesheet.months_contributions IS 'audience: contributions to project_timesheet.months, read by timesheet';
+COMMENT ON VIEW project_timesheet.months_contributions IS 'audience: contributions to project_timesheet.months, read by timesheet; floor 5 contributors, largest 50%, two 80%; drawing on timesheet.months_contributions';
 COMMENT ON COLUMN project_timesheet.months_contributions.person IS 'personal: whose time it is, which only the port reads';
 
 -- A forecast's burn and spend at completion are computed from its spent,
@@ -93,7 +93,7 @@ JOIN timesheet.entry e ON e.id = b.entry
 LEFT JOIN LATERAL (SELECT cella.minor(x.hourly) AS hourly FROM project_timesheet.rate x WHERE x.since <= e.day ORDER BY x.since DESC LIMIT 1) r ON true
 LEFT JOIN LATERAL (SELECT cella.minor(x.hourly) AS hourly FROM project_timesheet.cost x WHERE x.since <= e.day ORDER BY x.since DESC LIMIT 1) c ON true
 GROUP BY b.project, e.member, e.circle;
-COMMENT ON VIEW project_timesheet.forecasts_contributions IS 'audience: contributions to project_timesheet.forecasts, read by timesheet';
+COMMENT ON VIEW project_timesheet.forecasts_contributions IS 'audience: contributions to project_timesheet.forecasts, read by timesheet; floor 5 contributors, largest 50%, two 80%; drawing on timesheet.months_contributions';
 COMMENT ON COLUMN project_timesheet.forecasts_contributions.person IS 'personal: whose time it is, which only the port reads';
 
 -- Amounts held to the coop's base until foreign exchange is built, which

@@ -168,19 +168,35 @@ CREATE INDEX ON circle.right (power);
 -- figures every member reads, copied from the assembly's rule that marks
 -- them as it is adopted (`circle.disclose`), on its policy's days.
 -- `contributors` is the fewest people a cell may count, `largest` the
--- most of it one may put in and `two` the most two may, in percent;
--- `revoked`, the day its rule ended or was replaced.
+-- most of it one may put in and `two` the most two may, in percent, for
+-- every counted view the rule names no values of its own for, all three
+-- null where it marks none; `revoked`, the day its rule ended or was
+-- replaced.
 CREATE TABLE circle.disclosure (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   policy text NOT NULL UNIQUE,
-  contributors integer NOT NULL CHECK (contributors BETWEEN 2 AND 200),
-  largest numeric NOT NULL CHECK (largest BETWEEN 20 AND 100),
-  two numeric NOT NULL CHECK (two BETWEEN 40 AND 100),
+  contributors integer CHECK (contributors BETWEEN 1 AND 200),
+  largest numeric CHECK (largest BETWEEN 20 AND 100),
+  two numeric CHECK (two BETWEEN 40 AND 100),
   "from" date NOT NULL,
   until date,
   revoked date,
   CHECK (largest <= two),
+  CHECK ((contributors IS NULL) = (largest IS NULL) AND (largest IS NULL) = (two IS NULL)),
   CHECK (until IS NULL OR "from" < until)
+);
+
+-- A disclosure rule's values for one counted view, `<schema>.<view>`,
+-- which replace that view's floor and the rule's values for every view;
+-- on its rule's days, ended with it.
+CREATE TABLE circle.disclosure_view (
+  disclosure bigint NOT NULL REFERENCES circle.disclosure (id),
+  view text NOT NULL CHECK (view ~ '^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$'),
+  contributors integer NOT NULL CHECK (contributors BETWEEN 1 AND 200),
+  largest numeric NOT NULL CHECK (largest BETWEEN 20 AND 100),
+  two numeric NOT NULL CHECK (two BETWEEN 40 AND 100),
+  PRIMARY KEY (disclosure, view),
+  CHECK (largest <= two)
 );
 
 -- What of the structure the coop publishes to every person signed in,

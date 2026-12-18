@@ -68,10 +68,12 @@ exact decimal, a date and a time as text.
 catalog refuses a report, none when it may run, and `compile` throws
 `Invalid` with them. The catalog is each view the analytics role may
 read, with the audience its comment declares, scoped, shared or the
-contributions to a shared view, which make that view counted (one that
-declares none is none of it), and its
+contributions to a shared view, which make that view counted, with the
+floor they declare and the contributions they draw on (one that declares
+none is none of it), and its
 columns, each with its type, whether its contract
-comments it `personal:`, and, for an amount, `money: <column>`, the
+comments it `personal:`, whether a contributions column is marked
+`special:`, and, for an amount, `money: <column>`, the
 column of its row naming its currency, or `money: base`, one held to the
 coop's base until foreign exchange is built. A report is refused when it:
 
@@ -94,7 +96,8 @@ coop's base until foreign exchange is built. A report is refused when it:
   that `personal` does not declare, or declares one that is not personal;
 - reads a scoped or a counted view, or joins one, with no `reader`, or
   a counted view with a reader that gives no circles by feat or no
-  disclosure values, none where no rule stands; reads a contributions
+  disclosure values, none where no rule stands, or whose contributions
+  draw on a view the catalog holds no contributions of; reads a contributions
   view, which only the port reads; or filters a shared view by a field
   below the grain it declares, any but those it is shared by. A saved definition, which whoever runs it reads, is
   checked with `saved` and names no reader.
@@ -128,7 +131,8 @@ counted one ([below](#what-is-withheld)).
 The same question, asked once, names for each feat the circles that
 powers of the reader's over its rows cover, `cella.circles(feat)`
 (`opens`), and open books' disclosure values in force on the verdict
-date, `circle.disclosed`, or none where no rule stands or the reader
+date, those for every view, `circle.disclosed`, null where the rule marks
+none, and each view's, `circle.disclosed_views`, or none where no rule stands or the reader
 reads none, as a person who is no member reads none of the structure
 ([circle](../circle/index.md#who-reads-the-structure)), so they read
 only their own cells of a counted view (`disclosure`).
@@ -144,15 +148,30 @@ the view, the rows of it whose cell is
 - the reader's own: every contribution to it is theirs, or is in a
   circle `opens` names for the feat its contributions are read by, so
   a reader sees what their own permission opens, unwithheld; or
-- shared by open books: at least `disclosure_contributors` people put
-  into it, and on each measure the view sums, its largest contribution
-  is no more than `disclosure_largest` of the whole, the two largest no
-  more than `disclosure_two`, and the whole is more than nothing, each
+- shared by open books: at least the values' contributors put into it,
+  and on each measure the view sums, its largest contribution is no
+  more than the values' largest share of the whole, the two largest no
+  more than their two's, and the whole is more than nothing, each
   contribution counted by its size. A cell one or two people dominate on
   any one measure is withheld whole, so five equal gross salaries carry
   no one's net, employer's contribution or minutes past the rule; a
   measure no one put into, as a month's employer contributions where
   none is owed, is no one's figure and passes.
+
+The values a cell is tested by are its view's, the strictest of those
+of each contributions view its own draw on and its own
+([analytical contracts](../../../../../_corpus/doc/architecture.md#analytical-contracts)):
+the most contributors any asks, the smallest largest share and the
+smallest two's, each read as the reader's `disclosure` names it for the
+view each counts, else as its values for every view, else as the
+floor the contributions declare. They are tested once, on the cell's
+own contributors, those its view's contributions count, never on each
+input apart. A measure its contributions mark `special` is tested, in
+a cell anything is put into it, at the stricter of those values and
+the floor of each contributions view drawn on, so a rule that removes
+every floor still withholds a special part below its floor. Where a
+view draws on contributions the catalog lacks, the port refuses the
+report, saying which.
 
 A cell with no contribution, a project no one has logged time on, is
 no one's figure and reads. A contribution that names no person, as a
@@ -208,12 +227,23 @@ calls](../../../../../_corpus/doc/architecture.md#plural-calls)).
 
 ## Tests
 
+Its slice test, `_tests/release.test.ts`, compiles reports over a
+catalog of its own and runs them on DuckDB in memory: a cell of a
+graft's counted view drawing on a feat's contributions is withheld at
+the stricter floor, counted on its own contributors, until the rule
+loosens both views; a special part stays withheld at its floor under a
+rule that removes every floor, and a cell putting nothing into it
+reads; and contributions declaring no floor, or drawing on a view the
+catalog lacks, are refused.
+
 The e2e scenario `analytics-shell` starts a shell on the test database
 with `cella analytics start`, then checks that it reads only as
 `cella_analytics`, refusing a write, a file, another attach, a setting and
 an unpublished table; that the catalog is the views granted to the role,
 and, but the contributions, the published queries the shell's slices
-declare, each with the columns and personal columns it declares; that
+declare, each with the columns and personal columns it declares, and
+every contributions view with its floor and the contributions it draws
+on; that
 the web shell's `ask` serves a published query through the port, as its
 reader reads it there and no more, and that `ask` on a connection
 refuses one; that a report reconciles with the books to the cent and with the
@@ -225,7 +255,8 @@ circles they read it in and their own, and none where they read in no
 circle; and withholds a counted view's cells below open books' values
 from a reader outside them, reads them to a reader whose powers read
 their rows, and leaves no withheld cell between a total and the same
-total less a cell. The e2e scenario `reading` runs a saved custom report over a scoped
+total less a cell, and a month of payroll five people put into from a
+reader outside it, at Lanterne's eight for `payslip.months`. The e2e scenario `reading` runs a saved custom report over a scoped
 view as Lanterne's readers: Inès, in Web and no member, reads Web's and
 the assembly's rows and no other circle's, and a person whose mandate
 to read went reads none of them. The e2e scenario `report-reader` runs

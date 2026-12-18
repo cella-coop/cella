@@ -153,6 +153,11 @@ CREATE POLICY structure ON circle.disclosure TO cella_app
   USING ((SELECT circle.whole()) OR (SELECT circle.inside())) WITH CHECK (true);
 CREATE POLICY structure_guards ON circle.disclosure FOR SELECT TO cella_guards USING (true);
 
+ALTER TABLE circle.disclosure_view ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY;
+CREATE POLICY structure ON circle.disclosure_view TO cella_app
+  USING ((SELECT circle.whole()) OR (SELECT circle.inside())) WITH CHECK (true);
+CREATE POLICY structure_guards ON circle.disclosure_view FOR SELECT TO cella_guards USING (true);
+
 ALTER TABLE circle.publication ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY;
 CREATE POLICY structure ON circle.publication TO cella_app
   USING ((SELECT circle.whole()) OR (SELECT circle.inside())) WITH CHECK (true);

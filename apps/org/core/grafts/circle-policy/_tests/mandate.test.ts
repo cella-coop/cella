@@ -246,6 +246,8 @@ test('a right is a policy of its own kind, copied into circle.right with no gran
 
 const books = (contributors: string, largest = '50 %', two = '80 %') =>
   `Open books shares a total of members' own figures with every member where at least {disclosure_contributors: ${contributors} | more is stricter} people put into it, none of them more than {disclosure_largest: ${largest} | less is stricter} of it and no two more than {disclosure_two: ${two} | less is stricter}`
+const payroll = (contributors: string, largest = '50 %', two = '80 %') =>
+  `A month's payroll is shared where at least {disclosure_payslip__months_contributors: ${contributors} | more is stricter} people put into it, none of them more than {disclosure_payslip__months_largest: ${largest} | less is stricter} of it and no two more than {disclosure_payslip__months_two: ${two} | less is stricter}`
 const marks = (wording: string) =>
   db
     .query<{ m: object }>(
@@ -262,12 +264,17 @@ test('open books\' disclosure rule is the assembly\'s, marks its three values so
     assert.equal(await unsound(books('5')), null)
     assert.equal(await unsound('Refused clients are named in the internal rules'), null, 'a rule marking none is no disclosure rule')
     assert.match((await unsound(books('5'), 'web')) ?? '', /only a motion of the assembly adopts it/)
-    assert.match((await unsound(books('1'))) ?? '', /disclosure_contributors is the fewest people a total may count, a whole number from 2 to 200, as 5, not 1/)
+    assert.match((await unsound(books('0'))) ?? '', /disclosure_contributors is the fewest people a total may count, a whole number from 1 to 200, as 5, not 0/)
+    assert.equal(await unsound(books('1', '100 %', '100 %')), null, 'a rule may remove the floor')
     assert.match((await unsound(books('5', '10 %'))) ?? '', /disclosure_largest is the most of a total one person may put in, a share from 20 % to 100 %/)
     assert.match((await unsound(books('5', '60 %', '50 %'))) ?? '', /two people put in at least what one does: disclosure_two, 50 %, is no less than disclosure_largest, 60 %/)
     assert.match((await unsound(books('5').replace('| more is stricter', '| less is stricter'))) ?? '', /more people is stricter/)
     assert.match((await unsound('At least {disclosure_contributors: 5 | more is stricter} people')) ?? '', /marks all three/)
     assert.match((await unsound(`${books('5')}, as {disclosure_noise: 2}`)) ?? '', /and nothing else, not disclosure_noise/)
+    assert.equal(await unsound(payroll('8')), null, 'a rule may name one view\'s values alone')
+    assert.equal(await unsound(`${books('5')}; ${payroll('8')}`), null, 'or both')
+    assert.match((await unsound(payroll('8').replace(/, none of them.*$/, ''))) ?? '', /marks all three of disclosure_payslip__months_contributors, disclosure_payslip__months_largest and disclosure_payslip__months_two/)
+    assert.match((await unsound(payroll('8', '10 %'))) ?? '', /disclosure_payslip__months_largest is the most of a total one person may put in, a share from 20 % to 100 %, as 50 %, not 10 %/)
 
     const first = await adopt('rule', books('5'), 'm-2026-020', 1)
     assert.match((await guard('grants', first)) ?? '', /sets no disclosure values open books reads/)
@@ -287,6 +294,16 @@ test('open books\' disclosure rule is the assembly\'s, marks its three values so
     await db.query('SELECT circle_policy.mandate_ended($1)', [second])
     assert.equal(await guard('revokes', second), null)
     assert.deepEqual(await disclosed(), [], 'with no rule standing, open books shares nothing')
+    const views = async () => (await db.query('SELECT view, contributors, largest::int AS largest, two::int AS two FROM circle.disclosed_views(cella.verdict_date())')).rows
+    assert.deepEqual(await views(), [], 'nor for any view')
+    const third = await adopt('rule', payroll('8'), 'm-2026-022', 1)
+    await db.query('SELECT circle_policy.mandate_from($1)', [third])
+    assert.equal(await guard('grants', third), null)
+    assert.deepEqual(await disclosed(), [{ policy: third, contributors: null, largest: null, two: null }], 'a rule naming one view alone sets no values for every view')
+    assert.deepEqual(await views(), [{ view: 'payslip.months', contributors: 8, largest: 50, two: 80 }])
+    await db.query(`SELECT policy.end($1, 'm-2026-023', 1)`, [third])
+    await db.query('SELECT circle_policy.mandate_ended($1)', [third])
+    assert.deepEqual(await views(), [], 'and they end with it')
   } finally {
     await db.query('ROLLBACK')
   }

@@ -19,5 +19,5 @@ SELECT to_char(e.day, 'YYYY-MM') AS month, e.member AS person, e.circle,
        coalesce(sum(e.minutes) FILTER (WHERE e.billable), 0)::bigint AS billable
 FROM timesheet.entry e
 GROUP BY to_char(e.day, 'YYYY-MM'), e.member, e.circle;
-COMMENT ON VIEW timesheet.months_contributions IS 'audience: contributions to timesheet.months, read by timesheet';
+COMMENT ON VIEW timesheet.months_contributions IS 'audience: contributions to timesheet.months, read by timesheet; floor 5 contributors, largest 50%, two 80%';
 COMMENT ON COLUMN timesheet.months_contributions.person IS 'personal: whose time it is, which only the port reads';

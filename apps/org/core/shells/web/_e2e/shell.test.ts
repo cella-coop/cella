@@ -442,9 +442,9 @@ test("the assembly's page says what open books shares and what each value expose
   }
   assert.ok(!(await page('/circles/coordination?tab=policies')).text.includes('Open books'), "no other circle's page shows open books")
   const values = (contributors: string) => ({ kind: 'disclose', 'arg.contributors': contributors, 'arg.largest': '40', 'arg.two': '70', deadline: '2026-11-14', body: '' })
-  const low = await act('/circles/ag', 'put', values('1'), camille)
+  const low = await act('/circles/ag', 'put', values('0'), camille)
   assert.equal(low.state, 'refused')
-  assert.match(low.reason ?? '', /a whole number from 2 to 200, as 5, not 1/)
+  assert.match(low.reason ?? '', /a whole number from 1 to 200, as 5, not 0/)
   const proposed = await act('/circles/ag', 'put', values('7'), camille)
   assert.equal(proposed.state, 'settled', proposed.reason)
   const made = await one<{ circle: string; title: string; args: { kind: string; replaces: string; wording: string }; standing: string }>(

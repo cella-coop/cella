@@ -2,7 +2,7 @@
 title = "When a coop's shared totals expose a member"
 name = "disclosure"
 type = "doc"
-updated = 2026-11-25
+updated = 2026-12-18
 reviewed = 2026-11-05
 +++
 
@@ -91,7 +91,12 @@ and the settings above bind only the first.
   moved is that member's row. In a small coop each is often a cell of one
   or a few contributors, and a month's or a day's grain is differenced at
   every join, leave or correction. These are the totals the minimum, the
-  dominance maxima and the release rule govern.
+  dominance maxima and the release rule govern. Each is counted, and its
+  contract declares its floor beside its contributions, the values its
+  cells are released at where the coop's rule names none for it, today
+  this study's defaults for every one
+  ([analytical contracts](architecture.md#analytical-contracts),
+  [open books](../../apps/org/core/feats/circle/index.md#open-books)).
 - **The books' statements**: `account.totals`, `account.report`,
   `account.spans`, `account_transaction.statement` and
   `transaction.months`, sums over the whole journal at a sheet's or a

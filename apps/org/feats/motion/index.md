@@ -765,7 +765,7 @@ disclosure rule stands, since when and by which motion, linked, and
 shows one row per setting the
 [disclosure study](../../../../_corpus/doc/disclosure.md)
 recommends: whether such totals are shared at all, off unless a rule
-stands; the fewest people a total may count, 5 by default, from 2 to
+stands; the fewest people a total may count, 5 by default, from 1 to
 200; the most of a total one person may put in, 50 % by default, from
 20 % to 100 %; and the most two may, 80 % by default, from 40 % to
 100 %. Each row gives the value in force and the value proposed, and
@@ -773,7 +773,7 @@ beside the value proposed the study's plain words on whether it
 exposes personal data and why, marked as it is typed, before anything
 is proposed (`exposure`, in the feat's `shared/models/disclosure.ts`):
 **Exposes personal data** where a member can work out another's figure
-from the totals alone (sharing on, two people, a check turned off at
+from the totals alone (sharing on, one or two people, a check turned off at
 100 %), **Weaker than the default** where it hides fewer totals than
 the study recommends (three or four people, a share above the
 default), and **A precaution, not a promise** for the default or
@@ -789,7 +789,11 @@ ending it, `withhold`, which ends that rule and nothing else. A
 refusal, a value outside its range among them, or a withholding that
 names another policy, is put on another circle's page or finds no rule
 standing, is the SQL's, saying what would fix it. No other circle's
-page shows Open books.
+page shows Open books. The values it shows and proposes are those for
+every counted view; a view's own, which a rule's wording marks
+([open books](../../core/feats/circle/index.md#open-books)), it neither
+shows nor proposes, and a rule it proposes replaces the standing one
+whole.
 
 ## Grafts
 

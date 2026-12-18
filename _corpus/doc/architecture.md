@@ -5577,6 +5577,39 @@ shows `minutes`, `gross`, `employee`, `employer` and `net`, as
 `payslip.months` sums them. A column the view computes from its own
 sums, as `project_timesheet.forecasts`' `burn` is from `spent`, has no
 contribution of its own and is withheld with its row.
+
+Beside its contributions a counted view's contract declares its
+**floor**, in the same comment: `; floor <n> contributors, largest
+<p>%, two <q>%`, the fewest contributors a cell of it may count, the most
+of any one measure one of them may put in, and two of them, in percent.
+It is the slice's default, the values its cells are released at where
+the coop's disclosure rule names none for the view
+([open books](../../apps/org/core/feats/circle/index.md#open-books)); the
+disclosure study's defaults, 5, 50 % and 80 %, are every floor's today.
+A measure that is a legally special category of a person's data, as
+health under GDPR article 9 (a sick leave, a disability adjustment) or
+a wage garnishment, is marked on its contributions' column, commented
+`special: why`, and keeps its floor whatever the rule says: a cell
+putting anything into it is released at the stricter of the rule's
+values and the floor, never looser, so a motion loosens or removes every
+floor but a special part's (the operator, 18 December). The other
+exception, a person outside the motion's electorate, is not yet built.
+
+One privacy unit holds whichever feats a total draws on: the core
+person, each contribution's `person`. A graft's counted view whose
+figures are a feat's own, as `project_timesheet.months` sums
+timesheet's minutes, says which contributions its cells draw on,
+`; drawing on <contributions view>, …`, each of a feat it joins, and a
+cell of it is released at the **strictest of their values** and its own:
+the most contributors any of them asks, the smallest share, each value
+read as the rule names it for that view or, where it names none, as
+that view's floor. The values are tested once, on the released cell's
+own contributors, those of the graft's contributions to it, never on each
+input apart, so a person's minutes are held by timesheet's values
+wherever they are summed. Only core's release check, the analytics port,
+reads the contributions, their floors and their marks
+([what is withheld](../../apps/org/core/feats/analytics/index.md#what-is-withheld));
+no report, page or graft does.
 No report reads a contributions view: the port reads it to withhold a
 cell of the view it counts from a reader who could not read every row in
 it, where too few people are in the cell or one or two of them make most
@@ -5611,7 +5644,11 @@ shows the rows of a record a circle owns or groups by a column it does
 not name, a contributions view that counts no shared view of its
 contract, or does not show and group by that view's columns, `person`
 and `circle`, and show a column, by its name, for each measure that
-view sums, an undeclared personal column, a
+view sums, a contributions view that declares no floor or one out of
+its ranges (contributors a whole number from 1 to 200, each share from 0
+to 100 and the two's no less than one's), that draws on itself or on a
+view of no feat its graft joins, or marks `special` a column that is
+no measure, an undeclared personal column, a
 secured table's rows beyond
 those above, a sum by whose a row is undeclared, a contract in
 a core but the port's, and any grant to `cella_analytics` anywhere in the

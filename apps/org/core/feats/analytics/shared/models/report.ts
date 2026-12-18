@@ -29,6 +29,10 @@ export interface Column {
   // row naming its currency, or `money: base`, an amount held to the
   // coop's base; none on a column that is no amount.
   money?: string | null
+  // A contributions column its contract comments `special: why`: a
+  // measure that is a legally special category of a person's data, held
+  // at its floor whatever the coop's rule says.
+  special?: boolean
 }
 
 // Whom a view's rows are for, as its contract's comment declares: a
@@ -37,11 +41,13 @@ export interface Column {
 // view's are sums and counts grouped `by` its columns and no finer; a
 // contributions view's are each person's part of each cell of the shared
 // view it counts, `of`, whose rows `feat`'s powers read, which only the
-// port reads, to withhold a cell.
+// port reads, to withhold a cell, at least at the values of its `floor`
+// where the rule names none, and of every contributions view it draws
+// on, `drawing`.
 export type Audience =
   | { kind: 'scoped'; circle: string; whose: string | null }
   | { kind: 'shared'; by: string[] }
-  | { kind: 'contributions'; of: string; feat: string }
+  | { kind: 'contributions'; of: string; feat: string; floor: Disclosure | null; drawing: string[] }
 
 export interface View {
   audience: Audience
@@ -100,21 +106,29 @@ export interface Report {
 // null where no one is signed in, and for each scoped view, by its
 // qualified name, the owning circles whose rows their mandates open to
 // them; and, for a counted view, the circles their powers over each
-// feat's rows cover, by feat, and open books' disclosure values, null
+// feat's rows cover, by feat, and open books' disclosure rule, null
 // where no rule stands.
 export interface Reader {
   person: string | null
   circles: Record<string, string[]>
   opens?: Record<string, string[]>
-  disclosure?: Disclosure | null
+  disclosure?: Rule | null
 }
 
-// Open books' disclosure values: the fewest people a cell of a counted
-// view counts, and the most of it, in percent, one and two of them put in.
+// Disclosure values: the fewest people a cell of a counted view counts,
+// and the most of it, in percent, one and two of them put in.
 export interface Disclosure {
   contributors: number
   largest: number
   two: number
+}
+
+// Open books' disclosure rule: its values for every counted view, null
+// where it marks none, and each view's own, by the qualified name of the
+// view it counts; a view it names neither for is released at its floor.
+export interface Rule {
+  every: Disclosure | null
+  views: Record<string, Disclosure>
 }
 
 // The log's head a run read: its every view as of that entry.

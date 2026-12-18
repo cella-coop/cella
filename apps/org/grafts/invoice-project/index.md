@@ -114,7 +114,8 @@ is refused until its circle enables invoice and project, naming it
 again moves the invoice, and an invoice not there is refused.
 `_tests/evolve.test.ts`: a fixture log folded by its fold and replayed
 by its evolve gives the same charges, row for row, from the charges the
-founding carried. `_tests/conformance.test.ts` replays a fixture log
+founding carried. `_tests/conformance.test.ts` holds that it registers
+no guard, so it says no words of its own, and replays a fixture log
 holding `charged` at every version through its upcaster chain into its
 evolve. `_tests/intended.test.ts`: naming a project shows the invoice
 charged to it at once, by its evolve, and moving it shows the new one,

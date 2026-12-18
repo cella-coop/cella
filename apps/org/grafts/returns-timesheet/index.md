@@ -1,6 +1,6 @@
 +++
 title = "returns-timesheet"
-updated = 2026-12-17
+updated = 2026-12-18
 +++
 
 How a surplus's work share divides among the workers by time worked,
@@ -40,7 +40,10 @@ minutes approved. So `shared/models/rules.ts` declares none, the driver,
 `server/drivers/pg/rules.ts`, lists the guard `sqlOnly`, with why, and
 `_tests/conformance.test.ts` (`cella test conformance
 returns-timesheet`) holds that every guard the graft registers is
-listed.
+listed, and that, declaring no rule, it says no words a rule's could
+drift from. Its refusal still says its reason and its fix: `<id>'s
+parts by time worked are not its portion divided by the minutes
+approved in <year>. Divide it again from the year's approved minutes.`
 
 ## Tests
 

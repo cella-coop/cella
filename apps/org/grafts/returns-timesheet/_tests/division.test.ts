@@ -100,7 +100,7 @@ test('approving makes the parts in that write, which both guards take', async ()
 
 test('parts no longer what the approved time gives are refused', async () => {
   await approve('ben@x', '2025-04')
-  assert.equal(await guard('returns_timesheet.divides', { distribution: '2025' }), '2025\'s parts by time worked are not its portion divided by the minutes approved in 2025')
+  assert.equal(await guard('returns_timesheet.divides', { distribution: '2025' }), '2025\'s parts by time worked are not its portion divided by the minutes approved in 2025. Divide it again from the year\'s approved minutes.')
 })
 
 test('a member\'s month in a second circle counts once that circle\'s is approved', async () => {

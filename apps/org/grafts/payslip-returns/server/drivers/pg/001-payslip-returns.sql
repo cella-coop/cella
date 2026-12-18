@@ -113,8 +113,8 @@ BEGIN ATOMIC
     WHEN returns.portion(d.id, 'salary') > 0 AND cardinality(payslip_returns.currencies(d.year)) > 1
       THEN d.id || ' divides its work share by pay, and ' || d.year || '''s salaries are in '
         || array_to_string(payslip_returns.currencies(d.year), ' and ')
-        || ': pay is compared in one currency, and foreign exchange is not yet supported: pay every salary of '
-        || d.year || ' in one currency'
+        || ': pay is compared in one currency, and foreign exchange is not yet supported. Pay every salary of '
+        || d.year || ' in one currency.'
     WHEN EXISTS (
       (SELECT v.worker, v.basis, v.quantity, v.paid_in, v.cents FROM payslip_returns.division(d.id) v)
       EXCEPT ALL
@@ -123,7 +123,7 @@ BEGIN ATOMIC
       (SELECT p.worker, p.basis, p.quantity, p.paid_in::text, cella.minor(p.amount) FROM returns.allotted p WHERE p.distribution = d.id AND p.basis IN ('salary', 'equal'))
       EXCEPT ALL
       (SELECT v.worker, v.basis, v.quantity, v.paid_in, v.cents FROM payslip_returns.division(d.id) v)
-    ) THEN d.id || '''s parts by pay and in equal parts are not its work share divided among those with a salary in ' || d.year
+    ) THEN d.id || '''s parts by pay and in equal parts are not its work share divided among those with a salary in ' || d.year || '. Divide it again from the year''s salaries.'
   END
   FROM (SELECT payload ->> 'distribution' AS distribution) x
   JOIN returns.drafted d ON d.id = x.distribution;

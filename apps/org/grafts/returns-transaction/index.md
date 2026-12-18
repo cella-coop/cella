@@ -76,10 +76,20 @@ and is `sqlOnly`. The driver, `server/drivers/pg/rules.ts`, lists each
 guard the graft registers: `posted` with the columns its rules read;
 `reserves` `sqlOnly`, its one condition over the legal share, the
 reserve in the journal and the highest capital; and `interest`
-`sqlOnly`, refusing nothing. `_tests/conformance.test.ts` (`cella
+`sqlOnly`, refusing nothing. `posted` says its rules' words, the
+`sqlOnly` rules' among them, their reason and their fix with the values
+it read: the distribution by the id the payload names, the entry, the
+day it is dated and the day the distribution was, so a refusal reads
+the same in the preview and from the notary: `2025 posted no entry.
+Distribute it again, posting its split.` `reserves` says its reason
+and its fix too, `<id> puts less than 15 % in the legal reserve, which
+is under the highest capital (loi 78-763, art. 33, 1°). Raise the legal
+share to 15 % of the surplus.` `_tests/conformance.test.ts` (`cella
 test conformance returns-transaction`) holds each guard's `WHEN`s equal
-to its rules compiled, and refusing and allowing as `decide` does over
-generated states.
+to its rules compiled and its `THEN`s to their words, and refusing and
+allowing as `decide` does over generated states, by the same rule and
+in the same words
+([conformance](../../../../_corpus/doc/architecture.md#conformance)).
 
 ## Folds
 

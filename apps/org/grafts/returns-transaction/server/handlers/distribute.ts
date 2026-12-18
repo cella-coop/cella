@@ -1,7 +1,7 @@
 import { atomic, call, refusal, single, whole, done, type Called, type Deps, type Done, type Write } from '@cella/org-db'
 import { distributing as spec } from '@cella/org-returns/api'
 import { actions, type Distribute, type Distributed } from '@cella/org-returns/models'
-import { day, decide } from '@cella/org-models'
+import { day, decide, words } from '@cella/org-models'
 import { logged, record } from '@cella/org-transaction/api'
 import type { Entry } from '@cella/org-transaction/models'
 import { event, evolve, versions } from '../../shared/models/evolve.ts'
@@ -51,9 +51,11 @@ function posting<L>(w: Write<Distributed, L>, input: Distribute, open: Open): Wr
       const { entry } = await record(tx, posting)
       const e = event({ n: 0, op, actor: by.actor, date: by.today, payload: { distribution: input.distribution, entry, posting: logged(posting) }, v: versions })!
       const next = evolve(linked, e).get(input.distribution)!
-      const refused = decide(rules, op, { entry: next.entry, dated: day(posting.date), distributed: day(value.distributed) })
+      const judged = { named: input.distribution, entry: next.entry, dated: day(posting.date), distributed: day(value.distributed) }
+      const refused = decide(rules, op, judged)
       if (refused) {
-        throw refusal(refused.refuse.reason, refused.refuse.fix)
+        const { reason, fix } = words(refused, judged)
+        throw refusal(reason, fix)
       }
       if (!(await books.append(next))) {
         throw refusal(`${input.distribution} was posted since it was read`)

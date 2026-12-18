@@ -54,7 +54,8 @@ END;
 
 -- Each guard's WHENs are expense-transaction's rules,
 -- shared/models/rules.ts, compiled by its driver, but the one it marks
--- sqlOnly; _tests/conformance.test.ts holds them equal. An expense's
+-- sqlOnly, and its THENs their words, its reason and its fix with the
+-- values it read; _tests/conformance.test.ts holds them equal. An expense's
 -- event is in the books as it should be: its posting exists, is dated the
 -- day of the event, and its lines are exactly the event's. Each reads
 -- the entry through the journal's guard query,
@@ -65,10 +66,15 @@ CREATE FUNCTION expense_transaction.charged(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN e.id IS NULL THEN 'no expense ' || coalesce(x.expense, 'is named')
-    WHEN p.entry IS NULL THEN x.expense || ' posted no charge'
-    WHEN t.date IS DISTINCT FROM e.decided THEN p.entry || ' is not dated on ' || x.expense || '''s charge'
-    WHEN NOT expense_transaction.posts(p.entry, x.expense, 'charge') THEN p.entry || ' does not post ' || x.expense || '''s charge'
+    WHEN e.id IS NULL THEN 'no expense ' || coalesce(x.expense::text, 'none') || '. Name an expense the coop holds.'
+    WHEN p.entry IS NULL
+      THEN coalesce(x.expense::text, 'none') || ' posted no ' || coalesce(('charge')::text, 'none') || '. Post the event''s entry with it.'
+    WHEN t.date IS DISTINCT FROM e.decided
+      THEN coalesce(p.entry::text, 'none') || ' is dated ' || coalesce(t.date::text, 'none') || ', not on ' || coalesce(x.expense::text, 'none')
+        || '''s ' || coalesce(('charge')::text, 'none') || ', ' || coalesce(e.decided::text, 'none') || '. Date the entry on the day of the event.'
+    WHEN NOT expense_transaction.posts(p.entry, x.expense, 'charge')
+      THEN coalesce(p.entry::text, 'none') || ' does not post ' || coalesce(x.expense::text, 'none') || '''s '
+        || coalesce(('charge')::text, 'none') || '. Post exactly the event''s lines.'
   END
   FROM (SELECT payload ->> 'expense' AS expense) x
   LEFT JOIN expense.booked e ON e.id = x.expense
@@ -81,10 +87,15 @@ CREATE FUNCTION expense_transaction.paid(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN e.id IS NULL THEN 'no expense ' || coalesce(x.expense, 'is named')
-    WHEN p.entry IS NULL THEN x.expense || ' posted no payment'
-    WHEN t.date IS DISTINCT FROM e.reimbursed THEN p.entry || ' is not dated on ' || x.expense || '''s payment'
-    WHEN NOT expense_transaction.posts(p.entry, x.expense, 'payment') THEN p.entry || ' does not post ' || x.expense || '''s payment'
+    WHEN e.id IS NULL THEN 'no expense ' || coalesce(x.expense::text, 'none') || '. Name an expense the coop holds.'
+    WHEN p.entry IS NULL
+      THEN coalesce(x.expense::text, 'none') || ' posted no ' || coalesce(('payment')::text, 'none') || '. Post the event''s entry with it.'
+    WHEN t.date IS DISTINCT FROM e.reimbursed
+      THEN coalesce(p.entry::text, 'none') || ' is dated ' || coalesce(t.date::text, 'none') || ', not on ' || coalesce(x.expense::text, 'none')
+        || '''s ' || coalesce(('payment')::text, 'none') || ', ' || coalesce(e.reimbursed::text, 'none') || '. Date the entry on the day of the event.'
+    WHEN NOT expense_transaction.posts(p.entry, x.expense, 'payment')
+      THEN coalesce(p.entry::text, 'none') || ' does not post ' || coalesce(x.expense::text, 'none') || '''s '
+        || coalesce(('payment')::text, 'none') || '. Post exactly the event''s lines.'
   END
   FROM (SELECT payload ->> 'expense' AS expense) x
   LEFT JOIN expense.booked e ON e.id = x.expense

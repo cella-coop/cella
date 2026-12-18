@@ -1,6 +1,8 @@
 import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
+import { words } from '@cella/org-models'
 import { actions } from '../../shared/models/actions.ts'
 import type { Distribute, Distributed } from '../../shared/models/distribution.ts'
+import { ratified } from '../../shared/models/rules.ts'
 import type { Loaded, Open } from '../ports/index.ts'
 import { appended, decided, holding, loading } from './distribution.ts'
 
@@ -32,7 +34,8 @@ export const distributing = (input: Distribute, open: Open): Write<Distributed, 
       throw refusal(`the ${d.year} surplus was distributed on ${d.distributed}`)
     }
     if (!d.approved) {
-      throw refusal(`${d.id} is not approved by the assembly`)
+      const { reason, fix } = words(ratified, { id: d.id })
+      throw refusal(reason, fix)
     }
     const next = decided(op, holding(held), { distribution: d.id }, d.id, base, by)
     await appended(port, next, d.id, held, false)

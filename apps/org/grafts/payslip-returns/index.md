@@ -1,6 +1,6 @@
 +++
 title = "payslip-returns"
-updated = 2026-12-17
+updated = 2026-12-18
 +++
 
 How a surplus's work share divides among the workers by pay and in equal
@@ -54,7 +54,14 @@ payslip-returns' driver, `server/drivers/pg/rules.ts`, lists it ([guards
 from rules](../../../../_corpus/doc/architecture.md#guards-from-rules)),
 and no rule in `shared/models/rules.ts` judges its command;
 `_tests/conformance.test.ts` (`cella test conformance
-payslip-returns`) holds that it lists every guard the graft registers.
+payslip-returns`) holds that it lists every guard the graft registers,
+and that, declaring no rule, it says no words a rule's could drift
+from. Each refusal still says its reason and its fix: salaries in
+several currencies, `… foreign exchange is not yet supported. Pay every
+salary of <year> in one currency.`, and parts not what the year's pay
+gives, `<id>'s parts by pay and in equal parts are not its work share
+divided among those with a salary in <year>. Divide it again from the
+year's salaries.`
 
 ## Tests
 

@@ -1,6 +1,6 @@
 +++
 title = "payslip-timesheet"
-updated = 2026-12-19
+updated = 2026-12-20
 +++
 
 A pay run from approved time: each payslip holds the minutes of its
@@ -32,7 +32,12 @@ rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), and
 no rule in `shared/models/rules.ts` judges its command;
 `_tests/conformance.test.ts` (`cella test conformance
 payslip-timesheet`) holds that it lists every guard the graft
-registers.
+registers, and that, declaring no rule, it says no words a rule's could
+drift from. Each refusal still says its reason and its fix, naming no
+member: `a member's <month> in <circle> is open, not approved: the run
+waits for it. Approve the month's timesheets first.`, and `a member's
+payslip for <month> does not hold the minutes of their approved months.
+Prepare the run again from its timesheets.`
 
 ## Folds
 

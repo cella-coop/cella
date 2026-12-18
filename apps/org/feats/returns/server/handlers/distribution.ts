@@ -1,8 +1,8 @@
 import { refusal, type Db } from '@cella/org-db'
-import { day, decide } from '@cella/org-models'
+import { day, decide, words } from '@cella/org-models'
 import type { actions } from '../../shared/models/actions.ts'
 import { event, evolve, shareKey, versions, type Evolved, type Yearly } from '../../shared/models/evolve.ts'
-import { rules, type Distributing } from '../../shared/models/rules.ts'
+import { held as there, rules, type Distributing } from '../../shared/models/rules.ts'
 import type { By, Loaded, Open, Returns } from '../ports/index.ts'
 
 type Action = keyof typeof actions
@@ -30,15 +30,18 @@ export const stays = (d: Yearly): void => {
 export const loading = (id: string, open: Open) => async (db: Db): Promise<Loaded> => {
   const held = await open(db).load({ id })
   if (!held) {
-    throw refusal(`no distribution ${id}`)
+    const { reason, fix } = words(there, { named: id })
+    throw refusal(reason, fix)
   }
   return held
 }
 
 // What returns' rules judge of a distribution as evolve leaves it, by the
 // actor on the verdict date: the surplus the payload names, a draft's
-// alone.
+// alone; what only SQL's rules read, none.
 const judged = (d: Yearly, amount: number | null, by: By): Distributing => ({
+  named: d.id,
+  year: d.year,
   id: d.id,
   approved: d.approved === null ? null : day(d.approved),
   distributed: d.distributed === null ? null : day(d.distributed),
@@ -46,6 +49,9 @@ const judged = (d: Yearly, amount: number | null, by: By): Distributing => ({
   surplus: d.surplus,
   amount,
   today: day(by.today),
+  percents: null,
+  shared: null,
+  off: null,
 })
 
 // The command read as the domain event its entry will be, by the actor
@@ -60,9 +66,11 @@ export function decided(op: Action, s: Evolved, payload: Record<string, unknown>
   }
   const after = evolve(s, e)
   const d = after.distributions.get(id)!
-  const refused = decide(rules, op, judged(d, typeof payload.surplus === 'number' ? payload.surplus : null, by))
+  const state = judged(d, typeof payload.surplus === 'number' ? payload.surplus : null, by)
+  const refused = decide(rules, op, state)
   if (refused) {
-    throw refusal(`${refused.refuse.reason}. ${refused.refuse.fix}`)
+    const { reason, fix } = words(refused, state)
+    throw refusal(reason, fix)
   }
   return after
 }

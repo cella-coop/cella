@@ -55,7 +55,9 @@ RETURN coalesce((
 
 -- Its guards' WHENs are returns-transaction's rules, shared/models/rules.ts,
 -- compiled by its driver, but those it marks sqlOnly and the guards it
--- lists sqlOnly; _tests/conformance.test.ts holds them equal.
+-- lists sqlOnly, and the THENs of those from rules their words, its
+-- reason and its fix with the values it read; _tests/conformance.test.ts
+-- holds them equal.
 
 -- returns:distribution:distribute — the distribution is in the books:
 -- one entry, dated the day it was distributed, which posts exactly the
@@ -66,18 +68,22 @@ CREATE FUNCTION returns_transaction.posted(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN p.entry IS NULL THEN coalesce(x.distribution, 'the distribution') || ' posted no entry'
-    WHEN e.date IS DISTINCT FROM d.distributed THEN p.entry || ' is not dated on the distribution'
+    WHEN p.entry IS NULL THEN coalesce(x.distribution::text, 'none') || ' posted no entry. Distribute it again, posting its split.'
+    WHEN e.date IS DISTINCT FROM d.distributed
+      THEN coalesce(p.entry::text, 'none') || ' is dated ' || coalesce(e.date::text, 'none') || ', not on the day '
+        || coalesce(x.distribution::text, 'none') || ' was distributed, ' || coalesce(d.distributed::text, 'none')
+        || '. Post it on the day it is distributed.'
     WHEN EXISTS (
       (SELECT l.account, l.side, l.cents FROM returns_transaction.lines(x.distribution) l)
       EXCEPT ALL
       (SELECT t.account, t.side, cella.minor(t.amount) FROM transaction.journal_lines t WHERE t.entry = p.entry)
-    ) THEN p.entry || ' does not post the split of ' || x.distribution
+    ) THEN coalesce(p.entry::text, 'none') || ' does not post the split of ' || coalesce(x.distribution::text, 'none') || '. Post every line of the split.'
     WHEN EXISTS (
       (SELECT t.account, t.side, cella.minor(t.amount) FROM transaction.journal_lines t WHERE t.entry = p.entry)
       EXCEPT ALL
       (SELECT l.account, l.side, l.cents FROM returns_transaction.lines(x.distribution) l)
-    ) THEN p.entry || ' posts more than the split of ' || x.distribution
+    ) THEN coalesce(p.entry::text, 'none') || ' posts more than the split of ' || coalesce(x.distribution::text, 'none')
+      || '. Post the split''s lines and no other.'
   END
   FROM (SELECT payload ->> 'distribution' AS distribution) x
   LEFT JOIN returns.booked d ON d.id = x.distribution
@@ -100,7 +106,7 @@ BEGIN ATOMIC
         FROM transaction.journal_lines l
         WHERE l.account = transaction.code('legal-reserve')
       ) < returns_transaction.highest()
-      THEN d.id || ' puts less than 15 % in the legal reserve, which is under the highest capital (loi 78-763, art. 33, 1°)'
+      THEN d.id || ' puts less than 15 % in the legal reserve, which is under the highest capital (loi 78-763, art. 33, 1°). Raise the legal share to 15 % of the surplus.'
   END
   FROM (SELECT payload ->> 'distribution' AS distribution) x
   JOIN returns.booked d ON d.id = x.distribution;

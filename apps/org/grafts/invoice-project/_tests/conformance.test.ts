@@ -1,13 +1,28 @@
 // Invoice-project's conformance: it declares no rules and registers no
-// guard, so its conformance is its events alone: a fixture log holding
-// each of its domain events at every version replays through its
-// upcaster chain into its evolve (core models' `replays`). Run by `cella
-// test conformance invoice-project`.
+// guard, so it says no words of its own that could drift from a rule's
+// (core db's `unsaid`), and its conformance is otherwise its events: a
+// fixture log holding each of its domain events at every version replays
+// through its upcaster chain into its evolve (core models' `replays`).
+// Run by `cella test conformance invoice-project`.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { readdirSync, readFileSync } from 'node:fs'
+import { unsaid } from '@cella/org-db'
 import { replays, type Written } from '@cella/org-models'
 import { evolve, upcasters, versions, type Charge, type Event } from '../shared/models/index.ts'
+
+const dir = new URL('../server/drivers/pg/', import.meta.url)
+const sql = readdirSync(dir)
+  .filter((f) => f.endsWith('.sql'))
+  .sort()
+  .map((f) => readFileSync(new URL(f, dir), 'utf8'))
+  .join('\n')
+
+test('it registers no guard, so no refusal of its own says words but a rule\'s', () => {
+  assert.doesNotMatch(sql, /INSERT INTO cella\.guard\b/)
+  assert.deepEqual(unsaid(sql, [], []), [])
+})
 
 // Invoice-project's fixture log: each of its domain events at every
 // version, from 1 to its latest, as the log wrote it.

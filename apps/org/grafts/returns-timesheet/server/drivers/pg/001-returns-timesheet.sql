@@ -63,7 +63,7 @@ BEGIN ATOMIC
       (SELECT p.worker, p.quantity, cella.minor(p.amount) FROM returns.allotted p WHERE p.distribution = d.id AND p.basis = 'hours')
       EXCEPT ALL
       (SELECT v.worker, v.quantity, v.cents FROM returns_timesheet.division(d.id) v)
-    ) THEN d.id || '''s parts by time worked are not its portion divided by the minutes approved in ' || d.year
+    ) THEN d.id || '''s parts by time worked are not its portion divided by the minutes approved in ' || d.year || '. Divide it again from the year''s approved minutes.'
   END
   FROM (SELECT payload ->> 'distribution' AS distribution) x
   JOIN returns.drafted d ON d.id = x.distribution;

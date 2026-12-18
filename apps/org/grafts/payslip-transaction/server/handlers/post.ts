@@ -1,7 +1,7 @@
 import { atomic, call, refusal, whole, personal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
 import { approving, paying } from '@cella/org-payslip/api'
 import { actions, type Ran, type Run } from '@cella/org-payslip/models'
-import { day, decide } from '@cella/org-models'
+import { day, decide, words } from '@cella/org-models'
 import { logged, record } from '@cella/org-transaction/api'
 import type { Entry } from '@cella/org-transaction/models'
 import { event, evolve, versions } from '../../shared/models/evolve.ts'
@@ -55,9 +55,11 @@ async function posted(tx: Db, books: Books, v: Ran, posts: Posts): Promise<{ ent
   const { entry } = await record(tx, posting)
   const e = event({ n: 0, op: ops[posts], actor: by.actor, date: by.today, payload: { month: v.month, entry, posting: logged(posting) }, v: versions })!
   const next = evolve(linked, e).get(entry)!
-  const refused = decide(rules, ops[posts], { run: v.month, entry: next.entry, dated: day(posting.date), due: day(date) })
+  const judged = { month: v.month, event: posts, run: v.month, entry: next.entry, dated: day(posting.date), due: day(date) }
+  const refused = decide(rules, ops[posts], judged)
   if (refused) {
-    throw refusal(refused.refuse.reason, refused.refuse.fix)
+    const { reason, fix } = words(refused, judged)
+    throw refusal(reason, fix)
   }
   if (!(await books.append(next))) {
     throw refusal(`${v.month}'s ${posts} was posted since it was read`)

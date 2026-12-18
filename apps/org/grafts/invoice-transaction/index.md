@@ -72,7 +72,12 @@ CASE`. So `shared/models/rules.ts` declares none, the driver,
 `server/drivers/pg/rules.ts`, lists both `sqlOnly`, with why, and
 `_tests/conformance.test.ts` (`cella test conformance
 invoice-transaction`) holds that every guard the graft registers is
-listed.
+listed, and that, declaring no rule, it says no words a rule's could
+drift from. Each refusal still says its reason and its fix, as
+`unposted` words it: `<invoice> posted no issue entry. Post the event's
+entry with it.`, `<entry> is not dated on <invoice>'s issue. Date the
+entry on the day of the event.` and `<entry> does not post <invoice>'s
+issue. Post exactly the event's lines.`, a void's alike.
 
 Payments are confluent and carry no guard; that their entry lands in an
 open period is `account-transaction`'s trigger.

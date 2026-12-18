@@ -69,15 +69,29 @@ shows to a reader of either end, the other as Restricted
 Each guard's conditions are payslip-transaction's rules, declared once
 as data in `shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)):
-the run is there, its event posted an entry, dated on its day. Whether
-the entry's lines are the event's reads the run's payslips and the
-entry's lines, several records, and is `sqlOnly`: its `WHEN` asks
-`payslip_transaction.unposted`, which tries the same three first. The
-driver, `server/drivers/pg/rules.ts`, lists both guards with the columns
-their rules read, and `_tests/conformance.test.ts` (`cella test
-conformance payslip-transaction`) holds each guard's `WHEN`s equal to
-its rules compiled, and refusing and allowing as `decide` does over
-generated states.
+the run is there, its event posted an entry, dated on its day. Two
+rules read the run's payslips and the entry's lines, several records,
+and are `sqlOnly`, each its own `WHEN` on what
+`payslip_transaction.unposted` answers, which tries the same three
+first: the entry lacks a line of the event's (`does not post 2026-10's
+accrual. Post exactly the event's lines.`), or the lines it carries
+beyond the event's credit the bank or an account the event posts to, or
+do not balance among themselves (`posts more than 2026-12's payment,
+and not in balance away from its own accounts and the bank. Post a
+graft's added lines in balance, crediting neither the bank nor the
+event's own accounts.`). Each guard says its rules' words, both
+`sqlOnly` rules' among them, their reason and their fix with the values
+it read, so neither case hides behind the other's words: the month the payload
+names, the event, accrual or payment, the entry, the day it is dated
+and the day the event is due on, so a refusal reads the same in the
+preview and from the notary: `2026-10's run posted no accrual. Post the
+event in the books in the same write.` The driver,
+`server/drivers/pg/rules.ts`, lists both guards with the columns their
+rules read, and `_tests/conformance.test.ts` (`cella test conformance
+payslip-transaction`) holds each guard's `WHEN`s equal to its rules
+compiled and its `THEN`s to their words, and refusing and allowing as
+`decide` does over generated states, by the same rule and in the same
+words ([conformance](../../../../_corpus/doc/architecture.md#conformance)).
 
 ## Folds
 

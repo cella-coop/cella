@@ -73,15 +73,15 @@ test('shares that miss the surplus, or their percent, are refused', async () => 
 
 test('a year not over is not approved', async () => {
   await draft('2026', 2026, 100_000_00, { work: [50, 50_000_00], legal: [50, 50_000_00] })
-  assert.equal(await splits('2026'), '2026 is not over')
-  assert.equal(await splits('1999'), 'no distribution 1999')
+  assert.equal(await splits('2026'), '2026 is not over. Approve it once its year is over.')
+  assert.equal(await splits('1999'), 'no distribution 1999. Name a year the coop drafted a distribution for.')
 })
 
 test('only an approved split is distributed, once', async () => {
   await db.query(`INSERT INTO returns.distribution (id, year, surplus, basis) VALUES ('2013', 2013, cella.amount(100000), 'salary')`)
   await assert.rejects(db.query(`UPDATE returns.distribution SET distributed = cella.verdict_date() WHERE id = '2013'`), /2013 is not approved by the assembly/)
-  assert.equal(await guard('returns.distributes', { distribution: '2013' }), '2013 is not approved by the assembly')
-  assert.equal(await guard('returns.distributes', { distribution: '2025' }), '2025 was not distributed by this write')
+  assert.equal(await guard('returns.distributes', { distribution: '2013' }), '2013 is not approved by the assembly. Approve it by motion first.')
+  assert.equal(await guard('returns.distributes', { distribution: '2025' }), '2025 was not distributed by this write. Distribute an approved distribution.')
   await db.query(`UPDATE returns.distribution SET distributed = cella.verdict_date() WHERE id = '2025'`)
   assert.equal(await guard('returns.distributes', { distribution: '2025' }), null)
   await assert.rejects(db.query(`UPDATE returns.distribution SET distributed = '2026-10-25' WHERE id = '2025'`), /the 2025 surplus was distributed on 2026-10-24/)
@@ -90,9 +90,9 @@ test('only an approved split is distributed, once', async () => {
 test('a part is employed in shares only once its split is distributed, and only a worker\'s who has one', async () => {
   await db.query(`INSERT INTO returns.distribution (id, year, surplus, basis, approved) VALUES ('2011', 2011, cella.amount(100000), 'salary', cella.verdict_date())`)
   await db.query(`INSERT INTO returns.part (distribution, worker, basis, quantity, paid_in, amount) VALUES ('2011', 'ana@x', 'salary', 100, 'EUR', cella.amount(1000))`)
-  assert.equal(await guard('returns.employs', { distribution: '2011', member: 'ana@x' }), '2011 is not distributed')
+  assert.equal(await guard('returns.employs', { distribution: '2011', member: 'ana@x' }), '2011 is not distributed. Distribute it first.')
   await db.query(`UPDATE returns.distribution SET distributed = cella.verdict_date() WHERE id = '2011'`)
   assert.equal(await guard('returns.employs', { distribution: '2011', member: 'ana@x' }), null)
-  assert.equal(await guard('returns.employs', { distribution: '2011', member: 'bo@x' }), 'the member has no part in 2011: name a member it gives a part')
-  assert.equal(await guard('returns.employs', { distribution: '1999', member: 'ana@x' }), 'no distribution 1999')
+  assert.equal(await guard('returns.employs', { distribution: '2011', member: 'bo@x' }), 'the member has no part in 2011. Name a member it gives a part.')
+  assert.equal(await guard('returns.employs', { distribution: '1999', member: 'ana@x' }), 'no distribution 1999. Name a year the coop drafted a distribution for.')
 })

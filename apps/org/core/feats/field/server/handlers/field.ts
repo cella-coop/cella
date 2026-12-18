@@ -1,9 +1,9 @@
 import { atomic, call, refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
-import { decide } from '@cella/org-models'
+import { decide, words, type Declared } from '@cella/org-models'
 import { actions } from '../../shared/models/actions.ts'
 import { breaks, event, step, versions, type Evolved, type FieldRow } from '../../shared/models/evolve.ts'
 import type { Define, Fill, Filled, Kept } from '../../shared/models/field.ts'
-import { rules, type Defining } from '../../shared/models/rules.ts'
+import { plugged, rules, type Defining } from '../../shared/models/rules.ts'
 import type { Open } from '../ports/index.ts'
 
 type Action = keyof typeof actions
@@ -17,19 +17,27 @@ type Asked = { atomic?: boolean }
 // define makes its field from none and a fill its fill.
 const none = (): Evolved => ({ fields: new Map(), values: new Map() })
 
+// A refusal in a rule's words, its reason and its fix, each `{field}`
+// the value `state` holds, as its guard says them.
+const refusing = (rule: Declared, state: object): Error => {
+  const { reason, fix } = words(rule, state)
+  return refusal(reason, fix)
+}
+
 // Judges the field evolve leaves, before anything is written: one
-// breaking what `field.field` holds is refused in `field.defines`' words,
-// and the define by field's rules, over the kind's field socket as
-// loaded. That the socket accepts its type is SQL's alone, its guard's.
+// breaking what `field.field` holds is refused in the words of the rule
+// it breaks, and the define by field's rules, over the kind's field
+// socket as loaded. That the socket accepts its type is SQL's alone, its
+// guard's.
 const decided = (f: FieldRow, socket: string | null): FieldRow => {
+  const judged: Defining = { circle: f.circle, kind: f.kind, socket, types: null, type: f.type, made: f.id }
   const broken = breaks(f)
   if (broken) {
-    throw refusal(broken)
+    throw refusing(broken, judged)
   }
-  const judged: Defining = { circle: f.circle, socket, type: f.type, made: f.id }
   const refused = decide(rules, 'field:field:define', judged)
   if (refused) {
-    throw refusal(`${refused.refuse.reason}. ${refused.refuse.fix}`)
+    throw refusing(refused, judged)
   }
   return f
 }
@@ -76,7 +84,7 @@ const setting = (input: Fill, open: Open): Write<Filled> => ({
   state: async (tx) => {
     const circle = await open(tx).host(input.record)
     if (!circle) {
-      throw refusal('the record takes no custom fields, or there is no such record: fill one on a record whose feat plugs the field socket')
+      throw refusing(plugged, { socket: null })
     }
     return filling(tx, { ...input, circle }, open)
   },
@@ -91,7 +99,7 @@ export function fillValue(items: readonly Fill[], deps: Deps, open: Open, o: Ask
 }
 
 // Fills a field on a record, by its Ref, in the record's circle, inside
-// a fill's write, which `field.fills` judges by `field.unfit`. A value of
+// a fill's write, which `field.fills` judges. A value of
 // null clears it. Its number reserved, the fill read as the event its
 // entry will be and evolved from none, and the fill inserted; the field's
 // key refuses a field there is not.

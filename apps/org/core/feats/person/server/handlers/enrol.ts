@@ -1,9 +1,10 @@
-import { atomic, call, personal, refusal, type Called, type Deps, type Write } from '@cella/org-db'
+import { atomic, call, personal, type Called, type Deps, type Write } from '@cella/org-db'
 import { day } from '@cella/org-models'
 import { actions } from '../../shared/models/actions.ts'
 import type { Enrol, Enrolled } from '../../shared/models/device.ts'
 import type { Open } from '../ports/index.ts'
-import { decided, evolved, keyed, pending, short } from './evolved.ts'
+import { enrolledHere, forThemselves } from '../../shared/models/rules.ts'
+import { decided, evolved, keyed, pending, refusing, short } from './evolved.ts'
 
 const op = 'person:device:enrol' satisfies keyof typeof actions
 
@@ -22,7 +23,7 @@ const enrolment = (input: Enrol, actor: string, open: Open): Write<Enrolled> => 
   request: input,
   state: async (tx, proof) => {
     if (input.address !== actor) {
-      throw refusal('the actor may not enrol a device for another person: only for themselves')
+      throw refusing(forThemselves, { address: input.address, actor })
     }
     const key = keyed(input.key)
     const by = String(proof.device ?? '').toLowerCase()
@@ -33,12 +34,13 @@ const enrolment = (input: Enrol, actor: string, open: Open): Write<Enrolled> => 
       if (was.address === actor && was.enrolled_by === by && was.enrolled === today) {
         return { ...input, key, by, enrolled: '' }
       }
-      throw refusal(`device ${short(key)} was not enrolled by this write`)
+      throw refusing(enrolledHere, { named: short(key) })
     }
     const payload = { address: input.address, key, label: pending(input.label), by, enrolled: today }
     const next = evolved(state, { op, actor, date: today, payload }).devices.get(key)!
     decided(op, {
       address: input.address,
+      named: short(key),
       key: next.key,
       holder: next.address,
       enrolled: day(next.enrolled),
@@ -48,7 +50,7 @@ const enrolment = (input: Enrol, actor: string, open: Open): Write<Enrolled> => 
       today: day(today),
     })
     if (!(await people.enrol(next, input.label))) {
-      throw refusal(`device ${short(key)} was not enrolled by this write`)
+      throw refusing(enrolledHere, { named: short(key) })
     }
     return { ...input, key, by, enrolled: next.enrolled }
   },

@@ -1,5 +1,5 @@
 import { refusal } from '@cella/org-db'
-import { decide } from '@cella/org-models'
+import { decide, words, type Declared } from '@cella/org-models'
 import { events, evolve, type Entry, type Evolved, type Hosted } from '../../shared/models/evolve.ts'
 import { rules } from '../../shared/models/rules.ts'
 
@@ -23,12 +23,19 @@ export function evolved(s: Evolved, entry: Omit<Entry, 'n'>, hosted?: Hosted): E
   }
 }
 
+// A refusal in a rule's words, its reason and its fix, each `{field}`
+// the value `state` holds, as its guard says them.
+export function refusing(rule: Declared, state: Parameters<typeof decide>[2]): Error {
+  const { reason, fix } = words(rule, state)
+  return refusal(reason, fix)
+}
+
 // Judges what evolve left by person's rules, so a write they refuse is
 // refused before anything is written, in the rule's words.
 export function decided(op: string, state: Parameters<typeof decide>[2]): void {
   const refused = decide(rules, op, state)
   if (refused) {
-    throw refusal(`${refused.refuse.reason}. ${refused.refuse.fix}`)
+    throw refusing(refused, state)
   }
 }
 
@@ -42,5 +49,6 @@ export function keyed(key: string): string {
   return k
 }
 
-// A key as a refusal names it, as the guards do: its first 16 characters.
-export const short = (key: string) => String(key ?? 'named').slice(0, 16)
+// A key as a refusal names it, as the guards do: its first 16
+// characters, or none.
+export const short = (key: string | null | undefined) => (key === null || key === undefined ? null : String(key).slice(0, 16))

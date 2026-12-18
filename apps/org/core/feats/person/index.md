@@ -271,12 +271,18 @@ rules](../../../../../_corpus/doc/architecture.md#guards-from-rules)), the
 list above in that order; the keyring is no guard, and has none. That
 the forget erases the class contact and restricts nothing compares JSON
 as `jsonb`, which the builder has no term for, one JSON having many
-texts: that rule is `sqlOnly`, its `WHEN` SQL's. The
-driver, `server/drivers/pg/rules.ts`, lists each guard person registers,
-all four with the columns their rules read, and
+texts: that rule is `sqlOnly`, its `WHEN` SQL's. Each guard says its
+rule's words, its reason and its fix with the values it read, a device
+by the first 16 characters of its key and never a person by their
+address, so a refusal reads the same in the preview and from the
+notary: `no device 3f9a0c1e2b4d5f60 is enrolled. Name a device the coop
+holds.` The driver, `server/drivers/pg/rules.ts`, lists each guard
+person registers, all four with the columns their rules read, and
 `_tests/conformance.test.ts` (`cella test conformance person`) holds
-each guard's `WHEN`s equal to its rules compiled, and refusing and
-allowing as `decide` does over generated states.
+each guard's `WHEN`s equal to its rules compiled and its `THEN`s to
+their words, and refusing and allowing as `decide` does, in the same
+words, over generated states
+([conformance](../../../../../_corpus/doc/architecture.md#conformance)).
 
 ## Folds
 

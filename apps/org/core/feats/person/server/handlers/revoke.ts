@@ -3,7 +3,8 @@ import { day } from '@cella/org-models'
 import { actions } from '../../shared/models/actions.ts'
 import type { Revoke, Revoked } from '../../shared/models/device.ts'
 import type { Open } from '../ports/index.ts'
-import { decided, evolved, short } from './evolved.ts'
+import { held, ownDevice, revokedHere } from '../../shared/models/rules.ts'
+import { decided, evolved, refusing, short } from './evolved.ts'
 
 const op = 'person:device:revoke' satisfies keyof typeof actions
 
@@ -25,21 +26,21 @@ const revocation = (input: Revoke, actor: string, open: Open): Write<Revoked> =>
     const { state, today } = await people.load({ devices: [key] })
     const was = state.devices.get(key)
     if (!was) {
-      throw refusal(`no device ${short(input.key)} is enrolled`)
+      throw refusing(held, { named: short(input.key) })
     }
     if (was.address !== actor) {
-      throw refusal(`the actor may not revoke another person's device ${short(key)}: only their own`)
+      throw refusing(ownDevice, { named: short(key) })
     }
     if (was.revoked === today) {
       return { key, revoked: '' }
     }
     if (was.revoked !== null) {
-      throw refusal(`device ${short(key)} was not revoked by this write`)
+      throw refusing(revokedHere, { named: short(key) })
     }
     const next = evolved(state, { op, actor, date: today, payload: { key, revoked: today } }).devices.get(key)!
-    decided(op, { key: next.key, holder: next.address, revoked: next.revoked === null ? null : day(next.revoked), actor, today: day(today) })
+    decided(op, { named: short(key), key: next.key, holder: next.address, revoked: next.revoked === null ? null : day(next.revoked), actor, today: day(today) })
     if (!(await people.revoke(next))) {
-      throw refusal(`device ${short(key)} was not revoked by this write`)
+      throw refusing(revokedHere, { named: short(key) })
     }
     return { key, revoked: today }
   },

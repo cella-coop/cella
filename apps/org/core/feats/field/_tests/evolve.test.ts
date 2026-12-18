@@ -12,6 +12,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
+import { said } from '@cella/org-models'
 import { against } from '../server/drivers/pg/replay.ts'
 import { breaks, event, replay, versions, type Entry } from '../shared/models/index.ts'
 
@@ -83,12 +84,13 @@ test('a define breaking what field.field holds is refused before it writes, in f
   const made = (payload: Record<string, unknown>) => {
     const e = event(entry(0, 'field:field:define', { field: 'fd-9004', circle: 'web', kind: 'tasks', name: 'Estimate', type: 'number', ...payload }))
     assert.ok(e && e.type === 'defined')
-    return breaks(e.field)
+    const broken = breaks(e.field)
+    return broken && said(broken, e.field)
   }
   assert.equal(made({}), null)
-  assert.match(made({ circle: '' }) ?? '', /^a field is defined in a circle: name the circle whose records show it$/)
-  assert.match(made({ kind: 'Tasks' }) ?? '', /^a field is on a kind of records: name it as a Ref does, tasks$/)
-  assert.match(made({ name: 'x'.repeat(81) }) ?? '', /^a field has a name of at most 80 characters: give it one$/)
+  assert.equal(made({ circle: '' }), 'a field is defined in a circle. Name the circle whose records show it.')
+  assert.equal(made({ kind: 'Tasks' }), 'a field is on a kind of records. Name it as a Ref does, tasks.')
+  assert.equal(made({ name: 'x'.repeat(81) }), 'a field has a name of at most 80 characters. Give it one.')
   assert.match(made({ type: 'percent' }) ?? '', /^a field is of one of core's types/)
 })
 

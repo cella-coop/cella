@@ -23,10 +23,10 @@ CREATE FUNCTION person.forgets(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN p.subject IS NULL THEN 'the write erases nothing'
-    WHEN p.subject IS DISTINCT FROM cella.actor() THEN 'the actor may not erase another person''s contact details: only their own'
+    WHEN p.subject IS NULL THEN 'the write erases nothing. Name whose contact details to erase.'
+    WHEN p.subject IS DISTINCT FROM cella.actor() THEN 'a person erases their own contact details alone. Sign in as the person whose details they are.'
     WHEN p.erased IS DISTINCT FROM '["contact"]'::jsonb OR p.restricted IS DISTINCT FROM '[]'::jsonb
-      THEN 'a person erases their contact details alone'
+      THEN 'a person erases their contact details alone. Erase the class contact, and restrict nothing.'
   END
   FROM (
     SELECT payload -> 'erasure' -> '$erasure' ->> 'subject' AS subject,

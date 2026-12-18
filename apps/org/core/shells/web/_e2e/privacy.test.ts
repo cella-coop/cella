@@ -120,7 +120,7 @@ test('Léa gives her email and phone, which the log commits to and the vault ope
   const given = settled(await profile({ person: lea, email: 'lea@bernard.example', phone: '+33 7 00 00 00 01' }, as(lea)))
   const opened1 = await opened(given.entry)
   assert.deepEqual([opened1.values.email, opened1.values.phone], ['lea@bernard.example', '+33 7 00 00 00 01'])
-  assert.match(reason(await forget({ person: lea }, as(camille))), /the actor may not erase another person's contact details: only their own/)
+  assert.match(reason(await forget({ person: lea }, as(camille))), /^a person erases their own contact details alone/)
   settled(await forget({ person: lea }, as(lea)))
   assert.deepEqual(await one('SELECT name, email, phone FROM person.person WHERE address = $1', [lea]), { name: 'Léa Bernard', email: 'redacted', phone: 'redacted' })
   const opened2 = await opened(given.entry)

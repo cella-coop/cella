@@ -2,7 +2,8 @@ import type { Columns, Guard } from '@cella/org-db'
 import type { Enrolling, Forgetting, Profiling, Revoking } from '../../../shared/models/rules.ts'
 
 // Where each field a rule reads sits in person's guards (`server/drivers/pg/`): the
-// payload as `p`, the person as `x`, the device as `d`, and the notary's
+// payload as `p`, the person as `x`, the device as `d`, a device the
+// payload names by the first 16 characters of its key, and the notary's
 // actor, device and verdict date. The actor is never null while the
 // notary runs a guard, and a column never null once its record is there,
 // which a rule before it holds, compares with `=`. The device that signed
@@ -21,6 +22,7 @@ const forgot: Columns<Forgetting> = {
 
 const enrolled: Columns<Enrolling> = {
   address: { sql: 'p.address' },
+  named: { sql: 'left(p.key, 16)' },
   key: { sql: 'd.key' },
   holder: { sql: 'd.address', notNull: true },
   enrolled: { sql: 'd.enrolled', notNull: true },
@@ -31,6 +33,7 @@ const enrolled: Columns<Enrolling> = {
 }
 
 const revoked: Columns<Revoking> = {
+  named: { sql: 'left(p.key, 16)' },
   key: { sql: 'd.key' },
   holder: { sql: 'd.address', notNull: true },
   revoked: { sql: 'd.revoked' },

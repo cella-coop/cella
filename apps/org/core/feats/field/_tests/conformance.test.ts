@@ -1,8 +1,8 @@
 // Field's conformance: its guards are those its driver lists, from rules;
-// its WHENs are its rules, compiled, token for token and in order; and
-// over generated states, the compiled SQL, run by Postgres, refuses and
-// allows as `decide` does in TypeScript, by the same rule (core db's
-// suite); and a fixture log holding each of its domain events at every
+// its WHENs are its rules, compiled, token for token and in order, and
+// each THEN its rule's words; and over generated states, the compiled SQL,
+// run by Postgres, refuses and allows as `decide` does in TypeScript, by
+// the same rule and in the same words (core db's suite); and a fixture log holding each of its domain events at every
 // version replays through its upcaster chain into its evolve (core
 // models' `replays`). Run by `cella test conformance field`.
 
@@ -10,7 +10,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
-import { disagreeing, seedOf, unheld, unlisted, vary } from '@cella/org-db'
+import { disagreeing, seedOf, unheld, unlisted, unsaid, vary } from '@cella/org-db'
 import { replays, type Written } from '@cella/org-models'
 import { evolve, rules, upcasters, versions, type Defining, type Event, type Evolved, type Filling } from '../shared/models/index.ts'
 import { guards } from '../server/drivers/pg/rules.ts'
@@ -41,24 +41,28 @@ test('each guard\'s WHENs are its rules, compiled, in order', () => {
   assert.deepEqual(unheld(sql, rules, guards), [])
 })
 
+test('each guard\'s THENs are its rules\' words, so a refusal reads the same in the preview and from the notary', () => {
+  assert.deepEqual(unsaid(sql, rules, guards), [])
+})
+
 // States near one each lets stand: a define naming a circle, a kind a
 // field socket plugs, a type of core's, and the field the write made; a fill on a record of a kind
 // that plugs the field socket.
 const near = {
   'field:field:define': {
-    fitting: { circle: 'web', socket: 'tasks', type: 'number', made: 'fd-0001' } satisfies Defining,
-    others: { socket: [null], type: ['percent', 'date'], made: [null] },
+    fitting: { circle: 'web', kind: 'tasks', socket: 'tasks', types: 'text, number, money, date', type: 'number', made: 'fd-0001' } satisfies Defining,
+    others: { kind: ['people'], socket: [null], type: ['percent', 'date'], made: [null] },
     absent: { circle: null },
   },
   'field:value:fill': {
-    fitting: { socket: 'tasks' } satisfies Filling,
+    fitting: { socket: 'tasks', field: 'fd-0001', kind: 'tasks', circle: 'web', type: 'number' } satisfies Filling,
     others: { socket: [null] },
   },
 } as const
 
 const states = (op: string) => vary(near[op as keyof typeof near] as Parameters<typeof vary>[0], 400, seedOf(op))
 
-test('over generated states, the compiled SQL refuses and allows as decide does, by the same rule', async () => {
+test('over generated states, the compiled SQL refuses and allows as decide does, by the same rule and in the same words', async () => {
   for (const g of guards) {
     assert.deepEqual(await disagreeing(db, rules, g, states), [], g.fn)
   }

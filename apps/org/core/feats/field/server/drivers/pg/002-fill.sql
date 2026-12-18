@@ -24,8 +24,9 @@ $$;
 REVOKE EXECUTE ON FUNCTION field.lets_fields(text, text[], text, regprocedure, text) FROM PUBLIC;
 
 -- Its WHENs are field's rules, shared/models/rules.ts, compiled by its
--- driver, but its ELSE, `field.unfit`, which it marks sqlOnly;
--- _tests/conformance.test.ts holds them equal.
+-- driver, the fill the write made and its field written by hand at their
+-- place, and its THENs their words; _tests/conformance.test.ts holds them
+-- equal.
 
 -- field:value:fill — whoever holds the power the record's feat names over
 -- its circle sets a field's value on it: the fill the write made on the
@@ -35,12 +36,19 @@ CREATE FUNCTION field.fills(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN p.kind IS NULL THEN 'the record takes no custom fields: fill one on a record whose feat plugs the field socket'
-    ELSE field.unfit(x.filled, x.record, x.h ->> 'circle')
+    WHEN p.kind IS NULL THEN 'the record takes no custom fields. Fill one on a record whose feat plugs the field socket.'
+    WHEN v.id IS NULL OR v.record IS DISTINCT FROM x.record OR v.circle IS DISTINCT FROM x.circle
+      THEN 'the write filled no field on the record. Fill it with this write.'
+    WHEN f.kind IS DISTINCT FROM split_part(v.record, '/', 1) OR f.circle IS DISTINCT FROM v.circle
+      THEN coalesce(v.field::text, 'none') || ' is not a field of ' || coalesce(split_part(v.record, '/', 1)::text, 'none') || ' in ' || coalesce(v.circle::text, 'none') || '. Fill one defined there.'
+    WHEN NOT field.fits(f.type, v.value)
+      THEN coalesce(v.field::text, 'none') || ' holds a ' || coalesce(f.type::text, 'none') || '. Give it one.'
   END
   FROM (SELECT payload ->> 'record' AS record, payload ->> 'filled' AS filled,
-               cella.host('field:value:fill', payload ->> 'record') AS h) x
-  LEFT JOIN cella.plug p ON p.socket = 'fields' AND p.kind = split_part(x.record, '/', 1);
+               cella.host('field:value:fill', payload ->> 'record') ->> 'circle' AS circle) x
+  LEFT JOIN cella.plug p ON p.socket = 'fields' AND p.kind = split_part(x.record, '/', 1)
+  LEFT JOIN field.value v ON v.id = x.filled
+  LEFT JOIN field.field f ON f.id = v.field;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES

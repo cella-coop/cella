@@ -1,7 +1,7 @@
 // Field alone, on a database holding only the app's core: each type's
-// values, fitting and not; what `field.defines`, `field.fills` and
-// `field.unfit` refuse, a define on a kind no socket plugs and one of a
-// type its kind's socket does not accept among them; a value set, replaced and cleared; the app role reads no field and no
+// values, fitting and not; what `field.defines` and `field.fills`
+// refuse, in their rules' words, a define on a kind no socket plugs and
+// one of a type its kind's socket does not accept among them; a value set, replaced and cleared; the app role reads no field and no
 // value but through `field.fields`; and how a define and a fill fold. Run
 // by `cella test slice field`.
 
@@ -76,16 +76,32 @@ test('what field.defines refuses, in its words', async () => {
     // A kind no socket plugs, people's records among them, and a type of
     // core's the kind's socket does not accept, each refused in words
     // naming what would do.
-    assert.equal(await says({ ...fitting, kind: 'people' }), 'people take no custom fields: define one on a kind whose feat plugs the field socket')
-    assert.equal(await says({ ...fitting, type: 'ref' }), 'tasks take fields of text, number, money, date alone: choose one of them')
+    assert.equal(await says({ ...fitting, kind: 'people' }), 'people take no custom fields. Define one on a kind whose feat plugs the field socket.')
+    assert.equal(await says({ ...fitting, type: 'ref' }), 'tasks take fields of text, number, money, date alone. Choose one of them.')
   } finally {
     await db.query(`DELETE FROM field.socket WHERE kind = 'tasks'`)
   }
 })
 
-test('a value is set, replaced and cleared, the newest fill holding it, each judged by field.unfit', async () => {
-  const unfit = async (filled: string, record = 'tasks/t-1001', circle = 'web') =>
-    (await one<{ r: string | null }>('SELECT field.unfit($1, $2, $3) AS r', [filled, record, circle])).r
+test('a value is set, replaced and cleared, the newest fill holding it, each judged by field.fills', async () => {
+  // Tasks and projects plug the field socket for this test alone, each
+  // record of theirs in Web; core alone plugs no kind, so the rows are the
+  // test's, rolled back after.
+  await db.query('BEGIN')
+  try {
+    await db.query(`CREATE FUNCTION field.held(id text) RETURNS jsonb LANGUAGE sql STABLE BEGIN ATOMIC SELECT jsonb_build_object('circle', 'web'); END`)
+    await db.query(`INSERT INTO cella.plug (socket, kind, power, holder, owner) VALUES ('fields', 'tasks', 'tend', 'field.held(text)', 'task'), ('fields', 'projects', 'tend', 'field.held(text)', 'project')`)
+    await judged()
+  } finally {
+    await db.query('ROLLBACK')
+  }
+})
+
+// What `field.fills` says of each fill the test makes, by its write, on
+// the record its payload names.
+const judged = async () => {
+  const unfit = async (filled: string, record = 'tasks/t-1001') =>
+    (await one<{ r: string | null }>('SELECT field.fills($1) AS r', [{ record, filled }])).r
   const set = await filling(db, { field: 'fd-0001', record: 'tasks/t-1001', circle: 'web', value: 3 })
   assert.match(set.filled, /^fv-\d{4,}$/)
   assert.equal(await unfit(set.filled), null)
@@ -102,19 +118,19 @@ test('a value is set, replaced and cleared, the newest fill holding it, each jud
   assert.deepEqual((await fields(db, 'tasks/t-1003', 'brand')).map((f) => f.name), ['Brief'])
   // Refused: a value not of its type, a field of another circle, of
   // another kind, and a fill on another record than the write names.
-  assert.match((await unfit((await filling(db, { field: 'fd-0001', record: 'tasks/t-1001', circle: 'web', value: 'three' })).filled)) ?? '', /^fd-0001 holds a number/)
-  assert.match((await unfit((await filling(db, { field: 'fd-0003', record: 'tasks/t-1001', circle: 'web', value: 'x' })).filled)) ?? '', /^fd-0003 is not a field of tasks in web/)
-  assert.match((await unfit((await filling(db, { field: 'fd-0001', record: 'projects/p-1', circle: 'web', value: 1 })).filled, 'projects/p-1')) ?? '', /is not a field of projects in web/)
-  assert.match((await unfit(set.filled, 'tasks/t-1002')) ?? '', /^the write filled no field on the record/)
-  assert.match((await unfit('fv-9999')) ?? '', /^the write filled no field on the record/)
-})
+  assert.equal(await unfit((await filling(db, { field: 'fd-0001', record: 'tasks/t-1001', circle: 'web', value: 'three' })).filled), 'fd-0001 holds a number. Give it one.')
+  assert.equal(await unfit((await filling(db, { field: 'fd-0003', record: 'tasks/t-1001', circle: 'web', value: 'x' })).filled), 'fd-0003 is not a field of tasks in web. Fill one defined there.')
+  assert.equal(await unfit((await filling(db, { field: 'fd-0001', record: 'projects/p-1', circle: 'web', value: 1 })).filled, 'projects/p-1'), 'fd-0001 is not a field of projects in web. Fill one defined there.')
+  assert.equal(await unfit(set.filled, 'tasks/t-1002'), 'the write filled no field on the record. Fill it with this write.')
+  assert.equal(await unfit('fv-9999'), 'the write filled no field on the record. Fill it with this write.')
+}
 
 test('field.fills refuses a fill on a record of a kind that plugs no field socket', async () => {
   // Core alone plugs the socket for no kind: a fill on any record is one
   // its feat takes no custom fields on.
   const { filled } = await filling(db, { field: 'fd-0001', record: 'tasks/t-1009', circle: 'web', value: 2 })
   const { r } = await one<{ r: string | null }>('SELECT field.fills($1) AS r', [{ record: 'tasks/t-1009', field: 'fd-0001', filled }])
-  assert.match(r ?? '', /^the record takes no custom fields: fill one on a record whose feat plugs the field socket/)
+  assert.equal(r, 'the record takes no custom fields. Fill one on a record whose feat plugs the field socket.')
   assert.deepEqual(await one(`SELECT op FROM cella.socket WHERE socket = 'fields'`), { op: 'field:value:fill' })
 })
 

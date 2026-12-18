@@ -3,7 +3,8 @@ import { actions } from '../../shared/models/actions.ts'
 import { evolve } from '../../shared/models/evolve.ts'
 import type { Forget, Profile, Profiled } from '../../shared/models/person.ts'
 import type { Open } from '../ports/index.ts'
-import { decided, evolved, pending } from './evolved.ts'
+import { erasing, known, ownDetails, ownProfile } from '../../shared/models/rules.ts'
+import { decided, evolved, pending, refusing } from './evolved.ts'
 
 type Action = keyof typeof actions
 
@@ -27,11 +28,11 @@ const profiling = (input: Profile, actor: string, open: Open): Write<Profiled> =
     state: async (tx) => {
       const people = open(tx)
       if (input.person !== actor) {
-        throw refusal('the actor may not edit another person\'s profile: only their own')
+        throw refusing(ownProfile, { person: input.person, actor })
       }
       const { state, today } = await people.load({ person: input.person })
       if (!state.people.has(input.person)) {
-        throw refusal('the write names no person the coop knows')
+        throw refusing(known, { person: null, actor })
       }
       const payload = { person: input.person, fields, values: Object.fromEntries(fields.map((c) => [c, pending(input[c])])) }
       const next = evolved(state, { op, actor, date: today, payload }).people.get(input.person)!
@@ -67,10 +68,10 @@ const forgetting = (input: Forget, actor: string, open: Open): Write<{ person: s
     request: input,
     state: async (tx) => {
       if (!input.person) {
-        throw refusal('the write erases nothing')
+        throw refusing(erasing, { subject: null, actor })
       }
       if (input.person !== actor) {
-        throw refusal('the actor may not erase another person\'s contact details: only their own')
+        throw refusing(ownDetails, { subject: input.person, actor })
       }
       const { state } = await open(tx).load({ person: input.person })
       evolve(state, { type: 'erased', n: 0, subject: input.person, classes: ['contact'] })

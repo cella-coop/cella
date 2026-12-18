@@ -58,10 +58,10 @@ CREATE FUNCTION person.enrols(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN p.address IS DISTINCT FROM cella.actor() THEN 'the actor may not enrol a device for another person: only for themselves'
-    WHEN d.key IS NULL THEN 'no device ' || left(coalesce(p.key, 'named'), 16) || ' is enrolled'
+    WHEN p.address IS DISTINCT FROM cella.actor() THEN 'a person enrols a device for their own address alone. Sign in as the person the device is for.'
+    WHEN d.key IS NULL THEN 'no device ' || coalesce(left(p.key, 16)::text, 'none') || ' is enrolled. Enrol the device the payload names.'
     WHEN d.address <> cella.actor() OR d.enrolled_by IS DISTINCT FROM cella.device() OR d.enrolled <> cella.verdict_date()
-      THEN 'device ' || left(p.key, 16) || ' was not enrolled by this write'
+      THEN 'device ' || coalesce(left(p.key, 16)::text, 'none') || ' was not enrolled by this write. Enrol a new device from one of your own.'
   END
   FROM (SELECT payload ->> 'address' AS address, payload ->> 'key' AS key) p
   LEFT JOIN person.device d ON encode(d.key, 'hex') = p.key;
@@ -74,9 +74,9 @@ CREATE FUNCTION person.revokes(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN d.key IS NULL THEN 'no device ' || left(coalesce(p.key, 'named'), 16) || ' is enrolled'
-    WHEN d.address <> cella.actor() THEN 'the actor may not revoke another person''s device ' || left(p.key, 16) || ': only their own'
-    WHEN d.revoked IS DISTINCT FROM cella.verdict_date() THEN 'device ' || left(p.key, 16) || ' was not revoked by this write'
+    WHEN d.key IS NULL THEN 'no device ' || coalesce(left(p.key, 16)::text, 'none') || ' is enrolled. Name a device the coop holds.'
+    WHEN d.address <> cella.actor() THEN 'device ' || coalesce(left(p.key, 16)::text, 'none') || ' is another person''s, and a person revokes only their own. Sign in as the person whose device it is.'
+    WHEN d.revoked IS DISTINCT FROM cella.verdict_date() THEN 'device ' || coalesce(left(p.key, 16)::text, 'none') || ' was not revoked by this write. Revoke a device not yet revoked.'
   END
   FROM (SELECT payload ->> 'key' AS key) p
   LEFT JOIN person.device d ON encode(d.key, 'hex') = p.key;

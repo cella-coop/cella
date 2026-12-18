@@ -177,7 +177,7 @@ pub enum Command {
     },
 
     #[cfg(feature = "dev")]
-    /// A preview of main for a host to serve behind a gate of its own: its build apart, served in dev mode on a fresh Lanterne
+    /// A preview of main a host serves on its loopback alone: its build apart, served in dev mode on a fresh Lanterne, and reached through an SSH tunnel
     Preview {
         #[command(subcommand)]
         command: Preview,
@@ -675,6 +675,24 @@ pub enum Preview {
         /// The directory `preview build` wrote, .data/preview/build unset
         #[arg(long, value_name = "DIR")]
         from: Option<PathBuf>,
+    },
+    /// Reach the preview a host serves on its loopback alone through an SSH tunnel from this machine, and open it in the browser; the tunnel closes when this exits
+    Open {
+        /// The host serving the preview, as ssh names it: unset, the `preview` the operator's config names
+        #[arg(long)]
+        host: Option<String>,
+
+        /// The port the preview listens on, on the host's 127.0.0.1
+        #[arg(long, default_value_t = 4173)]
+        port: u16,
+
+        /// The port the tunnel listens on, on this machine's 127.0.0.1: unset, the preview's
+        #[arg(long, value_name = "PORT")]
+        local: Option<u16>,
+
+        /// Hold the tunnel open without opening a browser
+        #[arg(long)]
+        no_browser: bool,
     },
 }
 

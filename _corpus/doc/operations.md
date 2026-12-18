@@ -279,6 +279,16 @@ verdict, pass or fail, is a git note on the candidate's commit under
 and pushed to the forge with `--remote`, where `cella release` reads
 it. A failure on main is fixed first, as a red main is.
 
+A preview of main is reached through an SSH tunnel, never published:
+`cella preview serve` listens on its host's `127.0.0.1` alone, and
+`cella preview open`, run on the operator's own machine, forwards a
+port of that machine's loopback to the preview's on the host and opens
+the browser on it, the host the operator's config names (`preview =
+"<host>"`) unless `--host` names another. The tunnel lasts as long as
+the command does, so only one who reaches the host by SSH reaches the
+preview, and only while they hold it open ([the
+CLI](../../apps/org/core/shells/cli/index.md#commands)).
+
 Lanterne's demo at demo.cella.coop is released this way from the
 workshop's flake, whose lock a commit moves (the operator, 19 Nov).
 app.cella.coop, the demo's first name, redirects permanently to

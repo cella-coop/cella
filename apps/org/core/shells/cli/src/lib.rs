@@ -8,6 +8,8 @@ pub mod call;
 #[cfg(feature = "dev")]
 mod check;
 pub mod cli;
+#[cfg(feature = "dev")]
+mod config;
 mod data;
 mod db;
 mod demo;
@@ -38,6 +40,8 @@ mod shell;
 mod site;
 #[cfg(feature = "dev")]
 mod test;
+#[cfg(feature = "dev")]
+mod tunnel;
 
 #[cfg(feature = "dev")]
 use cli::Ext;
@@ -134,7 +138,7 @@ pub fn dispatch(command: Command, verbose: bool) -> Result {
         Command::Demo { command } => demo::run(&Repo::find()?, &steps, command),
         Command::Build { app } => shell::build(&Repo::find()?, &steps, app.as_deref()),
         #[cfg(feature = "dev")]
-        Command::Preview { command } => preview::run(&Repo::find()?, &steps, command),
+        Command::Preview { command } => preview::run(&steps, command),
         #[cfg(feature = "dev")]
         Command::Registry { app, view } => {
             check::registry(&Repo::find()?, &steps, app.as_deref(), view.as_deref())

@@ -1,5 +1,5 @@
 import type { App } from '@cella/org-ui'
-import type { Filed } from '../../../shared/models/rebill.ts'
+import type { Filed, Spent as Spending } from '../../../shared/models/rebill.ts'
 import { intended } from '../../../shared/models/evolve.ts'
 import { mounted, extend, lazy } from '@cella/org-ui'
 import { expenses } from '@cella/org-expense/bindings'
@@ -16,7 +16,9 @@ export const app: App = mounted('expense-project', [], [
   extend(expenses, {
     columns: [{ key: 'project', label: 'Project', kind: 'badge', role: 'hidden', value: (r: { project: string }) => r.project }],
     page: {
-      related: (f: Filed) => (f.project ? [{ label: f.title ?? f.project, sub: 'billed on to', href: `/projects/${f.project}` }] : []),
+      // A project its reader cannot read: Restricted, linking nowhere.
+      related: (f: Filed) =>
+        f.restricted ? [{ label: 'Restricted', sub: 'billed on to' }] : f.project ? [{ label: f.title ?? f.project, sub: 'billed on to', href: `/projects/${f.project}` }] : [],
       blocks: [Project],
       // Filing it under a project shows it there at once, by its own
       // evolve.
@@ -24,6 +26,11 @@ export const app: App = mounted('expense-project', [], [
     },
   }),
   extend(projects, {
-    page: { blocks: [{ tab: projectsTabs.budget, block: Spent }] },
+    page: {
+      // An expense filed under it that its reader cannot read, as a Ref
+      // they cannot read shows: Restricted, an expense, linking nowhere.
+      related: (s: Spending) => s.expenses.filter((e) => e.id === null).map(() => ({ label: 'Restricted', sub: 'expense' })),
+      blocks: [{ tab: projectsTabs.budget, block: Spent }],
+    },
   }),
 ])

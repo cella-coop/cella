@@ -97,8 +97,9 @@ const one = (v: string | string[] | undefined): string => (Array.isArray(v) ? (v
 // project its form names, `by.fields.project`, by `actor` on `day`, read
 // as `event` reads it and evolved on the filing shown, the same evolve
 // replay equality holds equal to the fold: the expense filed under that
-// project, replacing any it was under, which the panel and its related
-// name by its title among the live projects it offers. The panel's data
+// project, replacing any it was under, one Restricted to its reader too,
+// which the panel and its related name by its title among the live
+// projects it offers. The panel's data
 // names no expense, so the filing is evolved by a key of its own. Null
 // for the coop's own, no project, and one it does not offer, which show
 // once they settle, and for any other write. Whether the actor may file
@@ -112,5 +113,5 @@ export function intended(action: string, f: Filed, by: { actor: string; day: str
   const shown = new Map<string, Rebill>(f.project ? [['', { expense: '', project: f.project }]] : [])
   const e = event({ n: 0, op: 'expense-project:expense:rebill', actor: by.actor, date: by.day, payload: { expense: '', project: project.id }, v: versions })!
   const next = evolve(shown, e).get('')
-  return next?.project === project.id ? { ...f, project: project.id, title: project.title } : null
+  return next?.project === project.id ? { ...f, project: project.id, title: project.title, restricted: false } : null
 }

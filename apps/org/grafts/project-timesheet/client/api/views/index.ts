@@ -10,7 +10,8 @@ const Time = lazy(() => import('../../components/Time.svelte'))
 // The graft's client side: each entry's project, a field the timesheets
 // group and filter by; what each project's time spent of its
 // budget; and on a project's Budget tab, its time, a table by member and
-// entry the overview has no room for, with logging time against it.
+// entry the overview has no room for, with logging time against it, an
+// entry or a project its reader cannot read shown as Restricted.
 export const app: App = mounted('project-timesheet', [], [
   extend(timesheets, {
     columns: [
@@ -28,6 +29,9 @@ export const app: App = mounted('project-timesheet', [], [
         { label: 'Hours', value: t.hours, kind: 'number' },
         { label: 'Spent', currency: base, value: t.spent, kind: 'money' },
       ],
+      // A time entry booked to it that its reader cannot read, as a Ref
+      // they cannot read shows: Restricted, an entry, linking nowhere.
+      related: (t: Spent) => t.entries.filter((e) => e.id === null).map(() => ({ label: 'Restricted', sub: 'entry' })),
       blocks: [{ tab: projectsTabs.budget, block: Time }],
     },
   }),

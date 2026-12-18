@@ -120,7 +120,8 @@ export function intended(action: string, c: Charged, by: { actor: string; day: s
   if (action !== 'charge' || !project) {
     return null
   }
-  const shown = new Map<string, Charge>(c.project ? [['', { invoice: '', project: c.project.id }]] : [])
+  // A Restricted project is charged still, to one the page cannot name.
+  const shown = new Map<string, Charge>(c.project ? [['', { invoice: '', project: c.project.id ?? '' }]] : [])
   const e = event({ n: 0, op: 'invoice-project:invoice:link', actor: by.actor, date: by.day, payload: { invoice: '', project: project.id }, v: versions })!
   const next = evolve(shown, e).get('')
   return next?.project === project.id ? { ...c, project } : null

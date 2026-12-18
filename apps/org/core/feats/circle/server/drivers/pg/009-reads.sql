@@ -70,8 +70,9 @@ RETURN schema IN ('cella', 'vault', 'migration', 'public', 'information_schema',
 -- alone: an OR of the same EXISTS, so a row reads to that role where any
 -- end reads. The role logs in as no one and is a member of the app role,
 -- so every end reads to it under the app role's own policies, as the
--- reader `cella.actor` names; it owns `circle.linked`, the one way the
--- app reads a link by any of its ends.
+-- reader `cella.actor` names; it owns `circle.linked_as_reader`, which
+-- `circle.linked` calls, the one way the app reads a link by any of its
+-- ends.
 DO $$
 BEGIN
   IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'cella_links') THEN
@@ -187,9 +188,12 @@ CREATE EVENT TRIGGER scoped ON ddl_command_end
 -- the reader reads no end of. A table `circle.scoped` made no link is
 -- refused. A query reading it reads each end through its feat's
 -- published query, as its reader, and shows one that finds no row as
--- Restricted.
-CREATE FUNCTION circle.linked(link anyelement) RETURNS SETOF anyelement
-LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+-- Restricted. A reader who sees every row, a write's transaction or a
+-- superuser's tools and tests (`cella.sees`), reads every row of it, as
+-- they read every other table: the link table itself, not as
+-- `cella_links`, which would judge them as no reader at all.
+CREATE FUNCTION circle.link_table(link anyelement) RETURNS regclass
+LANGUAGE plpgsql STABLE SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
   t regclass;
 BEGIN
@@ -200,13 +204,33 @@ BEGIN
     RAISE EXCEPTION '% is no link table: circle.linked reads only a table commented ''link: <column> = <schema>.<table>.<key>, …''', pg_typeof(link)
       USING ERRCODE = 'invalid_parameter_value';
   END IF;
-  RETURN QUERY EXECUTE format('SELECT * FROM %s', t);
+  RETURN t;
 END
 $$;
-ALTER FUNCTION circle.linked(anyelement) OWNER TO cella_links;
-COMMENT ON FUNCTION circle.linked(anyelement) IS 'audience: readers of any end of the link: a link table''s rows, each where its reader reads one of its ends, under that end''s own row-level policies';
-REVOKE EXECUTE ON FUNCTION circle.linked(anyelement) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION circle.linked(anyelement) TO cella_app;
+
+CREATE FUNCTION circle.linked_as_reader(link anyelement) RETURNS SETOF anyelement
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+  RETURN QUERY EXECUTE format('SELECT * FROM %s', circle.link_table(link));
+END
+$$;
+ALTER FUNCTION circle.linked_as_reader(anyelement) OWNER TO cella_links;
+COMMENT ON FUNCTION circle.linked_as_reader(anyelement) IS 'audience: readers of any end of the link: a link table''s rows, each where its reader reads one of its ends, under that end''s own row-level policies';
+REVOKE EXECUTE ON FUNCTION circle.linked_as_reader(anyelement) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION circle.linked_as_reader(anyelement) TO cella_app;
+
+CREATE FUNCTION circle.linked(link anyelement) RETURNS SETOF anyelement
+LANGUAGE plpgsql STABLE SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+  t regclass := circle.link_table(link);
+BEGIN
+  IF cella.sees(t::text) THEN
+    RETURN QUERY EXECUTE format('SELECT * FROM %s', t);
+  ELSE
+    RETURN QUERY SELECT * FROM circle.linked_as_reader(link);
+  END IF;
+END
+$$;
 
 -- The tables of the feats and the grafts, and of core's structure, that
 -- escape the reading rule:

@@ -1,6 +1,6 @@
 +++
 title = "contact-invoice"
-updated = 2026-12-17
+updated = 2026-12-18
 +++
 
 Who an invoice bills: a client, a contact holding the client role
@@ -37,7 +37,11 @@ their own, so it keeps no circle of its own and declares its ends,
 takes core's policy `ends`, so a billing reads where the invoice and
 the contact both read, each under its own feat's row-level policies,
 in its own circle. A billing's write names the invoice's circle,
-the one its power is asked over.
+the one its power is asked over. Its reads read it through core's
+`circle.linked` instead, the billings either of whose ends their reader
+reads ([reading](../../core/feats/circle/index.md#reading)), so a
+billing shows to a reader of either end, the other as Restricted
+([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 ## Actions
 
@@ -100,7 +104,7 @@ by its evolve gives the same billings, row for row, from the billings
 the founding carried. `_tests/enabling.test.ts`: a link is refused until
 its circle enables contact and invoice. `_tests/conformance.test.ts`
 replays a fixture log holding `billed` at every version through its
-upcaster chain into its evolve. `_tests/reads.test.ts`: `standing` reads each end as its reader, read whole a contact and what its invoice leaves owed, and a reader in no circle no row.
+upcaster chain into its evolve. `_tests/reads.test.ts`: `standing` reads each end as its reader, read whole a contact and what its invoice leaves owed, and a reader in no circle no row; and whom an invoice bills, the Client column and a contact's invoices, read as a reader of the invoice alone, show its contact as Restricted, as a reader of the contact alone show its invoice as a Restricted row, and as a reader of both show each whole.
 
 ## Invariants
 
@@ -118,7 +122,15 @@ feat checks it.
 
 ## Reads
 
-It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)), never their tables: a contact through contact's `contact.named` and an invoice through invoice's `invoice.booked` and `invoice.standing`, each reading as its reader. The trigger on `billing` reads both ends as the write reads them; `standing` reads each end as its reader, so a contact or an invoice its reader cannot read is none of what it shows, and `_tests/reads.test.ts` (`cella test slice contact-invoice`) holds it.
+It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)), never their tables: a contact through contact's `contact.named` and an invoice through invoice's `invoice.booked`, `invoice.billing` and `invoice.standing`, each reading as its reader. The trigger on `billing` reads both ends as the write reads them; `standing` reads each end as its reader, so a contact or an invoice its reader cannot read is none of what it sums.
+
+Its reads of a billing read it through `circle.linked`, so a billing shows to a reader of either end, the end they cannot read as Restricted, by its role's words alone, never its id or its name:
+
+- whom an invoice bills, on the invoice's page, shows a contact its reader cannot read as Restricted, a client, linking nowhere, its id and name null;
+- the invoices' Client column names such a contact Restricted, with no id, so the invoice shows on no contact's Invoices tab;
+- the invoices a contact is billed by, on the contact's page, show an invoice its reader cannot read as a Restricted row after those they read, its id, label, day, currency, amounts and state null, drawn in its Related as Restricted, an invoice; its Owes figure sums only the invoices its reader reads.
+
+Each reads only a billing whose own record its reader reads: an invoice's client only of an invoice they read, a contact's invoices only of a contact they read. `_tests/reads.test.ts` (`cella test slice contact-invoice`) holds each as a reader of the invoice alone, of the contact alone and of both.
 
 ## Code
 
@@ -144,7 +156,8 @@ that queries it.
 
 Adds to the invoices the client each bills, a column a table shows
 once a view does, drawn as the contact's chip; to an invoice's page the
-client it bills, or that it is unbilled,
+client it bills, that it is unbilled, or Restricted where its reader
+cannot read the contact,
 with the form that links it (`link`), whose picker offers the clients
 not archived and no other contact; and to the contacts what each owes,
 from `contact_invoice.standing`, and to a contact's page, in an Invoices tab, the invoices

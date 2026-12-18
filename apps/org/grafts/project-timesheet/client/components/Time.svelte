@@ -3,7 +3,8 @@
   import type { Time } from '../../shared/models/booking.ts'
 
   // The project's time: its hours and what its billable hours spent of the
-  // budget, who worked them, the latest entries, and logging time
+  // budget, who worked them, the latest entries, one its reader cannot
+  // read Restricted, and logging time
   // against it as the acting member, for the circle they name.
   let { data }: { data: Time; id: string } = $props()
 
@@ -19,7 +20,9 @@
     { key: 'day', label: 'Day', kind: 'date', value: (e) => e.day },
     { key: 'member', label: 'Member', kind: 'person', value: (e) => e.member },
     { key: 'hours', label: 'Hours', kind: 'number', value: (e) => e.hours },
-    { key: 'billable', label: 'Kind', kind: 'badge', value: (e) => (e.billable ? 'billable' : 'internal') },
+    // An entry its reader cannot read: Restricted, its day, member and
+    // hours none, linking nowhere.
+    { key: 'billable', label: 'Kind', kind: 'badge', value: (e) => (e.id === null ? 'Restricted' : e.billable ? 'billable' : 'internal') },
   ]
   const kinds = [
     { value: 'billable', label: 'billable' },
@@ -54,5 +57,5 @@
 </Section>
 
 <Section title="Latest entries" count={data.entries.length}>
-  <Table columns={latest} rows={data.entries} href={(e: Row) => `/timesheets/${e.id}`} />
+  <Table columns={latest} rows={data.entries} href={(e: Row) => (e.id === null ? undefined : `/timesheets/${e.id}`)} />
 </Section>

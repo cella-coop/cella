@@ -2602,13 +2602,17 @@ the op and the end it gained or lost, or the guards that read it now.
 A query is *enforced* where a graft's query reads its link through
 `circle.linked` (`cella test slice project-task`): project-task's
 `tasks` and `count` show a project's reader a task they cannot read as
-a Restricted row and count it. `circle.linked` reads a link to a
+a Restricted row and count it, and the work grafts' reads, contact-invoice,
+contact-project, expense-file, expense-project, invoice-project,
+membership-project, membership-task and project-timesheet, show a
+reader of either end the other as Restricted, each held by its slice
+test (`cella test slice <graft>`). `circle.linked` reads a link to a
 reader of any end, and only a link (`cella test slice project-task`;
 `cella test e2e denial`, which reads every link through it as a reader
-in no circle and finds no row). The other grafts' queries over a link
-still read its table, so they drop a link whose other end their reader
-cannot read, until each moves onto it; no tool yet refuses one that
-does not. A move is *accepted*: ruled on 15 Dec and not yet built.
+in no circle and finds no row). The governance and posting grafts'
+queries over a link still read its table, so they drop a link whose
+other end their reader cannot read, until each moves onto it; no tool
+yet refuses one that does not. A move is *accepted*: ruled on 15 Dec and not yet built.
 A command's binding is *enforced*, by `cella check flows`. A command is
 *enforced* for every op that registers the ends it binds
 (`circle_person.empowered` at run time; `cella test slice
@@ -4421,12 +4425,12 @@ A graft's link resolves as a Ref does
 ([permission propagation](#permission-propagation)): it shows to whoever reads one of its
 ends, and an end they cannot read shows as Restricted, by its role
 alone, never its id, its kind or its title. Core reads it so, as
-`cella.linking` reads the index, through a function that runs as its
-owner, `circle.linked`, whose owner reads each end under that end's
-own row-level policies as the reader
+`cella.linking` reads the index, through `circle.linked`, which reads by a function that runs as its
+owner, whose owner reads each end under that end's own row-level
+policies as the reader
 ([reading](../../apps/org/core/feats/circle/index.md#reading)); a project's
-tasks read their link through it first, and the other grafts' queries
-move onto it (*accepted*). A link whose record moves to another circle
+tasks and the work grafts' reads read their links through it, and the
+governance and posting grafts' queries move onto it (*accepted*). A link whose record moves to another circle
 stands, and each read of it is judged again as its reader
 (*accepted*).
 

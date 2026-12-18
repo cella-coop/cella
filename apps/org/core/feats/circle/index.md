@@ -327,7 +327,8 @@ as Restricted, as a Ref resolves
 ([permission propagation](../../../../../_corpus/doc/architecture.md#permission-propagation)),
 and core gives a graft's query that read: `circle.linked(NULL::<link
 table>)`, the link table's rows any end of which its reader reads. It
-runs as its owner, `cella_links`, a role that logs in as no one, owns
+reads them by `circle.linked_as_reader`, which runs as its owner,
+`cella_links`, a role that logs in as no one, owns
 nothing else and is a member of the app role, so every end reads to it
 under the app role's own row-level policies, as the reader whom
 `cella.actor` names; `circle.scoped` gives it one policy more on each
@@ -335,7 +336,10 @@ link table, `ends_links`, an OR of the same `EXISTS`, one per end it
 names, so beside `ends` a row reads to it where any end reads. It reads
 only a table `circle.scoped` made a link, and refuses any other; it is
 commented `'audience: readers of any end of the link'`, its `EXECUTE`
-revoked from `PUBLIC` and granted to the app role. The link table's own
+revoked from `PUBLIC` and granted to the app role. A reader who sees
+every row, a write's transaction or a superuser's tools and tests
+(`cella.sees`), reads every row of the link through `circle.linked`, as
+they read every other table, never judged as `cella_links`. The link table's own
 policy stays `ends`: the app reads a link through its table only where
 every end reads, and through `circle.linked` where any does, and a
 query reading it shows an end its reader cannot read as Restricted, by

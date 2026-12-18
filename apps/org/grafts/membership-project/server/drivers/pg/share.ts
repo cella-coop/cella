@@ -23,12 +23,22 @@ export async function pot(db: Db, projects: readonly string[]): Promise<Pot[]> {
   const { rows: members } = await db.query<{ address: string; name: string }>(
     `SELECT m.address, p.name FROM membership.roster m JOIN person.person p ON p.address = m.address WHERE membership.active(m.address, cella.verdict_date()) ORDER BY p.name`,
   )
+  // Its lead and its project members read through core's `circle.linked`,
+  // each of a project its reader reads, so a member they cannot read is
+  // Restricted: their address and name null, a project member after those
+  // they read.
   const { rows: leads } = await db.query<Placed & { project: string }>(
-    `SELECT l.project, l.member AS address, p.name FROM membership_project.lead l JOIN person.person p ON p.address = l.member WHERE l.project = ANY($1::text[])`,
+    `SELECT l.project, m.address, p.name FROM circle.linked(NULL::membership_project.lead) l
+     JOIN project.portfolio pr ON pr.id = l.project
+     LEFT JOIN (membership.roster m JOIN person.person p ON p.address = m.address) ON m.address = l.member
+     WHERE l.project = ANY($1::text[])`,
     [projects],
   )
   const { rows: placed } = await db.query<Placed & { project: string }>(
-    `SELECT m.project, m.member AS address, p.name FROM membership_project.member m JOIN person.person p ON p.address = m.member WHERE m.project = ANY($1::text[]) ORDER BY p.name`,
+    `SELECT c.project, m.address, p.name FROM circle.linked(NULL::membership_project.member) c
+     JOIN project.portfolio pr ON pr.id = c.project
+     LEFT JOIN (membership.roster m JOIN person.person p ON p.address = m.address) ON m.address = c.member
+     WHERE c.project = ANY($1::text[]) ORDER BY m.address IS NULL, p.name, m.address`,
     [projects],
   )
   const n = (x: string | null | undefined) => whole(x, true)

@@ -8,10 +8,11 @@ export interface Granted {
 }
 
 // Who runs the project, its lead or one of its members: an active
-// member, by address and name.
+// member, by address and name; one its reader cannot read is
+// Restricted, their address and name null.
 export interface Placed {
-  address: string
-  name: string
+  address: string | null
+  name: string | null
 }
 
 // A project's pot: its budget, what was shared from it and what is left,

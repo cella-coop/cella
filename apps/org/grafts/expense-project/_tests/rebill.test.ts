@@ -92,5 +92,5 @@ const asNobody = async <T>(run: () => Promise<T>): Promise<T> => {
 
 test('the projects an expense may be filed under read as their reader: one who reads no project reads none', async () => {
   assert.deepEqual((await placesOf(db, ['ex-9002']))[0].projects.map((p) => p.id), ['fair', 'shop'])
-  assert.deepEqual(await asNobody(() => placesOf(db, ['ex-9002'])), [{ project: null, title: null, projects: [] }])
+  assert.deepEqual(await asNobody(() => placesOf(db, ['ex-9002'])), [{ project: null, title: null, restricted: false, projects: [] }])
 })

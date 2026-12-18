@@ -3,15 +3,23 @@ import type { Assigned } from '../../../shared/models/assignment.ts'
 
 // Who does each task, by task: the assignee's name, which a board may
 // group by, and their address, by which their page jumps to their tasks.
-export const assignees =
-  'SELECT a.task AS id, mp.name AS assignee, a.member AS assigned FROM membership_task.assignment a JOIN (membership.roster m JOIN person.person mp ON mp.address = m.address) ON m.address = a.member'
+// Its assignments read through core's `circle.linked`, so a member its
+// reader cannot read is named Restricted, with no address.
+export const assignees = `SELECT a.task AS id, coalesce(mp.name, 'Restricted') AS assignee, m.address AS assigned
+  FROM circle.linked(NULL::membership_task.assignment) a
+  LEFT JOIN (membership.roster m JOIN person.person mp ON mp.address = m.address) ON m.address = a.member`
 
 // Who does each task of the ids it reads, in their order, none where it
 // is unassigned, each with the active members it may go to, read once
-// for the call.
+// for the call. Its assignments read through core's `circle.linked`,
+// each of a task its reader reads, so a member they cannot read is
+// Restricted: assigned, their address and name null.
 export async function assigned(db: Db, tasks: readonly string[]): Promise<Assigned[]> {
-  const { rows } = await db.query<{ task: string; address: string; name: string }>(
-    'SELECT a.task, m.address, mp.name FROM membership_task.assignment a JOIN (membership.roster m JOIN person.person mp ON mp.address = m.address) ON m.address = a.member WHERE a.task = ANY($1::text[])',
+  const { rows } = await db.query<{ task: string; address: string | null; name: string | null }>(
+    `SELECT a.task, m.address, mp.name FROM circle.linked(NULL::membership_task.assignment) a
+     JOIN task.worklist t ON t.id = a.task
+     LEFT JOIN (membership.roster m JOIN person.person mp ON mp.address = m.address) ON m.address = a.member
+     WHERE a.task = ANY($1::text[])`,
     [tasks],
   )
   const { rows: members } = await db.query<{ address: string; name: string }>(

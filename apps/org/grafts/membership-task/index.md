@@ -23,11 +23,23 @@ no circle of its own and declares its ends, `task = task.task.id, member
 = membership.member.address`. It takes core's policy `ends`, so an
 assignment reads where the task and the member both read, each under its
 own feat's row-level policies, in its own circle. An assignment's write
-names the task's circle, the one its power is asked over.
+names the task's circle, the one its power is asked over. Its reads read
+it through core's `circle.linked` instead, the assignments either of
+whose ends their reader reads ([reading](../../core/feats/circle/index.md#reading)),
+so an assignment shows to a reader of either end, the other as
+Restricted ([permission
+propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 ## Reads
 
-membership-task reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): task's `task.worklist` and membership's `membership.roster`, each reading as its reader, and `membership.active`, whether a person is an active member on a day, so a task's assignee shows only on a task its reader reads. Its guard reads them as `cella_guards`, whom the feats' row-level policies let read the whole, so a guard judging past what its reader reads needs no feat's guard query.
+membership-task reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): task's `task.worklist` and membership's `membership.roster`, each reading as its reader, with the member's name from core's `person.person`, and `membership.active`, whether a person is an active member on a day. Its guard reads them as `cella_guards`, whom the feats' row-level policies let read the whole, so a guard judging past what its reader reads needs no feat's guard query.
+
+Its reads of an assignment read it through `circle.linked`, so an assignment shows to a reader of either end, a member its reader cannot read, by `membership.roster` and `person.person`, as Restricted, by its role's words alone, never their address or their name:
+
+- who does a task, on the task's page, shows such a member as Restricted, an assignee, linking nowhere, their address and name null; it reads only an assignment of a task its reader reads, so a reader of the member alone sees no assignee on a task they do not read;
+- the tasks' Assignee column names such a member Restricted, with no address, so the task shows in no person's jump to their tasks.
+
+`_tests/reads.test.ts` (`cella test slice membership-task`) holds each as a reader of the task alone, of the member alone and of both.
 
 ## Actions
 
@@ -107,6 +119,11 @@ circle, a task given again goes to its new assignee, one taken keeps no
 row, and an assignee no active member is refused.
 `_tests/conformance.test.ts` replays a fixture log holding `assigned` at
 every version through its upcaster chain into its evolve.
+`_tests/reads.test.ts`: who does a task, on its page and in the Assignee
+column, read as a reader of the task alone, shows its member as
+Restricted, their address and name null; as a reader of the member
+alone, the task's page shows no assignee; and as a reader of both, or
+read whole, shows the member whole.
 
 ## Invariants
 
@@ -122,7 +139,9 @@ Adds to each task its assignee, a person field by their address, which
 the tasks' board shows as their chip on its cards and may group by, and
 by which a person's page jumps in its Related to the tasks they do, the
 tasks collection filtered to them; and to a task's Details, the assignee
-and the form that gives it to someone.
+and the form that gives it to someone. An assignee its reader cannot
+read shows as Restricted, in the column and in the Details, linking
+nowhere.
 
 ## Code
 

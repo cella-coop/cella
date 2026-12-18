@@ -1,4 +1,5 @@
 import type { App } from '@cella/org-ui'
+import type { Receipt } from '../../../shared/models/receipt.ts'
 import { mounted, extend, lazy } from '@cella/org-ui'
 import { expenses, expensesTabs } from '@cella/org-expense/bindings'
 
@@ -13,6 +14,11 @@ export const app: App = mounted('expense-file', [], [
   extend(expenses, {
     create: Capture,
     columns: [{ key: 'receipts', label: 'Receipts', kind: 'number', role: 'hidden', value: (r: { receipts: number }) => r.receipts }],
-    page: { blocks: [{ tab: expensesTabs.receipts, block: Receipts }] },
+    page: {
+      // A receipt attached to it that its reader cannot read, as a Ref
+      // they cannot read shows: Restricted, a receipt, linking nowhere.
+      related: (d: { receipts: Receipt[] }) => d.receipts.filter((r) => r.id === null).map(() => ({ label: 'Restricted', sub: 'receipt' })),
+      blocks: [{ tab: expensesTabs.receipts, block: Receipts }],
+    },
   }),
 ])

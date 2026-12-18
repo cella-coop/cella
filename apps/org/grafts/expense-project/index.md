@@ -1,6 +1,6 @@
 +++
 title = "expense-project"
-updated = 2026-12-17
+updated = 2026-12-18
 +++
 
 The project an expense was spent for, to bill on to its client; an
@@ -22,11 +22,23 @@ expense.expense.id, project = project.project.id`. It takes core's
 policy `ends`, so a filing reads where the expense and the project both
 read, each under its own feat's row-level policies, in its own circle. A
 filing's write names the expense's circle, the one its power is asked
-over.
+over. Its reads read it through core's `circle.linked` instead, the
+filings either of whose ends their reader reads
+([reading](../../core/feats/circle/index.md#reading)), so a filing shows
+to a reader of either end, the other as Restricted
+([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 ## Reads
 
-expense-project reads the feats it joins only through their published queries, never their tables, but for the sums it shares ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): expense's `expense.claims` and project's `project.portfolio`, each reading as its reader, so a project's expenses show only those its reader reads. Its guard reads them as `cella_guards`, whom the feats' row-level policies let read the whole, so a guard judging past what its reader reads needs no feat's guard query. Its analytical contract reads expense's, `expense.expenses`, as its owner. `spent`, which shares a project's sums with every reader, as its audience declares, reads expense's table as its owner, listed in `tools/joined.mjs`: Postgres reads a reader's query nested in an owner's view as the view's reader.
+expense-project reads the feats it joins only through their published queries, never their tables, but for the sums it shares ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): expense's `expense.claims` and project's `project.portfolio`, each reading as its reader. Its guard reads them as `cella_guards`, whom the feats' row-level policies let read the whole, so a guard judging past what its reader reads needs no feat's guard query. Its analytical contract reads expense's, `expense.expenses`, as its owner. `spent`, which shares a project's sums with every reader, as its audience declares, reads expense's table as its owner, listed in `tools/joined.mjs`: Postgres reads a reader's query nested in an owner's view as the view's reader.
+
+Its reads of a filing read it through `circle.linked`, so a filing shows to a reader of either end, the end they cannot read as Restricted, by its role's words alone, never its id or its title:
+
+- the project an expense is filed under, on the expense's page, shows a project its reader cannot read as Restricted, billed on to, linking nowhere, its id and title null and `restricted` set, distinct from the coop's own, which is unfiled;
+- the expenses' Project column names such a project Restricted, never the coop;
+- the expenses a project's members spent for it, on the project's Budget tab, show an expense its reader cannot read as a Restricted row after those they read, its id, label, day, currency, amount and status null, drawn in its Related as Restricted, an expense; its totals stay `spent`'s, the sums it shares with every reader.
+
+Each reads only a filing whose own record its reader reads: an expense's project only of an expense they read, a project's expenses only of a project they read. `_tests/reads.test.ts` (`cella test slice expense-project`) holds each as a reader of the expense alone, of the project alone and of both.
 
 ## Actions
 
@@ -108,8 +120,13 @@ nothing filed. `_tests/conformance.test.ts` replays a fixture log
 holding `rebilled` at every version through its upcaster chain into its
 evolve. `_tests/intended.test.ts`: filing an expense under a project
 shows it filed there at once, by its evolve, the read untouched for a
-refusal to return to; the coop's own, a project it does not offer, and
-any other write, predict none.
+refusal to return to, one under a project Restricted to its reader shown
+filed where it moves; the coop's own, a project it does not offer, and
+any other write, predict none. `_tests/reads.test.ts`: an expense's
+project and the Project column, read as a reader of the expense alone,
+show its project as Restricted, never the coop; a project's expenses,
+read as a reader of the project alone, show the expense as a Restricted
+row, its totals the shared sums; and as a reader of both, each whole.
 
 ## Code
 
@@ -134,9 +151,12 @@ that queries it.
 
 ## Shell
 
-Adds an expense's project to the list, the coop where it is under none,
-and to its page, a panel of its overview with the form to file it; and to a project's Budget
-tab, what was spent for it. Filing it under a project shows it there at
+Adds an expense's project to the list, the coop where it is under none
+and Restricted where its reader cannot read the project, and to its
+page, a panel of its overview with the form to file it, saying
+Restricted for such a project; and to a project's Budget tab, what was
+spent for it, an expense its reader cannot read a Restricted row
+linking nowhere. Filing it under a project shows it there at
 once, in the panel and among its related, by its extension's
 `intends`, its own evolve over its own data on the expense
 (`intended`); a refusal, as of another member's expense, returns it to

@@ -22,3 +22,8 @@ END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES
   ('membership-task:task:assign', 'membership_task.assigns(jsonb)', 'membership-task');
+
+-- An assignment binds no record past its task but a member, which is no
+-- end, as a person is: it registers no end, and is judged over the
+-- task's circle alone (architecture.md, "Permission propagation").
+SELECT circle_person.register_unbound('membership-task:task:assign', 'member', 'membership-task');

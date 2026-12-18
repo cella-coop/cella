@@ -1,6 +1,6 @@
 +++
 title = "membership-task"
-updated = 2026-12-17
+updated = 2026-12-18
 +++
 
 Who does a task. A task without an assignee is unassigned, not invalid.
@@ -37,7 +37,11 @@ membership-task reads the feats it joins only through their published queries, n
 
 `002-powers.sql` registers the power in `cella.power`, which core
 circle-person's guard checks over the task's circle, the one the write
-names.
+names. An assignment binds no record past its task but a member, which
+is no end, as a person is, so it registers no end and is judged over
+the task's circle alone, never the member's: `002-powers.sql` declares
+its `member` a member (`circle_person.register_unbound`, [permission
+propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 Every command takes a list of items and answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):

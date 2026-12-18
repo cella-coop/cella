@@ -374,6 +374,32 @@ END;
 
 REVOKE EXECUTE ON FUNCTION circle_person.register_binding(text, text, regprocedure, text, text) FROM PUBLIC;
 
+-- Each payload member of an op naming a member of the coop, which is no
+-- end, as a person is: the op is judged over its own record's circle
+-- alone, never the member's. No guard reads it; it is a graft's word
+-- that its op binds nothing past its record but a member, which
+-- sql-check reads. A graft's migration declares each by
+-- `register_unbound`, and never inserts the row itself.
+CREATE TABLE circle_person.unbound (
+  op text NOT NULL,
+  member text NOT NULL,
+  owner text NOT NULL,
+  PRIMARY KEY (op, member)
+);
+
+COMMENT ON TABLE circle_person.unbound IS 'registry: each payload member of an op that names a member of the coop, no end, as each graft declares it';
+
+GRANT SELECT ON circle_person.unbound TO cella_app, cella_guards;
+
+CREATE FUNCTION circle_person.register_unbound(op text, member text, owner text) RETURNS void
+LANGUAGE sql
+BEGIN ATOMIC
+  INSERT INTO circle_person.unbound (op, member, owner)
+  VALUES (register_unbound.op, register_unbound.member, register_unbound.owner);
+END;
+
+REVOKE EXECUTE ON FUNCTION circle_person.register_unbound(text, text, text) FROM PUBLIC;
+
 -- The owning circle of the record a write of `op` concerns, by its
 -- payload: where its op registered how to read it from the record, what
 -- that reads, null where there is no such record, and the payload's

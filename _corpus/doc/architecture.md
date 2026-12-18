@@ -323,7 +323,8 @@ feats.**
   grafts among them, found by name, never one of equal or higher order
   ([graft order](#graft-order)); of them it imports only their
   contract, never a slice's `./app`.
-- *accepted*: a graft's permissions come from the records it links. A
+- *enforced* (`circle.linked`, `circle_person.empowered`, `sql-check`'s
+  `links`): a graft's permissions come from the records it links. A
   query needs read access on every end it shows, an end its reader
   cannot read shown as Restricted; a command needs power over every
   circle it changes or binds; a link binding a record that moves
@@ -2614,12 +2615,26 @@ reads that end. The posting grafts' reads, bill-transaction,
 expense-transaction, invoice-transaction, payslip-transaction and
 returns-transaction, show a reader of the record an entry posts who
 cannot read the books that entry as Restricted, with no id, day,
-account or amount, each held by its slice test; none reads a link from
-the entry's side. `circle.linked` reads a link to a
+account or amount, and from the entry's side each extends a journal
+entry's page with what it posts, so a reader of the books who cannot
+read the bill, the claim, the invoice, the payslip or the return an
+entry posts reads it there as Restricted, with no id, title, party or
+amount, each held by its slice test, a reader of each end alone and
+of both. `circle.linked` reads a link to a
 reader of any end, and only a link (`cella test slice project-task`;
 `cella test e2e denial`, which reads every link through it as a reader
 in no circle and finds no row). No tool yet refuses a graft's query
-over a link that reads its table. A move is *accepted*: ruled on 15 Dec and not yet built.
+over a link that reads its table; each graft's slice test holds its
+own. A move is *enforced*: no command moves a record a link names to
+another circle, each record's circle set as it is made, and a link
+table keeps no copy of an end's circle, which `sql-check` (`links`)
+refuses, so a read judges the circle its end holds now (`cella test
+slice project-task`: a task moved to another circle, written as a fold
+would write it, stays filed under its project, Restricted to a reader
+of its old circle alone and whole to a reader of its new one, and
+`circle.linked` reads its filing to the new circle's reader and no
+longer to the old's). A command that comes to move such a record moves
+only the record, and its links stand.
 A command's binding is *enforced*, by `cella check flows`. A command is
 *enforced* for every op that registers the ends it binds
 (`circle_person.empowered` at run time; `cella test slice

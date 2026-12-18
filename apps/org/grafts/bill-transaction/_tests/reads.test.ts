@@ -7,11 +7,15 @@
 // reader of both, every line whole. The slice's other tests share the
 // database, so this one keeps to circles, people, a bill and an entry of
 // its own. Run by `cella test slice bill-transaction`.
+//
+// From the entry's side, what it posts reads as one Restricted row, its id
+// null, to a reader of the books alone; whole to a reader of both; and as
+// nothing to a reader of the other end alone, who cannot read the entry.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { postings } from '../server/drivers/pg/posting.ts'
+import { postings, posts } from '../server/drivers/pg/posting.ts'
 
 const db = new pg.Client()
 const desk = 'desk-reader@test.example'
@@ -27,6 +31,19 @@ async function read(actor: string) {
     await db.query('SET LOCAL ROLE cella_app')
     await db.query(`SELECT set_config('cella.actor', $1, true)`, [actor])
     return (await postings(db, ['bi-8801']))[0]
+  } finally {
+    await db.query('ROLLBACK')
+  }
+}
+
+// What the entry posts as `actor` reads it from the entry's side, on the
+// app's role, in a transaction rolled back.
+async function entered(actor: string) {
+  await db.query('BEGIN')
+  try {
+    await db.query('SET LOCAL ROLE cella_app')
+    await db.query(`SELECT set_config('cella.actor', $1, true)`, [actor])
+    return (await posts(db, [entry]))[0]
   } finally {
     await db.query('ROLLBACK')
   }
@@ -92,4 +109,16 @@ test('a reader of both ends reads every line whole', async () => {
     { id: `${entry}/1`, entry, event: 'charge', date: '2027-01-05', account: '606', side: 'debit', cents: 120_00 },
     { id: `${entry}/2`, entry, event: 'charge', date: '2027-01-05', account: '401', side: 'credit', cents: 120_00 },
   ])
+})
+
+test("from the entry's side, a reader of the books alone reads the bill it posts as one Restricted row, its id null", async () => {
+  assert.deepEqual(await entered(books), [{ bill: null, event: 'charge' }])
+})
+
+test("from the entry's side, a reader of both ends reads the bill it posts whole", async () => {
+  assert.deepEqual(await entered(both), [{ bill: 'bi-8801', event: 'charge' }])
+})
+
+test("from the entry's side, a reader of the bill alone, who cannot read the entry, reads nothing", async () => {
+  assert.deepEqual(await entered(desk), [])
 })

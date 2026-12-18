@@ -42,7 +42,7 @@ write names the task's circle, the one its power is asked over.
 
 ## Reads
 
-project-task reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): project's `project.portfolio` and `project.phases`, and task's `task.worklist`, each reading as its reader, and its trigger reads them too. `project_task.tasks` and `project_task.count` read its filings through `circle.linked`, the filings either of whose ends their reader reads, so a project's reader reads every task filed under it, one whose circle they do not read as Restricted, since `task.worklist` shows them no row of it; a reader of a task alone reads no row of its project's list, which only a reader of the project reads ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)). Its binding, `project_task.bound`, reads the project's circle from `project.portfolio`, as `cella_guards` where a guard calls it, whom project's row-level policies let read the whole.
+project-task reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): project's `project.portfolio` and `project.phases`, and task's `task.worklist`, each reading as its reader, and its trigger reads them too. `project_task.tasks` and `project_task.count` read its filings through `circle.linked`, the filings either of whose ends their reader reads, so a project's reader reads every task filed under it, one whose circle they do not read as Restricted, since `task.worklist` shows them no row of it; a reader of a task alone reads no row of its project's list, which only a reader of the project reads ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)). A filing keeps neither end's circle, so a task that moves to another circle stays filed, and each read judges it again against the circle it holds now. Its binding, `project_task.bound`, reads the project's circle from `project.portfolio`, as `cella_guards` where a guard calls it, whom project's row-level policies let read the whole.
 
 ## Actions
 
@@ -120,6 +120,12 @@ circle as a Restricted row and count it, as a reader of both show it
 whole, and as a reader of the task alone show nothing of the project;
 and `circle.linked` reads a filing to a reader of either end, none to a
 reader of neither, and refuses a table that is no link.
+`_tests/moves.test.ts`: a task that moves to another circle, written as
+a fold would write it, since no command moves one, stays filed under its
+project; its list then shows it Restricted to a reader of its old circle
+alone and whole to a reader of its new one, and `circle.linked` reads
+its filing to a reader of the new circle and no longer to one of the
+old ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 `_tests/evolve.test.ts`: a fixture log folded by its
 folds and replayed by its evolve gives the same filings, row for row,
 from the filings the founding carried. `_tests/file.test.ts`: a task is

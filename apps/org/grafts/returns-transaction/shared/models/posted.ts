@@ -6,3 +6,10 @@ export interface Posted {
   approved: boolean
   distributed: boolean
 }
+
+// What a journal entry posts of a distribution, as the entry's page shows
+// it: the distribution. One its reader cannot read is Restricted, its id
+// null.
+export interface Entered {
+  distribution: string | null
+}

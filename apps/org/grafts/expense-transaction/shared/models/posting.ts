@@ -10,3 +10,11 @@ export interface Posted {
   side: 'debit' | 'credit' | null
   cents: number | null
 }
+
+// What a journal entry posts of an expense, as the entry's page shows it: the
+// expense and its event. One its reader cannot read is Restricted: its event
+// alone, its id null.
+export interface Entered {
+  expense: string | null
+  event: 'charge' | 'payment'
+}

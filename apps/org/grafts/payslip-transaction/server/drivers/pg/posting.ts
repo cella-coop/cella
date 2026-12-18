@@ -1,5 +1,5 @@
 import type { Db } from '@cella/org-db'
-import type { Posted } from '../../../shared/models/posting.ts'
+import type { Posted, Entered } from '../../../shared/models/posting.ts'
 
 // The entries each payslip's run posted, for each of the payslips' ids
 // it reads, `<month>~<member>`, in their order: the run's, since pay is
@@ -18,4 +18,20 @@ export async function postings(db: Db, ids: readonly string[]): Promise<Posted[]
     [months],
   )
   return months.map((m) => rows.filter((r) => r.month === m).map(({ month: _, ...r }) => r))
+}
+
+// What each journal entry of the ids it reads posts of a pay run, in
+// their order, from the entry's side. Its postings read through core's
+// `circle.linked`, each of an entry its reader reads, so a run its reader
+// cannot read is Restricted, its event alone, its month null.
+export async function posts(db: Db, entries: readonly string[]): Promise<Entered[][]> {
+  const { rows } = await db.query<Entered & { of: string }>(
+    `SELECT p.entry AS of, r.month, p.event
+     FROM circle.linked(NULL::payslip_transaction.posting) p
+     JOIN transaction.entries e ON e.id = p.entry
+     LEFT JOIN payslip.runs r ON r.month = p.month
+     WHERE p.entry = ANY($1::text[]) ORDER BY r.month IS NULL, r.month, p.event`,
+    [entries],
+  )
+  return entries.map((id) => rows.filter((r) => r.of === id).map(({ of: _, ...r }) => r))
 }

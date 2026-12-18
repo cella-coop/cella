@@ -1,5 +1,5 @@
 import { whole, type Db } from '@cella/org-db'
-import type { Posted } from '../../../shared/models/posting.ts'
+import type { Posted, Entered } from '../../../shared/models/posting.ts'
 
 // Every line an invoice's issue, payments and void posted, entry by
 // entry, for each invoice of the ids it reads, in their order. Its
@@ -18,4 +18,20 @@ export async function postings(db: Db, ids: readonly string[]): Promise<Posted[]
     [ids],
   )
   return ids.map((id) => rows.filter((r) => r.of === id).map(({ of: _, ...r }) => ({ ...r, cents: whole(r.cents, true) })))
+}
+
+// What each journal entry of the ids it reads posts of an invoice, in their
+// order, from the entry's side. Its postings read through core's
+// `circle.linked`, each of an entry its reader reads, so one its reader
+// cannot read is Restricted, its event alone, its id null.
+export async function posts(db: Db, entries: readonly string[]): Promise<Entered[][]> {
+  const { rows } = await db.query<Entered & { of: string }>(
+    `SELECT p.entry AS of, i.id AS invoice, p.event
+     FROM circle.linked(NULL::invoice_transaction.posting) p
+     JOIN transaction.entries e ON e.id = p.entry
+     LEFT JOIN invoice.booked i ON i.id = p.invoice
+     WHERE p.entry = ANY($1::text[]) ORDER BY i.id IS NULL, i.id, p.event`,
+    [entries],
+  )
+  return entries.map((id) => rows.filter((r) => r.of === id).map(({ of: _, ...r }) => r))
 }

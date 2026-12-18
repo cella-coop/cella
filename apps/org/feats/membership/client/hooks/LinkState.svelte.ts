@@ -22,7 +22,7 @@ export class LinkState {
     $effect(() => this.see(writes.done ?? undefined))
   }
 
-  async draw() {
+  draw = async () => {
     const s = random()
     this.digest = await sha256(s)
     this.secret = s
@@ -30,7 +30,7 @@ export class LinkState {
 
   // The page's last outcome: a settled write of the op made the link
   // drawn, so it is shown and the next one drawn.
-  see(done: { op?: string; state?: string } | undefined) {
+  see = (done: { op?: string; state?: string } | undefined) => {
     if (!done || done === this.#seen || done.op !== this.op || done.state !== 'settled') {
       return
     }

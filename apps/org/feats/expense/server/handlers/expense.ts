@@ -1,8 +1,8 @@
 import { atomic, call, personal, refusal, type Called, type Deps, type Write } from '@cella/org-db'
-import { day, decide, type Moves } from '@cella/org-models'
+import { day, decide, words, type Moves } from '@cella/org-models'
 import { actions } from '../../shared/models/actions.ts'
 import { event, evolve, versions, type Act, type Acted, type Capture, type Captured, type Evolved } from '../../shared/models/expense.ts'
-import { rules, type Written } from '../../shared/models/rules.ts'
+import { held, rules, type Written } from '../../shared/models/rules.ts'
 import { status } from '../../shared/models/status.ts'
 import type { By, Open } from '../ports/index.ts'
 
@@ -28,6 +28,7 @@ const written = (op: Action, s: Evolved, by: By): Written => {
   const total = s.net + (s.vat ?? 0)
   const when = (d: string | null) => (d === null ? null : day(d))
   return {
+    named: s.id,
     id: s.id,
     member: s.member,
     day: day(s.day),
@@ -49,9 +50,11 @@ const written = (op: Action, s: Evolved, by: By): Written => {
 // Decides by expense's rules over the state evolve leaves, so a write
 // they refuse is refused before anything is written, in the rule's words.
 const decided = (op: Action, s: Evolved, by: By): Evolved => {
-  const refused = decide(rules, op, written(op, s, by))
+  const w = written(op, s, by)
+  const refused = decide(rules, op, w)
   if (refused) {
-    throw refusal(refused.refuse.reason, refused.refuse.fix)
+    const { reason, fix } = words(refused, w)
+    throw refusal(reason, fix)
   }
   return s
 }
@@ -118,7 +121,8 @@ const moving = (op: Moving, input: Act, open: Open): Write<Acted> => ({
     const port = open(tx)
     const { expense: s, by } = await port.load(input.expense)
     if (!s) {
-      throw refusal(`no expense ${input.expense}`)
+      const { reason, fix } = words(held, { named: input.expense })
+      throw refusal(reason, fix)
     }
     movable(op, s)
     const next = decided(op, evolve(s, happened(op, { expense: s.id }, by)!), by)

@@ -1,10 +1,11 @@
 // Expense's conformance: every guard it registers is one its pg driver
 // lists, from its rules or SQL's alone; each guard's WHENs are its
-// rules, compiled, token for token and in order; and over generated
-// states, the compiled SQL, run by Postgres, refuses and allows as
-// `decide` does in TypeScript, by the same rule (core db's suite); and
-// its lifecycle's SQL, the CHECK on its status and its trigger's moves,
-// a draft edited in place among them, is written as the lifecycle's, and
+// rules, compiled, token for token and in order, and each THEN its
+// rule's words; and over generated states, the compiled SQL, run by
+// Postgres, refuses and allows as `decide` does in TypeScript, by the same
+// rule and in the same words (core db's suite); and its
+// lifecycle's SQL, the CHECK on its status and its trigger's moves, a
+// draft edited in place among them, is written as the lifecycle's, and
 // expense.expense, as installed, judges every pair of statuses as it
 // does, and is named apart with its trigger dropped, a refusal added or
 // its CHECK dropped; and a fixture log holding each of its domain events
@@ -16,7 +17,7 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
 import { day, replays, type Written as Logged } from '@cella/org-models'
-import { disagreeing, lifecycleDisagreeing, lifecycleUnheld, seedOf, unheld, unlisted, vary, type Installed } from '@cella/org-db'
+import { disagreeing, lifecycleDisagreeing, lifecycleUnheld, seedOf, unheld, unlisted, unsaid, vary, type Installed } from '@cella/org-db'
 import { evolve, rules, status, statuses, upcasters, versions, type Event, type Evolved, type Written } from '../shared/models/index.ts'
 import { guards } from '../server/drivers/pg/rules.ts'
 
@@ -46,6 +47,10 @@ test('each guard\'s WHENs are its rules, compiled, in order', () => {
   assert.deepEqual(unheld(sql, rules, guards), [])
 })
 
+test('each guard\'s THENs are its rules\' words, so a refusal reads the same in the preview and from the notary', () => {
+  assert.deepEqual(unsaid(sql, rules, guards), [])
+})
+
 const days = ['2026-10-23', '2026-10-24', '2026-10-25'].map(day)
 const people = ['sofia@lanterne.example', 'hugo@lanterne.example']
 
@@ -58,6 +63,7 @@ const states = (op: string): Written[] => {
   const status = { capture: 'draft', submit: 'submitted', approve: 'approved', refuse: 'refused', reimburse: 'reimbursed' }[op.split(':')[2]] as Written['status']
   const decided = op.endsWith('approve') || op.endsWith('refuse') || op.endsWith('reimburse')
   const fitting: Written = {
+    named: 'ex-0001',
     id: 'ex-0001',
     member: sofia,
     day: day('2026-10-23'),
@@ -91,7 +97,7 @@ const states = (op: string): Written[] => {
   return vary({ fitting, others, absent }, 400, seedOf(op))
 }
 
-test('over generated states, the compiled SQL refuses and allows as decide does, by the same rule', async () => {
+test('over generated states, the compiled SQL refuses and allows as decide does, by the same rule and in the same words', async () => {
   for (const g of guards) {
     assert.deepEqual(await disagreeing(db, rules, g, states), [], g.fn)
   }

@@ -178,3 +178,30 @@ export function whens<S>(rules: readonly Declared[], op: string, columns: Column
     .filter((r) => r.on.includes(op) && (isSqlOnly(r) || r.tsOnly === undefined))
     .map((r) => (isSqlOnly(r) ? null : refusing(r, columns)))
 }
+
+// What a rule refuses in, as SQL: the guard's `THEN`, the words `said`
+// writes in TypeScript, `<reason>. <fix>`, each `{field}` its column as
+// text, coalesced to `none`: a `THEN` that came out null would let the
+// write stand. A placeholder naming a field no column maps, or a list, is
+// refused as it compiles.
+export function saying<S>(rule: Declared, columns: Columns<S>): string {
+  const words = `${rule.refuse.reason}. ${rule.refuse.fix}`
+  const parts: string[] = []
+  let at = 0
+  for (const m of words.matchAll(/\{(\w+)\}/g)) {
+    if (m.index > at) {
+      parts.push(quote(words.slice(at, m.index)))
+    }
+    const c = column(columns as Columns<Record<string, unknown>>, m[1])
+    if ('from' in c) {
+      throw new Error(`${m[1]} is a list, and a rule's words name a value alone`)
+    }
+    const text = /^[A-Za-z_][\w.]*(\([^()]*\))?$/.test(c.sql) ? `${c.sql}::text` : `(${c.sql})::text`
+    parts.push(`coalesce(${text}, 'none')`)
+    at = m.index + m[0].length
+  }
+  if (at < words.length) {
+    parts.push(quote(words.slice(at)))
+  }
+  return parts.join(' || ')
+}

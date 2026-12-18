@@ -244,6 +244,9 @@ Only a slice's own commands write its data, each through the notary.**
   only its own schema ([writes stay home](#writes-stay-home)).
 - *enforced* (`writes`): every write is a command through the notary,
   and only the notary appends to the log.
+- *enforced* (`sql-check`): a migration writes no log entry: it changes
+  schemas outside the notary, and calls no function that appends, nor
+  writes the log ([migrations](#migrations)).
 - *enforced* (`feat-check`, `tools/rules.mjs`): a rule's body uses
   only the builder: no calls, free variables or imports
   ([rules, enforced twice](#rules-enforced-twice)).
@@ -252,8 +255,13 @@ Only a slice's own commands write its data, each through the notary.**
   conformance suite: TypeScript and SQL agree on every generated state
   and command; a slice registering a guard holds the suite, but those
   pending ([conformance](#conformance)).
-- *proposed* (`feat-check`): a refusal is a rule's reason and fix, the
-  same words in the preview and from the notary.
+- *enforced* (`cella test conformance`; `feat-check`,
+  `tools/guards.mjs`): a refusal is a rule's reason and fix, the same
+  words in the preview and from the notary: each guard's `THEN`s are
+  its rules' words compiled, and over generated states Postgres and
+  `decide` say them alike; a ruled slice's conformance test holds both,
+  but those `tools/guards.mjs` lists unsaid, a list that only shrinks
+  ([conformance](#conformance)).
 - *enforced* (`feat-check`, `tools/guards.mjs`): a rule or a guard that
   runs only in SQL or only in TypeScript (`sqlOnly`, `tsOnly`) says why
   and is listed by the checker.
@@ -379,10 +387,17 @@ feats.**
 - *proposed* (`sql-check`): a motion decided at an event is refused
   where the event is below its circle's quorum; holding an event never
   needs one.
-- *proposed* (review): a plugin that needs memory is promoted to a
-  graft, in its own commit.
-- *proposed* (`cella test`): each graft and plugin is tested with
-  exactly its feats installed.
+- *convention*: a plugin that needs memory is promoted to a graft, in
+  its own commit. The no-memory checks refuse the plugin that
+  remembers; that the graft comes in its own commit no tool sees, and
+  review holds it.
+- *enforced* (`cella check pruned`, `cella test pruned`, `cella test
+  slice`): **each graft and plugin is tested with exactly its feats
+  installed**: on a tree of core, its feats and the grafts and plugins
+  among them, composed by the registry as a coop installing exactly
+  those feats composes it, it is type-checked, built, migrated and
+  signed in to, so a joint that reaches a feat it does not join fails
+  ([removing a feat](#removing-a-feat)).
 - *enforced* (`cella migrate`): migrations run core first, then feats,
   then grafts from pairs up ([migrations](#migrations)).
 
@@ -421,9 +436,13 @@ its public models and its api.**
   instead (`tools/_tests/specs.test.mjs`).
 - *enforced* (`feat-check`): client layers import models, never a
   server layer.
-- *proposed* (`ui-check`): hooks export only `use*` hooks as values,
-  and their state classes as types; a state class's methods are arrow
-  fields.
+- *enforced* (`ui-check`): **a slice's hooks export only `use*` hooks
+  as values, and their state classes as types; a state class's methods
+  are arrow fields** ([hooks](#hooks)). A module of a slice's `hooks/`
+  exports a function named `use*`, a class or a type, and nothing else;
+  a module outside the layer imports from it only its `use*` hooks as
+  values, and a state class only as a type; a class in it declares no
+  method but its constructor and accessors, each other an arrow field.
 - *enforced* (`feat-check`, `tools/calls.mjs`) for every slice of the
   tree but those it lists pending, proposal and motion-proposal, a list
   that only shrinks: **calls take and return arrays**, each command declaring
@@ -844,14 +863,15 @@ A feat declares its rules once, as data, in `shared/models/rules.ts`.
 Decide interprets them wherever it runs: on the server, in the browser,
 in a dry run and in a test. The feat's driver compiles them to SQL the
 notary runs, which is the authority; its refusal says the same words as
-the preview.
+the preview, the rule's reason and its fix, `<reason>. <fix>`, each
+with the values it read.
 
 ```ts
 // expense/shared/models/rules.ts
 export const needsReceipt = rule({
   on: submit,
   when: s => s.status.eq('draft').and(s.receipt.exists()),
-  refuse: { reason: 'no receipt attached', fix: 'Attach a receipt first.' },
+  refuse: { reason: 'no receipt attached to {id}', fix: 'Attach a receipt first.' },
 })
 ```
 
@@ -886,7 +906,11 @@ when that is false. Its logic is SQL's, three-valued: an order or a list
 test over a missing value is unknown, and an unknown condition refuses
 nothing; `eq` and `ne` are CEL's, missing equal to missing. `decide`
 interprets a list of rules over a state and names the first that
-refuses.
+refuses, and `said` writes what it refuses in: its reason and its fix,
+`<reason>. <fix>`, each `{field}` in them the value the state holds
+there, as text, a day as `YYYY-MM-DD`, and `none` where it is missing.
+A reason names no person, so no placeholder names a field holding one
+([early and actionable](#early-and-actionable)).
 
 A rule refuses, as it is built, what TypeScript and SQL would judge
 apart. Its numbers are whole, as cents are, in `eq` and `in` alike. It
@@ -902,7 +926,12 @@ guard's `WHEN` is written. A driver maps each field to a column; one
 never null compares with `=`, one that may be null with `IS NOT
 DISTINCT FROM`. A column a rule orders names its type, a number or a
 date; an order over any other column, or between a number and a date, is
-refused as the rule compiles, as is a size of a number or a date.
+refused as the rule compiles, as is a size of a number or a date. It
+compiles a rule's words too (`saying`): its reason and its fix as one
+string of SQL, each placeholder its column as text, coalesced to
+`none`, so a missing value never makes the `THEN` null, which would let
+the write stand; a placeholder naming a field no column maps, or a list,
+is refused as it compiles.
 
 #### Guards from rules
 
@@ -942,6 +971,16 @@ the same first refusal, or none, each rule the first to refuse some
 state and some state passing. Where several guards of one slice judge
 one command, each names its own rules, and is held to those alone. A
 new driver passes the same suite.
+
+The suite holds the words too, so a refusal reads the same in the
+preview and from the notary: each guard's `THEN`s, on each command it
+judges, are its rules' words compiled (`unsaid`), token for token and in
+order, a `sqlOnly` rule's among them; and over the states generated,
+the words Postgres says for the first rule to refuse are those `said`
+writes in TypeScript. A slice's conformance test that does not call
+`unsaid` is refused by `cella check feats`, but for a slice
+`tools/guards.mjs` lists `unsaid`, its guards still saying words of
+their own, a list that only shrinks, expense first out of it.
 
 The same test replays the slice's fixture log through every upcaster
 chain into its evolve, by core models' `replays`, where its models
@@ -1923,7 +1962,14 @@ A hook gets its state from context, or makes it and shares it with
 everything below. Whichever component asks first owns it and its
 children share it, so a page that wants one shared state asks at the
 top. The layer exports only its `use*` hooks as values, and its state
-classes only as types.
+classes only as types: a state class may sit in a module of its own,
+exported for its hook to make it, and every module outside the layer
+names it only by `import type`. Its methods are arrow fields, so a
+component hands one on as a callback, `onclick={claim.add}`, and it
+keeps its `this`; its constructor and its accessors are the class's
+own. `ui-check` refuses a slice's hooks module exporting anything else,
+a value import of anything but a `use*` hook from one, and a method
+declared otherwise, by file and line.
 
 ```ts
 // expense/client/hooks/ClaimState.svelte.ts
@@ -2268,7 +2314,7 @@ transaction is a graft.
 | Host's sockets | It binds only into the host's sockets, and hooks only the host's public domain events. |
 | Public | Only domain events and commands declared public can be hooked, guarded on or imported, and only they are fingerprinted ([Evolution](#v-evolution)). A host declares the ops of its public writes in its slice's `public`; `cella check public` refuses an op another slice guards on, runs or reacts to that its feat leaves out, and a public request that lost or changed a member. What the shells expose is a separate flag, served. |
 | No memory | `sql-check` refuses SQL in `plugins/`, `feat-check` commands, handlers or state there, and `writes` any write its TypeScript makes. |
-| Promotion | A plugin that must remember becomes a graft, in its own commit: Lakos's escalation, made checkable. |
+| Promotion | A plugin that must remember becomes a graft, in its own commit: Lakos's escalation, made checkable as far as the no-memory checks refuse the plugin that remembers; the commit is review's. |
 
 ### In code
 
@@ -2426,7 +2472,7 @@ removes data, it is a graft.
 | Data | A link, a total or a status that belongs to the pair: a graft. |
 | Atomic writes | Two feats that must change together in one write: a graft. That a plugin posting along a requirement edge may run in its host's transaction, as `transaction`'s would, is *proposed* ([posting](#posting)). |
 | Shows or reacts | Binding a plug into a socket, or calling the owner's api on a domain event: a plugin. |
-| Promotion | A plugin that must remember becomes a graft, in its own commit: Lakos's escalation, made checkable. |
+| Promotion | A plugin that must remember becomes a graft, in its own commit: Lakos's escalation, made checkable as far as the no-memory checks refuse the plugin that remembers; the commit is review's. |
 
 A plugin sits in `plugins/<owner>-<host>/` beside `grafts/`, at the
 lowest node holding both its feats, as a graft does: with every feat
@@ -4345,11 +4391,48 @@ Each feat also stands on core alone, the case that proves it imports
 no other feat and no graft. `cella check pruned` then prunes the app
 once for each feat, keeping that feat and leaving out every other and
 every graft (`tools/prune.mjs --keep <feat>`), refusing the feat's
-package where it still imports one, then installs that tree and
+package where it still imports one. A tree kept is installed as a coop
+installing exactly what it keeps would install it: its `app.toml` names
+only the feats and grafts kept, its composition root above core mounts
+what the registry installs and nothing of its own, since the root's own
+joins feats a kept tree may lack, and `cella registry` writes its
+registry from that `app.toml`. The check then installs the tree and
 svelte-checks its shell, whose `tsconfig.json` takes in every package's
 sources, so the feat's code is type-checked against core and nothing
 else; four feats at a time. `prune.test.mjs` holds its negative test, a
 feat kept alone that imports another feat and a graft.
+
+Each graft and plugin, a joint, is tested so with exactly its feats
+installed, and run as well. The app is pruned once for each joint,
+keeping it, the feats it joins, named by its name, and every graft and
+plugin joining some of those feats, as an install of exactly them
+carries them, with the barrels of `@cella/plugin` those plugins need,
+and leaving out every other feat, graft and plugin (`tools/prune.mjs
+--keep <joint>`). `cella check pruned` refuses a kept package that
+still imports one left out, then composes, installs and svelte-checks
+that tree, so the joint's code is type-checked against core and its
+feats and nothing else; four joints at a time. `cella test pruned`,
+after core alone, builds each joint's tree as `cella build` builds the
+whole, migrates a fresh database, `cella_pruned_<n>`, with that tree's
+migrate, which finds core's SQL and the kept slices' alone, then serves
+the built server on it and signs in as core alone's run does
+(`tools/pruned.mjs`), six joints at a time, each database and tree
+removed after; a joint whose build, migration or sign-in needs a feat it
+does not join fails, the output of the step that failed under its name.
+For the app's 42 grafts and its plugin the check adds about two
+minutes to `cella check`, beside the feats' one, and the run about four
+minutes to `cella test pruned`, each joint's migration one at a time,
+since two at once collide on the cluster's roles. A graft's SQL is tested on its own too: `cella
+test slice` migrates every graft that holds SQL, one with no test file
+and no contract among them, on a database of the app's core and its part
+of the tree alone, its feats, its lower-order grafts and itself, where
+SQL reaching a feat it does not join fails to migrate; a plugin holds no
+SQL. `prune.test.mjs` holds the negative tests of the pruning, a graft
+kept with its feats that imports a feat it does not join, and a tree
+kept whose `app.toml` and composition root name exactly what it kept;
+`tools/_tests/pruned.test.mjs` those of the sign-in every pruned tree
+gets, a built server that exits before it answers, refuses the sign-in
+or fails a page, each failing and saying which.
 
 ## Where a graft sits
 
@@ -5035,7 +5118,16 @@ every file by its id and its hash in `migration.applied`. A migration
 changes the schema and its registries, a superuser's act and no write,
 so it runs with `cella.unbound` set and the notary's trigger lets its
 rows through; every table it makes is registered as a state table as it
-is made. A migration's id is stable: its app, the feat or graft whose
+is made. It is never an entry: `cella check feats` refuses a migration,
+the notary's own with the slices' and core's, that calls a function
+appending to the log, `cella.begin`, `cella.submit`, `cella.follow` or
+`cella.forgo`, or that writes `cella.log`, in a statement or a `DO`
+block; and a slice's or a core library's function that calls one, since
+only the app's write appends (`tools/sql-check.mjs`, its negative test
+in `tools/_tests/powers.test.mjs`). SQL built at run time and run by
+`EXECUTE` is review's, as [writes stay home](#writes-stay-home) says.
+Data a coop holds enters by its commands, as the fixture's founding and
+every write after it do. A migration's id is stable: its app, the feat or graft whose
 SQL it is, and its file name, `org:membership/003-seats.sql`, or
 `org:core/notary/001-cella.sql` for a core, so a feat that moves in the
 tree keeps its ids, and an id names no folder below its slice, so it is
@@ -5266,7 +5358,8 @@ file anywhere else fails `cella test`:
   transaction it rolls back, and commits none. A slice that publishes an
   analytical contract is migrated so even with no test file, which
   applies its contract on its part alone and reads each view as
-  `cella_analytics`.
+  `cella_analytics`, and so is every graft that holds SQL, so each is
+  migrated with exactly its feats ([removing a feat](#removing-a-feat)).
   `cella test conformance [NAME]` runs, of each slice whose guards are
   rules, its conformance test alone ([conformance](#conformance)).
 - an **e2e test** is a scenario across slices, from an app root's `_e2e/`.

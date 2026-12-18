@@ -46,7 +46,7 @@ export class PutState {
   })
 
   // A change starts from the mandate it replaces.
-  choose(policy: string, held: Held[]) {
+  choose = (policy: string, held: Held[]) => {
     this.policy = policy
     const m = held.find((h) => h.policy === policy)
     if (!m) {

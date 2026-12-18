@@ -4,11 +4,11 @@ export class RecordState {
   lines: { key: number }[] = $state([{ key: 1 }])
   #next = 2
 
-  add() {
+  add = () => {
     this.lines.push({ key: this.#next++ })
   }
 
-  remove(key: number) {
+  remove = (key: number) => {
     if (this.lines.length > 1) {
       this.lines = this.lines.filter((l) => l.key !== key)
     }

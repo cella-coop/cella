@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Note } from '@cella/org-ui'
   import { Reader } from '@cella/org-body/app'
-  import { LazyState } from '../hooks/LazyState.svelte.ts'
+  import { useLazy } from '../hooks/useLazy.ts'
   import type { Page } from '../../shared/models/document.ts'
 
   // The draft, the document's content: its own module imports no Loro,
@@ -14,7 +14,7 @@
   type Props = { data: Page; id: string }
   let props: Props = $props()
 
-  const live = new LazyState<Props>(
+  const live = useLazy<Props>(
     () => import('./DraftLive.svelte').then((m) => m.default),
     () => !props.data.generated,
   )

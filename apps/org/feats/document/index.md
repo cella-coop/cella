@@ -649,7 +649,7 @@ its folders are its layers. Its package sits at its own folder, its
 | `server/handlers/` | handlers | `create`, `edit`, `version`, `comment`, `adopt` and `generate`, with `creating` and `generating`, each handed its port, and the draft merged, read and held through it |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Documents` port over `document.*`, its reads of documents and versions, its rules compiled to its guards' SQL, and its folded state compared for replay equality |
 | `server/api/` | api | its slice, its writes and the draft's readers bound to the pg driver, the live relay and its analytical contract; `./api` |
-| `client/hooks/` | hooks | `useDraft` and `useQuote`, and the lazy loading of the editor |
+| `client/hooks/` | hooks | `useDraft`, `useQuote` and `useLazy`, the lazy loading of the draft and its editor |
 | `client/components/` | components | the draft and its live editor, the New form, the New version dialog, the comment box and the version history |
 | `client/api/` | bindings | the handle of its `documents` collection, in `collections.ts`, by which other slices extend or list it and its views mount it, and its page's tabs, `documentsTabs`, by which a block names the tab it sits in; `./bindings` |
 | `client/api/views/` | app | its views by core's specs, the `documents` collection and its page, which the shell mounts by spec; `./app` |

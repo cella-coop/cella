@@ -18,12 +18,12 @@ export class ThreadState {
   answering = $derived.by(() => this.#messages().find((m) => m.receipt === this.reply) ?? null)
 
   // A message answered: the focus in the box at its conversation's foot.
-  answer(to: number, root: number) {
+  answer = (to: number, root: number) => {
     this.#reply = { to, at: this.#messages().length }
     document.getElementById(String(root))?.querySelector<HTMLElement>('[data-rich]')?.focus()
   }
 
-  drop() {
+  drop = () => {
     this.#reply = null
   }
 }

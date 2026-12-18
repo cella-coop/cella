@@ -1,5 +1,5 @@
-import { decide, isSqlOnly, type Declared, type Rule } from '@cella/org-models'
-import { whens, type Column, type Columns, type Guard } from './rules.ts'
+import { decide, isSqlOnly, said, type Declared, type Rule } from '@cella/org-models'
+import { saying, whens, type Column, type Columns, type Guard } from './rules.ts'
 import type { Db } from './index.ts'
 
 // The conformance suite: what holds a slice's rules and its guards to
@@ -74,6 +74,12 @@ export const spaced = (s: string): string =>
 // otherwise too, which no rule compiles to. Null where its body is no
 // `SELECT CASE`, a guard that is SQL's alone.
 export function caseWhens(sql: string, fn: string): string[] | null {
+  return cases(sql, fn)?.map((c) => c.when) ?? null
+}
+
+// The same `WHEN`s, each with its `THEN`, the words it refuses in, as
+// written, an `ELSE`'s its own.
+export function cases(sql: string, fn: string): { when: string; then: string }[] | null {
   const made = [...sql.matchAll(new RegExp(`CREATE (?:OR REPLACE )?FUNCTION ${fn.replace('.', '\\.')}\\(`, 'g'))].at(-1)
   if (!made) {
     return null
@@ -85,27 +91,41 @@ export function caseWhens(sql: string, fn: string): string[] | null {
   if (atomic < 0 || ws[atomic + 2]?.word !== 'SELECT' || ws[atomic + 3]?.word !== 'CASE') {
     return null
   }
-  const out: string[] = []
+  const out: { when: string; then: string }[] = []
   let depth = 1
   let start = -1
+  // Where the last WHEN's or the ELSE's THEN starts, until the next of
+  // them, or the CASE's END, closes it.
+  let then = -1
+  const close = (at: number) => {
+    if (then >= 0) {
+      out[out.length - 1].then = spaced(body.slice(then, at))
+      then = -1
+    }
+  }
   for (const w of ws.slice(atomic + 4)) {
     if (w.word === 'CASE') {
       depth += 1
     } else if (w.word === 'END') {
       depth -= 1
       if (depth === 0) {
+        close(w.at)
         return out
       }
     } else if (depth === 1 && w.word === 'WHEN') {
+      close(w.at)
       start = w.end
     } else if (depth === 1 && w.word === 'THEN' && start >= 0) {
       // A WHEN whose THEN is NULL lets the write stand, which no rule's
       // WHEN does: it is kept with its THEN, so no rule compiles to it.
       const passes = /^[\s(]*NULL\b/i.test(body.slice(w.end))
-      out.push(spaced(body.slice(start, w.at)) + (passes ? ' THEN NULL' : ''))
+      out.push({ when: spaced(body.slice(start, w.at)) + (passes ? ' THEN NULL' : ''), then: '' })
       start = -1
+      then = w.end
     } else if (depth === 1 && w.word === 'ELSE') {
-      out.push('ELSE')
+      close(w.at)
+      out.push({ when: 'ELSE', then: '' })
+      then = w.end
     }
   }
   return null
@@ -181,6 +201,35 @@ export function unheld(sql: string, rules: readonly Declared[], guards: readonly
   for (const r of rules) {
     if (isSqlOnly(r) || r.tsOnly === undefined) {
       problems.push(...r.on.filter((op) => !runs(r, op)).map((op) => `the rule "${r.refuse.reason}" judges ${op}, which no guard from rules runs`))
+    }
+  }
+  return problems
+}
+
+// What is wrong between the words a slice's guards refuse in, as its
+// migrations `sql` make them, and its rules': each guard from rules, on
+// each command it judges, says in each `THEN` its rule's words compiled,
+// token for token, a `sqlOnly` rule's among them, so a refusal reads the
+// same in the preview and from the notary. A guard whose `WHEN`s are not
+// its rules' is `unheld`'s to name, and passed over here.
+export function unsaid(sql: string, rules: readonly Declared[], guards: readonly Guard<Any>[]): string[] {
+  const problems: string[] = []
+  for (const g of guards) {
+    if (!('on' in g)) {
+      continue
+    }
+    const written = cases(sql, g.fn)
+    for (const op of g.on) {
+      const mine = (g.rules ?? rules).filter((r) => r.on.includes(op) && (isSqlOnly(r) || r.tsOnly === undefined))
+      if (!written || written.length !== mine.length) {
+        continue
+      }
+      mine.forEach((r, i) => {
+        const words = spaced(saying(r, g.columns))
+        if (written[i].then !== words) {
+          problems.push(`${g.fn} on ${op}, THEN ${i + 1}: the guard says\n  ${written[i].then}\nand its rule "${r.refuse.reason}" compiles to\n  ${words}`)
+        }
+      })
     }
   }
   return problems
@@ -275,17 +324,22 @@ export async function disagreeing<S extends object>(
     ) as Columns<Any>
     const record = Object.entries(columns).map(([k, c]) => `"${k}" ${typed(k, c, judged, types)}`)
     const compiled = whens(mine, op, generated) as string[]
-    const cases = compiled.map((w, i) => `WHEN ${w} THEN ${i}`).join(' ')
-    const { rows } = await db.query<{ n: number; r: number | null }>(
-      `SELECT j.n, CASE ${cases} END AS r FROM jsonb_to_recordset($1) AS j(n int, ${record.join(', ')}) ORDER BY j.n`,
+    const which = compiled.map((w, i) => `WHEN ${w} THEN ${i}`).join(' ')
+    // The words each refuses in, so SQL says over each state what `said`
+    // writes in TypeScript.
+    const words = compiled.map((w, i) => `WHEN ${w} THEN ${saying(mine[i], generated)}`).join(' ')
+    const { rows } = await db.query<{ n: number; r: number | null; said: string | null }>(
+      `SELECT j.n, CASE ${which} END AS r, CASE ${words} END AS said FROM jsonb_to_recordset($1) AS j(n int, ${record.join(', ')}) ORDER BY j.n`,
       [JSON.stringify(judged.map((s, n) => ({ n, ...s })))],
     )
     const firsts = new Set<number | null>()
-    for (const { n, r } of rows) {
+    for (const { n, r, said: sql } of rows) {
       const ts = decide(mine, op, judged[n])
       const at = ts ? mine.indexOf(ts) : null
       if (at !== r) {
         problems.push(`${guard.fn} on ${op}: over ${JSON.stringify(judged[n])}, SQL refuses by ${r === null ? 'none' : `"${mine[r].refuse.reason}"`} and decide by ${at === null ? 'none' : `"${mine[at].refuse.reason}"`}`)
+      } else if (ts && sql !== said(ts, judged[n])) {
+        problems.push(`${guard.fn} on ${op}: over ${JSON.stringify(judged[n])}, SQL says "${sql}" and decide "${said(ts, judged[n])}"`)
       }
       firsts.add(r)
     }

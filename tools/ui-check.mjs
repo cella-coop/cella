@@ -422,6 +422,87 @@ export function holding(path, text) {
   return out
 }
 
+// A slice's hooks layer (architecture.md, "Hooks"): its modules export
+// only `use*` hooks as values, and the state classes those hooks make,
+// which a module outside the layer names only as types; a class in it
+// declares no method but its constructor and accessors, each other an
+// arrow field, so a component hands one on as a callback and it keeps
+// its `this`. The UI core's and core's libraries' hooks share helpers
+// too, and are not read. A method whose return type holds a brace is
+// not seen.
+const hookModule = /\/hooks\/[^/]+\.ts$/
+const hookName = /^use[A-Z\d]/
+const uncommented = (text) => text.replace(/\/\*[\s\S]*?\*\//g, blank).replace(/(^|[^:'"`\w\\])(\/\/[^\n]*)/g, (_, lead, rest) => lead + blank(rest))
+const closing = (text, open) => {
+  let depth = 0
+  for (let i = open; i < text.length; i++) {
+    depth += text[i] === '(' ? 1 : text[i] === ')' ? -1 : 0
+    if (depth === 0) {
+      return i
+    }
+  }
+  return text.length
+}
+export function hooked(path, text) {
+  if (!sliceSource.test(path)) {
+    return []
+  }
+  const out = []
+  const source = uncommented(text)
+  const at = (i) => `${path}:${lineAt(source, i)}`
+  const layer = hookModule.test(path)
+  if (layer) {
+    const exported = (i, name) => out.push(`${at(i)}: exports ${name} from a hooks module; a slice's hooks export only their use* hooks as values, and their state classes as types`)
+    for (const m of source.matchAll(/^[ \t]*export\s+(default\b|\*|\{[^}]*\}|(?:declare\s+)?(?:abstract\s+)?(?:async\s+)?(function\*?|class|const|let|var|enum|type|interface|namespace)\s+([\w$]+))/gm)) {
+      const [, clause, kind, name] = m
+      if (clause === 'default' || clause === '*') {
+        exported(m.index, clause === '*' ? 'everything of another module' : 'a default')
+      } else if (clause.startsWith('{')) {
+        for (const item of clause.slice(1, -1).split(',').map((s) => s.trim()).filter((s) => s && !s.startsWith('type '))) {
+          const as = item.split(/\s+as\s+/).pop()
+          if (!hookName.test(as)) {
+            exported(m.index, as)
+          }
+        }
+      } else if (!['class', 'type', 'interface'].includes(kind) && !(['function', 'const'].includes(kind) && hookName.test(name))) {
+        exported(m.index, name)
+      }
+    }
+    const depth = depths(source)
+    for (const c of source.matchAll(/\bclass\s+([\w$]+)[^{]*\{/g)) {
+      const open = c.index + c[0].length - 1
+      const inner = depth[open] + 1
+      let end = open + 1
+      while (end < source.length && !(source[end] === '}' && depth[end] === inner)) {
+        end++
+      }
+      for (const m of source.slice(0, end).matchAll(/^[ \t]*(?:(?:static|private|protected|public|readonly|override|async)\s+)*(?:\*\s*)?(#?[\w$]+)\s*(?:<[^>\n]*>)?\s*\(/gm)) {
+        const paren = m.index + m[0].length - 1
+        if (m.index <= open || depth[paren] !== inner || ['constructor', 'get', 'set'].includes(m[1])) {
+          continue
+        }
+        if (!/^\s*(:[^={;]*)?\{/.test(source.slice(closing(source, paren) + 1))) {
+          continue
+        }
+        out.push(`${at(paren)}: declares ${c[1]}.${m[1]} as a method; a state class's methods are arrow fields, ${m[1]} = (…) => …, so a callback keeps its this`)
+      }
+    }
+  }
+  for (const m of source.matchAll(/^[ \t]*import\s+(type\s+)?([^'";]*?)\s*from\s*['"]([^'"]+)['"]/gm)) {
+    const [, typed, clause, spec] = m
+    if (typed || !/^\.\.?\//.test(spec) || !/(^|\/)hooks\//.test(spec) || (layer && spec.startsWith('./'))) {
+      continue
+    }
+    const whole = clause.replace(/\{[^}]*\}/, '').replace(/,/g, ' ').trim()
+    const named = (clause.match(/\{([^}]*)\}/)?.[1] ?? '').split(',').map((s) => s.trim()).filter((s) => s && !s.startsWith('type ')).map((s) => s.split(/\s+as\s+/)[0])
+    const refused = [...(whole ? [whole.replace(/^\*\s+as\s+/, '')] : []), ...named.filter((name) => !hookName.test(name))]
+    for (const name of refused) {
+      out.push(`${at(m.index + m[0].indexOf(name))}: imports ${name} from a hooks module as a value; a component reaches a state class only through its use* hook, and names it only as a type`)
+    }
+  }
+  return out
+}
+
 // The problems of one source file. `path` is relative to the repository;
 // `ui` says whether it sits in the UI core.
 export function problems(path, text, ui) {
@@ -1237,6 +1318,7 @@ export function checkUi(repo, dirs, unpredicted = new Set()) {
       out.push(...moneyless(path, text, ui))
       out.push(...plugs(path, text))
       out.push(...tabKeys(path, text))
+      out.push(...hooked(path, text))
       sources.push({ path, text })
       if (ui) {
         core.add(path)

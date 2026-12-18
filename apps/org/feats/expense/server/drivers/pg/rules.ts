@@ -7,6 +7,7 @@ import type { Written } from '../../../shared/models/rules.ts'
 // as `x`, and the notary's actor and verdict date. A column never null once the
 // expense exists, which the first rule holds, compares with `=`.
 export const columns: Columns<Written> = {
+  named: { sql: 'x.expense' },
   id: { sql: 'e.id' },
   member: { sql: 'e.member', notNull: true },
   day: { sql: 'e.day', notNull: true, type: 'date' },

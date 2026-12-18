@@ -12,7 +12,7 @@ export class WeekState {
 
   week = $derived.by((): Week | null => this.#weeks()[this.shown] ?? this.#weeks()[0] ?? null)
 
-  show(i: number) {
+  show = (i: number) => {
     this.shown = i
   }
 }

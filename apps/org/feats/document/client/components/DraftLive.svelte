@@ -2,7 +2,7 @@
   import { Note } from '@cella/org-ui'
   import { Reader, editor, liveSync } from '@cella/org-body/app'
   import { createDoc, type Anchor, type LoroDoc } from '@cella/org-body/models'
-  import { LazyState } from '../hooks/LazyState.svelte.ts'
+  import { useLazy } from '../hooks/useLazy.ts'
   import type { Page } from '../../shared/models/document.ts'
   import { useDraft } from '../hooks/useDraft.ts'
 
@@ -19,7 +19,7 @@
   let { data }: { data: Page; id: string } = $props()
 
   type EditorProps = { doc: LoroDoc; name: string; anchors?: Anchor[]; embeds?: boolean }
-  const editorLazy = new LazyState<EditorProps>(editor)
+  const editorLazy = useLazy<EditorProps>(editor)
 
   const draft = useDraft(() => data, createDoc, liveSync)
   const anchors = $derived(data.comments.filter((c) => !c.resolved && c.anchor).map((c) => c.anchor!))

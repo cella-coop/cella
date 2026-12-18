@@ -26,7 +26,7 @@ export class BallotState {
 
   spent = $derived(Object.values(this.votes).reduce((sum, v) => sum + (Number(v) || 0) ** 2, 0))
 
-  move(from: number, to: number): void {
+  move = (from: number, to: number): void => {
     const next = [...this.order]
     const [o] = next.splice(from, 1)
     next.splice(to, 0, o)

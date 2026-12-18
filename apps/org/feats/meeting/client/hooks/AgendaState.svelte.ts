@@ -28,11 +28,11 @@ export class AgendaState {
     return order.map((id) => items.find((i) => i.id === id)).filter((i) => i !== undefined)
   })
 
-  async #send(write: string, fields: Record<string, string>) {
+  #send = async (write: string, fields: Record<string, string>) => {
     await this.#writes.shown(this.#writes.send(write, Object.entries(fields), this.#meeting(), 'meetings'))
   }
 
-  async move(from: number, to: number) {
+  move = async (from: number, to: number) => {
     const list = [...this.items]
     const [item] = list.splice(from, 1)
     if (!item) {
@@ -47,7 +47,7 @@ export class AgendaState {
     }
   }
 
-  async remove(item: string) {
+  remove = async (item: string) => {
     await this.#send('remove', { item })
   }
 }

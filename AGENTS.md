@@ -126,8 +126,14 @@ Only a slice's own commands write its data, each through the notary.**
   no free variables, no imports but the builder and the slice's own
   models ([rules, enforced
   twice](_corpus/doc/architecture.md#rules-enforced-twice)).
-- *proposed* (`feat-check`): a refusal is its rule's reason and fix,
-  the same words in the preview and from the notary.
+- *enforced* (`cella test conformance`; `feat-check`,
+  `tools/guards.mjs`): **a refusal is its rule's reason and fix, the
+  same words in the preview and from the notary.** Each guard's `THEN`s
+  are its rules' words compiled, a `{field}` in them the value read, and
+  Postgres and `decide` say them alike over generated states; a ruled
+  slice's conformance test holds both, but those `tools/guards.mjs`
+  lists unsaid, a list that only shrinks
+  ([conformance](_corpus/doc/architecture.md#conformance)).
 - *enforced* (`cella test conformance`; `feat-check`, `tools/guards.mjs`):
   **every guard comes from a rule, but those listed `sqlOnly`.** A
   slice's pg driver lists each guard it registers, from its rules or
@@ -229,9 +235,12 @@ notary.**
   type read as Postgres resolves it, whatever its spelling; naming no
   arguments at all, it names the sole function of that name, and
   Postgres itself refuses it where more than one overload exists.
-- *accepted*: migrations change schemas outside the notary, and are not
-  entries; erasure removes a personal value from the vault by the
-  person's right, and the entry stays.
+- *enforced* (`sql-check`; the vault at run time, `cella test e2e
+  personal-body`): migrations change schemas outside the notary, and are
+  not entries: no migration calls a function that appends to the log or
+  writes it ([migrations](_corpus/doc/architecture.md#migrations));
+  erasure removes a personal value from the vault by the person's right,
+  and the entry stays.
 
 #### Guards
 

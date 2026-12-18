@@ -17,7 +17,7 @@ export class NewMotionState {
 
   // The choices an argument names in the form's `about`, or none, for a
   // text box; where a graft keys them by circle, the chosen circle's.
-  choices(f: Arg): Choice[] | undefined {
+  choices = (f: Arg): Choice[] | undefined => {
     const named = f.options ? this.#offered()[f.options] : undefined
     const list = named && !Array.isArray(named) && typeof named === 'object' ? (named as Record<string, unknown>)[this.circle] ?? [] : named
     return Array.isArray(list) ? (list as Choice[]) : undefined

@@ -340,6 +340,36 @@ test('no migration drops the cella extension, the notary\'s neither: the notary 
   assert.deepEqual(upgrade.errors, [])
 })
 
+test('a migration writes no log entry: it calls no function that appends and writes no cella.log, the notary\'s neither', async () => {
+  const migration = /a migration writes no log entry; it changes schemas outside the notary, and data enters by the app's commands/
+  for (const [owner, sql, what] of [
+    ['invoice', `SELECT cella.submit('invoice:invoice:issue', '{}'::jsonb, 'p1', '{}'::jsonb);`, 'calls cella.submit'],
+    ['invoice-member', `SELECT cella.begin('invoice:invoice:issue', 'p1', '\\x00'::bytea);`, 'calls cella.begin'],
+    ['core/notary', `DO $$ BEGIN PERFORM cella.follow('invoice:invoice:send', '{}'::jsonb, 1); END $$;`, 'calls cella.follow'],
+    ['core/notary', `INSERT INTO cella.log (n, op) VALUES (1, 'invoice:invoice:issue');`, 'writes cella.log'],
+    ['core/notary', `WITH n AS (SELECT 1) SELECT * FROM n, LATERAL (SELECT cella.forgo('invoice:invoice:send', 1, 'none')) f;`, 'calls cella.forgo'],
+  ]) {
+    const { errors } = await check({ [owner]: sql })
+    assert.ok(errors.some((e) => e.includes(`${what}: `) && migration.test(e)), `${owner}: ${sql}\n${errors.join('\n')}`)
+  }
+  for (const [owner, body] of [
+    ['invoice', `CREATE FUNCTION invoice.resend() RETURNS bigint LANGUAGE sql AS $$ SELECT cella.forgo('invoice:invoice:send', 1, 'none') $$;`],
+    ['invoice', `CREATE FUNCTION invoice.resend() RETURNS void LANGUAGE plpgsql AS $$ BEGIN PERFORM cella.submit('invoice:invoice:send', '{}'::jsonb, 'p1', '{}'::jsonb); END $$;`],
+    ['invoice-member', `CREATE FUNCTION invoice_member.resend() RETURNS bigint LANGUAGE sql BEGIN ATOMIC SELECT cella.follow('invoice:invoice:send', '{}'::jsonb, 1); END;`],
+  ]) {
+    const { errors } = await check({ [owner]: body })
+    assert.match(errors.join('\n'), /makes invoice(_member)?\.resend, which calls cella\.(forgo|submit|follow): only the app's write appends to the log/, body)
+    assert.doesNotMatch(errors.join('\n'), migration, 'a function made is no entry written')
+  }
+  const notary = await check({ 'core/notary': [
+    `CREATE FUNCTION cella.resend(op text) RETURNS bigint LANGUAGE sql AS $$ SELECT cella.forgo(op, 1, 'none') $$;`,
+    `REVOKE EXECUTE ON FUNCTION cella.follow(text, jsonb, bigint) FROM PUBLIC;`,
+    `GRANT EXECUTE ON FUNCTION cella.submit(text, jsonb, text, jsonb) TO cella_app;`,
+    `DO $$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'cella_app') THEN CREATE ROLE cella_app LOGIN; END IF; END $$;`,
+  ].join('\n') })
+  assert.deepEqual(notary.errors.filter((e) => /log entry|appends to the log/.test(e)), [], 'the notary\'s own functions append, and a grant on them calls nothing')
+})
+
 test('a slice\'s SQL reads no clock and no randomness, in a guard or a migration: it reads cella.verdict_date()', async () => {
   const guard = (body) => `CREATE FUNCTION invoice.due(payload jsonb) RETURNS boolean LANGUAGE sql STABLE RETURN ${body};`
   for (const [body, refused] of [['now() > now()', /calls now\(\): guards read cella.verdict_date\(\), never the clock or randomness/], ['current_date > current_date', /reads current_date: guards read cella.verdict_date\(\), never the clock/], ['random() > 0.5', /calls random\(\): guards read cella.verdict_date\(\), never the clock or randomness/]]) {

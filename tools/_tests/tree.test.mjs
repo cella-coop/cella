@@ -14,7 +14,7 @@ import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 
 import { unruled } from '../guards.mjs'
 
@@ -1117,8 +1117,29 @@ test('a slice that registers a guard holds a conformance test, or is pending, an
   const guard = "INSERT INTO cella.guard (op, fn, owner) VALUES ('party:party:hold', 'party.holds(jsonb)', 'party');\n"
   const unheld = tree({ files: { 'apps/org/feats/party/server/drivers/pg/001-party.sql': guard } })
   assert.match(unheld, /party registers a guard and holds no _tests\/conformance\.test\.ts; every guard comes from a rule/)
-  const held = tree({ files: { 'apps/org/feats/party/server/drivers/pg/001-party.sql': guard, 'apps/org/feats/party/_tests/conformance.test.ts': '' } })
+  const held = tree({ files: { 'apps/org/feats/party/server/drivers/pg/001-party.sql': guard, 'apps/org/feats/party/_tests/conformance.test.ts': 'unsaid(sql, rules, guards)\n' } })
   assert.doesNotMatch(held, /conformance/)
+})
+
+test('a ruled slice\'s conformance test holds its guards\' words, or it is unsaid, and an unsaid one holds them not', () => {
+  const repo = mkdtempSync(join(tmpdir(), 'cella-unsaid-'))
+  const sql = 'apps/org/feats/party/server/drivers/pg'
+  const test = 'apps/org/feats/party/_tests/conformance.test.ts'
+  mkdirSync(join(repo, sql), { recursive: true })
+  mkdirSync(join(repo, dirname(test)), { recursive: true })
+  writeFileSync(join(repo, sql, '001-party.sql'), "INSERT INTO cella.guard (op, fn, owner) VALUES ('party:party:hold', 'party.holds(jsonb)', 'party');\n")
+  writeFileSync(join(repo, test), 'assert.deepEqual(unheld(sql, rules, guards), [])\n')
+  try {
+    assert.deepEqual(unruled(repo, [sql], new Set(), new Set()).errors, [
+      `apps/org/feats/party/_tests/conformance.test.ts: party's test holds not its guards' words to its rules'; call unsaid, so a refusal reads the same in the preview and from the notary (architecture.md, "Conformance")`,
+    ])
+    assert.deepEqual(unruled(repo, [sql], new Set(), new Set(['party'])).errors, [])
+    writeFileSync(join(repo, test), 'assert.deepEqual(unsaid(sql, rules, guards), [])\n')
+    assert.deepEqual(unruled(repo, [sql], new Set(), new Set()).errors, [])
+    assert.deepEqual(unruled(repo, [sql], new Set(), new Set(['party'])).errors, ["tools/guards.mjs: party's conformance test calls unsaid and is still listed unsaid; take it out of unsaid"])
+  } finally {
+    rmSync(repo, { recursive: true, force: true })
+  }
 })
 
 test('a pending slice registers its guards without a conformance test, and one that holds one leaves the list', () => {

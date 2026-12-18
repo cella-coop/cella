@@ -2571,7 +2571,7 @@ over a circle, by a mandate on a role seated in it ([actions](#actions)).
 
 | | |
 |---|---|
-| A query | Needs read access on every end it shows. A link reads where every end reads; it shows to whoever reads one of its ends, an end they cannot read as Restricted, by its role alone, as a Ref resolves ([references](#references)). |
+| A query | Needs read access on every end it shows. A link reads where every end reads; it shows to whoever reads one of its ends, an end they cannot read as Restricted, by its role alone, as a Ref resolves ([references](#references)). A graft's query reads its link through core's `circle.linked`, the link's rows any end of which its reader reads, and each end through its feat's published query, as its reader; a count over a link counts what its list shows ([reading](../../apps/org/core/feats/circle/index.md#reading)). |
 | A command | Needs power over every circle it changes or binds: the circle of each record it writes and of each record its link binds, each by the power its feat names. A graft registers each end its command binds with the power that end's feat names (`circle_person.register_binding`); core's guard on every command judges the actor's power over each circle in turn and refuses at the first they lack, naming it and what would fix it ([who may act](../../apps/org/core/grafts/circle-person/index.md#who-may-act)). |
 | A move | A link binding a record that moves to another circle stands. Nothing is copied or moved with it: each read of it is judged again as its reader, against the circle the record holds now. |
 | Its reads | A graft's SQL reads a feat it joins only through that feat's published queries, the views the feat declares among its calls, each reading as its reader ([queries in SQL](#queries-in-sql)), never its tables, so a graft's query reads each end as its reader does. |
@@ -2599,7 +2599,16 @@ The ends a command binds, which the command row judges power over, are
 refuses a `flows.json` that differs from what the guards read, naming
 the op and the end it gained or lost, or the guards that read it now.
 
-A query and a move are *accepted*: ruled on 15 Dec and not yet built.
+A query is *enforced* where a graft's query reads its link through
+`circle.linked` (`cella test slice project-task`): project-task's
+`tasks` and `count` show a project's reader a task they cannot read as
+a Restricted row and count it. `circle.linked` reads a link to a
+reader of any end, and only a link (`cella test slice project-task`;
+`cella test e2e denial`, which reads every link through it as a reader
+in no circle and finds no row). The other grafts' queries over a link
+still read its table, so they drop a link whose other end their reader
+cannot read, until each moves onto it; no tool yet refuses one that
+does not. A move is *accepted*: ruled on 15 Dec and not yet built.
 A command's binding is *enforced*, by `cella check flows`. A command is
 *enforced* for every op that registers the ends it binds
 (`circle_person.empowered` at run time; `cella test slice
@@ -4408,11 +4417,18 @@ title and, quiet, what it is to this one, its role's words; a list
 longer than seven shows its first five. A record nothing links to shows
 no Linked from ([panels](../../apps/org/core/libs/ui/index.md#panels)).
 
-A graft's link resolves as a Ref does (*accepted*,
-[permission propagation](#permission-propagation)): it shows to whoever reads one of its
+A graft's link resolves as a Ref does
+([permission propagation](#permission-propagation)): it shows to whoever reads one of its
 ends, and an end they cannot read shows as Restricted, by its role
-alone. A link whose record moves to another circle stands, and each
-read of it is judged again as its reader.
+alone, never its id, its kind or its title. Core reads it so, as
+`cella.linking` reads the index, through a function that runs as its
+owner, `circle.linked`, whose owner reads each end under that end's
+own row-level policies as the reader
+([reading](../../apps/org/core/feats/circle/index.md#reading)); a project's
+tasks read their link through it first, and the other grafts' queries
+move onto it (*accepted*). A link whose record moves to another circle
+stands, and each read of it is judged again as its reader
+(*accepted*).
 
 ## What may depend on what
 
@@ -6160,8 +6176,11 @@ task with its milestone's title and its place in its project's list,
 open ones first, and the graft's query `tasks` reads it by `project`;
 the project's page reads it through `ask`, in the graft's data on the
 item ([project-task](../../apps/org/grafts/project-task/index.md#shell)).
-A reader reads only the tasks whose circle they read, as on the tasks'
-own page.
+It reads the filings through `circle.linked`, so a reader of the
+project reads each of its tasks, and one whose circle they do not read
+as a Restricted row, with no id, title, status, priority or due day,
+after the rest, which the project's page draws in Related as a
+Restricted Ref ([permission propagation](#permission-propagation)).
 
 `cella check feats` refuses what it can see: `tools/sql-check.mjs`
 refuses a view commented as a query that reads as its owner, whatever

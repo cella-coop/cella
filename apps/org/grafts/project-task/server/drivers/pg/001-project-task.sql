@@ -42,23 +42,34 @@ $$;
 CREATE TRIGGER resolves BEFORE INSERT OR UPDATE ON project_task.filing
   FOR EACH ROW EXECUTE FUNCTION project_task.resolves();
 
--- Each project's tasks: how many, and how many are done.
+-- Each project's tasks: how many, and how many are done, counting what
+-- `tasks` lists (architecture.md, "Permission propagation"): each filing
+-- of a project its reader reads, read through core's `circle.linked`, so
+-- a task its reader cannot read is one of its tasks, and never one done.
 CREATE VIEW project_task.count WITH (security_invoker = true) AS
 SELECT f.project, count(*)::integer AS tasks, (count(*) FILTER (WHERE t.status = 'done'))::integer AS done
-FROM project_task.filing f JOIN task.worklist t ON t.id = f.task
+FROM circle.linked(NULL::project_task.filing) f
+JOIN project.portfolio p ON p.id = f.project
+LEFT JOIN task.worklist t ON t.id = f.task
 GROUP BY f.project;
 
--- A query (architecture.md, "Queries in SQL"): each filed task with its
--- project, its milestone's title and `n`, its place in its project's
--- list, open ones first, then by priority, due day and id. It reads as
--- its reader, so a reader reads only the tasks whose circle they read.
+-- A query (architecture.md, "Queries in SQL"): each filed task of a
+-- project its reader reads, with its project, its milestone's title and
+-- `n`, its place in its project's list, open ones first, then by
+-- priority, due day and id. It reads as its reader, the filings through
+-- core's `circle.linked`, a filing either of whose ends they read, so a
+-- task whose circle they do not read, which `task.worklist` shows them
+-- no row of, is a Restricted row: its id, title, status, priority and due
+-- day null, its milestone the filing's own, after the tasks they read.
 CREATE VIEW project_task.tasks WITH (security_invoker = true) AS
 SELECT f.project, t.id, t.title, t.status, t.priority, to_char(t.due, 'YYYY-MM-DD') AS due, m.title AS phase,
   (row_number() OVER (
     PARTITION BY f.project
-    ORDER BY t.status = 'done', array_position(ARRAY['urgent', 'high', 'normal', 'low'], t.priority), t.due NULLS LAST, t.id
+    ORDER BY t.id IS NULL, t.status = 'done', array_position(ARRAY['urgent', 'high', 'normal', 'low'], t.priority), t.due NULLS LAST, t.id
   ))::integer AS n
-FROM project_task.filing f JOIN task.worklist t ON t.id = f.task
+FROM circle.linked(NULL::project_task.filing) f
+JOIN project.portfolio p ON p.id = f.project
+LEFT JOIN task.worklist t ON t.id = f.task
 LEFT JOIN project.phases m ON m.project = f.project AND m.n = f.milestone;
 
 COMMENT ON VIEW project_task.tasks IS 'query: a project''s tasks, open ones first';

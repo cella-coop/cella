@@ -637,7 +637,11 @@ pub fn restore(
            IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'cella_analytics') THEN
              CREATE ROLE cella_analytics LOGIN NOSUPERUSER NOBYPASSRLS NOINHERIT NOCREATEDB NOCREATEROLE;
            END IF;
+           IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'cella_links') THEN
+             CREATE ROLE cella_links NOLOGIN NOSUPERUSER NOBYPASSRLS INHERIT NOCREATEDB NOCREATEROLE;
+           END IF;
          END $$;
+         GRANT cella_app TO cella_links;
          ALTER ROLE cella_analytics SET default_transaction_read_only = on;",
     );
     for (role, setting) in &manifest.settings {

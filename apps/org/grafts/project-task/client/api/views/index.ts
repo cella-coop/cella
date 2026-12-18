@@ -45,9 +45,12 @@ export const app: App = mounted('project-task', [], [
     page: {
       // The work left, where any is: its tasks in an open state.
       figures: (t: Listed) => {
-        const left = t.tasks.filter((x) => (open(status) as string[]).includes(x.status)).length
+        const left = t.tasks.filter((x) => x.status !== null && (open(status) as string[]).includes(x.status)).length
         return left ? [{ label: 'Tasks open', value: left, kind: 'number' }] : []
       },
+      // A task filed under it that its reader cannot read, as a Ref they
+      // cannot read shows: Restricted, a task, linking nowhere.
+      related: (t: Listed) => t.tasks.filter((x) => x.id === null).map(() => ({ label: 'Restricted', sub: 'task' })),
       scoped: [{ tab: projectsTabs.tasks, collection: tasks }],
       blocks: [{ tab: projectsTabs.tasks, block: Tasks }],
     },

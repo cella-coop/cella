@@ -258,6 +258,18 @@ for (const [schema, name] of [...core, ...[...tree].filter(([, { name }]) => wal
     for (const read of (await su.query(OBJECTS, [schema])).rows as Read[]) {
       if (!read.granted || read.shared) continue
       if (read.kind === 'function') {
+        // Core's read of a link by any of its ends shows the person no
+        // row of any link, since they read no end of one; a table that
+        // is no link it refuses.
+        if (/^audience: readers of any end of the link: /.test(read.comment ?? '')) {
+          const fn = read.name.replace(/\(.*\)$/, '')
+          for (const { link } of (await su.query<{ link: string }>(`SELECT p.polrelid::regclass::text AS link FROM pg_policy p WHERE p.polname = 'ends_links' ORDER BY 1`)).rows) {
+            const n = await as({ kind: 'view', name: `${fn}(NULL::${link})` } as Read)
+            if (n) leaks.push(`${read.name} shows ${n} rows of ${link}`)
+            else if (n === 0 && (await whole(link)) === 0) unproven.push(`${read.name} of ${link}`)
+          }
+          continue
+        }
         if (!/^audience: keyed by [a-z_]+: /.test(read.comment ?? '')) {
           leaks.push(`${read.name} runs as its owner and returns rows, declared neither shared nor keyed`)
           continue

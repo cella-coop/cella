@@ -1,6 +1,6 @@
 +++
 title = "Trust"
-updated = 2026-12-16
+updated = 2026-12-18
 +++
 
 # Trust
@@ -837,9 +837,9 @@ What the build does not yet do, and what lifts each:
   running on the verdict date. Core knows no feat, so it asks no
   membership whether the seat counts: a suspended member whose tenure
   of the member role stands reads the structure until a motion ends
-  it, though their seat grants no power. And core's analytical
-  contract shares the structure by id to the analytics shell, read as
-  its owner, as the shared-view rules allow.
+  it, though their seat grants no power. A signed-in non-member reads
+  none of the private structure, not even their own seats, circles,
+  roles or mandates; only parts the coop publishes by motion are open.
 - **A published part is published whole.** What the coop publishes by
   motion ([what the coop publishes](../../apps/org/core/feats/circle/index.md#what-the-coop-publishes))
   every person signed in reads, every row of the part, never a chosen

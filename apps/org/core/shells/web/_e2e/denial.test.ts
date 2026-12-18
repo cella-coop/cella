@@ -4,7 +4,9 @@
 // makes, and core's structure, and sees no row but those its slice declares
 // shared and its registries, and a view reading as its reader shows a
 // row only where every object it reads is declared shared or shows them
-// none; a member of the scope reads the structure whole. No slice opts in: the slices are read from the tree and
+// none; a member of the scope reads the structure whole, and a
+// non-member seated in a circle no more of it than a person with no
+// seat. No slice opts in: the slices are read from the tree and
 // their objects from the database, and a slice whose schema the database
 // lacks, or a schema no slice owns, fails. What Lanterne leaves empty
 // denies nothing, and is named unproven. An entry that commits to no one
@@ -150,11 +152,14 @@ async function as(read: Read, actor = nobody): Promise<number | null> {
 
 const whole = async (name: string): Promise<number> => (await su.query(`SELECT count(*)::int AS n FROM ${name}`)).rows[0].n
 
-// Every object declared shared, a registry or a definer function, and
-// what each view reads, to say which views read their reader's rows of
-// what is declared: a view reading as its reader shows what its tables
-// let its reader read, so it may show what any of them declares shared.
+// Every object declared shared, a registry, a view or a definer
+// function, and what each view reads, to say which views read their
+// reader's rows of what is declared: a view reading as its reader shows
+// what its tables let its reader read, so it may show what any of them
+// declares shared. A function keyed by a secret is no share to a view,
+// which supplies the key itself.
 const declared = new Set<string>()
+const keyed = new Set<string>()
 const reads = new Map<string, string[]>()
 const objects = new Map<string, Read>()
 const shows = (name: string, seen = new Set<string>()): string | undefined => {
@@ -178,6 +183,10 @@ async function owed(view: string, seen = new Set<string>([view])): Promise<strin
   for (const r of reads.get(view) ?? []) {
     if (declared.has(r) || seen.has(r)) continue
     seen.add(r)
+    if (keyed.has(r)) {
+      out.push(`${r}, keyed by a secret the view supplies`)
+      continue
+    }
     const o = objects.get(r)
     if (!o || o.kind === 'function') {
       out.push(`${r}, a function the test cannot call`)
@@ -212,7 +221,8 @@ before(async () => {
     const all: Read[] = (await su.query(OBJECTS, [schema])).rows
     for (const o of all) {
       objects.set(o.name, o)
-      if (o.shared || (o.kind === 'function' && /^audience: keyed by /.test(o.comment ?? ''))) declared.add(o.name)
+      if (o.shared) declared.add(o.name)
+      else if (o.kind === 'function' && /^audience: keyed by /.test(o.comment ?? '')) keyed.add(o.name)
     }
   }
   for (const { view, reads: r } of (await su.query(READS)).rows) reads.set(view, [...(reads.get(view) ?? []), r])
@@ -275,32 +285,68 @@ for (const [schema, name] of [...core, ...[...tree].filter(([, { name }]) => wal
 // The hole the test closes: a view reading as its reader that joins a
 // registry to a table no policy guards shows the person that table's
 // rows, and is a leak naming the table, though it reads what is declared
-// shared; and one that joins it to a table nothing proves denied, as an
-// empty one, is named too, since a row there may be shown. Made in
-// `public`, which no slice's walk reads, and dropped.
-test('a view reading as its reader of a registry and of a table not proven denied fails, naming the table', async () => {
+// shared; and so is a view of it, reading the registry too, and one
+// reading a view that runs as its owner over it, naming that view. One
+// that joins the registry to a table nothing proves denied, as an empty
+// one, is named too, since a row there may be shown; and one calling a
+// function keyed by a secret it supplies itself names the function,
+// since it hands every reader the key. One joining the registry to a
+// table whose every row is denied passes: each row it shows is owed to
+// the registry. Made in `public`, which no slice's walk reads, and
+// dropped.
+test('a view reading as its reader passes only where every row it shows is owed to a registry, else naming what shows it', async () => {
   let registry = ''
   for (const d of declared) if (!registry && objects.get(d)?.kind === 'table' && (await whole(d)) > 0) registry = d
   assert.ok(registry, 'some registry holds rows')
   await su.query(`CREATE TABLE public.denial_open (x int); INSERT INTO public.denial_open VALUES (1);
     CREATE TABLE public.denial_empty (x int); ALTER TABLE public.denial_empty ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY;
-    GRANT SELECT ON public.denial_open, public.denial_empty TO cella_app;
+    CREATE TABLE public.denial_denied (x int); INSERT INTO public.denial_denied VALUES (1);
+    ALTER TABLE public.denial_denied ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY;
+    GRANT SELECT ON public.denial_open, public.denial_empty, public.denial_denied TO cella_app;
+    CREATE FUNCTION public.denial_keyed(secret text) RETURNS SETOF int LANGUAGE sql STABLE SECURITY DEFINER
+      AS $$ SELECT x FROM public.denial_open WHERE secret = 'held' $$;
+    COMMENT ON FUNCTION public.denial_keyed(text) IS 'audience: keyed by secret: the open table, for whoever holds its secret';
+    REVOKE EXECUTE ON FUNCTION public.denial_keyed(text) FROM PUBLIC;
+    GRANT EXECUTE ON FUNCTION public.denial_keyed(text) TO cella_app;
     CREATE VIEW public.denial_joined WITH (security_invoker = true) AS SELECT o.x FROM ${registry} r CROSS JOIN public.denial_open o;
     CREATE VIEW public.denial_left WITH (security_invoker = true) AS SELECT e.x FROM ${registry} r LEFT JOIN public.denial_empty e ON true;
-    GRANT SELECT ON public.denial_joined, public.denial_left TO cella_app`)
-  const names = (await su.query(`SELECT n, n::regclass::text AS name FROM unnest(ARRAY['public.denial_open', 'public.denial_empty', 'public.denial_joined', 'public.denial_left']) n`)).rows
-  const [open, empty, joined, left] = names.map((r) => r.name)
+    CREATE VIEW public.denial_unlocked WITH (security_invoker = true) AS SELECT k.x FROM ${registry} r CROSS JOIN public.denial_keyed('held') k(x);
+    CREATE VIEW public.denial_above WITH (security_invoker = true) AS SELECT j.x FROM ${registry} r CROSS JOIN public.denial_joined j;
+    CREATE VIEW public.denial_owned AS SELECT x FROM public.denial_joined;
+    CREATE VIEW public.denial_past WITH (security_invoker = true) AS SELECT w.x FROM ${registry} r CROSS JOIN public.denial_owned w;
+    CREATE VIEW public.denial_kept WITH (security_invoker = true) AS SELECT d.x FROM ${registry} r LEFT JOIN public.denial_denied d ON true;
+    GRANT SELECT ON public.denial_joined, public.denial_left, public.denial_unlocked, public.denial_above,
+      public.denial_owned, public.denial_past, public.denial_kept TO cella_app`)
+  const tables = ['open', 'empty', 'denied']
+  const views = ['joined', 'left', 'unlocked', 'above', 'owned', 'past', 'kept']
+  const names = (
+    await su.query(`SELECT n::regclass::text AS name FROM unnest($1::text[]) WITH ORDINALITY AS u(n, i) ORDER BY i`, [[...tables, ...views].map((t) => `public.denial_${t}`)])
+  ).rows.map((r) => r.name)
+  const [open, empty, denied, joined, left, unlocked, above, owned, past, kept] = names
+  const key: string = (await su.query(`SELECT 'public.denial_keyed(text)'::regprocedure::text AS name`)).rows[0].name
   try {
-    for (const view of [joined, left]) reads.set(view, (await su.query(`SELECT reads FROM (${READS}) r WHERE view = $1`, [view])).rows.map((r) => r.reads))
-    for (const o of (await su.query(OBJECTS, ['public'])).rows as Read[]) if (o.name === open || o.name === empty) objects.set(o.name, o)
-    assert.equal(shows(joined), registry, 'the view reads the registry')
-    assert.ok(((await as({ kind: 'view', name: left } as Read)) ?? 0) > 0, 'the registry joined to the empty table shows the person rows')
+    for (const view of names.slice(tables.length)) reads.set(view, (await su.query(`SELECT reads FROM (${READS}) r WHERE view = $1`, [view])).rows.map((r) => r.reads))
+    for (const o of (await su.query(OBJECTS, ['public'])).rows as Read[]) if (names.includes(o.name) || o.name === key) objects.set(o.name, o)
+    assert.equal(objects.get(key)?.comment?.startsWith('audience: keyed by '), true, 'the function is keyed by a secret')
+    keyed.add(key)
+    const view = async (name: string) => (await as({ kind: 'view', name } as Read)) ?? 0
+    for (const v of [joined, left, unlocked, above, past, kept]) {
+      assert.equal(shows(v), registry, `${v} reads the registry`)
+      assert.ok((await view(v)) > 0, `${v} shows the person rows`)
+    }
     assert.deepEqual(await owed(joined), [`${open}, which is not shared and shows 1 of its 1 rows`])
     assert.deepEqual(await owed(left), [`${empty}, which Lanterne leaves empty`])
+    assert.deepEqual(await owed(unlocked), [`${key}, keyed by a secret the view supplies`])
+    assert.deepEqual(await owed(above), [`${open}, which is not shared and shows 1 of its 1 rows`], 'a view of the leaking view names the table it leaks')
+    const n = await whole(owned)
+    assert.deepEqual(await owed(past), [`${owned}, which is not shared and shows ${n} of its ${n} rows`], 'a view over one running as its owner names that view')
+    assert.deepEqual(await owed(kept), [], 'a table whose every row is denied owes the person nothing')
   } finally {
-    for (const name of [joined, left]) reads.delete(name)
-    for (const name of [open, empty]) objects.delete(name)
-    await su.query('DROP VIEW public.denial_joined, public.denial_left; DROP TABLE public.denial_open, public.denial_empty')
+    for (const name of names.slice(tables.length)) reads.delete(name)
+    for (const name of [...names, key]) objects.delete(name)
+    keyed.delete(key)
+    await su.query(`DROP VIEW public.denial_past, public.denial_kept, public.denial_owned, public.denial_above, public.denial_unlocked, public.denial_left, public.denial_joined;
+      DROP FUNCTION public.denial_keyed(text); DROP TABLE public.denial_open, public.denial_empty, public.denial_denied`)
   }
 })
 
@@ -325,6 +371,35 @@ test('a member of the scope reads every row of the structure', { skip: !walk.who
     }
   }
   assert.deepEqual(short, [], `${member}, a member of the scope, reads short of the structure`)
+})
+
+// A person signed in who sits in a circle and is no member of the scope
+// reads none of the structure, not even their own seats, the circles and
+// roles those name or the mandates on their roles: no row past what a
+// person with no seat reads, which is only what the coop publishes
+// ([circle](../../../feats/circle/index.md#who-reads-the-structure)).
+test('a non-member seated in a circle reads no more of the structure than a person with no seat', { skip: !walk.whole && "core's, read on a whole walk alone" }, async () => {
+  const seated: string | undefined = (
+    await su.query(
+      `SELECT DISTINCT s.member FROM circle.seat s
+       WHERE s.until IS NULL AND NOT EXISTS (
+         SELECT FROM circle.tenure t
+         WHERE t.holder = s.member AND t.role = 'member' AND t.circle = circle.assembly() AND t.until IS NULL)
+       ORDER BY 1 LIMIT 1`,
+    )
+  ).rows[0]?.member
+  assert.ok(seated, 'Lanterne seats some person who is no member')
+  const past: string[] = []
+  for (const schema of STRUCTURE) {
+    for (const read of (await su.query(OBJECTS, [schema])).rows as Read[]) {
+      // A circle's unpublished view is its circle's, read by who sits in
+      // it, not the structure's (`circle.view`).
+      if (!read.granted || read.shared || read.kind === 'function' || read.name === 'circle.view') continue
+      const [n, none] = [await as(read, seated), await as(read, nobody)]
+      if (n !== none) past.push(`${read.name} shows ${n} rows, where a person with no seat reads ${none}`)
+    }
+  }
+  assert.deepEqual(past, [], `${seated}, seated and no member, reads the structure past what the coop publishes`)
 })
 
 const camille = 'camille@lanterne.example'

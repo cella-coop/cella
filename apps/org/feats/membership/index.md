@@ -1,6 +1,6 @@
 +++
 title = "Membership"
-updated = 2026-12-17
+updated = 2026-12-18
 +++
 
 A person's membership, from invited to exited, with the shares they hold.
@@ -407,7 +407,16 @@ circle; and under Membership, what they decide read back as
 sentences: where they sit, how each of those circles decides, and the
 mandates they act by, each as its policy reads, its limit in it; and
 under Authority, their seats and every power they hold and by what
-([shell](#shell)).
+([shell](#shell)). The seats and mandates are the structure, which a
+member of the scope reads and a non-member does not, not even their
+own ([who reads it](../../core/feats/circle/index.md#who-reads-the-structure)):
+Inès, reading her own page, finds no seat and no mandate under
+Authority, "No seat you may read" and "No mandate you may read",
+where her Membership tab lists only the assembly's step of its circles
+and says where she sits and what she decides there is the coop's
+structure, which its members read, never that she sits nowhere
+(`readsSeats`, whether the reader is a member or the coop
+publishes its seats).
 
 ## Grafts
 
@@ -439,8 +448,9 @@ whoever core's person says is one of its people, with no seat, and
 `circle_person.rights` lists a right exactly where `entitled` grants its
 power. `powers` (`cella test e2e powers`) reads the Authority tab of
 every Lanterne person against `may` and `entitled`, power by power,
-each signed in as the person whose page it is, Inès as herself, and a
-non-member reading another's tab finds no right on it.
+each signed in as the person whose page it is, Inès as herself, who
+is no member and so finds her rights alone, no mandate her seats hold;
+and a non-member reading another's tab finds no right on it.
 `moves.test.ts`: a status moves only along the lifecycle, each move
 once, and a suspension written to leave `reinstated` set is refused by
 `membership.ends`, the handler's clearing it.
@@ -535,7 +545,8 @@ it, and covers what is their own. It reads `circle_person.holds` and
 `circle_person.rights`, the two places a person's mandates and rights are
 read, and joins them only to the tenure, the circles and the mandate or
 right they name, so it lists exactly what the guard grants. Whoever
-reads the person's seats reads the mandates they hold by them; their
+reads the person's seats, a member, reads the mandates they hold by
+them, and a non-member reads none, not even on their own page; their
 rights the person reads on their own page, member or not, by
 `circle_person.rights`, and a member reads them on anyone's, while a
 non-member reading another's page reads none, and no reader learns

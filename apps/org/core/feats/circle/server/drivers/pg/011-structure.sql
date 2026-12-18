@@ -2,12 +2,10 @@
 -- mandates, rights and open books' values, the members and the tenures
 -- are the members of the scope's, and so is the register of policies,
 -- which core's graft `circle-policy` puts under the same test. A member
--- reads every row; anyone else signed in, their own seats, the
--- circles and roles they name, the mandates on those roles and the
--- parts the coop publishes by motion; no one
--- signed in, none. A write's
--- transaction and a superuser's session read the whole, and the guards
--- role every row.
+-- reads every row; anyone else signed in, none of it, not even their
+-- own seats, but the parts the coop publishes by motion; no one signed
+-- in, none. A write's transaction and a superuser's session read the
+-- whole, and the guards role every row.
 
 -- Whether the reader is a member of the scope: they hold the member role,
 -- seated in the assembly by a tenure running on the verdict date. It runs
@@ -105,43 +103,43 @@ GRANT EXECUTE ON FUNCTION circle.inside(), circle.held(), circle.own(), circle.p
 
 -- Every table of the structure under row-level security, enabled and
 -- forced: `structure` for the app role, which reads the whole in a
--- write's transaction, every row as a member, its own seats, what they
--- name and the mandates on its roles, and each part the coop publishes
--- (`published`); `structure_guards`, every row for the guards role.
+-- write's transaction, every row as a member, and each part the coop
+-- publishes (`published`), never a non-member's own seats;
+-- `structure_guards`, every row for the guards role.
 
 ALTER TABLE circle.grantee ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY;
 CREATE POLICY structure ON circle.grantee TO cella_app
-  USING ((SELECT circle.whole()) OR (SELECT circle.inside()) OR id = ANY ((SELECT circle.own())::text[])
+  USING ((SELECT circle.whole()) OR (SELECT circle.inside())
     OR (kind = 'circle' AND (SELECT circle.published('circles'))) OR (kind IN ('role', 'circle_role') AND (SELECT circle.published('roles')))) WITH CHECK (true);
 CREATE POLICY structure_guards ON circle.grantee FOR SELECT TO cella_guards USING (true);
 
 ALTER TABLE circle.circle ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY;
 CREATE POLICY structure ON circle.circle TO cella_app
-  USING ((SELECT circle.whole()) OR (SELECT circle.inside()) OR id = ANY ((SELECT circle.own())::text[])
+  USING ((SELECT circle.whole()) OR (SELECT circle.inside())
     OR (SELECT circle.published('circles'))) WITH CHECK (true);
 CREATE POLICY structure_guards ON circle.circle FOR SELECT TO cella_guards USING (true);
 
 ALTER TABLE circle.role ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY;
 CREATE POLICY structure ON circle.role TO cella_app
-  USING ((SELECT circle.whole()) OR (SELECT circle.inside()) OR id = ANY ((SELECT circle.own())::text[])
+  USING ((SELECT circle.whole()) OR (SELECT circle.inside())
     OR (SELECT circle.published('roles'))) WITH CHECK (true);
 CREATE POLICY structure_guards ON circle.role FOR SELECT TO cella_guards USING (true);
 
 ALTER TABLE circle.member ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY;
 CREATE POLICY structure ON circle.member TO cella_app
-  USING ((SELECT circle.whole()) OR (SELECT circle.inside()) OR person = cella.reader() OR role = ANY ((SELECT circle.own())::text[])
+  USING ((SELECT circle.whole()) OR (SELECT circle.inside())
     OR (SELECT circle.published('seats'))) WITH CHECK (true);
 CREATE POLICY structure_guards ON circle.member FOR SELECT TO cella_guards USING (true);
 
 ALTER TABLE circle.tenure ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY;
 CREATE POLICY structure ON circle.tenure TO cella_app
-  USING ((SELECT circle.whole()) OR (SELECT circle.inside()) OR holder = cella.reader()
+  USING ((SELECT circle.whole()) OR (SELECT circle.inside())
     OR (SELECT circle.published('seats'))) WITH CHECK (true);
 CREATE POLICY structure_guards ON circle.tenure FOR SELECT TO cella_guards USING (true);
 
 ALTER TABLE circle.mandate ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY;
 CREATE POLICY structure ON circle.mandate TO cella_app
-  USING ((SELECT circle.whole()) OR (SELECT circle.inside()) OR grantee = ANY ((SELECT circle.held())::text[])
+  USING ((SELECT circle.whole()) OR (SELECT circle.inside())
     OR (SELECT circle.published('mandates'))) WITH CHECK (true);
 CREATE POLICY structure_guards ON circle.mandate FOR SELECT TO cella_guards USING (true);
 

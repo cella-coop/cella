@@ -1,6 +1,6 @@
 +++
 title = "Circle"
-updated = 2026-12-17
+updated = 2026-12-18
 +++
 
 Core's circles: the coop's structure and the authority that flows
@@ -339,16 +339,12 @@ the rights and open books' values, the members and the tenures, and
 the [register of policies](../policy/index.md). A member of the scope
 holds the member role, `member`, seated in the assembly by a tenure
 running on the verdict date (`circle.inside()`), and reads every row of
-it. Any other person signed in reads their own: the members that seat
-them, as a person or by a role they hold a tenure of, their tenures,
-the seats read from them, and the circles and roles those seats name,
-by the personal row's pattern
-([architecture](../../../../../_corpus/doc/architecture.md#reading)),
-and the mandates on the roles they hold, the participant's among them
-(`circle.held()`), which say what their seats let them do; and
-nothing else: no other role's mandates, no circle's, no right but
-those they hold, which a feat that reads a person's rights gives them
-as its owner, and no policy, but what the coop publishes by motion
+it. A signed-in person who is not a member reads none of the private
+structure, not even their own seats, their tenures, the circles and
+roles those name or the mandates on their roles: a seat opens no read
+of the structure. What their seats let them do the authority still
+judges, as a guard does, without showing them the structure it reads.
+They read only what the coop publishes by motion
 ([what the coop publishes](#what-the-coop-publishes)).
 No one signed in reads none of it. A write's transaction and a
 superuser's session read the whole (`circle.whole()`), and the guards
@@ -359,11 +355,13 @@ them, under row-level security, enabled and forced, with the policies
 `structure`, for the app role, and `structure_guards`, for the guards
 role; the forms and their defaults, the same in every scope, are
 registries every reader reads. `circle.seat` reads as its reader, so a
-person sees their own seats through it. `circle.inside()`,
+member sees every seat through it and a non-member none but those the
+coop publishes. `circle.inside()` runs as its owner, so a policy asks
+it without reading the table it guards, and says no more than whether;
 `circle.held()`, the roles the reader's seats hold, and `circle.own()`,
-the circles and roles they name, run as their owner, so a policy asks
-them without reading the table it guards, and say no more than
-whether, and of the reader's own seats.
+the circles and roles they name, run so too, and no policy of the
+structure asks them: a circle's saved views do
+([views](#views)).
 `circle.unsecured()` names core's tables with the slices', so `cella
 migrate` fails a run that leaves one not enabled and forced, or with
 no policy the app role reads by. Core's tables are the circles', the
@@ -1873,11 +1871,14 @@ scope, a later start or an earlier end; each link's own page names
 the motion that adopted its policy, as circle-policy gives it. Under it, what was issued under it (`circle.under`),
 each linking to its own page, which its revocation would revoke the
 same day. The chain is the structure's, read by whoever reads the
-structure ([who reads it](#who-reads-the-structure)), and a link the
-reader does not read is left out: the chain then starts at the highest
-link they read, under a line saying the links above it are withheld,
-and only a link issued under no mandate, its parent none, is called
-the root, the assembly's. It names roles and circles, never who holds
+structure ([who reads it](#who-reads-the-structure)): a member reads
+every link, from the root, and a non-member opens no mandate, not even
+one on a role they hold, which is not found for them. A link the reader
+does not read is left out: the chain then starts at the highest link
+they read, under a line saying the links above it are withheld, which
+no reader meets while the mandates are read whole or not at all; and
+only a link issued under no mandate, its parent none, is called the
+root, the assembly's. It names roles and circles, never who holds
 them. A grantee's name links to its circle, its issuer to
 its own, and the motion to its page; a link of the chain and a mandate
 under it opens its own page.

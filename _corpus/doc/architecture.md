@@ -1,6 +1,6 @@
 +++
 title = "Architecture"
-updated = 2026-12-17
+updated = 2026-12-18
 +++
 
 # Architecture
@@ -4581,9 +4581,9 @@ makes is held to it by tooling, never by hand:
   mandates, rights, members and tenures and the register of policies
   are under row-level security, enabled and forced, by core's own
   policies: a member of the scope, who holds the member role seated in
-  the assembly, reads every row, and anyone else signed in only their
-  own seats, the circles and roles they name and the mandates on those
-  roles
+  the assembly, reads every row, and a signed-in non-member reads no
+  private structure, not even their own seats, the circles and roles
+  those name or the mandates on those roles
   ([circle](../../apps/org/core/feats/circle/index.md#who-reads-the-structure)),
   and the parts of it the coop publishes by a rule of the assembly,
   as open books' values are set: its circles, roles, mandates, seats or
@@ -5412,9 +5412,14 @@ it fails, naming the table, and so does one reading an object the
 person cannot be shown to be denied, an empty table or a function the
 test cannot call, until a row of it is seeded: the scenario saves a
 report, which Lanterne seeds none of, so `report.listed` is proven on
-the members' own reports. The test makes such views over a registry,
-one joining a table no policy guards and one an empty table, and fails
-unless each names its table. A
+the members' own reports. A function keyed by a secret shares nothing
+with a view: the view supplies the key, so one reading it, directly or
+through another view, fails naming the function. The test makes such
+views over a registry, one joining a table no policy guards, one an
+empty table, one calling a function keyed by a secret it supplies, one
+reading the first and one reading a view that runs as its owner over
+it, and fails unless each names what no share owes; and it passes one
+joining a table whose every row is denied. A
 function keyed by a secret is called with one no one holds and returns
 nothing; one that runs as its owner and is declared neither fails. The
 slices are read from the tree and their objects from the database, so a

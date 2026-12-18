@@ -3,9 +3,9 @@
 // chain from the root the assembly issued, which has no parent, down to
 // itself; the root reads what was issued under it, by depth; each where
 // it stands on the verdict date; an id no mandate has reads none; and a
-// reader who holds a role and is no member reads the chain from the
-// highest link they read, withheld above it, where a member reads it
-// from the root.
+// reader who holds a role and is no member reads no mandate, not even the
+// one on their role, since the structure is the members', where a member
+// reads its chain from the root.
 // Run by `cella test slice circle`.
 
 import { after, before, test } from 'node:test'
@@ -70,7 +70,7 @@ test('a mandate three deep reads its chain from the assembly\'s root down to its
   }
 })
 
-test('a reader who holds a role and is no member reads the chain from the highest link they read, withheld above, and a member reads it from the root', async () => {
+test('a reader who holds a role and is no member reads no mandate, not even the one on their role, and a member reads its chain from the root', async () => {
   await db.query('BEGIN')
   try {
     await db.query(`INSERT INTO circle.circle (id, name, assembly) VALUES ('ag', 'Assembly', true) ON CONFLICT DO NOTHING`)
@@ -103,12 +103,8 @@ test('a reader who holds a role and is no member reads the chain from the highes
       }
     }
 
-    const outside = await as(holder, deep)
-    assert.ok(outside, 'the holder reads the mandate on their role')
-    assert.deepEqual(outside.chain.map((k) => [k.id, k.depth, k.parent]), [[deep, 0, mid]], 'the chain starts at the highest link they read, its parent theirs to know of and no more')
-    assert.equal(outside.withheld, true, 'the links above it are withheld')
-    assert.ok(outside.chain.every((k) => k.parent !== null), 'no link they read is the root')
-    assert.equal(await as(holder, mid), null, 'the link above is not theirs to read')
+    assert.equal(await as(holder, deep), null, 'the mandate on their role is the structure, not theirs to read')
+    assert.equal(await as(holder, mid), null, 'nor the link above it')
 
     const inside = await as(member, deep)
     assert.ok(inside)

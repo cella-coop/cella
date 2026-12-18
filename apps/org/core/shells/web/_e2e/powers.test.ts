@@ -2,11 +2,13 @@
 // and the built shell: for every person and every power, the Powers tab
 // lists a line exactly where `circle_person.may` or `circle_person.entitled`
 // grants it on the verdict date, each read signed in as the person whose
-// page it is. Camille's tab names the manager's tenure,
-// 2024 to 2028, and its 20 000 € commit; Hugo's, Brand's lead, the lead's
-// approve-expense within 1 000 € a month, its budget unchecked; and
-// Inès's, the participant's mandates of Web, Care and Tools, and her rights as a person and an
-// employee, read as herself; and a non-member reading another's tab finds
+// page it is, but that a non-member, who reads none of the structure,
+// finds no mandate on their own tab, their rights alone. Camille's tab
+// names the manager's tenure, 2024 to 2028, and its 20 000 € commit;
+// Hugo's, Brand's lead, the lead's approve-expense within 1 000 € a
+// month, its budget unchecked; and Inès's, read as herself, her rights as
+// a person and an employee and none of the mandates her seats in Web, Care
+// and Tools hold; and a non-member reading another's tab finds
 // no right on it. Each mandate's line opens its page. Then, in every browser,
 // light and dark, Camille's tab is opened and its commit's line clicked
 // through; `SHOTS` names where its screenshots go. Run by `cella test e2e
@@ -58,19 +60,20 @@ after(async () => {
   await su.end()
 })
 
-test('for every person and every power, their own tab lists a line exactly where may or entitled grants it', async () => {
+test('for every person and every power, their own tab lists a line exactly where entitled grants it, or may for a member, who reads the structure', async () => {
   const people = (await all<{ address: string }>('SELECT address FROM person.person ORDER BY address')).map((p) => p.address)
   const powers = (await all<{ power: string }>('SELECT power FROM circle.mandate UNION SELECT power FROM circle.right ORDER BY power')).map((p) => p.power)
   assert.ok(people.length >= 12 && powers.length > 30, `${people.length} people, ${powers.length} powers`)
   let lines = 0
   for (const person of people) {
     const listed = await seats.powers(reader(app, person), person)
+    const member = (await reader(app, person).query<{ inside: boolean }>('SELECT circle.inside() AS inside')).rows[0].inside
     lines += listed.length
     const by = new Set(listed.map((p) => p.power))
     for (const power of powers) {
       const granted = (await all<{ g: boolean }>(
-        'SELECT circle_person.may($1, $2, NULL, NULL, $3) OR circle_person.entitled($1, $2, NULL, $3) AS g',
-        [person, power, day],
+        'SELECT ($4 AND circle_person.may($1, $2, NULL, NULL, $3)) OR circle_person.entitled($1, $2, NULL, $3) AS g',
+        [person, power, day, member],
       ))[0].g
       assert.equal(by.has(power), granted, `${person} ${power}`)
     }
@@ -101,18 +104,18 @@ test('Hugo, Brand\'s lead, approves expenses within 1 000 € a month, its budge
   }
 })
 
-test('Inès, no member, holds the participant mandates of Web, Care and Tools by her seats there, and a person\'s and an employee\'s rights', async () => {
+test('Inès, no member, finds a person\'s and an employee\'s rights on her own tab, and none of the mandates her seats in Web, Care and Tools hold', async () => {
   const listed = await seats.powers(reader(app, ines), ines)
-  const seated = listed.filter((p) => p.mandate !== null)
-  assert.ok(seated.length > 0 && seated.every((p) => ['web', 'care', 'tools'].includes(p.circle ?? '') && p.tenure === null), 'every mandate of hers is by a seat with no role, in Web, Care or Tools')
-  assert.deepEqual([...new Set(seated.map((p) => p.circle))].sort(), ['care', 'tools', 'web'])
+  assert.ok((await all('SELECT FROM circle_person.holds($1, $2)', [ines, day])).length > 0, 'her seats hold mandates')
+  assert.deepEqual(listed.filter((p) => p.mandate !== null), [], 'the structure is the members\', her seats\' mandates among it')
   assert.deepEqual([...new Set(listed.map((p) => p.right).filter((r) => r !== null))].sort(), ['employee', 'person'])
   assert.ok(listed.some((p) => p.power === 'log-time' && p.right === 'employee'))
   const { text } = await tab(ines)
-  for (const says of ['Propose', 'seat in Web', 'Log time', "every employee's right", "every person's right", 'their own', 'Web, its own', 'Assembly']) {
+  for (const says of ['Log time', "every employee's right", "every person's right", 'their own']) {
     assert.ok(text.includes(says), `Inès's tab says ${says}`)
   }
   assert.ok(!text.includes("every member's right"), 'she holds no member\'s right')
+  assert.ok(!text.includes('seat in Web') && !text.includes('Web, its own'), 'and her tab names no seat of hers')
 })
 
 test('Inès, no member, reading Camille\'s tab finds no right on it', async () => {

@@ -127,6 +127,9 @@ pub fn dispatch(command: Command, verbose: bool) -> Result {
                 },
             )
         }
+        Command::Mcp { server, agent } => {
+            shell::mcp(&Repo::find()?, server.as_deref(), agent.as_deref())
+        }
         Command::Demo { command } => demo::run(&Repo::find()?, &steps, command),
         Command::Build { app } => shell::build(&Repo::find()?, &steps, app.as_deref()),
         #[cfg(feature = "dev")]

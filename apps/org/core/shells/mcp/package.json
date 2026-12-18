@@ -1,0 +1,8 @@
+{
+  "name": "@cella/org-mcp",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@cella/org-sign": "workspace:*"
+  }
+}

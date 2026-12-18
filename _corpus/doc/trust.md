@@ -524,7 +524,42 @@ makes no claim that the host cannot forge a vote.
   is answered with what to sign until it is answered with the outcome
   ([remote functions](architecture.md#remote-functions)); the endpoint
   takes JSON alone, so no other site's page posts to it with a member's
-  cookie. The server holds no member's key.
+  cookie. The server holds no member's key, and no agent's.
+- **An agent signs as a person does**, with its own device key, held
+  where the agent runs, never by the server: the operating system's
+  keystore keeps it, the Secret Service on Linux, on disk in the
+  person's keyring and never in a plain file, and `cella mcp` reads it
+  there as it starts, making it there once where the keystore keeps
+  none, holding it unextractable in its own process, and refusing to
+  start where no keystore answers
+  ([the MCP shell](../../apps/org/core/shells/mcp/index.md#the-keystore)).
+  Any program running as the person can read the key out of the
+  keystore, so it is not non-exportable: only hardware makes a key no
+  program reads out, and hardware holds P-256, which the notary does not
+  verify yet.
+  A restart signs by the same enrolled key. Only a signed write of whoever
+  answers for its operator enrols it, `circle-person:device:enrol`, and
+  revokes it, `circle-person:device:unenrol`, the next write it signs
+  refused; an agent enrols and revokes none, so a taken key enrols no
+  other ([the agent's device](../../apps/org/core/grafts/circle-person/index.md#the-agents-device)).
+  The key has no end date: what ends is the agent's mandate. Whoever
+  answers for its operator grants it for one to seven whole days; the
+  agent renews it before it ends, signed by its own key, which proves
+  it holds the key, with no person signing in; and whoever answers for
+  its operator revokes it, the agent's next write refused. A mandate
+  past its end or revoked is renewed by no one, and only a new grant
+  restores it, so a taken key keeps nothing its operator let run out
+  ([agents](architecture.md#every-agent-has-an-operator)).
+- **Support signs as a person does too.** Someone at a support
+  organisation acts in a coop only under a support mandate, a motion's
+  grant of one role in one circle to them by name, until a day at most
+  30 days on, which a later motion ends sooner; they sign every write
+  with their own device key, in the browser as anyone does, so no
+  credential is shared and every write is an entry naming them. Their
+  key has no end date: what ends is the mandate, and a motion granting
+  it again renews it ([support
+  mandates](../../apps/org/core/grafts/circle-person/index.md#support-mandates)).
+  No write enrols an outside person's first device yet.
 
 ## What a motion adopts
 

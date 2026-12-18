@@ -97,6 +97,11 @@
         sops
         # pgrep and kill, by which the e2e front finds and ends a copy's servers
         procps
+        # secret-tool, by which the MCP shell keeps an agent's key in the
+        # Secret Service, and the bus and the keyring its tests run it on
+        libsecret
+        dbus
+        gnome-keyring
       ];
 
       # pgrx's bindgen: libclang, and the libc headers its search path lacks

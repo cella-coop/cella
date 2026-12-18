@@ -90,9 +90,14 @@ export const guards = [
     'membership_motion.role_making_asks',
     'membership_motion.install_asks',
     'membership_motion.retire_asks',
+    'membership_motion.support_asks',
   ].map((fn) => ({
     fn,
     sqlOnly: 'several records: each of the motion\'s actions of its kinds, judged against the members, circles, roles or the coop as they stand; a SELECT over them, no SELECT CASE',
+  }) satisfies Guard),
+  ...['membership_motion.supports', 'membership_motion.ends_support'].map((fn) => ({
+    fn,
+    sqlOnly: 'several records: the cited motion\'s actions of its kind, matched against the write\'s payload, and the members; an EXISTS over them, which no rule states',
   }) satisfies Guard),
   {
     fn: 'membership_motion.mentions',

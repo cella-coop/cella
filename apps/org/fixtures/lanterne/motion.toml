@@ -474,6 +474,12 @@ args = { kind = "rule", wording = "Only a person, never an agent, hires or opens
 kind = "policy"
 args = { kind = "rule", wording = "Only a person, never an agent, decides who is a member: {human_only: account:own:withdraw, membership:member:admit, membership:member:exclude, membership:member:invite, membership:member:reinstate, membership:member:suspend, membership:member:withdraw}" }
 
+# Every person keeps the mandates of the agents they answer for, a right
+# protected by the extraordinary assembly's procedure as the others are.
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: person} holds {power: keep-agents}, to grant, renew and revoke the mandates of the agents they answer for", protected = "extraordinary", takes = "scop-sarl-fr:keep-agents" }
+
 # The founders decided it: the four members since 1 March 2021, each
 # seated in the assembly that day, consented, Paul among them.
 [[motion.vote]]

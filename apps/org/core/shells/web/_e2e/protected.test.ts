@@ -63,13 +63,13 @@ test('Lanterne\'s rights, the mandates that hand out mandates and its particular
      LEFT JOIN circle.particulars x ON x.policy = r.id
      WHERE r.protected IS NOT NULL ORDER BY r.n`,
   )
-  assert.equal(protectedBy.length, 23)
+  assert.equal(protectedBy.length, 24)
   assert.ok(protectedBy.every((p) => p.protected === 'extraordinary'))
   assert.deepEqual(
     protectedBy.filter((p) => !p.held.startsWith('right ')).map((p) => p.held),
     ['ag adopt-policy', 'ag end-policy', 'ag seat-member', 'coordination adopt-policy', 'coordination end-policy', 'coordination seat-member', 'particulars Lanterne'],
   )
-  assert.equal((await one<{ n: number }>(`SELECT count(*)::int AS n FROM circle.right`)).n, 16)
+  assert.equal((await one<{ n: number }>(`SELECT count(*)::int AS n FROM circle.right`)).n, 17)
 })
 
 let ending = ''

@@ -1,0 +1,81 @@
+import { ordered, type Actions } from '@cella/org-actions'
+
+// Each command's label, and whether a call of several items stands or
+// falls together (architecture.md, "Plural calls"): each agent's mandate
+// is its own, so one refused keeps none of the others from standing, and
+// so is each device enrolled; what a motion carries, a support mandate's
+// grant or end, stands or falls whole.
+export const actions = {
+  // ordered against revoke: a grant made before a revocation must not
+  // survive it; the agent's operator's
+  'circle-person:mandate:grant': ordered({ power: 'keep-agents', atomic: false }),
+  // ordered against revoke: a renewal by a taken key must not survive its
+  // revocation; the agent's own
+  'circle-person:mandate:renew': ordered({ power: 'keep-agents', atomic: false }),
+  // ordered against the agent's writes, the next of which it refuses
+  'circle-person:mandate:revoke': ordered({ power: 'keep-agents', atomic: false }),
+  // ordered, as every enrolment is, against a revocation of the agent's
+  // devices; the agent's operator's
+  'circle-person:device:enrol': ordered({ power: 'keep-agents', atomic: false }),
+  // ordered against the agent's writes, the next of which its key no
+  // longer signs; the agent's operator's
+  'circle-person:device:unenrol': ordered({ power: 'keep-agents', atomic: false }),
+  // ordered against the writes its holder makes in the circle, which it
+  // allows from its verdict; granted by the motion it cites, which stands
+  // or falls whole
+  'circle-person:support:grant': ordered({ power: 'seat-member', atomic: true }),
+  // ordered against its holder's writes, the next of which it refuses;
+  // ended by the motion it cites
+  'circle-person:support:end': ordered({ power: 'seat-member', atomic: true }),
+} satisfies Actions
+
+// The longest term an agent's mandate holds, in whole days past the day
+// it is granted or renewed, and the term a grant naming none holds.
+export const TERM = { default: 1, cap: 7 } as const
+
+// A grant: the agent, the circle whose records its mandate covers, or
+// none for the whole coop's, and its term in whole days.
+export interface Grant {
+  agent: string
+  scope?: string | null
+  term?: number | string
+}
+
+// A renewal, by the agent itself, or a revocation, by its operator.
+export interface Kept {
+  agent: string
+}
+
+// A device its operator enrols for the agent: the public key `cella mcp`
+// names, in hex, whose private key the OS keystore keeps, and its label.
+export interface Enrol {
+  agent: string
+  key: string
+  label?: string
+}
+
+// A device of the agent's its operator revokes, by its public key in hex.
+export interface Unenrol {
+  agent: string
+  key: string
+}
+
+// A support mandate's grant, by the motion it cites: the circle the role
+// is held in, the person by address, the role, the organisation they act
+// for, and the day it ends, exclusive, `YYYY-MM-DD`.
+export interface Support {
+  circle: string
+  person: string
+  role: string
+  organisation: string
+  until: string
+  motion: string
+}
+
+// A support mandate's end, by the motion it cites.
+export interface Unsupport {
+  circle: string
+  person: string
+  role: string
+  motion: string
+}

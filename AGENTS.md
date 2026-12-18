@@ -157,8 +157,13 @@ Only a slice's own commands write its data, each through the notary.**
   rule and what would fix it; which commands is the coop's, a rule its
   assembly adopts by motion, and cella makes none so ([human-only
   commands](_corpus/doc/architecture.md#human-only-commands)).
-- *proposed* (the notary): a support mandate is time-limited and
-  revocable.
+- *enforced* (the notary at run time, by `circle_person.supports`,
+  `membership_motion.supports` and `circle_person.holds`; `cella test e2e
+  support`): **a support mandate is time-limited and revocable.** A
+  motion grants a named outside person one role in one circle until a
+  day at most 30 days on, and a later motion ends it; from either day
+  they hold nothing by it
+  ([support mandates](_corpus/doc/architecture.md#who-may-run-it)).
 
 #### Ownership
 

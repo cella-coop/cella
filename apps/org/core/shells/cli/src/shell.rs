@@ -103,6 +103,23 @@ pub fn serve(repo: &Repo, steps: &Steps, how: &Serve) -> Result {
     Steps::exec(&mut server)
 }
 
+/// The MCP shell, `apps/org/core/shells/mcp`, run by node until its
+/// agent's harness closes its stdin: its stdin and stdout are the agent's
+/// JSON-RPC, so this prints nothing, and it reaches the coop's server over
+/// HTTP alone, with no database, cluster or build. `server` and `agent` are
+/// handed on where given; else the shell reads `CELLA_SERVER` and `CELLA_AGENT`.
+pub fn mcp(repo: &Repo, server: Option<&str>, agent: Option<&str>) -> Result {
+    let mut node = repo.cmd("node");
+    node.arg(repo.root.join("apps/org/core/shells/mcp/src/main.ts"));
+    if let Some(server) = server {
+        node.arg("--server").arg(server);
+    }
+    if let Some(agent) = agent {
+        node.arg("--agent").arg(agent);
+    }
+    Steps::exec(&mut node)
+}
+
 /// The shell built for production by adapter-node into `apps/org/core/shells/web/build`,
 /// a Node server that is not in dev mode, which `serve --prod` runs.
 pub fn build(repo: &Repo, steps: &Steps, app: Option<&Path>) -> Result {

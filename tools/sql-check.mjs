@@ -222,6 +222,11 @@ function peers(repo, core) {
     : []
 }
 
+// The ops of the core grafts on the way down, by the name their ops carry
+// (`circle-person:support:grant`): a feat or a graft guards them, as it
+// guards core's circles', since every slice builds on its cores.
+const cores = (o) => (o.cored ?? []).map((s) => s.replaceAll('_', '-'))
+
 // The schemas an owner's SQL may reference, and its own.
 function scope(o) {
   if (o.kind === 'core' && o.joins) {
@@ -236,7 +241,7 @@ function scope(o) {
     return { own: o.lib ? schemaOf(o.lib) : null, peers: new Set((o.peers ?? []).map(schemaOf)), allowed: new Set(['cella', 'vault', ...catalog, ...(o.lib ? [o.lib] : [])]), feats: [], ops: [] }
   }
   if (o.kind === 'feat') {
-    return { own: o.name, allowed: new Set([o.name, ...o.lineage, 'cella', CIRCLES, PEOPLE, BLOBS, FIELDS, REGISTER, ...(o.cored ?? []), ...catalog]), feats: [o.name], ops: [o.name, CIRCLES] }
+    return { own: o.name, allowed: new Set([o.name, ...o.lineage, 'cella', CIRCLES, PEOPLE, BLOBS, FIELDS, REGISTER, ...(o.cored ?? []), ...catalog]), feats: [o.name], ops: [o.name, CIRCLES, ...cores(o)] }
   }
   const feats = o.name.split('-')
   const outer = feats.flatMap((f) => o.nests.get(f) ?? [])
@@ -244,7 +249,7 @@ function scope(o) {
     const parts = g.split('-')
     return parts.length < feats.length && parts.every((p) => feats.includes(p))
   })
-  return { own: schemaOf(o.name), allowed: new Set([schemaOf(o.name), ...feats, ...outer, ...lower.map(schemaOf), 'cella', CIRCLES, PEOPLE, BLOBS, FIELDS, REGISTER, ...(o.cored ?? []), ...catalog]), feats, ops: [o.name, ...feats, ...lower, CIRCLES] }
+  return { own: schemaOf(o.name), allowed: new Set([schemaOf(o.name), ...feats, ...outer, ...lower.map(schemaOf), 'cella', CIRCLES, PEOPLE, BLOBS, FIELDS, REGISTER, ...(o.cored ?? []), ...catalog]), feats, ops: [o.name, ...feats, ...lower, CIRCLES, ...cores(o)] }
 }
 
 // The notary, the `cella` extension in org's core: the layer under every

@@ -1,6 +1,6 @@
 +++
 title = "Glossary"
-updated = 2026-12-10
+updated = 2026-12-18
 +++
 
 # Glossary
@@ -69,7 +69,7 @@ The words of [architecture](architecture.md), by what they name.
 | **installed** | a feat in this coop's build, its commands and queries live; before that it is **available**, in the catalogue and not built |
 | **retired** | a feat built read-only: its evolve and upcasters kept, its commands refused, its queries still answering; a motion may reinstate it |
 | **upgrade policy** | a coop's rule, adopted once by motion, for which releases its server applies by itself and which wait for a motion |
-| **support mandate** | a role, time-limited and revocable, a motion grants to named people at a support organisation, who sign in as external identities |
+| **support mandate** | a named outside person's hold on one role in one circle, granted by motion until a day at most 30 days on and ended by motion: they hold the role's mandates, sign with their own device keys, and hold no seat |
 | **custom field** | an extra field on a record, through its field socket: user-defined in core's field store, or plugged by a slice that keeps its values |
 
 ### Analytics

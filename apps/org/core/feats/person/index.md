@@ -93,8 +93,16 @@ agent a person. It acts under its own address and holds what its seats and
 the rights every person holds give it, as anyone does; what bounds it
 beyond that is its operator, a person, a role or a circle, which core's
 graft joining the circles to the people keeps, since a role and a circle
-are the circles' ([agents](../../grafts/circle-person/index.md#agents)).
-No write brings an agent in yet.
+are the circles' ([agents](../../grafts/circle-person/index.md#agents)),
+and it writes only under its agent's mandate, which that graft keeps
+too ([the agent's mandate](../../grafts/circle-person/index.md#the-agents-mandate)).
+Whoever answers for an agent's operator enrols its device, by core's
+graft's `circle-person:device:enrol`, which calls `enrolling` and whose
+entry `person.fold_enrolling` folds, and revokes it, by
+`circle-person:device:unenrol`, which calls `revoking` and whose entry
+`person.fold_revoke` folds ([the agent's
+device](../../grafts/circle-person/index.md#the-agents-device)); no write
+brings an agent in yet.
 
 ## Devices
 
@@ -279,8 +287,9 @@ the state before it (`server/drivers/pg/007-folds.sql`, [folds](../../../../../_
   key, address and label's commitment its entry carries, enrolled on the
   entry's day by the device it names as `by`; an entry that enrolled
   none, a key enrolled already, inserts none.
-- `person:device:revoke` (`person.fold_revoke`) revokes the device on
-  the entry's day, unless it was revoked already.
+- `person:device:revoke` (`person.fold_revoke`), and core's graft's
+  `circle-person:device:unenrol` of an agent's device, revoke the device
+  on the entry's day, unless it was revoked already.
 - `person:person:profile` (`person.fold_profile`) writes each field its
   entry names as its commitment.
 - `person:person:forget` (`person.fold_forget`) writes nothing: its
@@ -295,9 +304,10 @@ the state before it (`server/drivers/pg/007-folds.sql`, [folds](../../../../../_
   company, or a person the scope knew already, carries none and enters
   no one.
 - `membership:member:accept` and `employment:worker:hire`
-  (`person.fold_enrolling`) enrol a first device by its key and its
-  label's commitment, an acceptance's `device` or a hire's `label`, on
-  the entry's day, enrolled by no device.
+  (`person.fold_enrolling`) enrol a first device, and core's graft's
+  `circle-person:device:enrol` an agent's device, by its key and its
+  label's commitment, an acceptance's `device`, a hire's or an agent's
+  `label`, on the entry's day, enrolled by no device.
 
 Its evolve (`shared/models/evolve.ts`: `events`, `evolve`, `carried`,
 `replay`) makes the people and their devices from their domain events
@@ -306,10 +316,10 @@ scope, by their name's commitment and the email and phone it gave; a
 first device that write enrolled, on the entry's day, by no device; a
 profile setting the fields its entry names; a later device enrolled by
 the device its entry names, and a device revoked once, on the entry's
-day. What a feat's write brought of a person, the person it entered and
-the first device it enrolled, person's evolve reads by person's own keys
-(`Hosts`): the shell that replays reads them from the feat's payload,
-`entered`, `name`, `device` or `label`, and names the feats' ops, and
+day. What a feat's write brought of a person, the person it entered, the
+first device it enrolled and the device it revoked, person's evolve reads
+by person's own keys (`Hosts`): the shell that replays reads them from
+the feat's payload, `entered`, `name`, `device`, `label` or `key`, and names the feats' ops, and
 its evolve names none of them. Every personal value is the commitment the
 log keeps, and evolve holds each commitment the fold applied, as
 `cella.commitment` holds it; an erasure of a class about a person takes
@@ -412,11 +422,17 @@ commitment.
   the person; someone known already keeps their name and details, and
   someone new is evolved from none and inserted.
 - `enrolling`, no write of its own: what a hire or an invitation taken up
-  runs in its transaction to enrol the person's first device, on the
-  verdict date and by no device. It loads the device, refusing a key
+  runs in its transaction to enrol the person's first device, and an
+  agent's operator's enrolment the agent's device, on the verdict date
+  and by no device. It loads the device, refusing a key
   enrolled already and one of other than 32 bytes in hex, evolves it
-  from none and inserts it. A child changes the person's rows only
-  through `entering` and `enrolling`.
+  from none and inserts it.
+- `revoking`, no write of its own: what an agent's operator's
+  revocation runs in its transaction to revoke the agent's device on the
+  verdict date. It loads the device, refusing one not enrolled for the
+  address named or revoked already, evolves it revoked and updates it. A
+  child changes the person's rows only through `entering`, `enrolling`
+  and `revoking`.
 
 Each command's function takes a list of items and maps its builder
 over them, one write an item, which core's db runs as one call

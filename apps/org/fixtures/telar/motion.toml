@@ -183,6 +183,10 @@ args = { kind = "rule", wording = "A share is worth {account_share: 100 € | mo
 kind = "policy"
 args = { kind = "mandate", wording = "The {role: participant} role holds {power: pay-supplier}, to pay suppliers, up to {limit: 2 000 €} a write" }
 
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: person} holds {power: keep-agents}, to grant, renew and revoke the mandates of the agents they answer for", protected = "extraordinary", takes = "cta-es:keep-agents" }
+
 [[motion.vote]]
 member = "lucia@telar.example"
 stance = "consent"

@@ -1,8 +1,8 @@
 // Core person's public writes, POST /api/person/<op> once the server
-// exists, what membership's and employment's writes run in their
+// exists, what membership's, employment's and circle-person's writes run in their
 // transaction, its reads, and its
 // slice, which the shell mounts.
-export { enrolDevice, enrolling, entering, forget, profile, revokeDevice } from './writes.ts'
+export { enrolDevice, enrolling, entering, forget, profile, revokeDevice, revoking } from './writes.ts'
 export { devices } from '../drivers/pg/device.ts'
 export { people, person } from '../drivers/pg/person.ts'
 export { slice } from './slice.ts'

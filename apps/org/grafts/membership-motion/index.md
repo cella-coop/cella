@@ -1,12 +1,13 @@
 +++
 title = "membership-motion"
-updated = 2026-12-17
+updated = 2026-12-18
 +++
 
 What a motion decides of a membership: admitting someone invited,
 suspending a member, reinstating a suspended member, excluding a
-member; and the seats a motion gives
-and ends and the circles it makes ([circles](#circles)). Who may vote
+member; the seats a motion gives
+and ends and the circles it makes ([circles](#circles)); and the
+support it grants and ends ([support](#support)). Who may vote
 on a motion and whether it passes are the motion feat's ([the
 roll](../../feats/motion/index.md#the-roll)). Declared by the
 `membership` feat.
@@ -203,6 +204,47 @@ person's page; to a person's page the motions that ask something of
 them; and to the acting member's inbox each message on an open motion
 that mentions them, by someone else, until they post on that motion
 after it.
+
+## Support
+
+A motion grants support, a named outside person's time-limited hold on
+one role in one circle, and ends it ([support
+mandates](../../core/grafts/circle-person/index.md#support-mandates)),
+by two kinds of action this graft registers by `motion.register_carries`
+(`020-support.sql`): `support` (`circle`, `member`, the person's
+address, `role`, `organisation` and `until`), carried out by core's
+`circle-person:support:grant`, and `end-support` (`circle`, `member`
+and `role`), carried out by `circle-person:support:end`, each
+registered by `motion.register_cite` with the power a seat is given
+by, `seat-member`, so the circles that may seat people in a circle may
+grant support there. A support mandate is no seat, so it is no row of
+`seating`.
+
+- `membership_motion.support_asks`, on `motion:motion:propose`: each
+  `support` and `end-support` action is about a circle the motion's
+  circle may decide about (`motion.decides`); a `support` is on sound
+  terms (`circle_person.support_flaw`), judged against the motion's
+  deadline, the first day it could carry, and names no active member,
+  since a member acts by their seats; an `end-support` names a support
+  mandate that holds on the deadline (`circle_person.support_unheld`).
+- `membership_motion.supports`, on `circle-person:support:grant`: the
+  cited motion carries a `support` of the circle, person, role,
+  organisation and day the write grants, and the person is no active
+  member. `membership_motion.ends_support`, on `circle-person:support:end`:
+  the cited motion carries an `end-support` of the circle, person and
+  role the write ends. That the terms are sound on the verdict date, and
+  the mandate stands as the entry says, is core's to judge
+  (`circle_person.supports`, `unsupports`).
+
+Each reason names the circle, the role and the days, and never the
+person. A passing motion's close carries each out as it carries a seat
+(`server/handlers/carried.ts`). Its test is the e2e scenario `support`
+(`cella test e2e support`): coordination grants a person contact support
+as Tools' lead, and she holds what a tenure of it would, by its
+mandates' scopes, and no seat, until the day it ends; ended by a later
+motion, or past its end, she holds nothing; support for an active
+member, in the assembly or past 30 days, and an end of none held, are
+refused at the proposal.
 
 ## Circles
 

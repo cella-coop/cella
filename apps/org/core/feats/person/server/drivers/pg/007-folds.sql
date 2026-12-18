@@ -20,7 +20,8 @@ BEGIN
 END
 $$;
 
--- person:device:revoke: the device its entry names is revoked on the
+-- person:device:revoke, and circle-person:device:unenrol of an agent's
+-- device: the device its entry names is revoked on the
 -- entry's day; one revoked already, an entry naming no day, stays as it
 -- was.
 CREATE FUNCTION person.fold_revoke(entry jsonb) RETURNS void
@@ -79,14 +80,15 @@ END
 $$;
 
 -- membership:member:accept and employment:worker:hire enrol a first
--- device, by the key their entry carries and its label's commitment,
--- an acceptance's as its `device`, a hire's as its `label`, on the day,
--- enrolled by no device.
+-- device, and circle-person:device:enrol an agent's device, by the key
+-- their entry carries and its label's commitment, an acceptance's as its
+-- `device`, a hire's and an agent's as its `label`, on the day, enrolled
+-- by no device.
 CREATE FUNCTION person.fold_enrolling(entry jsonb) RETURNS void
 LANGUAGE plpgsql AS $$
 DECLARE
   p jsonb := entry -> 'payload';
-  who text := coalesce(p ->> 'member', p ->> 'worker');
+  who text := coalesce(p ->> 'member', p ->> 'worker', p ->> 'agent');
 BEGIN
   INSERT INTO person.device (key, address, label, enrolled)
   VALUES (decode(p ->> 'key', 'hex'), who,
@@ -131,6 +133,8 @@ SELECT cella.lets_fold('person:person:forget', 1, 'person.fold_forget(jsonb)', '
 SELECT cella.lets_fold('membership:member:invite', 1, 'person.fold_entering(jsonb)', 'person');
 SELECT cella.lets_fold('membership:member:accept', 1, 'person.fold_enrolling(jsonb)', 'person');
 SELECT cella.lets_fold('employment:worker:hire', 1, 'person.fold_hire(jsonb)', 'person');
+SELECT cella.lets_fold('circle-person:device:enrol', 1, 'person.fold_enrolling(jsonb)', 'person');
+SELECT cella.lets_fold('circle-person:device:unenrol', 1, 'person.fold_revoke(jsonb)', 'person');
 SELECT cella.lets_fold('contact:contact:add', 1, 'person.fold_contact(jsonb)', 'person');
 
 -- The version of each domain event person's commands make, which the

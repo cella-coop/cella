@@ -1,6 +1,6 @@
 +++
 title = "Legal forms"
-updated = 2026-12-15
+updated = 2026-12-17
 +++
 
 # Legal forms
@@ -101,6 +101,7 @@ and by which motion ([generated documents](../../apps/org/feats/document/index.m
 | `withdraw-membership` | right, protected | every member withdraws from the coop by their own action | Code de commerce art. L231-6 |
 | `keep-profile` | right, protected | every person keeps their own profile | GDPR art. 16 |
 | `keep-devices` | right, protected | every person enrols and revokes their own devices | cella |
+| `keep-agents` | right, protected | every person grants, renews and revokes the mandates of the agents they answer for | cella |
 | `upload-file` | right, protected | every person uploads a file | cella |
 | `accept-invitation` | right, protected | every person takes up their invitation | cella |
 | `file-record` | right, protected | every person files a record of their own | cella |

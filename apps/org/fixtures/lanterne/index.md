@@ -1,6 +1,6 @@
 +++
 title = "Lanterne"
-updated = 2026-12-12
+updated = 2026-12-17
 +++
 
 # Lanterne
@@ -280,8 +280,11 @@ work for their circle, unbooked, never a project member), and what the coop char
   worked a year, which the assembly must rule on`, and in the
   collective mandates' place, `m-2021-001/50`, `Every {right: person}
   holds {power: erase-own-data}, to erase their own personal data once
-  they have left`: every person keeps their
-  profile and devices, uploads files, takes up an invitation, files
+  they have left`, and the founding's last, `m-2021-001/91`, `Every
+  {right: person} holds {power: keep-agents}, to grant, renew and
+  revoke the mandates of the agents they answer for`: every person keeps
+  their profile and devices, keeps the mandates of the agents they answer for,
+  uploads files, takes up an invitation, files
   their records, marks a text read and records an import, a member
   withdraws their own membership, and one who has left erases their
   own data; every member

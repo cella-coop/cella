@@ -729,10 +729,22 @@ test('its log names every op cella.fold registers but the install, the retire an
   // write membership-project:project:crew, place's name before its
   // rename, which no command writes now and which folds only the entries
   // a log already holds of it, as membership-project's folds test holds.
+  // No write brings an agent in yet, so the year has none whose mandate it
+  // grants, renews or revokes, or whose device it enrols or revokes: the
+  // mandate's fold is held by circle-person's own test, which folds every
+  // mandate entry back (`_tests/mandate.test.ts`), and the device's by
+  // person's, which folds an enrolment and a revocation
+  // (`_tests/folds.test.ts`). No motion of the year grants or ends
+  // support: the scenario `support` folds its entries back, as every
+  // scenario's log is.
   const missed = await all<{ op: string }>(
-    `SELECT DISTINCT op FROM cella.fold WHERE op NOT IN ('circle:circle:install', 'circle:circle:retire', 'membership-project:project:crew') EXCEPT SELECT op FROM cella.log WHERE settled ORDER BY op`,
+    `SELECT DISTINCT op FROM cella.fold
+     WHERE op NOT IN ('circle:circle:install', 'circle:circle:retire', 'membership-project:project:crew',
+       'circle-person:mandate:grant', 'circle-person:mandate:renew', 'circle-person:mandate:revoke',
+       'circle-person:device:enrol', 'circle-person:device:unenrol', 'circle-person:support:grant', 'circle-person:support:end')
+     EXCEPT SELECT op FROM cella.log WHERE settled ORDER BY op`,
   )
-  assert.deepEqual(missed.map((r) => r.op), [], 'the year writes every action the tree declares but the install and the retire, which its founding left nothing to')
+  assert.deepEqual(missed.map((r) => r.op), [], 'the year writes every action the tree declares but the install and the retire, which its founding left nothing to, an agent\'s mandate and device, which no agent the year knows holds, and support, which no motion of the year grants')
   try {
     const t = performance.now()
     assert.match(folded(db), /matches .* row for row, state [0-9a-f]+/)

@@ -51,12 +51,12 @@ async function check(sql) {
     }
     writeFileSync(join(repo, 'apps/org/feat.toml'), 'name = "org"\n')
     for (const [owner, text] of Object.entries(sql)) {
-      const dir = owner.startsWith('core/feats/') ? join('apps/org', owner, 'server/drivers/pg') : owner.startsWith('core/') ? join('apps/org', owner, 'sql') : owner.includes('-') ? join('apps/org/grafts', owner, 'server/drivers/pg') : join('apps/org/feats', owner, 'server/drivers/pg')
+      const dir = owner.startsWith('core/feats/') || owner.startsWith('core/grafts/') ? join('apps/org', owner, 'server/drivers/pg') : owner.startsWith('core/') ? join('apps/org', owner, 'sql') : owner.includes('-') ? join('apps/org/grafts', owner, 'server/drivers/pg') : join('apps/org/feats', owner, 'server/drivers/pg')
       mkdirSync(join(repo, dir), { recursive: true })
       writeFileSync(join(repo, dir, '001.sql'), text)
     }
     const found = { powers: [], guards: [], cites: [], stances: [], personal: [], impersonal: [], columns: [] }
-    const known = new Set(['cella', 'circle', 'invoice', 'member', 'motion', 'circle_member', 'circle_invoice_member', 'member_motion', 'invoice_member'])
+    const known = new Set(['cella', 'circle', 'invoice', 'member', 'motion', 'circle_person', 'circle_member', 'circle_invoice_member', 'member_motion', 'invoice_member'])
     const errors = await checkSql(repo, ['apps/org'], known, found)
     return { errors, powers: found.powers, found }
   } finally {
@@ -137,6 +137,18 @@ test('a graft registers guards on ops of the feats it joins and of the lower-ord
   assert.match(beside.errors.join('\n'), /registers a guard on invoice-member:link:add, an op of invoice-member, which circle-member neither joins nor builds on/)
   const higher = await check({ 'circle-member': guard('circle-invoice-member:roll:fix', 'circle-member') })
   assert.match(higher.errors.join('\n'), /an op of circle-invoice-member, which circle-member neither joins nor builds on/)
+})
+
+
+test('a feat or a graft registers guards on the ops of core\'s grafts, as on core\'s circles\'', async () => {
+  const guard = (op, owner) => `INSERT INTO cella.guard (op, fn, owner) VALUES ('${op}', 'cella.action()', '${owner}');`
+  const graft = await check({
+    'core/grafts/circle-person': 'CREATE SCHEMA circle_person;',
+    'member-motion': guard('circle-person:support:grant', 'member-motion'),
+  })
+  assert.deepEqual(graft.errors, [])
+  const unknown = await check({ 'member-motion': guard('circle-person:support:grant', 'member-motion') })
+  assert.match(unknown.errors.join('\n'), /registers a guard on circle-person:support:grant, an op of circle-person, which member-motion neither joins nor builds on/)
 })
 
 test('core\'s circles are every slice\'s: a feat reads circle.* and guards core\'s ops, and the library registers its own ops\' powers', async () => {

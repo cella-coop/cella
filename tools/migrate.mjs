@@ -16,8 +16,8 @@
 // `--slice <name>` applies one slice's part of the tree alone, for its
 // slice tests: the app's core and the cores of the feats a slice nests in,
 // then a feat's own tree, or a graft's feats, its lower-order grafts,
-// found by name wherever they sit, and itself; a library of the app's core, `circle`, its
-// core alone. A slice whose SQL reaches past what it may read fails to
+// found by name wherever they sit, and itself; a library of the app's core, `circle`, or
+// a shell of its own, `mcp`, its core alone. A slice whose SQL reaches past what it may read fails to
 // migrate here.
 //
 // Then the analytical contracts: each slice's `analytics.sql` in its pg
@@ -117,7 +117,7 @@ const held = (node) => [...grafts(node).map((g) => ({ g, node })), ...feats(node
 // the slice nests in, then the slice's own SQL and what it reads. Null when
 // the app has no slice of that name.
 const part = (app, name) => {
-  if (!['feats', 'grafts', 'libs', 'shells'].includes(name) && (isDir(join(app, 'core', name)) || isDir(join(app, 'core', 'libs', name)) || isDir(join(app, 'core', 'feats', name)) || isDir(join(app, 'core', 'grafts', name)))) {
+  if (!['feats', 'grafts', 'libs', 'shells'].includes(name) && (isDir(join(app, 'core', name)) || isDir(join(app, 'core', 'libs', name)) || isDir(join(app, 'core', 'feats', name)) || isDir(join(app, 'core', 'grafts', name)) || isDir(join(app, 'core', 'shells', name)))) {
     return core(app)
   }
   const feat = below(app).find((f) => basename(f) === name)

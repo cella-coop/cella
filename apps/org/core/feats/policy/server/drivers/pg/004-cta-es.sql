@@ -86,6 +86,9 @@ SELECT policy.offer('cta-es', 'keep-profile', 'right',
 SELECT policy.offer('cta-es', 'keep-devices', 'right',
   'Every {right: person} holds {power: keep-devices}, to enrol and revoke their own devices',
   NULL, 'extraordinary', NULL);
+SELECT policy.offer('cta-es', 'keep-agents', 'right',
+  'Every {right: person} holds {power: keep-agents}, to grant, renew and revoke the mandates of the agents they answer for',
+  NULL, 'extraordinary', NULL);
 SELECT policy.offer('cta-es', 'upload-file', 'right',
   'Every {right: person} holds {power: upload-file}, to upload a file of the coop''s',
   NULL, 'extraordinary', NULL);

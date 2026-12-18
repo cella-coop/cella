@@ -23,12 +23,16 @@ CREATE INDEX ON circle.member (person);
 CREATE INDEX ON circle.member (role);
 
 -- A person's time in a role: its `circle` is the role's own, or for a `*`
--- role the working circle it is held in.
+-- role the working circle it is held in; `held`, where it names one, the
+-- record it is held for, a Ref (`<kind>/<id>`, `projects/p-1`), so one
+-- role serves every record of a kind, a tenure for each, beside the
+-- circle's membership, never in its place.
 CREATE TABLE circle.tenure (
   id bigint PRIMARY KEY DEFAULT nextval('circle.seat_id'),
   holder text NOT NULL,
   role text NOT NULL,
   circle text NOT NULL,
+  held text CHECK (held ~ '^[a-z][a-z0-9-]*/.'),
   since date,
   until date,
   CHECK (until IS NULL OR since IS NULL OR since < until)
@@ -36,9 +40,12 @@ CREATE TABLE circle.tenure (
 
 CREATE INDEX ON circle.tenure (holder);
 CREATE INDEX ON circle.tenure (role, circle);
+CREATE INDEX ON circle.tenure (held);
 
--- A tenure is of a role in its own circle, and makes no more holders of
--- it in the circle at once than its `holders`. At once is on one day: on
+-- A tenure is of a role in its own circle, held for no record or one of
+-- a kind a slice keeps (`cella.lets_refer`), and makes no more holders of
+-- it in the circle, for the record it is held for, at once than its
+-- `holders`: a lead a circle, or a lead a project. At once is on one day: on
 -- each day the tenure spans, the tenures of the role in the circle that
 -- run that day, itself among them, are within the cap, and tenures that
 -- overlap it on different days are not counted together. The count rises
@@ -67,17 +74,22 @@ BEGIN
     RAISE EXCEPTION 'the % role is % circle''s, not %''s', NEW.role, r.circle, NEW.circle
       USING ERRCODE = 'triggered_action_exception';
   END IF;
+  IF NEW.held IS NOT NULL AND NOT EXISTS (SELECT FROM cella.ref_kind k WHERE k.kind = split_part(NEW.held, '/', 1)) THEN
+    RAISE EXCEPTION 'a tenure is held for a record of a kind a slice keeps, and % is of none: cella.lets_refer(''%'', <owner>) in the migration of the slice keeping it would allow it',
+      NEW.held, split_part(NEW.held, '/', 1)
+      USING ERRCODE = 'triggered_action_exception';
+  END IF;
   IF r.holders IS NOT NULL THEN
     SELECT d.day, 1 + count(t.id) INTO passed, held
     FROM (
       SELECT lo AS day
       UNION
       SELECT o.since FROM circle.tenure o
-      WHERE o.role = NEW.role AND o.circle = NEW.circle AND o.id <> NEW.id
+      WHERE o.role = NEW.role AND o.circle = NEW.circle AND o.held IS NOT DISTINCT FROM NEW.held AND o.id <> NEW.id
         AND o.since > lo AND o.since < hi
     ) d
     LEFT JOIN circle.tenure t
-      ON t.role = NEW.role AND t.circle = NEW.circle AND t.id <> NEW.id
+      ON t.role = NEW.role AND t.circle = NEW.circle AND t.held IS NOT DISTINCT FROM NEW.held AND t.id <> NEW.id
       AND coalesce(t.since, '-infinity') <= d.day AND coalesce(t.until, 'infinity') > d.day
     GROUP BY d.day
     HAVING 1 + count(t.id) > r.holders
@@ -85,7 +97,7 @@ BEGIN
     LIMIT 1;
     IF passed IS NOT NULL THEN
       RAISE EXCEPTION 'the % role is held by % at most in %, and this tenure would make % holders %; a later since, or an earlier end to a tenure running that day, keeps it within',
-        NEW.role, r.holders, NEW.circle, held,
+        NEW.role, r.holders, NEW.circle || coalesce(' for ' || NEW.held, ''), held,
         CASE WHEN passed = '-infinity' THEN 'before the records began' ELSE 'on ' || to_char(passed, 'YYYY-MM-DD') END
         USING ERRCODE = 'triggered_action_exception';
     END IF;
@@ -101,20 +113,25 @@ CREATE TRIGGER capped BEFORE INSERT OR UPDATE ON circle.tenure
 -- never stored: as a member of the circle, with no role; by a tenure, in
 -- its circle with its role; and by a tenure of a role that is a member of
 -- a circle, there with no role, for the days the two overlap, so the
--- role's mandates reach no further than they do. That last row has no id.
+-- role's mandates reach no further than they do. That last row has no id,
+-- and comes of a tenure naming no record: one held for a record is its
+-- holder's role for that record alone, so the role's membership of a
+-- circle seats none of them there. `held` is the record a tenure is held
+-- for, null on every other row.
 CREATE VIEW circle.seat WITH (security_invoker = true) AS
-SELECT m.id, m.circle, m.person AS member, NULL::text AS role, m.since, m.until
+SELECT m.id, m.circle, m.person AS member, NULL::text AS role, m.since, m.until, NULL::text AS held
 FROM circle.member m
 WHERE m.person IS NOT NULL
 UNION ALL
-SELECT t.id, t.circle, t.holder, t.role, t.since, t.until
+SELECT t.id, t.circle, t.holder, t.role, t.since, t.until, t.held
 FROM circle.tenure t
 UNION ALL
 SELECT NULL::bigint, m.circle, t.holder, NULL::text,
   CASE WHEN m.since IS NULL THEN t.since WHEN t.since IS NULL THEN m.since ELSE greatest(m.since, t.since) END,
-  CASE WHEN m.until IS NULL THEN t.until WHEN t.until IS NULL THEN m.until ELSE least(m.until, t.until) END
+  CASE WHEN m.until IS NULL THEN t.until WHEN t.until IS NULL THEN m.until ELSE least(m.until, t.until) END,
+  NULL::text
 FROM circle.member m
-JOIN circle.tenure t ON t.role = m.role
+JOIN circle.tenure t ON t.role = m.role AND t.held IS NULL
 WHERE (m.since IS NULL OR t.until IS NULL OR m.since < t.until)
   AND (m.until IS NULL OR t.since IS NULL OR m.until > t.since);
 

@@ -386,7 +386,9 @@ and removing one changes no other slice's authorization.
   write carries an amount. A mandate marking no scope covers every
   circle's records; one on a circle (`{scope: web}`) that circle's
   alone; one on `own` those of the circle of the seat it is held by, so
-  a lead's covers their own circle and no other. Circles never nest, so
+  a lead's covers their own circle and no other; one on `held` no
+  circle's records, only the one record the tenure it is held by is held
+  for, as an end a write binds (`held_for`). Circles never nest, so
   a power held in one circle reaches no other by where it sits; the
   record's circle grants nothing by itself, and a seat in it nothing
   without a mandate. `about` null asks of no record and any mandate for
@@ -410,14 +412,25 @@ and removing one changes no other slice's authorization.
   circle, as a tenure of the role would, where the person's seat there
   would count, and never the participant's ([support
   mandates](#support-mandates)), each clamped to that circle, `within`,
-  null for a seat's; `circle_person.reaches(scope, held, within,
-  about)` says whether a mandate so held reaches a record of `about`. It
-  is the one
+  null for a seat's; and `record`, the record the seat's tenure is held
+  for, a Ref, null for any other seat or a support mandate;
+  `circle_person.reaches(scope, held, within, about)` says whether a
+  mandate so held reaches a record of `about`. It is the one
   place the seats and mandates are joined: `may` and `covered` ask it,
   `why_not` and expense-membership's `allows` read the same mandates,
   and a person's page lists it,
   so nothing lists a mandate `may` would not grant, or leaves out one it
   would.
+- `circle_person.held_for(actor, power, cents, record, about, day)`:
+  the actor holds the power over the record `record`, a Ref, of the
+  circle `about`, by a mandate scoped `held` they hold (`holds`) on a
+  seat whose tenure is held for that very record in that circle, within
+  its `limit` for `cents`. Such a mandate covers that record and no
+  other, not even another of the same circle: the project member role's
+  `manage-project`, scoped `held`, lets a member held for project A bind
+  A, and no project of A's circle besides. Only an end a write binds is
+  judged by it (`unbound`): it opens no row to read, and no write over
+  its own record.
 - `circle_person.covered(actor, power, day)`: the owning circles whose
   records the actor's mandates for the power cover on the day, by the
   same seats and mandates as `may`: every circle for one marking no
@@ -453,12 +466,15 @@ and removing one changes no other slice's authorization.
   judged over their record's own circle and never over one a handler
   put in their payload; a body's guard on its contributors reads the
   same function ([body](../../libs/body/index.md#the-live-session)).
-- `circle_person.register_binding(op, member, fn, power, owner)`: a
-  graft registers in `circle_person.binding` each end its action's link
-  binds past the record it writes: `member`, the payload's member naming
-  that end's record by its id; `fn`, `(id) → text`, the owning circle of
-  that record, or null where there is none; and `power`, the power that
-  end's feat names over its records. A payload leaving `member` out or
+- `circle_person.register_binding(op, member, fn, power, owner, kind)`:
+  a graft registers in `circle_person.binding` each end its action's
+  link binds past the record it writes: `member`, the payload's member
+  naming that end's record by its id; `fn`, `(id) → text`, the owning
+  circle of that record, or null where there is none; `power`, the power
+  that end's feat names over its records; and `kind`, where it names one,
+  the kind of record at that end as its Ref is written (`projects`), so
+  the end's Ref is `<kind>/<id>` and a mandate scoped `held` on a tenure
+  held for it covers it (`held_for`). A payload leaving `member` out or
   null binds no record at that end. project-task's filing binds the
   project it files a task under, and task's creation the project a task
   is made in, each by `manage-project`; an op registering none binds
@@ -523,7 +539,10 @@ and removing one changes no other slice's authorization.
   ([reads](../../notary/index.md#reads)). It judges the set in order and
   refuses at the first circle the actor lacks its power over; refused
   over an end, its reason says first that the write binds a record of
-  that circle.
+  that circle. An end whose binding names its `kind` is let too by a
+  mandate scoped `held` the actor holds by a tenure held for that very
+  record in that circle (`held_for`), and by none held for another
+  (`circle_person.unbound`).
   Refused, it
   names the mandate missing or exceeded and what would fix it, read by
   `circle_person.why_not(actor, power, cents, about, day)`, with the
@@ -534,7 +553,9 @@ and removing one changes no other slice's authorization.
   motion of its issuer raising the limit, or someone holding a mandate
   up to the amount, would allow it; where by a mandate whose scope does
   not cover the record's circle, that mandate, what it covers and the
-  record's circle; where they held one that is revoked or expired by
+  record's circle, one scoped `held` the record its tenure is held for
+  alone, and that a tenure of its role held for the record the write
+  binds would allow it; where they held one that is revoked or expired by
   the day, that one and since when; where they hold none, the power,
   and the roles that hold it in the record's circle, with the circle
   whose motion grants it. It names roles, circles and mandates, never a

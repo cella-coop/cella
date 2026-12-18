@@ -84,11 +84,13 @@ export type Row = 'shown' | 'hidden' | 'enabled'
 
 // The seats a write names: a person's, `member`, as a member of the
 // circle where `role` is null or in the role where it is not, or a
-// role's membership of the circle, `member` null.
+// role's membership of the circle, `member` null; a tenure's for the
+// record `held` names, or for none where it is null or left out.
 export interface Named {
   circle: string
   member: string | null
   role: string | null
+  held?: string | null
 }
 
 // Opens the port on a connection: on the reader's for a load, which reads

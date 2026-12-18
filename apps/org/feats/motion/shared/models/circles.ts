@@ -145,8 +145,9 @@ const given = (v: string | number | undefined) => v !== undefined && v !== ''
 // The legal wording of the mandate policy a grant or a change proposes,
 // each value marked once: its grantee, a role or the circle itself, by
 // motion, the power, what it grants in words, its cap, a limit per write
-// or a budget over a month or a year, and its scope, the circle it covers
-// or the holder's own, none for the whole coop. The form shows it as it
+// or a budget over a month or a year, and its scope, the circle it covers,
+// the holder's own or the record they hold the role for, none for the
+// whole coop. The form shows it as it
 // will read before anything is proposed.
 export function worded(args: Put['args']): string {
   const cap = given(args.limit)
@@ -155,7 +156,13 @@ export function worded(args: Put['args']): string {
       ? `, within {budget: ${euros(args.budget)}} a {per: ${args.per ?? ''}}`
       : ''
   const grants = args.text ? `, to ${args.text}` : ''
-  const scope = !given(args.scope) ? '' : args.scope === 'own' ? ', in its {scope: own} circle' : `, in {scope: ${args.scope}}`
+  const scope = !given(args.scope)
+    ? ''
+    : args.scope === 'own'
+      ? ', in its {scope: own} circle'
+      : args.scope === 'held'
+        ? ', for the {scope: held} record its holder holds the role for'
+        : `, in {scope: ${args.scope}}`
   const grantee = given(args.circle) ? `The {circle: ${args.circle}} circle` : `The {role: ${args.role}} role`
   const motion = given(args.circle) ? ', by motion' : ''
   return `${grantee} holds {power: ${args.power}}${grants}${motion}${cap}${scope}`

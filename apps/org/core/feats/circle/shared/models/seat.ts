@@ -77,6 +77,17 @@ export interface Added {
 // A seat to end, named as it was added, and the motion that ends it.
 export type Remove = Add
 
+// A tenure held for a record: a person in a role, in a circle, for the
+// record `held` names, a Ref (`projects/p-1`). The slice whose role it is
+// seats and ends it inside a write of its own, by core's published tenure
+// write, citing no motion; ending one names it as it was seated.
+export interface HeldSeat {
+  circle: string
+  member: string
+  role: string
+  held: string
+}
+
 export interface Removed {
   seat: number
   until: string

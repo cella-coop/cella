@@ -22,7 +22,8 @@ END;
 -- the parent's, where the parent is capped, which a limit per write at
 -- most its limit or a budget over the same period at most its budget is
 -- not; a scope wider than the parent's, where the parent is scoped, which
--- only the same scope is not; a term from before the parent's, or until
+-- only the same scope is not, or `held` under `own`, since the record a
+-- tenure is held for is one of the circle it is held in; a term from before the parent's, or until
 -- after it.
 CREATE FUNCTION circle.wider(
   power text, "limit" cella.amount, budget cella.amount, per text, scope text, "from" date, until date, parent bigint
@@ -36,7 +37,7 @@ BEGIN ATOMIC
       AND NOT coalesce(wider.per = u.per AND cella.minor(wider.budget) <= cella.minor(u.budget), false)
       THEN 'its cap, ' || circle.cap(wider."limit", wider.budget, wider.per, u.currency)
         || ', is wider than its parent''s, ' || circle.cap(u."limit", u.budget, u.per, u.currency)
-    WHEN u.scope IS NOT NULL AND wider.scope IS DISTINCT FROM u.scope
+    WHEN u.scope IS NOT NULL AND wider.scope IS DISTINCT FROM u.scope AND NOT (u.scope = 'own' AND wider.scope = 'held')
       THEN 'it covers ' || coalesce(wider.scope, 'the whole coop') || ', wider than its parent, which covers ' || u.scope || ' alone'
     WHEN wider."from" < u."from" THEN 'it applies from ' || wider."from" || ', before its parent, from ' || u."from"
     WHEN u.until IS NOT NULL AND (wider.until IS NULL OR wider.until > u.until)

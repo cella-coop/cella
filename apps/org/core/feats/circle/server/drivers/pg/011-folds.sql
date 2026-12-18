@@ -127,8 +127,8 @@ END
 $$;
 
 -- circle:seat:add: the seat its entry names, by its id, from the entry's
--- day: a tenure of the role it names, or a membership of the circle where
--- it names none.
+-- day: a tenure of the role it names, held for the record it names, if
+-- any, or a membership of the circle where it names no role.
 CREATE FUNCTION circle.fold_seat_add(entry jsonb) RETURNS void
 LANGUAGE plpgsql AS $$
 DECLARE
@@ -138,8 +138,8 @@ BEGIN
     INSERT INTO circle.member (id, circle, person, since)
     VALUES ((p ->> 'seat')::bigint, p ->> 'circle', p ->> 'member', (entry ->> 'date')::date);
   ELSE
-    INSERT INTO circle.tenure (id, circle, holder, role, since)
-    VALUES ((p ->> 'seat')::bigint, p ->> 'circle', p ->> 'member', p ->> 'role', (entry ->> 'date')::date);
+    INSERT INTO circle.tenure (id, circle, holder, role, held, since)
+    VALUES ((p ->> 'seat')::bigint, p ->> 'circle', p ->> 'member', p ->> 'role', nullif(p ->> 'held', ''), (entry ->> 'date')::date);
   END IF;
 END
 $$;
@@ -204,6 +204,7 @@ SELECT cella.lets_version('circle:feature:arrange', 'arranged', 1);
 SELECT cella.lets_version('circle:role:make', 'made', 1);
 SELECT cella.lets_version('circle:role:amend', 'remade', 1);
 SELECT cella.lets_version('circle:seat:add', 'seated', 1);
+SELECT cella.lets_version('circle:seat:add', 'tenured', 1);
 SELECT cella.lets_version('circle:seat:remove', 'unseated', 1);
 SELECT cella.lets_version('circle:role:seat', 'joined', 1);
 SELECT cella.lets_version('circle:role:unseat', 'left', 1);

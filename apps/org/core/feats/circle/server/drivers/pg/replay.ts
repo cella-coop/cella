@@ -14,7 +14,7 @@ const tables: { name: string; sql: string; key: (r: Record<string, unknown>) => 
   },
   {
     name: 'circle.tenure', key: (r) => String(r.id),
-    sql: `SELECT t.id::float8 AS id, t.holder, t.role, t.circle, to_char(t.since, 'YYYY-MM-DD') AS since, to_char(t.until, 'YYYY-MM-DD') AS until
+    sql: `SELECT t.id::float8 AS id, t.holder, t.role, t.circle, t.held, to_char(t.since, 'YYYY-MM-DD') AS since, to_char(t.until, 'YYYY-MM-DD') AS until
           FROM circle.tenure t`,
   },
   { name: 'circle.feature_group', key: (r) => String(r.id), sql: 'SELECT g.id, g.name, g.position FROM circle.feature_group g' },

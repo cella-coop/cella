@@ -1,6 +1,6 @@
 +++
 title = "circle-person"
-updated = 2026-12-18
+updated = 2026-12-19
 +++
 
 Core's graft joining the circles to the people, two of org's core feats
@@ -242,7 +242,8 @@ the mandate, as an agent's ([the agent's mandate](#the-agents-mandate)).
 
 - `circle_person.support_mandate`, one row per person, since a person
   holds one support mandate at a time, one role in one circle: its
-  owning circle, `circle`, the circle the role is held in; the
+  owning circle, `circle`, the circle the role is held in, with no
+  default, since support is never held in the assembly; the
   `person`, by address; the `role`, one of the circle's own or a `*`
   role, never the participant's; the support `organisation`, by name;
   `granted`, the verdict date of the motion that grants it; `until`,

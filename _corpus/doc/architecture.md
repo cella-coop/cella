@@ -5113,7 +5113,15 @@ a circle's work names that circle, as a project names the circle that
 runs it and an expense the one it was spent for, and a record that is
 the whole coop's, the books, pay, membership, invoices and contacts and
 every record no circle runs, is the root's, the assembly's, which a
-write naming no circle names. An unknown circle is impossible, since the
+write naming no circle names. Three records are never the root's by
+default, and their `circle` has none: a circle's settings
+(`meeting.setting`), keyed by their circle; a generated document
+(`document.generated`), which names the circle whose policies it reads;
+and a support mandate (`circle_person.support_mandate`), since support
+is never held in the assembly
+([support mandates](../../apps/org/core/grafts/circle-person/index.md#support-mandates)).
+`cella test e2e owning` holds every other table to the default and
+these three to none. An unknown circle is impossible, since the
 key refuses it, and so is a record of no circle. Ownership grants
 nothing by itself: it is the label a permission's scope is read against,
 and a seat in the circle gives no access to its records. A record's

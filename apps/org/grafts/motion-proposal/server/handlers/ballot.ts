@@ -1,4 +1,4 @@
-import type { Outcome } from '@cella/org-actions'
+import type { Outcome } from '@cella/org-commands'
 import { done, personal, refusal, single, write, type Deps, type Done } from '@cella/org-db'
 import { vote } from '@cella/org-motion/api'
 import type { actions } from '../../shared/models/commands.ts'

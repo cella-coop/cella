@@ -1,4 +1,4 @@
-import type { Refused, Settled } from '@cella/org-actions'
+import type { Refused, Settled } from '@cella/org-commands'
 import { atomic, call, refusal, write, type Called, type Db, type Deps, type Write } from '@cella/org-db'
 import { creating } from '@cella/org-task/api'
 import type { Create, Created } from '@cella/org-task/models'

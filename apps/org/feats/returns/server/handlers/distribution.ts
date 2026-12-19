@@ -5,7 +5,7 @@ import { event, evolve, shareKey, versions, type Evolved, type Yearly } from '..
 import { held as there, rules, type Distributing } from '../../shared/models/rules.ts'
 import type { By, Loaded, Open, Returns } from '../ports/index.ts'
 
-type Action = keyof typeof actions
+type Command = keyof typeof actions
 
 // A distribution's draft, approval and distribution each load, decide,
 // evolve and append (architecture.md, "Handlers"), as payslip's run
@@ -59,7 +59,7 @@ const judged = (d: Yearly, amount: number | null, by: By): Distributing => ({
 // first draft, and decided by returns' rules over what evolve leaves, so
 // a write they refuse is refused before anything is written, in the
 // rule's words. Its currency is the one the payload names, else `base`.
-export function decided(op: Action, s: Evolved, payload: Record<string, unknown>, id: string, base: string, by: By): Evolved {
+export function decided(op: Command, s: Evolved, payload: Record<string, unknown>, id: string, base: string, by: By): Evolved {
   const e = event({ n: 0, op, actor: by.actor, date: by.today, payload, v: versions }, base)
   if (!e) {
     throw new Error(`returns: ${op} is no event of a distribution`)

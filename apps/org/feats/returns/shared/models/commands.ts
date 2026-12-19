@@ -1,4 +1,4 @@
-import { confluent, ordered, type Actions } from '@cella/org-actions'
+import { confluent, ordered, type Commands } from '@cella/org-commands'
 
 // Each command's label, and whether a call of several items stands or
 // falls together (architecture.md, "Plural calls").
@@ -26,4 +26,4 @@ export const actions = {
   // one body per collection, so each needs its own verb: the entity plays no part in /api/<feat>/<verb>
   'returns:body:save-distribution': confluent({ power: 'discuss', atomic: true }),
   'returns:body:save-terms': confluent({ power: 'discuss', atomic: true }),
-} satisfies Actions
+} satisfies Commands

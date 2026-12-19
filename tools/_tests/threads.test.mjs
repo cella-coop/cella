@@ -93,11 +93,11 @@ function tree(id = 'text') {
   )
   at('apps/org/feats/note/server/drivers/pg/002-reads.sql', `INSERT INTO cella.reading (what, key, power, owner) VALUES\n  ('note', NULL, 'edit-note', 'note');\n`)
   at(`${ts}/package.json`, JSON.stringify({ name: '@cella/org-note', dependencies: { '@cella/org-db': 'workspace:*', svelte: '5.57.2' } }, null, 2) + '\n')
-  at(`${ts}/${models}/commands.ts`, `import { confluent, type Actions } from '@cella/org-actions'\n\nexport const actions = {\n  'note:note:create': confluent({ power: 'edit-note' }),\n} satisfies Actions\n`)
+  at(`${ts}/${models}/commands.ts`, `import { confluent, type Commands } from '@cella/org-commands'\n\nexport const actions = {\n  'note:note:create': confluent({ power: 'edit-note' }),\n} satisfies Commands\n`)
   at(`${ts}/${models}/index.ts`, `export * from './commands.ts'\n`)
   at(
     `${ts}/${api}/index.ts`,
-    `import { action, type Slice } from '@cella/org-db'\nimport { create } from '../handlers/index.ts'\nimport { item } from '${drivers}/note.ts'\n\nexport { create } from '../handlers/index.ts'\n\nexport const slice: Slice = {\n  name: 'note',\n  collections: {\n    notes: {\n      item,\n      actions: {\n        create: action('note:note:create', (form) => ({ title: form.get('title') }), create),\n      },\n    },\n  },\n}\n`,
+    `import { command, type Slice } from '@cella/org-db'\nimport { create } from '../handlers/index.ts'\nimport { item } from '${drivers}/note.ts'\n\nexport { create } from '../handlers/index.ts'\n\nexport const slice: Slice = {\n  name: 'note',\n  collections: {\n    notes: {\n      item,\n      actions: {\n        create: command('note:note:create', (form) => ({ title: form.get('title') }), create),\n      },\n    },\n  },\n}\n`,
   )
   at(
     `${ts}/${app}/index.ts`,
@@ -133,7 +133,7 @@ test('scaffold body writes a laid-out feat its body into its layers\' folders, i
     const api = read(join(t.ts, 'server/api/index.ts'))
     assert.match(api, /item: withBody\(item\),/)
     assert.match(api, /export \{ saveBody \} from '\.\/body\.ts'/)
-    assert.match(read(join(t.ts, 'shared/models/commands.ts')), /'note:body:save': confluent\(\{ power: 'discuss' \}\),\n\} satisfies Actions/)
+    assert.match(read(join(t.ts, 'shared/models/commands.ts')), /'note:body:save': confluent\(\{ power: 'discuss' \}\),\n\} satisfies Commands/)
     assert.match(read(join(t.ts, 'client/api/views/index.ts')), /page: \{\n\s+body: Body,/)
     // Each relative import of a file it wrote names a file that is there.
     for (const w of written.filter((w) => w.endsWith('.ts'))) {
@@ -199,9 +199,9 @@ test('the scaffold as the CLI runs it prints what it wrote, and a refusal exits 
 
 // The libraries a feat's threads import, by the export each names.
 const lib = (l, entry) => join(root, 'apps/org/core/libs', l, 'ts/src', entry)
-const libs = { '@cella/org-db': [lib('db', 'index.ts')], '@cella/org-actions': [lib('actions', 'index.ts')], '@cella/org-body/models': [lib('body', 'models/index.ts')] }
+const libs = { '@cella/org-db': [lib('db', 'index.ts')], '@cella/org-commands': [lib('commands', 'index.ts')], '@cella/org-body/models': [lib('body', 'models/index.ts')] }
 
-test('the threads scaffold comments writes import what they call, each post, resolve and react served by its action, and type-check against core\'s libraries', () => {
+test('the threads scaffold comments writes import what they call, each post, resolve and react served by its command, and type-check against core\'s libraries', () => {
   const repo = mkdtempSync(join(tmpdir(), 'scaffold-threads-'))
   try {
     const src = join(repo, 'apps/org/feats/note/src')
@@ -216,12 +216,13 @@ test('the threads scaffold comments writes import what they call, each post, res
     for (const [layer, name, body] of threads('note', 'notes', ['edit-note'])) {
       at(`${layer}/${name}`, body)
     }
-    at('models/commands.ts', `import { confluent, type Actions } from '@cella/org-actions'\n\nexport const actions = {\n${['post', 'resolve', 'react'].map((v) => `  'note:comment:${v}': confluent({ power: 'discuss' }),\n`).join('')}} satisfies Actions\n`)
+    at('models/commands.ts', `import { confluent, type Commands } from '@cella/org-commands'\n\nexport const actions = {\n${['post', 'resolve', 'react'].map((v) => `  'note:comment:${v}': confluent({ power: 'discuss' }),\n`).join('')}} satisfies Commands\n`)
     const api = read(join(src, 'api/comments.ts'))
-    assert.match(api, /^import \{ action, type Db, type Form \} from '@cella\/org-db'$/m, 'the api imports the builder it serves each command by')
+    assert.match(api, /^import \{ command, type Db, type Form \} from '@cella\/org-db'$/m, 'the api imports the builder it serves each command by')
     for (const [verb, handler] of [['post', 'postComment'], ['resolve', 'resolveComment'], ['react', 'reactToComment']]) {
-      assert.match(api, new RegExp(`^  ${verb}: action\\('note:comment:${verb}', .+, ${handler}\\),$`, 'm'), `${verb} is served by action, its handler ${handler}`)
+      assert.match(api, new RegExp(`^  ${verb}: command\\('note:comment:${verb}', .+, ${handler}\\),$`, 'm'), `${verb} is served by command, its handler ${handler}`)
     }
+    assert.doesNotMatch(api, /\baction\(/, 'no builder by the old name')
     const program = ts.createProgram(written, { strict: true, noEmit: true, allowImportingTsExtensions: true, verbatimModuleSyntax: true, skipLibCheck: true, target: ts.ScriptTarget.ES2023, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler, paths: libs })
     const errors = ts
       .getPreEmitDiagnostics(program)

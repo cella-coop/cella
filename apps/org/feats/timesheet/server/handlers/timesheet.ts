@@ -6,7 +6,7 @@ import { entered, rules, sheeted } from '../../shared/models/rules.ts'
 import type { Approved, Correct, Corrected, Log, Logged, Period, Submitted } from '../../shared/models/timesheet.ts'
 import type { By, Open, Timesheets } from '../ports/index.ts'
 
-type Action = keyof typeof actions
+type Command = keyof typeof actions
 type Asked = { atomic?: boolean }
 
 // Each handler reaches the database only through the Timesheets port,
@@ -20,19 +20,19 @@ type Asked = { atomic?: boolean }
 
 // A call of `op`, one write for each item, the atomic its label declares
 // or its caller asks where the label leaves it to them.
-const calling = <I, T, L>(op: Action, items: readonly I[], deps: Deps, o: Asked, spec: (input: I) => Write<T, L>): Promise<Called<T>> =>
+const calling = <I, T, L>(op: Command, items: readonly I[], deps: Deps, o: Asked, spec: (input: I) => Write<T, L>): Promise<Called<T>> =>
   call(deps, op, atomic(actions[op], o.atomic), items.map(spec))
 
 // The command read as the domain event its entry will be, by the actor
 // on the verdict date.
-const happened = (op: Action, payload: Record<string, unknown>, by: By) =>
+const happened = (op: Command, payload: Record<string, unknown>, by: By) =>
   event({ n: 0, op, actor: by.actor, date: by.today, payload, v: versions })!
 
 // Decides by timesheet's rules over what evolve leaves, so a write they
 // refuse is refused before anything is written, in the rule's words, its
 // reason and its fix with the values it read, so a week of entries names
 // the day refused.
-const decided = (op: Action, state: Record<string, unknown>) => {
+const decided = (op: Command, state: Record<string, unknown>) => {
   const refused = decide(rules, op, state)
   if (refused) {
     const { reason, fix } = words(refused, state)
@@ -77,7 +77,7 @@ const approved = (m: Month | undefined, then = '') => {
 // a day that has come. A graft that files the entry under something of
 // its own, as a project, runs this in its own write.
 export const logging = (input: Log, open: Open): Write<Logged> => ({
-  op: 'timesheet:entry:log' satisfies Action,
+  op: 'timesheet:entry:log' satisfies Command,
   request: input,
   state: async (tx) => {
     const op = 'timesheet:entry:log'
@@ -122,7 +122,7 @@ export const loading = (entry: string, open: Open) => async (db: Db): Promise<Ev
 // a write of its own runs this. The payload names the entry's circle,
 // read from it, which the guards read.
 export const correcting = (input: Correct, open: Open): Write<Corrected, Evolved> => ({
-  op: 'timesheet:entry:correct' satisfies Action,
+  op: 'timesheet:entry:correct' satisfies Command,
   request: input,
   load: loading(input.entry, open),
   state: async (tx, _, s) => {
@@ -158,7 +158,7 @@ const period = (input: Period, open: Open, ready: (m: Month | undefined) => void
 // them, as the write's transaction reads them, and appends it only where
 // it is still as approved as it was loaded. It returns the month evolve
 // left.
-const moving = async (port: Timesheets, op: Action, input: Period, s: Evolved, judged: (m: Month, entries: number, by: By) => Record<string, unknown>) => {
+const moving = async (port: Timesheets, op: Command, input: Period, s: Evolved, judged: (m: Month, entries: number, by: By) => Record<string, unknown>) => {
   const by = await port.by()
   const entries = await port.entries(input)
   const next = evolve(s, happened(op, { member: input.member, month: input.month, circle: input.circle }, by))
@@ -175,7 +175,7 @@ const moving = async (port: Timesheets, op: Action, input: Period, s: Evolved, j
 // month of another circle stays as it stands. A graft that submits it
 // under a write of its own runs this.
 export const submitting = (input: Period, open: Open): Write<Submitted, Evolved> => ({
-  op: 'timesheet:period:submit' satisfies Action,
+  op: 'timesheet:period:submit' satisfies Command,
   request: input,
   load: period(input, open, (m) => approved(m)),
   state: async (tx, _, s) => {
@@ -204,7 +204,7 @@ export async function submit(items: readonly Period[], deps: Deps, open: Open, o
 // the approve-time mandate must cover. `timesheet.approves` checks again
 // it was submitted, its month is over and the approver is not its member.
 const approving = (input: Period, open: Open): Write<Approved, Evolved> => ({
-  op: 'timesheet:period:approve' satisfies Action,
+  op: 'timesheet:period:approve' satisfies Command,
   request: input,
   load: period(input, open, (m) => {
     if (!m) {

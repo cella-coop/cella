@@ -1,4 +1,4 @@
-import { confluent, type Actions } from '@cella/org-actions'
+import { confluent, type Commands } from '@cella/org-commands'
 
 // Its command's label, and whether a call of several items stands or
 // falls together (architecture.md, "Plural calls"): each attachment is
@@ -8,4 +8,4 @@ export const actions = {
   // power the record's own feat names in its attachments socket, over the
   // record's circle (architecture.md, "Attachments").
   'blob:attachment:attach': confluent({ check: 'host', atomic: false }),
-} satisfies Actions
+} satisfies Commands

@@ -6,7 +6,7 @@ import { key, type Evolved } from '../../shared/models/evolve.ts'
 import type { Open } from '../ports/index.ts'
 import { appending, typed } from './evolving.ts'
 
-type Action = keyof typeof actions
+type Command = keyof typeof actions
 type Asked = { atomic?: boolean }
 
 // A call of items, one write each, of the op they name, the atomic its
@@ -14,8 +14,8 @@ type Asked = { atomic?: boolean }
 // call holds no item. A layout command's items all cite a motion, its op
 // the motion's, or none does, its op the holder's at once; a call holding
 // both is no call of one op, which `call` throws.
-export function calling<T, L = void>(none: Action, writes: Write<T, L>[], deps: Deps, o: Asked): Promise<Called<T>> {
-  const op = (writes[0]?.op ?? none) as Action
+export function calling<T, L = void>(none: Command, writes: Write<T, L>[], deps: Deps, o: Asked): Promise<Called<T>> {
+  const op = (writes[0]?.op ?? none) as Command
   return call(deps, op, atomic(actions[op], o.atomic), writes)
 }
 
@@ -53,7 +53,7 @@ const seen = (circle: string, open: Open, fix?: string) => async (db: Db): Promi
 const creating = (input: Create, open: Open): Write<Created> => {
   const payload = (v: Omit<Created, 'circle'>) => ({ circle: input.id, name: input.name, purpose: input.purpose, bundle: v.bundle, copies: v.copies, motion: input.motion })
   return {
-    op: 'circle:circle:create' satisfies Action,
+    op: 'circle:circle:create' satisfies Command,
     request: input,
     state: async (tx) => {
       const port = open(tx)
@@ -86,7 +86,7 @@ export function amending(input: Amend, open: Open): Write<Amended, Evolved> {
   const given: Terms = Object.fromEntries(terms.filter((t) => input[t] !== undefined && input[t] !== null).map((t) => [t, input[t]]))
   const payload = (was: Terms) => ({ circle: input.circle, ...given, was, motion: input.motion })
   return {
-    op: 'circle:circle:amend' satisfies Action,
+    op: 'circle:circle:amend' satisfies Command,
     request: input,
     load: seen(input.circle, open, 'Amend a circle there is.'),
     state: async (tx) => {
@@ -123,7 +123,7 @@ export function amend(items: readonly Amend[], deps: Deps, open: Open, o: Asked 
 // knows, so none waits in the default group, and those that waited there
 // before it; so a motion's and a holder's fold alike.
 export function arranging(input: Arrange, open: Open): Write<Arranged> {
-  const op = (input.motion ? 'circle:circle:arrange' : 'circle:feature:arrange') satisfies Action
+  const op = (input.motion ? 'circle:circle:arrange' : 'circle:feature:arrange') satisfies Command
   const payload = (v: Arranged) => ({ circle: v.circle, features: input.features, groups: v.groups, was: v.was, installed: v.installed, waiting: v.waiting, ...(input.motion ? { motion: input.motion } : {}) })
   return {
     op,
@@ -167,7 +167,7 @@ const rowed = (set: unknown, was: unknown, field: string, held: boolean) => ({
 // are ordered. Where the circle or the group is none it appends nothing,
 // for the guard to refuse it in its words (`circle.row_flaw`).
 export function showing(input: Show, open: Open): Write<Shown> {
-  const op = (input.motion ? 'circle:circle:show' : 'circle:group:show') satisfies Action
+  const op = (input.motion ? 'circle:circle:show' : 'circle:group:show') satisfies Command
   const k = key(input.circle, input.group)
   return {
     op,
@@ -197,7 +197,7 @@ export function show(items: readonly Show[], deps: Deps, open: Open, o: Asked = 
 // none, at once, `circle:item:hide`, its row loaded and appended as a
 // group's is, where the circle and the item are (`circle.item_flaw`).
 export function hiding(input: Hide, open: Open): Write<Hidden> {
-  const op = (input.motion ? 'circle:circle:hide-item' : 'circle:item:hide') satisfies Action
+  const op = (input.motion ? 'circle:circle:hide-item' : 'circle:item:hide') satisfies Command
   const k = key(input.circle, input.item)
   return {
     op,
@@ -228,7 +228,7 @@ export function hide(items: readonly Hide[], deps: Deps, open: Open, o: Asked = 
 // `circle:feature:enable`, its row loaded and appended as a group's is,
 // where the circle is (`circle.enable_flaw`).
 export function enabling(input: Enable, open: Open): Write<Enabled> {
-  const op = (input.motion ? 'circle:circle:enable' : 'circle:feature:enable') satisfies Action
+  const op = (input.motion ? 'circle:circle:enable' : 'circle:feature:enable') satisfies Command
   const k = key(input.circle, input.feature)
   return {
     op,
@@ -270,7 +270,7 @@ const live = (s: Evolved) => [...s.installs.values()].filter((i) => i.retired ==
 const installing = (input: Install, open: Open): Write<Installed> => {
   const payload = (v: Installed) => ({ names: v.names, feats: v.feats, was: v.was, motion: v.motion })
   return {
-    op: 'circle:circle:install' satisfies Action,
+    op: 'circle:circle:install' satisfies Command,
     request: input,
     state: async (tx) => {
       const port = open(tx)
@@ -298,7 +298,7 @@ export function install(items: readonly Install[], deps: Deps, open: Open, o: As
 const retiring = (input: Retire, open: Open): Write<Retired> => {
   const payload = (v: Retired) => ({ names: v.names, feats: v.feats, grafts: v.grafts, was: v.was, motion: v.motion })
   return {
-    op: 'circle:circle:retire' satisfies Action,
+    op: 'circle:circle:retire' satisfies Command,
     request: input,
     state: async (tx) => {
       const port = open(tx)
@@ -325,7 +325,7 @@ export function retire(items: readonly Retire[], deps: Deps, open: Open, o: Aske
 // last write winning. A call of several sets each circle's its guards let
 // stand.
 const iconing = (input: Icon, open: Open): Write<Iconed, Evolved> => ({
-  op: 'circle:circle:icon' satisfies Action,
+  op: 'circle:circle:icon' satisfies Command,
   request: input,
   load: seen(input.circle, open),
   state: async (tx) => {
@@ -363,7 +363,7 @@ export async function hold(db: Db, circles: string[], open: Open): Promise<void>
 // for the guard to refuse it in its words (`circle.viewed`). A call of
 // several saves each view its guards let stand.
 const viewing = (input: Saving, open: Open): Write<Kept> => ({
-  op: 'circle:view:save' satisfies Action,
+  op: 'circle:view:save' satisfies Command,
   request: input,
   state: async (tx) => {
     const port = open(tx)

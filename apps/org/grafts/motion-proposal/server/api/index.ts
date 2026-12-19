@@ -4,7 +4,7 @@
 // adopt; on the proposals, each one's stage and the motion weighing it,
 // and on a proposal's page the motions that weighed it; and, once a
 // passing motion closes, the proposal it adopts adopted.
-import { action, type Form, type FormFields, type Slice } from '@cella/org-db'
+import { command, type Form, type FormFields, type Slice } from '@cella/org-db'
 import { adopted, carried, cast, consider, stanced } from './writes.ts'
 import { methods } from '../drivers/pg/choice.ts'
 import { offered, onMotion, onProposal, stages } from '../drivers/pg/considered.ts'
@@ -61,8 +61,8 @@ export const slice: Slice = {
       about: async (db) => ({ proposals: await offered(db), methods: await methods(db) }),
       item: (db, motion) => onMotion(db, motion),
       actions: {
-        consider: action('motion-proposal:proposal:consider', (form, id) => considering(form, id ?? ''), consider, considered),
-        cast: action('motion-proposal:ballot:cast', (form, id, deps) => balloting(form, id ?? '', deps.actor), cast, balloted),
+        consider: command('motion-proposal:proposal:consider', (form, id) => considering(form, id ?? ''), consider, considered),
+        cast: command('motion-proposal:ballot:cast', (form, id, deps) => balloting(form, id ?? '', deps.actor), cast, balloted),
       },
     },
     proposals: {

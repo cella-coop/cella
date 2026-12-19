@@ -2,7 +2,7 @@
 // (_corpus/doc/architecture.md, "V. Evolution"). A domain event or command
 // other slices reach is marked public by its feat, in its slice's
 // `public`: one another slice guards on (a `cella.guard` row it owns),
-// runs as a write of its own (`action(op, …)`, or a graft's `plural(op,
+// runs as a write of its own (`command(op, …)`, or a graft's `plural(op,
 // …)` of another feat's op, one item of its call) or reacts to (`on`). Each public op's request, the
 // TypeScript type its feat's `action` reads as the compiler sees it, is fingerprinted member by member into
 // `apps/org/public.json`, which is committed. With --check it refuses an
@@ -382,7 +382,7 @@ export function read(repo) {
       // is one item. A slice's plural action of its own op is read by its
       // handler's write.
       const many = ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'plural' && feat(text(node.arguments[0]) ?? slice) !== slice
-      if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && (node.expression.text === 'action' || many) && node.arguments.length >= 3) {
+      if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && (node.expression.text === 'command' || many) && node.arguments.length >= 3) {
         const op = text(node.arguments[0])
         if (op && feat(op) !== slice) {
           reached.push({ op, by: slice, how: 'runs' })
@@ -422,7 +422,7 @@ export function read(repo) {
           // Followed through the slice's initializer, property by property,
           // since a `Slice`'s type reads its actions as a record.
           const init = initial(arg)
-          if (ts.isCallExpression(init) && ts.isIdentifier(init.expression) && init.expression.text === 'action' && init.arguments.length) {
+          if (ts.isCallExpression(init) && ts.isIdentifier(init.expression) && init.expression.text === 'command' && init.arguments.length) {
             const op = text(init.arguments[0])
             if (op && feat(op) !== slice) {
               reached.push({ op, by: slice, how: 'calls' })

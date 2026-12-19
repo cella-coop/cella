@@ -1,4 +1,4 @@
-import { confluent, ordered, type Actions } from '@cella/org-actions'
+import { confluent, ordered, type Commands } from '@cella/org-commands'
 
 // Each command's label, and whether a call of several items stands or
 // falls together (architecture.md, "Plural calls").
@@ -22,4 +22,4 @@ export const actions = {
   // adopted version it replaces, and cites the motion that changed its
   // circle's policies; a call stands or falls whole
   'document:document:generate': ordered({ base: 'adopted', power: 'adopt-policy', atomic: true }),
-} satisfies Actions
+} satisfies Commands

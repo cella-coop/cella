@@ -6,7 +6,7 @@ import type { Post, Posted, React, Reacted, Resolve, Resolved } from '../../shar
 import { reactable, resolvable } from '../../shared/models/rules.ts'
 import type { Of, OpenThreads } from '../ports/index.ts'
 
-type Action = keyof typeof actions
+type Command = keyof typeof actions
 type Asked = { atomic?: boolean }
 
 // The task a post names, as its reader loads it: its owning circle.
@@ -41,7 +41,7 @@ const ofComment = (comment: number, open: OpenThreads, rule: typeof resolvable |
 
 // A call of `op`, one write for each item, the atomic its label declares
 // or its caller asks where the label leaves it to them.
-const calling = <I, T, L>(op: Action, items: readonly I[], deps: Deps, o: Asked, spec: (input: I) => Write<T, L>): Promise<Called<T>> =>
+const calling = <I, T, L>(op: Command, items: readonly I[], deps: Deps, o: Asked, spec: (input: I) => Write<T, L>): Promise<Called<T>> =>
   call(deps, op, atomic(actions[op], o.atomic), items.map(spec))
 
 // Posts a comment on a task as the actor, under its write's receipt, in
@@ -54,7 +54,7 @@ const calling = <I, T, L>(op: Action, items: readonly I[], deps: Deps, o: Asked,
 const posting = (input: Post, actor: string, open: OpenThreads): Write<Posted, string> => {
   const mentions = thread.mentioned(input.text)
   return {
-    op: 'task:comment:post' satisfies Action,
+    op: 'task:comment:post' satisfies Command,
     request: input,
     load: onTask(input.task, open),
     state: async (tx) => {
@@ -72,7 +72,7 @@ export async function post(items: readonly Post[], deps: Deps, open: OpenThreads
 // Resolves a task's root comment on the verdict date, or reopens it; the
 // last write wins. `task.resolves` refuses a reply, naming its root.
 const resolving = (input: Resolve, open: OpenThreads): Write<Resolved, Of> => ({
-  op: 'task:comment:resolve' satisfies Action,
+  op: 'task:comment:resolve' satisfies Command,
   request: input,
   load: ofComment(input.comment, open, resolvable),
   state: async (tx) => {
@@ -95,7 +95,7 @@ export async function resolve(items: readonly Resolve[], deps: Deps, open: OpenT
 // any reaction where the comment's circle has `reactions` off, naming the
 // circle and the rule that turned them off.
 const reacting = (input: React, actor: string, open: OpenThreads): Write<Reacted, Of> => ({
-  op: 'task:comment:react' satisfies Action,
+  op: 'task:comment:react' satisfies Command,
   request: input,
   load: ofComment(input.comment, open, reactable),
   state: async (tx) => {

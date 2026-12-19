@@ -13,7 +13,7 @@
     "@cella/org-models": "workspace:*",
     "@cella/org-person": "workspace:*",
     "@cella/org-sign": "workspace:*",
-    "@cella/org-actions": "workspace:*",
+    "@cella/org-commands": "workspace:*",
     "@cella/org-ui": "workspace:*",
     "svelte": "5.57.2",
     "@cella/org-circle": "workspace:*",

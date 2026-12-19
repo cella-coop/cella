@@ -1145,17 +1145,17 @@ for (const dir of onTree) {
 }
 
 // A feat's or graft's commands are declared in its `models/commands.ts` and
-// nowhere else: no other file imports a label or the `Actions` type, and
+// nowhere else: no other file imports a label or the `Commands` type, and
 // no `models/ops.ts` is left. Each command is its own,
 // `<feat>:<entity>:<verb>`. A library of the app's core that has commands,
 // as `circle` does, is held to the same, its commands named for it.
 const declaring = (dir) => join(dir, home(join(repo, dir), 'models'), 'commands.ts')
 const acts = (dir) => existsSync(join(repo, declaring(dir)))
 const appCore = (p) => p?.kind === 'core' && !parentOf(p.node)
-const labels = /import\s+(?:type\s+)?\{([^}]*)\}\s*from\s*['"]@cella\/org-actions['"]/g
+const labels = /import\s+(?:type\s+)?\{([^}]*)\}\s*from\s*['"]@cella\/org-commands['"]/g
 const declares = (text) =>
   [...text.matchAll(labels)].some(([, names]) =>
-    names.split(',').some((n) => ['confluent', 'bounded', 'ordered', 'Actions'].includes(n.replace(/^\s*type\s+/, '').trim())))
+    names.split(',').some((n) => ['confluent', 'bounded', 'ordered', 'Commands'].includes(n.replace(/^\s*type\s+/, '').trim())))
 for (const dir of byName.values()) {
   const p = place(dir)
   if (!p || p.kind === 'plugin' || (appCore(p) && !acts(dir))) {

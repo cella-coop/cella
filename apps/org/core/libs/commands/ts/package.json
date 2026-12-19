@@ -1,5 +1,5 @@
 {
-  "name": "@cella/org-actions",
+  "name": "@cella/org-commands",
   "private": true,
   "type": "module",
   "exports": {

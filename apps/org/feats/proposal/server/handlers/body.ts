@@ -1,11 +1,11 @@
-import type { Outcome } from '@cella/org-actions'
+import type { Outcome } from '@cella/org-commands'
 import { refusal, write, type Deps } from '@cella/org-db'
 import type { actions } from '../../shared/models/commands.ts'
 import type { BodySave, BodySaved } from '../../shared/models/body.ts'
 import type { OpenProposals } from '../ports/index.ts'
 import { loading } from './proposal.ts'
 
-type Action = keyof typeof actions
+type Command = keyof typeof actions
 
 // Saves a proposal's body: the merged snapshot an editor's browser signs, with
 // who contributed since the last save, each of whom the feat's guard asks
@@ -22,7 +22,7 @@ export async function saveBody(input: BodySave, deps: Deps, open: OpenProposals)
   let snapshot = ''
   let replaced = ''
   return write(deps, {
-    op: 'proposal:body:save' satisfies Action,
+    op: 'proposal:body:save' satisfies Command,
     request: input,
     load: loading(input.proposal, open),
     state: async (tx) => {

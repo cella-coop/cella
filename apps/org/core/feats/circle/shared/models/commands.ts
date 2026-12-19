@@ -1,4 +1,4 @@
-import { confluent, ordered, type Actions } from '@cella/org-actions'
+import { confluent, ordered, type Commands } from '@cella/org-commands'
 
 // A mandate has no action of its own: it is granted and revoked as its
 // policy is adopted and ended, the motion feat's actions, which the motion
@@ -79,4 +79,4 @@ export const actions = {
   // once by a holder of `arrange-features` over it; confluent, since a
   // save adds a view of its own id and never changes another
   'circle:view:save': confluent({ power: 'arrange-features', atomic: false }),
-} satisfies Actions
+} satisfies Commands

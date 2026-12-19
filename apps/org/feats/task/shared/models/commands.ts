@@ -1,4 +1,4 @@
-import { confluent, type Actions } from '@cella/org-actions'
+import { confluent, type Commands } from '@cella/org-commands'
 
 // Each command's label, and whether a call of several items stands or
 // falls together (architecture.md, "Plural calls"): every write of a
@@ -21,4 +21,4 @@ export const actions = {
   'task:comment:resolve': confluent({ power: 'discuss', atomic: false }),
   // a toggle: one reaction per comment, person and emoji, the last writer wins
   'task:comment:react': confluent({ power: 'discuss', atomic: false }),
-} satisfies Actions
+} satisfies Commands

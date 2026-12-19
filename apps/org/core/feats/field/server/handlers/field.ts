@@ -6,7 +6,7 @@ import type { Define, Fill, Filled, Kept } from '../../shared/models/field.ts'
 import { plugged, rules, type Defining } from '../../shared/models/rules.ts'
 import type { Open } from '../ports/index.ts'
 
-type Action = keyof typeof actions
+type Command = keyof typeof actions
 type Asked = { atomic?: boolean }
 
 // A define and a fill are each a load, a decide, an evolve and an append
@@ -49,7 +49,7 @@ const decided = (f: FieldRow, socket: string | null): FieldRow => {
 // evolved from none and judged, so a define its rules refuse is refused
 // before the field is written. Append: the field inserted.
 const defining = (input: Define, actor: string, open: Open): Write<Kept> => ({
-  op: 'field:field:define' satisfies Action,
+  op: 'field:field:define' satisfies Command,
   request: input,
   state: async (tx) => {
     const port = open(tx)
@@ -82,7 +82,7 @@ export function define(items: readonly Define[], deps: Deps, open: Open, o: Aske
 // exists; circle-person's guard judges the power the record's feat
 // names, and `field.fills` the rest. Evolve and append: `filling`.
 const setting = (input: Fill, open: Open): Write<Filled, string> => ({
-  op: 'field:value:fill' satisfies Action,
+  op: 'field:value:fill' satisfies Command,
   request: input,
   load: async (db) => {
     const circle = await open(db).host(input.record)

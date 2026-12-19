@@ -7,13 +7,13 @@ import { known } from '../../shared/models/rules.ts'
 import type { Open } from '../ports/index.ts'
 import { happened, loading, moving, stale } from './member.ts'
 
-type Action = keyof typeof actions
+type Command = keyof typeof actions
 type Asked = { atomic?: boolean }
 
 // A call of `op`, each item the write `each` makes of it, atomic as its
 // label declares or its caller asks where the label leaves it to them
 // (architecture.md, "Plural calls").
-const calling = <I, T, L>(op: Action, items: readonly I[], deps: Deps, o: Asked, each: (input: I) => Write<T, L>): Promise<Called<T>> =>
+const calling = <I, T, L>(op: Command, items: readonly I[], deps: Deps, o: Asked, each: (input: I) => Write<T, L>): Promise<Called<T>> =>
   call(deps, op, atomic(actions[op], o.atomic), items.map(each))
 
 // Each handler reaches the database only through the Members port, which
@@ -43,7 +43,7 @@ export function inviting(input: Invite, open: Open): Write<Invited> {
   // to their name.
   let fresh = false
   return {
-    op: 'membership:member:invite' satisfies Action,
+    op: 'membership:member:invite' satisfies Command,
     request: input,
     state: async (tx) => {
       const op = 'membership:member:invite'
@@ -85,7 +85,7 @@ export async function invite(items: readonly Invite[], deps: Deps, open: Open, o
 // guard that it put the motion.
 export function applying(input: Apply, open: Open): Write<Applied, Evolved | null> {
   return {
-    op: 'membership:member:apply' satisfies Action,
+    op: 'membership:member:apply' satisfies Command,
     request: input,
     load: (db) => open(db).load(input.member),
     state: async (tx, _, s) => {
@@ -131,7 +131,7 @@ export function linking(input: Link, open: Open): Write<Link> {
   const link = digest(input.link)
   const none = () => new Error(`no one invited is ${input.member}`)
   return {
-    op: 'membership:member:link' satisfies Action,
+    op: 'membership:member:link' satisfies Command,
     request: input,
     load: async (db) => {
       await loading(input.member, open, none)(db)
@@ -167,7 +167,7 @@ export function accepting(input: Accept, open: Open): Write<Accepted> {
   }
   const label = input.label.trim() || 'first device'
   return {
-    op: 'membership:member:accept' satisfies Action,
+    op: 'membership:member:accept' satisfies Command,
     request: input,
     state: async (tx) => {
       const members = open(tx)

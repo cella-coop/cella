@@ -1,6 +1,6 @@
 import { fieldOf, shaped, within, type FormField, type FormFields, type Schema, type Shape } from '@cella/org-db'
 import type { Proof } from '@cella/org-sign'
-import type { Command } from './slices.ts'
+import type { Served } from './slices.ts'
 
 // What a write posts: each field's values in order, as text or a file, by
 // the name the page gave it.
@@ -135,7 +135,7 @@ export const called: Schema<Called> = {
 // it declares them; or why it takes nothing, as its 400 says. The route
 // checks a post by it, and the description says it (`openapi.ts`), which
 // `cella test e2e openapi` holds to agree body by body.
-export function taken(forms: readonly Command[], body: unknown): { reason: string } | { run: string; proof: Proof } | { form: Command; given: Exclude<Called, { run: string }> } {
+export function taken(forms: readonly Served[], body: unknown): { reason: string } | { run: string; proof: Proof } | { form: Served; given: Exclude<Called, { run: string }> } {
   const checked = called['~standard'].validate(body)
   if ('issues' in checked) {
     return { reason: checked.issues.map((i) => i.message).join('; ') }

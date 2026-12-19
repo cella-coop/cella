@@ -1,6 +1,6 @@
-import type { Action, Permission, Refused, Settled } from '@cella/org-actions'
+import type { Command, Permission, Refused, Settled } from '@cella/org-commands'
 import { plain, type Proof, type Signer } from '@cella/org-sign'
-import { declared, done, forgone, outcomes, type Action as Served, type Done, type Form, type FormFields } from './slice.ts'
+import { declared, done, forgone, outcomes, type Command as Served, type Done, type Form, type FormFields } from './slice.ts'
 
 export * from './slice.ts'
 export * from './import.ts'
@@ -438,7 +438,7 @@ function refused(item: number, e: unknown): Refusal {
 // Whether a call of a command is atomic, by its label: as declared, or
 // as its caller asks where the label leaves it to them, all or nothing
 // where they do not.
-export function atomic(label: Action, asked?: boolean): boolean {
+export function atomic(label: Command, asked?: boolean): boolean {
   const declared = label.atomic ?? true
   if (declared === 'caller') {
     return asked ?? true

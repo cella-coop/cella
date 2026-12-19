@@ -6,7 +6,7 @@ import type { CommentDone, CommentPost, CommentPosted, CommentReact, CommentReso
 import { commented } from '../../shared/models/rules.ts'
 import type { Of, OpenThreads } from '../ports/index.ts'
 
-type Action = keyof typeof actions
+type Command = keyof typeof actions
 type Asked = { atomic?: boolean }
 
 // The project a post names, as its reader loads it: its owning circle.
@@ -40,7 +40,7 @@ const ofComment = (comment: number, open: OpenThreads) => async (db: Db): Promis
 
 // A call of `op`, one write for each item, the atomic its label declares
 // or its caller asks where the label leaves it to them.
-const calling = <I, T, L>(op: Action, items: readonly I[], deps: Deps, o: Asked, spec: (input: I) => Write<T, L>): Promise<Called<T>> =>
+const calling = <I, T, L>(op: Command, items: readonly I[], deps: Deps, o: Asked, spec: (input: I) => Write<T, L>): Promise<Called<T>> =>
   call(deps, op, atomic(actions[op], o.atomic), items.map(spec))
 
 // Posts a comment on a project as the actor, under its write's receipt, in
@@ -53,7 +53,7 @@ const calling = <I, T, L>(op: Action, items: readonly I[], deps: Deps, o: Asked,
 const posting = (input: CommentPost, actor: string, open: OpenThreads): Write<CommentPosted, string> => {
   const mentions = thread.mentioned(input.text)
   return {
-    op: 'project:comment:post' satisfies Action,
+    op: 'project:comment:post' satisfies Command,
     request: input,
     load: onProject(input.project, open),
     state: async (tx) => {
@@ -71,7 +71,7 @@ export async function postComment(items: readonly CommentPost[], deps: Deps, ope
 // Resolves a project's root comment on the verdict date, or reopens it; the
 // last write wins. `project.resolves` refuses a reply, naming its root.
 const resolving = (input: CommentResolve, open: OpenThreads): Write<CommentDone, Of> => ({
-  op: 'project:comment:resolve' satisfies Action,
+  op: 'project:comment:resolve' satisfies Command,
   request: input,
   load: ofComment(input.comment, open),
   state: async (tx) => {
@@ -94,7 +94,7 @@ export async function resolveComment(items: readonly CommentResolve[], deps: Dep
 // reaction where the comment's circle has `reactions` off, naming the
 // circle and the rule that turned them off.
 const reacting = (input: CommentReact, actor: string, open: OpenThreads): Write<CommentDone, Of> => ({
-  op: 'project:comment:react' satisfies Action,
+  op: 'project:comment:react' satisfies Command,
   request: input,
   load: ofComment(input.comment, open),
   state: async (tx) => {

@@ -36,18 +36,18 @@ function tree({ marks = "'task:task:create', 'task:task:close', 'task:task:assig
   write(
     'apps/org/feats/task/server/api/index.ts',
     `export type Out<O extends string, R> = Promise<{ op: O; r: R }>
-export function action<I>(op: string, input: (f: unknown) => I, handler: (i: I, d: unknown) => Promise<unknown>) { return { op, input, handler } }
+export function command<I>(op: string, input: (f: unknown) => I, handler: (i: I, d: unknown) => Promise<unknown>) { return { op, input, handler } }
 export interface New { ${fresh} }
 export async function create(input: New, deps: unknown): Out<'task:task:create', number> { return { op: 'task:task:create', r: 1 } }
 export async function close(input: { task: string }, deps: unknown): Out<'task:task:close', number> { return { op: 'task:task:close', r: 1 } }
 export const assigning = (who: string) => ({ op: 'task:task:assign' as const, request: { task: 't', who } })
-export const slice = { name: 'task', public: [${marks}], collections: { task: { actions: { create: action('task:task:create', () => ({}) as New, create) } } } }
+export const slice = { name: 'task', public: [${marks}], collections: { task: { actions: { create: command('task:task:create', () => ({}) as New, create) } } } }
 `,
   )
   write(
     'apps/org/grafts/report-task/server/api/index.ts',
-    `import { action, close } from '../../../../feats/task/server/api/index.ts'
-export const slice = { name: 'report-task', on: { 'task:task:assign': async () => {} }, extends: { task: { actions: { close: action('task:task:close', () => ({ task: '' }), close) } } } }
+    `import { command, close } from '../../../../feats/task/server/api/index.ts'
+export const slice = { name: 'report-task', on: { 'task:task:assign': async () => {} }, extends: { task: { actions: { close: command('task:task:close', () => ({ task: '' }), close) } } } }
 ${graft}`,
   )
   write('apps/org/grafts/report-task/server/drivers/pg/001-report-task.sql', "INSERT INTO cella.guard (op, fn, owner) VALUES\n  ('task:task:create', 'report_task.creates(jsonb)', 'report-task');\n")
@@ -171,7 +171,7 @@ test('a plugin calling a write its owner holds in a shorthand property, `{ actio
   const { repo, write } = tree({ marks: "'task:task:close', 'task:task:assign'" })
   write('apps/org/grafts/report-task/server/drivers/pg/001-report-task.sql', 'SELECT 1;\n')
   const file = join(repo, 'apps/org/feats/task/server/api/index.ts')
-  write('apps/org/feats/task/server/api/index.ts', readFileSync(file, 'utf8').replace("collections: { task: { actions: { create: action('task:task:create', () => ({}) as New, create) } } } }", "collections: { task: { actions } } }").replace('export const slice = {', "const actions = { create: action('task:task:create', () => ({}) as New, create) }\nexport const slice = {"))
+  write('apps/org/feats/task/server/api/index.ts', readFileSync(file, 'utf8').replace("collections: { task: { actions: { create: command('task:task:create', () => ({}) as New, create) } } } }", "collections: { task: { actions } } }").replace('export const slice = {', "const actions = { create: command('task:task:create', () => ({}) as New, create) }\nexport const slice = {"))
   write('apps/org/plugins/task-report/ts/src/api/index.ts', "import { slice } from '../../../../../feats/task/server/api/index.ts'\nconst call = (write: unknown) => write\nexport const effect = () => call(slice.collections.task.actions.create)\n")
   assert.deepEqual((await fingerprint(repo)).problems.map((p) => p.split(',')[0]), ['task:task:create is reached by others (task-report calls it)'])
 })

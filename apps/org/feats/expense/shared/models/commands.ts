@@ -1,4 +1,4 @@
-import { bounded, confluent, ordered, type Actions } from '@cella/org-actions'
+import { bounded, confluent, ordered, type Commands } from '@cella/org-commands'
 
 // Each command's label, and whether a call of several items stands or
 // falls together (architecture.md, "Plural calls").
@@ -19,4 +19,4 @@ export const actions = {
   'expense:expense:reimburse': ordered({ power: 'reimburse-expense', amount: 'amount', atomic: true }),
   // each save carries the whole merged snapshot, so the later receipt holds every edit before it
   'expense:body:save': confluent({ power: 'discuss', atomic: true }),
-} satisfies Actions
+} satisfies Commands

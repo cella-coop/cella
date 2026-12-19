@@ -120,9 +120,9 @@ function edit(repo, file, text, at, to, what) {
 }
 
 // The lines of a feat's `models/commands.ts` for the ops given, before its
-// closing `} satisfies Actions`.
+// closing `} satisfies Commands`.
 function declare(repo, file, text, lines) {
-  return edit(repo, file, text, /\n\} satisfies Actions/, `\n${lines.join('\n')}\n} satisfies Actions`, 'its actions')
+  return edit(repo, file, text, /\n\} satisfies Commands/, `\n${lines.join('\n')}\n} satisfies Commands`, 'its actions')
 }
 
 // The last import of a module, after which new ones go.
@@ -165,7 +165,7 @@ function bodyBlock(repo, file, text) {
 
 const has = (repo, f, ts, feat, files, ops, keys) => {
   const api = readFileSync(join(ts, at(ts, 'api', 'index.ts')), 'utf8')
-  const key = keys.find((k) => new RegExp(`^\\s+${k}: action\\(`, 'm').test(api))
+  const key = keys.find((k) => new RegExp(`^\\s+${k}: command\\(`, 'm').test(api))
   if (key) {
     refuse(`${feat}'s collection has a ${key} action already, which the scaffold would mount`)
   }
@@ -432,12 +432,12 @@ const bodyState = (F, laid) =>
       return { ${F}: input.${F}, circle: rows[0].circle }
     },`
 
-const bodyHandler = (F, to, laid) => `import type { Outcome } from '@cella/org-actions'
+const bodyHandler = (F, to, laid) => `import type { Outcome } from '@cella/org-commands'
 import { write, type Deps } from '@cella/org-db'
 import type { actions } from '${to('models', 'commands.ts')}'
 import type { BodySave, BodySaved } from '${to('models', 'body.ts')}'
 ${laid ? `import type { OpenBodies } from '${to('interfaces', 'body.ts')}'\n` : ''}
-type Action = keyof typeof actions
+type Command = keyof typeof actions
 
 // Saves a ${F}'s body: the merged snapshot an editor's browser signs, with
 // who contributed since the last save, each of whom the feat's guard asks
@@ -452,7 +452,7 @@ export async function saveBody(input: BodySave, deps: Deps${laid ? ', open: Open
   let snapshot: unknown = null
   let replaced = ''
   return write(deps, {
-    op: '${F}:body:save' satisfies Action,
+    op: '${F}:body:save' satisfies Command,
     request: input,
 ${bodyState(F, laid)}
     // The log keeps the snapshot, in hex or, where its body is personal, as
@@ -518,7 +518,7 @@ export async function savedBody(db: Db, id: string): Promise<Uint8Array | null> 
 }
 ${laid ? bodyPortDriver(F) : ''}`
 
-const bodyApi = (F, to, laid) => `import { action, type Body, type Db, ${laid ? 'type Deps, ' : ''}type Form } from '@cella/org-db'
+const bodyApi = (F, to, laid) => `import { command, type Body, type Db, ${laid ? 'type Deps, ' : ''}type Form } from '@cella/org-db'
 import { b64 } from '@cella/org-body/models'
 import type { BodySave } from '${to('models', 'body.ts')}'
 ${laid ? `import { saveBody as handle } from '${to('handlers', 'body.ts')}'` : `import { saveBody } from '${to('handlers', 'body.ts')}'`}
@@ -544,7 +544,7 @@ export function saving(form: Form, id: string): BodySave {
 }
 
 export const bodyActions = {
-  save: action('${F}:body:save', (form, id) => saving(form, id ?? ''), saveBody),
+  save: command('${F}:body:save', (form, id) => saving(form, id ?? ''), saveBody),
 }
 
 export const bodyMount: Body = { circle: bodyCircle, saved: savedBody, save: 'save' }
@@ -841,14 +841,14 @@ export interface CommentDone {
 }
 `
 
-const commentHandlers = (F) => `import type { Outcome } from '@cella/org-actions'
+const commentHandlers = (F) => `import type { Outcome } from '@cella/org-commands'
 import { write, type Deps } from '@cella/org-db'
 import { thread } from '@cella/org-body/models'
 import type { actions } from '../models/commands.ts'
 import type { CommentDone, CommentPost, CommentPosted, CommentReact, CommentResolve } from '../models/comment.ts'
 
-type Action = keyof typeof actions
-type Out<O extends Action, T> = Promise<Outcome<(typeof actions)[O], T>>
+type Command = keyof typeof actions
+type Out<O extends Command, T> = Promise<Outcome<(typeof actions)[O], T>>
 
 // Posts a comment on a ${F} as the actor, under its write's receipt, in
 // the ${F}'s circle, which the payload names for the power's guard: a
@@ -860,7 +860,7 @@ type Out<O extends Action, T> = Promise<Outcome<(typeof actions)[O], T>>
 export async function postComment(input: CommentPost, deps: Deps): Out<'${F}:comment:post', CommentPosted> {
   const mentions = thread.mentioned(input.text)
   return write(deps, {
-    op: '${F}:comment:post' satisfies Action,
+    op: '${F}:comment:post' satisfies Command,
     request: input,
     state: async (tx) => {
       const { rows } = await tx.query<{ id: string; circle: string }>(
@@ -889,7 +889,7 @@ export async function postComment(input: CommentPost, deps: Deps): Out<'${F}:com
 // last write wins. \`${F}.resolves\` refuses a reply, naming its root.
 export async function resolveComment(input: CommentResolve, deps: Deps): Out<'${F}:comment:resolve', CommentDone> {
   return write(deps, {
-    op: '${F}:comment:resolve' satisfies Action,
+    op: '${F}:comment:resolve' satisfies Command,
     request: input,
     state: async (tx) => {
       const { rows } = await tx.query<{ ${F}: string; circle: string }>(
@@ -912,7 +912,7 @@ export async function resolveComment(input: CommentResolve, deps: Deps): Out<'${
 // circle and the rule that turned them off.
 export async function reactToComment(input: CommentReact, deps: Deps): Out<'${F}:comment:react', CommentDone> {
   return write(deps, {
-    op: '${F}:comment:react' satisfies Action,
+    op: '${F}:comment:react' satisfies Command,
     request: input,
     state: async (tx) => {
       const { rows } = await tx.query<{ ${F}: string; circle: string }>('SELECT ${F}, circle FROM ${F}.comment WHERE id = $1', [input.comment])
@@ -1013,7 +1013,7 @@ export const mentions: Read = {
 }
 `
 
-const commentApi = (F) => `import { action, type Db, type Form } from '@cella/org-db'
+const commentApi = (F) => `import { command, type Db, type Form } from '@cella/org-db'
 import type { CommentPost, CommentReact, CommentResolve, Threaded } from '../models/comment.ts'
 import { postComment, reactToComment, resolveComment } from '../handlers/comment.ts'
 import { mentions, threaded } from '../drivers/comment.ts'
@@ -1056,9 +1056,9 @@ export function reacting(form: Form): CommentReact {
 }
 
 export const commentActions = {
-  post: action('${F}:comment:post', (form, id) => posting(form, id ?? ''), postComment),
-  resolve: action('${F}:comment:resolve', (form) => resolving(form), resolveComment),
-  react: action('${F}:comment:react', (form) => reacting(form), reactToComment),
+  post: command('${F}:comment:post', (form, id) => posting(form, id ?? ''), postComment),
+  resolve: command('${F}:comment:resolve', (form) => resolving(form), resolveComment),
+  react: command('${F}:comment:react', (form) => reacting(form), reactToComment),
 }
 
 export const inbox = { rows: mentions }

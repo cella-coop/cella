@@ -1,4 +1,4 @@
-import { confluent, ordered, type Actions } from '@cella/org-actions'
+import { confluent, ordered, type Commands } from '@cella/org-commands'
 
 export const actions = {
   // a fact, numbered by the server until rung 2 gives devices ids of their own
@@ -22,4 +22,4 @@ export const actions = {
   'proposal:comment:resolve': confluent({ power: 'discuss' }),
   // a toggle: one reaction per comment, person and emoji, the last writer wins
   'proposal:comment:react': confluent({ power: 'discuss' }),
-} satisfies Actions
+} satisfies Commands

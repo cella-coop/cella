@@ -1,6 +1,6 @@
 // The graft's writes, POST /api/project-task/<op> once the server exists,
 // its reads, and its slice, which the shell mounts.
-import { action, plural, type Form, type FormFields, type Slice } from '@cella/org-db'
+import { command, plural, type Form, type FormFields, type Slice } from '@cella/org-db'
 import { forms } from '@cella/org-task/api'
 import { counts, filed, projectOf, tasks, tasksOf } from '../drivers/pg/filing.ts'
 import type { File } from '../../shared/models/commands.ts'
@@ -46,7 +46,7 @@ export const slice: Slice = {
       list: counts,
       item: async (db, id) => (await tasksOf(db, [id]))[0],
       actions: {
-        task: action(
+        task: command(
           'task:task:create',
           (form, id) => ({ ...forms.create(form), project: id ?? '', milestone: form.get('milestone') ? Number(form.get('milestone')) : undefined }),
           within,

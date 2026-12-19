@@ -9,7 +9,7 @@
   },
   "dependencies": {
     "@cella/org-db": "workspace:*",
-    "@cella/org-actions": "workspace:*",
+    "@cella/org-commands": "workspace:*",
     "@cella/org-models": "workspace:*",
     "@cella/org-ui": "workspace:*",
     "svelte": "5.57.2"

@@ -1,25 +1,25 @@
-// Every action a feat declares carries one of three labels, and the label
-// decides its path. Until rung 2 every action still goes through the server;
+// Every command a feat declares carries one of three labels, and the label
+// decides its path. Until rung 2 every command still goes through the server;
 // the label is in the type now so later rungs move paths without a rewrite.
 
 export type Label = 'confluent' | 'bounded' | 'ordered'
 
-// The motion an ordered action waits on, whose outcome the notary folds
-// from signed votes. Without one, the notary checks the action's guards alone.
+// The motion an ordered command waits on, whose outcome the notary folds
+// from signed votes. Without one, the notary checks the command's guards alone.
 export type Decide = 'consent' | 'majority'
 
-// The power an action needs and the payload field holding its amount in
+// The power a command needs and the payload field holding its amount in
 // cents when the mandate's limit caps it. An individual mandate grants
 // it, or a right: the actor holds it through a seat on the verdict date,
 // or as one of the people a right names, every person, member or
 // employee, and the owning feat registers the same in `cella.power`, the
 // source of truth.
-// Or a collective mandate grants it, for an action a passed motion
+// Or a collective mandate grants it, for a command a passed motion
 // carries: the motion's circle holds it, and the graft that cites the
 // motion registers the same in `motion.cites` instead. Or, for a stance,
 // a motion's procedure gives it to the seats on its roll, and the motion
 // feat registers it in `motion.stance_power`. `cella check
-// feats` keeps the label and the SQL equal. An action with no power
+// feats` keeps the label and the SQL equal. A command with no power
 // declares the check that allows it instead, and nothing is allowed by
 // omission.
 export interface Grant {
@@ -35,8 +35,8 @@ export interface Grant {
 
 export type Atomic = boolean | 'caller'
 
-// Who may take an action that needs no power, a guard registered on the
-// action in `cella.guard`: `first`, the log's first entry, as the state a
+// Who may take a command that needs no power, a guard registered on the
+// command in `cella.guard`: `first`, the log's first entry, as the state a
 // scope held before its log is carried in once; `host`, a core feat's
 // command through a socket, as blob's attaches to a record of any feat,
 // which needs the power the record's own feat names for it over the
@@ -64,27 +64,27 @@ export interface Bounded extends Grant {
 export interface Ordered extends Grant {
   label: 'ordered'
   decide?: Decide
-  // Names the state the action must find unchanged, as adoption names its base.
+  // Names the state the command must find unchanged, as adoption names its base.
   base?: string
 }
 
-export type Action = Confluent | Bounded | Ordered
+export type Command = Confluent | Bounded | Ordered
 
 export const confluent = (g: Grant = {}): Confluent => ({ label: 'confluent', ...g })
 export const bounded = (right: string, g: Grant = {}): Bounded => ({ label: 'bounded', right, ...g })
 export const ordered = (o: Omit<Ordered, 'label'> = {}): Ordered => ({ label: 'ordered', ...o })
 
-// One permission per action, its id `<feat>:<entity>:<verb>`, served as
+// One permission per command, its id `<feat>:<entity>:<verb>`, served as
 // POST /api/<feat>/<verb>.
 export type Permission = `${string}:${string}:${string}`
 
-export type Actions = Record<Permission, Action>
+export type Commands = Record<Permission, Command>
 
-// An ordered action is Pending until its verdict; the others never wait. Until
-// rung 2 every action still meets the server's guards and triggers, so any of
+// An ordered command is Pending until its verdict; the others never wait. Until
+// rung 2 every command still meets the server's guards and triggers, so any of
 // them may be Refused: an unbalanced entry, a comment quoting text its
 // version lacks, a stance on a closed motion.
-export type Outcome<O extends Action, T> = O extends Ordered
+export type Outcome<O extends Command, T> = O extends Ordered
   ? Pending | Settled<T> | Refused
   : Settled<T> | Refused
 

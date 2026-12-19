@@ -1,4 +1,4 @@
-import { action, plural, single, type FormFields, type Slice } from '@cella/org-db'
+import { command, plural, single, type FormFields, type Slice } from '@cella/org-db'
 import { devices } from '@cella/org-person/api'
 import { attach, attached, attachments } from '@cella/org-blob/api'
 import { memberRef } from '../../shared/models/member.ts'

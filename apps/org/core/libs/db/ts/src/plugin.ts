@@ -1,6 +1,6 @@
-import type { Permission } from '@cella/org-actions'
+import type { Permission } from '@cella/org-commands'
 import type { Deps } from './index.ts'
-import type { Action, Done, Form, Slice } from './slice.ts'
+import type { Command, Done, Form, Slice } from './slice.ts'
 
 // A domain event a plugin hooks: an entry of one of its host's public
 // writes, settled, with its request: a decision's, which its writer
@@ -19,7 +19,7 @@ export type Input = Record<string, string | string[]>
 // the write is taken from the owner's `Slice` api by the effect, and
 // refused unless it is one the owner publishes, so an effect reaches
 // nothing else.
-export type Call = (write: Action, input?: Input, id?: string) => Promise<Done>
+export type Call = (write: Command, input?: Input, id?: string) => Promise<Done>
 
 // An effect: the op of a host's public write, and what to do once an entry
 // of it has settled.
@@ -78,12 +78,12 @@ export interface Plugin {
 // the owner of each publishes, which alone its calls may run.
 export interface Registry {
   hooks(op: Permission): Hook[]
-  writes(hook: Hook): { owner: string; writes: ReadonlySet<Action> }
+  writes(hook: Hook): { owner: string; writes: ReadonlySet<Command> }
 }
 
 // The writes a slice publishes: those its collections, the collections it
 // extends and its settings pages serve, of its own ops.
-const publishedBy = (slices: Slice[], feat: string): Set<Action> =>
+const publishedBy = (slices: Slice[], feat: string): Set<Command> =>
   new Set(
     slices
       .filter((s) => s.name.split('/')[0] === feat)
@@ -111,7 +111,7 @@ export function wire(slices: Slice[], plugins: readonly Plugin[]): Registry {
   const feats = new Set(slices.map((s) => s.name.split('/')[0]))
   const published = (feat: string) => new Set(slices.filter((s) => s.name.split('/')[0] === feat).flatMap((s) => s.public ?? []))
   const hooks = new Map<Permission, Hook[]>()
-  const owners = new Map<Hook, { owner: string; writes: ReadonlySet<Action> }>()
+  const owners = new Map<Hook, { owner: string; writes: ReadonlySet<Command> }>()
   const names = new Map<Hook, string>()
   const named = new Set<string>()
   for (const p of plugins) {
@@ -154,7 +154,7 @@ export function wire(slices: Slice[], plugins: readonly Plugin[]): Registry {
 // effects a write settles in its own transaction.
 function refuseCycles(
   hooks: ReadonlyMap<Permission, Hook[]>,
-  owners: ReadonlyMap<Hook, { writes: ReadonlySet<Action> }>,
+  owners: ReadonlyMap<Hook, { writes: ReadonlySet<Command> }>,
   names: ReadonlyMap<Hook, string>,
 ): void {
   const clear = new Set<Hook>()
@@ -244,7 +244,7 @@ export async function ensue(registry: Registry, d: Done, events: Event[], deps: 
     for (const hook of registry.hooks(e.op)) {
       const { owner, writes } = registry.writes(hook)
       const one: Call = async (write, input = {}, id) => {
-        const op = (write as Partial<Action> | undefined)?.op ?? hook.event
+        const op = (write as Partial<Command> | undefined)?.op ?? hook.event
         if (!write || typeof write !== 'object' || !writes.has(write)) {
           const what = typeof write === 'function' ? 'a function' : write?.op ? `${write.op}` : 'no write'
           const refused: Done = { op, state: 'failed', reason: `an effect of a plugin owned by ${owner} called ${what}, which ${owner} does not publish; an effect calls only its owner's published writes, from its owner's api`, then: [] }

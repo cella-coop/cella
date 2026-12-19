@@ -84,11 +84,11 @@ export function grafted(handlers, grafts, ops) {
 
 // The ops of `ops`, a feat's the graft at `root` joins, that the graft
 // serves in the feat's place: its slice's api names each as the action it
-// serves, `plural('<op>'` or `action('<op>'`, and its handlers write it.
+// serves, `plural('<op>'` or `command('<op>'`, and its handlers write it.
 export function replaced(root, ops) {
   const api = sources(join(root, home(root, 'api')))
   const own = sources(join(root, home(root, 'handlers')))
-  return ops.filter((op) => naming(own, op) && api.some((t) => t.includes(`plural('${op}'`) || t.includes(`action('${op}'`)))
+  return ops.filter((op) => naming(own, op) && api.some((t) => t.includes(`plural('${op}'`) || t.includes(`command('${op}'`)))
 }
 
 // The ops of `ops`, a feat's at `owner` the graft at `root` joins, that

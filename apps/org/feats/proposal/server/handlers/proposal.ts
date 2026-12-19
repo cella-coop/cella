@@ -1,11 +1,11 @@
-import type { Outcome } from '@cella/org-actions'
+import type { Outcome } from '@cella/org-commands'
 import { personal, refusal, write, type Db, type Deps } from '@cella/org-db'
 import type { actions } from '../../shared/models/commands.ts'
 import type { AddAuthor, Added, Adopt, Adopted, Change, Draft, Drafted, Published, Revise, Revised, Withdrawn } from '../../shared/models/proposal.ts'
 import type { OpenProposals } from '../ports/index.ts'
 
-type Action = keyof typeof actions
-type Out<O extends Action, T> = Promise<Outcome<(typeof actions)[O], T>>
+type Command = keyof typeof actions
+type Out<O extends Command, T> = Promise<Outcome<(typeof actions)[O], T>>
 
 // Each handler reaches the database only through the Proposals port,
 // which `open` opens on the reader's connection for its load and on the
@@ -31,7 +31,7 @@ export const loading = (proposal: string, open: OpenProposals) => async (db: Db)
 // person, so the log keeps its commitment and the vault the title.
 export async function draft(input: Draft, deps: Deps, open: OpenProposals): Out<'proposal:proposal:draft', Drafted> {
   return write(deps, {
-    op: 'proposal:proposal:draft' satisfies Action,
+    op: 'proposal:proposal:draft' satisfies Command,
     request: input,
     state: (tx) => open(tx).draft(input, deps.actor),
     payload: (v) => ({ ...v, title: personal('proposal.proposal.title', v.proposal, input.title) }),
@@ -45,7 +45,7 @@ export async function draft(input: Draft, deps: Deps, open: OpenProposals): Out<
 // database gave it, which its fold checks.
 export async function revise(input: Revise, deps: Deps, open: OpenProposals): Out<'proposal:proposal:revise', Revised> {
   return write(deps, {
-    op: 'proposal:proposal:revise' satisfies Action,
+    op: 'proposal:proposal:revise' satisfies Command,
     request: input,
     load: loading(input.proposal, open),
     state: async (tx) => {
@@ -65,7 +65,7 @@ export async function revise(input: Revise, deps: Deps, open: OpenProposals): Ou
 // is left as it is, and its guard says why.
 export async function publish(input: Change, deps: Deps, open: OpenProposals): Out<'proposal:proposal:publish', Published> {
   return write(deps, {
-    op: 'proposal:proposal:publish' satisfies Action,
+    op: 'proposal:proposal:publish' satisfies Command,
     request: input,
     load: loading(input.proposal, open),
     state: async (tx) => {
@@ -84,7 +84,7 @@ export async function publish(input: Change, deps: Deps, open: OpenProposals): O
 // or withdrawn already is left as it is, and its guard says why.
 export async function withdraw(input: Change, deps: Deps, open: OpenProposals): Out<'proposal:proposal:withdraw', Withdrawn> {
   return write(deps, {
-    op: 'proposal:proposal:withdraw' satisfies Action,
+    op: 'proposal:proposal:withdraw' satisfies Command,
     request: input,
     load: loading(input.proposal, open),
     state: async (tx) => {
@@ -103,7 +103,7 @@ export async function withdraw(input: Change, deps: Deps, open: OpenProposals): 
 // one who authors it already is left as they are, and its guard says so.
 export async function add(input: AddAuthor, deps: Deps, open: OpenProposals): Out<'proposal:author:add', Added> {
   return write(deps, {
-    op: 'proposal:author:add' satisfies Action,
+    op: 'proposal:author:add' satisfies Command,
     request: input,
     load: loading(input.proposal, open),
     state: async (tx) => {
@@ -124,7 +124,7 @@ export async function add(input: AddAuthor, deps: Deps, open: OpenProposals): Ou
 // revision it does not hold, is left as it is, and its guard says why.
 export async function adopt(input: Adopt, deps: Deps, open: OpenProposals): Out<'proposal:proposal:adopt', Adopted> {
   return write(deps, {
-    op: 'proposal:proposal:adopt' satisfies Action,
+    op: 'proposal:proposal:adopt' satisfies Command,
     request: input,
     load: loading(input.proposal, open),
     state: async (tx) => {

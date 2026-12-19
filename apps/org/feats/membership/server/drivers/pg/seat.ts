@@ -1,4 +1,4 @@
-import type { Permission } from '@cella/org-actions'
+import type { Permission } from '@cella/org-commands'
 import { whole, type Db, type Judged } from '@cella/org-db'
 import { sentences } from '@cella/org-policy/api'
 import type { Held, Seat } from '@cella/org-circle/models'

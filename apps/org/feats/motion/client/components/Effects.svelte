@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { words } from '@cella/org-actions'
+  import { words } from '@cella/org-commands'
   import { Note, Section, Table, type Column } from '@cella/org-ui'
   import { effectTone, type Detail, type Effect } from '../../shared/models/motion.ts'
 

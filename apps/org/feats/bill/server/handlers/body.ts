@@ -6,7 +6,7 @@ import { known } from '../../shared/models/rules.ts'
 import type { Open } from '../ports/index.ts'
 import { loading, refusing } from './bill.ts'
 
-type Action = keyof typeof actions
+type Command = keyof typeof actions
 
 // One record's save: the merged snapshot an editor's browser signs,
 // with who contributed since the last save, each of whom the feat's
@@ -20,7 +20,7 @@ const saving = (input: BodySave, open: Open): Write<BodySaved, Evolved> => {
   let snapshot: unknown = null
   let replaced = ''
   return {
-    op: 'bill:body:save' satisfies Action,
+    op: 'bill:body:save' satisfies Command,
     request: input,
     load: loading(input.bill, open),
     state: async (tx) => {

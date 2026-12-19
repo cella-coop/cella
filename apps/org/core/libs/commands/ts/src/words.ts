@@ -1,7 +1,7 @@
-// How an action reads to a person, from its id alone, `feat:thing:verb`:
+// How a command reads to a person, from its id alone, `feat:thing:verb`:
 // what it does, as a button would say it (`Approve expense`), and what
 // it did, in the past (`approved`) and as a state (`Approved`). Activity
-// says an entry by them, a write's outcome names its action by them, and
+// says an entry by them, a write's outcome names its command by them, and
 // a motion's effects list theirs.
 
 // The verbs whose past is not their stem with -ed, and those said with

@@ -385,10 +385,10 @@ test('a feat\'s name is unique in its app', () => {
 })
 
 const src = 'apps/org/feats/motion/src'
-const declaring = "import { confluent, type Actions } from '@cella/org-actions'\n\nexport const actions = {\n  'motion:motion:propose': confluent({ power: 'propose' }),\n} satisfies Actions\n"
+const declaring = "import { confluent, type Commands } from '@cella/org-commands'\n\nexport const actions = {\n  'motion:motion:propose': confluent({ power: 'propose' }),\n} satisfies Commands\n"
 
 test('a feat declares its commands in its models/commands.ts', () => {
-  const errors = tree({ files: { [`${src}/models/commands.ts`]: declaring, [`${src}/handlers/propose.ts`]: "import type { Outcome } from '@cella/org-actions'\n" } })
+  const errors = tree({ files: { [`${src}/models/commands.ts`]: declaring, [`${src}/handlers/propose.ts`]: "import type { Outcome } from '@cella/org-commands'\n" } })
   assert.doesNotMatch(errors, /declares a command|commands are declared|is not a command of/)
 })
 

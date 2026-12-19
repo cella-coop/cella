@@ -1,4 +1,4 @@
-import { action, type Db, type Form, type FormFields } from '@cella/org-db'
+import { command, type Db, type Form, type FormFields } from '@cella/org-db'
 import type { CommentPost, CommentReact, CommentResolve, Threaded } from '../../shared/models/comment.ts'
 import { postComment, reactToComment, resolveComment } from './writes.ts'
 import { mentions, threaded } from '../drivers/pg/comment.ts'
@@ -47,9 +47,9 @@ export function reacting(form: Form): CommentReact {
 }
 
 export const commentActions = {
-  post: action('proposal:comment:post', (form, id) => posting(form, id ?? ''), postComment, posted),
-  resolve: action('proposal:comment:resolve', (form) => resolving(form), resolveComment, resolved),
-  react: action('proposal:comment:react', (form) => reacting(form), reactToComment, reacted),
+  post: command('proposal:comment:post', (form, id) => posting(form, id ?? ''), postComment, posted),
+  resolve: command('proposal:comment:resolve', (form) => resolving(form), resolveComment, resolved),
+  react: command('proposal:comment:react', (form) => reacting(form), reactToComment, reacted),
 }
 
 export const inbox = { rows: mentions }

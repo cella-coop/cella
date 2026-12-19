@@ -1,7 +1,7 @@
 // The feat's public writes, POST /api/employment/<op> once the server exists,
 // the write a graft may extend in its transaction, its reads, and its
 // slice, which the shell mounts.
-import { action, minutes, plural, type Form, type FormFields, type Slice } from '@cella/org-db'
+import { command, minutes, plural, type Form, type FormFields, type Slice } from '@cella/org-db'
 import { attach, attached, attachments } from '@cella/org-blob/api'
 import { hireWorker } from './writes.ts'
 import { employments, today, worker } from '../drivers/pg/worker.ts'

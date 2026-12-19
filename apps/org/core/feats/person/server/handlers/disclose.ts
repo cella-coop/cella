@@ -6,7 +6,7 @@ import { ownFigures } from '../../shared/models/rules.ts'
 import type { Open } from '../ports/index.ts'
 import { decided, evolved, refusing } from './evolved.ts'
 
-type Action = keyof typeof actions
+type Command = keyof typeof actions
 
 // A person opts their own figures in or out of open books' disclosure
 // rule, which then binds them though they stood outside the electorate of
@@ -19,7 +19,7 @@ type Action = keyof typeof actions
 // and judged by person's rules. Append: the flag set. The entry carries
 // the flag and no figure.
 const disclosing = (input: Disclose, actor: string, open: Open): Write<Disclose, Evolved> => {
-  const op = 'person:person:disclose' satisfies Action
+  const op = 'person:person:disclose' satisfies Command
   const discloses = input.discloses === true
   return {
     op,

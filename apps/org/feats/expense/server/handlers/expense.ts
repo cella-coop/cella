@@ -6,8 +6,8 @@ import { held, rules, type Written } from '../../shared/models/rules.ts'
 import { status } from '../../shared/models/status.ts'
 import type { By, Open } from '../ports/index.ts'
 
-type Action = keyof typeof actions
-type Moving = Exclude<Action, 'expense:expense:capture' | 'expense:body:save'>
+type Command = keyof typeof actions
+type Moving = Exclude<Command, 'expense:expense:capture' | 'expense:body:save'>
 
 // Each handler reaches the database only through the Expenses port, which
 // `open` opens on the reader's connection for its load and on the write's
@@ -19,13 +19,13 @@ type Moving = Exclude<Action, 'expense:expense:capture' | 'expense:body:save'>
 
 // The command read as the domain event its entry will be, by the actor
 // on the verdict date. Its currency is the claim's own, never the base.
-const happened = (op: Action, payload: Record<string, unknown>, by: By) =>
+const happened = (op: Command, payload: Record<string, unknown>, by: By) =>
   event({ n: 0, op, actor: by.actor, date: by.today, payload, v: versions }, '')
 
 // What expense's rules judge of an expense as evolve leaves it: the
 // payload names its own currency and its whole amount, as each handler's
 // does.
-const written = (op: Action, s: Evolved, by: By): Written => {
+const written = (op: Command, s: Evolved, by: By): Written => {
   const total = s.net + (s.vat ?? 0)
   const when = (d: string | null) => (d === null ? null : day(d))
   return {
@@ -50,7 +50,7 @@ const written = (op: Action, s: Evolved, by: By): Written => {
 
 // Decides by expense's rules over the state evolve leaves, so a write
 // they refuse is refused before anything is written, in the rule's words.
-const decided = (op: Action, s: Evolved, by: By): Evolved => {
+const decided = (op: Command, s: Evolved, by: By): Evolved => {
   const w = written(op, s, by)
   const refused = decide(rules, op, w)
   if (refused) {
@@ -71,7 +71,7 @@ const pending = { $commit: '' }
 // day that has come; the expense-membership graft's trigger that the
 // actor is an active member.
 export const capturing = (input: Capture, open: Open): Write<Captured> => ({
-  op: 'expense:expense:capture' satisfies Action,
+  op: 'expense:expense:capture' satisfies Command,
   request: input,
   state: async (tx) => {
     const op = 'expense:expense:capture'

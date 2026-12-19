@@ -1,4 +1,4 @@
-import { bounded, confluent, ordered, type Actions } from '@cella/org-actions'
+import { bounded, confluent, ordered, type Commands } from '@cella/org-commands'
 
 // Each command's label, and whether a call of several items stands or
 // falls together (architecture.md, "Plural calls"): months and a
@@ -43,4 +43,4 @@ export const actions = {
   'account:body:save-account': confluent({ power: 'discuss', atomic: true }),
   'account:body:save-period': confluent({ power: 'discuss', atomic: true }),
   'account:body:save-terms': confluent({ power: 'discuss', atomic: true }),
-} satisfies Actions
+} satisfies Commands

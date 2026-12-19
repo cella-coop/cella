@@ -1,4 +1,4 @@
-import type { Refused, Settled } from '@cella/org-actions'
+import type { Refused, Settled } from '@cella/org-commands'
 import { write, type Deps } from '@cella/org-db'
 import { hold } from '@cella/org-circle/api'
 import { closing } from '@cella/org-motion/api'

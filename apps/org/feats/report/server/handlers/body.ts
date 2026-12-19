@@ -3,7 +3,7 @@ import { actions } from '../../shared/models/commands.ts'
 import type { BodySave, BodySaved } from '../../shared/models/body.ts'
 import type { Loaded, Open } from '../ports/index.ts'
 
-type Action = keyof typeof actions
+type Command = keyof typeof actions
 
 // One record's save: the merged snapshot an editor's browser signs,
 // with who contributed since the last save, each of whom the feat's
@@ -17,7 +17,7 @@ const saving = (input: BodySave, open: Open): Write<BodySaved, Loaded> => {
   let snapshot: unknown = null
   let replaced = ''
   return {
-    op: 'report:body:save-body' satisfies Action,
+    op: 'report:body:save-body' satisfies Command,
     request: input,
     load: async (db) => {
       const report = await open(db).load(input.report)

@@ -1,4 +1,4 @@
-import { confluent, ordered, type Actions } from '@cella/org-actions'
+import { confluent, ordered, type Commands } from '@cella/org-commands'
 
 // Each command's label, and whether a call of several items stands or
 // falls together (architecture.md, "Plural calls").
@@ -23,4 +23,4 @@ export const actions = {
   // a policy its circle ends, which binds no longer from its verdict; the
   // cited motion ends it. Policies ended together end together
   'motion:policy:end': ordered({ power: 'end-policy', atomic: true }),
-} satisfies Actions
+} satisfies Commands

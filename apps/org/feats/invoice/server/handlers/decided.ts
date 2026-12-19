@@ -13,7 +13,7 @@ import type { By, Open, Version } from '../ports/index.ts'
 // calls"), as expense's are; the guards still judge each item as the
 // notary settles it, the authority.
 
-export type Action = keyof typeof actions
+export type Command = keyof typeof actions
 
 // A personal value the notary commits to as it settles; evolve reads only
 // that it is there.
@@ -41,7 +41,7 @@ const judged = (s: Evolved, by: By, next: number | null): Invoiced => ({
 // decided by invoice's rules over what evolve leaves, so a write they
 // refuse is refused before anything is written, in the rule's words, its
 // reason and its fix with the values it read.
-export const decided = (op: Action, s: Evolved | null, payload: Record<string, unknown>, by: By, next: number | null = null): Evolved => {
+export const decided = (op: Command, s: Evolved | null, payload: Record<string, unknown>, by: By, next: number | null = null): Evolved => {
   const e = event({ n: 0, op, actor: by.actor, date: by.today, payload, v: versions }, '')
   if (!e) {
     throw new Error(`invoice: ${op} is no event of an invoice`)

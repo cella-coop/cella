@@ -11,7 +11,7 @@
     "@cella/org-body": "workspace:*",
     "@cella/org-db": "workspace:*",
     "@cella/org-models": "workspace:*",
-    "@cella/org-actions": "workspace:*",
+    "@cella/org-commands": "workspace:*",
     "@cella/org-ui": "workspace:*",
     "@cella/org-document": "workspace:*",
     "@cella/org-meeting": "workspace:*",

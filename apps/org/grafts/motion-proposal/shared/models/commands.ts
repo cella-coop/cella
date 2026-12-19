@@ -1,4 +1,4 @@
-import { confluent, ordered, type Actions } from '@cella/org-actions'
+import { confluent, ordered, type Commands } from '@cella/org-commands'
 
 export const actions = {
   // a fact: a motion weighs a proposal once, until its first stance fixes what it weighs
@@ -9,4 +9,4 @@ export const actions = {
   // a choice policy's values copied as it is adopted; the cited motion
   // carries the rule
   'motion-proposal:choices:adopt': ordered({ decide: 'majority', power: 'adopt-policy' }),
-} satisfies Actions
+} satisfies Commands

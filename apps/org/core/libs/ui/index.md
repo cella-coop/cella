@@ -1036,7 +1036,7 @@ draws.
   `AddReaction`, `Remark`, `Rich` and `RichField`, `Icon`
   (Phosphor, duotone, or regular or fill, the weights a page carries), `Outcome` (the last write's outcome, with what plugins' effects did after it (`listed`), floating
   until dismissed above the demo's banner: each write by its action's
-  words from `@cella/org-actions` (`Approve expense`), what came of it in
+  words from `@cella/org-commands` (`Approve expense`), what came of it in
   plain words (`Approved`, `Refused`) and, if refused, the guard's reason,
   with where the notary keeps it, quietly: a settled write's log entry,
   linked to its page; a write of

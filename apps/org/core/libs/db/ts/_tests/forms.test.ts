@@ -5,7 +5,7 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { action, declared, fieldOf, plural, type Form, type FormFields } from '../src/index.ts'
+import { command, declared, fieldOf, plural, type Form, type FormFields } from '../src/index.ts'
 
 const fields = { day: { kind: 'date', required: true }, tag: { kind: 'texts' }, receipt: { kind: 'file' } } as const satisfies FormFields
 
@@ -29,14 +29,14 @@ test('an action and a plural command carry their declaration, and their readers 
   const handler = async () => ({ state: 'settled' as const, entry: 1, value: null })
   const read: string[] = []
   const reader = (f: Form) => (read.push(f.get('day')), f.get('note'))
-  const one = action('expense:expense:capture', reader, handler, fields)
+  const one = command('expense:expense:capture', reader, handler, fields)
   assert.deepEqual(one.fields, fields)
   await assert.rejects(one.run(form, {} as never), /reads note, a field its action does not declare/)
   const many = plural('expense:expense:capture', reader, async () => ({ applied: [], refused: [], entry: null }), fields)
   assert.deepEqual(many.fields, fields)
   await assert.rejects(many.call!([{ form }], {} as never), /reads note/)
   assert.deepEqual(read, ['day!', 'day!'])
-  const free = action('expense:expense:capture', reader, handler)
+  const free = command('expense:expense:capture', reader, handler)
   assert.equal(free.fields, undefined)
   assert.equal((await free.run(form, {} as never)).request, 'note!')
 })

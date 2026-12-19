@@ -1,4 +1,4 @@
-import { confluent, type Actions } from '@cella/org-actions'
+import { confluent, type Commands } from '@cella/org-commands'
 
 // Each command's label, and whether a call of several items stands or
 // falls together (architecture.md, "Plural calls"): each field defined
@@ -10,4 +10,4 @@ export const actions = {
   // needs the power the record's own feat names in its field socket, over
   // the record's circle (architecture.md, "Custom fields").
   'field:value:fill': confluent({ check: 'host', atomic: 'caller' }),
-} satisfies Actions
+} satisfies Commands

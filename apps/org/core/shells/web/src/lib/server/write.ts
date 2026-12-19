@@ -1,4 +1,4 @@
-import { ensue, heard, lent, type Action, type Called, type Done, type Form, type Refusal, type Upload } from '@cella/org-db'
+import { ensue, heard, lent, type Command, type Called, type Done, type Form, type Refusal, type Upload } from '@cella/org-db'
 import { about, scope } from '@cella/org-log/api'
 import { operating } from '@cella/org-graft-circle-person/api'
 import type { Fields, Plural } from './called.ts'
@@ -87,7 +87,7 @@ export interface Poster {
 // person: a repeat of the key with the same body starts no run and is
 // answered by the first's, the signature it waits on or its outcome, and
 // one with another body is refused 422 naming the key.
-export async function perform(who: Poster | null, write: Action, data: Fields | Plural, id?: string, once?: Once): Promise<Answer> {
+export async function perform(who: Poster | null, write: Command, data: Fields | Plural, id?: string, once?: Once): Promise<Answer> {
   if (!who) {
     return failed(401, 'sign in first', write.op)
   }
@@ -118,7 +118,7 @@ export interface Once {
 }
 
 // Starts a write's run, or says why it cannot start.
-async function begin(who: Poster, write: Action, data: Fields | Plural, id?: string): Promise<Run<Answer> | Answer> {
+async function begin(who: Poster, write: Command, data: Fields | Plural, id?: string): Promise<Run<Answer> | Answer> {
   const plural = data instanceof Map ? null : data
   if (plural && !write.call) {
     return failed(400, `${write.op} takes one item at a time: post its fields, not items`, write.op)
@@ -176,7 +176,7 @@ export interface Dried {
 // would be, 200 or 422, its `done` and `called` naming no entry, and
 // `dry` naming each guard the notary registers for the op, by its
 // function, which only the submit it never reached runs.
-export async function rehearse(who: Poster | null, write: Action, data: Fields | Plural, id?: string): Promise<Answer> {
+export async function rehearse(who: Poster | null, write: Command, data: Fields | Plural, id?: string): Promise<Answer> {
   if (!who) {
     return failed(401, 'sign in first', write.op)
   }

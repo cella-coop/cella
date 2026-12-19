@@ -1,4 +1,4 @@
-import { confluent, type Actions } from '@cella/org-actions'
+import { confluent, type Commands } from '@cella/org-commands'
 
 // Each command's label, and whether a call of several items stands or
 // falls together (architecture.md, "Plural calls").
@@ -8,4 +8,4 @@ export const actions = {
   // own, on their application, by their right to apply; each candidacy
   // of a call opened alone
   'employment-membership:candidacy:open': confluent({ power: 'apply-membership', atomic: false }),
-} satisfies Actions
+} satisfies Commands

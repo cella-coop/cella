@@ -1,6 +1,6 @@
 // The graft's writes and reactions, its reads, and its slice, which the
 // shell mounts.
-import { action, plural, type FormFields, type Slice } from '@cella/org-db'
+import { command, plural, type FormFields, type Slice } from '@cella/org-db'
 import { arrangeFeature, enableFeature, hideItem, showGroup } from '@cella/org-circle/api'
 import { circles, forms as motionForms } from '@cella/org-motion/api'
 import { apply, carried, close, propose, put } from './writes.ts'
@@ -52,15 +52,15 @@ export const slice: Slice = {
         return r && { ...r, changes: await changes(db, motion) }
       },
       actions: {
-        propose: action('motion:motion:propose', (form, _, deps) => motionForms.propose(form, deps.db), propose, motionForms.proposed),
-        close: action('motion:motion:close', (_, id) => ({ motion: id ?? '' }), close, recorded),
+        propose: command('motion:motion:propose', (form, _, deps) => motionForms.propose(form, deps.db), propose, motionForms.proposed),
+        close: command('motion:motion:close', (_, id) => ({ motion: id ?? '' }), close, recorded),
       },
     },
     people: {
       item: (db, member, actor) => standing(db, member, actor),
       actions: {
-        propose: action('motion:motion:propose', (form, id) => forms.standing(form, id ?? ''), put, forms.standingFields),
-        apply: action('membership:member:apply', (form, id) => forms.applying(form, id ?? ''), apply, forms.applyingFields),
+        propose: command('motion:motion:propose', (form, id) => forms.standing(form, id ?? ''), put, forms.standingFields),
+        apply: command('membership:member:apply', (form, id) => forms.applying(form, id ?? ''), apply, forms.applyingFields),
       },
     },
     // The stances waiting on the acting member, in their inbox.
@@ -72,14 +72,14 @@ export const slice: Slice = {
         return seats && terms ? { ...seats, amending: terms } : null
       },
       actions: {
-        propose: action('motion:motion:propose', (form, _, deps) => motionForms.propose(form, deps.db), propose, motionForms.proposed),
-        appoint: action('motion:motion:propose', (form, id, deps) => forms.appointing(form, id ?? '', deps.db), put, forms.appointingFields),
-        put: action('motion:motion:propose', (form, id, deps) => circles.about(form, id ?? '', deps.db), async (input, deps) => propose(await circles.putting(input, deps.db), deps), circles.concerning),
+        propose: command('motion:motion:propose', (form, _, deps) => motionForms.propose(form, deps.db), propose, motionForms.proposed),
+        appoint: command('motion:motion:propose', (form, id, deps) => forms.appointing(form, id ?? '', deps.db), put, forms.appointingFields),
+        put: command('motion:motion:propose', (form, id, deps) => circles.about(form, id ?? '', deps.db), async (input, deps) => propose(await circles.putting(input, deps.db), deps), circles.concerning),
       },
     },
     mandates: {
       actions: {
-        put: action('motion:motion:propose', (form, id, deps) => circles.revised(form, id ?? '', deps.db), async (input, deps) => propose(await circles.putting(input, deps.db), deps), circles.concerning),
+        put: command('motion:motion:propose', (form, id, deps) => circles.revised(form, id ?? '', deps.db), async (input, deps) => propose(await circles.putting(input, deps.db), deps), circles.concerning),
       },
     },
   },
@@ -98,8 +98,8 @@ export const slice: Slice = {
     organization: {
       read: (db) => organization(db),
       actions: {
-        propose: action('motion:motion:propose', (form, _, deps) => forms.particulars(form, deps.db), propose, forms.particularsFields),
-        basket: action('motion:motion:propose', (form, _, deps) => forms.basket(form, deps.db), propose, forms.basketFields),
+        propose: command('motion:motion:propose', (form, _, deps) => forms.particulars(form, deps.db), propose, forms.particularsFields),
+        basket: command('motion:motion:propose', (form, _, deps) => forms.basket(form, deps.db), propose, forms.basketFields),
       },
     },
     features: {
@@ -109,15 +109,15 @@ export const slice: Slice = {
         show: plural('circle:group:show', (form, circle) => ({ circle: circle ?? '', group: form.get('group'), shown: form.get('shown') === 'yes' }), showGroup, shown),
         hide: plural('circle:item:hide', (form, circle) => ({ circle: circle ?? '', item: form.get('item'), hidden: form.get('hidden') === 'yes' }), hideItem, hidden),
         enable: plural('circle:feature:enable', (form, circle) => ({ circle: circle ?? '', feature: form.get('feature'), enabled: form.get('enabled') === 'yes' }), enableFeature, enabled),
-        propose: action('motion:motion:propose', (form, _, deps) => motionForms.propose(form, deps.db), propose, motionForms.proposed),
-        basket: action('motion:motion:propose', (form, _, deps) => forms.basket(form, deps.db), propose, forms.basketFields),
+        propose: command('motion:motion:propose', (form, _, deps) => motionForms.propose(form, deps.db), propose, motionForms.proposed),
+        basket: command('motion:motion:propose', (form, _, deps) => forms.basket(form, deps.db), propose, forms.basketFields),
       },
     },
     rules: {
       read: async (db, _, circle) => (circle ? ruling(db, circle) : null),
       actions: {
-        propose: action('motion:motion:propose', (form, circle, deps) => forms.settings(form, circle ?? '', deps.db), propose, forms.settingsFields),
-        basket: action('motion:motion:propose', (form, _, deps) => forms.basket(form, deps.db), propose, forms.basketFields),
+        propose: command('motion:motion:propose', (form, circle, deps) => forms.settings(form, circle ?? '', deps.db), propose, forms.settingsFields),
+        basket: command('motion:motion:propose', (form, _, deps) => forms.basket(form, deps.db), propose, forms.basketFields),
       },
     },
   },

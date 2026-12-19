@@ -1,4 +1,4 @@
-import { confluent, ordered, type Actions } from '@cella/org-actions'
+import { confluent, ordered, type Commands } from '@cella/org-commands'
 
 // Each command's label, and whether a call of several items stands or
 // falls together (architecture.md, "Plural calls"): a person's fields,
@@ -17,4 +17,4 @@ export const actions = {
   'person:device:enrol': ordered({ power: 'keep-devices', atomic: false }),
   // ordered against that device's writes; the person's own
   'person:device:revoke': ordered({ power: 'keep-devices', atomic: false }),
-} satisfies Actions
+} satisfies Commands

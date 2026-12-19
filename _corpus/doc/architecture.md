@@ -71,7 +71,7 @@ apps/org/                      one coop's app
     grafts/                    its own grafts
       circle-person/         1  tenures
       circle-policy/         1
-    libs/                    2  shared code: actions, analytics, body, crypto, db,
+    libs/                    2  shared code: analytics, body, commands, crypto, db,
                                 guards, keystore, log, models, pdf, plugins, sign,
                                 sockets, ui, vat; gobl, the invoice codec's
                                 standard (proposed)
@@ -4642,7 +4642,7 @@ disk](#on-disk) maps each path the axioms move.
 
 ```mermaid
 flowchart BT
-  core["apps/org/core: actions, circle, person, crypto, log, keystore, …"]
+  core["apps/org/core: commands, circle, person, crypto, log, keystore, …"]
   membership["feats/membership"]
   motion["feats/motion"]
   graft["grafts/membership-motion"]
@@ -4669,7 +4669,7 @@ refuses a `feat.toml` at an app's root. A node holds:
 - `core/` — what the feat is, and the libraries its children and grafts
   build on, one package each (`core/libs/<lib>/ts`, `core/libs/<lib>/rs`). The app's
   core is its shared layer, of two kinds. Its **libraries** own no schema:
-  `actions` (labels, permissions, outcomes), `crypto`, `log`, `keystore`,
+  `commands` (labels, permissions, outcomes), `crypto`, `log`, `keystore`,
   `guards` (the pure guard primitives), `body` (a record's free-form
   content as a Loro tree of blocks, and the block editor,
   [body](../../apps/org/core/libs/body/index.md)), `notary` (the `cella`
@@ -7403,7 +7403,7 @@ the same rules:
 export const actions = {
   'membership:member:invite': confluent({ power: 'invite-member' }),
   'membership:member:admit': ordered({ decide: 'consent', power: 'admit-member' }),
-} satisfies Actions
+} satisfies Commands
 ```
 
 The label is part of the type: an ordered command returns `Pending` until its

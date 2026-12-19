@@ -1,4 +1,4 @@
-import { ordered, type Actions } from '@cella/org-actions'
+import { ordered, type Commands } from '@cella/org-commands'
 
 // Each command's label, and whether a call of several items stands or
 // falls together (architecture.md, "Plural calls"): each agent's mandate
@@ -31,7 +31,7 @@ export const actions = {
   // ordered against its holder's writes, the next of which it refuses;
   // ended by the motion it cites
   'circle-person:support:end': ordered({ power: 'seat-member', atomic: true }),
-} satisfies Actions
+} satisfies Commands
 
 // The longest term an agent's mandate holds, in whole days past the day
 // it is granted or renewed, and the term a grant naming none holds.

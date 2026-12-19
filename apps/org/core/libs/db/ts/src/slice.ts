@@ -1,4 +1,4 @@
-import type { Pending, Permission, Refused, Settled } from '@cella/org-actions'
+import type { Pending, Permission, Refused, Settled } from '@cella/org-commands'
 import type { Called, Db, Deps } from './index.ts'
 import type { Read } from './read.ts'
 import type { Query } from './query.ts'
@@ -130,7 +130,7 @@ export function declared(op: Permission, fields: FormFields, form: Form): Form {
 // where the caller asks it of a command that leaves it to them. `fields`
 // are those its form reads, which every action of the tree declares
 // (tools/forms.mjs).
-export interface Action {
+export interface Command {
   op: Permission
   fields?: FormFields
   run(form: Form, deps: Deps, id?: string): Promise<{ done: Done; request: unknown }>
@@ -149,12 +149,12 @@ export interface Item {
 // made plain. The input is read from the database when it needs to be,
 // such as a Loro update from the draft it edits. `fields` declares what
 // the form reads, and the reader is handed a form reading no other.
-export function action<I>(
+export function command<I>(
   op: Permission,
   input: (form: Form, id: string | undefined, deps: Deps) => I | Promise<I>,
   handler: (input: I, deps: Deps) => Promise<Settled<unknown> | Pending | Refused>,
   fields?: FormFields,
-): Action {
+): Command {
   return {
     op,
     ...(fields ? { fields } : {}),
@@ -216,7 +216,7 @@ export interface Collection {
   index?(db: Db): Promise<Entry[]>
   // Writes from the collection's page, such as a new item, and from an
   // item's page.
-  actions?: Record<string, Action>
+  actions?: Record<string, Command>
   // An item's live streams, by name.
   streams?: Record<string, Stream>
   // An item's bytes, for the acting member, or null where there are none.
@@ -283,7 +283,7 @@ export interface Extension {
   // member's week of time.
   about?(db: Db, actor?: string | null): Promise<object>
   item?(db: Db, id: string, actor: string | null): Promise<unknown>
-  actions?: Record<string, Action>
+  actions?: Record<string, Command>
   // Whether the acting member may open an item's bytes that its owner's
   // guard keeps closed to them, as a power over expenses opens a receipt.
   allows?(db: Db, id: string, actor: string | null): Promise<boolean>
@@ -324,7 +324,7 @@ export interface Importer {
 // page makes them, given the thing's id as an item's are.
 export interface SettingsPage {
   read(db: Db, actor: string, id?: string): Promise<unknown | null>
-  actions?: Record<string, Action>
+  actions?: Record<string, Command>
 }
 
 // How an invitation's link, `/join/<secret>`, is taken up: whom it

@@ -1,4 +1,4 @@
-import { done as made, importing, single, type Action, type Deps, type Done, type Importer, type Line } from '@cella/org-db'
+import { done as made, importing, single, type Command, type Deps, type Done, type Importer, type Line } from '@cella/org-db'
 import { recordRun } from '@cella/org-import/api'
 import type { Kind } from '@cella/org-import/models'
 import { slices } from '../slices.ts'
@@ -48,7 +48,7 @@ export async function imported(deps: Deps, kind: string, name: string, bytes: Ui
 }
 
 // The Imports page's New form: a file of a kind, as a dry run or not.
-export const run: Action = {
+export const run: Command = {
   op: 'import:run:record',
   run: async (form, deps) => {
     const file = form.file('file')

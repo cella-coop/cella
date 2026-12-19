@@ -6,7 +6,7 @@ import type { Open } from '../ports/index.ts'
 import { erasing, known, ownDetails, ownProfile } from '../../shared/models/rules.ts'
 import { decided, evolved, pending, refusing } from './evolved.ts'
 
-type Action = keyof typeof actions
+type Command = keyof typeof actions
 
 // The fields a profile sets, in a fixed order.
 const columns = ['name', 'email', 'phone'] as const
@@ -21,7 +21,7 @@ const columns = ['name', 'email', 'phone'] as const
 // judged by person's rules. Append: the fields set. The log commits to
 // each value under a fresh salt, the value itself in the vault.
 const profiling = (input: Profile, actor: string, open: Open): Write<Profiled, Evolved> => {
-  const op = 'person:person:profile' satisfies Action
+  const op = 'person:person:profile' satisfies Command
   const fields = columns.filter((c) => input[c] !== undefined)
   const given = Object.fromEntries(fields.map((c) => [c, input[c]]))
   return {
@@ -75,7 +75,7 @@ export function profile(items: readonly Profile[], deps: Deps, open: Open, o: { 
 // its own, since the notary deletes them from the vault and redacts them
 // here as it settles.
 const forgetting = (input: Forget, actor: string, open: Open): Write<{ person: string }, Evolved> => {
-  const op = 'person:person:forget' satisfies Action
+  const op = 'person:person:forget' satisfies Command
   return {
     op,
     request: input,

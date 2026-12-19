@@ -72,7 +72,7 @@ test('a command its own handlers never name, that a graft\'s handlers write, is 
     put('feats/account/server/handlers/close.ts', "const op = 'account:period:close'\n")
     put('feats/account/_tests/draw.test.ts', "'account:account:draw'\n")
     put('grafts/account-transaction/server/handlers/draw.ts', "const op = 'account:account:draw'\n")
-    put('grafts/account-transaction/server/api/index.ts', "action('account:account:pay')\n")
+    put('grafts/account-transaction/server/api/index.ts', "command('account:account:pay')\n")
     const ops = ['account:period:close', 'account:account:draw', 'account:account:pay', 'account:account:lost']
     assert.deepEqual(grafted(join(app, 'feats/account/server/handlers'), join(app, 'grafts'), ops), ['account:account:draw'])
   } finally {
@@ -89,7 +89,7 @@ test('a graft answers for a feat\'s command it serves in the feat\'s place and w
   try {
     const root = join(app, 'grafts/bill-transaction')
     put('grafts/bill-transaction/server/handlers/post.ts', "call(deps, 'bill:bill:approve')\ncall(deps, 'bill:bill:pay')\nconst lost = 'bill:bill:record'\n")
-    put('grafts/bill-transaction/server/api/index.ts', "plural('bill:bill:approve', read, approve)\naction('bill:bill:pay', read, pay)\non: { 'bill:bill:record': x }\n")
+    put('grafts/bill-transaction/server/api/index.ts', "plural('bill:bill:approve', read, approve)\ncommand('bill:bill:pay', read, pay)\non: { 'bill:bill:record': x }\n")
     put('grafts/bill-transaction/_tests/post.test.ts', "plural('bill:bill:void', read, x)\n")
     const ops = ['bill:bill:record', 'bill:bill:approve', 'bill:bill:pay', 'bill:bill:void']
     assert.deepEqual(replaced(root, ops), ['bill:bill:approve', 'bill:bill:pay'])

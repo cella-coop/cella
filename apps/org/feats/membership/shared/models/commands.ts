@@ -1,4 +1,4 @@
-import { confluent, ordered, type Actions } from '@cella/org-actions'
+import { confluent, ordered, type Commands } from '@cella/org-commands'
 
 // Each command's label, and whether a call of several items stands or
 // falls together (architecture.md, "Plural calls").
@@ -31,4 +31,4 @@ export const actions = {
   // erasure wins over every update; one who has left erases their own
   // data, so a call stands or falls whole
   'membership:member:erase': ordered({ power: 'erase-own-data', atomic: true }),
-} satisfies Actions
+} satisfies Commands

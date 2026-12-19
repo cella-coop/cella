@@ -1,6 +1,6 @@
 +++
 title = "Org"
-updated = 2026-12-10
+updated = 2026-12-23
 +++
 
 The cooperative workspace, for member-governed organisations. One deployment
@@ -18,9 +18,9 @@ a power and a fold; and other slices use only a slice's public models
 and its api, while only shells compose. Its tree today:
 
 - `core/` is org's core, never removed. Its **libs** hold shared code
-  and no data: `actions` (the commands' labels, permissions and
-  outcomes, by the code's name), `body` (a record's blocks and the block
-  editor), `crypto`, `log`, `keystore`, `guards` (the pure guard
+  and no data: `body` (a record's blocks and the block editor),
+  `commands` (the commands' labels, permissions and outcomes, [its
+  doc](core/libs/commands/index.md)), `crypto`, `log`, `keystore`, `guards` (the pure guard
   primitives), `db` (a command's transaction and a slice's server side),
   `sign` (a device's signature on a command), `vat`, `pdf` and `ui`
   (the shell's tokens and components, [its doc](core/libs/ui/index.md)).

@@ -833,7 +833,7 @@ transaction wrote, as the log keeps them (`effects`, read with the
 motion): every entry after the close's own and before the next
 decision's, since a write's entries are consecutive, in the order
 logged, each by its kind's label where `motion.carries` registers its
-op and by its action's words where none does (`Generate document`, `@cella/org-actions`), settled or forgone, and the entry it
+op and by its action's words where none does (`Generate document`, `@cella/org-commands`), settled or forgone, and the entry it
 follows, the close or an earlier effect. A forgone one is marked so,
 with the reason its entry keeps, which `motion.forgone` gives whoever
 reads the motion, by the motion's own reading rule, as `motion.tally`

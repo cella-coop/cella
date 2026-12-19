@@ -3,7 +3,7 @@
 // since an entry keeps nothing else of what a write was about; a record
 // its reader cannot read, which it gives no id of, is Restricted.
 
-import { noun as nounOf, past } from '@cella/org-actions'
+import { noun as nounOf, past } from '@cella/org-commands'
 
 // The pages the shell shows a record of each kind on, by the name an
 // entry's form holds its id under, or the general thing with its feat.

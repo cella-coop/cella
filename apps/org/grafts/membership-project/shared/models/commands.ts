@@ -1,4 +1,4 @@
-import { bounded, confluent, type Actions } from '@cella/org-actions'
+import { bounded, confluent, type Commands } from '@cella/org-commands'
 
 // Each command's label, and whether a call of several items stands or
 // falls together (architecture.md, "Plural calls").
@@ -10,7 +10,7 @@ export const actions = {
   // the last placing written stands, its lead and its members, independent
   // of who edits the project; each project of a call placed alone
   'membership-project:project:place': confluent({ power: 'manage-project', atomic: false }),
-} satisfies Actions
+} satisfies Commands
 
 export interface Share {
   project: string

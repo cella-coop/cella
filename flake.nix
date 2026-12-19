@@ -318,7 +318,7 @@
           root=''${CELLA_ROOT:-}
           if [ -z "$root" ]; then
             dir=$PWD
-            while [ "$dir" != / ] && ! { [ -f "$dir/apps/org/feat.toml" ] && [ -f "$dir/Cargo.toml" ]; }; do
+            while [ "$dir" != / ] && ! { [ -f "$dir/apps/org/app.toml" ] && [ -f "$dir/Cargo.toml" ]; }; do
               dir=$(dirname "$dir")
             done
             if [ "$dir" = / ]; then

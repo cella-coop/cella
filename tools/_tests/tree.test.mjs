@@ -46,7 +46,7 @@ function tree({ grafts = {}, plugins = {}, deps = {}, extra = [], files = {}, re
   }
   const declared = (f) => Object.entries(grafts).filter(([g, x]) => x.by === f).map(([g]) => g)
   mkdirSync(join(repo, 'apps/org'), { recursive: true })
-  writeFileSync(join(repo, 'apps/org/feat.toml'), 'name = "org"\n')
+  writeFileSync(join(repo, 'apps/org/app.toml'), 'name = "org"\n')
   pkg('apps/org/core/libs/kin/ts', 'kin', deps.kin)
   for (const f of ['motion', 'party', 'membership', 'employment']) {
     feat(`apps/org/feats/${f}`, f, declared(f))
@@ -172,11 +172,21 @@ test('a graft finds its smaller grafts by name, not by the folder holding them',
   assert.match(errors, /apps\/org\/feats\/party\/grafts\/employment-membership: joins employment, which is not a feat below apps\/org\/feats\/party/)
   assert.doesNotMatch(errors, /graft employment-membership-tenure .* may not depend on graft employment-membership/)
 })
+test("an app's manifest is its app.toml alone: a feat.toml at its root is refused", () => {
+  const errors = tree({ files: { 'apps/org/feat.toml': 'name = "org"\n' } })
+  assert.match(errors, /apps\/org\/feat\.toml: an app's manifest is its app\.toml alone; move its name and rung into apps\/org\/app\.toml and remove it/)
+  assert.doesNotMatch(tree({}), /an app's manifest/)
+})
+test('an app is found by its app.toml alone: a directory of apps/ holding only a feat.toml is none', () => {
+  const graft = { 'employment-membership': { at: 'apps/hub', by: 'employment', deps: [] } }
+  assert.match(tree({ grafts: graft, files: { 'apps/hub/app.toml': 'name = "hub"\n' } }), /apps\/hub\/grafts\/employment-membership: joins employment, which is not a feat below apps\/hub/)
+  assert.doesNotMatch(tree({ grafts: graft, files: { 'apps/hub/feat.toml': 'name = "hub"\n' } }), /apps\/hub/)
+})
 test('a graft finds its smaller grafts in its own app alone', () => {
   const errors = tree({
     grafts: { 'employment-membership-motion': { at: org, by: 'employment', deps: ['employment', 'membership', 'motion', 'hub-employment-membership'] } },
     files: {
-      'apps/hub/feat.toml': 'name = "hub"\n',
+      'apps/hub/app.toml': 'name = "hub"\n',
       'apps/hub/grafts/employment-membership/package.json': JSON.stringify({ name: '@t/hub-employment-membership' }),
     },
   })

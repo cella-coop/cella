@@ -72,7 +72,7 @@ async function check(contracts, extra = {}) {
       writeFileSync(join(dir, 'analytics.sql'), sql.contract)
       declare(dir, sql.contract)
     }
-    writeFileSync(join(repo, 'apps/org/feat.toml'), 'name = "org"\n')
+    writeFileSync(join(repo, 'apps/org/app.toml'), 'name = "org"\n')
     const known = new Set(['cella', 'person', 'ledger', 'claim'])
     return (await checkSql(repo, ['apps/org'], known)).join('\n')
   } finally {

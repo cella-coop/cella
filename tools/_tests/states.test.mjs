@@ -48,7 +48,7 @@ test("sql-check collects each CHECK listing a column's values, on the column or 
   const repo = mkdtempSync(join(tmpdir(), 'cella-states-'))
   try {
     mkdirSync(join(repo, 'apps/org/feats/task/server/drivers/pg'), { recursive: true })
-    writeFileSync(join(repo, 'apps/org/feat.toml'), 'name = "org"\n')
+    writeFileSync(join(repo, 'apps/org/app.toml'), 'name = "org"\n')
     writeFileSync(join(repo, 'apps/org/feats/task/feat.toml'), 'name = "task"\n')
     writeFileSync(
       join(repo, 'apps/org/feats/task/server/drivers/pg/001.sql'),

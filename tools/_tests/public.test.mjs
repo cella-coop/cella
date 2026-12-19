@@ -28,7 +28,7 @@ function tree({ marks = "'task:task:create', 'task:task:close', 'task:task:assig
   for (const dir of ['apps/org/feats/task', 'apps/org/grafts/report-task']) {
     write(`${dir}/package.json`, JSON.stringify({ name: dir, exports: { './api': './server/api/index.ts' } }))
   }
-  write('apps/org/feat.toml', 'name = "org"\n')
+  write('apps/org/app.toml', 'name = "org"\n')
   for (const f of ['task', 'report']) {
     write(`apps/org/feats/${f}/feat.toml`, `name = "${f}"\n`)
   }

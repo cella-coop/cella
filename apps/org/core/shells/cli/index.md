@@ -1,9 +1,9 @@
 +++
 title = "Cella CLI"
-updated = 2026-12-18
+updated = 2026-12-19
 +++
 
-`cella` is the org app's Rust root (`apps/org/core/shells/cli`, package `cella-cli`) and the repository's one entry point: every development and production task runs through it. It orchestrates the tools where their logic lives — cargo, cargo-pgrx, the Postgres binaries, pnpm and the node tools in `tools/` — as subprocesses from the workspace root, which it finds by walking up from the working directory, or else where the binary was built, so it runs the same from any directory. Each step prints one line, `ok` with its time and a summary, or `FAIL` followed by the tool's whole output; the exit code is the failing tool's. `-v` streams every tool's output instead. A missing tool fails with exit code 127 and says to run inside `nix develop`. Its commands are a developer's or an admin's, and a developer build has them all, a host's the admin's alone ([one cella](#one-cella)).
+`cella` is the org app's Rust root (`apps/org/core/shells/cli`, package `cella-cli`) and the repository's one entry point: every development and production task runs through it. It orchestrates the tools where their logic lives — cargo, cargo-pgrx, the Postgres binaries, pnpm and the node tools in `tools/` — as subprocesses from the workspace root, the directory holding a `Cargo.toml` that declares the workspace beside the org app's manifest, `apps/org/app.toml`, which it finds by walking up from the working directory, or else where the binary was built, so it runs the same from any directory. Each step prints one line, `ok` with its time and a summary, or `FAIL` followed by the tool's whole output; the exit code is the failing tool's. `-v` streams every tool's output instead. A missing tool fails with exit code 127 and says to run inside `nix develop`. Its commands are a developer's or an admin's, and a developer build has them all, a host's the admin's alone ([one cella](#one-cella)).
 
 ## Commands
 

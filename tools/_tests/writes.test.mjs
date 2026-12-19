@@ -21,7 +21,7 @@ async function check(sql, feats = ['motion', 'invoice', 'member']) {
       mkdirSync(join(repo, 'apps/org/feats', feat, 'server/drivers/pg'), { recursive: true })
       writeFileSync(join(repo, 'apps/org/feats', feat, 'feat.toml'), `name = "${feat}"\n`)
     }
-    writeFileSync(join(repo, 'apps/org/feat.toml'), 'name = "org"\n')
+    writeFileSync(join(repo, 'apps/org/app.toml'), 'name = "org"\n')
     for (const [owner, files] of Object.entries(sql)) {
       const dir = owner.includes('-') ? join('apps/org/grafts', owner, 'server/drivers/pg') : join('apps/org/feats', owner, 'server/drivers/pg')
       mkdirSync(join(repo, dir), { recursive: true })
@@ -387,7 +387,7 @@ async function core({ ledger = '', notary = '' }) {
       writeFileSync(join(repo, dir, '001.sql'), text)
     }
     mkdirSync(join(repo, 'apps/org'), { recursive: true })
-    writeFileSync(join(repo, 'apps/org/feat.toml'), 'name = "org"\n')
+    writeFileSync(join(repo, 'apps/org/app.toml'), 'name = "org"\n')
     write('apps/org/core/feats/circle/server/drivers/pg', 'CREATE SCHEMA circle;\nCREATE TABLE circle.circle (id text PRIMARY KEY);')
     write('apps/org/core/feats/policy/server/drivers/pg', 'CREATE SCHEMA policy;\nCREATE TABLE policy.policy (id text PRIMARY KEY);')
     write('apps/org/core/ledger/sql', `CREATE SCHEMA ledger;\nCREATE TABLE ledger.line (id text PRIMARY KEY);\n${ledger}`)

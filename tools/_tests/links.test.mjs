@@ -35,7 +35,7 @@ ${feat}`
       writeFileSync(at(`${name}/feat.toml`), `name = "${name.split('/')[1]}"\n`)
       writeFileSync(at(`${name}/server/drivers/pg/001.sql`), sql)
     }
-    writeFileSync(at('feat.toml'), 'name = "org"\n')
+    writeFileSync(at('app.toml'), 'name = "org"\n')
     const found = { powers: [], guards: [], cites: [], stances: [], personal: [], impersonal: [], columns: [], foreign: [] }
     const errors = await checkSql(repo, ['apps/org'], new Set(['cella', 'ledger', 'sale', 'stock', 'ledger_sale', 'circle']), found)
     return [...errors, ...unowned(found), ...links(found)].join('\n')

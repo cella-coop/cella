@@ -120,7 +120,10 @@ const repo = args.find((a) => !a.startsWith('--')) ?? process.cwd()
 const errors = []
 const fail = (msg) => errors.push(msg)
 
-const isNode = (dir) => existsSync(join(repo, dir, 'feat.toml'))
+// A node: an app, apps/<app> with its manifest, an app.toml, and nothing
+// else there, or a feat, a directory below it with a feat.toml
+// (architecture.md, "The tree").
+const isNode = (dir) => existsSync(join(repo, dir, dirname(dir) === 'apps' ? 'app.toml' : 'feat.toml'))
 // A list a feat.toml names, by its key: `grafts = ["a-b"]`.
 const listed = (dir, key) => {
   const text = readFileSync(join(repo, dir, 'feat.toml'), 'utf8')
@@ -340,7 +343,7 @@ const dirs = existsSync(join(repo, 'apps')) ? walk('apps') : []
 const shared = existsSync(join(repo, 'packages'))
   ? readdirSync(join(repo, 'packages')).map((n) => join('packages', n)).filter((d) => existsSync(join(repo, d, 'package.json')))
   : []
-// The site: an app with its manifest at its root and no feat.toml, which
+// The site: an app with its package.json at its root and no app.toml, which
 // depends on the packages outside the tree alone, and on which none may.
 const sites = existsSync(join(repo, 'apps'))
   ? readdirSync(join(repo, 'apps')).map((a) => join('apps', a)).filter((d) => !isNode(d) && existsSync(join(repo, d, 'package.json')))
@@ -505,10 +508,14 @@ for (const node of nodes) {
   }
 }
 
-// Each app: a feat's name is unique in it, at any depth, and has no
-// hyphen, and every graft a feat declares sits at some node of it.
+// Each app: its manifest is its app.toml alone, a feat's name is unique
+// in it, at any depth, and has no hyphen, and every graft a feat declares
+// sits at some node of it.
 const apps = existsSync(join(repo, 'apps')) ? readdirSync(join(repo, 'apps')).map((a) => join('apps', a)).filter(isNode) : []
 for (const app of apps) {
+  if (existsSync(join(repo, app, 'feat.toml'))) {
+    fail(`${app}/feat.toml: an app's manifest is its app.toml alone; move its name and rung into ${app}/app.toml and remove it (architecture.md, "The tree")`)
+  }
   const seen = new Map()
   for (const d of descendants(app)) {
     if (!categories.includes(category(d))) {

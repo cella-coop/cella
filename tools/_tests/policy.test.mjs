@@ -32,7 +32,7 @@ async function check(guard) {
 CREATE TABLE pricing.rate (client text PRIMARY KEY, discount numeric);
 ${guard}`,
     )
-    writeFileSync(join(repo, 'apps/org/feat.toml'), 'name = "org"\n')
+    writeFileSync(join(repo, 'apps/org/app.toml'), 'name = "org"\n')
     return (await checkSql(repo, ['apps/org'], new Set(['cella', 'policy', 'pricing']))).join('\n')
   } finally {
     rmSync(repo, { recursive: true, force: true })

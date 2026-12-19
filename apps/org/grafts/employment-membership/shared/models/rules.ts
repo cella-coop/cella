@@ -7,6 +7,8 @@ import { rule, type Day } from '@cella/org-models'
 // its guard refuses under, and its conformance test holds the two equal,
 // and refusing and allowing alike. A guard judges a write as it leaves
 // the record, so a rule reads that, the payload and who wrote it when.
+// Each rule refuses in the words its guard says, its reason and its fix,
+// each `{field}` the value it read.
 
 // What `employment_membership.serves` judges: the worker the applicant
 // is, every field of it null where there is none, and the day.
@@ -14,6 +16,8 @@ export interface Serving {
   worker: string | null
   start: Day | null
   until: Day | null
+  // A year after the hire, the first day they may apply.
+  joins: Day | null
   // A year before the verdict date.
   yearAgo: Day
   today: Day
@@ -59,12 +63,12 @@ export const rules = [
   rule<Serving>({
     on: apply,
     when: (s) => s.until.exists().not().or(s.until.ge(s.today)),
-    refuse: { reason: 'the applicant\'s contract has ended: an employee applies to join', fix: 'Apply while employed.' },
+    refuse: { reason: 'the applicant\'s contract ended on {until}: an employee applies to join', fix: 'Apply while employed.' },
   }),
   rule<Serving>({
     on: apply,
     when: (s) => s.start.le(s.yearAgo),
-    refuse: { reason: 'an employee applies to join after a year\'s employment', fix: 'Apply a year after the hire.' },
+    refuse: { reason: 'the applicant was hired on {start}: an employee applies to join after a year\'s employment, from {joins}', fix: 'Apply a year after the hire.' },
   }),
   rule<Opening>({
     on: open,
@@ -79,7 +83,7 @@ export const rules = [
   rule<Opening>({
     on: open,
     when: (s) => s.status.in(['active', 'suspended', 'exited']).not(),
-    refuse: { reason: 'a candidate is not yet a member', fix: 'Open the candidacy of one who has applied and is not yet admitted.' },
+    refuse: { reason: 'the candidate is {status} as a member: a candidate is not yet one', fix: 'Open the candidacy of one who has applied and is not yet admitted.' },
   }),
   rule<Opening>({
     on: open,
@@ -99,6 +103,6 @@ export const rules = [
   rule<Opening>({
     on: open,
     when: (s) => s.from.eq(s.start).and(s.to.eq(s.eve)),
-    refuse: { reason: 'a candidacy runs from the hire to the day before the application', fix: 'Open it from the hire to the day before.' },
+    refuse: { reason: 'a candidacy runs from the hire on {start} to the day before the application', fix: 'Open it from the hire to the day before.' },
   }),
 ]

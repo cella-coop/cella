@@ -1,6 +1,6 @@
 +++
 title = "employment-timesheet"
-updated = 2026-12-17
+updated = 2026-12-20
 +++
 
 Whose time is, by one's employment. A worker logs, corrects and submits
@@ -35,8 +35,13 @@ from the worker's one row; where no worker is named there is no start,
 the rule is unknown and refuses nothing. The driver,
 `server/drivers/pg/rules.ts`, lists the guard with the columns its rule
 reads, and `_tests/conformance.test.ts` (`cella test conformance
-employment-timesheet`) holds its `WHEN` equal to the rule compiled, and
-refusing and allowing as `decide` does over generated states.
+employment-timesheet`) holds its `WHEN` equal to the rule compiled and
+its `THEN` to its words, and refusing and allowing as `decide` does,
+in the same words, over generated states. The guard says its rule's
+words, its reason and its fix with the day the payload names, so a
+refusal reads the same in the preview and from the notary: `the worker
+is not employed on 2025-12-01. Log a day of your employment.`
+([conformance](../../../../_corpus/doc/architecture.md#conformance)).
 
 ## Tests
 

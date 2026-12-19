@@ -5,6 +5,7 @@ import type { Minuting } from '../../../shared/models/rules.ts'
 // (`server/drivers/pg/001-document-meeting.sql`): the payload as `w`, the meeting's
 // minutes as `n`.
 const columns: Columns<Minuting> = {
+  meeting: { sql: 'w.meeting' },
   named: { sql: 'w.document' },
   minutes: { sql: 'n.document' },
 }

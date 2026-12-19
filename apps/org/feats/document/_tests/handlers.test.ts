@@ -142,7 +142,7 @@ test('a write of no document, a version it does not hold, a comment on no versio
   assert.equal(reason(await adopt([{ document: 'nothing', version: 'nothing@1', base: null, motion: 'm-test-002' }], as(writer), open)), 'no document nothing')
   assert.equal(
     reason(await adopt([{ document: 'blank-page', version: 'house-rules@1', base: null, motion: 'm-test-002' }], as(writer), open)),
-    'the document has no such version to adopt. Adopt a version the document holds.',
+    'blank-page has no version house-rules@1 to adopt',
   )
   assert.equal(reason(await comment([{ version: 'nothing@1', quote: '', text: 'Hello?' }], as(writer), open)), 'no version nothing@1')
   assert.equal(reason(await create([{ title: 'House rules' }], as(writer), open)), 'a document house-rules exists already')

@@ -1,6 +1,6 @@
 +++
 title = "employment-membership"
-updated = 2026-12-17
+updated = 2026-12-20
 +++
 
 The way from employee to member: a worker's candidacy, the probation
@@ -85,8 +85,14 @@ field by field, as the rules do. The driver, `server/drivers/pg/rules.ts`,
 lists both guards with the columns their rules read, and
 `_tests/conformance.test.ts` (`cella test conformance
 employment-membership`) holds each guard's `WHEN`s equal to its rules
-compiled, and refusing and allowing as `decide` does over generated
-states.
+compiled and its `THEN`s to their words, and refusing and allowing as
+`decide` does, in the same words, over generated states. Each guard
+says its rules' words, their reasons and their fixes with the days and
+the status it read, and never the worker, whose address is a person's,
+so a refusal reads the same in the preview and from the notary: `the
+applicant was hired on 2026-09-01: an employee applies to join after a
+year's employment, from 2027-09-01. Apply a year after the hire.`
+([conformance](../../../../_corpus/doc/architecture.md#conformance)).
 
 ## Folds
 

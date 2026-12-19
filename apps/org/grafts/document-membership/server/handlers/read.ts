@@ -1,15 +1,18 @@
 import { atomic, call, refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
-import { day, decide } from '@cella/org-models'
+import { day, decide, words } from '@cella/org-models'
 import { actions } from '../../shared/models/actions.ts'
 import { event, evolve, reading as kept, versions } from '../../shared/models/evolve.ts'
 import type { Marked, Read } from '../../shared/models/reading.ts'
-import { rules } from '../../shared/models/rules.ts'
+import { known, rules } from '../../shared/models/rules.ts'
 import type { Open } from '../ports/index.ts'
 
 const op = 'document-membership:version:read' satisfies keyof typeof actions
 
 // A version not there, refused in `document_membership.reads`' words.
-const none = (version: string) => refusal(`no version ${version}`, 'name a version the coop adopted')
+const none = (version: string) => {
+  const { reason, fix } = words(known, { named: version })
+  return refusal(reason, fix)
+}
 
 // The version as its reader loads it, before the write's transaction:
 // one not there, or one they cannot read, refused in the same words, so a
@@ -43,9 +46,11 @@ export const reading = (input: Read, open: Open): Write<Marked & { circle: strin
     }
     const e = event({ n: 0, op, actor: by.actor, date: by.today, payload: { ...input }, v: versions })!
     const next = evolve(new Map(was ? [[kept(was), was]] : []), e).get(kept(input))!
-    const refused = decide(rules, op, { member: input.member, version: input.version, read: day(next.read), actor: by.actor, today: day(by.today) })
+    const state = { member: input.member, named: input.version, version: input.version, read: day(next.read), actor: by.actor, today: day(by.today) }
+    const refused = decide(rules, op, state)
     if (refused) {
-      throw refusal(refused.refuse.reason, refused.refuse.fix)
+      const { reason, fix } = words(refused, state)
+      throw refusal(reason, fix)
     }
     await port.append(next)
     return { ...input, read: next.read, circle }

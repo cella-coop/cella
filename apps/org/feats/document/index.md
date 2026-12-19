@@ -301,8 +301,15 @@ before it, read several records, rules marked `sqlOnly`, their
 each guard document registers with the columns its rules read.
 `_tests/conformance.test.ts` (`cella
 test conformance document`) holds each guard's `WHEN`s equal to its
-rules compiled, and refusing and allowing as `decide` does over
-generated states.
+rules compiled and its `THEN`s to their words, a `sqlOnly` rule's
+among them, and refusing and allowing as `decide` does, in the same
+words, over generated states. Each guard says its rule's words, its
+reason and its fix with the values it read, the document, the version
+and the motion as the payload names them and the days a generation
+reads, so a refusal reads the same in the preview and from the notary:
+`statutes@3 reads 2027-02-01, a later day than 2027-01-01. Read the
+later of the motion's day and the one the version it replaces reads.`
+([conformance](../../../../_corpus/doc/architecture.md#conformance)).
 
 ## Handlers
 

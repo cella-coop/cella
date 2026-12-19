@@ -3,10 +3,13 @@ import type { Judged } from '../../../shared/models/rules.ts'
 
 // Where each field a rule reads sits in document-motion's guards
 // (`server/drivers/pg/`): the cited motion as `d`, its action asking to adopt the
-// document as `a`, and the version the payload names as `v`. Both hashes,
+// document as `a`, the version the payload names as `v`, and the payload as `p`. Both hashes,
 // never null once the rules before hold the action and the version
 // there, compare with `=`.
 const columns: Columns<Judged> = {
+  cited: { sql: 'p.motion' },
+  document: { sql: 'p.document' },
+  named: { sql: 'p.version' },
   id: { sql: 'd.id' },
   asking: { sql: 'a.motion' },
   version: { sql: 'v.id' },

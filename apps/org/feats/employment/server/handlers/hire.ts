@@ -1,5 +1,5 @@
 import { atomic, call, personal, refusal, type Called, type Deps, type Write } from '@cella/org-db'
-import { day, decide } from '@cella/org-models'
+import { day, decide, words } from '@cella/org-models'
 import { enrolling, entering } from '@cella/org-person/api'
 import { actions } from '../../shared/models/actions.ts'
 import { breaks, event, step, versions, type Evolved } from '../../shared/models/evolve.ts'
@@ -58,10 +58,12 @@ const decided = (input: Hire, key: string, s: Evolved, by: By): Evolved => {
     namedMinutes: input.minutes,
     today: day(by.today),
     key,
+    device: key.slice(0, 16),
   }
   const refused = decide(rules, op, judged)
   if (refused) {
-    throw refusal(`${refused.refuse.reason}. ${refused.refuse.fix}`)
+    const { reason, fix } = words(refused, judged)
+    throw refusal(reason, fix)
   }
   return s
 }

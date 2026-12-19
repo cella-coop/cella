@@ -498,7 +498,7 @@ test('no hand edits the statutes, saves a version of them or adopts one', async 
   assert.ok(last)
   edits.after(draft, last.id, 'paragraph', {}, [{ text: 'The manager may sign alone.' }])
   draft.commit()
-  const generated = /^a generated document changes only as its circle's policies do\. Change the policies, by a motion\.$/
+  const generated = /^statutes is generated, and changes only as its circle's policies do\. Change the policies, by a motion\.$/
   assert.match(reason(await edit({ document: 'statutes', update: draft.export({ mode: 'update', from }) }, as(camille))), generated)
   assert.match(reason(await version({ document: 'statutes' }, as(camille))), generated)
   const adopting = await adopt({ document: 'statutes', version: 'statutes@3', base: 'statutes@4', motion: termsMotion }, as(camille))

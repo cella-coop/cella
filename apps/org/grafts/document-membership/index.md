@@ -1,6 +1,6 @@
 +++
 title = "document-membership"
-updated = 2026-12-19
+updated = 2026-12-20
 +++
 
 Who has read the coop's texts: a member marks a document's binding
@@ -68,8 +68,8 @@ declares is refused before anything is signed.
   reading is the actor's own, of a version that exists, marked on the
   verdict date.
   A reading of a version not there is refused by the handler before
-  anything is written, in the guard's words, `no version <id>`, with its
-  fix, to name a version the coop adopted.
+  anything is written, in the guard's words, `no version <id>. Name a
+  version the coop holds.`
 
 The guard's conditions are document-membership's rules, declared once
 as data in `shared/models/rules.ts` ([guards from
@@ -79,8 +79,12 @@ reads the version and the member's reading of it as one row each. The
 driver, `server/drivers/pg/rules.ts`, lists the guard with the columns its
 rules read, and `_tests/conformance.test.ts` (`cella test
 conformance document-membership`) holds its `WHEN`s equal to its rules
-compiled, and refusing and allowing as `decide` does over generated
-states.
+compiled and its `THEN`s to their words, and refusing and allowing as
+`decide` does, in the same words, over generated states. The guard
+says its rules' words, their reasons and their fixes with the version
+the payload names, and never the member, so a refusal reads the same
+in the preview and from the notary: `no version internal-rules@9. Name
+a version the coop holds.` ([conformance](../../../../_corpus/doc/architecture.md#conformance)).
 
 ## Folds
 

@@ -1,5 +1,5 @@
 import { refusal, type Db } from '@cella/org-db'
-import { decide } from '@cella/org-models'
+import { decide, words } from '@cella/org-models'
 import { event, evolve, versions, type Evolved } from '../../shared/models/evolve.ts'
 import { rules } from '../../shared/models/rules.ts'
 import type { By, Loaded, Open } from '../ports/index.ts'
@@ -49,11 +49,13 @@ export const generated = (s: Evolved, document: string) => (s.generated.has(docu
 
 // Judges the command by document's rules over what they read of it, so a
 // write they refuse is refused before anything is written, in the
-// rule's words.
+// rule's words, its reason and its fix, each `{field}` the value
+// `state` holds, as its guard says them.
 export const judged = <S extends object>(op: string, state: S): void => {
   const refused = decide(rules, op, state)
   if (refused) {
-    throw refusal(`${refused.refuse.reason}. ${refused.refuse.fix}`)
+    const { reason, fix } = words(refused, state)
+    throw refusal(reason, fix)
   }
 }
 

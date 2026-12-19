@@ -57,7 +57,7 @@ test('a write names the meeting\'s own minutes, or none', async () => {
   const keeps = async (payload: object) => (await db.query<{ r: string | null }>('SELECT document_meeting.keeps($1) AS r', [payload])).rows[0].r
   assert.equal(await keeps({ meeting: 'ag-2026-06-20', document: 'minutes-ag-2026-06-20' }), null)
   assert.equal(await keeps({ meeting: 'ag-2026-10-31' }), null)
-  assert.equal(await keeps({ meeting: 'ag-2026-06-20', document: 'rate-card-2027' }), "ag-2026-06-20's minutes are not rate-card-2027")
+  assert.equal(await keeps({ meeting: 'ag-2026-06-20', document: 'rate-card-2027' }), 'rate-card-2027 is not the minutes of ag-2026-06-20. Name the meeting\'s own minutes.')
 })
 
 test('the meetings a document\'s page offers are those its reader reads: one who reads none of the assembly\'s meetings is offered none', async () => {

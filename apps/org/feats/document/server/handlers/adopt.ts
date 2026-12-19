@@ -29,7 +29,7 @@ const adopting = (input: Adopt, actor: string, open: Open): Write<Adopted, Loade
       const documents = open(tx)
       const by = await documents.by()
       const held = loaded.state.versions.get(input.version)?.document === input.document
-      judged(op, { generated: generated(loaded.state, input.document), receipt: by.receipt, version: held ? input.version : null })
+      judged(op, { document: input.document, asked: input.version, generated: generated(loaded.state, input.document), receipt: by.receipt, version: held ? input.version : null })
       adoption = await documents.number('adoption')
       const next = evolved(loaded.state, op, actor, by, { document: input.document, version: input.version, base: input.base, adoption, receipt: by.receipt })
       if (!(await documents.append(next, loaded))) {

@@ -3038,12 +3038,26 @@ outcome, 200, and 422 where nothing applied, each refusal by its place
 with its reason and fix. A body or an argument the description takes
 is one the shell takes, and one it refuses the shell refuses, a 400
 naming what is wrong; a character is a code point to both, as JSON
-Schema counts it, so an emoji is one. The description names no command's own fields: a command reads
-them through its form, in its slice's code, and declares none as data,
-so naming them here would write each a second time. A value its form
-cannot read, as a status no task takes, is refused, a 400 naming it,
-before anything is signed; what the command refuses of what it read is
-its 422. Each command names the power it needs, `x-cella-power`, as
+Schema counts it, so an emoji is one. A command's body names its own
+fields: each action declares its form's fields as data beside its
+reader (`FormFields` in `@cella/org-db`), each by its name and its kind,
+a text, a list of texts, a file, or one of core's field types, number,
+money, date and ref, whether it is required, for a choice the values
+it takes, and for money the currency it is typed in, `base` or the
+field that carries it ([money](#money)), and the description writes
+them into the command's body schema, each a text or a list of texts
+with its kind as `x-cella-kind` and money's currency as
+`x-cella-currency`, so they are written once. A file, which a page's form
+uploads, is named in the body's description and left out of it, since
+a body posted as JSON carries none. The form the reader is handed reads
+no field its action does not declare, and the shell refuses a body
+naming one, a 400 naming it. Forms whose actions declare alike are
+described by one body, and each that declares otherwise by its own; a
+slice `tools/forms.mjs` lists pending declares none yet, and its
+command's fields are a map of texts by name, its form reading them in
+code. A value its form cannot read, as a status no task takes, is
+refused, a 400 naming it, before anything is signed; what the command
+refuses of what it read is its 422. Each command names the power it needs, `x-cella-power`, as
 its op registers it in `cella.power`, read once at the description's
 first read, so a client shows a command only to a person who holds it
 ([user commands](#user-commands)). The document's version is its
@@ -3119,7 +3133,8 @@ expense/server/api/     the calls it runs
 
 #### User commands
 
-*Accepted* and built, but for its fifth increment: how a slice's calls
+*Accepted* and built, its fifth increment for expense's forms first and
+every other slice's by its own change: how a slice's calls
 become user commands, `cella <slice> <call>`, signed by a person's
 device key. Each fork below laid out its ways with what each costs and
 recommended one, and the operator took every recommendation on 18 Dec
@@ -3144,13 +3159,8 @@ shape is the one the e2e already holds the shell to (`openapi`), so no
 second generator is written. For a host's build it changes nothing:
 `cella-org` keeps the admin commands alone, and the user commands'
 code, a client of the scope's server, is in every build and shows
-nothing until a person's key is on the machine. Two costs came with
-either way. The description names no command's own fields, which a
-slice's form reads in code ([rest](#rest)), so until forms declare
-their fields as data a command's flags are free, `--<field> <value>`,
-each a text and a repeated one a list, and its help lists none, the
-server's 400 naming a field it cannot read before anything is signed.
-And two slices' names are commands already, `analytics` and `import`:
+nothing until a person's key is on the machine. One cost came with
+either way: two slices' names are commands already, `analytics` and `import`:
 a word after `cella` that is no built-in command names a slice, and
 one that is, followed by a word that is none of that command's
 subcommands, names its slice's call, so a slice whose name is a
@@ -3239,7 +3249,17 @@ value the record's id: once, the call's record, `id`; repeated,
 `--expense e1 --expense e2`, one item each, the other flags shared by
 all; and `--items <file>` reads items that differ from a JSON file, a
 list of `{ "id", "fields" }` as rest takes them, the shared flags
-filling what an item leaves out. A few flags are the terminal's and
+filling what an item leaves out. A command's other flags are its
+declared fields, read from its body in the description ([rest](#rest)):
+`cella <slice> <call> --help` lists each with its kind, whether a call
+must give it and a choice's values, a list of texts its flag repeated
+once for each, and a flag the command does not declare is a usage
+error, exit 2, naming those it takes, before anything is signed; the
+MCP shell's `calls` names them as the description does. A command whose
+slice declares none yet, one `tools/forms.mjs` lists pending, takes
+free flags, `--<field> <value>`, each a text and a repeated one a list,
+as its help says, the server's 400 naming a field its form cannot read
+before anything is signed. A few flags are the terminal's and
 never a field: `--scope <address>`, `--dry-run`, `--items`, `--form
 <collection>.<write>`, which names the form that runs it where several
 do, `--atomic true|false`, where its label leaves that to its caller,
@@ -3318,9 +3338,14 @@ signed.
    that a member submits expenses from the terminal, a refusal prints
    its reason and fix, a dry run writes nothing and a command beyond
    their powers is not shown.
-5. Forms declare their fields as data, so the help lists each command's
-   flags and the description names them: every slice's form, its own
-   stream.
+5. Built for expense's forms and its grafts', expense-file's and
+   expense-transaction's: forms declare their fields as data, so the
+   help lists each command's flags and the description names them;
+   `cella test e2e openapi` holds that expense's capture is described by
+   its fields and `cella test e2e commands` that its help lists them and
+   an undeclared flag exits 2 before anything is signed. Every other
+   slice's forms declare theirs by its own change of the stream, until
+   then listed pending in `tools/forms.mjs`.
 
 ### MCP
 

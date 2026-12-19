@@ -148,14 +148,134 @@ pub fn asked(words: &[String]) -> Result<Asked> {
     Ok(a)
 }
 
+/// One flag a command takes: a field its form declares, by its name, its
+/// kind, whether a call must give it, for a choice the values it takes,
+/// and for money the currency it is typed in, `base` or the field that
+/// carries it.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Flag {
+    pub name: String,
+    pub kind: String,
+    pub required: bool,
+    pub values: Vec<String>,
+    pub currency: Option<String>,
+}
+
+/// The flags a command takes, read from its operation in the description
+/// (architecture.md, "User commands"): the fields its body declares for
+/// the form `form` names, else for its first form; `None` where its slice
+/// declares none yet, so its flags are free.
+#[must_use]
+pub fn flags(op: &Value, form: Option<&str>) -> Option<Vec<Flag>> {
+    let fields = op["requestBody"]["content"]["application/json"]["schema"]["oneOf"]
+        .as_array()?
+        .iter()
+        .filter(|b| b["properties"]["fields"].is_object())
+        .find(|b| {
+            form.is_none_or(|f| {
+                b["properties"]["form"]["enum"]
+                    .as_array()
+                    .is_some_and(|e| e.iter().any(|x| x == f))
+            })
+        })
+        .map(|b| &b["properties"]["fields"])?;
+    if fields["additionalProperties"] != Value::Bool(false) {
+        return None;
+    }
+    let texts = |v: &Value| -> Vec<String> {
+        v.as_array()
+            .map(|l| {
+                l.iter()
+                    .filter_map(Value::as_str)
+                    .map(str::to_owned)
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    let required = texts(&fields["required"]);
+    Some(
+        fields["properties"]
+            .as_object()?
+            .iter()
+            .map(|(name, s)| Flag {
+                name: name.clone(),
+                kind: s["x-cella-kind"].as_str().unwrap_or("text").to_owned(),
+                required: required.contains(name),
+                values: texts(&s["enum"]),
+                currency: s["x-cella-currency"].as_str().map(str::to_owned),
+            })
+            .collect(),
+    )
+}
+
+/// A command's flags as its help lists them, each with its kind, whether
+/// a call must give it and a choice's values; or that they are free.
+fn listing(slice: &str, flags: Option<&[Flag]>) -> String {
+    let Some(flags) = flags else {
+        return "flags: its slice declares none yet, so they are free, --<field> <value>".into();
+    };
+    let mut out = format!("flags:\n  --{slice} <id>  the record it is on; repeated, one item each");
+    for f in flags {
+        let mut said = Vec::new();
+        if f.kind == "texts" {
+            said.push("repeated for each".to_owned());
+        }
+        if f.required {
+            said.push("required".to_owned());
+        }
+        if !f.values.is_empty() {
+            said.push(format!("one of {}", f.values.join(", ")));
+        }
+        match f.currency.as_deref() {
+            Some("base") => said.push("in the base currency".to_owned()),
+            Some(field) => said.push(format!("in the currency --{field} names")),
+            None => {}
+        }
+        let kind = if f.kind == "texts" { "text" } else { &f.kind };
+        out.push_str(&format!("\n  --{} <{kind}>", f.name));
+        if !said.is_empty() {
+            out.push_str(&format!("  {}", said.join(", ")));
+        }
+    }
+    out
+}
+
+/// A usage error for each field flag the command does not declare, said
+/// before anything is signed.
+pub fn undeclared(a: &Asked, flags: &[Flag]) -> Result {
+    let Some((name, _)) = a
+        .fields
+        .iter()
+        .find(|(n, _)| !flags.iter().any(|f| f.name == *n))
+    else {
+        return Ok(());
+    };
+    let call = a.call.as_deref().unwrap_or_default();
+    let names: Vec<String> = flags.iter().map(|f| format!("--{}", f.name)).collect();
+    Err(usage(format!(
+        "--{name} is no flag of cella {} {call}; it takes {}, and --{} for its record",
+        a.slice,
+        if names.is_empty() {
+            "no field".to_owned()
+        } else {
+            names.join(", ")
+        },
+        a.slice
+    )))
+}
+
 /// A command's body as rest takes it (architecture.md, "Rest"): its
-/// fields by name, a repeated one a list, and its record; or, where the
-/// record flag is repeated or `--items` reads a file, its items, each
-/// with the shared fields where it leaves them out.
-pub fn body(a: &Asked, items: Option<&Value>) -> Result<Value> {
+/// fields by name, a repeated one a list, as is one `lists` names, its
+/// declared lists of texts, and its record; or, where the record flag is
+/// repeated or `--items` reads a file, its items, each with the shared
+/// fields where it leaves them out.
+pub fn body(a: &Asked, items: Option<&Value>, lists: &[&str]) -> Result<Value> {
     let mut fields = Map::new();
     for (name, value) in &a.fields {
         match fields.get_mut(name) {
+            None if lists.contains(&name.as_str()) => {
+                fields.insert(name.clone(), json!([value]));
+            }
             None => {
                 fields.insert(name.clone(), json!(value));
             }
@@ -267,17 +387,33 @@ pub fn run(words: &[String]) -> Result {
             )
         }));
     };
+    let declared = (method == "post")
+        .then(|| flags(&op, a.form.as_deref()))
+        .flatten();
     if a.help {
         println!("{}", op["summary"].as_str().unwrap_or_default());
         println!();
         println!("{}", op["description"].as_str().unwrap_or_default());
+        if method == "post" {
+            println!();
+            println!("{}", listing(&a.slice, declared.as_deref()));
+        }
         return Ok(());
     }
     let path = format!("/api/{}/{call}", a.slice);
     if method == "get" {
         return query(&server, &kept, &a, &path);
     }
-    let sent = body(&a, items.as_ref())?;
+    if let Some(flags) = &declared {
+        undeclared(&a, flags)?;
+    }
+    let lists: Vec<&str> = declared
+        .iter()
+        .flatten()
+        .filter(|f| f.kind == "texts")
+        .map(|f| f.name.as_str())
+        .collect();
+    let sent = body(&a, items.as_ref(), &lists)?;
     let answer = command(&server, known, &key, &a, &path, &sent)?;
     kept.heard(&answer);
     printed(&answer, &labels(&a, items.as_ref()), a.dry)
@@ -645,7 +781,9 @@ mod tests {
     use ed25519_dalek::SigningKey;
     use serde_json::json;
 
-    use super::{Asked, asked, body, proof, routed};
+    use serde_json::Value;
+
+    use super::{Asked, Flag, asked, body, flags, listing, proof, routed, undeclared};
 
     fn words(s: &str) -> Vec<String> {
         s.split_whitespace().map(str::to_owned).collect()
@@ -716,12 +854,12 @@ mod tests {
     fn a_body_is_what_rest_takes() {
         let one = asked(&words("task create --title Paint --tag a --tag b")).unwrap();
         assert_eq!(
-            body(&one, None).unwrap(),
+            body(&one, None, &[]).unwrap(),
             json!({ "fields": { "title": "Paint", "tag": ["a", "b"] } })
         );
         let on = asked(&words("expense submit --expense e1")).unwrap();
         assert_eq!(
-            body(&on, None).unwrap(),
+            body(&on, None, &[]).unwrap(),
             json!({ "fields": {}, "id": "e1" })
         );
         let many = asked(&words(
@@ -729,7 +867,7 @@ mod tests {
         ))
         .unwrap();
         assert_eq!(
-            body(&many, None).unwrap(),
+            body(&many, None, &[]).unwrap(),
             json!({
                 "items": [
                     { "id": "e1", "fields": { "why": "late" } },
@@ -742,15 +880,99 @@ mod tests {
         let filed = asked(&words("expense refuse --why late")).unwrap();
         let items = json!([{ "id": "e3", "fields": { "why": "twice" } }, { "fields": {} }]);
         assert_eq!(
-            body(&filed, Some(&items)).unwrap(),
+            body(&filed, Some(&items), &[]).unwrap(),
             json!({ "items": [
                 { "id": "e3", "fields": { "why": "twice" } },
                 { "fields": { "why": "late" } }
             ] })
         );
-        assert_eq!(body(&filed, Some(&json!({}))).unwrap_err().code, 2);
+        assert_eq!(body(&filed, Some(&json!({})), &[]).unwrap_err().code, 2);
         let lone = asked(&words("expense refuse --expense e1 --atomic true")).unwrap();
-        assert_eq!(body(&lone, None).unwrap_err().code, 2);
+        assert_eq!(body(&lone, None, &[]).unwrap_err().code, 2);
+        let listed = asked(&words("expense save --contributor ana")).unwrap();
+        assert_eq!(
+            body(&listed, None, &["contributor"]).unwrap(),
+            json!({ "fields": { "contributor": ["ana"] } })
+        );
+    }
+
+    /// A command's flags are the fields its description declares for its
+    /// form, each by its kind; a form declaring none leaves them free; a
+    /// flag it does not declare is a usage error.
+    #[test]
+    fn a_command_s_flags_are_its_declared_fields() {
+        let fields = |declared: Value, form: &str| json!({ "type": "object", "properties": { "fields": declared, "form": { "enum": [form] } } });
+        let op = json!({ "requestBody": { "content": { "application/json": { "schema": { "oneOf": [
+            fields(json!({
+                "type": "object",
+                "properties": {
+                    "day": { "type": "string", "x-cella-kind": "date" },
+                    "category": { "type": "string", "x-cella-kind": "text", "enum": ["travel", "food"] },
+                    "vat": { "type": "string", "x-cella-kind": "money", "x-cella-currency": "base" }
+                },
+                "required": ["day", "category"],
+                "additionalProperties": false
+            }), "expenses.capture"),
+            fields(json!({ "type": "object", "additionalProperties": { "type": "string" } }), "other.capture"),
+            { "type": "object", "properties": { "run": {} } }
+        ] } } } } });
+        let declared = flags(&op, None).unwrap();
+        assert_eq!(
+            declared,
+            vec![
+                Flag {
+                    name: "category".into(),
+                    kind: "text".into(),
+                    required: true,
+                    values: vec!["travel".into(), "food".into()],
+                    currency: None,
+                },
+                Flag {
+                    name: "day".into(),
+                    kind: "date".into(),
+                    required: true,
+                    values: vec![],
+                    currency: None,
+                },
+                Flag {
+                    name: "vat".into(),
+                    kind: "money".into(),
+                    required: false,
+                    values: vec![],
+                    currency: Some("base".into()),
+                },
+            ]
+        );
+        assert_eq!(flags(&op, Some("expenses.capture")), Some(declared));
+        assert_eq!(
+            flags(&op, Some("other.capture")),
+            None,
+            "a form declaring none"
+        );
+        let declared = flags(&op, None).unwrap();
+        assert!(
+            undeclared(
+                &asked(&words("expense capture --day 2026-12-19 --vat 2")).unwrap(),
+                &declared
+            )
+            .is_ok()
+        );
+        let wrong = undeclared(
+            &asked(&words("expense capture --day 2026-12-19 --note x")).unwrap(),
+            &declared,
+        )
+        .unwrap_err();
+        assert_eq!(wrong.code, 2);
+        assert!(wrong.msg.unwrap().starts_with(
+            "--note is no flag of cella expense capture; it takes --category, --day, --vat"
+        ));
+        assert!(
+            listing("expense", Some(&declared))
+                .contains("--category <text>  required, one of travel, food")
+        );
+        assert!(
+            listing("expense", Some(&declared)).contains("--vat <money>  in the base currency")
+        );
     }
 
     /// The terminal signs only its own op, as its own actor and device,

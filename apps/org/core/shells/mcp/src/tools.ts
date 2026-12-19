@@ -51,7 +51,23 @@ function forms(body: unknown): string[] {
 // Whether a command's described body takes `items`, a plural call.
 const plural = (body: unknown) => JSON.stringify(body ?? null).includes('"items"')
 
-// The described calls, one line each.
+// The fields a command's described body declares for its first form, as
+// the description names them: each `name:kind`, `?` after one a call may
+// leave out, a choice's values after it; none where its slice declares
+// none yet, so its fields are free.
+function declared(body: unknown): string[] {
+  type Field = { 'x-cella-kind'?: string; enum?: string[] }
+  type Fields = { properties?: Record<string, Field>; required?: string[]; additionalProperties?: unknown }
+  const bodies = ((body as { content?: Record<string, { schema?: { oneOf?: { properties?: { fields?: Fields } }[] } }> } | undefined)?.content?.['application/json']?.schema?.oneOf ?? [])
+  const fields = bodies.map((b) => b.properties?.fields).find((f) => f !== undefined)
+  if (!fields || fields.additionalProperties !== false) {
+    return []
+  }
+  return Object.entries(fields.properties ?? {}).map(([name, f]) => `${name}${fields.required?.includes(name) ? '' : '?'}:${f['x-cella-kind'] ?? 'text'}${f.enum ? `(${f.enum.join('|')})` : ''}`)
+}
+
+// The described calls, one line each, a command with the fields it
+// declares, as the description names them.
 export function listed(d: Described): string {
   const commands: string[] = []
   const queries: string[] = []
@@ -61,7 +77,8 @@ export function listed(d: Described): string {
     if (at.post) {
       const op = (at.post.summary ?? '').replace(/^the command /, '')
       const named = forms(at.post.requestBody)
-      commands.push(`${rel} ${op}${plural(at.post.requestBody) ? ' items' : ''}${named.length ? ` form: ${named.join(' | ')}` : ''}`)
+      const own = declared(at.post.requestBody)
+      commands.push(`${rel} ${op}${plural(at.post.requestBody) ? ' items' : ''}${named.length ? ` form: ${named.join(' | ')}` : ''}${own.length ? ` fields: ${own.join(' ')}` : ''}`)
     }
     const id = at.get?.operationId ?? ''
     if (id.startsWith('ask_')) {

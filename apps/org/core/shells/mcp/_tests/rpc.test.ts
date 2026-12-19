@@ -68,6 +68,7 @@ test('a request with no initialize is answered, as revision 2026-07-28 sends it'
   assert.equal(called.result.isError, undefined, called.result.content[0].text)
   const text = called.result.content[0].text as string
   assert.match(text, /^person\/profile person:person:profile items form: account\.profile \| people\.profile$/m)
+  assert.match(text, /^expense\/capture expense:expense:capture fields: day:date category:text\(travel\|food\) vat\?:money$/m, 'a command names the fields it declares')
   assert.match(text, /^circle-person\/mandates \?agent$/m)
   assert.match(text, /^tasks$/m)
   assert.deepEqual(server.opened, [c.device], 'it signed in by its own device')

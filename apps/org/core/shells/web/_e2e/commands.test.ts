@@ -11,7 +11,9 @@
 // prints the same refusal, exiting 1, the log holding one entry more; a
 // call of one prints its op and entry and exits 0. A query prints the JSON
 // it answers, an unknown call is a usage error, exit 2, and the
-// description is kept in the terminal's cache by its fingerprint. Run by
+// description is kept in the terminal's cache by its fingerprint. A
+// command's help lists its flags, the fields its form declares, and a
+// flag it does not declare exits 2 before anything is signed. Run by
 // `cella test e2e commands`.
 // covers: expense task membership
 
@@ -151,4 +153,21 @@ test('a call of one prints its op and entry and exits 0; a query prints its JSON
   const unknown = await cella('expense', 'frobnicate')
   assert.equal(unknown.code, 2, unknown.out + unknown.err)
   assert.match(unknown.err, /serves no call expense frobnicate; `cella expense` lists its calls/)
+})
+
+test('a command’s help lists its flags, the fields its form declares, each with its kind; a flag it does not declare is a usage error, exit 2, before anything is signed', async () => {
+  const help = await cella('expense', 'capture', '--help')
+  assert.equal(help.code, 0, help.err)
+  for (const [flag, kind] of [['day', 'date'], ['label', 'text'], ['category', 'text'], ['net', 'money'], ['vat', 'money'], ['receipt', 'text']]) {
+    assert.match(help.out, new RegExp(`^ {2}--${flag} <${kind}>`, 'm'), `--${flag} is listed as a ${kind}`)
+  }
+  assert.match(help.out, /^ {2}--category <text> {2}required, one of 6251, /m)
+  assert.match(help.out, /^ {2}--net <money> {2}required, in the base currency$/m)
+  assert.match(help.out, /^ {2}--expense <id> {2}the record it is on/m)
+  const before = await entries()
+  const wrong = await cella('-v', 'expense', 'capture', '--day', '2026-10-24', '--label', 'Train', '--category', '6251', '--net', '12', '--note', 'late')
+  assert.equal(wrong.code, 2, wrong.out + wrong.err)
+  assert.match(wrong.err, /--note is no flag of cella expense capture; it takes --category, --day, --label, --net, --receipt, --vat/)
+  assert.doesNotMatch(wrong.err, /^signed /m, 'nothing signed')
+  assert.equal(await entries(), before, 'no entry')
 })

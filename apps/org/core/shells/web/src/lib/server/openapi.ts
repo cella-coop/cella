@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
-import { argument, shape, type Query, type Schema, type Shape } from '@cella/org-db'
-import { called, KEY } from './called.ts'
+import { argument, shape, type FormFields, type Query, type Schema, type Shape } from '@cella/org-db'
+import { called, fielded, KEY } from './called.ts'
 import type { Command } from './slices.ts'
 
 // What the shell serves over HTTP, as the slice registry mounts it
@@ -94,6 +94,23 @@ const read = {
 // An operation's id, a plain name from the words that address it.
 const id = (...words: string[]) => words.join('_').replace(/[^A-Za-z0-9_]/g, '_')
 
+// A command's body, one item's or several's, its fields those `fields`
+// declares, required where any is; a form that declares none keeps the
+// body's map of texts by name.
+function fill(body: Body, fields: FormFields | undefined): Body {
+  if (!fields) {
+    return body
+  }
+  const own = fielded(fields)
+  const needed = Object.values(fields).some((f) => f.required && f.kind !== 'file')
+  const holding = <B extends Body>(b: B): B => ({ ...b, properties: { ...b.properties, fields: own }, ...(needed ? { required: [...(b.required ?? []), 'fields'] } : {}) })
+  if (!body.properties.items) {
+    return holding(body)
+  }
+  const items = body.properties.items as Shape & { items: Body }
+  return { ...body, properties: { ...body.properties, items: { ...items, items: holding(items.items) } } }
+}
+
 // The OpenAPI 3.1 document of every call `s` serves, each parameter and
 // body the JSON Schema its call's Standard Schema declares (`shape`), so
 // no shape is written twice; its version a fingerprint of its paths and
@@ -134,35 +151,48 @@ export function openapi(s: Serving, cookie: string) {
   // A command's body, from `called`'s own, narrowed as `taken` narrows
   // it: its one item, its items where the form that runs it is plural, or
   // a run's proof, its form one of those that run it, named where there
-  // are several. Its fields are a map of texts by name, never its own
-  // fields named: no command declares them as data, which its form
-  // reader reads in code.
+  // are several. Its fields are those its form's action declares, each by
+  // its kind (`fielded`), the forms declaring alike described together and
+  // each other apart; a form whose slice declares none yet takes a map of
+  // texts by name, which its reader reads in code.
   const [single, many, proof] = (shape(called) as { oneOf: [Body, Body, Shape] }).oneOf
   const schemas = { ...components, Proof: proof }
   for (const [path, forms] of [...s.commands].sort(([a], [b]) => a.localeCompare(b))) {
     const op = forms[0]!.action.op
     const power = s.powers.get(op)
     const named = forms.map((f) => `${f.collection}.${f.write}`)
-    const plural = forms.filter((f) => f.action.call).map((f) => `${f.collection}.${f.write}`)
     const formed = (body: Body, names: string[]): Body => ({
       ...body,
       properties: { ...body.properties, form: { type: 'string', enum: names, description: 'the form that runs it' } },
       ...(forms.length > 1 ? { required: [...(body.required ?? []), 'form'] } : {}),
     })
+    const alike = new Map<string, Command[]>()
+    for (const f of forms) {
+      const key = JSON.stringify(f.action.fields ?? null)
+      alike.set(key, [...(alike.get(key) ?? []), f])
+    }
+    const bodies = [...alike.values()].flatMap((group) => {
+      const fields = group[0]!.action.fields
+      const names = group.map((f) => `${f.collection}.${f.write}`)
+      const plural = group.filter((f) => f.action.call).map((f) => `${f.collection}.${f.write}`)
+      return [formed(fill(single, fields), names), ...(plural.length ? [formed(fill(many, fields), plural)] : [])]
+    })
+    const declared = forms.every((f) => f.action.fields)
+    const fields = alike.size > 1 ? 'each form its own' : Object.keys(forms[0]!.action.fields ?? {}).join(', ')
     at(`/api/${path}`).post = {
       operationId: id('post', path),
       summary: `the command ${op}`,
       ...(power ? { 'x-cella-power': power } : {}),
-      description: `Run as the session’s person, signed by their device: answered with what to sign, 202, until the proof posted back settles it.${power ? ` It needs the power ${power}, its x-cella-power, which a mandate or a right grants its person over the record’s circle.` : ' Its op registers no power, so it names none: what allows it is its guards’.'}${forms.length > 1 ? ` More than one form runs it, so the post names one as form: ${named.join(', ')}.` : ''} Its fields are those its form reads, by the names the form gives them; no command declares them as data, so this document names none. A value its form cannot read is a 400 naming it, before anything is signed; what the command refuses of what it read is its 422.`,
+      description: `Run as the session’s person, signed by their device: answered with what to sign, 202, until the proof posted back settles it.${power ? ` It needs the power ${power}, its x-cella-power, which a mandate or a right grants its person over the record’s circle.` : ' Its op registers no power, so it names none: what allows it is its guards’.'}${forms.length > 1 ? ` More than one form runs it, so the post names one as form: ${named.join(', ')}.` : ''}${declared ? (fields ? ` Its fields are those its form declares, each by its kind, x-cella-kind: ${fields}; one it does not declare is a 400.` : ' Its form declares no field, its record its id; a field it names is a 400.') : ' Its fields are those its form reads, by the names the form gives them; its slice declares none yet, so this document names none.'} A value its form cannot read is a 400 naming it, before anything is signed; what the command refuses of what it read is its 422.`,
       parameters: [
         { name: 'dry', in: 'query', required: false, schema: { type: 'string' }, description: 'a dry run: decides as the real call would and answers at once with its outcome and dry, signing nothing and logging nothing; it takes no proof, and its key is not read' },
         { name: 'Idempotency-Key', in: 'header', required: false, schema: { type: 'string', pattern: KEY.source }, description: 'runs the command once for its person however often it is posted' },
       ],
-      requestBody: { required: true, content: { 'application/json': { schema: { oneOf: [formed(single, named), ...(plural.length ? [formed(many, plural)] : []), ref('Proof')] } } } },
+      requestBody: { required: true, content: { 'application/json': { schema: { oneOf: [...bodies, ref('Proof')] } } } },
       responses: {
         '200': outcome('settled, or a plural call of which any item applied'),
         '202': json({ oneOf: [ref('Sign'), ref('Outcome')] }, 'what to sign, or taken and pending'),
-        '400': outcome('a body the shell does not take: one its schema refuses, a form not named or not its own, or items where it takes one at a time; or a value its form cannot read'),
+        '400': outcome('a body the shell does not take: one its schema refuses, a form not named or not its own, items where it takes one at a time, or a field its form does not declare; or a value its form cannot read'),
         '401': outcome('no session: sign in first'),
         '404': outcome('no command served at this path'),
         '415': outcome('a body not posted as application/json'),

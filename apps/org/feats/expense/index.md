@@ -1,6 +1,6 @@
 +++
 title = "Expense"
-updated = 2026-12-17
+updated = 2026-12-19
 +++
 
 What the coop's workers spend for it from their own pocket, to be paid back:
@@ -62,6 +62,18 @@ reimbursement of several applies all or none, and a refusal is all or
 nothing unless its caller asks each item alone; a body's save is all
 or nothing, one body at a time. A call of several is one entry, signed
 once; a call of one is the entry it always was.
+
+Each action declares its form's fields beside its reader, in
+`server/api/forms.ts` and `server/api/body.ts`, and a command's flags,
+and its body in the description, are those fields
+([rest](../../../../_corpus/doc/architecture.md#rest)): a capture's `day`
+(a date), `label` (a text), `category` (one of the categories' codes),
+`net` (money in the base currency), each required, and `vat` (money in
+the base currency) and `receipt` (a text);
+a body's save's `snapshot`, required, `base` and `contributor`, a list;
+and a submit and a refusal read none, their record the expense. So
+`cella expense capture --help` lists them, and a flag or a field none
+declares is refused before anything is signed.
 
 Approving charges the expense to the books, and reimbursing pays it, so
 the writes that serve them are the `expense-transaction` graft's, over

@@ -1,4 +1,4 @@
-import { shaped, within, type Schema, type Shape } from '@cella/org-db'
+import { shaped, within, type FormFields, type Schema, type Shape } from '@cella/org-db'
 import type { Proof } from '@cella/org-sign'
 import type { Command } from './slices.ts'
 
@@ -131,7 +131,8 @@ export const called: Schema<Called> = {
 // (`commands` in `slices.ts`): a run's proof; or the form that runs it,
 // the one there is, which the body may leave out, or the one it names
 // among several, with its fields or, where that form's command is
-// plural, its items; or why it takes nothing, as its 400 says. The route
+// plural, its items, each fitting the fields its action declares where
+// it declares them; or why it takes nothing, as its 400 says. The route
 // checks a post by it, and the description says it (`openapi.ts`), which
 // `cella test e2e openapi` holds to agree body by body.
 export function taken(forms: readonly Command[], body: unknown): { reason: string } | { run: string; proof: Proof } | { form: Command; given: Exclude<Called, { run: string }> } {
@@ -151,6 +152,10 @@ export function taken(forms: readonly Command[], body: unknown): { reason: strin
   }
   if ('items' in given && !form.action.call) {
     return { reason: `${op} takes one item at a time: post its fields, not items` }
+  }
+  const wrong = form.action.fields && unfit(form.action.fields, op, body as Record<string, unknown>)
+  if (wrong) {
+    return { reason: wrong }
   }
   return { form, given }
 }
@@ -177,3 +182,67 @@ function read(v: Record<string, unknown>, path: (string | number)[]): { value: F
 // An idempotency key a command's post may carry: 1 to 255 visible ASCII
 // characters.
 export const KEY = /^[\x21-\x7e]{1,255}$/
+
+// The JSON Schema of the fields a form declares, as a command's body
+// carries them (architecture.md, "Rest"): each its kind, `x-cella-kind`,
+// money the currency it is typed in, `x-cella-currency`,
+// a list of texts an array and every other a text, a choice the values it
+// takes, and none but those; a file a page's form uploads, which a body
+// posted as JSON does not carry, is left out, and named in its
+// description.
+export function fielded(fields: FormFields): Shape {
+  const posted = Object.entries(fields).filter(([, f]) => f.kind !== 'file')
+  const files = Object.entries(fields).filter(([, f]) => f.kind === 'file').map(([name]) => name)
+  const required = posted.filter(([, f]) => f.required).map(([name]) => name)
+  return {
+    type: 'object',
+    description: `the write’s fields by name, as its form declares them${files.length ? `; its form also takes the file ${files.join(', ')}, which a page uploads and a body posted as JSON does not carry` : ''}`,
+    properties: Object.fromEntries(
+      posted.map(([name, f]) => [
+        name,
+        f.kind === 'texts'
+          ? { type: 'array', items: said, 'x-cella-kind': f.kind }
+          : { ...said, 'x-cella-kind': f.kind, ...(f.values ? { enum: [...f.values] } : {}), ...(f.currency ? { 'x-cella-currency': f.currency } : {}) },
+      ]),
+    ),
+    ...(required.length ? { required } : {}),
+    additionalProperties: false,
+  }
+}
+
+// What is wrong with a body's fields by the form's declaration, as
+// `fielded` describes them: a field it does not declare, or a file, a
+// list where it takes a text or a text where it takes a list, a value
+// outside a choice's, or a required field left out; each item's, where
+// the body carries items. Undefined where they fit.
+function unfit(fields: FormFields, op: string, body: Record<string, unknown>): string | undefined {
+  const posted = Object.entries(fields).filter(([, f]) => f.kind !== 'file')
+  const names = posted.map(([name]) => name).join(', ') || 'no field'
+  const one = (given: Record<string, unknown>, at: string): string | undefined => {
+    for (const [k, x] of Object.entries(given)) {
+      const f = fields[k]
+      if (!f || f.kind === 'file') {
+        return `${at}${k} is no field ${op} takes over JSON: it takes ${names}`
+      }
+      if (f.kind === 'texts' ? !Array.isArray(x) : typeof x !== 'string') {
+        return `${at}${k} is ${f.kind === 'texts' ? 'a list of texts' : `a text, its ${f.kind}`}`
+      }
+      if (f.values && !f.values.includes(x as string)) {
+        return `${at}${k} is one of ${f.values.join(', ')}, not ${x}`
+      }
+    }
+    const left = posted.filter(([name, f]) => f.required && !(name in given)).map(([name]) => name)
+    return left.length ? `${at}${op} needs ${left.join(', ')}` : undefined
+  }
+  const own = (x: unknown) => (x && typeof x === 'object' ? (x as Record<string, unknown>) : {})
+  if (Array.isArray(body.items)) {
+    for (const [place, i] of body.items.entries()) {
+      const wrong = one(own(own(i).fields), `item ${place}: `)
+      if (wrong) {
+        return wrong
+      }
+    }
+    return undefined
+  }
+  return one(own(body.fields), '')
+}

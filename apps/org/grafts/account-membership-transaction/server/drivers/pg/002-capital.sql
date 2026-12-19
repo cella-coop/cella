@@ -70,7 +70,8 @@ END;
 
 -- Each guard's WHENs are account-membership-transaction's rules,
 -- shared/models/rules.ts, compiled by its driver, but those it marks
--- sqlOnly; _tests/conformance.test.ts holds them equal.
+-- sqlOnly; _tests/conformance.test.ts holds them equal, and each THEN
+-- its rule's words.
 
 -- account:capital:pay — an associate pays in on their subscription from
 -- the bank, never more than they owe, and the entry is exactly that.
@@ -137,21 +138,25 @@ CREATE FUNCTION account_membership_transaction.repays(payload jsonb) RETURNS tex
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN r.member IS NULL THEN 'the member has no repayment ' || coalesce(x.n::text, 'named')
+    WHEN r.member IS NULL
+      THEN 'the member has no repayment ' || coalesce(x.n::text, 'none') || '. Name a repayment drawn up for a departed member.'
     WHEN r.entry IS DISTINCT FROM x.entry
-      THEN 'the member''s repayment ' || x.n || ' was paid on ' || coalesce(r.paid::text, 'another day') || ' by ' || coalesce(r.entry, 'another write')
-    WHEN r.due > cella.verdict_date() THEN 'the member''s repayment ' || x.n || ' falls due on ' || r.due
+      THEN 'the member''s repayment ' || coalesce(x.n::text, 'none') || ' was paid on ' || coalesce(r.paid::text, 'none') || ' by ' || coalesce(r.entry::text, 'none') || '. Pay a repayment not yet paid.'
+    WHEN r.due > cella.verdict_date()
+      THEN 'the member''s repayment ' || coalesce(x.n::text, 'none') || ' falls due on ' || coalesce(r.due::text, 'none') || '. Pay it from the day it falls due.'
     WHEN EXISTS (SELECT FROM account_membership_transaction.repayment e WHERE e.member = x.member AND e.n < x.n AND e.paid IS NULL)
-      THEN 'the member''s repayment ' || (SELECT min(e.n) FROM account_membership_transaction.repayment e WHERE e.member = x.member AND e.paid IS NULL) || ' comes first'
+      THEN 'the member''s repayment ' || coalesce(f.first::text, 'none') || ' comes first. Pay the member''s repayments in their turn.'
     WHEN (
       SELECT count(*) FILTER (WHERE NOT ((l.account = transaction.code('capital-repayable') AND l.side = 'debit') OR (l.account = transaction.code('bank') AND l.side = 'credit'))) <> 0
         OR count(*) <> 2 OR count(DISTINCT l.account) <> 2 OR bool_or(cella.minor(l.amount) <> cella.minor(r.amount))
       FROM transaction.lines l WHERE l.entry = x.entry
-    ) THEN coalesce(x.entry, 'the entry') || ' is not the member''s repayment ' || x.n || ' of ' || cella.minor(r.amount)
-      || ' cents: ' || transaction.code('capital-repayable') || ' debited and ' || transaction.code('bank') || ' credited by it, nothing else'
+    ) THEN coalesce(x.entry::text, 'none') || ' is not the member''s repayment ' || coalesce(x.n::text, 'none') || ' of ' || coalesce(cella.minor(r.amount)::text, 'none') || ' cents: ' || coalesce(transaction.code('capital-repayable')::text, 'none') || ' debited and ' || coalesce(transaction.code('bank')::text, 'none') || ' credited by it, nothing else. Post the repayment alone.'
   END
   FROM (SELECT payload ->> 'member' AS member, (payload ->> 'n')::integer AS n, payload ->> 'entry' AS entry) x
-  LEFT JOIN account_membership_transaction.repayment r ON r.member = x.member AND r.n = x.n;
+  LEFT JOIN account_membership_transaction.repayment r ON r.member = x.member AND r.n = x.n
+  CROSS JOIN LATERAL (
+    SELECT min(e.n) AS first FROM account_membership_transaction.repayment e WHERE e.member = x.member AND e.paid IS NULL
+  ) f;
 END;
 
 -- What each departed associate is owed: their repayments, paid and due.
@@ -187,21 +192,24 @@ CREATE FUNCTION account_membership_transaction.subscribes(payload jsonb) RETURNS
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN m.address IS NULL THEN 'the subscriber is no member'
-    WHEN m.status <> 'active' THEN 'the subscriber is ' || m.status || ': only a member admitted subscribes'
-    WHEN m.shares = 0 THEN 'the subscriber holds no shares to subscribe'
-    WHEN account.subscribe_flaw(m.shares, cella.verdict_date()) IS NOT NULL THEN account.subscribe_flaw(m.shares, cella.verdict_date())
+    WHEN m.address IS NULL THEN 'the subscriber is no member. Admit them first.'
+    WHEN m.status <> 'active'
+      THEN 'the subscriber is ' || coalesce(m.status::text, 'none') || ', and only a member admitted subscribes. Subscribe as the write that follows an admission.'
+    WHEN m.shares = 0
+      THEN 'the subscriber holds no shares to subscribe. Admit them with their shares.'
+    WHEN account.subscribe_flaw(m.shares, cella.verdict_date()) IS NOT NULL
+      THEN 'the shares are not sound on the terms of the day: ' || coalesce((account.subscribe_flaw(m.shares, cella.verdict_date()))::text, 'none') || '. Subscribe at least the minimum, its month open.'
     WHEN s.member IS NULL OR s.entry IS DISTINCT FROM x.entry OR s.account IS DISTINCT FROM x.account
-      THEN coalesce(x.entry, 'the entry') || ' is not the member''s subscription'
+      THEN coalesce(x.entry::text, 'none') || ' is not the member''s subscription. Make their one subscription by this write.'
     WHEN s.shares <> m.shares OR cella.minor(s.amount) IS DISTINCT FROM m.shares * cella.minor(t.share)
-      THEN 'the subscription is not the member''s ' || m.shares || ' shares at ' || cella.minor(t.share) || ' cents each'
+      THEN 'the subscription is not the member''s ' || coalesce(m.shares::text, 'none') || ' shares at ' || coalesce(cella.minor(t.share)::text, 'none') || ' cents each. Subscribe exactly their shares at the value of the day.'
     WHEN NOT EXISTS (SELECT FROM account.accounts a WHERE a.code = s.account AND a.holder = m.address AND a.parent = account.code('paid-capital'))
-      THEN s.account || ' is no capital account of the member''s under ' || account.code('paid-capital')
+      THEN coalesce(s.account::text, 'none') || ' is no capital account of the member''s under ' || coalesce(account.code('paid-capital')::text, 'none') || '. Subscribe on the account opened for them.'
     WHEN (
       SELECT count(*) <> 2 OR count(DISTINCT l.account) <> 2 OR bool_or(cella.minor(l.amount) <> cella.minor(s.amount))
         OR count(*) FILTER (WHERE (l.account = transaction.code('capital-called') AND l.side = 'debit') OR (l.account = transaction.code('capital-unpaid') AND l.side = 'credit')) <> 2
       FROM transaction.lines l WHERE l.entry = x.entry
-    ) THEN x.entry || ' is not a subscription of ' || cella.minor(s.amount) || ' cents: ' || transaction.code('capital-called') || ' debited and ' || transaction.code('capital-unpaid') || ' credited by it, nothing else'
+    ) THEN coalesce(x.entry::text, 'none') || ' is not a subscription of ' || coalesce(cella.minor(s.amount)::text, 'none') || ' cents: ' || coalesce(transaction.code('capital-called')::text, 'none') || ' debited and ' || coalesce(transaction.code('capital-unpaid')::text, 'none') || ' credited by it, nothing else. Post the subscription alone.'
   END
   FROM (SELECT payload ->> 'member' AS member, payload ->> 'entry' AS entry, payload ->> 'account' AS account) x
   LEFT JOIN membership.roster m ON m.address = x.member
@@ -259,36 +267,40 @@ CREATE FUNCTION account_membership_transaction.withdraws(payload jsonb) RETURNS 
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN m.address IS NULL THEN 'the payload names no member'
-    WHEN m.status <> 'exited' THEN 'the member is ' || m.status || ': only the capital of a member who left is withdrawn'
+    WHEN m.address IS NULL THEN 'no such member. Name a member who left.'
+    WHEN m.status <> 'exited'
+      THEN 'the member is ' || coalesce(m.status::text, 'none') || ', and only the capital of a member who left is withdrawn. Withdraw it once they have left.'
     WHEN cella.action() = 'account:own:withdraw' AND m.exit IS DISTINCT FROM 'withdrew'
-      THEN 'the member left by exclusion, not by their own withdrawal: their capital is withdrawn by account:capital:withdraw, citing the motion that excluded them'
-    WHEN t.id IS NULL THEN 'no terms govern an exit on ' || m.exited
-    WHEN w.member IS NULL OR w.entry IS DISTINCT FROM x.entry THEN coalesce(x.entry, 'the entry') || ' is not the member''s withdrawal'
+      THEN 'the member left by exclusion, not by their own withdrawal. Withdraw their capital by account:capital:withdraw, citing the motion that excluded them.'
+    WHEN t.id IS NULL
+      THEN 'no terms govern the day they exited, ' || coalesce(m.exited::text, 'none') || '. Adopt capital terms for that day.'
+    WHEN w.member IS NULL OR w.entry IS DISTINCT FROM x.entry
+      THEN coalesce(x.entry::text, 'none') || ' is not the member''s withdrawal. Make their one withdrawal by this write.'
     WHEN EXISTS (
       SELECT FROM account.accounts a WHERE a.holder = m.address AND a.parent = account.code('paid-capital') AND coalesce((
         SELECT sum(CASE l.side WHEN 'credit' THEN cella.minor(l.amount) ELSE -cella.minor(l.amount) END) FROM transaction.lines l WHERE l.account = a.code
       ), 0) <> 0
-    ) THEN 'the member''s capital accounts still hold capital after ' || x.entry
+    ) THEN 'the member''s capital accounts still hold capital after ' || coalesce(x.entry::text, 'none') || '. Move all they hold to ' || coalesce(transaction.code('capital-repayable')::text, 'none') || '.'
     WHEN c.unpaid NOT IN (0)
-      THEN 'what the member had not paid of their subscription is not cancelled'
+      THEN 'what the member had not paid of their subscription is not cancelled. Cancel what is left to pay.'
     WHEN e.other OR e.cancelled IS DISTINCT FROM coalesce(cella.minor(s.cancelled), 0) OR e.uncalled IS DISTINCT FROM e.cancelled
-      THEN x.entry || ' is not the member''s withdrawal: their capital accounts debited and ' || transaction.code('capital-repayable') || ' credited, ' || transaction.code('capital-unpaid') || ' debited and ' || transaction.code('capital-called') || ' credited by what is cancelled, nothing else'
+      THEN coalesce(x.entry::text, 'none') || ' is not the member''s withdrawal: their capital accounts debited and ' || coalesce(transaction.code('capital-repayable')::text, 'none') || ' credited, ' || coalesce(transaction.code('capital-unpaid')::text, 'none') || ' debited and ' || coalesce(transaction.code('capital-called')::text, 'none') || ' credited by what is cancelled, nothing else. Post the withdrawal alone.'
     WHEN e.owed > 0 AND (
       (SELECT count(*) FROM account_membership_transaction.repayment r WHERE r.member = m.address) <> t.repayments
       OR (SELECT sum(cella.minor(r.amount)) FROM account_membership_transaction.repayment r WHERE r.member = m.address) <> e.owed
-    ) THEN 'the repayments drawn up for the member are not the ' || t.repayments || ' adding up to the ' || e.owed || ' cents ' || x.entry || ' owes them'
+    ) THEN 'the repayments drawn up for the member are not the ' || coalesce(t.repayments::text, 'none') || ' adding up to the ' || coalesce(e.owed::text, 'none') || ' cents ' || coalesce(x.entry::text, 'none') || ' owes them. Draw up the repayments the terms say.'
     WHEN (SELECT count(DISTINCT a.circle) FROM account.accounts a WHERE a.holder = m.address AND a.parent = account.code('paid-capital')) > 1
-      THEN 'the member''s capital accounts are in '
-        || (SELECT string_agg(DISTINCT a.circle, ', ' ORDER BY a.circle) FROM account.accounts a WHERE a.holder = m.address AND a.parent = account.code('paid-capital'))
-        || ': a withdrawal changes accounts of one circle, so the circle it names covers them all'
+      THEN 'the member''s capital accounts are in ' || coalesce(h.circles::text, 'none') || ': a withdrawal changes accounts of one circle, so the circle it names covers them all. Keep the member''s capital accounts in one circle before withdrawing them.'
     WHEN payload ->> 'circle' IS DISTINCT FROM (SELECT min(a.circle) FROM account.accounts a WHERE a.holder = m.address AND a.parent = account.code('paid-capital'))
-      THEN 'the withdrawal names ' || coalesce(payload ->> 'circle', 'no circle') || ', and the member''s capital accounts are of '
-        || coalesce((SELECT min(a.circle) FROM account.accounts a WHERE a.holder = m.address AND a.parent = account.code('paid-capital')), 'none')
+      THEN 'the withdrawal names ' || coalesce(x.circle::text, 'none') || ', and the member''s capital accounts are of ' || coalesce(h.circle::text, 'none') || '. Name the circle of the capital accounts it withdraws.'
   END
-  FROM (SELECT payload ->> 'member' AS member, payload ->> 'entry' AS entry) x
+  FROM (SELECT payload ->> 'member' AS member, payload ->> 'entry' AS entry, payload ->> 'circle' AS circle) x
   LEFT JOIN membership.roster m ON m.address = x.member
   LEFT JOIN account.adopted t ON t.id = account.capital_for(m.exited)
+  CROSS JOIN LATERAL (
+    SELECT string_agg(DISTINCT a.circle, ', ' ORDER BY a.circle) AS circles, min(a.circle) AS circle
+    FROM account.accounts a WHERE a.holder = m.address AND a.parent = account.code('paid-capital')
+  ) h
   LEFT JOIN account_membership_transaction.withdrawal w ON w.member = x.member
   LEFT JOIN account_membership_transaction.subscription s ON s.member = x.member
   LEFT JOIN account_membership_transaction.called c ON c.member = x.member

@@ -2,8 +2,10 @@ import { atomic, call, whole, personal, refusal, type Called, type Deps, type Wr
 import { actions } from '@cella/org-account/models'
 import { logged, record } from '@cella/org-transaction/api'
 import type { Entry } from '@cella/org-transaction/models'
+import { words } from '@cella/org-models'
 import type { Paid, Pay } from '../../shared/models/capital.ts'
 import { event, evolve, versions } from '../../shared/models/evolve.ts'
+import { unsubscribed } from '../../shared/models/rules.ts'
 import type { Open } from '../ports/index.ts'
 
 const op = 'account:capital:pay' satisfies keyof typeof actions
@@ -29,7 +31,8 @@ export function paying(input: Pay, open: Open): Write<Paid> {
       const holdings = open(tx)
       const { day, account, currency, circle } = await holdings.loadPay(input.member)
       if (!account || !circle) {
-        throw refusal('the member has no subscription to pay')
+        const { reason, fix } = words(unsubscribed, {})
+        throw refusal(reason, fix)
       }
       const lines = await holdings.payLines(account, input.cents)
       posting = {

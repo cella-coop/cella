@@ -87,13 +87,13 @@ test('the statutes ask at least 20 shares, and nothing posts into a closed month
   await db.query(`UPDATE membership.member SET status = 'active', since = '2026-10-31', shares = 10 WHERE address = $1`, [ines])
   await db.query('SAVEPOINT admitted')
   const fewer = await judged(subscribing({ member: ines, motion: 'm-2026-012' }), 'account_membership_transaction.subscribes')
-  assert.equal(fewer.r, '10 shares are fewer than the 20 the capital\'s terms ask, by t-2021: ask at least 20 shares')
+  assert.equal(fewer.r, 'the shares are not sound on the terms of the day: 10 shares are fewer than the 20 the capital\'s terms ask, by t-2021: ask at least 20 shares. Subscribe at least the minimum, its month open.')
   assert.equal(fewer.value.entry, '', 'nothing is written')
   await db.query('ROLLBACK TO SAVEPOINT admitted')
   await db.query(`UPDATE membership.member SET shares = 20 WHERE address = $1`, [ines])
   await db.query(`UPDATE account.period SET closed = '2026-10-31' WHERE month = '2026-10'`)
   const closed = await judged(subscribing({ member: ines, motion: 'm-2026-012' }), 'account_membership_transaction.subscribes')
-  assert.equal(closed.r, '2026-10 is closed, so nothing subscribed on 2026-10-31 posts into it: the first open month is 2026-11')
+  assert.equal(closed.r, 'the shares are not sound on the terms of the day: 2026-10 is closed, so nothing subscribed on 2026-10-31 posts into it: the first open month is 2026-11. Subscribe at least the minimum, its month open.')
   assert.equal((await one<{ n: string }>('SELECT count(*) AS n FROM transaction.entry')).n, '0', 'nothing is written')
   await db.query('ROLLBACK')
 })
@@ -123,7 +123,7 @@ test('admitted, Inès subscribes her 20 shares by the write that follows: her ac
   assert.deepEqual(c, { subscribed: '100000', account: '101302', frozen: false })
   assert.deepEqual(await one('SELECT amount, paid, unpaid FROM account_membership_transaction.called WHERE member = $1', [ines]), { amount: '100000', paid: '0', unpaid: '100000' })
   const again = await one<{ r: string }>('SELECT account_membership_transaction.subscribes($1) AS r', [{ member: ines, account: '101303', entry: 'je-0002' }])
-  assert.equal(again.r, 'je-0002 is not the member\'s subscription')
+  assert.equal(again.r, 'je-0002 is not the member\'s subscription. Make their one subscription by this write.')
 })
 
 test('a payment in moves what it pays from 1012 to her account; beyond what she owes, or not exactly the payment, it is refused', async () => {
@@ -180,7 +180,7 @@ test('draws add up against the limit, and the guard refuses one not the actor\'s
   // Outside a write there is no actor, so the guard says first that it is
   // not the actor's own; the limit it reads is the view's.
   const r = await one<{ r: string }>('SELECT account_membership_transaction.draws($1) AS r', [{ member: hugo, amount: commitment, entry: beyond }])
-  assert.match(r.r, /may draw only on their own account/)
+  assert.match(r.r, /^a member draws only on their own account\. Sign in as the member who draws\.$/)
   const left = await one<{ drawn: string; allowance: string }>('SELECT drawn, allowance FROM account_membership_transaction.drawn WHERE member = $1', [hugo])
   assert.ok(whole(left.drawn) > whole(left.allowance))
 })
@@ -239,7 +239,7 @@ test('a member who leaves has their capital withdrawn by the write that follows:
 
 test('one who leaves owing has the rest of their subscription cancelled, repaid on the terms of the day they exited; one still a member withdraws nothing', async () => {
   const active = await one<{ r: string }>('SELECT account_membership_transaction.withdraws($1) AS r', [{ member: ines, entry: 'je-9999' }])
-  assert.match(active.r, /the member is active: only the capital of a member who left is withdrawn/)
+  assert.match(active.r, /the member is active, and only the capital of a member who left is withdrawn/)
   // She exits on 15 October, and terms of two repayments are adopted
   // after it, before her withdrawal settles.
   await db.query(`UPDATE membership.member SET status = 'exited', exited = '2026-10-15', exit = 'excluded' WHERE address = $1`, [ines])

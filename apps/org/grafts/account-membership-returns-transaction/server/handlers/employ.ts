@@ -3,8 +3,10 @@ import { actions } from '@cella/org-returns/models'
 import { crediting } from '@cella/org-membership/api'
 import { logged, record } from '@cella/org-transaction/api'
 import type { Entry } from '@cella/org-transaction/models'
+import { words } from '@cella/org-models'
 import type { Credited, Employ } from '../../shared/models/returns.ts'
 import { event, evolve, versions } from '../../shared/models/evolve.ts'
+import { shareless } from '../../shared/models/rules.ts'
 import type { Open } from '../ports/index.ts'
 
 const op = 'returns:part:employ' satisfies keyof typeof actions
@@ -38,7 +40,8 @@ export function employing(input: Employ, open: Open): Write<Credited> {
         throw new Error(`the member was credited the shares of their part of ${input.distribution} already`)
       }
       if (!p || !p.account) {
-        throw new Error(`the member's part of ${input.distribution} buys no shares`)
+        const { reason, fix } = words(shareless, { distribution: input.distribution })
+        throw refusal(reason, fix)
       }
       const cents = whole(p.capital)
       posting = {

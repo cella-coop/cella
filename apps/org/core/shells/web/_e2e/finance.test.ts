@@ -227,9 +227,9 @@ test('Thomas draws 300 € within his 500 € limit; another 300 € is refused,
   const within = await draw({ member: thomas, cents: 300_00 }, as(thomas))
   assert.equal(within.state, 'settled')
   const beyond = await draw({ member: thomas, cents: 300_00 }, as(thomas))
-  assert.match(reason(beyond), /a draw of 30000 cents exceeds what is left of the member's draw limit, 20000 of 50000 cents/)
+  assert.match(reason(beyond), /a draw of 30000 cents brings what the member drew to 60000 cents, past their draw limit of 50000 cents\. Draw no more than is left of it\./)
   const other = await draw({ member: thomas, cents: 10_00 }, as(julien))
-  assert.match(reason(other), /the actor may draw only on their own account/)
+  assert.match(reason(other), /a member draws only on their own account\. Sign in as the member who draws\./)
   await balanced()
 })
 
@@ -325,7 +325,7 @@ test('a member who leaves draws nothing more, even before the freeze that follow
   try {
     assert.equal((await one<{ frozen: boolean }>(`SELECT frozen FROM account.account WHERE holder = $1`, [sofia])).frozen, false)
     const late = await draw({ member: sofia, cents: 10_00 }, as(sofia))
-    assert.match(reason(late), /the member is exited: only an active member draws/)
+    assert.match(reason(late), /the member is exited, and only an active member draws\. Draw as an active member\./)
   } finally {
     // An exit is final, so its undoing skips the trigger that says so.
     await su.query('BEGIN')

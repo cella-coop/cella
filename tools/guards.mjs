@@ -30,9 +30,6 @@ export const pending = new Set([
 // rules' reasons and fixes, by name. Each leaves as its guards' THENs
 // become its rules' words, its conformance test calling `unsaid`.
 export const unsaid = new Set([
-  'account-membership-payslip-transaction',
-  'account-membership-returns-transaction',
-  'account-membership-transaction',
   'bill',
   'bill-transaction',
   'contact',

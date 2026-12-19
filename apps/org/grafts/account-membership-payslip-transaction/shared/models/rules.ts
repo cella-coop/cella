@@ -38,21 +38,32 @@ export interface Planning {
   withheld: number
   actor: string | null
   today: Day
+  // What its words name, which SQL alone reads, null in the preview: what
+  // the terms in force allow, in the words of the rule they copy, quoted,
+  // or by their id and limit where the reader may not read the rule.
+  allows: string | null
 }
 
 const spread = 'account:capital:spread'
 
-// In the order its guard tries them: the first that refuses says why.
+// Something owed on a subscription, which a spread needs: refused by the
+// spread's handler before its payload is built, in the words `spreads`
+// says.
+export const unowed = rule<Planning>({
+  on: spread,
+  when: (s) => s.called.exists().and(s.unpaid.gt(0)),
+  refuse: { reason: 'the member owes nothing on a subscription', fix: 'Spread only what a subscription still owes.' },
+})
+
+// In the order its guard tries them: the first that refuses says why,
+// in the words its guard says, its reason and its fix, a `{field}` in
+// them the value read (architecture.md, "Conformance").
 export const rules = [
-  rule<Planning>({
-    on: spread,
-    when: (s) => s.called.exists().and(s.unpaid.gt(0)),
-    refuse: { reason: 'the member owes nothing on a subscription', fix: 'Spread only what a subscription still owes.' },
-  }),
+  unowed,
   rule<Planning>({
     on: spread,
     when: (s) => s.limit.exists().and(s.instalments.le(s.allowed)),
-    refuse: { reason: 'more instalments than the capital\'s terms allow, less those already withheld', fix: 'Spread it over fewer instalments.' },
+    refuse: { reason: 'the member spreads their subscription over {instalments} instalments, {withheld} already withheld from their pay, more than the capital\'s terms allow: {allows}', fix: 'Spread it over fewer instalments.' },
   }),
   rule<Planning>({
     on: spread,
@@ -62,7 +73,7 @@ export const rules = [
         .and(s.since.eq(s.today))
         .and(s.instalments.exists().not().or(s.planned.eq(s.instalments).and(s.each.eq(s.share))))
         .and(s.prior.eq(s.withheld)),
-    refuse: { reason: 'the plan was not set by this write', fix: 'Set the plan: the instalments asked, each what is owed divided by them, rounded up to the cent.' },
+    refuse: { reason: 'the member\'s plan of {instalments} instalments was not set by this write', fix: 'Set the plan: the instalments asked, each what is owed divided by them, rounded up to the cent.' },
   }),
   rule<Planning>({
     on: spread,

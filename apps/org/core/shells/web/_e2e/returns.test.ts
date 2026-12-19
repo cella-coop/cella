@@ -334,7 +334,7 @@ test('the assembly adopts a rule mixing pay and time from 2027, and its values a
 test('the second year runs with no fixture SQL: finance opens 2027, closes 2026 and drafts its split; the assembly moves to approve it; it is approved and distributed', async () => {
   await on('2026-12-01')
   const gap = await open({ month: '2027-02' }, as(julien))
-  assert.match(reason(gap), /^the periods follow one another with no gap\. Open the month after the latest, or before the first\.$/)
+  assert.match(reason(gap), /^2027-02 leaves a gap: the books would hold \d+ periods over \d+ months, and they follow one another with no gap\. Open the month after the latest, or before the first\.$/)
   const lead = await open({ month: '2027-01' }, as(hugo))
   assert.match(reason(lead), /close-period/)
   settled(await open({ month: '2027-01' }, as(julien)))

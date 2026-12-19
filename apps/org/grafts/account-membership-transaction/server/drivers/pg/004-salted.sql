@@ -20,19 +20,22 @@ CREATE OR REPLACE FUNCTION account_membership_transaction.draws(payload jsonb) R
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN x.member IS DISTINCT FROM cella.actor() THEN 'the actor may draw only on their own account, not another member''s'
-    WHEN m.status IS DISTINCT FROM 'active' THEN 'the member is ' || coalesce(m.status, 'no member') || ': only an active member draws'
-    WHEN w.account IS NULL THEN 'the member holds no capital account'
-    WHEN w.frozen = TRUE THEN w.account || ' is frozen: the member left, and draws nothing until it is repaid'
-    WHEN d.amount IS NULL THEN coalesce(x.entry, 'the entry') || ' records no draw of the member''s'
+    WHEN x.member IS DISTINCT FROM cella.actor()
+      THEN 'a member draws only on their own account. Sign in as the member who draws.'
+    WHEN m.status IS DISTINCT FROM 'active'
+      THEN 'the member is ' || coalesce(m.status::text, 'none') || ', and only an active member draws. Draw as an active member.'
+    WHEN w.account IS NULL THEN 'the member holds no capital account. Subscribe their shares first.'
+    WHEN w.frozen = TRUE
+      THEN 'the member''s capital account ' || coalesce(w.account::text, 'none') || ' is frozen. Draw nothing until it is repaid.'
+    WHEN d.amount IS NULL
+      THEN coalesce(x.entry::text, 'none') || ' records no draw of the member''s. Record the draw with its entry.'
     WHEN w.allowance IS NULL OR w.drawn > w.allowance
-      THEN 'a draw of ' || d.amount || ' cents exceeds what is left of the member''s draw limit, '
-        || greatest(coalesce(w.allowance, 0) - w.drawn + d.amount, 0) || ' of ' || coalesce(w.allowance, 0) || ' cents'
+      THEN 'a draw of ' || coalesce(d.amount::text, 'none') || ' cents brings what the member drew to ' || coalesce(w.drawn::text, 'none') || ' cents, past their draw limit of ' || coalesce(w.allowance::text, 'none') || ' cents. Draw no more than is left of it.'
     WHEN (
       SELECT count(*) FILTER (WHERE NOT ((l.account = transaction.code('member-current') AND l.side = 'debit') OR (l.account = transaction.code('bank') AND l.side = 'credit'))) <> 0
         OR count(*) <> 2 OR count(DISTINCT l.account) <> 2 OR bool_or(cella.minor(l.amount) <> d.amount)
       FROM transaction.lines l WHERE l.entry = x.entry
-    ) THEN x.entry || ' is not a draw of ' || d.amount || ' cents: ' || transaction.code('member-current') || ' debited and ' || transaction.code('bank') || ' credited by it, nothing else'
+    ) THEN coalesce(x.entry::text, 'none') || ' is not a draw of ' || coalesce(d.amount::text, 'none') || ' cents: ' || coalesce(transaction.code('member-current')::text, 'none') || ' debited and ' || coalesce(transaction.code('bank')::text, 'none') || ' credited by it, nothing else. Post the draw alone.'
   END
   FROM (SELECT payload ->> 'member' AS member, payload ->> 'entry' AS entry) x
   LEFT JOIN membership.roster m ON m.address = x.member
@@ -47,12 +50,12 @@ CREATE OR REPLACE FUNCTION account_membership_transaction.pays(payload jsonb) RE
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN c.member IS NULL THEN 'the member has no subscription to pay'
+    WHEN c.member IS NULL
+      THEN 'the member has no subscription to pay. Pay in on a member''s subscription.'
     WHEN d.amount IS NULL
-      THEN coalesce(x.entry, 'the entry') || ' records no payment from the bank on the member''s subscription'
+      THEN coalesce(x.entry::text, 'none') || ' records no payment from the bank on the member''s subscription. Record the payment with its entry.'
     WHEN c.unpaid < 0
-      THEN 'a payment of ' || d.amount || ' cents exceeds what the member owes on their subscription, '
-        || (c.unpaid + d.amount) || ' cents'
+      THEN 'a payment of ' || coalesce(d.amount::text, 'none') || ' cents exceeds what the member owes on their subscription, ' || coalesce((c.unpaid + d.amount)::text, 'none') || ' cents. Pay in no more than they owe.'
     WHEN EXISTS (
       (SELECT p.account, p.side, p.cents FROM account_membership_transaction.paying(c.account, d.amount) p)
       EXCEPT ALL
@@ -61,8 +64,7 @@ BEGIN ATOMIC
       (SELECT l.account, l.side, cella.minor(l.amount) FROM transaction.lines l WHERE l.entry = x.entry)
       EXCEPT ALL
       (SELECT p.account, p.side, p.cents FROM account_membership_transaction.paying(c.account, d.amount) p)
-    ) THEN x.entry || ' is not a payment of ' || d.amount || ' cents on the member''s subscription: '
-      || transaction.code('bank') || ' debited and ' || transaction.code('capital-called') || ' credited, ' || transaction.code('capital-unpaid') || ' debited and ' || c.account || ' credited, nothing else'
+    ) THEN coalesce(x.entry::text, 'none') || ' is not a payment of ' || coalesce(d.amount::text, 'none') || ' cents on the member''s subscription: ' || coalesce(transaction.code('bank')::text, 'none') || ' debited and ' || coalesce(transaction.code('capital-called')::text, 'none') || ' credited, ' || coalesce(transaction.code('capital-unpaid')::text, 'none') || ' debited and ' || coalesce(c.account::text, 'none') || ' credited, nothing else. Post the payment alone.'
   END
   FROM (SELECT payload ->> 'member' AS member, payload ->> 'entry' AS entry) x
   LEFT JOIN account_membership_transaction.called c ON c.member = x.member

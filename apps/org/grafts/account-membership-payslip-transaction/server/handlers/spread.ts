@@ -1,7 +1,9 @@
 import { atomic, call, whole, personal, refusal, type Called, type Deps, type Write } from '@cella/org-db'
 import { actions } from '@cella/org-account/models'
+import { words } from '@cella/org-models'
 import type { Spread, Spreading } from '../../shared/models/plan.ts'
 import { event, evolve, versions } from '../../shared/models/evolve.ts'
+import { unowed } from '../../shared/models/rules.ts'
 import type { Open } from '../ports/index.ts'
 
 const op = 'account:capital:spread' satisfies keyof typeof actions
@@ -31,7 +33,8 @@ export function spreading(input: Spread, open: Open): Write<Spreading> {
       const owed = await plans.owed(input.member, input.instalments)
       const { currency, circle } = owed
       if (!circle) {
-        throw refusal('the member owes nothing on a subscription')
+        const { reason, fix } = words(unowed, {})
+        throw refusal(reason, fix)
       }
       const each = whole(owed.each, true)
       if (each !== null && input.instalments > 0) {

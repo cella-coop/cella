@@ -2,8 +2,10 @@ import { atomic, call, personal, refusal, type Called, type Deps, type Write } f
 import { actions } from '@cella/org-account/models'
 import { codes, logged, record } from '@cella/org-transaction/api'
 import type { Entry } from '@cella/org-transaction/models'
+import { words } from '@cella/org-models'
 import type { Draw, Drawn } from '../../shared/models/draw.ts'
 import { event, evolve, versions } from '../../shared/models/evolve.ts'
+import { capitalless } from '../../shared/models/rules.ts'
 import type { Open } from '../ports/index.ts'
 
 const op = 'account:account:draw' satisfies keyof typeof actions
@@ -35,7 +37,8 @@ export function drawing(input: Draw, open: Open): Write<Drawn> {
       // to the base, never books it as another.
       const { day, currency, circle } = await holdings.loadDraw(input.member)
       if (!circle) {
-        throw refusal('the member holds no capital account')
+        const { reason, fix } = words(capitalless, {})
+        throw refusal(reason, fix)
       }
       const at = await codes(tx, ['member-current', 'bank'])
       posting = {

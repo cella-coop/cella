@@ -37,35 +37,49 @@ export interface Employing {
   // the jurisdiction's chart (`account.code('paid-capital')`).
   under: string | null
   frozen: boolean | null
+  // What its words name: the distribution the payload names; and, which
+  // SQL alone reads, null in the preview, the account the credit names as
+  // the payload's, and the code of the work share owed in the
+  // jurisdiction's chart.
+  distribution: string | null
+  credits: string | null
+  workShare: string | null
 }
 
 const employ = 'returns:part:employ'
 
-// In the order its guard tries them: the first that refuses says why.
+// A part that buys shares, which employing one needs: refused by the
+// employ's handler before its payload is built, in the words `employs`
+// says.
+export const shareless = rule<Employing>({
+  on: employ,
+  when: (s) => s.split.exists(),
+  refuse: { reason: 'the member\'s part of {distribution} buys no shares', fix: 'Employ a part that buys shares.' },
+})
+
+// In the order its guard tries them: the first that refuses says why,
+// in the words its guard says, its reason and its fix, a `{field}` in
+// them the value read (architecture.md, "Conformance").
 export const rules = [
-  rule<Employing>({
-    on: employ,
-    when: (s) => s.split.exists(),
-    refuse: { reason: 'the member\'s part of the distribution buys no shares', fix: 'Employ a part that buys shares.' },
-  }),
+  shareless,
   rule<Employing>({
     on: employ,
     when: (s) => s.credit.exists().and(s.credited.eq(s.entry)),
-    refuse: { reason: 'this write credited the member no shares', fix: 'Credit the shares in the write that employs the part.' },
+    refuse: { reason: 'this write credited the member no shares of {distribution}', fix: 'Credit the shares in the write that employs the part.' },
   }),
   rule<Employing>({
     on: employ,
     when: (s) => s.bought.eq(s.shares).and(s.amount.eq(s.capital)).and(s.blocked.eq(s.until)),
-    refuse: { reason: 'the credit is not the shares its terms give, at their value, blocked until the day the law sets', fix: 'Credit what the split gives.' },
+    refuse: { reason: 'the credit of {distribution} is not the shares its terms give, at their value, blocked until the day the law sets', fix: 'Credit what the split gives.' },
   }),
   rule<Employing>({
     on: employ,
     when: (s) => s.account.exists().and(s.holder.eq(s.member)).and(s.parent.eq(s.under)).and(s.frozen.eq(false)),
-    refuse: { reason: 'the account is no open capital account of the member', fix: 'Credit their capital account under the members\' paid capital, not frozen.' },
+    refuse: { reason: '{credits} is no open capital account of the member\'s', fix: 'Credit their capital account under the members\' paid capital, not frozen.' },
   }),
   rule({
     on: employ,
     sqlOnly: 'several records: the entry\'s lines, against the work share debited and the capital account credited',
-    refuse: { reason: 'the entry does not post exactly the shares the part buys', fix: 'Post the work share owed debited and their capital account credited, and no other line.' },
+    refuse: { reason: '{entry} does not post exactly the shares the member\'s part buys', fix: 'Post {workShare}, the work share owed, debited and their capital account credited, and no other line.' },
   }),
 ]

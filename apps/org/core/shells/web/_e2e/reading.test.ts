@@ -342,7 +342,8 @@ test('a query written in SQL reads as its reader: Inès reads the tasks of Web\'
   // its analytical contract publishes, which read as their owner and only
   // through the port (analytics-shell.test.ts): nothing of the coop's,
   // only what its feat's row-level policies give him as his own, his
-  // membership, his employment and his contract, his vote, his time, his
+  // membership, his employment, whole and as a command loads it, and his
+  // contract, his vote, his time, his
   // capital account, his salaries, his payslips and their runs, the rights
   // he holds as every person and no mandate, and the registries every
   // reader reads alike, the statements' rubrics and the procedures a
@@ -370,6 +371,7 @@ test('a query written in SQL reads as its reader: Inès reads the tasks of Web\'
     'membership.powers': rights,
     'employment.staff': his('address', 'employment'),
     'employment.contracts': his('address', 'contract'),
+    'employment.readable': his('address', 'worker'),
     'motion.votes': his('member', 'vote'),
     'timesheet.logged': his('member', 'time entries'),
     'timesheet.periods': his('member', 'months of time'),

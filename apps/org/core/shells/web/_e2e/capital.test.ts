@@ -303,7 +303,7 @@ async function decided(kind: 'admit' | 'exclude', args: Record<string, string | 
 }
 
 // What an excluded member's own freeze and own withdrawal are refused.
-const own = /^the (holder|member) left by exclusion, not by their own withdrawal: their capital is (frozen by account:account:freeze|withdrawn by account:capital:withdraw), citing the motion that excluded them$/
+const own = /^(the holder left by exclusion, not by their own withdrawal\. Freeze it by account:account:freeze, citing the motion that excluded them\.|the member left by exclusion, not by their own withdrawal: their capital is withdrawn by account:capital:withdraw, citing the motion that excluded them)$/
 
 test('an exclusion the assembly carries is followed by the freeze and the withdrawal of the capital, each an effect citing it, its actor Camille; the excluded member\'s own are refused', async () => {
   const before = await balance('101308')
@@ -328,7 +328,7 @@ test('an exclusion the assembly carries is followed by the freeze and the withdr
     ],
   })
   // After them, nothing of his is left to freeze or withdraw as his own.
-  assert.match(reason(await freezeOwn({ holder: malik }, as(malik))), /the freeze names other accounts than the holder's: name every account they hold/)
+  assert.match(reason(await freezeOwn({ holder: malik }, as(malik))), /the freeze names other accounts than those the holder holds\. Name every account they hold, and no other\./)
   await assert.rejects(withdrawOwn({ member: malik }, as(malik)), /the member holds and owes no capital to withdraw/)
   await balanced()
 })

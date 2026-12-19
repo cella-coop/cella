@@ -21,7 +21,8 @@ async function freezes(tx: Db, op: Op, holder: string, open: Open): Promise<{ co
   const unfrozen = held.filter((a) => !a.frozen).sort((a, b) => (a.code < b.code ? -1 : a.code > b.code ? 1 : 0))
   const codes = unfrozen.map((a) => a.code)
   const next = evolved(loaded({ accounts: held }), op, { holder, accounts: codes }, by)
-  judged<Freezing>(op, { holder, unfrozen: [...next.accounts.values()].filter((a) => !a.frozen).length })
+  const circles = [...new Set(held.map((a) => a.circle))].sort()
+  judged<Freezing>(op, { holder, unfrozen: [...next.accounts.values()].filter((a) => !a.frozen).length, circles: circles.join(', ') || null, circle: circles[0] ?? null })
   if ((await books.appendFrozen(holder, unfrozen)) !== codes.length) {
     throw refusal('the holder\'s accounts moved on since they were read')
   }

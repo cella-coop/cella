@@ -2,7 +2,7 @@ import { atomic, call, refusal, type Called, type Deps, type Write } from '@cell
 import { actions } from '../../shared/models/actions.ts'
 import type { Close, Closed } from '../../shared/models/period.ts'
 import type { Open } from '../ports/index.ts'
-import { evolved, judged, loaded, perioded, there } from './books.ts'
+import { evolved, judged, loaded, perioded, there, unheld } from './books.ts'
 
 const op = 'account:period:close' satisfies keyof typeof actions
 
@@ -20,7 +20,7 @@ const op = 'account:period:close' satisfies keyof typeof actions
 const closing = (input: Close, open: Open): Write<Closed> => ({
   op,
   request: input,
-  load: there('period', input.month, open, `no period ${input.month}`),
+  load: there('period', input.month, open, () => unheld(input.month)),
   state: async (tx) => {
     const books = open(tx)
     const { periods, by } = await books.loadPeriods()
@@ -28,7 +28,7 @@ const closing = (input: Close, open: Open): Write<Closed> => ({
     const was = s.periods.get(input.month)
     const circle = await books.circle('period', input.month)
     if (!was || !circle) {
-      throw refusal(`no period ${input.month}`)
+      throw unheld(input.month)
     }
     if (was.closed !== null) {
       throw refusal(`${was.month} closed on ${was.closed}`)

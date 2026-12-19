@@ -1,8 +1,8 @@
-import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
+import { atomic, call, type Called, type Deps, type Write } from '@cella/org-db'
 import { actions } from '../../shared/models/actions.ts'
 import type { OpenPeriod, PeriodOpened } from '../../shared/models/period.ts'
 import type { Open } from '../ports/index.ts'
-import { evolved, judged, loaded, perioded } from './books.ts'
+import { evolved, judged, loaded, perioded, unheld } from './books.ts'
 
 const op = 'account:period:open' satisfies keyof typeof actions
 
@@ -12,7 +12,7 @@ const op = 'account:period:open' satisfies keyof typeof actions
 // opening one already open changes nothing and appends nothing. The
 // payload names the period's circle, read from it once opened, which the
 // guards read; a period not there once opened is refused, in
-// `account.opens`' words.
+// `account.opens`' first rule's words.
 const opening = (input: OpenPeriod, books: Open): Write<PeriodOpened> => ({
   op,
   request: input,
@@ -27,7 +27,7 @@ const opening = (input: OpenPeriod, books: Open): Write<PeriodOpened> => ({
     }
     const circle = await port.circle('period', input.month)
     if (!circle) {
-      throw refusal(`no period ${input.month}`)
+      throw unheld(input.month)
     }
     return { month: input.month, circle }
   },

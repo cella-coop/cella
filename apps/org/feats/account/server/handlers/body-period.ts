@@ -20,7 +20,7 @@ const saving = (input: BodySavePeriod, open: Open): Write<BodySavedPeriod> => {
   return {
     op,
     request: input,
-    load: there('period', input.period, open, `no record ${input.period}`),
+    load: there('period', input.period, open, () => refusal(`no record ${input.period}`)),
     state: async (tx) => {
       const books = open(tx)
       replaced = await books.lock('period', input.period)

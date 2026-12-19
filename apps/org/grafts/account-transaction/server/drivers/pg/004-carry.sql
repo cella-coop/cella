@@ -1,6 +1,7 @@
 -- Its WHENs are account-transaction's rules, shared/models/rules.ts,
 -- compiled by its driver, but those it marks sqlOnly;
--- _tests/conformance.test.ts holds them equal.
+-- _tests/conformance.test.ts holds them equal, and each THEN its
+-- rule's words.
 
 -- account-transaction:entry:carry — an entry carried over from the books
 -- of the coop's last tool, such as the à-nouveaux entry of its opening
@@ -17,18 +18,20 @@ CREATE FUNCTION account_transaction.carries(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN e.id IS NULL THEN 'no entry ' || coalesce(x.entry, 'is named')
-    WHEN e.date IS DISTINCT FROM x.date THEN e.id || ' is not the entry the write carried over'
+    WHEN e.id IS NULL THEN 'no entry ' || coalesce(x.entry::text, 'none') || '. Record the entry the write carries over.'
+    WHEN e.date IS DISTINCT FROM x.date
+      THEN coalesce(e.id::text, 'none') || ' is dated ' || coalesce(e.date::text, 'none') || ', not ' || coalesce(x.date::text, 'none') || ' as the write carried it over. Carry the entry over on the date its books give.'
     WHEN (SELECT count(*) FROM transaction.journal_lines l WHERE l.entry = e.id) IS DISTINCT FROM jsonb_array_length(coalesce(payload -> 'lines', '[]'::jsonb))::bigint
       OR (SELECT sum(cella.minor(l.amount)) FROM transaction.journal_lines l WHERE l.entry = e.id AND l.side = 'debit')
          IS DISTINCT FROM (SELECT sum((p ->> 'cents')::bigint) FROM jsonb_array_elements(payload -> 'lines') p WHERE p ->> 'side' = 'debit')
-      THEN e.id || ' is not the entry the write carried over'
-    WHEN u.unopened IS NOT NULL THEN u.unopened
+      THEN coalesce(e.id::text, 'none') || ' is not the entry the write carried over, with its lines. Carry the entry over with the lines its books give.'
+    WHEN u.unopened IS NOT NULL
+      THEN 'an account was not opened as the write names: ' || coalesce(u.unopened::text, 'none') || '. Open each account the entry names of its class''s kind.'
   END
   FROM (SELECT payload ->> 'entry' AS entry, (payload ->> 'date')::date AS date) x
   LEFT JOIN transaction.journal_entries e ON e.id = x.entry
   LEFT JOIN LATERAL (
-    SELECT string_agg(o.code || ' was not opened as the write names', '; ' ORDER BY o.code) AS unopened
+    SELECT string_agg(o.code, ', ' ORDER BY o.code) AS unopened
     FROM jsonb_array_elements_text(coalesce(payload -> 'opened', '[]'::jsonb)) AS o(code)
     LEFT JOIN account.whole_chart a ON a.code = o.code
     WHERE a.code IS NULL OR a.kind IS DISTINCT FROM account.kind_of(o.code)

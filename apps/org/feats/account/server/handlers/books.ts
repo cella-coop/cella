@@ -1,7 +1,7 @@
 import { refusal, type Db } from '@cella/org-db'
-import { day, decide } from '@cella/org-models'
+import { day, decide, words } from '@cella/org-models'
 import { empty, event, evolve, versions, type Charted, type Evolved, type Kept } from '../../shared/models/evolve.ts'
-import { rules, type Perioded } from '../../shared/models/rules.ts'
+import { kept, rules, type Perioded } from '../../shared/models/rules.ts'
 import type { Bodied, By, Open } from '../ports/index.ts'
 
 // What account's handlers share as each loads, decides, evolves and
@@ -28,12 +28,20 @@ export const evolved = (s: Evolved, op: string, payload: Record<string, unknown>
 
 // Judges by account's rules what they read of the state evolve left, so
 // a write they refuse is refused before anything is written, in the
-// rule's words.
+// rule's words, filled with the values read, as its guard says them.
 export const judged = <S extends object>(op: string, state: S): void => {
   const refused = decide(rules, op, state)
   if (refused) {
-    throw refusal(`${refused.refuse.reason}. ${refused.refuse.fix}`)
+    const { reason, fix } = words(refused, state)
+    throw refusal(reason, fix)
   }
+}
+
+// A month the books do not hold, refused before its payload is built in
+// the words `account.closes` and `account.opens` say of it.
+export const unheld = (month: string): Error => {
+  const { reason, fix } = words(kept, { named: month })
+  return refusal(reason, fix)
 }
 
 const months = (month: string) => {
@@ -54,6 +62,7 @@ export const perioded = (s: Evolved, month: string, by: By): Perioded => {
   const p = s.periods.get(month)
   const all = [...s.periods.keys()].sort()
   return {
+    named: month,
     month: p ? p.month : null,
     closed: p?.closed ? day(p.closed) : null,
     end: p ? end(p.month) : null,
@@ -65,10 +74,10 @@ export const perioded = (s: Evolved, month: string, by: By): Perioded => {
 }
 
 // A record of the books as its reader loads it, before the write's
-// transaction: none, or one they cannot read, refused in `words`, the
+// transaction: none, or one they cannot read, refused by `refused`, the
 // same for both, so a refusal never tells that a record exists.
-export const there = (record: Bodied, key: string, open: Open, words: string) => async (db: Db): Promise<void> => {
+export const there = (record: Bodied, key: string, open: Open, refused: () => Error) => async (db: Db): Promise<void> => {
   if ((await open(db).circle(record, key)) === null) {
-    throw refusal(words)
+    throw refused()
   }
 }

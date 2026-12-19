@@ -19,7 +19,8 @@ GRANT UPDATE (frozen) ON account.account TO cella_app;
 
 -- Each guard's WHENs are account's rules, shared/models/rules.ts,
 -- compiled by its driver, but those it marks sqlOnly;
--- _tests/conformance.test.ts holds them equal.
+-- _tests/conformance.test.ts holds them equal, and each THEN its
+-- rule's words.
 
 -- account:account:freeze — the accounts the payload names are exactly
 -- those the holder holds, each frozen: the write froze every one. They
@@ -31,19 +32,16 @@ CREATE FUNCTION account.freezes(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN p.holder IS NULL THEN 'a freeze names whose accounts it freezes'
+    WHEN p.holder IS NULL THEN 'a freeze names whose accounts it freezes. Name the holder.'
     WHEN (SELECT count(*) FROM account.account a WHERE a.holder = p.holder AND NOT a.frozen) <> 0
-      THEN (SELECT min(a.code) FROM account.account a WHERE a.holder = p.holder AND NOT a.frozen) || ', the holder''s, is not frozen'
+      THEN 'an account the holder holds is not frozen (' || coalesce(((SELECT count(*) FROM account.account a WHERE a.holder = p.holder AND NOT a.frozen))::text, 'none') || ' in all). Freeze every account they hold.'
     WHEN coalesce((SELECT array_agg(a.code ORDER BY a.code) FROM account.account a WHERE a.holder = p.holder), '{}')
       IS DISTINCT FROM coalesce((SELECT array_agg(c ORDER BY c) FROM jsonb_array_elements_text(payload -> 'accounts') c), '{}')
-      THEN 'the freeze names other accounts than the holder''s: name every account they hold'
+      THEN 'the freeze names other accounts than those the holder holds. Name every account they hold, and no other.'
     WHEN (SELECT count(DISTINCT a.circle) FROM account.account a WHERE a.holder = p.holder) > 1
-      THEN 'the holder''s accounts are in '
-        || (SELECT string_agg(DISTINCT a.circle, ', ' ORDER BY a.circle) FROM account.account a WHERE a.holder = p.holder)
-        || ': a freeze changes accounts of one circle, so the circle it names covers them all'
+      THEN 'the holder holds accounts in several circles, ' || coalesce(((SELECT string_agg(DISTINCT a.circle, ', ' ORDER BY a.circle) FROM account.account a WHERE a.holder = p.holder))::text, 'none') || ': a freeze changes accounts of one circle, so the circle it names covers them all. Keep the holder''s accounts in one circle before freezing them.'
     WHEN payload ->> 'circle' IS DISTINCT FROM (SELECT min(a.circle) FROM account.account a WHERE a.holder = p.holder)
-      THEN 'the freeze names ' || coalesce(payload ->> 'circle', 'no circle') || ', and the holder''s accounts are of '
-        || coalesce((SELECT min(a.circle) FROM account.account a WHERE a.holder = p.holder), 'none')
+      THEN 'the freeze names ' || coalesce((payload ->> 'circle')::text, 'none') || ', another circle than its accounts'', ' || coalesce(((SELECT string_agg(DISTINCT a.circle, ', ' ORDER BY a.circle) FROM account.account a WHERE a.holder = p.holder))::text, 'none') || '. Name the circle of the accounts it freezes.'
   END
   FROM (SELECT payload ->> 'holder' AS holder) p;
 END;
@@ -59,7 +57,7 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN p.whose IS DISTINCT FROM cella.actor()
-      THEN 'the actor may not ' || split_part(cella.action(), ':', 3) || ' another member''s capital: only their own'
+      THEN 'a member freezes and withdraws their own capital alone. Sign in as the member whose capital it is.'
   END
   FROM (SELECT coalesce(payload ->> 'holder', payload ->> 'member') AS whose) p;
 END;

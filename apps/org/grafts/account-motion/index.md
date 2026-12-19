@@ -1,6 +1,6 @@
 +++
 title = "account-motion"
-updated = 2026-12-17
+updated = 2026-12-19
 +++
 
 The statutes' capital terms, a rule the members adopt by motion, and the
@@ -72,13 +72,14 @@ account-motion reads the feats it joins only through their published queries, ne
 - `account_motion.admits`, on `account:capital:subscribe`: the cited
   motion carries an action admitting the member who subscribes, read
   from the motion feat's query `motion.actions`, its kind and its `member`;
-  one that admitted someone else is refused, `<motion> does not admit
-  the member the payload names`.
+  one that admitted someone else is refused, `the motion <motion> does
+  not admit the member. Cite the motion that admitted them.`
 - `account_motion.excludes`, on `account:capital:withdraw` and
   `account:account:freeze`: the cited motion carries an action
   excluding the member whose capital is withdrawn, or the `holder`
   whose accounts are frozen; one that excluded someone else is refused,
-  `<motion> does not exclude the member the payload names`.
+  `the motion <motion> does not exclude the member. Cite the motion that
+  excluded them.`
 
 Each guard's conditions are account-motion's rules, declared once as
 data in `shared/models/rules.ts` ([guards from
@@ -86,11 +87,18 @@ rules](../../../../_corpus/doc/architecture.md#guards-from-rules)): the
 cited motion is there. Whether it admitted or excluded the member, or
 adopted the rule the terms copy, reads its actions, several records, and
 is `sqlOnly`; so are `asks` and `subscribes` whole, which read every
-action a motion asks and are no `SELECT CASE`. The driver,
-`server/drivers/pg/rules.ts`, lists each guard the graft registers, and
-`_tests/conformance.test.ts` (`cella test conformance
-account-motion`) holds each guard's `WHEN`s equal to its rules compiled,
-and refusing and allowing as `decide` does over generated states.
+action a motion asks and are no `SELECT CASE`. The guards on a write
+citing a motion stay hand-written SQL, the authority, and each `THEN`
+says its rule's words, its reason and its fix with the values it read,
+a `sqlOnly` rule's among them: the motion the payload cites, and the
+motion by its id, never the member, so a refusal reads the same in the
+preview and from the notary. The driver, `server/drivers/pg/rules.ts`,
+lists each guard the graft registers, and `_tests/conformance.test.ts`
+(`cella test conformance account-motion`) holds each guard's `WHEN`s
+equal to its rules compiled and its `THEN`s to their words, refusing and
+allowing as `decide` does over generated states, by the same rule and
+in the same words
+([conformance](../../../../_corpus/doc/architecture.md#conformance)).
 
 ## Reaction
 

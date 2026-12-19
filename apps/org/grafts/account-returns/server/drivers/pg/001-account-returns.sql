@@ -5,15 +5,21 @@ CREATE SCHEMA account_returns;
 -- longer change. The period is an account's and the distribution
 -- returns'; neither feat sees both. It reads them through their
 -- published queries, `returns.booked` and `account.months`, which the
--- guards role reads whole.
+-- guards role reads whole. Its one WHEN is its rule's,
+-- shared/models/rules.ts, which it marks sqlOnly;
+-- _tests/conformance.test.ts holds its THEN the rule's words.
 CREATE FUNCTION account_returns.closed(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT d.year || ' has a period still open: ' || min(p.month)
+  SELECT CASE
+    WHEN p.month IS NOT NULL
+      THEN coalesce(d.year::text, 'none') || ' has a period still open: ' || coalesce(p.month::text, 'none') || '. Close every period of the year before approving its surplus.'
+  END
   FROM (SELECT payload ->> 'distribution' AS distribution) x
-  JOIN returns.booked d ON d.id = x.distribution
-  JOIN account.months p ON p.month LIKE d.year || '-%' AND p.closed IS NULL
-  GROUP BY d.year;
+  LEFT JOIN returns.booked d ON d.id = x.distribution
+  LEFT JOIN LATERAL (
+    SELECT min(q.month) AS month FROM account.months q WHERE q.month LIKE d.year || '-%' AND q.closed IS NULL
+  ) p ON true;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES ('returns:distribution:approve', 'account_returns.closed(jsonb)', 'account-returns');

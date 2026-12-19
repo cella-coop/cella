@@ -21,7 +21,8 @@ COMMENT ON TABLE account_membership.allowance IS 'record: what a member may draw
 
 -- Each guard's WHENs are account-membership's rules,
 -- shared/models/rules.ts, compiled by its driver;
--- _tests/conformance.test.ts holds them equal.
+-- _tests/conformance.test.ts holds them equal, and each THEN its rule's
+-- words.
 
 -- account:account:freeze — a member who leaves has their capital frozen
 -- until it is repaid, by the freeze that follows their exclusion or their
@@ -31,8 +32,9 @@ CREATE FUNCTION account_membership.freezes(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN m.address IS NULL THEN 'the holder is no member'
-    WHEN m.status <> 'exited' THEN 'the holder is ' || m.status || ': only the capital of a member who left is frozen'
+    WHEN m.address IS NULL THEN 'the holder is no member. Freeze the capital of a member.'
+    WHEN m.status <> 'exited'
+      THEN 'the holder is ' || coalesce(m.status::text, 'none') || ', and only the capital of a member who left is frozen. Freeze it once the member has left.'
   END
   FROM (SELECT payload ->> 'holder' AS holder) p
   LEFT JOIN membership.roster m ON m.address = p.holder;
@@ -46,10 +48,11 @@ CREATE FUNCTION account_membership.freezes_own(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN m.address IS NULL THEN 'the holder is no member'
-    WHEN m.status <> 'exited' THEN 'the holder is ' || m.status || ': only the capital of a member who left is frozen'
+    WHEN m.address IS NULL THEN 'the holder is no member. Freeze the capital of a member.'
+    WHEN m.status <> 'exited'
+      THEN 'the holder is ' || coalesce(m.status::text, 'none') || ', and only the capital of a member who left is frozen. Freeze it once the member has left.'
     WHEN m.exit IS DISTINCT FROM 'withdrew'
-      THEN 'the holder left by exclusion, not by their own withdrawal: their capital is frozen by account:account:freeze, citing the motion that excluded them'
+      THEN 'the holder left by exclusion, not by their own withdrawal. Freeze it by account:account:freeze, citing the motion that excluded them.'
   END
   FROM (SELECT payload ->> 'holder' AS holder) p
   LEFT JOIN membership.roster m ON m.address = p.holder;

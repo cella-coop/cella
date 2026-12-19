@@ -74,22 +74,23 @@ $$;
 
 -- Each guard's WHENs are account's rules, shared/models/rules.ts,
 -- compiled by its driver, but the one it marks sqlOnly;
--- _tests/conformance.test.ts holds them equal.
+-- _tests/conformance.test.ts holds them equal, and each THEN its
+-- rule's words.
 
 CREATE OR REPLACE FUNCTION account.adopts(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN t.id IS NULL THEN 'no terms copy ' || coalesce(x.policy, 'a rule')
-    WHEN t.id IS DISTINCT FROM x.terms OR t.adopted IS DISTINCT FROM cella.verdict_date() THEN t.id || ' were not adopted by this write'
+    WHEN t.id IS NULL THEN 'no terms copy the rule ' || coalesce(x.policy::text, 'none') || '. Name a capital rule the members adopted.'
+    WHEN t.id IS DISTINCT FROM x.terms OR t.adopted IS DISTINCT FROM cella.verdict_date() THEN coalesce(t.id::text, 'none') || ' were not adopted by this write. Adopt the terms the payload names.'
     WHEN NOT EXISTS (
       SELECT FROM policy.policy p, account.capital(account.marked_by(p.id)) c
       WHERE p.id = t.policy AND p.kind = 'rule' AND p.applies = t."from"
         AND (c.share, c.minimum, c.instalments, c.delay, c.repayments, account.interest(account.marked_by(p.id)))
           IS NOT DISTINCT FROM (cella.minor(t.share), t.minimum, t.instalments, t.delay, t.repayments, t.interest)
-    ) THEN t.id || ' are not what ' || t.policy || ' marks'
+    ) THEN coalesce(t.id::text, 'none') || ' are not what ' || coalesce(x.policy::text, 'none') || ' marks. Copy the rule''s values as it marks them.'
     WHEN t.delay + 12 * (t.repayments - 1) > 60
-      THEN t.id || ' repay a departing associate ' || (t.delay + 12 * (t.repayments - 1)) || ' months after the exit: a SCOP repays within five years'
+      THEN coalesce(t.id::text, 'none') || ' repay a departing associate ' || coalesce((t.delay + 12 * (t.repayments - 1))::text, 'none') || ' months after the exit, and a SCOP repays within five years. Repay within 60 months of the exit.'
   END
   FROM (SELECT payload ->> 'policy' AS policy, payload ->> 'terms' AS terms) x
   LEFT JOIN account.terms t ON t.policy = x.policy;

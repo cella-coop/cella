@@ -1,6 +1,6 @@
 +++
 title = "account-returns"
-updated = 2026-12-17
+updated = 2026-12-19
 +++
 
 A year's surplus is approved only once its books are closed, and its
@@ -14,16 +14,23 @@ shell.
 
 - `account_returns.closed`, on `returns:distribution:approve`: every
   period of the distribution's year is closed, or the refusal names the
-  first one still open.
+  year and the first period still open: `2025 has a period still open:
+  2025-12. Close every period of the year before approving its
+  surplus.`
 
 Its guard reads every period of the distribution's year, several
-records of the account feat's, and is no `SELECT CASE`, so its
-conditions are no rule's: its package holds account-returns'
-rules, none, and its driver, `server/drivers/pg/rules.ts`, lists the guard
-`sqlOnly` with why ([guards from
-rules](../../../../_corpus/doc/architecture.md#guards-from-rules)).
-`_tests/conformance.test.ts` (`cella test conformance
-account-returns`) holds every guard it registers listed.
+records of the account feat's, so its one condition is a rule declared
+`sqlOnly` with why in `shared/models/rules.ts`, and its one `WHEN` is
+SQL's alone ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules)). The
+guard stays hand-written SQL, the authority, and its `THEN` says the
+rule's words, its reason and its fix with the values it read, the year
+and the first period of it still open. Its driver,
+`server/drivers/pg/rules.ts`, lists the guard with the columns the
+rule's words name, and `_tests/conformance.test.ts` (`cella test
+conformance account-returns`) holds every guard it registers listed,
+its `WHEN` its rule's, and its `THEN` the rule's words
+([conformance](../../../../_corpus/doc/architecture.md#conformance)).
 
 ## Reads
 
@@ -40,8 +47,8 @@ It reads the feats it joins only through their published queries ([permission pr
 
 ## Calls
 
-The graft declares no command and exports no `./api`: its rules and
-guards are its SQL alone, so it has no call to take a list. It is held
+The graft declares no command and exports no `./api`: its rule and
+guard are SQL's alone, so it has no call to take a list. It is held
 by `tools/calls.mjs` as it stands, so a call it gains is held plural
 from its first ([plural
 calls](../../../../_corpus/doc/architecture.md#plural-calls)).
@@ -54,8 +61,8 @@ and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | its rules |
-| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; its rules compiled to its guard's SQL |
+| `shared/models/` | models | its rule |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; its guard, listed with the columns its rule's words name |
 
 It has no handler, no port and no api. Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
 that queries it.

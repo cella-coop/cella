@@ -3838,7 +3838,7 @@ stay as they are. Grouped, with where each stands:
 | 3–5 | Core gains `core/feats/` and `core/grafts/`; feats flatten to `feats/<feat>/`; `feat.toml` gains category and requirements | on main, but for membership |
 | 6–8 | Activation; install by motion; building is installing, each coop's shell built from its `app.toml` | on main: install by motion, and the shell built from `app.toml` by `cella registry`; not yet: each coop built on its own server ([Composition](#iv-composition)) |
 | 9, 20 | Core's embed socket; the reference index | both on main ([embeds](#embeds), [references](#references)); sheet and deck, with their plugs, not yet |
-| 10–15, 19, 27–28 | Plugins and their generated barrels, the registry's effects, custom fields, public contracts, attachments, posting | on main: the registry wiring a plugin's effects and plugs, and the checks that keep `plugins/` memoryless ([how a plugin acts](#how-a-plugin-acts)), and public contracts' fingerprints (`cella check public`); attachments, core's blob and its socket ([attachments](#attachments)), and custom fields, core's field store and engine and task's socket ([custom fields](#custom-fields)); not yet: any plugin, the generated barrels and posting ([plugins](#plugins)) |
+| 10–15, 19, 27–28 | Plugins and their generated barrels, the registry's effects, custom fields, public contracts, attachments, posting | on main: the registry wiring a plugin's effects and plugs, and the checks that keep `plugins/` memoryless ([how a plugin acts](#how-a-plugin-acts)), and public contracts' fingerprints (`cella check public`); attachments, core's blob and its socket ([attachments](#attachments)), and custom fields, core's field store and engine and task's socket ([custom fields](#custom-fields)); and the first plugin, `timesheet-employment`, with its generated barrels, `@cella/plugin/<owner>-<host>`, which `cella registry` writes ([plugins](#plugins)); not yet: posting ([posting](#posting)) |
 | 16–18, 30 | The rule builder, the SQL compiler, conformance, lifecycles | on main: the builder and its SQL compiler, the conformance suite and `cella test conformance`, and every slice's guards from rules ([guards from rules](#guards-from-rules)), and lifecycles: every status a command moves declared as one, bill's, expense's, membership's, proposal's and meeting's, its SQL held to it by conformance ([lifecycles](#lifecycles)) |
 | 21–22 | Plural calls; domain event versions | on main: the notary logs a call of several items as one entry, signed once, every slice's calls take and return arrays, core's feats and grafts, feats and grafts, but proposal's and motion-proposal's, which `tools/calls.mjs` lists pending until the motion stream removes them, and the web shell's transports answer them ([plural calls](#plural-calls)); and every domain event carries a version, frozen once written and stamped on its entry ([domain events over time](#domain-events-over-time)) |
 | 23–26, 29 | The pipeline, upgrade policy, support mandates, one `cella`, a scaffold | on main: one `cella`, developer commands in a developer build alone ([the cli shell](#the-cli-shell)), and support mandates, granted and ended by motion ([who may run it](#who-may-run-it)); not yet: the pipeline, upgrade policy and a scaffold ([operations](#operations)) |
@@ -3913,8 +3913,9 @@ pending: its commands and queries take and return arrays, each command declaring
 begun for it: the web shell serves its commands and queries from its
 api through the routes every slice's are served by, with no route of
 its own, and its transports answer a plural call ([plural
-calls](#plural-calls)); the cli shell's user commands are not built,
-and how they would be is [user commands](#user-commands), *proposed*. L1
+calls](#plural-calls)); and the cli shell runs them as user commands,
+`cella <slice> <call>` from the scope's description ([user
+commands](#user-commands)). L1
 to L3 are done for bill too: its package is
 laid out ([laid out](#laid-out)), its SQL behind its ports ([ports and
 drivers, laid out](#ports-and-drivers-laid-out)), and its guards written

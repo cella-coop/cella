@@ -40,8 +40,8 @@ export const slice: Slice = {
       body: bodyMountDistribution,
       actions: {
         ...bodyActionsDistribution,
-        draft: plural('returns:distribution:draft', (form) => forms.draft(form), draftDistribution),
-        approve: plural('returns:distribution:approve', (form, id) => ({ distribution: id ?? '', motion: form.get('motion') }), approveDistribution),
+        draft: plural('returns:distribution:draft', (form) => forms.draft(form), draftDistribution, forms.drafted),
+        approve: plural('returns:distribution:approve', (form, id) => ({ distribution: id ?? '', motion: form.get('motion') }), approveDistribution, forms.approved),
       },
     },
     bases: {

@@ -1,11 +1,13 @@
 // forms.mjs: a command's form reads only the fields it declares, every
-// slice's but those it lists pending (architecture.md, "Rest").
+// slice's (architecture.md, "Rest").
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { check, mounted, offered, pending, reads, undeclared, unread } from '../forms.mjs'
+import { check, forms, mounted, offered, reads, undeclared, unread } from '../forms.mjs'
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 
@@ -55,15 +57,24 @@ test('a read of a declared field passes; one of a field no action declares, a fi
   assert.match(asText, /^x\.ts:3: form\.get\('file'\) reads file as a text, and its slice declares it file/)
 })
 
-test('the tree passes as it stands, expense held; a slice taken off pending before it declares is refused, and so is a pending slice that declares every field or a name that is no slice', async () => {
+test('the tree passes as it stands, every slice held; a slice whose action declares no fields, or whose form reads one none declares, is refused', async () => {
   const now = await check(repo)
   assert.deepEqual(now.errors, [])
-  assert.ok(!pending.has('apps/org/feats/expense') && now.held > 0, 'expense is held')
-  const early = await check(repo, new Set([...pending].filter((d) => d !== 'apps/org/feats/invoice')))
-  assert.ok(early.errors.some((e) => /^apps\/org\/feats\/invoice: invoice .* declares no fields/.test(e)), early.errors.join('\n'))
-  const late = await check(repo, new Set([...pending, 'apps/org/feats/expense', 'apps/org/feats/nothing']))
-  assert.ok(late.errors.includes('tools/forms.mjs: apps/org/feats/expense declares every field its forms read and is still pending; take it out of pending, a list that only shrinks'), late.errors.join('\n'))
-  assert.ok(late.errors.some((e) => e.startsWith('tools/forms.mjs: apps/org/feats/nothing is pending and is no slice of the tree')))
+  assert.ok(now.held > 0, 'every slice is held')
+  const at = mkdtempSync(join(tmpdir(), 'forms-'))
+  const dir = 'apps/org/feats/ledger'
+  try {
+    mkdirSync(join(at, dir, 'server/api'), { recursive: true })
+    writeFileSync(join(at, dir, 'package.json'), JSON.stringify({ name: '@cella/org-ledger', exports: { './api': './server/api/index.mjs' } }))
+    writeFileSync(join(at, dir, 'server/api/index.mjs'), "export const slice = { name: 'ledger', collections: { entries: { actions: { post: { op: 'ledger:entry:post' }, note: { op: 'ledger:entry:note', fields: { text: { kind: 'text' } } } } } } }\n")
+    writeFileSync(join(at, dir, 'server/api/forms.ts'), "export const post = (form) => ({ amount: form.get('amount'), text: form.get('text') })\n")
+    const [none, read, ...rest] = await forms(at, dir)
+    assert.match(none, /^apps\/org\/feats\/ledger: ledger entries\.post, ledger:entry:post, declares no fields/)
+    assert.match(read, /^apps\/org\/feats\/ledger\/server\/api\/forms\.ts:1: form\.get\('amount'\) reads a field no action of its slice declares/)
+    assert.deepEqual(rest, [], 'a read of a field another action declares passes')
+  } finally {
+    rmSync(at, { recursive: true, force: true })
+  }
 })
 
 test('a part of a slice its api exports as a namespace, `circles.slice`, is found as the registry mounts it', () => {

@@ -2,7 +2,7 @@
 // distribution distributed and posted in one write, which follows its
 // approval, and the entry that posted it, on the distribution's page,
 // with the Distribute button where the posting that followed was refused.
-import { plural, type Slice } from '@cella/org-db'
+import { plural, type FormFields, type Slice } from '@cella/org-db'
 import { distributeDistribution, distributed } from './writes.ts'
 import { posted, posts } from '../drivers/pg/posted.ts'
 import { contract } from './contract.ts'
@@ -12,6 +12,9 @@ export { posted, posts } from '../drivers/pg/posted.ts'
 export { against } from '../drivers/pg/replay.ts'
 export type { Posted } from '../../shared/models/posted.ts'
 
+// Distributing posts the motion that approved the split.
+const decided = { motion: { kind: 'text', required: true } } as const satisfies FormFields
+
 export const slice: Slice = {
   name: 'returns-transaction',
   queries: contract,
@@ -19,7 +22,7 @@ export const slice: Slice = {
     distributions: {
       item: async (db, id) => (await posted(db, [id]))[0],
       actions: {
-        distribute: plural('returns:distribution:distribute', (form, id) => ({ distribution: id ?? '', motion: form.get('motion') }), distributeDistribution),
+        distribute: plural('returns:distribution:distribute', (form, id) => ({ distribution: id ?? '', motion: form.get('motion') }), distributeDistribution, decided),
       },
     },
     // What a journal entry posts, on its page, read from the entry's side.

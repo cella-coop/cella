@@ -22,9 +22,9 @@ export const slice: Slice = {
     invoices: {
       item: async (db, id) => (await postings(db, [id]))[0],
       actions: {
-        issue: plural('invoice:invoice:issue', (form) => forms.issue(form), issue),
-        payment: plural('invoice:invoice:payment', (form, id) => forms.payment(form, id ?? ''), payment),
-        void: plural('invoice:invoice:void', (form, id) => forms.voiding(form, id ?? ''), annul),
+        issue: plural('invoice:invoice:issue', (form) => forms.issue(form), issue, forms.issued),
+        payment: plural('invoice:invoice:payment', (form, id) => forms.payment(form, id ?? ''), payment, forms.paid),
+        void: plural('invoice:invoice:void', (form, id) => forms.voiding(form, id ?? ''), annul, forms.voided),
       },
     },
     // What a journal entry posts, on its page, read from the entry's side.

@@ -153,8 +153,8 @@ export function openapi(s: Serving, cookie: string) {
   // a run's proof, its form one of those that run it, named where there
   // are several. Its fields are those its form's action declares, each by
   // its kind (`fielded`), the forms declaring alike described together and
-  // each other apart; a form whose slice declares none yet takes a map of
-  // texts by name, which its reader reads in code.
+  // each other apart; a form declaring none, which tools/forms.mjs refuses
+  // in the tree, takes a map of texts by name.
   const [single, many, proof] = (shape(called) as { oneOf: [Body, Body, Shape] }).oneOf
   const schemas = { ...components, Proof: proof }
   for (const [path, forms] of [...s.commands].sort(([a], [b]) => a.localeCompare(b))) {
@@ -183,7 +183,7 @@ export function openapi(s: Serving, cookie: string) {
       operationId: id('post', path),
       summary: `the command ${op}`,
       ...(power ? { 'x-cella-power': power } : {}),
-      description: `Run as the session’s person, signed by their device: answered with what to sign, 202, until the proof posted back settles it.${power ? ` It needs the power ${power}, its x-cella-power, which a mandate or a right grants its person over the record’s circle.` : ' Its op registers no power, so it names none: what allows it is its guards’.'}${forms.length > 1 ? ` More than one form runs it, so the post names one as form: ${named.join(', ')}.` : ''}${declared ? (fields ? ` Its fields are those its form declares, each by its kind, x-cella-kind: ${fields}; one it does not declare is a 400.` : ' Its form declares no field, its record its id; a field it names is a 400.') : ' Its fields are those its form reads, by the names the form gives them; its slice declares none yet, so this document names none.'} A value its form cannot read is a 400 naming it, before anything is signed; what the command refuses of what it read is its 422.`,
+      description: `Run as the session’s person, signed by their device: answered with what to sign, 202, until the proof posted back settles it.${power ? ` It needs the power ${power}, its x-cella-power, which a mandate or a right grants its person over the record’s circle.` : ' Its op registers no power, so it names none: what allows it is its guards’.'}${forms.length > 1 ? ` More than one form runs it, so the post names one as form: ${named.join(', ')}.` : ''}${declared ? (fields ? ` Its fields are those its form declares, each by its kind, x-cella-kind: ${fields}; one it does not declare is a 400.` : ' Its form declares no field, its record its id; a field it names is a 400.') : ' Its fields are those its form reads, by the names the form gives them; its form declares none, so this document names none.'} A value its form cannot read is a 400 naming it, before anything is signed; what the command refuses of what it read is its 422.`,
       parameters: [
         { name: 'dry', in: 'query', required: false, schema: { type: 'string' }, description: 'a dry run: decides as the real call would and answers at once with its outcome and dry, signing nothing and logging nothing; it takes no proof, and its key is not read' },
         { name: 'Idempotency-Key', in: 'header', required: false, schema: { type: 'string', pattern: KEY.source }, description: 'runs the command once for its person however often it is posted' },

@@ -3057,10 +3057,9 @@ declared name as `x-cella-field`, and the cli takes a flag for each of
 its names. The form the reader is handed reads
 no field its action does not declare, and the shell refuses a body
 naming one, a 400 naming it. Forms whose actions declare alike are
-described by one body, and each that declares otherwise by its own; a
-slice `tools/forms.mjs` lists pending declares none yet, and its
-command's fields are a map of texts by name, its form reading them in
-code. A value its form cannot read, as a status no task takes, is
+described by one body, and each that declares otherwise by its own;
+every action of every slice declares its fields, which `tools/forms.mjs`
+holds ([enforcement](enforcement.md)). A value its form cannot read, as a status no task takes, is
 refused, a 400 naming it, before anything is signed; what the command
 refuses of what it read is its 422. Each command names the power it needs, `x-cella-power`, as
 its op registers it in `cella.power`, read once at the description's
@@ -3138,10 +3137,9 @@ expense/server/api/     the calls it runs
 
 #### User commands
 
-*Accepted* and built, its fifth increment for expense's forms first and
-every other slice's by its own change: how a slice's calls
-become user commands, `cella <slice> <call>`, signed by a person's
-device key. Each fork below laid out its ways with what each costs and
+*Accepted* and built: how a slice's calls become user commands, `cella
+<slice> <call>`, signed by a person's device key. Each fork below laid
+out its ways with what each costs and
 recommended one, and the operator took every recommendation on 18 Dec
 2026 ("yes, sounds elegant"); each is said as it is built.
 
@@ -3260,11 +3258,12 @@ declared fields, read from its body in the description ([rest](#rest)):
 must give it and a choice's values, a list of texts its flag repeated
 once for each, and a flag the command does not declare is a usage
 error, exit 2, naming those it takes, before anything is signed; the
-MCP shell's `calls` names them as the description does. A command whose
-slice declares none yet, one `tools/forms.mjs` lists pending, takes
-free flags, `--<field> <value>`, each a text and a repeated one a list,
-as its help says, the server's 400 naming a field its form cannot read
-before anything is signed. A few flags are the terminal's and
+MCP shell's `calls` names them as the description does. No command's
+flags are free, since every slice's forms declare their fields; only a
+scope whose server was built before they did describes none, and the
+cli then takes `--<field> <value>`, each a text and a repeated one a
+list, as its help says, the server's 400 naming a field its form cannot
+read before anything is signed. A few flags are the terminal's and
 never a field: `--scope <address>`, `--dry-run`, `--items`, `--form
 <collection>.<write>`, which names the form that runs it where several
 do, `--atomic true|false`, where its label leaves that to its caller,
@@ -3343,14 +3342,12 @@ signed.
    that a member submits expenses from the terminal, a refusal prints
    its reason and fix, a dry run writes nothing and a command beyond
    their powers is not shown.
-5. Built for expense's forms and its grafts', expense-file's and
-   expense-transaction's: forms declare their fields as data, so the
+5. Built: every slice's forms declare their fields as data, so the
    help lists each command's flags and the description names them;
    `cella test e2e openapi` holds that expense's capture is described by
    its fields and `cella test e2e commands` that its help lists them and
-   an undeclared flag exits 2 before anything is signed. Every other
-   slice's forms declare theirs by its own change of the stream, until
-   then listed pending in `tools/forms.mjs`.
+   an undeclared flag exits 2 before anything is signed, and
+   `tools/forms.mjs` refuses an action of any slice declaring none.
 
 ### MCP
 

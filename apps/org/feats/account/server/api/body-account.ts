@@ -1,12 +1,13 @@
 import { plural, type Body, type Db, type Form } from '@cella/org-db'
-import { b64 } from '@cella/org-body/models'
+import { b64, saved } from '@cella/org-body/models'
 import type { BodySaveAccount } from '../../shared/models/body-account.ts'
 import { saveBodyAccount } from './writes.ts'
 import { bodiedAccount, bodyCircleAccount, savedBodyAccount } from '../drivers/pg/body-account.ts'
 
 // A record's body: the save its page's editor posts, the mount handing
 // core body's session the record's bodies and that save, and its page's
-// item with its body.
+// item with its body. A save's fields are core body's, `saved`: its
+// snapshot, the version it was edited from and who wrote it.
 
 export function savingAccount(form: Form, id: string): BodySaveAccount {
   const snapshot = form.get('snapshot')
@@ -17,7 +18,7 @@ export function savingAccount(form: Form, id: string): BodySaveAccount {
 }
 
 export const bodyActionsAccount = {
-  save: plural('account:body:save-account', (form, id) => savingAccount(form, id ?? ''), saveBodyAccount),
+  save: plural('account:body:save-account', (form, id) => savingAccount(form, id ?? ''), saveBodyAccount, saved),
 }
 
 export const bodyMountAccount: Body = { circle: bodyCircleAccount, saved: savedBodyAccount, save: 'save' }

@@ -124,8 +124,9 @@ power and by build ([the cli shell](../../../../../_corpus/doc/architecture.md#t
   texts posted as a list however often its flag is given, a family,
   `<family>.*`, a flag for each of its names, `--arg.<name>`, and a flag
   it does not declare is a usage error, exit 2, before anything is
-  signed; a command whose slice declares none yet, one
-  `tools/forms.mjs` lists pending, takes free flags, as its help says.
+  signed; a scope's server built before its forms declared their fields
+  describes none, and a command of it takes free flags, as its help
+  says.
   In a developer build alone, `CELLA_TEST_KEYSTORE` names a
   directory that stands in for the keystore, a file per address holding
   its seed in hex, TEST-ONLY, as the e2e scenarios `terminal` and

@@ -85,7 +85,7 @@
 // Through calls.mjs, that every slice's calls take and return arrays but
 // those it lists pending, each command declaring atomic.
 // Through forms.mjs, that every action a slice mounts declares its form's
-// fields, and every form read names one, but the slices it lists pending.
+// fields, and every form read names one, every slice's.
 // Through events.mjs, that every domain event carries a version, and each
 // version's shape stays as apps/org/events.json records it.
 // `--no-sql` skips the SQL, which needs the npm install; the flake's check
@@ -1306,13 +1306,13 @@ errors.push(...guarded.errors)
 const gapCount = guarded.ruled.reduce((n, s) => n + marked(repo, s.dir).length, 0)
 
 // Every slice's calls take and return arrays but those pending
-// (calls.mjs), every slice's forms declare their fields but those
-// pending (forms.mjs), and every domain event carries a version, frozen once
+// (calls.mjs), every slice's forms declare their fields
+// (forms.mjs), and every domain event carries a version, frozen once
 // written (events.mjs); the compiler they read them by is the npm
 // install's, as the SQL's parser is.
 let eventCount = 0
 let called = { held: 0, pending: 0 }
-let formed = { held: 0, pending: 0 }
+let formed = { held: 0 }
 if (sql) {
   called = await plural(repo)
   errors.push(...called.errors)
@@ -1328,4 +1328,4 @@ if (errors.length) {
   process.exit(1)
 }
 const folded = sql ? `, all ${actionCount} actions fold, all ${statusCount} statuses match their CHECK` : ''
-console.log(`feat check: ${dirs.length} packages, ${edges.length} edges, ${nodes.length} nodes, all on the tree, ${shared.length + sites.length} outside it${folded}, ${guarded.ruled.length} slices' guards from rules with ${gapCount} gaps listed, ${guarded.pending.length} pending and ${guarded.unsaid.length} unsaid (node tools/guards.mjs)${sql ? `, ${called.held} slices' calls plural and ${called.pending} pending (tools/calls.mjs), ${formed.held} slices' forms declared and ${formed.pending} pending (tools/forms.mjs), ${eventCount} domain events versioned, ${joinedGrafts} grafts reading ${joinedCount} of their feats' tables pending (tools/joined.mjs), ${bindingsCount} graft ops binding no end pending (tools/bindings.mjs)` : ''}`)
+console.log(`feat check: ${dirs.length} packages, ${edges.length} edges, ${nodes.length} nodes, all on the tree, ${shared.length + sites.length} outside it${folded}, ${guarded.ruled.length} slices' guards from rules with ${gapCount} gaps listed, ${guarded.pending.length} pending and ${guarded.unsaid.length} unsaid (node tools/guards.mjs)${sql ? `, ${called.held} slices' calls plural and ${called.pending} pending (tools/calls.mjs), ${formed.held} slices' forms declared (tools/forms.mjs), ${eventCount} domain events versioned, ${joinedGrafts} grafts reading ${joinedCount} of their feats' tables pending (tools/joined.mjs), ${bindingsCount} graft ops binding no end pending (tools/bindings.mjs)` : ''}`)

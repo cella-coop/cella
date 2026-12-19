@@ -2,7 +2,7 @@
 // month's run from the members' approved time replaces the payslip feat's
 // own. The hours show on each payslip, which the feat holds.
 import { plural, type Deps, type Slice } from '@cella/org-db'
-import { run } from '@cella/org-payslip/api'
+import { ran, run } from '@cella/org-payslip/api'
 import type { Run } from '@cella/org-payslip/models'
 import * as generates from '../handlers/generate.ts'
 import { postgres } from '../drivers/pg/hours.ts'
@@ -21,7 +21,7 @@ export const slice: Slice = {
   extends: {
     payslips: {
       actions: {
-        generate: plural('payslip:run:generate', (form, id) => run(form, id), generateRun),
+        generate: plural('payslip:run:generate', (form, id) => run(form, id), generateRun, ran),
       },
     },
   },

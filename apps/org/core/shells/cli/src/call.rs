@@ -178,8 +178,9 @@ impl Flag {
 
 /// The flags a command takes, read from its operation in the description
 /// (architecture.md, "User commands"): the fields its body declares for
-/// the form `form` names, else for its first form; `None` where its slice
-/// declares none yet, so its flags are free.
+/// the form `form` names, else for its first form; `None` where the
+/// description declares none, as a scope's server built before its forms
+/// declared them describes it, so its flags are free.
 #[must_use]
 pub fn flags(op: &Value, form: Option<&str>) -> Option<Vec<Flag>> {
     let fields = op["requestBody"]["content"]["application/json"]["schema"]["oneOf"]
@@ -234,7 +235,7 @@ pub fn flags(op: &Value, form: Option<&str>) -> Option<Vec<Flag>> {
 /// a call must give it and a choice's values; or that they are free.
 fn listing(slice: &str, flags: Option<&[Flag]>) -> String {
     let Some(flags) = flags else {
-        return "flags: its slice declares none yet, so they are free, --<field> <value>".into();
+        return "flags: its scope's server declares none, so they are free, --<field> <value>".into();
     };
     let mut out = format!("flags:\n  --{slice} <id>  the record it is on; repeated, one item each");
     for f in flags {

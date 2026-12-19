@@ -54,8 +54,9 @@ const plural = (body: unknown) => JSON.stringify(body ?? null).includes('"items"
 // The fields a command's described body declares for its first form, as
 // the description names them: each `name:kind`, `?` after one a call may
 // leave out, a choice's values after it, a family `<family>.*`, one
-// field for each of its names; none where its slice declares none yet,
-// so its fields are free.
+// field for each of its names; none where the description declares none,
+// as a scope's server built before its forms declared them describes
+// it, so its fields are free.
 function declared(body: unknown): string[] {
   type Field = { 'x-cella-kind'?: string; 'x-cella-field'?: string; enum?: string[] }
   type Fields = { properties?: Record<string, Field>; patternProperties?: Record<string, Field>; required?: string[]; additionalProperties?: unknown }

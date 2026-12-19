@@ -1,6 +1,6 @@
 +++
 title = "contact-invoice"
-updated = 2026-12-18
+updated = 2026-12-19
 +++
 
 Who an invoice bills: a client, a contact holding the client role
@@ -150,6 +150,14 @@ and no `src/`.
 `link` reaches the database only through the `Billings` port, opened on the reader's connection for what a write loads, an end not there or one its actor cannot read refused there in the words a missing one's refusal gives ([handlers](../../../../_corpus/doc/architecture.md#handlers)), and on the write's transaction for the rest ([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
 Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
 that queries it.
+
+Linking an invoice declares its field beside its reader, in
+`server/api/index.ts`, and a command's flags, and its body in the
+description, are those fields
+([rest](../../../../_corpus/doc/architecture.md#rest)): `contact`, the
+contact it bills, required. So `cella contact-invoice link --help` lists
+them, and a flag or a field none declares is refused before anything is
+signed.
 
 ## Shell
 

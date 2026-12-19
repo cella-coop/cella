@@ -1,20 +1,18 @@
 // forms: a command's form reads only the fields it declares
-// (architecture.md, "Rest"), core's feats and grafts, feats and grafts,
-// but those listed in `pending` below. Every action a slice's server
-// mounts, on its collections, its extensions and its settings pages,
-// declares its form's fields as data beside its reader, each by its name
-// and its kind, `@cella/org-db`'s `FormFields`, so the description names
-// them and the cli lists them as flags; and every form read in the
+// (architecture.md, "Rest"), every slice's: core's feats and grafts, feats
+// and grafts. Every action a slice's server mounts, on its collections,
+// its extensions and its settings pages, declares its form's fields as
+// data beside its reader, each by its name and its kind, `@cella/org-db`'s
+// `FormFields`, so the description names them and the cli lists them as
+// flags; and every form read in the
 // slice's TypeScript, outside its `_tests/`, `form.get`, `form.all` or
 // `form.file` of a name written out, names a field one of its actions
 // declares, or a declaration its api exports beside a reader another
 // slice's action calls, as field's socket reader is. A name built at run
 // time no tool sees: the form its reader
 // is handed refuses it as it runs (`declared` in `@cella/org-db`), and so
-// does it a read of a field another action of the slice declares. A
-// slice on `pending` whose forms all declare is refused there, and so is
-// a name on it that is no slice, so the list only shrinks; a new slice is
-// held from its first commit.
+// does it a read of a field another action of the slice declares. A new
+// slice is held from its first commit.
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -22,25 +20,6 @@ import { pathToFileURL } from 'node:url'
 import { tree } from './calls.mjs'
 import { home } from './layers.mjs'
 import { FIELD_KINDS } from '../apps/org/core/libs/db/ts/src/slice.ts'
-
-// The slices whose forms do not yet declare their fields, each taken off
-// by the stream that declares them: the finance slices'.
-export const pending = new Set([
-  'apps/org/feats/account',
-  'apps/org/feats/bill',
-  'apps/org/feats/invoice',
-  'apps/org/feats/payslip',
-  'apps/org/feats/returns',
-  'apps/org/feats/transaction',
-  'apps/org/grafts/account-membership-payslip-transaction',
-  'apps/org/grafts/account-membership-transaction',
-  'apps/org/grafts/bill-transaction',
-  'apps/org/grafts/contact-invoice',
-  'apps/org/grafts/invoice-transaction',
-  'apps/org/grafts/payslip-timesheet',
-  'apps/org/grafts/payslip-transaction',
-  'apps/org/grafts/returns-transaction',
-])
 
 // The kinds a field takes, as `@cella/org-db` declares them.
 const KINDS = FIELD_KINDS
@@ -174,23 +153,13 @@ export async function forms(repo, dir) {
   return [...undeclared(dir, actions), ...unread(read, [...actions, ...offered(exported)])]
 }
 
-// Every slice of the tree held to declare its forms' fields but those on
-// `left`, and each on `left` held not yet so: one whose forms all
-// declare, or a name that is no slice, is refused, so the list only
-// shrinks. Answers the refusals and how many slices are held.
-export async function check(repo, left = pending) {
-  const all = tree(repo)
-  const held = all.filter((d) => !left.has(d))
+// Every slice of the tree held to declare its forms' fields: answers the
+// refusals and how many slices are held.
+export async function check(repo) {
+  const held = tree(repo)
   const errors = []
   for (const dir of held) {
     errors.push(...(await forms(repo, dir)))
   }
-  for (const dir of left) {
-    if (!all.includes(dir)) {
-      errors.push(`tools/forms.mjs: ${dir} is pending and is no slice of the tree; take it out of pending, a list that only shrinks`)
-    } else if (!(await forms(repo, dir)).length) {
-      errors.push(`tools/forms.mjs: ${dir} declares every field its forms read and is still pending; take it out of pending, a list that only shrinks`)
-    }
-  }
-  return { errors, held: held.length, pending: left.size }
+  return { errors, held: held.length }
 }

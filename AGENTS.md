@@ -447,9 +447,9 @@ its public models and its api.**
 - *enforced* (`feat-check`, `tools/forms.mjs`): **A command's form reads
   only the fields it declares.** Each action declares its form's fields
   as data beside its reader, each by its kind, which the description
-  names and the cli lists as flags; the check refuses an action declaring
-  none and a form read of a name none declares, but those of the slices
-  `tools/forms.mjs` lists pending, a list that only shrinks
+  names and the cli lists as flags; the check refuses an action of any
+  slice declaring none and a form read of a name none declares, a new
+  slice from its first commit
   ([rest](_corpus/doc/architecture.md#rest)).
 - *enforced* (`ui-check`): **Nothing blocks while a write waits.**
   Every slice's write goes through the kit's write path, `WriteState`,

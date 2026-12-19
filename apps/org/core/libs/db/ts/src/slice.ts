@@ -128,7 +128,7 @@ export function declared(op: Permission, fields: FormFields, form: Form): Form {
 // `plural`): each item's form and the record it is on, one call whose
 // outcome is its `Done` beside what applied and what was refused, atomic
 // where the caller asks it of a command that leaves it to them. `fields`
-// are those its form reads, none where its slice declares none yet
+// are those its form reads, which every action of the tree declares
 // (tools/forms.mjs).
 export interface Action {
   op: Permission

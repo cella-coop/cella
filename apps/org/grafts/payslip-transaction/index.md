@@ -1,6 +1,6 @@
 +++
 title = "payslip-transaction"
-updated = 2026-12-18
+updated = 2026-12-19
 +++
 
 A pay run's approval and its payment post balanced entries, in the same
@@ -192,6 +192,13 @@ and no `src/`.
 the write's transaction ([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
 Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
 that queries it.
+
+Approving and paying a run declare their field by payslip's own
+declaration, `ran`, its `month`, and a command's flags, and its body in
+the description, are those fields
+([rest](../../../../_corpus/doc/architecture.md#rest)). So `cella
+payslip pay --help` lists them, and a flag or a field none declares is
+refused before anything is signed.
 
 ## Shell
 

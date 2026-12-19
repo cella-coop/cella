@@ -19,8 +19,8 @@ export const slice: Slice = {
     bills: {
       item: async (db, id) => (await postings(db, [id]))[0],
       actions: {
-        approve: plural('bill:bill:approve', (_, id) => forms.act(id ?? ''), approve),
-        pay: plural('bill:bill:pay', (_, id) => forms.act(id ?? ''), pay),
+        approve: plural('bill:bill:approve', (_, id) => forms.act(id ?? ''), approve, forms.acted),
+        pay: plural('bill:bill:pay', (_, id) => forms.act(id ?? ''), pay, forms.acted),
       },
     },
     // What a journal entry posts, on its page, read from the entry's side.

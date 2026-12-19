@@ -1,6 +1,6 @@
 +++
 title = "account-membership-transaction"
-updated = 2026-12-18
+updated = 2026-12-19
 +++
 
 Members' capital in the books: what a member subscribes on joining and
@@ -370,6 +370,15 @@ capital ([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-d
 the api binds each to the pg driver, so `paying`, as a run's or an
 invoice's payment composes it, takes no port. Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
 that queries it.
+
+Each form declares its fields beside its reader, in
+`server/api/index.ts`, and a command's flags, and its body in the
+description, are those fields
+([rest](../../../../_corpus/doc/architecture.md#rest)): a draw and a
+payment of capital their `amount`, money in the base currency, required;
+a repayment none, the member's next one repaid. So `cella account draw
+--help` lists them, and a flag or a field none declares is refused
+before anything is signed.
 
 ## Shell
 

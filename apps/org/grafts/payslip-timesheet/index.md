@@ -1,6 +1,6 @@
 +++
 title = "payslip-timesheet"
-updated = 2026-12-17
+updated = 2026-12-19
 +++
 
 A pay run from approved time: each payslip holds the minutes of its
@@ -100,6 +100,12 @@ by its member's minutes, its entry committing to them.
 ## Reads
 
 payslip-timesheet reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): payslip's `payslip.slips` and timesheet's `timesheet.logged` and `timesheet.sheet`, each reading as its reader, so the minutes a run reads show only to whoever reads the payslip. Its guard reads them as `cella_guards`, whom the feats' row-level policies let read the whole, so it needs no feat's guard query.
+
+Generating a run declares its field by payslip's own declaration, `ran`,
+its `month`, and a command's flags, and its body in the description, are
+those fields ([rest](../../../../_corpus/doc/architecture.md#rest)). So
+`cella payslip generate --help` lists them, and a flag or a field none
+declares is refused before anything is signed.
 
 ## Shell
 

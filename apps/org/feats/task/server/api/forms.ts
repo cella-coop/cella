@@ -1,9 +1,11 @@
-import type { Form } from '@cella/org-db'
+import type { Form, FormFields } from '@cella/org-db'
 import { b64 } from '@cella/org-body/models'
 import { priorities, statuses, type Change, type Create, type Move, type Priority, type Save } from '../../shared/models/task.ts'
 import type { Post, React, Resolve } from '../../shared/models/comment.ts'
 
-// What the shell's forms send, read into the handlers' inputs.
+// What the shell's forms send, read into the handlers' inputs, each
+// reader's fields declared beside it. A body's save reads core body's
+// fields, `saved`.
 
 const priority = (typed: string): Priority | undefined => {
   if (!typed) {
@@ -15,14 +17,26 @@ const priority = (typed: string): Priority | undefined => {
   return typed as Priority
 }
 
+// A new task's fields: its title, its priority and the day it is due. A
+// graft filing a new task under something of its own reads them too,
+// beside its own.
+export const created = {
+  title: { kind: 'text', required: true },
+  priority: { kind: 'text', values: priorities },
+  due: { kind: 'date' },
+} as const satisfies FormFields
+
 export const create = (form: Form): Create => ({
   title: form.get('title'),
   priority: priority(form.get('priority')),
   due: form.get('due') || undefined,
 })
 
-// The status a move names: the page's select, or the board's column a
-// card was dropped in. Done is a completion, not a move.
+// The status a move names: the page's select, `status`, or the board's
+// column a card was dropped in, `to`. Done is a completion, not a move,
+// which the reader's refusal says, so neither field lists its values.
+export const moved = { status: { kind: 'text' }, to: { kind: 'text' } } as const satisfies FormFields
+
 export function move(form: Form, task: string): Move {
   const status = form.get('status') || form.get('to')
   if (!statuses.includes(status as Move['status']) || status === 'done') {
@@ -44,6 +58,8 @@ export function save(form: Form, task: string): Save {
 
 // A comment as its box posts it: its text, each mention `@[address]` in
 // it, and the root it replies to in `parent`, empty for a root.
+export const posted = { text: { kind: 'text', required: true }, parent: { kind: 'number' } } as const satisfies FormFields
+
 export function post(form: Form, task: string): Post {
   const text = form.get('text')
   if (!text.trim()) {
@@ -57,6 +73,8 @@ export function post(form: Form, task: string): Post {
 }
 
 // A root resolved, `resolved` set, or reopened, `resolved` empty.
+export const resolved = { comment: { kind: 'number', required: true }, resolved: { kind: 'text' } } as const satisfies FormFields
+
 export function resolve(form: Form): Resolve {
   const comment = form.get('comment')
   if (!/^\d+$/.test(comment)) {
@@ -67,6 +85,8 @@ export function resolve(form: Form): Resolve {
 
 // A reaction toggled: the comment, the emoji, and `on` set to turn it on
 // or empty to turn it off.
+export const reacted = { comment: { kind: 'number', required: true }, emoji: { kind: 'text', required: true }, on: { kind: 'text' } } as const satisfies FormFields
+
 export function react(form: Form): React {
   const comment = form.get('comment')
   if (!/^\d+$/.test(comment)) {
@@ -77,6 +97,12 @@ export function react(form: Form): React {
 
 // A change of one property, which `set` names: a priority, or the due
 // day, emptied to clear it.
+export const changed = {
+  set: { kind: 'text', required: true, values: ['priority', 'due'] },
+  priority: { kind: 'text', values: priorities },
+  due: { kind: 'date' },
+} as const satisfies FormFields
+
 export function change(form: Form, task: string): Change {
   const set = form.get('set')
   if (set === 'priority') {
@@ -88,3 +114,5 @@ export function change(form: Form, task: string): Change {
   throw new Error(`a task changes its priority or its due day, not “${set}”`)
 }
 
+// A completion reads no field: its record is the task.
+export const recorded = {} as const satisfies FormFields

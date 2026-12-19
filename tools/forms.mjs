@@ -24,38 +24,21 @@ import { home } from './layers.mjs'
 import { FIELD_KINDS } from '../apps/org/core/libs/db/ts/src/slice.ts'
 
 // The slices whose forms do not yet declare their fields, each taken off
-// by the stream that declares them: the work slices' and the finance
-// slices'.
+// by the stream that declares them: the finance slices'.
 export const pending = new Set([
   'apps/org/feats/account',
   'apps/org/feats/bill',
-  'apps/org/feats/contact',
-  'apps/org/feats/employment',
-  'apps/org/feats/file',
-  'apps/org/feats/import',
   'apps/org/feats/invoice',
   'apps/org/feats/payslip',
-  'apps/org/feats/project',
-  'apps/org/feats/report',
   'apps/org/feats/returns',
-  'apps/org/feats/task',
-  'apps/org/feats/timesheet',
   'apps/org/feats/transaction',
   'apps/org/grafts/account-membership-payslip-transaction',
   'apps/org/grafts/account-membership-transaction',
   'apps/org/grafts/bill-transaction',
   'apps/org/grafts/contact-invoice',
-  'apps/org/grafts/contact-project',
-  'apps/org/grafts/employment-project-timesheet',
-  'apps/org/grafts/expense-project',
-  'apps/org/grafts/invoice-project',
   'apps/org/grafts/invoice-transaction',
-  'apps/org/grafts/membership-project',
-  'apps/org/grafts/membership-task',
   'apps/org/grafts/payslip-timesheet',
   'apps/org/grafts/payslip-transaction',
-  'apps/org/grafts/project-task',
-  'apps/org/grafts/project-timesheet',
   'apps/org/grafts/returns-transaction',
 ])
 

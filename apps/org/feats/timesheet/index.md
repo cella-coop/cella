@@ -1,6 +1,6 @@
 +++
 title = "Timesheet"
-updated = 2026-12-17
+updated = 2026-12-19
 +++
 
 Time worked, by worker and day, member or not, and each worker's
@@ -68,6 +68,20 @@ with its month's sheet, the latest day first, one the reader cannot
 read or that is not there left out; `sheet(db, periods)` takes the
 months it reads, each a member's month in a circle, and returns their
 sheets; `sheets(db, member)` returns every month of a member.
+
+Each form declares its fields beside its reader, in
+`server/api/forms.ts`, a body's save in `server/api/body.ts`, and a
+command's flags, and its body in the description, are those fields
+([rest](../../../../_corpus/doc/architecture.md#rest)): a log's `day`,
+a date, and `hours`, each required, `billable`, `internal` for the
+coop's own time, `note` and `circle`, `logged`, which
+`project-timesheet` reads too; a correction's `hours`, required; a
+month submitted or approved from a person's page its `month`,
+required, `YYYY-MM/<circle>`, and from an entry's page none, its month
+the entry's; and a body's save core body's `saved`, its `snapshot`,
+`base` and each `contributor`. So `cella timesheet log --help` lists
+them, and a flag or a field none declares is refused before anything is
+signed.
 
 A log or a correction and an approval of its month do not commute:
 logged or corrected first, the entry is in what was approved as it then

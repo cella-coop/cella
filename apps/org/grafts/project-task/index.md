@@ -1,6 +1,6 @@
 +++
 title = "project-task"
-updated = 2026-12-18
+updated = 2026-12-19
 +++
 
 Which project a task is in, and which of its milestones. A task in no
@@ -80,6 +80,18 @@ is task's creation, one task at a time while task's own calls take one.
 Its reads of where each task is filed and of each project's tasks take
 the ids they read and answer one value for each, in their order, the
 places one may file under read once for the call.
+
+Each form declares its fields beside its reader, in
+`server/api/index.ts`, and a command's flags, and its body in the
+description, are those fields
+([rest](../../../../_corpus/doc/architecture.md#rest)): a filing's
+`place`, required, `project` or `project#milestone`; and a task made on
+a project's page task's own new task's fields, `created`, which task's
+api exports beside its reader, its `title`, required, `priority` and
+`due`, and the `milestone` it is made under, its project the page's.
+So `cella project-task file --help` and `cella task create --help`
+list them, and a flag or a field none declares is refused before
+anything is signed.
 
 ## Folds
 

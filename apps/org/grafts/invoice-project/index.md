@@ -1,6 +1,6 @@
 +++
 title = "invoice-project"
-updated = 2026-12-18
+updated = 2026-12-19
 +++
 
 Which project an invoice bills work of. An invoice that names no project
@@ -70,6 +70,14 @@ its verb and the entity it writes. Its reads of which project an
 invoice bills and a project's invoices take the ids they read and
 answer one value for each, in their order, the projects one may name
 read once for the call.
+
+Charging an invoice declares its fields beside its reader, in
+`server/api/index.ts`, and a command's flags, and its body in the
+description, are those fields
+([rest](../../../../_corpus/doc/architecture.md#rest)): `project`, the
+project it bills, required. So `cella invoice-project link --help`
+lists it, and a flag or a field none declares is refused before
+anything is signed.
 
 ## Folds
 

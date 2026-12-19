@@ -106,6 +106,16 @@ call. A share is in its project's currency, and one naming another is
 refused, `<project> is budgeted in <currency>, and this share is in
 <currency>`.
 
+Each form on a project's page declares its fields beside its reader, in
+`server/api/index.ts`, and a command's flags, and its body in the
+description, are those fields
+([rest](../../../../_corpus/doc/architecture.md#rest)): a share's
+`member` and its `amount`, money typed in the base currency, each
+required; a placing's `lead`, empty for no one, and `members`, their
+addresses comma-separated. So `cella membership-project share --help`
+lists them, and a flag or a field none declares is refused before
+anything is signed.
+
 Two shares granted at once each pass a check of what is left, and
 together may exceed it: the label is bounded, the budget the right they
 spend. At rung 1 the server serialises them under the project's lock; at

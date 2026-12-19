@@ -1,6 +1,6 @@
 // The graft's writes, POST /api/membership-task/<op> once the server exists,
 // its reads, and its slice, which the shell mounts.
-import { plural, type Deps, type Slice } from '@cella/org-db'
+import { plural, type Deps, type FormFields, type Slice } from '@cella/org-db'
 import * as assigns from '../handlers/assign.ts'
 import { postgres } from '../drivers/pg/assignments.ts'
 import { assigned, assignees } from '../drivers/pg/assignment.ts'
@@ -17,6 +17,10 @@ export { against } from '../drivers/pg/replay.ts'
 // "Plural calls"), each item alone, as its label declares.
 export const assignTask = (items: Assign[], deps: Deps, o: { atomic?: boolean } = {}) => assigns.assign(items, deps, postgres, o)
 
+// What assigning a task reads: the member who does it, empty to leave it
+// unassigned.
+const assigning = { member: { kind: 'text' } } as const satisfies FormFields
+
 // Who does a task, and giving it to someone.
 export const slice: Slice = {
   name: 'membership-task',
@@ -26,7 +30,7 @@ export const slice: Slice = {
       list: assignees,
       item: async (db, id) => (await assigned(db, [id]))[0],
       actions: {
-        assign: plural('membership-task:task:assign', (form, id) => ({ task: id ?? '', member: form.get('member') || null }), assignTask),
+        assign: plural('membership-task:task:assign', (form, id) => ({ task: id ?? '', member: form.get('member') || null }), assignTask, assigning),
       },
     },
   },

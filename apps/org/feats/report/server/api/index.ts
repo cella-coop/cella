@@ -2,7 +2,7 @@
 // mounts, made with the analytics port the server hands it at assembly.
 import type { Analytics } from '@cella/org-analytics'
 import { scoped } from '@cella/org-analytics/api'
-import { plural, type Slice } from '@cella/org-db'
+import { plural, type FormFields, type Slice } from '@cella/org-db'
 import type { Saved } from '../../shared/models/report.ts'
 import { save } from './writes.ts'
 import { draw, listing, reports } from '../drivers/pg/report.ts'
@@ -43,6 +43,14 @@ const definition = (text: string): Saved => {
   return parsed as Saved
 }
 
+// What saving a report reads: its title, which its id is made from, its
+// caption, and its definition, as JSON.
+const saved = {
+  title: { kind: 'text', required: true },
+  caption: { kind: 'text' },
+  definition: { kind: 'text', required: true },
+} as const satisfies FormFields
+
 // Its slice, a function of the shell's analytics port, which the registry
 // calls with it: the saved reports, each drawn on its page through the
 // port, and saving a member's own.
@@ -71,6 +79,7 @@ export function slice(port: Analytics): Slice {
               return { id: slug(title), title, caption: String(form.get('caption') ?? '').trim(), definition: definition(String(form.get('definition') ?? '')) }
             },
             (items, deps, o) => save(items, deps, port, o),
+            saved,
           ),
         },
       },

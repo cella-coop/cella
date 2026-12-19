@@ -1,6 +1,6 @@
 +++
 title = "contact-project"
-updated = 2026-12-18
+updated = 2026-12-19
 +++
 
 Whom a project is for: a client, a contact holding the client role
@@ -64,6 +64,14 @@ verb and the entity it writes. Its reads of whom a project is for and
 what a contact commissioned take the ids they read and answer one value
 for each, in their order, the clients one may link read once for the
 call.
+
+Linking a project declares its fields beside its reader, in
+`server/api/index.ts`, and a command's flags, and its body in the
+description, are those fields
+([rest](../../../../_corpus/doc/architecture.md#rest)): `contact`, the
+client the project is for, required. So `cella contact-project link
+--help` lists it, and a flag or a field none declares is refused before
+anything is signed.
 
 ## Invariants
 

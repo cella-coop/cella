@@ -1,6 +1,6 @@
 +++
 title = "membership-task"
-updated = 2026-12-18
+updated = 2026-12-19
 +++
 
 Who does a task. A task without an assignee is unassigned, not invalid.
@@ -67,6 +67,14 @@ is the entry it always was. Its api names the write `assignTask`, its
 verb and the entity it writes. Its read of each task's assignee takes
 the ids it reads and answers one value for each, in their order, the
 active members a task may go to read once for the call.
+
+Assigning a task declares its fields beside its reader, in
+`server/api/index.ts`, and the command's flags, and its body in the
+description, are those fields
+([rest](../../../../_corpus/doc/architecture.md#rest)): the `member`
+who does it, empty to leave it unassigned. So `cella membership-task
+assign --help` lists them, and a flag or a field none declares is
+refused before anything is signed.
 
 Its guard's condition is membership-task's rule, declared once as data
 in `shared/models/rules.ts` ([guards from

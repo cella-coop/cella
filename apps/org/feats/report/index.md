@@ -1,6 +1,6 @@
 +++
 title = "Report"
-updated = 2026-12-17
+updated = 2026-12-19
 +++
 
 The coop's reports: what the books and the work add up to, read through
@@ -154,7 +154,18 @@ the port, its handler and its guard let stand, and a body's save is all
 or nothing, one body at a time. A call of several is one entry, signed
 once; a call of one is the entry it always was. The body's save is
 called `saveBody`: its verb, `save-body`, repeats its entity, which the
-api names once.
+api names once, and the reports' collection mounts it so, `saveBody`,
+beside the report's own `save`.
+
+Each form declares its fields beside its reader, a report's save's in
+`server/api/index.ts` and a body's save's in `server/api/body.ts`, and
+a command's flags, and its body in the description, are those fields
+([rest](../../../../_corpus/doc/architecture.md#rest)): a report's
+`title`, required, its id made from it, its `caption`, and its
+`definition`, required, JSON; and a body's save core body's fields,
+`saved`: its `snapshot`, required, the `base` it was edited from and
+each `contributor`. So `cella report save --help` lists them, and a
+flag or a field none declares is refused before anything is signed.
 
 ## Powers
 

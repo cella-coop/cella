@@ -33,10 +33,10 @@ export const slice: Slice = {
       body: bodyMount,
       actions: {
         ...bodyActions,
-        log: plural('timesheet:entry:log', (form, _, deps) => forms.log(form, deps.actor), logEntry),
-        correct: plural('timesheet:entry:correct', (form, id) => forms.correct(form, id), correctEntry),
-        submit: plural('timesheet:period:submit', (_, id, deps) => forms.period(deps.db, id), submitPeriod),
-        approve: plural('timesheet:period:approve', (_, id, deps) => forms.period(deps.db, id), approvePeriod),
+        log: plural('timesheet:entry:log', (form, _, deps) => forms.log(form, deps.actor), logEntry, forms.logged),
+        correct: plural('timesheet:entry:correct', (form, id) => forms.correct(form, id), correctEntry, forms.corrected),
+        submit: plural('timesheet:period:submit', (_, id, deps) => forms.period(deps.db, id), submitPeriod, forms.recorded),
+        approve: plural('timesheet:period:approve', (_, id, deps) => forms.period(deps.db, id), approvePeriod, forms.recorded),
       },
     },
   },
@@ -44,8 +44,8 @@ export const slice: Slice = {
     people: {
       item: months,
       actions: {
-        submit: plural('timesheet:period:submit', (form, id) => forms.month(form, id), submitPeriod),
-        approve: plural('timesheet:period:approve', (form, id) => forms.month(form, id), approvePeriod),
+        submit: plural('timesheet:period:submit', (form, id) => forms.month(form, id), submitPeriod, forms.months),
+        approve: plural('timesheet:period:approve', (form, id) => forms.month(form, id), approvePeriod, forms.months),
       },
     },
   },

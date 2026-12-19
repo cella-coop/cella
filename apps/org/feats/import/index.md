@@ -1,6 +1,6 @@
 +++
 title = "Import"
-updated = 2026-12-17
+updated = 2026-12-19
 +++
 
 What a coop brings in from the tools it leaves, the five to eight a small
@@ -75,6 +75,15 @@ records each one its guards let stand; a body's save is one body at a
 time, so a call of several saves all or none. A call of several is one
 entry, signed once; a call of one is the entry it always was, and the
 root's import records its run so, a call of one.
+
+Its one form, a body's save, declares its fields beside its reader, in
+`server/api/body.ts`, and the command's flags, and its body in the
+description, are those fields
+([rest](../../../../_corpus/doc/architecture.md#rest)): core body's
+fields, `saved`, its `snapshot`, required, the `base` it was edited
+from and each `contributor`. A run's record is the root's import's, no
+form's. So `cella import save --help` lists them, and a flag or a field
+none declares is refused before anything is signed.
 
 ## Handlers
 

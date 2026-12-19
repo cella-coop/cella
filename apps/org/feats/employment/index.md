@@ -62,6 +62,18 @@ logged the call. Its label in `shared/models/actions.ts` declares
 and guards let stand. A call of several is one entry, signed once; a
 call of one is the entry it always was.
 
+Each form on a person's page declares its fields beside its reader, in
+`server/api/index.ts`, and a command's flags, and its body in the
+description, are those fields
+([rest](../../../../_corpus/doc/architecture.md#rest)): a hire's
+`address`, `name` and `job`, its `contract`, one of permanent,
+fixed-term and apprenticeship, its `start`, a date, its `hours` a week
+and the first device's `key`, each required, and its `until`, a date,
+and the device's `label`; an attached record's `record`, a file, which
+a page uploads and a body posted as JSON does not carry. So `cella
+employment hire --help` lists them, and a flag or a field none declares
+is refused before anything is signed.
+
 A hire carries the worker's first device and enrols it in its own
 transaction, so a worker signs their own writes from their first day,
 member or not. Ending a contract, changing one, and a salary set from the

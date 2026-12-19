@@ -1,6 +1,6 @@
 +++
 title = "expense-project"
-updated = 2026-12-18
+updated = 2026-12-19
 +++
 
 The project an expense was spent for, to bill on to its client; an
@@ -57,6 +57,14 @@ the entity it writes. Its reads of an expense's project and a
 project's spending take the ids they read and answer one value for
 each, in their order, the live projects one may file under read once
 for the call.
+
+Filing an expense declares its fields beside its reader, in
+`server/api/index.ts`, and a command's flags, and its body in the
+description, are those fields
+([rest](../../../../_corpus/doc/architecture.md#rest)): `project`, the
+project it was spent for, required. So `cella expense-project rebill
+--help` lists it, and a flag or a field none declares is refused before
+anything is signed.
 
 ## Guards
 

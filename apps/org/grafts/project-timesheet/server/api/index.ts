@@ -22,7 +22,9 @@ export const booking = (w: Write<Logged>, project: string) => books.booking(w, p
 export const logEntry = (items: (Log & { project: string })[], deps: Deps, o: { atomic?: boolean } = {}) => books.book(items, deps, postgres, o)
 
 // Each entry's project; each project's time, what it spent of the
-// budget, and logging time against it from its page.
+// budget, and logging time against it from its page, its form reading
+// the timesheet feat's entry's fields, `forms.logged`, the project its
+// page's.
 export const slice: Slice = {
   name: 'project-timesheet',
   queries: contract,
@@ -34,7 +36,7 @@ export const slice: Slice = {
       list: burns,
       item: async (db, project, actor) => (await time(db, [project], actor))[0],
       actions: {
-        log: plural('timesheet:entry:log', (form, id, deps) => ({ ...forms.log(form, deps.actor), project: id ?? '' }), logEntry),
+        log: plural('timesheet:entry:log', (form, id, deps) => ({ ...forms.log(form, deps.actor), project: id ?? '' }), logEntry, forms.logged),
       },
     },
   },

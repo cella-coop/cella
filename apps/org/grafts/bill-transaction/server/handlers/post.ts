@@ -1,7 +1,7 @@
 import { atomic, call, refusal, whole, type Called, type Db, type Deps, type Write } from '@cella/org-db'
 import { approving, paying } from '@cella/org-bill/api'
 import { actions, type Act, type Acted } from '@cella/org-bill/models'
-import { day, decide } from '@cella/org-models'
+import { day, decide, words } from '@cella/org-models'
 import { logged, record } from '@cella/org-transaction/api'
 import type { Entry } from '@cella/org-transaction/models'
 import { event, evolve, versions, type Posts } from '../../shared/models/evolve.ts'
@@ -38,9 +38,11 @@ async function posted(tx: Db, books: Books, op: Op, v: Acted, posts: Posts): Pro
   const { entry } = await record(tx, posting)
   const e = event({ n: 0, op, actor: by.actor, date: by.today, payload: { bill: v.bill, entry, posting: logged(posting) }, v: versions })!
   const next = evolve(linked, e).get(entry)!
-  const refused = decide(rules, op, { bill: v.bill, entry: next.entry, dated: day(posting.date), day: day(v.day) })
+  const state = { named: v.bill, bill: v.bill, entry: next.entry, dated: day(posting.date), day: day(v.day) }
+  const refused = decide(rules, op, state)
   if (refused) {
-    throw refusal(refused.refuse.reason, refused.refuse.fix)
+    const { reason, fix } = words(refused, state)
+    throw refusal(reason, fix)
   }
   if (!(await books.append(next))) {
     throw refusal(`${v.bill}'s ${posts} was posted since it was read`)

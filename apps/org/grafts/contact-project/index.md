@@ -1,6 +1,6 @@
 +++
 title = "contact-project"
-updated = 2026-12-19
+updated = 2026-12-20
 +++
 
 Whom a project is for: a client, a contact holding the client role
@@ -118,9 +118,11 @@ folded by its fold and replayed by its evolve gives the same
 commissions, row for row, from the commissions the founding carried.
 `_tests/link.test.ts`: a project is linked and moved, and a project not
 there or a contact that is no client is refused, leaving the commission
-as it was. `_tests/conformance.test.ts` replays a fixture log holding
-`commissioned` at every version through its upcaster chain into its
-evolve. `_tests/reads.test.ts`: whom a project is for, the Client
+as it was. `_tests/conformance.test.ts` holds that it registers no
+guard, so no refusal of its says words of its own
+([conformance](../../../../_corpus/doc/architecture.md#conformance)),
+and replays a fixture log holding `commissioned` at every version
+through its upcaster chain into its evolve. `_tests/reads.test.ts`: whom a project is for, the Client
 column and a contact's projects, read as a reader of the project alone,
 show its contact as Restricted, as a reader of the contact alone show
 its project as a Restricted row, and as a reader of both show each

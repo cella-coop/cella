@@ -76,12 +76,12 @@ test('a claim without a receipt attaches nothing, and one is attached later', as
 })
 
 test('a receipt is refused on someone else\'s expense, and on one reimbursed', async () => {
-  assert.match(reason(await attach({ expense: 'ex-0001', file: scan('not mine') }, as(thomas))), /^a receipt is attached only to one's own expense\. Attach it to an expense of your own\./)
-  assert.match(reason(await attach({ expense: 'ex-0009', file: scan('none') }, as(sofia))), /no expense ex-0009/)
+  assert.match(reason(await attach({ expense: 'ex-0001', file: scan('not mine') }, as(thomas))), /^ex-0001 is another member's expense, and a receipt is attached only to one's own\. Attach it to an expense of your own\.$/)
+  assert.match(reason(await attach({ expense: 'ex-0009', file: scan('none') }, as(sofia))), /^no expense ex-0009\. Name an expense the coop holds\.$/)
   await db.query(`UPDATE expense.expense SET status = 'submitted', submitted = '2026-10-24' WHERE id = 'ex-0001'`)
   await db.query(`UPDATE expense.expense SET status = 'approved', decided = '2026-10-24', decider = $1 WHERE id = 'ex-0001'`, [thomas])
   await db.query(`UPDATE expense.expense SET status = 'reimbursed', reimbursed = '2026-10-24' WHERE id = 'ex-0001'`)
-  assert.match(reason(await attach({ expense: 'ex-0001', file: scan('late') }, as(sofia))), /^the expense is refused or reimbursed\. /)
+  assert.match(reason(await attach({ expense: 'ex-0001', file: scan('late') }, as(sofia))), /^ex-0001 is reimbursed\. Attach it to an expense still open\.$/)
   // Nothing of a refused write stays: no file, no receipt.
   assert.equal((await db.query(`SELECT count(*)::int AS n FROM file.file`)).rows[0].n, 2)
 })
@@ -92,7 +92,7 @@ test('a call of two receipts attaches the one it can, says why of the other, and
   assert.equal(out.applied.length, 1)
   assert.equal(out.applied[0].expense, 'ex-0002')
   assert.deepEqual(out.refused.map((r) => r.item), [1])
-  assert.match(out.refused[0].reason, /^the expense is refused or reimbursed/)
+  assert.match(out.refused[0].reason, /^\S+ is (refused|reimbursed)$/)
   assert.notEqual(out.entry, null)
   assert.equal((await db.query<{ n: number }>(`SELECT count(*)::int AS n FROM cella.log`)).rows[0].n, before + 1)
   assert.deepEqual((await receipts(db, 'ex-0002')).length, 2)

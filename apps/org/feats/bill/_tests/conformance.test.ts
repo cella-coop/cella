@@ -1,8 +1,9 @@
 // Bill's conformance: every guard it registers is one its pg driver
 // lists, from its rules or SQL's alone; each guard's WHENs are its
-// rules, compiled, token for token and in order; and over generated
-// states, the compiled SQL, run by Postgres, refuses and allows as
-// `decide` does in TypeScript, by the same rule (core db's suite); and
+// rules, compiled, token for token and in order, and each THEN its rule's
+// words; and over generated states, the compiled SQL, run by Postgres,
+// refuses and allows as `decide` does in TypeScript, by the same rule
+// and in the same words (core db's suite); and
 // its lifecycle's SQL, the CHECK on its status and its trigger's moves,
 // is written as the lifecycle's, and bill.bill, as installed, judges
 // every pair of statuses as it does, and is named apart with its trigger
@@ -16,7 +17,7 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
 import { day, replays, type Written } from '@cella/org-models'
-import { disagreeing, lifecycleDisagreeing, lifecycleUnheld, seedOf, unheld, unlisted, vary, type Installed } from '@cella/org-db'
+import { disagreeing, lifecycleDisagreeing, lifecycleUnheld, seedOf, unheld, unlisted, unsaid, vary, type Installed } from '@cella/org-db'
 import { evolve, rules, status, upcasters, versions, type Event, type Evolved, type Judged } from '../shared/models/index.ts'
 import { guards } from '../server/drivers/pg/rules.ts'
 
@@ -46,12 +47,17 @@ test('each guard\'s WHENs are its rules, compiled, in order', () => {
   assert.deepEqual(unheld(sql, rules, guards), [])
 })
 
+test('each guard\'s THENs are its rules\' words, so a refusal reads the same in the preview and from the notary', () => {
+  assert.deepEqual(unsaid(sql, rules, guards), [])
+})
+
 const [sofia, hugo] = ['sofia@lanterne.example', 'hugo@lanterne.example']
 const today = day('2026-10-24')
 const days = [day('2026-10-23'), today]
 
 // States near one each command's guard lets stand.
 const fitting: Judged = {
+  named: 'bi-0001',
   id: 'bi-0001',
   status: 'recorded',
   recorded: today,
@@ -82,7 +88,7 @@ const near: Record<string, Parameters<typeof vary<Judged>>[0]> = {
 
 const states = (op: string) => vary(near[op], 400, seedOf(op))
 
-test('over generated states, the compiled SQL refuses and allows as decide does, by the same rule', async () => {
+test('over generated states, the compiled SQL refuses and allows as decide does, by the same rule and in the same words', async () => {
   for (const g of guards) {
     assert.deepEqual(await disagreeing(db, rules, g, states), [], g.fn)
   }

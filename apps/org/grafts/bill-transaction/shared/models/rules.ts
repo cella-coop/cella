@@ -7,12 +7,15 @@ import { rule, type Day } from '@cella/org-models'
 // conformance test holds the two equal, and refusing and allowing alike.
 // A guard judges a bill's event as the write leaves its books: its bill,
 // its posting and the entry posted. Whether the entry's lines are the
-// event's reads several records: that rule is SQL's alone.
+// event's reads several records: that rule is SQL's alone. Each rule
+// refuses in the words its guard says, its reason and its fix, each
+// `{field}` the value it read.
 
-// What a posting guard judges: the bill the payload names, the posting
-// of the event the guard judges, and its entry, every field null where
-// there is none.
+// What a posting guard judges: the bill the payload names, as it names
+// it and as it is, the posting of the event the guard judges, and its
+// entry, every field null where there is none.
 export interface Posted {
+  named: string | null
   bill: string | null
   // The entry the event posted, and the day it is dated.
   entry: string | null
@@ -29,21 +32,21 @@ export const rules = [
   rule<Posted>({
     on: [approve, pay],
     when: (s) => s.bill.exists(),
-    refuse: { reason: 'no such bill', fix: 'Name a bill the coop holds.' },
+    refuse: { reason: 'no bill {named}', fix: 'Name a bill the coop holds.' },
   }),
   rule<Posted>({
     on: [approve, pay],
     when: (s) => s.entry.exists(),
-    refuse: { reason: 'the bill posted no entry for the event', fix: 'Post the event\'s entry with it.' },
+    refuse: { reason: '{bill} posted no entry for the event', fix: 'Post the event\'s entry with it.' },
   }),
   rule<Posted>({
     on: [approve, pay],
     when: (s) => s.dated.eq(s.day),
-    refuse: { reason: 'the entry is not dated on the event\'s day', fix: 'Date the entry on the day of the event.' },
+    refuse: { reason: '{entry} is dated {dated}, not {day}, the event\'s day', fix: 'Date the entry on the day of the event.' },
   }),
   rule({
     on: [approve, pay],
     sqlOnly: 'several records: the entry\'s lines against those the bill\'s event posts, by bill_transaction.posts',
-    refuse: { reason: 'the entry does not post the bill\'s event', fix: 'Post exactly the event\'s lines.' },
+    refuse: { reason: '{entry} does not post {bill}\'s event', fix: 'Post exactly the event\'s lines.' },
   }),
 ]

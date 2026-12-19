@@ -1,6 +1,6 @@
 +++
 title = "contact-invoice"
-updated = 2026-12-19
+updated = 2026-12-20
 +++
 
 Who an invoice bills: a client, a contact holding the client role
@@ -103,8 +103,10 @@ again moves an invoice and one not there is refused, leaving no row.
 by its evolve gives the same billings, row for row, from the billings
 the founding carried. `_tests/enabling.test.ts`: a link is refused until
 its circle enables contact and invoice. `_tests/conformance.test.ts`
-replays a fixture log holding `billed` at every version through its
-upcaster chain into its evolve. `_tests/reads.test.ts`: `standing` reads each end as its reader, read whole a contact and what its invoice leaves owed, and a reader in no circle no row; and whom an invoice bills, the Client column and a contact's invoices, read as a reader of the invoice alone, show its contact as Restricted, as a reader of the contact alone show its invoice as a Restricted row, and as a reader of both show each whole.
+holds that it registers no guard, so no refusal of its says words of
+its own ([conformance](../../../../_corpus/doc/architecture.md#conformance)),
+and replays a fixture log holding `billed` at every version through
+its upcaster chain into its evolve. `_tests/reads.test.ts`: `standing` reads each end as its reader, read whole a contact and what its invoice leaves owed, and a reader in no circle no row; and whom an invoice bills, the Client column and a contact's invoices, read as a reader of the invoice alone, show its contact as Restricted, as a reader of the contact alone show its invoice as a Restricted row, and as a reader of both show each whole.
 
 ## Invariants
 

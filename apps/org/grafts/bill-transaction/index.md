@@ -1,6 +1,6 @@
 +++
 title = "bill-transaction"
-updated = 2026-12-19
+updated = 2026-12-20
 +++
 
 A bill's approval and its payment post balanced entries, in the same
@@ -65,8 +65,14 @@ written by hand. The driver, `server/drivers/pg/rules.ts`, lists both
 guards with the columns their rules read, and
 `_tests/conformance.test.ts` (`cella test conformance
 bill-transaction`) holds each guard's `WHEN`s equal to its rules
-compiled, and refusing and allowing as `decide` does over generated
-states.
+compiled and its `THEN`s to their words, and refusing and allowing as
+`decide` does, in the same words, over generated states. Each guard
+says its rule's words, its reason and its fix with the values it read,
+the `sqlOnly` rule's among them, the bill by its id, the entry and the
+days it is and should be dated, so a refusal reads the same in the
+preview and from the notary: `je-0007 is dated 2026-10-23, not
+2026-10-24, the event's day. Date the entry on the day of the event.`
+([conformance](../../../../_corpus/doc/architecture.md#conformance)).
 
 That the entry lands in an open period is `account-transaction`'s.
 

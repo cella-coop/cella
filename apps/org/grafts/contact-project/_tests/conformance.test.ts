@@ -1,13 +1,27 @@
 // Contact-project's conformance: it declares no rules and registers no
-// guard, so its conformance is its events alone: a fixture log holding
-// each of its domain events at every version replays through its
-// upcaster chain into its evolve (core models' `replays`). Run by `cella
-// test conformance contact-project`.
+// guard, so no refusal of its says words of its own (core db's
+// `unsaid`), and a fixture log holding each of its domain events at
+// every version replays through its upcaster chain into its evolve (core
+// models' `replays`). Run by `cella test conformance contact-project`.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { readdirSync, readFileSync } from 'node:fs'
+import { unsaid } from '@cella/org-db'
 import { replays, type Written } from '@cella/org-models'
 import { evolve, upcasters, versions, type Commission, type Event } from '../shared/models/index.ts'
+
+const dir = new URL('../server/drivers/pg/', import.meta.url)
+const sql = readdirSync(dir)
+  .filter((f) => f.endsWith('.sql'))
+  .sort()
+  .map((f) => readFileSync(new URL(f, dir), 'utf8'))
+  .join('\n')
+
+test('it registers no guard, so no refusal says words of its own', () => {
+  assert.doesNotMatch(sql, /INSERT INTO cella\.guard\b/)
+  assert.deepEqual(unsaid(sql, [], []), [])
+})
 
 // Contact-project's fixture log: each of its domain events at every
 // version, from 1 to its latest, as the log wrote it.

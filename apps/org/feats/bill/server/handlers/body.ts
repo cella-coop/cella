@@ -1,9 +1,10 @@
-import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
+import { atomic, call, type Called, type Deps, type Write } from '@cella/org-db'
 import { actions } from '../../shared/models/actions.ts'
 import type { BodySave, BodySaved } from '../../shared/models/body.ts'
 import type { Evolved } from '../../shared/models/evolve.ts'
+import { known } from '../../shared/models/rules.ts'
 import type { Open } from '../ports/index.ts'
-import { loading } from './bill.ts'
+import { loading, refusing } from './bill.ts'
 
 type Action = keyof typeof actions
 
@@ -27,7 +28,7 @@ const saving = (input: BodySave, open: Open): Write<BodySaved, Evolved> => {
       replaced = await bills.lock(input.bill)
       const saved = await bills.save(input.bill, input.snapshot)
       if (!saved) {
-        throw refusal(`no bill ${input.bill}`)
+        throw refusing(known, { named: input.bill })
       }
       snapshot = saved.snapshot
       return { bill: input.bill, circle: saved.circle }

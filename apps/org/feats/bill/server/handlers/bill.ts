@@ -1,14 +1,21 @@
 import { atomic, call, refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
-import { day, decide, type Moves } from '@cella/org-models'
+import { day, decide, words, type Declared, type Moves } from '@cella/org-models'
 import { actions } from '../../shared/models/actions.ts'
 import type { Act, Acted, Incoming, Recorded } from '../../shared/models/bill.ts'
 import { event, evolve, versions, type Evolved } from '../../shared/models/evolve.ts'
-import { rules, type Judged } from '../../shared/models/rules.ts'
+import { known, rules, type Judged } from '../../shared/models/rules.ts'
 import { status } from '../../shared/models/status.ts'
 import type { By, Open, Priced } from '../ports/index.ts'
 
 type Action = keyof typeof actions
 type Moving = Exclude<Action, 'bill:bill:record' | 'bill:body:save'>
+
+// A refusal in a rule's words, its reason and its fix, each `{field}`
+// the value `state` holds, as its guard says them.
+export const refusing = (rule: Declared, state: Parameters<typeof words>[1]): Error => {
+  const { reason, fix } = words(rule, state)
+  return refusal(reason, fix)
+}
 
 // Each handler reaches the database only through the Bills port, which
 // `open` opens on the reader's connection for its load and on the write's
@@ -29,6 +36,7 @@ const happened = (op: Action, payload: Record<string, unknown>, by: By) =>
 const judged = (op: Action, s: Evolved, by: By): Judged => {
   const when = (d: string | null) => (d === null ? null : day(d))
   return {
+    named: s.id,
     id: s.id,
     status: s.status,
     recorded: day(s.recorded),
@@ -47,9 +55,10 @@ const judged = (op: Action, s: Evolved, by: By): Judged => {
 // Decides by bill's rules over the state evolve leaves, so a write they
 // refuse is refused before anything is written, in the rule's words.
 const decided = (op: Action, s: Evolved, by: By): Evolved => {
-  const refused = decide(rules, op, judged(op, s, by))
+  const state = judged(op, s, by)
+  const refused = decide(rules, op, state)
   if (refused) {
-    throw refusal(refused.refuse.reason, refused.refuse.fix)
+    throw refusing(refused, state)
   }
   return s
 }
@@ -124,7 +133,7 @@ const movable = (op: Moving, s: Evolved): void => {
 export const loading = (bill: string, open: Open) => async (db: Db): Promise<Evolved> => {
   const s = await open(db).load(bill)
   if (!s) {
-    throw refusal(`no bill ${bill}`)
+    throw refusing(known, { named: bill })
   }
   return s
 }

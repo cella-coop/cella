@@ -111,7 +111,8 @@ of one contact both keep their change, and two updating the same field
 resolve to the later receipt. Nothing a contact write changes is read by an
 ordered write's guard, so none of them waits. A write over a
 contact not there is refused by its handler before its payload is
-built, in its guard's words: `no contact <id>`.
+built, in its guard's words: `no contact <id>. Name a contact the coop
+holds.`
 
 ## Powers
 
@@ -178,8 +179,14 @@ many texts: those two rules are `sqlOnly`, their `WHEN`s SQL's. The driver,
 `server/drivers/pg/rules.ts`, lists each guard contact registers, this
 one with the columns its rules read and its body's three `sqlOnly`, and
 `_tests/conformance.test.ts` (`cella test conformance contact`)
-holds the guard's `WHEN`s equal to its rules compiled, and refusing and
-allowing as `decide` does over generated states.
+holds the guard's `WHEN`s equal to its rules compiled and its `THEN`s
+to their words, and refusing and allowing as `decide` does, in the
+same words, over generated states. Each rule says its reason and its
+fix, a `sqlOnly` rule's among them, so a refusal reads the same in the
+preview and from the notary: `mill is a company, and its data is not
+personal. Erase a person's contact data alone.` It names a contact by
+its id only as a company, since a person's id may spell their name
+([conformance](../../../../_corpus/doc/architecture.md#conformance)).
 
 Every record names its owning circle, `circle`, a foreign key into
 core's circles ([owning
@@ -260,7 +267,8 @@ loaded before the first moved it, as an append over a moved contact. Each item (
 evolves and appends, as expense's do ([handlers](../../../../_corpus/doc/architecture.md#handlers)).
 An update, an archive and an erasure load the contact the command names
 as its reader, before the write's transaction, and one not there, or one
-they cannot read, is refused there in the same words, `no contact <id>`;
+they cannot read, is refused there in the same words, `no contact <id>.
+Name a contact the coop holds.`;
 the write reads who writes and the verdict date inside it. An add reads
 whether the coop holds its id inside its transaction, which sees every
 contact, since an id must be free of all of them, and is refused there. Decide reads the command as the domain

@@ -3,13 +3,15 @@ import { bodyGuards } from '@cella/org-body/api'
 import type { Judged } from '../../../shared/models/rules.ts'
 
 // Where each field a rule reads sits in bill's guards
-// (`server/drivers/pg/001-bill.sql`): the bill as `b`, the payload as `x`, and the
+// (`server/drivers/pg/001-bill.sql`): the bill as `b`, the payload as `x`, the bill
+// it names as `x.bill`, and the
 // notary's actor and verdict date. A column never null once the bill
 // exists, which the first rule holds, compares with `=`. So does an
 // approver, which the rule before may leave null: then it equals no
 // recorder, unknown in SQL and unequal in TypeScript, and neither
 // refuses.
 const columns: Columns<Judged> = {
+  named: { sql: 'x.bill' },
   id: { sql: 'b.id' },
   status: { sql: 'b.status', notNull: true },
   recorded: { sql: 'b.recorded' },

@@ -97,6 +97,25 @@ BEGIN
 END
 $$;
 
+-- circle-person:agent:add, whose fold, core's graft's, calls it before it
+-- writes the agent's operator: the agent its entry names, of kind
+-- `agent`, by its name's commitment, in the owning circle its `circle`
+-- names, or by the column's default where it names none.
+CREATE FUNCTION person.fold_agent(entry jsonb) RETURNS void
+LANGUAGE plpgsql AS $$
+DECLARE
+  p jsonb := entry -> 'payload';
+  who text := p ->> 'agent';
+  named text := cella.commits('person.person.name', p ->> 'agent', (entry ->> 'n')::bigint, p -> 'name');
+BEGIN
+  IF p ->> 'circle' IS NULL THEN
+    INSERT INTO person.person (address, kind, name) VALUES (who, 'agent', named);
+  ELSE
+    INSERT INTO person.person (circle, address, kind, name) VALUES (p ->> 'circle', who, 'agent', named);
+  END IF;
+END
+$$;
+
 -- employment:worker:hire enters a person and enrols their first device.
 CREATE FUNCTION person.fold_hire(entry jsonb) RETURNS void
 LANGUAGE plpgsql AS $$

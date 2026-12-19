@@ -180,8 +180,9 @@ const blobbed: blob.Stores = (e) => (e.op === 'file:file:upload' ? e.payload : s
 // `device` labels, a hire enters the person its `entered` names and
 // enrols the device its `label` labels, an agent's device its operator
 // enrols is enrolled as its `label` labels it and one it revokes is
-// revoked by its `key`, and a person contact enters the person its
-// `entered` names; one the scope knew already carries no name.
+// revoked by its `key`, an agent brought in is entered as its `name`
+// names it, and a person contact enters the person its `entered` names;
+// one the scope knew already carries no name.
 const hosted: person.Hosts = (e) => {
   const p = e.payload
   switch (e.op) {
@@ -194,6 +195,8 @@ const hosted: person.Hosts = (e) => {
         entered: p.entered === undefined ? null : { address: String(p.worker), name: p.entered },
         enrolled: { address: String(p.worker), key: String(p.key), label: p.label },
       }
+    case 'circle-person:agent:add':
+      return { entered: { address: String(p.agent), name: p.name } }
     case 'circle-person:device:enrol':
       return { enrolled: { address: String(p.agent), key: String(p.key), label: p.label } }
     case 'circle-person:device:unenrol':

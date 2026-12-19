@@ -1,7 +1,26 @@
-import type { Guard } from '@cella/org-db'
+import type { Columns, Guard } from '@cella/org-db'
+import type { Adding } from '../../../shared/models/rules.ts'
 
-// Every guard circle-person registers, each SQL's alone.
-export const guards: Guard[] = [
+// Where each field a rule reads sits in circle-person's guard that
+// brings an agent in (`006-agent.sql`): the payload as `p`, the person at
+// its address as `x`, its operator's row as `o`, and the notary's actor
+// and verdict date. The actor is never null while the notary runs a
+// guard, and whether it is an agent, and answers, is never null either.
+const adding: Columns<Adding> = {
+  agentActor: { sql: 'circle_person.agent(cella.actor())', notNull: true },
+  operated: { sql: 'p.operated' },
+  kind: { sql: 'x.kind' },
+  held: { sql: 'circle_person.operator_of(p.agent)' },
+  added: { sql: 'o.added', type: 'date' },
+  answers: { sql: 'circle_person.answers(cella.actor(), p.agent, cella.verdict_date())', notNull: true },
+  answerer: { sql: 'circle_person.answerer(p.agent)' },
+  today: { sql: 'cella.verdict_date()', notNull: true, type: 'date' },
+}
+
+// Every guard circle-person registers: who brings an agent in from its
+// rules, and the rest SQL's alone.
+export const guards = [
+  { fn: 'circle_person.adds', on: ['circle-person:agent:add'], columns: adding } satisfies Guard<Adding>,
   {
     fn: 'circle_person.empowered',
     sqlOnly: 'authority: whether the actor holds the power by a seat\'s mandate or a right, over the record\'s circle on the day and within its limit, read by the notary; on every op with a power, as each is registered',

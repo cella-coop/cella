@@ -101,8 +101,11 @@ graft's `circle-person:device:enrol`, which calls `enrolling` and whose
 entry `person.fold_enrolling` folds, and revokes it, by
 `circle-person:device:unenrol`, which calls `revoking` and whose entry
 `person.fold_revoke` folds ([the agent's
-device](../../grafts/circle-person/index.md#the-agents-device)); no write
-brings an agent in yet.
+device](../../grafts/circle-person/index.md#the-agents-device)). Whoever
+would answer for its operator brings it in, by core's graft's
+`circle-person:agent:add`, which calls `entering` with its kind and its
+owning circle and whose fold calls `person.fold_agent` ([bringing an
+agent in](../../grafts/circle-person/index.md#bringing-an-agent-in)).
 
 ## Devices
 
@@ -320,6 +323,10 @@ the state before it (`server/drivers/pg/007-folds.sql`, [folds](../../../../../_
   commitments to their name, email and phone its `entered` carries; a
   company, or a person the scope knew already, carries none and enters
   no one.
+- `person.fold_agent`, which core's graft's fold of
+  `circle-person:agent:add` calls before it writes the agent's operator,
+  enters the agent its `agent` names, of kind `agent`, in the owning
+  circle its `circle` names, by its `name`'s commitment.
 - `membership:member:accept` and `employment:worker:hire`
   (`person.fold_enrolling`) enrol a first device, and core's graft's
   `circle-person:device:enrol` an agent's device, by its key and its
@@ -447,7 +454,11 @@ load inside the write's transaction.
   email and phone a contact gives, telling the feat whether the person
   is new, so its payload commits to what it gave only then. It loads
   the person; someone known already keeps their name and details, and
-  someone new is evolved from none and inserted.
+  someone new is evolved from none and inserted. Core's graft's
+  `circle-person:agent:add` runs it too, to bring an agent in, naming
+  its kind, `agent`, and its owning circle, which an invitation, a hire
+  and a contact leave to their defaults, a person of the assembly's;
+  the graft refuses an address someone holds already, person or agent.
 - `enrolling`, no write of its own: what a hire or an invitation taken up
   runs in its transaction to enrol the person's first device, and an
   agent's operator's enrolment the agent's device, on the verdict date

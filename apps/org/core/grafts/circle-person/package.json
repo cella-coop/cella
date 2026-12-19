@@ -4,13 +4,15 @@
   "type": "module",
   "exports": {
     "./models": "./shared/models/index.ts",
-    "./api": "./server/api/index.ts"
+    "./api": "./server/api/index.ts",
+    "./app": "./client/api/views/index.ts"
   },
   "dependencies": {
     "@cella/org-actions": "workspace:*",
     "@cella/org-db": "workspace:*",
     "@cella/org-models": "workspace:*",
-    "@cella/org-person": "workspace:*"
+    "@cella/org-person": "workspace:*",
+    "@cella/org-ui": "workspace:*"
   },
   "devDependencies": {
     "@cella/org-sign": "workspace:*"

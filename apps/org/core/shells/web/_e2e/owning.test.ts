@@ -127,9 +127,10 @@ test('every table of a feat or a graft names its owning circle, never null, keye
   for (const t of links) {
     assert.equal(t.circle, false, t.table)
   }
-  // A setting is keyed by its circle, and a generated document names the
-  // circle whose policies it reads: neither falls back to the root.
-  const named = new Set(['meeting.setting', 'document.generated'])
+  // A setting is keyed by its circle, a generated document names the
+  // circle whose policies it reads, and support is never held in the
+  // assembly: none falls back to the root.
+  const named = new Set(['meeting.setting', 'document.generated', 'circle_person.support_mandate'])
   for (const t of tables.filter((t) => !t.registry && !t.link)) {
     assert.deepEqual([t.table, t.circle, t.required, t.keyed], [t.table, true, true, true])
     assert.equal(t.fallback, named.has(t.table) ? null : 'circle.assembly()', t.table)

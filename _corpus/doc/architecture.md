@@ -2530,13 +2530,24 @@ allowed to whoever holds the socket's power in the host record's circle,
 the circle the record's Ref resolves to; the host writes no fill
 command, guard or fold of its own. Fields
 and their values are read behind the record's own read, as attachments
-are: a function that runs as its owner serves them only once the
-record's own read has found it as the viewer, so one rule decides both.
+are: a function that runs as its owner serves them, and judges the
+record's own read itself, whatever its caller names: it finds the
+record's circle now by its feat's holder and serves its fields only
+where the reader reads that feat's records there, by the test their own
+row-level policy takes, so one rule decides both.
 
 Core's field engine draws every field the same way: on a record's page,
-each a property under the record's own, drawn and edited by its type.
-List columns, filters, sorts and analytics over custom fields are
-*accepted*, not yet built.
+each a property under the record's own, drawn and edited by its type;
+and in a collection. Every collection whose kind a field socket plugs
+takes the fields defined on that kind in the circles it reads, each a
+field of the collection by its type, text, number, money and date,
+under the field's id: the View panel's Fields offers it, a table draws
+it as a column once a view shows it, and a saved view keeps it by that
+id. The shell asks field for the fields of the collection's kind and
+for the values of the rows a page's read returned, and field serves
+each only where the reader reads its record, so a record the reader
+cannot read lends no field and no value, whoever asks. Filters, sorts
+and analytics over custom fields are *accepted*, not yet built.
 
 | | |
 |---|---|

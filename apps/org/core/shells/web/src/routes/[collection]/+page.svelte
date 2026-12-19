@@ -6,6 +6,7 @@
   import { collection as read, offers } from '#lib/remote/collection.remote.ts'
   import { collection, columns, extensions, owner, readOnly, shifts } from '#lib/slices.ts'
   import { onCollection } from '#lib/writes.ts'
+  import { columns as customs, type Listed } from '@cella/org-field/models'
 
   const name = $derived(page.params.collection ?? '')
   // Its writes post to the collection's, and a dropped card's to its item's.
@@ -27,8 +28,9 @@
   // those of the extensions that offer their own, the owner's replaced,
   // each under its title; none of a slice built read-only, joining a feat
   // the coop retired (`retired`), so a retired feat's collection offers
-  // no New.
-  function shown(name: string, retired: string[]) {
+  // no New. Its custom fields, `custom`, follow its own columns, each
+  // drawn by its type.
+  function shown(name: string, retired: string[], custom: Listed[] = []) {
     const mounted = collection(name)
     const added = extensions(name)
     const linked = mounted?.page && mounted.view.linked !== false
@@ -37,7 +39,7 @@
     return {
       mounted,
       added,
-      columns: columns(name),
+      columns: [...columns(name), ...customs(custom)],
       linked,
       href,
       creates: readOnly(owner(name), retired) ? [] : own.length ? own : mounted?.view.create ? [{ form: mounted.view.create }] : [],
@@ -57,7 +59,7 @@
     <Failed {error} />
   {/snippet}
   {const data = $derived(await rows)}
-  {const c = $derived(shown(data.name, data.retired))}
+  {const c = $derived(shown(data.name, data.retired, data.custom))}
   {#if c.mounted}
     {const mounted = $derived(c.mounted)}
     <!-- Another collection is another view: its filter and keyboard row start afresh. -->

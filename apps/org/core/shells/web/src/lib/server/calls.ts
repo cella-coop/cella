@@ -1,4 +1,6 @@
 import { ask as asking, counts, made, named as fielded, ordered, read, tallied, texts, today, type Borrow, type Condition, type Db, type Source } from '@cella/org-db'
+import { defined, valued } from '@cella/org-field/api'
+import { columns as customs, type Listed } from '@cella/org-field/models'
 import { scoped } from '@cella/org-analytics/api'
 import { anchor, declared, fields, grouping, itemised, items as known, LANE, limits, logged, offer, period, resolve, swimlane, wheres, type Field, type Sort, type Spec } from '@cella/org-ui/models'
 import { named } from '@cella/org-log/api'
@@ -53,6 +55,24 @@ export interface Reader {
 // What is not there to read, or not the reader's: a transport answers it
 // as a 404.
 export class Missing extends Error {}
+// A collection's custom fields, core field's engine's, where a field
+// socket plugs its kind: those defined on the kind in the circles the
+// reader reads its records in, across every circle, as field judges it.
+async function custom(db: Db, kind: string | undefined): Promise<Listed[]> {
+  return kind ? defined(db, kind) : []
+}
+
+// A view without what it asks of a custom field but to show it: its
+// filters, sorts and groups are not yet read in SQL, so the view falls
+// back to the collection's own for each.
+function shown(spec: Spec, listed: Listed[]): Spec {
+  const own = new Set(listed.map((f) => f.id))
+  if (!own.size) {
+    return spec
+  }
+  const keep = (k: string | null) => (k && own.has(k) ? null : k)
+  return { ...spec, where: spec.where.filter((w) => !own.has(w.field)), sort: spec.sort && own.has(spec.sort.field) ? null : spec.sort, by: keep(spec.by), columns: keep(spec.columns), on: keep(spec.on) }
+}
 
 // A collection as the address asks for it: its view, its fields, the
 // rows a read of it keeps, and what it reads them from, through the
@@ -71,18 +91,24 @@ async function opening(db: Db, name: string, search: string, who: Reader, scope:
     throw new Missing(`There is no collection ${name}`)
   }
   const url = new URLSearchParams(search)
-  const fs = fields(columns(name))
+  // Its custom fields are fields of its own, its table hiding each until
+  // a view shows it.
+  const listed = await custom(db, m.collection.fields)
+  const fs = fields([...columns(name), ...customs(listed)])
   const inside = await lensed(db, who.cookies, who.actor)
   const tabs = [...views(name), ...(await circled(db, name, inside, url.get('v'), fs))]
-  const looks = look(name)
-  const { id, spec, errors } = resolve(url, tabs, fs, looks)
+  const own = look(name)
+  const looks = listed.length ? { ...own, hide: [...(own.hide ?? []), ...listed.map((f) => f.id)] } : own
+  const resolved = resolve(url, tabs, fs, looks)
+  const { id, errors } = resolved
+  const spec = shown(resolved.spec, listed)
   const keeps = keeping(spec, fs, looks.then)
   const seen = source(name, spec.across ? null : inside) ?? named
   const from = scope.length ? { ...seen, scope } : seen
   const by = grouping(spec, fs, looks)
   const lane = swimlane(spec, fs)
   const full = (f: Field) => f.type === 'enum' || ((f === by || f === lane) && f.type !== 'date')
-  return { m, url, fs, tabs, looks, id, spec, errors, keeps, from, whole: scope.length ? { ...named, scope } : named, by, full }
+  return { m, url, fs, tabs, looks, id, spec, errors, keeps, from, whole: scope.length ? { ...named, scope } : named, by, full, listed }
 }
 
 // A collection: the rows the view in the address keeps, its owner's and
@@ -105,7 +131,7 @@ async function opening(db: Db, name: string, search: string, who: Reader, scope:
 export const collection = {
   schema: texts(['name', 'search']),
   async run(db: Db, { name, search }: { name: string; search: string }, who: Reader, scope: Condition[] = []) {
-    const { m, url, fs, tabs, looks, id, spec, errors, keeps, from, whole: every, by, full } = await opening(db, name, search, who, scope)
+    const { m, url, fs, tabs, looks, id, spec, errors, keeps, from, whole: every, by, full, listed } = await opening(db, name, search, who, scope)
     const limit = drawn(url)
     const day = await today(db)
     const paged = spec.layout === 'list' || spec.layout === 'table' || spec.layout === 'gallery'
@@ -130,13 +156,18 @@ export const collection = {
     // comes from join every row; the rest join the rows it draws.
     const need = needing(name, [...fielded(keep), ...tallying.flatMap(fielded), ...vs, ...(lanes?.by ?? []), ...scope.map((c) => c.field)])
     const lean = source(name, from.lens ?? null, need) ?? from
-    const { rows, counts: numbers, values, groups, cells, whole } = await read(db, scope.length ? { ...lean, scope } : lean, {
+    const { rows: found, counts: numbers, values, groups, cells, whole } = await read(db, scope.length ? { ...lean, scope } : lean, {
       keep,
       ...(paged ? { limit } : {}),
       ...(lanes ? { lanes } : {}),
       counts: tallying,
       values: vs,
     })
+    // Each row drawn with its custom fields' values under their ids, asked
+    // of the rows the read returned, each served only where field finds the
+    // reader reads its record.
+    const vals = listed.length ? await valued(db, m.collection.fields!, found.map((r) => r.id)) : {}
+    const rows = listed.length ? found.map((r) => ({ ...r, ...vals[r.id] })) : found
     const [kept = 0, matched = 0, ...near] = numbers
     // A tab reading across circles, as a circle's own view does, counts
     // every circle's rows the reader may read, as it reads them.
@@ -162,6 +193,8 @@ export const collection = {
       view: id,
       spec,
       look: looks,
+      // Its custom fields, each a column the page draws by its type.
+      custom: listed,
       errors,
       // The field the rows are sorted by first and which way: the view's,
       // else the one the collection's read orders by first, which is

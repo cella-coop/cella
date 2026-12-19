@@ -451,7 +451,11 @@ draws.
   options. A column says what it holds by its kind, and a
   `person` or a `circle` column is a field of its own type, never text:
   it groups and filters by who or which circle, as an enumeration does
-  by its value.
+  by its value. A collection whose kind a field socket plugs offers its
+  records' custom fields among its fields too, after its own, each by
+  its field's id and its type, text, number, money or date, kept to the
+  table until a view shows it, which a saved view keeps by that id
+  ([custom fields](../../../../../_corpus/doc/architecture.md#custom-fields)).
 - `FilterBar`: the filter bar, always on its own line under the
   collection's header and above its rows, at one height whether empty,
   holding chips or searching, so nothing below it moves: chips on the

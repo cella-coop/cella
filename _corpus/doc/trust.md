@@ -377,7 +377,15 @@ sequenceDiagram
   the whole for every reader, as functions running as their owner; the
   figures behind them read as their rows do. The server acts as
   `cella_app` whatever role it logs in as, so an owner's or a
-  superuser's login reads no further. What a collection's rows add from
+  superuser's login reads no further. A record's custom fields and
+  their values, which the app reads only through field's functions that
+  run as their owner, are served only where those functions find the
+  reader reads the record: each finds the record's circle by its feat's
+  holder and judges the reader's read there itself, never by a circle
+  or a row its caller names, so a connection asking for a record it does
+  not read is served nothing of it
+  ([field](../../apps/org/core/feats/field/index.md#reads)). What a
+  collection's rows add from
   the log, each row's Created, Updated, Created by and Updated by, the
   dates and actors of its first and latest entries
   ([db](../../apps/org/core/libs/db/index.md)), is read for the rows the

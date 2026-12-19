@@ -1,6 +1,6 @@
 +++
 title = "Field"
-updated = 2026-12-19
+updated = 2026-12-20
 +++
 
 Core's field store and field engine: custom fields on every record that
@@ -168,15 +168,37 @@ A field and its values are read behind the read of the record they are
 on, as a Ref and an attachment are (the operator, 7 Dec: "Behind the
 record's own read"): one rule, and no read power of their own.
 `field.field` and `field.value` grant the app no select; it reads them
-only through one function that runs as its owner, commented with its
-audience: `field.fields(record, circle)`, the fields defined on the
+only through functions that run as their owner, each commented with its
+audience, and every one judges the record's own read itself, whatever
+its caller names. Each takes Refs or a kind, never a circle: it finds a
+record's circle now by its kind's holder, the function its feat's plug
+names (`cella.host`, by `field.read_in`), and serves the record's fields
+and values only where the reader reads that feat's records in that
+circle (`field.reads`), by the test those records' own row-level policy
+takes: a mandate for `read` whose scope covers the circle, or a power
+the feat names as reading its records there (`cella.reading`,
+`cella.circles`), each asked of the reader, never of `cella.writing()`,
+a setting any connection may make. What the shell or a feat's page passes narrows what
+they read and never widens it, so a record the reader cannot read lends
+no field and no value, whoever calls and whatever they name.
+
+A record's page reads `field.fields(record)`, the fields defined on the
 record's kind in its circle, in the order they were defined, each with
-its value on that record or null. The feat's read of one record calls it
-only once that read has found the record as the viewer, with the circle
-it read, as task's page does; a record the viewer cannot read has no
-fields to them. `_e2e/custom-fields.test.ts` (`cella test e2e
+its value on that record or null; task's page calls it once its read
+has found the task. `_e2e/custom-fields.test.ts` (`cella test e2e
 custom-fields`) shows a viewer who cannot read a task reads neither the
 task nor its fields.
+
+A collection reads them the same way. `field.defined(kind)` gives the
+fields defined on a kind, in the order they were defined, each with its
+circle, each only in a circle where the reader reads the kind's records;
+and `field.valued(records)` the values on the records some Refs name, by
+record and then by field, a record holding none, or one the reader does
+not read, left out. The shell asks `defined` of the collection's kind
+and `valued` of the rows a page's read returned.
+`_e2e/denial.test.ts` (`cella test e2e denial`) holds a reader of Web's
+tasks alone, connected as the app, calling all three directly with a
+Brand task's Ref, and reading no field and no value of it.
 
 ## Engine
 
@@ -188,10 +210,23 @@ page's action named `write`, with the field it fills. A feat with a
 socket adds them to its page's properties; a field defined since shows there at once, with
 no value. Its form `Define`, which field offers in its `./bindings` as the plug
 `define` and a feat draws as its `offer`, defines a field on the
-page's kind, offering the types its socket accepts. *accepted*: list
-columns, filters, sorts and analytics over custom fields, and field
-plugs, a slice's own values keyed by the record's Ref, drawn the same
-way.
+page's kind, offering the types its socket accepts.
+
+Over a collection, the engine is `columns(listed)` in field's models:
+every collection whose kind a field socket plugs, its slice naming that
+kind as its collection's `fields`, as task's tasks do, takes the fields
+defined on that kind in the circles its reader reads its records in as fields of its own,
+each a column under the field's id, `fd-0001`, drawn by its type, text,
+a number, a sum in its currency or a day, after the collection's own.
+The View panel's Fields offers each, and a table draws it as a column
+once a view shows it: its table hides every custom field until then,
+and a saved view, or an address, keeps one shown by its id, as any
+field. Each row a page draws carries its values under their ids, read
+by `field.valued` only where the reader reads each row's record. A view naming a
+custom field to filter, group or order by falls back to the
+collection's own for that part. *accepted*: filters, sorts and
+analytics over custom fields, and field plugs, a slice's own values
+keyed by the record's Ref, drawn the same way.
 
 Neither write needs a page's `intends` ([immediate
 intent](../../../../../_corpus/doc/architecture.md#immediate-intent)): a
@@ -236,6 +271,7 @@ equality](../../../../../_corpus/doc/architecture.md#replay-equality)).
 `field.value`; `field.socket`, a registry of the plugged kinds;
 `field.types()`, `field.fits`,
 `field.defines`, `field.lets_fields`, `field.fills`, `field.fields`,
+`field.defined`, `field.valued`, `field.reads`, `field.read_in`,
 `field.fold_define`, `field.fold_filling`, `field.fold_fill`. A feat's
 and a graft's SQL may reference `field.*` as they reference `blob.*`
 ([SQL](../../../../../_corpus/doc/architecture.md#sql)), a feat to plug
@@ -247,7 +283,11 @@ its socket; only field's own code writes its tables.
 values, fitting and not; what `field.defines` and `field.fills`
 refuse, in their rules' words, a define on a kind no socket plugs and
 one of a type its kind's socket does not accept among them; a value set, replaced and cleared; the app reads
-no field and no value but through `field.fields`; and how a define and
+no field and no value but through `field.fields`, `field.defined` and
+`field.valued`, each serving a record's only in the circle its holder
+finds it in now and only to a reader of it there, none to the app's role
+signed in as no one, and none taking a circle from its caller; the
+columns `columns` makes of them; and how a define and
 a fill fold. `_tests/evolve.test.ts` folds a fixture log by the SQL
 folds and replays it by evolve, and finds the same rows, a value set,
 replaced and cleared; it holds that evolve refuses what the table's

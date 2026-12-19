@@ -72,7 +72,8 @@ CREATE TABLE field.socket (
 COMMENT ON TABLE field.socket IS 'registry: the kinds of record that take custom fields, each with the types it accepts, plugged by the feat keeping it';
 
 -- The app reads no field and no value but through `field.fields`,
--- served behind the read of the record they are on: their rows are under
+-- `field.defined` and `field.valued`, each served only where its reader
+-- reads the record they are on: their rows are under
 -- row-level security, which lets the app insert and read none, and the
 -- guards role read them all.
 ALTER TABLE field.field ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY;
@@ -125,29 +126,108 @@ INSERT INTO cella.power (op, power, amount, owner) VALUES
 INSERT INTO cella.guard (op, fn, owner) VALUES
   ('field:field:define', 'field.defines(jsonb)', 'field');
 
+-- Whether the reader reads a feat's records in a circle, by the test
+-- those records' own row-level policy takes (architecture.md, "Reading"):
+-- by a mandate for `read` whose scope covers the circle, or by a power
+-- the feat names as reading its records there (`cella.reading`,
+-- `cella.circles`), each asked of `cella.reader()`. It never asks the
+-- current user, which in field's reads, running as their owner, is the
+-- owner, nor `cella.writing()`, a setting any connection may make, so no
+-- caller reads past it by saying it writes. No one reads a record in no
+-- circle.
+CREATE FUNCTION field.reads(feat text, circle text) RETURNS boolean
+LANGUAGE sql STABLE SET search_path = pg_catalog, pg_temp
+RETURN reads.circle IS NOT NULL AND (
+  reads.circle = ANY (cella.covered('read'))
+  OR reads.circle = ANY (cella.circles(reads.feat)));
+
+REVOKE EXECUTE ON FUNCTION field.reads(text, text) FROM PUBLIC;
+
+-- The circle a record is in now, as the holder its kind's plug names
+-- finds it (`cella.host`), where the reader reads its feat's records
+-- there (`field.reads`); null for a record no feat holds and for one the
+-- reader does not read. Field's reads serve a record's fields and values
+-- only in the circle it gives, never in one their caller names.
+CREATE FUNCTION field.read_in(ref text) RETURNS text
+LANGUAGE sql STABLE SET search_path = pg_catalog, pg_temp
+BEGIN ATOMIC
+  SELECT h.circle
+  FROM (SELECT cella.host('field:value:fill', read_in.ref) ->> 'circle' AS circle) h
+  JOIN cella.plug p ON p.socket = 'fields' AND p.kind = split_part(read_in.ref, '/', 1)
+  WHERE field.reads(p.owner, h.circle);
+END;
+
+REVOKE EXECUTE ON FUNCTION field.read_in(text) FROM PUBLIC;
+
 -- The fields defined on a record's kind in its circle, in the order they
 -- were defined, each with its value on that record, the newest fill's,
--- or null. Read past every policy, it is served only once the record's
--- own read has found it as the viewer, with the circle that read gave.
-CREATE FUNCTION field.fields(record text, circle text) RETURNS jsonb
+-- or null. Read past every policy, it finds the record's circle itself
+-- and serves its fields only where the reader reads the record there
+-- (`field.read_in`): a record they do not read has none.
+CREATE FUNCTION field.fields(record text) RETURNS jsonb
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
 BEGIN ATOMIC
   SELECT coalesce(jsonb_agg(jsonb_build_object('id', f.id, 'name', f.name, 'type', f.type,
                                                'value', CASE WHEN jsonb_typeof(v.value) = 'null' THEN NULL ELSE v.value END)
                             ORDER BY length(f.id), f.id), '[]'::jsonb)
-  FROM field.field f
+  FROM (SELECT field.read_in(fields.record) AS circle) r
+  JOIN field.field f ON f.kind = split_part(fields.record, '/', 1) AND f.circle = r.circle
   LEFT JOIN LATERAL (
     SELECT x.value FROM field.value x
     WHERE x.field = f.id AND x.record = fields.record
     ORDER BY length(x.id) DESC, x.id DESC
     LIMIT 1
-  ) v ON true
-  WHERE f.kind = split_part(fields.record, '/', 1) AND f.circle = fields.circle;
+  ) v ON true;
 END;
 
-COMMENT ON FUNCTION field.fields(text, text) IS 'audience: shared by ref: a record''s custom fields and their values, served only once the record''s own read passes';
-REVOKE EXECUTE ON FUNCTION field.fields(text, text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION field.fields(text, text) TO cella_app;
+COMMENT ON FUNCTION field.fields(text) IS 'audience: shared by ref: a record''s custom fields and their values, served only where its reader reads the record';
+REVOKE EXECUTE ON FUNCTION field.fields(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION field.fields(text) TO cella_app;
+
+-- The fields defined on a kind, in the order they were defined, each
+-- with its circle: a collection's custom fields, each offered only in a
+-- circle where the reader reads the kind's records (`field.reads`).
+CREATE FUNCTION field.defined(kind text) RETURNS jsonb
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+BEGIN ATOMIC
+  SELECT coalesce(jsonb_agg(jsonb_build_object('id', f.id, 'name', f.name, 'type', f.type, 'circle', f.circle)
+                            ORDER BY length(f.id), f.id), '[]'::jsonb)
+  FROM field.field f
+  JOIN cella.plug p ON p.socket = 'fields' AND p.kind = f.kind
+  WHERE f.kind = defined.kind AND field.reads(p.owner, f.circle);
+END;
+
+COMMENT ON FUNCTION field.defined(text) IS 'audience: shared by ref: the custom fields of a kind, each only in a circle where its reader reads the kind''s records';
+REVOKE EXECUTE ON FUNCTION field.defined(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION field.defined(text) TO cella_app;
+
+-- The values of the records some Refs name, by record and then by field,
+-- the newest fill's, a record holding none left out: the values of a
+-- collection's rows. Each record's are served only in the circle it is
+-- in now and only where the reader reads it there (`field.read_in`), so
+-- a Ref of a record they do not read is left out, whoever names it.
+CREATE FUNCTION field.valued(records text[]) RETURNS jsonb
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+BEGIN ATOMIC
+  SELECT coalesce(jsonb_object_agg(r.record, r.vs), '{}'::jsonb)
+  FROM (
+    SELECT x.record, jsonb_object_agg(f.id, v.value) AS vs
+    FROM unnest(valued.records) AS x(record)
+    CROSS JOIN LATERAL (SELECT field.read_in(x.record) AS circle) h
+    JOIN field.field f ON f.kind = split_part(x.record, '/', 1) AND f.circle = h.circle
+    JOIN LATERAL (
+      SELECT y.value FROM field.value y
+      WHERE y.field = f.id AND y.record = x.record
+      ORDER BY length(y.id) DESC, y.id DESC
+      LIMIT 1
+    ) v ON jsonb_typeof(v.value) <> 'null'
+    GROUP BY x.record
+  ) r;
+END;
+
+COMMENT ON FUNCTION field.valued(text[]) IS 'audience: shared by ref: the custom fields'' values of a collection''s rows, each only where its reader reads the record';
+REVOKE EXECUTE ON FUNCTION field.valued(text[]) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION field.valued(text[]) TO cella_app;
 
 -- field:field:define: the field its entry names, defined by its actor on
 -- its day.

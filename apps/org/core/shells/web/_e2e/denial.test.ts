@@ -17,7 +17,9 @@
 // opens to its writer and its power's holders alone, never to a person
 // signed in who reads none of its records, and a holder reads it only
 // where their mandate covers the owning circle of the record its write
-// concerns, even where the write names no circle. Under `cella test e2e
+// concerns, even where the write names no circle. A custom field and
+// its value read only where their record does, whoever calls field's
+// reads and whatever they name. Under `cella test e2e
 // --since` it reads only the slices the diff reaches, and neither core's
 // structure nor the tree whole (`walk.ts`). Run by `cella test e2e
 // denial`.
@@ -35,6 +37,7 @@ import { postComment } from '@cella/org-task/api'
 import { single, write } from '@cella/org-db'
 import { addItem as tabling } from '@cella/org-graft-meeting-motion/api'
 import { saving } from '@cella/org-report/api'
+import { define as defining, fillValue as filling } from '@cella/org-field/api'
 import { reader as lanterne, sign } from './lanterne.ts'
 import * as walk from './walk.ts'
 
@@ -42,6 +45,8 @@ import * as walk from './walk.ts'
 const post = single(postComment)
 const schedule = single(scheduling)
 const table = single(tabling)
+const define = single(defining)
+const fill = single(filling)
 
 const root = join(import.meta.dirname, '../../../..')
 
@@ -642,6 +647,48 @@ const settled = <T>(out: { state: string; value?: T; reason?: string }): T => {
   return out.value as T
 }
 const head = async () => Number((await su.query('SELECT max(n) AS n FROM cella.log')).rows[0].n)
+
+// Field's reads judge each record's own read themselves, whatever their
+// caller names: Hugo defines a brief on Brand's tasks and Sofia fills it on
+// one. Inès, who reads Web's tasks and none of Brand's, connected as the
+// app, asks `field.fields`, `field.valued` and `field.defined` for that
+// task and for Brand's tasks by name, and reads no field and no value of
+// them, even with her connection set to say it writes, nor does a person
+// signed in with no mandate; Sofia reads them. No read takes a circle
+// from its caller.
+test('a reader who cannot read a task reads no custom field or value of it, calling field\'s reads directly', async () => {
+  const ines = 'ines@lanterne.example'
+  const sofia = 'sofia@lanterne.example'
+  const task = (await su.query(`SELECT id FROM task.task WHERE circle = 'brand' ORDER BY length(id) DESC, id DESC LIMIT 1`)).rows[0].id as string
+  const ref = `tasks/${task}`
+  const field = await writing(async (as) => {
+    settled(await define({ circle: 'brand', kind: 'tasks', name: 'Direct brief', type: 'text' }, as('hugo@lanterne.example')))
+    const field = (await su.query(`SELECT id FROM field.field WHERE name = 'Direct brief'`)).rows[0].id as string
+    settled(await fill({ field, record: ref, value: 'For print' }, as(sofia)))
+    return field
+  })
+  const asks = async (actor: string, writes = false) => {
+    await reader.query('BEGIN')
+    try {
+      await reader.query(`SELECT set_config('cella.actor', $1, true), set_config('cella.writing', $2, true)`, [actor, writes ? 'on' : 'off'])
+      const one = async <R>(sql: string, args: unknown[]) => (await reader.query(sql, args)).rows[0].r as R
+      return {
+        fields: (await one<{ id: string; value: unknown }[]>('SELECT field.fields($1) AS r', [ref])).filter((f) => f.id === field).map((f) => f.value),
+        valued: (await one<Record<string, Record<string, unknown>>>('SELECT field.valued($1::text[]) AS r', [[ref]]))[ref]?.[field] ?? null,
+        defined: (await one<{ id: string }[]>('SELECT field.defined($1) AS r', ['tasks'])).some((f) => f.id === field),
+      }
+    } finally {
+      await reader.query('ROLLBACK')
+    }
+  }
+  assert.deepEqual(await asks(sofia), { fields: ['For print'], valued: 'For print', defined: true }, 'Sofia, who reads Brand\'s tasks, reads its brief')
+  assert.deepEqual(await asks(ines), { fields: [], valued: null, defined: false }, 'Inès, who reads none of Brand\'s tasks, reads no field and no value of one')
+  assert.deepEqual(await asks(nobody), { fields: [], valued: null, defined: false }, `${nobody} reads none`)
+  assert.deepEqual(await asks(ines, true), { fields: [], valued: null, defined: false }, 'Inès reads none of it by setting her connection to say it writes')
+  await assert.rejects(reader.query(`SELECT field.fields($1, 'brand')`, [ref]), /does not exist/)
+  await assert.rejects(reader.query(`SELECT field.valued($1::text[], ARRAY['brand'])`, [[ref]]), /does not exist/)
+  await assert.rejects(reader.query(`SELECT field.defined('tasks', ARRAY['brand'])`), /does not exist/)
+})
 
 // An entry's payload opens through `cella.disclosed` to its writer, to a
 // holder of the power its action needs, and to the person every

@@ -1,14 +1,14 @@
 // Core field's own commands, defining a field and filling one, which a
 // feat with a field socket offers on its records' pages, each bound to
 // the Fields port's pg driver, so a caller never sees the port
-// (architecture.md, "Ports and drivers"); and its one read, served only
-// behind the read of the record the fields are on.
+// (architecture.md, "Ports and drivers"); and its reads, served only
+// behind the read of the records the fields are on.
 import type { Deps, Form, FormFields, Slice } from '@cella/org-db'
 import * as handlers from '../handlers/field.ts'
 import { postgres } from '../drivers/pg/fields.ts'
 import { parsed, types, type Define, type Fill } from '../../shared/models/field.ts'
 
-export { fields } from '../drivers/pg/fields.ts'
+export { defined, fields, valued } from '../drivers/pg/fields.ts'
 export { against } from '../drivers/pg/replay.ts'
 
 // Each takes a list of items and answers what applied and what was

@@ -6,8 +6,10 @@
 // not a number, and a fill of a field not defined in the task's circle,
 // are refused. Hugo defines a print budget on Brand's tasks and Sofia fills
 // it on one; Inès, who reads no task of Brand's, reads neither the task
-// nor its fields. Fields are read behind the record's own read (field's
-// index.md, "Reads"). Run by `cella test e2e custom-fields`.
+// nor its fields. The tasks table draws each as a column once a view
+// shows it, by the address or a saved view, and Inès finds neither
+// Brand's field nor its value there. Fields are read behind the
+// record's own read (field's index.md, "Reads"). Run by `cella test e2e custom-fields`.
 // covers: task
 
 import { after, before, test } from 'node:test'
@@ -83,4 +85,34 @@ test('Inès, who reads no task of Brand\'s, reads neither a task of theirs nor i
   assert.notEqual(astray.state, 'settled')
   assert.match(astray.reason ?? '', /is not a field of tasks in web/)
   assert.doesNotMatch((await shell.page(`/tasks/${web}`, ines)).text, /Print budget/)
+})
+
+// Whether a page's table draws a column of this label in its header.
+const column = (html: string, label: string) => new RegExp(`<th\\b[^>]*>(?:\\s|<!--[^>]*-->|<button\\b[^>]*>)*${label}\\b`).test(html)
+
+test('the tasks table draws each custom field as a column once a view shows it, kept by a saved view; a viewer who cannot read a task reads no value of it', async () => {
+  // The table hides every custom field until a view shows it.
+  const plain = await shell.page('/tasks?view=table', lea)
+  assert.equal(plain.status, 200)
+  assert.equal(column(plain.text, 'Estimate'), false)
+  // Shown in the View panel, the address keeps it by the field's id, and
+  // so does a saved view's, which carries its whole spec.
+  for (const path of ['/tasks?view=table&hide=updated,created_by,updated_by', '/tasks?v=c-estimate&view=table&hide=updated,created_by,updated_by']) {
+    const shown = await shell.page(path, lea)
+    assert.equal(shown.status, 200, path)
+    assert.ok(column(shown.text, 'Estimate'), path)
+  }
+  // Sofia reads Brand's tasks and so its print budget, filled on one;
+  // Inès, who reads none of them, finds neither the field nor its value.
+  const only = `/tasks?view=table&hide=&across=1&where=${encodeURIComponent(JSON.stringify([{ field: 'id', is: [brand] }]))}`
+  const sofias = await shell.page(only, sofia)
+  assert.ok(column(sofias.text, 'Print budget'))
+  assert.match(sofias.text, /1\s200,00\s€/u)
+  const outside = await shell.page(only, ines)
+  assert.equal(outside.status, 200)
+  // Web's estimate is a field of the tasks Inès reads; Brand's budget
+  // is none, offered nowhere on the page.
+  assert.match(outside.text, /Estimate/)
+  assert.doesNotMatch(outside.text, /Print budget/)
+  assert.doesNotMatch(outside.text, /1\s200,00/u)
 })

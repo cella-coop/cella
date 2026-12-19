@@ -1,5 +1,5 @@
 import type { Db } from '@cella/org-db'
-import type { Defined } from '../../../shared/models/field.ts'
+import type { Defined, Listed, Value } from '../../../shared/models/field.ts'
 import type { Claim, Fields, Open } from '../../ports/index.ts'
 
 // The Fields port over `field.field` and `field.value`, on the reader's
@@ -47,9 +47,28 @@ export const postgres: Open = (tx: Db): Fields => ({
 })
 
 // The fields defined on a record's kind in its circle, each with its
-// value on the record, by `field.fields`: asked only once the record's own
-// read has found it as the viewer, with the circle that read gave.
-export async function fields(db: Db, record: string, circle: string): Promise<Defined[]> {
-  const { rows } = await db.query<{ f: Defined[] }>('SELECT field.fields($1, $2) AS f', [record, circle])
+// value on the record, by `field.fields`, which finds the record's circle
+// itself and serves them only where the reader reads the record.
+export async function fields(db: Db, record: string): Promise<Defined[]> {
+  const { rows } = await db.query<{ f: Defined[] }>('SELECT field.fields($1) AS f', [record])
   return rows[0]?.f ?? []
+}
+
+// The fields defined on a kind, each in a circle where the reader reads
+// the kind's records, by `field.defined`: a collection's custom fields.
+export async function defined(db: Db, kind: string): Promise<Listed[]> {
+  const { rows } = await db.query<{ f: Listed[] }>('SELECT field.defined($1) AS f', [kind])
+  return rows[0]?.f ?? []
+}
+
+// The values on the records of a kind some ids name, by `field.valued`,
+// each served only where the reader reads its record: by the record's id,
+// then by its field's, a record holding none, or one the reader does not
+// read, left out.
+export async function valued(db: Db, kind: string, ids: readonly string[]): Promise<Record<string, Record<string, Value>>> {
+  if (!ids.length) {
+    return {}
+  }
+  const { rows } = await db.query<{ v: Record<string, Record<string, Value>> }>('SELECT field.valued($1::text[]) AS v', [ids.map((id) => `${kind}/${id}`)])
+  return Object.fromEntries(Object.entries(rows[0]?.v ?? {}).map(([ref, vs]) => [ref.slice(kind.length + 1), vs]))
 }

@@ -189,9 +189,10 @@ SQL plugs the socket, `field.lets_fields('tasks', ARRAY['text',
 'number', 'money', 'date'], 'edit-task', 'task.holding(text)', 'task')`
 (`server/drivers/pg/008-fields.sql`), its holder giving a task's circle, so a
 field of another type, `ref`, is never defined on a task; task writes no fill command, guard or fold of
-its own. A task's page reads its fields, by `field.fields`, only once it has read
-the task as the viewer, so one who cannot read the task reads none of
-them.
+its own. A task's page reads its fields by `field.fields`, which serves
+them only where it finds the viewer reads the task, its holder giving
+the circle the task is in now, so one who cannot read the task reads
+none of them.
 
 ## Powers
 

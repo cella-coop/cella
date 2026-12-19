@@ -1,6 +1,6 @@
 +++
 title = "Membership"
-updated = 2026-12-18
+updated = 2026-12-19
 +++
 
 A person's membership, from invited to exited, with the shares they hold.
@@ -615,7 +615,7 @@ Camille's subscription form is on her member record, filed by herself.
 
 The grafts joining membership read it only through the queries its server api declares, `server/api/queries.ts`, never its tables: `membership.roster`, each member and invitee, their status and the days it changed, a view in `server/drivers/pg/019-queries.sql` reading as its reader under the member's row-level policies ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)). account-membership, account-membership-returns, document-membership, employment-membership, meeting-membership, membership-motion, membership-project, membership-task, membership-timesheet and the capital triples account-membership-transaction and account-membership-returns-transaction read it, their guards as `cella_guards`, who reads the whole. The grafts listed in `tools/joined.mjs` read its tables still.
 
-It serves the reader's own powers as a query too, `membership.powers`, `GET /api/membership/powers`, a view in `server/drivers/pg/020-powers.sql` reading as its reader: the rows their Powers tab lists, each mandate their seats give them and each right they hold on the verdict date, both read by one function, `membership.powers_of`, which the tab reads for whichever person it shows; its limit and budget are minor units, `limit_minor` and `budget_minor`, and a right's kind is `right_kind`. A client with no page reads it to show only the commands its person may make ([user commands](../../../../_corpus/doc/architecture.md#user-commands)).
+It serves the reader's own powers as a query too, `membership.powers`, `GET /api/membership/powers`, a view in `server/drivers/pg/020-powers.sql` reading as its reader: the rows their Powers tab lists, each mandate their seats give them and each right they hold on the verdict date, both read by one function, `membership.powers_of`, which the tab reads for whichever person it shows; its limit and budget are minor units, `limit_minor` and `budget_minor`, and a right's kind is `right_kind`. A client with no page reads it to show only the commands its person may make ([user commands](../../../../_corpus/doc/architecture.md#user-commands)). A person who has left holds no seat and reads no mandate through it, only the rights they still hold as one of the people a right names, every person's, which are their own; reading's e2e (`cella test e2e reading`) holds that, Paul reading through it his own rights and nothing of the coop's.
 
 ## Analytics
 

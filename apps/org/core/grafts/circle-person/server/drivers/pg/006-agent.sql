@@ -62,7 +62,9 @@ $$;
 
 SELECT cella.lets_fold('circle-person:agent:add', 1, 'circle_person.fold_add(jsonb)', 'circle-person');
 
--- The version of the domain event it makes, which the notary stamps on
--- each of its entries (architecture.md, "Domain events over time";
--- shared/models/evolve.ts).
+-- The versions of the domain events it makes, which the notary stamps on
+-- each of its entries (architecture.md, "Domain events over time"): its
+-- own, which shared/models/evolve.ts evolves, and core person's
+-- `entered`, which person's evolve makes from what the entry carries.
 SELECT cella.lets_version('circle-person:agent:add', 'added', 1);
+SELECT cella.lets_version('circle-person:agent:add', 'entered', 1);

@@ -171,8 +171,9 @@ seat of" a circle, never a person. Its entry, `{ agent, circle,
 operated, name }`, the name as its commitment, folds by its slice's
 fold, `circle_person.fold_add`, which enters the agent by person's
 `person.fold_agent` and writes its operator, `added` the entry's day,
-and makes a domain event at version 1, `added`, which
-`shared/models/evolve.ts` evolves into the same operators. Its handler,
+and makes two domain events at version 1: its own, `added`, which
+`shared/models/evolve.ts` evolves into the same operators, and person's
+`entered`, which person's evolve makes from what the entry carries. Its handler,
 `server/handlers/agent.ts`, loads who holds the address, the operator
 named and whether the actor answers for it through its port,
 `server/ports/`, its driver `server/drivers/pg/operators.ts`; decides

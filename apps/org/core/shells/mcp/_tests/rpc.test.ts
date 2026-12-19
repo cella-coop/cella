@@ -23,8 +23,8 @@ before(async () => {
 })
 
 after(async () => {
-  await keys.stop()
-  await server.close()
+  await keys?.stop()
+  await server?.close()
 })
 
 const started: Client[] = []

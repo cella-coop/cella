@@ -37,7 +37,7 @@ before(async () => {
 })
 
 after(async () => {
-  await store.stop()
+  await store?.stop()
 })
 
 const kept = async (address: string) => (await store.tool('lookup', 'application', 'cella', 'agent', address)).trim()

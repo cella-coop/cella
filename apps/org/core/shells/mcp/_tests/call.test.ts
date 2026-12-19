@@ -26,8 +26,8 @@ before(async () => {
 
 after(async () => {
   await c?.stop()
-  await keys.stop()
-  await server.close()
+  await keys?.stop()
+  await server?.close()
 })
 
 beforeEach(() => {

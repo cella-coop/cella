@@ -1,6 +1,6 @@
 +++
 title = "MCP shell"
-updated = 2026-12-18
+updated = 2026-12-19
 +++
 
 The MCP shell (`apps/org/core/shells/mcp`, `@cella/org-mcp`) serves a
@@ -140,3 +140,17 @@ seeded Lanterne, its key in gnome-keyring's Secret Service: Thomas
 enrols the device the first day's shell names, and each later day's
 shell signs by the same key, enrolled once, the keystore restarted
 between the first day and the second as the machine is.
+
+The e2e scenario starts its keystore as `secrets()` does. Every wait of
+either has a limit: the bus's address, gnome-keyring's answer and the
+first `secret-tool lookup` each come within five seconds, or the
+daemons started are stopped and the test fails naming the one that did
+not answer and what it said, leaving no process that keeps the test
+alive. A socket's path holds 107 bytes and the merge pass's temporary
+directory leaves no room for one, so the bus listens on an abstract
+socket named by the keystore's directory and the test's process, and
+gnome-keyring makes its control socket at a path relative to that
+directory, its working directory. `cella test slice mcp` ends within a
+minute wherever it runs, in a lane's gates and in the merge pass's,
+confined to its checkout, its caches and its own temporary directory,
+alike.

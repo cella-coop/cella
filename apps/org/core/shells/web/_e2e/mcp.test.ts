@@ -25,10 +25,9 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFile, spawn, type ChildProcess } from 'node:child_process'
-import { existsSync } from 'node:fs'
 import { mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { createServer, type Server } from 'node:http'
 import { createInterface } from 'node:readline'
 import { promisify } from 'node:util'
@@ -89,38 +88,61 @@ async function listen() {
 // The keystore the shells keep the agent's key in: a D-Bus session bus
 // and gnome-keyring's Secret Service on it, in the foreground, their
 // keyring on disk in a fresh directory, ended by their PIDs and started
-// again on the same keyring as a machine restarts.
+// again on the same keyring as a machine restarts. As the MCP shell's
+// unit tests start theirs (`../../mcp/_tests/secrets.ts`): the bus on an
+// abstract socket and gnome-keyring's control socket at a path relative
+// to the directory, since a socket's path holds 107 bytes and the merge
+// pass's temporary directory leaves no room for one; and each wait
+// within `LIMIT`, a daemon that does not answer stopped with the others
+// and named, with what it said.
 const keys = { dir: '', bus: '', daemons: [] as ChildProcess[] }
+const LIMIT = 5000
+
+// The first line `name`, spawned, prints that `wanted` matches, within
+// `LIMIT`, or an error naming it and what it said.
+function answered(name: string, child: ChildProcess, wanted: (line: string) => boolean): Promise<void> {
+  let said = ''
+  child.stderr!.on('data', (c) => (said += c))
+  return new Promise((resolve, reject) => {
+    const fail = (why: string) => {
+      clearTimeout(timer)
+      reject(new Error(`${name} ${why}${said.trim() ? `, saying: ${said.trim()}` : ', saying nothing'}`))
+    }
+    const timer = setTimeout(() => fail(`did not answer within ${LIMIT} ms`), LIMIT)
+    createInterface({ input: child.stdout! }).on('line', (line) => wanted(line) && (clearTimeout(timer), resolve()))
+    child.once('exit', (code, signal) => fail(`exited ${code ?? signal} before it answered`))
+    child.once('error', (e) => fail(`could not start: ${e.message}`))
+  })
+}
 
 async function keystore() {
   keys.dir ||= await mkdtemp(join(tmpdir(), 'cella-mcp-e2e-'))
-  keys.bus = join(keys.dir, 'bus')
-  const run = join(keys.dir, 'run')
-  await mkdir(run, { recursive: true, mode: 0o700 })
-  const env = { ...process.env, HOME: keys.dir, XDG_DATA_HOME: join(keys.dir, 'data'), XDG_RUNTIME_DIR: run, DBUS_SESSION_BUS_ADDRESS: `unix:path=${keys.bus}` }
-  const dbus = spawn('dbus-daemon', ['--session', `--address=${env.DBUS_SESSION_BUS_ADDRESS}`, '--nofork', '--nopidfile'], { stdio: 'ignore', env })
-  keys.daemons = [dbus]
-  for (let i = 0; i < 250 && !existsSync(keys.bus) && dbus.exitCode === null; i++) {
-    await new Promise((r) => setTimeout(r, 20))
-  }
-  assert.ok(existsSync(keys.bus), `dbus-daemon made no socket at ${keys.bus}`)
-  const keyring = spawn('gnome-keyring-daemon', ['--foreground', '--components=secrets', '--unlock', `--control-directory=${join(run, 'keyring')}`], { stdio: ['pipe', 'pipe', 'ignore'], env })
-  keys.daemons.push(keyring)
-  keyring.stdin!.end('test')
-  await new Promise<void>((resolve, reject) => {
-    createInterface({ input: keyring.stdout! }).on('line', (line) => line.startsWith('GNOME_KEYRING_CONTROL=') && resolve())
-    keyring.once('exit', (code) => reject(new Error(`gnome-keyring-daemon exited ${code} before it answered`)))
-  })
-  for (let i = 0; ; i++) {
-    const said = await promisify(execFile)('secret-tool', ['lookup', 'application', 'cella', 'agent', 'probe'], { env }).then(
-      () => '',
-      (e: { stderr?: string }) => e.stderr ?? '',
-    )
-    if (!said.trim()) {
-      break
+  keys.bus = `unix:abstract=${basename(keys.dir)}-${process.pid}`
+  await mkdir(join(keys.dir, 'run'), { recursive: true, mode: 0o700 })
+  const env = { ...process.env, HOME: keys.dir, XDG_DATA_HOME: join(keys.dir, 'data'), XDG_RUNTIME_DIR: join(keys.dir, 'run'), DBUS_SESSION_BUS_ADDRESS: keys.bus }
+  try {
+    const dbus = spawn('dbus-daemon', ['--session', `--address=${keys.bus}`, '--nofork', '--nopidfile', '--print-address'], { stdio: ['ignore', 'pipe', 'pipe'], env, cwd: keys.dir })
+    keys.daemons = [dbus]
+    await answered('dbus-daemon', dbus, (line) => line.startsWith('unix:'))
+    const keyring = spawn('gnome-keyring-daemon', ['--foreground', '--components=secrets', '--unlock', '--control-directory=run/keyring'], { stdio: ['pipe', 'pipe', 'pipe'], env, cwd: keys.dir })
+    keys.daemons.push(keyring)
+    keyring.stdin!.end('test')
+    await answered('gnome-keyring-daemon', keyring, (line) => line.startsWith('GNOME_KEYRING_CONTROL='))
+    const until = Date.now() + LIMIT
+    for (;;) {
+      const said = await promisify(execFile)('secret-tool', ['lookup', 'application', 'cella', 'agent', 'probe'], { env, timeout: LIMIT }).then(
+        () => '',
+        (e: { killed?: boolean; stderr?: string }) => (e.killed ? `secret-tool did not answer within ${LIMIT} ms` : (e.stderr ?? '').trim()),
+      )
+      if (!said) {
+        break
+      }
+      assert.ok(Date.now() < until, `gnome-keyring-daemon's Secret Service did not answer within ${LIMIT} ms: ${said}`)
+      await new Promise((r) => setTimeout(r, 20))
     }
-    assert.ok(i < 250, `the Secret Service never answered: ${said}`)
-    await new Promise((r) => setTimeout(r, 20))
+  } catch (e) {
+    await unkeep()
+    throw e
   }
 }
 
@@ -133,7 +155,6 @@ async function unkeep() {
     }
   }
   keys.daemons = []
-  await rm(keys.bus, { force: true })
 }
 
 // One day's MCP shell, spawned as an agent's harness spawns it, and the
@@ -148,7 +169,7 @@ const running: ChildProcess[] = []
 
 async function mcp(): Promise<Mcp> {
   const entry = new URL('../../mcp/src/main.ts', import.meta.url).pathname
-  const child = spawn(process.execPath, [entry, '--server', proxied, '--agent', scribe], { stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, DBUS_SESSION_BUS_ADDRESS: `unix:path=${keys.bus}` } })
+  const child = spawn(process.execPath, [entry, '--server', proxied, '--agent', scribe], { stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, DBUS_SESSION_BUS_ADDRESS: keys.bus } })
   running.push(child)
   const waiting = new Map<number, (a: any) => void>()
   createInterface({ input: child.stdout! }).on('line', (line) => {

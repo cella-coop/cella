@@ -1,6 +1,6 @@
 import { refusal } from '@cella/org-db'
 import { decide, words } from '@cella/org-models'
-import type { actions } from '../../shared/models/actions.ts'
+import type { actions } from '../../shared/models/commands.ts'
 import { event, evolve, versions, type Evolved } from '../../shared/models/evolve.ts'
 import { rules } from '../../shared/models/rules.ts'
 import type { By, Circles } from '../ports/index.ts'

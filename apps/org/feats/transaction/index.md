@@ -1,6 +1,6 @@
 +++
 title = "Transaction"
-updated = 2026-12-21
+updated = 2026-12-22
 +++
 
 The journal: every movement of money in the coop, as balanced
@@ -87,7 +87,7 @@ An entry is posted once and is then permanent. There are no drafts in the
 journal: a draft belongs to the feat that produces the entry (an invoice
 before issue, a distribution before its approval).
 
-## Actions
+## Commands
 
 | Action | Label | Atomic | Why |
 |---|---|---|---|
@@ -99,7 +99,7 @@ Every command takes a list of items and answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry
-that logged the call. Its label in `shared/models/actions.ts` declares
+that logged the call. Its label in `shared/models/commands.ts` declares
 `atomic`, as the table says: entries posted together stand or fall
 together, a month's accruals or a closing's, unless the caller asks
 each alone, as an import of a journal does; payments of several leave

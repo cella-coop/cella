@@ -1,6 +1,6 @@
 import { refusal, type Db } from '@cella/org-db'
 import { day, decide, words } from '@cella/org-models'
-import type { actions } from '../../shared/models/actions.ts'
+import type { actions } from '../../shared/models/commands.ts'
 import { event, evolve, shareKey, versions, type Evolved, type Yearly } from '../../shared/models/evolve.ts'
 import { held as there, rules, type Distributing } from '../../shared/models/rules.ts'
 import type { By, Loaded, Open, Returns } from '../ports/index.ts'

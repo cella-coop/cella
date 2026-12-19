@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { check, fn, grafted, plural, replaced, tree, unatomic, unplural, written } from '../calls.mjs'
 
-const file = 'apps/org/feats/invoice/shared/models/actions.ts'
+const file = 'apps/org/feats/invoice/shared/models/commands.ts'
 
 test('a command is called by its verb, and by its verb and entity where the entity is another', () => {
   assert.equal(fn('expense:expense:capture'), 'capture')
@@ -117,7 +117,7 @@ test('a graft answers for a feat\'s command its handlers write that the feat\'s 
   }
 })
 
-test('a slice declaring no command, which holds no actions.ts, passes', async () => {
+test('a slice declaring no command, which holds no commands.ts, passes', async () => {
   const repo = mkdtempSync(join(tmpdir(), 'calls-'))
   const dir = 'apps/org/grafts/account-motion'
   try {
@@ -140,7 +140,7 @@ test('a slice exporting no ./api passes where it declares no command, and is ref
     writeFileSync(join(repo, bare, 'package.json'), JSON.stringify({ exports: { './models': './shared/models/index.ts' } }))
     mkdirSync(join(repo, lacking, 'shared/models'), { recursive: true })
     writeFileSync(join(repo, lacking, 'package.json'), JSON.stringify({ exports: { './models': './shared/models/index.ts' } }))
-    writeFileSync(join(repo, lacking, 'shared/models/actions.ts'), "export const actions = { 'invoice:invoice:issue': { atomic: true } }\n")
+    writeFileSync(join(repo, lacking, 'shared/models/commands.ts'), "export const actions = { 'invoice:invoice:issue': { atomic: true } }\n")
     assert.deepEqual(await plural(repo, [bare]), [])
     const [refused] = await plural(repo, [lacking])
     assert.match(refused, /apps\/org\/feats\/invoice: exports no \.\/api/)
@@ -170,7 +170,7 @@ const repoOf = (slices) => {
     mkdirSync(join(repo, dir, 'server/api'), { recursive: true })
     const feat = dir.split('/').at(-1)
     writeFileSync(join(repo, dir, 'package.json'), JSON.stringify({ exports: { './api': './server/api/index.ts' } }))
-    writeFileSync(join(repo, dir, 'shared/models/actions.ts'), `export const actions = { '${feat}:${feat}:issue': { atomic: true } }\n`)
+    writeFileSync(join(repo, dir, 'shared/models/commands.ts'), `export const actions = { '${feat}:${feat}:issue': { atomic: true } }\n`)
     writeFileSync(join(repo, dir, 'server/api/index.ts'), `interface Called<T> { applied: T[]; refused: { item: number; reason: string; fix: string | null }[]; entry: number | null }
 export const issue = async (${one ? 'item: { id: string }' : 'items: { id: string }[]'}): Promise<Called<string>> => ({ applied: [], refused: [], entry: null })
 `)

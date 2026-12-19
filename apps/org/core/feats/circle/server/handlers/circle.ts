@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto'
 import { atomic, call, refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
-import { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/commands.ts'
 import type { Amend, Amended, Arrange, Arranged, Create, Created, Enable, Enabled, Hidden, Hide, Icon, Iconed, Install, Installed, Kept, Retire, Retired, Saving, Show, Shown, Terms } from '../../shared/models/circle.ts'
 import { key, type Evolved } from '../../shared/models/evolve.ts'
 import type { Open } from '../ports/index.ts'

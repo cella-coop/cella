@@ -1,7 +1,7 @@
 import type { Deps } from '@cella/org-db'
 import * as handlers from '../handlers/file.ts'
 import { postgres } from '../drivers/pg/filings.ts'
-import type { File } from '../../shared/models/actions.ts'
+import type { File } from '../../shared/models/commands.ts'
 
 // The graft's writes, each handler bound to the Filings port's pg driver,
 // so the shell, a graft, an import and a test call them by name and never

@@ -1,7 +1,7 @@
 import type { Outcome } from '@cella/org-actions'
 import { refusal, write, type Db, type Deps } from '@cella/org-db'
 import { thread } from '@cella/org-body/models'
-import type { actions } from '../../shared/models/actions.ts'
+import type { actions } from '../../shared/models/commands.ts'
 import type { CommentDone, CommentPost, CommentPosted, CommentReact, CommentResolve } from '../../shared/models/comment.ts'
 import type { Of, OpenThreads } from '../ports/index.ts'
 

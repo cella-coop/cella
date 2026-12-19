@@ -7,7 +7,7 @@
 // carries a feat's own write, as expense-file's capture, or that reads
 // the file by more, as file-membership's opens, passes.
 
-// The ops a slice's `models/actions.ts` declares, by their quoted names.
+// The ops a slice's `models/commands.ts` declares, by their quoted names.
 export const opsOf = (actions) => [...actions.matchAll(/'([a-z][a-z-]*:[a-z][a-z-]*:[a-z][a-z-]*)'\s*:/g)].map((m) => m[1])
 
 // Why a graft only links a record to a file, or null: `name` the graft's,

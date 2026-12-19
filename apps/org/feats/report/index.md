@@ -1,6 +1,6 @@
 +++
 title = "Report"
-updated = 2026-12-20
+updated = 2026-12-22
 +++
 
 The coop's reports: what the books and the work add up to, read through
@@ -137,7 +137,7 @@ columns would follow them.
 A built-in report is made by the migration and never changes. A custom
 report is saved, and saved again under its id by its owner.
 
-## Actions
+## Commands
 
 | Action | Label | Atomic | Why |
 |---|---|---|---|
@@ -148,7 +148,7 @@ Every command takes a list of items and answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
-logged the call. Its label in `shared/models/actions.ts` declares
+logged the call. Its label in `shared/models/commands.ts` declares
 `atomic`, as the table says: a save of several reports applies each one
 the port, its handler and its guard let stand, and a body's save is all
 or nothing, one body at a time. A call of several is one entry, signed

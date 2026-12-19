@@ -1,5 +1,5 @@
 import { atomic, call, erasure, personal, refusal, type Called, type Deps, type Write } from '@cella/org-db'
-import { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/commands.ts'
 import { evolve, type Evolved } from '../../shared/models/evolve.ts'
 import type { Forget, Profile, Profiled } from '../../shared/models/person.ts'
 import type { Open } from '../ports/index.ts'

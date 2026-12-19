@@ -1,6 +1,6 @@
 import { personal, plus, refusal, type Db } from '@cella/org-db'
 import { decide, words } from '@cella/org-models'
-import type { actions } from '../../shared/models/actions.ts'
+import type { actions } from '../../shared/models/commands.ts'
 import { evolve, following, type Event, type Evolved, type Journal } from '../../shared/models/evolve.ts'
 import type { Role } from '../../shared/models/jurisdiction.ts'
 import { rules } from '../../shared/models/rules.ts'

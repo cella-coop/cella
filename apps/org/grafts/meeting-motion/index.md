@@ -1,6 +1,6 @@
 +++
 title = "meeting-motion"
-updated = 2026-12-19
+updated = 2026-12-22
 +++
 
 Motions on an agenda: an item that tables a motion, and where the
@@ -45,7 +45,7 @@ Its reads of a tabling read it through `circle.linked`, so a tabling shows to a 
 
 Each reads only a tabling whose own record its reader reads: a meeting's only of an item they read, a motion's only of a motion they read. An item is in its meeting's circle, and one removed leaves its tabling: a reader of the meeting finds no item and reads nothing of it, and a reader of the motion alone, who cannot tell a removed item from one standing, reads its meeting as Restricted. `_tests/reads.test.ts` (`cella test slice meeting-motion`) holds each as a reader of the meeting alone, of the motion alone and of both.
 
-## Actions
+## Commands
 
 Tabling is the meeting feat's `meeting:item:add`, run with the link in
 one transaction under one verdict, as `project-timesheet` books time:

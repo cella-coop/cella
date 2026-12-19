@@ -1,6 +1,6 @@
 +++
 title = "contact-project"
-updated = 2026-12-20
+updated = 2026-12-22
 +++
 
 Whom a project is for: a client, a contact holding the client role
@@ -42,7 +42,7 @@ Its reads of a commission read it through `circle.linked`, so a commission shows
 
 Each reads only a commission whose own record its reader reads: a project's client only of a project they read, a contact's projects only of a contact they read. `_tests/reads.test.ts` (`cella test slice contact-project`) holds each as a reader of the project alone, of the contact alone and of both.
 
-## Actions
+## Commands
 
 | Action | Label | Power | Atomic | Why |
 |---|---|---|---|---|
@@ -62,7 +62,7 @@ Every command takes a list of items and answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
-logged the call. Its label in `shared/models/actions.ts` declares
+logged the call. Its label in `shared/models/commands.ts` declares
 `atomic`, as the table says: a link of several projects links each one
 it can, and a project named twice in a call ends linked as its later
 item says. A call of several is one entry, signed once; a call of one

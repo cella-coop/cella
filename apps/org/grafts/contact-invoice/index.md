@@ -1,6 +1,6 @@
 +++
 title = "contact-invoice"
-updated = 2026-12-20
+updated = 2026-12-22
 +++
 
 Who an invoice bills: a client, a contact holding the client role
@@ -43,7 +43,7 @@ reads ([reading](../../core/feats/circle/index.md#reading)), so a
 billing shows to a reader of either end, the other as Restricted
 ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
-## Actions
+## Commands
 
 | Action | Label | Atomic | Why |
 |---|---|---|---|
@@ -56,7 +56,7 @@ Every command takes a list of items and answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
-logged the call. Its label in `shared/models/actions.ts` declares
+logged the call. Its label in `shared/models/commands.ts` declares
 `atomic`, as the table says: a link of several invoices links each one
 it can, and an invoice named twice in a call ends linked as its later
 item says. A call of several is one entry, signed once; a call of one

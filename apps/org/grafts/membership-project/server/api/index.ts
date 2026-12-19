@@ -5,7 +5,7 @@ import * as places from '../handlers/place.ts'
 import * as shares from '../handlers/share.ts'
 import { postgres } from '../drivers/pg/places.ts'
 import { held, pot, shared } from '../drivers/pg/share.ts'
-import type { Place, Share } from '../../shared/models/actions.ts'
+import type { Place, Share } from '../../shared/models/commands.ts'
 import { contract } from './contract.ts'
 
 export { held, pot, shared } from '../drivers/pg/share.ts'

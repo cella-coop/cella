@@ -1,7 +1,7 @@
 import type { Deps } from '@cella/org-db'
 import { link } from '../handlers/link.ts'
 import { postgres } from '../drivers/pg/commissions.ts'
-import type { Link } from '../../shared/models/actions.ts'
+import type { Link } from '../../shared/models/commands.ts'
 
 // The graft's write, its handler bound to the Commissions port's pg
 // driver, so the shell and a test call it by name and never see the port

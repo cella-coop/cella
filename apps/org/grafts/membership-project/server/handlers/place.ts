@@ -1,6 +1,6 @@
 import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
 import { day, decide, words } from '@cella/org-models'
-import { actions, heldFor, roles, type Place } from '../../shared/models/actions.ts'
+import { actions, heldFor, roles, type Place } from '../../shared/models/commands.ts'
 import { event, evolve, versions } from '../../shared/models/evolve.ts'
 import { held, rules } from '../../shared/models/rules.ts'
 import type { OpenPlaces, Tenure } from '../ports/index.ts'

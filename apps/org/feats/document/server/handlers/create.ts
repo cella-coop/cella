@@ -1,6 +1,6 @@
 import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
 import { canonical, createDoc, edits } from '@cella/org-body/models'
-import { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/commands.ts'
 import type { Create, Created } from '../../shared/models/document.ts'
 import { evolved, hex } from './documents.ts'
 import { embedding, type Embeds } from './loro.ts'

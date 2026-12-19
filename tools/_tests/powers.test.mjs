@@ -1,4 +1,4 @@
-// The feat check's power rules: what an action's label in actions.ts says it needs
+// The feat check's power rules: what an action's label in commands.ts says it needs
 // is what its feat registers in cella.power, or for an action a motion
 // carries what motion.cites lists it with, and only the op's own feat
 // registers it, and a mandate a fixture adopts grants it; and every
@@ -12,15 +12,15 @@ import { join } from 'node:path'
 import { agree, covered, granted, mandates, unfolded, unfollowed } from '../powers.mjs'
 import { amounted, checkSql, placed, undeclared, uncarried, unowned, unpriced } from '../sql-check.mjs'
 
-const file = 'apps/org/feats/invoice/src/models/actions.ts'
+const file = 'apps/org/feats/invoice/src/models/commands.ts'
 const op = (o, power = null, amount = null, check = null) => ({ op: o, power, amount, check, file })
 const row = (o, power, amount = null, owner = 'invoice') => ({ op: o, power, amount, owner })
 
-test('actions.ts and cella.power agree', () => {
+test('commands.ts and cella.power agree', () => {
   assert.deepEqual(agree([op('invoice:invoice:issue', 'issue-invoice'), op('invoice:invoice:send')], [row('invoice:invoice:issue', 'issue-invoice')]), [])
 })
 
-test('a power in actions.ts that no SQL registers is refused', () => {
+test('a power in commands.ts that no SQL registers is refused', () => {
   const [e] = agree([op('invoice:invoice:issue', 'issue-invoice')], [])
   assert.match(e, /invoice:invoice:issue needs issue-invoice, which no SQL registers in cella.power/)
 })
@@ -33,9 +33,9 @@ test('a power or amount that differs is refused', () => {
   )
 })
 
-test('a registered power that actions.ts does not name, or registered twice, is refused', () => {
+test('a registered power that commands.ts does not name, or registered twice, is refused', () => {
   assert.match(agree([op('invoice:invoice:send')], [row('invoice:invoice:send', 'issue-invoice')])[0], /which its label does not name/)
-  assert.match(agree([], [row('invoice:invoice:lost', 'issue-invoice')])[0], /which no actions.ts declares/)
+  assert.match(agree([], [row('invoice:invoice:lost', 'issue-invoice')])[0], /which no commands.ts declares/)
   const twice = agree([op('invoice:invoice:issue', 'issue-invoice')], [row('invoice:invoice:issue', 'issue-invoice'), row('invoice:invoice:issue', 'issue-invoice')])
   assert.match(twice[0], /registers a power on invoice:invoice:issue twice/)
 })
@@ -199,7 +199,7 @@ test('a stance names the power motion.stance_power lists it with, which its proc
   assert.match(agree([vote], [], [], [given('ballot')])[0], /motion:motion:vote needs vote, but motion.stance_power lists it with ballot/)
   assert.match(agree([op('motion:motion:vote', 'vote', 'amount')], [], [], [given('vote')])[0], /caps no amount/)
   assert.match(agree([op('motion:motion:vote')], [], [], [given('vote')])[0], /motion:motion:vote needs no power, but motion.stance_power lists it with vote/)
-  assert.match(agree([], [], [], [given('vote')])[0], /lists motion:motion:vote in motion.stance_power, which no actions.ts declares/)
+  assert.match(agree([], [], [], [given('vote')])[0], /lists motion:motion:vote in motion.stance_power, which no commands.ts declares/)
   assert.match(agree([vote], [row('motion:motion:vote', 'vote', null, 'motion')], [], [given('vote')])[0], /listed in motion.stance_power and registered elsewhere: a stance's power is its procedure's alone/)
   assert.match(agree([vote], [], [])[0], /needs vote, which no SQL registers in cella.power, motion.cites or motion.stance_power/)
 })
@@ -228,7 +228,7 @@ test('an action a motion carries names the power motion.cites lists it with, a c
   assert.match(agree([admit], [], [cite('suspend-member')])[0], /member:member:admit needs admit-member, but motion.cites lists it with suspend-member/)
   assert.match(agree([op('member:member:admit', 'admit-member', 'amount')], [], [cite('admit-member')])[0], /a collective mandate's, which caps no amount/)
   assert.match(agree([op('member:member:admit')], [], [cite('admit-member')])[0], /member:member:admit needs admit-member in motion.cites, which its label does not name/)
-  assert.match(agree([], [], [cite('admit-member')])[0], /lists member:member:admit in motion.cites, which no actions.ts declares/)
+  assert.match(agree([], [], [cite('admit-member')])[0], /lists member:member:admit in motion.cites, which no commands.ts declares/)
   assert.match(agree([admit], [row('member:member:admit', 'admit-member')], [cite('admit-member')])[0], /registered in cella.power and listed in motion.cites: a power is a seat's or a motion's, never both/)
   assert.match(agree([admit], [], [])[0], /needs admit-member, which no SQL registers in cella.power, motion.cites or motion.stance_power/)
 })

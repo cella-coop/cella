@@ -1,5 +1,5 @@
 import type { Called, Db, Deps, Write } from '@cella/org-db'
-import type { actions } from '../../shared/models/actions.ts'
+import type { actions } from '../../shared/models/commands.ts'
 import type { Add, Added, HeldSeat, Remove, Removed, RoleSeat } from '../../shared/models/seat.ts'
 import type { Named, Open } from '../ports/index.ts'
 import { calling } from './circle.ts'

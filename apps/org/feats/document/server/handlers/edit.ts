@@ -1,6 +1,6 @@
 import { atomic, call, type Called, type Deps, type Write } from '@cella/org-db'
 import { canonical, type LoroDoc } from '@cella/org-body/models'
-import { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/commands.ts'
 import type { Edit, Edited } from '../../shared/models/document.ts'
 import { evolved, found, generated, hex, judged, loading } from './documents.ts'
 import { embedding, holding, reading, type Embeds } from './loro.ts'

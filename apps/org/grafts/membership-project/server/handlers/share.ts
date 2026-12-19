@@ -1,5 +1,5 @@
 import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
-import { actions, type Share } from '../../shared/models/actions.ts'
+import { actions, type Share } from '../../shared/models/commands.ts'
 import { event, evolve, versions } from '../../shared/models/evolve.ts'
 import type { OpenPlaces } from '../ports/index.ts'
 import { loading } from './project.ts'

@@ -6,7 +6,7 @@ import * as support from '../handlers/support.ts'
 import { postgres } from '../drivers/pg/mandates.ts'
 import { postgres as supports } from '../drivers/pg/supports.ts'
 import { postgres as operators } from '../drivers/pg/operators.ts'
-import type { Add, Enrol, Grant, Kept, Support, Unenrol, Unsupport } from '../../shared/models/actions.ts'
+import type { Add, Enrol, Grant, Kept, Support, Unenrol, Unsupport } from '../../shared/models/commands.ts'
 
 // The graft's writes, each handler bound to its port's pg
 // driver, so the shell and a test call them by name and never see the

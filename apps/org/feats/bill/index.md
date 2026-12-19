@@ -1,6 +1,6 @@
 +++
 title = "Bill"
-updated = 2026-12-20
+updated = 2026-12-22
 +++
 
 What the coop is billed: a supplier's bill recorded as it came, with its
@@ -54,7 +54,7 @@ kit draws as the `status` kind
 approved started, paid completed; a bill's standing is drawn so, but
 overdue, a warning beside them.
 
-## Actions
+## Commands
 
 | Action | Label | Atomic | Why |
 |---|---|---|---|
@@ -73,7 +73,7 @@ Every command takes a list of items and answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
-logged the call. Its label in `shared/models/actions.ts` declares
+logged the call. Its label in `shared/models/commands.ts` declares
 `atomic`, as the table says: a record of several bills applies each one
 its rules let stand, an approval or a payment of several applies all
 or none, and a body's save is all or nothing, one body at a time. A

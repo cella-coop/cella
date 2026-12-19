@@ -1,6 +1,6 @@
 +++
 title = "bill-transaction"
-updated = 2026-12-21
+updated = 2026-12-22
 +++
 
 A bill's approval and its payment post balanced entries, in the same
@@ -151,7 +151,7 @@ what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
 logged the call. The graft has no label of its own: each
 command is the bill feat's, atomic as its label in the bill feat's
-`shared/models/actions.ts` declares, `true` for both, so a call of
+`shared/models/commands.ts` declares, `true` for both, so a call of
 several bills is approved or paid whole or not. Its api names the
 writes `approve` and `pay`, the bill feat's commands it replaces. A call of several is one entry, signed once,
 each item posting its own entry through the transaction feat's

@@ -3,7 +3,7 @@
 import { action, plural, type Form, type FormFields, type Slice } from '@cella/org-db'
 import { forms } from '@cella/org-task/api'
 import { counts, filed, projectOf, tasks, tasksOf } from '../drivers/pg/filing.ts'
-import type { File } from '../../shared/models/actions.ts'
+import type { File } from '../../shared/models/commands.ts'
 import { fileTask, within } from './writes.ts'
 import { tasks as imported } from './imports.ts'
 import { contract } from './contract.ts'

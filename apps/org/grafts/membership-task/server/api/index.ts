@@ -4,7 +4,7 @@ import { plural, type Deps, type FormFields, type Slice } from '@cella/org-db'
 import * as assigns from '../handlers/assign.ts'
 import { postgres } from '../drivers/pg/assignments.ts'
 import { assigned, assignees } from '../drivers/pg/assignment.ts'
-import type { Assign } from '../../shared/models/actions.ts'
+import type { Assign } from '../../shared/models/commands.ts'
 import { contract } from './contract.ts'
 
 export { assigned, assignees } from '../drivers/pg/assignment.ts'

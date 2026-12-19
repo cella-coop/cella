@@ -1,5 +1,5 @@
 import { atomic, call, personal, refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
-import { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/commands.ts'
 import { event, evolve, versions, type Evolved } from '../../shared/models/evolve.ts'
 import type { Change, Changed, Complete, Create, Created, Move, Moved, Save, Saved } from '../../shared/models/task.ts'
 import type { By, OpenTasks } from '../ports/index.ts'

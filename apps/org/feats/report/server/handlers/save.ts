@@ -1,7 +1,7 @@
 import { check, type Analytics, type Catalog } from '@cella/org-analytics'
 import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
 import { day, decide, words } from '@cella/org-models'
-import { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/commands.ts'
 import { breaks, event, step, versions, type Evolved } from '../../shared/models/evolve.ts'
 import { ordered, type Save, type Stored } from '../../shared/models/report.ts'
 import { rules, type Saving } from '../../shared/models/rules.ts'

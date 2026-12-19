@@ -1,6 +1,6 @@
 +++
 title = "circle-person"
-updated = 2026-12-21
+updated = 2026-12-22
 +++
 
 Core's graft joining the circles to the people, two of org's core feats
@@ -233,7 +233,7 @@ date, and over which circle's records.
 
 Three commands keep it, each ordered against a revocation, so a grant or
 a renewal made before one does not survive it, plural and not atomic,
-since each agent's mandate is its own (`shared/models/actions.ts`). Each
+since each agent's mandate is its own (`shared/models/commands.ts`). Each
 needs `keep-agents`, a right every person holds, "to grant, renew and
 revoke the mandates of the agents they answer for", which both
 jurisdictions offer and Lanterne and Telar adopt with their statutes
@@ -356,7 +356,7 @@ Two commands keep it, each citing the motion that carries it, under the
 collective mandate a seat is given by, `seat-member`, so whichever
 circle may seat people in the circle may grant support there; both are
 ordered, since they change who may act, and atomic, since what a motion
-carries stands or falls together (`shared/models/actions.ts`):
+carries stands or falls together (`shared/models/commands.ts`):
 
 | Command | What it does |
 |---|---|

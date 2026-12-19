@@ -1,6 +1,6 @@
 +++
 title = "Blob"
-updated = 2026-12-19
+updated = 2026-12-22
 +++
 
 Core's store of uploaded bytes, and every record's attachments. A blob
@@ -70,7 +70,7 @@ the class and about the subject the write names, and holding its
 bytes. Each guard of a write that stores one calls it, file's and
 blob's own.
 
-## Actions
+## Commands
 
 | Action | Label | Check | Why |
 |---|---|---|---|

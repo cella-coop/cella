@@ -1,6 +1,6 @@
 import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
 import { words } from '@cella/org-models'
-import { actions, type Support, type Unsupport } from '../../shared/models/actions.ts'
+import { actions, type Support, type Unsupport } from '../../shared/models/commands.ts'
 import { evolve, event, holds, none, supportKey, versions, type SupportMandate } from '../../shared/models/evolve.ts'
 import { held as unheld, sound } from '../../shared/models/rules.ts'
 import type { OpenSupports } from '../ports/index.ts'

@@ -1,7 +1,7 @@
 import { atomic, call, refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
 import { thread } from '@cella/org-body/models'
 import { words } from '@cella/org-models'
-import { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/commands.ts'
 import type { Post, Posted, React, Reacted, Resolve, Resolved } from '../../shared/models/comment.ts'
 import { reactable, resolvable } from '../../shared/models/rules.ts'
 import type { Of, OpenThreads } from '../ports/index.ts'

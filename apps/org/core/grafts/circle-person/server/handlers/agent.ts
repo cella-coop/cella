@@ -1,7 +1,7 @@
 import { atomic, call, personal, refusal, type Called, type Deps, type Write } from '@cella/org-db'
 import { day, decide, words } from '@cella/org-models'
 import { entering } from '@cella/org-person/api'
-import { actions, type Add } from '../../shared/models/actions.ts'
+import { actions, type Add } from '../../shared/models/commands.ts'
 import { evolve, event, none, versions } from '../../shared/models/evolve.ts'
 import { rules, type Adding } from '../../shared/models/rules.ts'
 import type { OpenOperators } from '../ports/index.ts'

@@ -1,6 +1,6 @@
 +++
 title = "Payslip"
-updated = 2026-12-20
+updated = 2026-12-22
 +++
 
 Pay: each worker's salary, member or not, and a pay run each month, one
@@ -27,7 +27,7 @@ payslip's month, is the `employment-payslip` graft's.
 A run is prepared, approved, then paid, each once; its payslips never
 change once it is approved.
 
-## Actions
+## Commands
 
 | Action | Label | Atomic | Why |
 |---|---|---|---|
@@ -39,7 +39,7 @@ Every command takes a list of items and answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
-logged the call. Its label in `shared/models/actions.ts` declares
+logged the call. Its label in `shared/models/commands.ts` declares
 `atomic`, as the table says: a generation, an approval or a payment of
 several runs applies all or none, since payroll is the coop's pay to
 its members, and a body's save is all or nothing, one body at a time.

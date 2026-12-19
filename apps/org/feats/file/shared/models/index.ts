@@ -1,4 +1,4 @@
-export * from './actions.ts'
+export * from './commands.ts'
 export * from './file.ts'
 export * from './body.ts'
 export * from './rules.ts'

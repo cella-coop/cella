@@ -1,5 +1,5 @@
 import { refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
-import type { actions } from '../../shared/models/actions.ts'
+import type { actions } from '../../shared/models/commands.ts'
 import type { Duties, Make, Remade, Remake } from '../../shared/models/circle.ts'
 import type { Evolved } from '../../shared/models/evolve.ts'
 import type { Open } from '../ports/index.ts'

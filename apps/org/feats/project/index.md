@@ -1,6 +1,6 @@
 +++
 title = "Project"
-updated = 2026-12-20
+updated = 2026-12-22
 +++
 
 The coop's initiatives: a piece of work a client commissioned, or one of
@@ -26,7 +26,7 @@ does; nothing checks it against the circles. A project is **done** once it
 has milestones and every one is complete, and **active** otherwise; an
 archived project is hidden from lists, kept for the books and frozen.
 
-## Actions
+## Commands
 
 | Action | Label | Power | Atomic | Why |
 |---|---|---|---|---|
@@ -45,7 +45,7 @@ Every command takes a list of items and answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
-logged the call. Its label in `shared/models/actions.ts` declares
+logged the call. Its label in `shared/models/commands.ts` declares
 `atomic`, as the table says: every confluent write of a project, its
 milestones and its comments stands alone, so a call of several applies
 each item that stands and names each refused one; a call of budgets

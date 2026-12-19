@@ -1,6 +1,6 @@
 +++
 title = "account-membership"
-updated = 2026-12-21
+updated = 2026-12-22
 +++
 
 Members' capital accounts: who holds each, the value of a share, what each
@@ -46,7 +46,7 @@ it names its owning circle, `circle`, a foreign key into core's circles
 ([owning circle](../../../../_corpus/doc/architecture.md#sql)): the
 root's, the assembly's, unless the write that makes it names another.
 
-## Actions
+## Commands
 
 None of its own, so no label of its declares `atomic`. Opening a
 member's account on admission posts, and so does moving a departing

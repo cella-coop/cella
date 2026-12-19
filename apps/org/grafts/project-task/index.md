@@ -1,6 +1,6 @@
 +++
 title = "project-task"
-updated = 2026-12-19
+updated = 2026-12-22
 +++
 
 Which project a task is in, and which of its milestones. A task in no
@@ -49,7 +49,7 @@ write names the task's circle, the one its power is asked over.
 
 project-task reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): project's `project.portfolio` and `project.phases`, and task's `task.worklist`, each reading as its reader, and its trigger reads them too. `project_task.tasks` and `project_task.count` read its filings through `circle.linked`, the filings either of whose ends their reader reads, so a project's reader reads every task filed under it, one whose circle they do not read as Restricted, since `task.worklist` shows them no row of it; a reader of a task alone reads no row of its project's list, which only a reader of the project reads ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)). A filing keeps neither end's circle, so a task that moves to another circle stays filed, and each read judges it again against the circle it holds now. Its binding, `project_task.bound`, reads the project's circle from `project.portfolio`, as `cella_guards` where a guard calls it, whom project's row-level policies let read the whole.
 
-## Actions
+## Commands
 
 | Action | Label | Power | Atomic | Why |
 |---|---|---|---|---|
@@ -70,7 +70,7 @@ Its own command takes a list of items and answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
-logged the call. Its label in `shared/models/actions.ts` declares
+logged the call. Its label in `shared/models/commands.ts` declares
 `atomic`, as the table says: a filing of several tasks files each one
 it can, and a task named twice in a call ends filed as its later item
 says. A call of several is one entry, signed once; a call of one is

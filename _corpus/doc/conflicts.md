@@ -1,11 +1,11 @@
 +++
 title = "Conflicts"
-updated = 2026-12-19
+updated = 2026-12-22
 +++
 
 # Conflicts
 
-Every action in org's `actions.ts` files, paired against the invariants and the
+Every action in org's `commands.ts` files, paired against the invariants and the
 other writes it can contend with, to test its label. The test for each pair
 is the same: run it in both orders, then ask what breaks if both writes
 were confluent. A write may be confluent only if every invariant it touches
@@ -13,7 +13,7 @@ holds in any order; it is bounded if the only thing that can break is a
 right running out; otherwise it is ordered. Each invariant is owned at the
 lowest level that sees all of it ([architecture](architecture.md#guards)).
 
-This page recommends; the labels themselves change only in `actions.ts`, by
+This page recommends; the labels themselves change only in `commands.ts`, by
 decision. At rung 1 nothing reads a label to run its write differently
 ([trust](trust.md#three-kinds-of-action)): every write still takes the
 server's one synchronous path, and each verdict below comes from the
@@ -332,7 +332,7 @@ adoption is the `decision-document` graft's.
 | `adopt` @2 vs `adopt` @3, same base | @3 refused: base moved | @2 refused | the adopted text depends on arrival order |
 | `adopt` vs `decision.close` | adopt waits on the outcome | adopt settles if the outcome passed | adopted without consent |
 
-The labels are right. The `actions.ts` comment "refused if that moved on" read
+The labels are right. The `commands.ts` comment "refused if that moved on" read
 as if editing the draft refuses an adoption; it does not, and must not, or
 no living document could be adopted. What must not have moved is the
 adopted version (`base: 'adopted'`). **Applied**: the comment and the doc
@@ -787,7 +787,7 @@ nothing.
 
 ## Missing writes
 
-The matrix found writes no `actions.ts` declares:
+The matrix found writes no `commands.ts` declares:
 
 | Missing | Label it needs | Why |
 |---|---|---|

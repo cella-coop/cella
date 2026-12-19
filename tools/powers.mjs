@@ -4,7 +4,7 @@
 // motion.cites for one a collective mandate grants, used by a motion of
 // its circle, or in motion.stance_power for the one a procedure gives the
 // seats on a motion's roll. It is mirrored in the action's label in
-// actions.ts, which the TypeScript reads. This keeps the two equal: every power in one is
+// commands.ts, which the TypeScript reads. This keeps the two equal: every power in one is
 // in the other, with the same amount field. No action is allowed by
 // omission: the one with no power, the log's first entry, declares the
 // check `first`, which SQL must back. And every power is one a coop can
@@ -17,23 +17,23 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { home } from './layers.mjs'
 
-// What each actions.ts declares, imported as the TypeScript reads it.
+// What each commands.ts declares, imported as the TypeScript reads it.
 export async function declared(repo, dirs) {
   const out = []
   for (const dir of dirs) {
-    const file = join(repo, dir, home(join(repo, dir), 'models'), 'actions.ts')
+    const file = join(repo, dir, home(join(repo, dir), 'models'), 'commands.ts')
     if (!existsSync(file)) {
       continue
     }
     const { actions } = await import(pathToFileURL(file).href)
     for (const [op, label] of Object.entries(actions ?? {})) {
-      out.push({ op, power: label.power ?? null, amount: label.amount ?? null, check: label.check ?? null, file: join(dir, home(join(repo, dir), 'models'), 'actions.ts') })
+      out.push({ op, power: label.power ?? null, amount: label.amount ?? null, check: label.check ?? null, file: join(dir, home(join(repo, dir), 'models'), 'commands.ts') })
     }
   }
   return out
 }
 
-// Where actions.ts and the SQL disagree. `ops` lists every declared
+// Where commands.ts and the SQL disagree. `ops` lists every declared
 // action by its id, `op`, with or without a power; `registered`, the rows
 // of cella.power; `cites`, the rows of motion.cites, each an action a
 // motion carries with the power its circle's collective mandate grants;
@@ -61,7 +61,7 @@ export function agree(ops, registered, cites = [], stances = []) {
   for (const s of stances) {
     const o = known.get(s.op)
     if (!o) {
-      errors.push(`${s.owner}: lists ${s.op} in motion.stance_power, which no actions.ts declares`)
+      errors.push(`${s.owner}: lists ${s.op} in motion.stance_power, which no commands.ts declares`)
     } else if (byOp.has(s.op) || cited.has(s.op)) {
       errors.push(`${o.file}: ${s.op} is listed in motion.stance_power and registered elsewhere: a stance's power is its procedure's alone`)
     } else if (s.power !== o.power || o.amount) {
@@ -86,7 +86,7 @@ export function agree(ops, registered, cites = [], stances = []) {
   for (const r of registered) {
     const o = known.get(r.op)
     if (!o) {
-      errors.push(`${r.owner}: registers a power on ${r.op}, which no actions.ts declares`)
+      errors.push(`${r.owner}: registers a power on ${r.op}, which no commands.ts declares`)
     } else if (!o.power) {
       errors.push(`${o.file}: ${r.op} needs ${say(r)} in cella.power, which its label does not name`)
     }
@@ -94,7 +94,7 @@ export function agree(ops, registered, cites = [], stances = []) {
   for (const c of cites) {
     const o = known.get(c.op)
     if (!o) {
-      errors.push(`${c.owner}: lists ${c.op} in motion.cites, which no actions.ts declares`)
+      errors.push(`${c.owner}: lists ${c.op} in motion.cites, which no commands.ts declares`)
     } else if (!o.power) {
       errors.push(`${o.file}: ${c.op} needs ${c.power ?? 'no power'} in motion.cites, which its label does not name`)
     }
@@ -222,7 +222,7 @@ export function granted(ops, grants, stances = []) {
 // each needing `discuss` and folding, the `<feat>.mention` table and a
 // guard on react, which reads whether the circle takes reactions. `feats`
 // lists each feat's core package, `{ name, file, mounts }`, `file` its
-// actions.ts, `mounts` whether its slice mounts a body; `found` is what
+// commands.ts, `mounts` whether its slice mounts a body; `found` is what
 // the SQL check read, its columns, tables, guards and folds.
 export function whole(feats, ops, found) {
   const out = []

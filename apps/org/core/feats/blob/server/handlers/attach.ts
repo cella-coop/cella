@@ -1,6 +1,6 @@
 import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
 import { words } from '@cella/org-models'
-import { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/commands.ts'
 import { rules } from '../../shared/models/rules.ts'
 import type { Attached } from '../../shared/models/blob.ts'
 import type { Attach } from '../../shared/models/socket.ts'

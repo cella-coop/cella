@@ -1,7 +1,7 @@
 import { atomic, call, refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
 import { day, decide, words } from '@cella/org-models'
 import * as blobs from '@cella/org-blob/api'
-import { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/commands.ts'
 import { evolve, type Evolved } from '../../shared/models/evolve.ts'
 import type { Store, Stored } from '../../shared/models/file.ts'
 import { rules, type Storing } from '../../shared/models/rules.ts'

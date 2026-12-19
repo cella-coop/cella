@@ -1,6 +1,6 @@
 +++
 title = "account-membership-payslip-transaction"
-updated = 2026-12-20
+updated = 2026-12-22
 +++
 
 An associate's subscription paid in monthly instalments withheld from
@@ -67,7 +67,7 @@ names its owning circle, `circle`, a foreign key into core's circles ([owning
 circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
 assembly's, unless the write that makes it names another.
 
-## Actions
+## Commands
 
 `account:capital:spread` (confluent, `spread-capital`, every member's right), served on a member's own page
 while they owe some: what they owe is spread over as many monthly
@@ -156,7 +156,7 @@ what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
 logged the call. The graft has no label of its own: `spread` is the
 account feat's `account:capital:spread`, atomic `false` as its label in
-the account feat's `shared/models/actions.ts` declares, each member's
+the account feat's `shared/models/commands.ts` declares, each member's
 plan of a call standing alone, and its api names it `spreadCapital`,
 the function that op names. A call of several is one entry, signed
 once, each item in its own savepoint; a call of one is the write it

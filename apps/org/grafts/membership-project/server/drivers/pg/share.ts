@@ -1,5 +1,5 @@
 import { whole, type Db } from '@cella/org-db'
-import { heldFor, roles } from '../../../shared/models/actions.ts'
+import { heldFor, roles } from '../../../shared/models/commands.ts'
 import type { Placed, Granted, Held, Pot } from '../../../shared/models/share.ts'
 
 // What each project has shared out, by project, nothing where it has

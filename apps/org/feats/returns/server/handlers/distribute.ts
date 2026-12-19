@@ -1,6 +1,6 @@
 import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
 import { words } from '@cella/org-models'
-import { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/commands.ts'
 import type { Distribute, Distributed } from '../../shared/models/distribution.ts'
 import { ratified } from '../../shared/models/rules.ts'
 import type { Loaded, Open } from '../ports/index.ts'

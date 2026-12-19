@@ -1,6 +1,6 @@
 import type { Outcome } from '@cella/org-actions'
 import { personal, refusal, write, type Db, type Deps } from '@cella/org-db'
-import type { actions } from '../../shared/models/actions.ts'
+import type { actions } from '../../shared/models/commands.ts'
 import type { AddAuthor, Added, Adopt, Adopted, Change, Draft, Drafted, Published, Revise, Revised, Withdrawn } from '../../shared/models/proposal.ts'
 import type { OpenProposals } from '../ports/index.ts'
 

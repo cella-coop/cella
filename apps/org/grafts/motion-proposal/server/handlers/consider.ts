@@ -1,7 +1,7 @@
 import type { Outcome } from '@cella/org-actions'
 import { done, refusal, write, type Deps, type Done } from '@cella/org-db'
 import { adopt } from '@cella/org-proposal/api'
-import type { actions } from '../../shared/models/actions.ts'
+import type { actions } from '../../shared/models/commands.ts'
 import type { Consider, Considered } from '../../shared/models/consideration.ts'
 import type { Open } from '../ports/index.ts'
 import { loading } from './motion.ts'

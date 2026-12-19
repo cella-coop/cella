@@ -1,6 +1,6 @@
 +++
 title = "Import"
-updated = 2026-12-20
+updated = 2026-12-22
 +++
 
 What a coop brings in from the tools it leaves, the five to eight a small
@@ -58,7 +58,7 @@ entries are carried over by the power `carry-books`.
 What a line is names a record by its id, its address or its title, never
 a person's name: a person among the contacts is `a person, line 4`.
 
-## Actions
+## Commands
 
 | Action | Label | Atomic | Why |
 |---|---|---|---|
@@ -69,7 +69,7 @@ items and answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
-logged the call. Its label in `shared/models/actions.ts` declares
+logged the call. Its label in `shared/models/commands.ts` declares
 `atomic`, as the table says: two records commute, so a call of several
 records each one its guards let stand; a body's save is one body at a
 time, so a call of several saves all or none. A call of several is one

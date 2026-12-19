@@ -1,5 +1,5 @@
 import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
-import { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/commands.ts'
 import type { BodySaveDistribution, BodySavedDistribution } from '../../shared/models/body-distribution.ts'
 import type { Held, Open } from '../ports/index.ts'
 

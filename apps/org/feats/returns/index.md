@@ -58,7 +58,7 @@ it, each once. Adopted terms never
 change, and later terms govern from their year, never over a year whose
 distribution is approved.
 
-## Actions
+## Commands
 
 | Action | Label | Why |
 |---|---|---|

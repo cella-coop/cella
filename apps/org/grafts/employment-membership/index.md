@@ -1,6 +1,6 @@
 +++
 title = "employment-membership"
-updated = 2026-12-20
+updated = 2026-12-22
 +++
 
 The way from employee to member: a worker's candidacy, the probation
@@ -43,7 +43,7 @@ core's circles ([owning
 circle](../../../../_corpus/doc/architecture.md#sql)): the root's,
 the assembly's, unless the write that makes it names another.
 
-## Actions
+## Commands
 
 | Action | Label | Power | Atomic | Why |
 |---|---|---|---|---|
@@ -64,7 +64,7 @@ Every command takes a list of items and answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
-logged the call. Its label in `shared/models/actions.ts` declares
+logged the call. Its label in `shared/models/commands.ts` declares
 `atomic`, as the table says: an opening of several candidacies opens
 each one it can. A call of several is one entry, signed once; a call of
 one is the entry it always was, as the reaction to an application makes

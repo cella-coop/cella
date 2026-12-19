@@ -7,7 +7,7 @@
 // guards and folds, the mentions in the Inbox, and core body's `Thread`
 // under the record's Activity. Each is a new migration of the feat's
 // `sql/` and new files of its layers, and a few lines in the files that
-// mount them: `models/actions.ts`, `models/index.ts`, `api/index.ts`,
+// mount them: `models/commands.ts`, `models/index.ts`, `api/index.ts`,
 // `app/index.ts` and `package.json`. Each layer's files sit in its folder
 // as `home` (tools/layers.mjs) finds it, `src/<layer>/` or a laid-out
 // package's; in a laid-out one the save's handler reaches the database
@@ -80,7 +80,7 @@ function read(repo, feat) {
   const dir = locate(repo, feat)
   const sqlDir = join(dir, PG)
   const ts = dir
-  for (const f of [at(ts, 'models', 'actions.ts'), at(ts, 'models', 'index.ts'), at(ts, 'api', 'index.ts'), at(ts, 'app', 'index.ts'), 'package.json']) {
+  for (const f of [at(ts, 'models', 'commands.ts'), at(ts, 'models', 'index.ts'), at(ts, 'api', 'index.ts'), at(ts, 'app', 'index.ts'), 'package.json']) {
     if (!existsSync(join(ts, f))) {
       refuse(`${relative(repo, join(ts, f))} is missing: the scaffold mounts what it writes there`)
     }
@@ -119,7 +119,7 @@ function edit(repo, file, text, at, to, what) {
   return text.replace(at, to)
 }
 
-// The lines of a feat's `models/actions.ts` for the ops given, before its
+// The lines of a feat's `models/commands.ts` for the ops given, before its
 // closing `} satisfies Actions`.
 function declare(repo, file, text, lines) {
   return edit(repo, file, text, /\n\} satisfies Actions/, `\n${lines.join('\n')}\n} satisfies Actions`, 'its actions')
@@ -169,10 +169,10 @@ const has = (repo, f, ts, feat, files, ops, keys) => {
   if (key) {
     refuse(`${feat}'s collection has a ${key} action already, which the scaffold would mount`)
   }
-  const actions = readFileSync(join(ts, at(ts, 'models', 'actions.ts')), 'utf8')
+  const actions = readFileSync(join(ts, at(ts, 'models', 'commands.ts')), 'utf8')
   const op = ops.find((o) => actions.includes(`'${o}'`))
   if (op) {
-    refuse(`${feat} has ${f} already: its models/actions.ts declares ${op}`)
+    refuse(`${feat} has ${f} already: its models/commands.ts declares ${op}`)
   }
   const file = files.find((x) => existsSync(join(ts, x)))
   if (file) {
@@ -217,7 +217,7 @@ export function scaffold(repo, part, feat) {
     put(file('handlers', 'body.ts'), bodyHandler(feat, from('handlers'), laid))
     put(file('drivers', 'body.ts'), bodyDrivers(feat, from('drivers'), laid))
     put(file('api', 'body.ts'), bodyApi(feat, from('api'), laid))
-    put(file('models', 'actions.ts'), declare(repo, file('models', 'actions.ts'), text(file('models', 'actions.ts')), [
+    put(file('models', 'commands.ts'), declare(repo, file('models', 'commands.ts'), text(file('models', 'commands.ts')), [
       `  // each save carries the whole merged snapshot, so the later receipt holds every edit before it`,
       `  '${feat}:body:save': confluent({ power: 'discuss' }),`,
     ]))
@@ -249,12 +249,10 @@ export function scaffold(repo, part, feat) {
     }
     fresh(feat, f.sql, ['in_its_thread', 'posts', 'resolves', 'reacts', 'fold_comment_post', 'fold_comment_resolve', 'fold_comment_react'])
     put(join(f.sqlDir, `${pad(f.next)}-comments.sql`), commentSql(feat))
-    put(file('models', 'comment.ts'), commentModels(feat))
-    put(file('handlers', 'comment.ts'), commentHandlers(feat))
-    put(file('drivers', 'comment.ts'), commentDrivers(feat, f.collection, f.reading))
-    put(file('api', 'comments.ts'), commentApi(feat))
-    put(file('app', 'blocks/Comments.svelte'), commentsSvelte(feat))
-    put(file('models', 'actions.ts'), declare(repo, file('models', 'actions.ts'), text(file('models', 'actions.ts')), [
+    for (const [layer, name, body] of threads(feat, f.collection, f.reading)) {
+      put(file(layer, name), body)
+    }
+    put(file('models', 'commands.ts'), declare(repo, file('models', 'commands.ts'), text(file('models', 'commands.ts')), [
       `  // a fact: comments are appended, each numbered by receipt`,
       `  '${feat}:comment:post': confluent({ power: 'discuss' }),`,
       `  // resolving a root or reopening it is a register: the last writer wins`,
@@ -436,7 +434,7 @@ const bodyState = (F, laid) =>
 
 const bodyHandler = (F, to, laid) => `import type { Outcome } from '@cella/org-actions'
 import { write, type Deps } from '@cella/org-db'
-import type { actions } from '${to('models', 'actions.ts')}'
+import type { actions } from '${to('models', 'commands.ts')}'
 import type { BodySave, BodySaved } from '${to('models', 'body.ts')}'
 ${laid ? `import type { OpenBodies } from '${to('interfaces', 'body.ts')}'\n` : ''}
 type Action = keyof typeof actions
@@ -562,6 +560,17 @@ export const withBody =
 // ─── comments ───────────────────────────────────────────────────────────
 
 const emojis = `'👍', '❤️', '😄', '🎉', '👀', '🙏'`
+
+// The files a feat's threads are, each by its layer and its name there:
+// its models, handlers, drivers, api and comment box, as `scaffold
+// comments` writes them into a package still in src/.
+export const threads = (F, collection, reading) => [
+  ['models', 'comment.ts', commentModels(F)],
+  ['handlers', 'comment.ts', commentHandlers(F)],
+  ['drivers', 'comment.ts', commentDrivers(F, collection, reading)],
+  ['api', 'comments.ts', commentApi(F)],
+  ['app', 'blocks/Comments.svelte', commentsSvelte(F)],
+]
 
 const commentSql = (F) => `-- ${F}'s threads, written by \`cella scaffold comments ${F}\`.
 --
@@ -835,7 +844,7 @@ export interface CommentDone {
 const commentHandlers = (F) => `import type { Outcome } from '@cella/org-actions'
 import { write, type Deps } from '@cella/org-db'
 import { thread } from '@cella/org-body/models'
-import type { actions } from '../models/actions.ts'
+import type { actions } from '../models/commands.ts'
 import type { CommentDone, CommentPost, CommentPosted, CommentReact, CommentResolve } from '../models/comment.ts'
 
 type Action = keyof typeof actions

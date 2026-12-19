@@ -1,6 +1,6 @@
 import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
 import { day } from '@cella/org-models'
-import { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/commands.ts'
 import type { Adopting } from '../../shared/models/rules.ts'
 import type { Adopt, Adopted } from '../../shared/models/terms.ts'
 import type { Open } from '../ports/index.ts'

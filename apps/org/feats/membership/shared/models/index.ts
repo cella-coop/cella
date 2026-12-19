@@ -1,4 +1,4 @@
-export * from './actions.ts'
+export * from './commands.ts'
 export * from './member.ts'
 export * from './power.ts'
 export * from './status.ts'

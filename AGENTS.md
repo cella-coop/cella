@@ -33,9 +33,9 @@ re-export. A rule a tool cannot see says so in its doc;
 check that refuses it and its negative test, or says no tool can see
 it.
 
-A **command** is a call that writes; the code still calls it an
-**action** (`models/actions.ts`, `cella:<feat>:<verb>`) until the
-layout stream renames it. The paths below are today's;
+A **command** is a call that writes, declared in its slice's
+`shared/models/commands.ts`, its permission `cella:<feat>:<verb>`. The
+paths below are today's;
 [on disk](_corpus/doc/architecture.md#on-disk) maps
 each to where the axioms put it.
 
@@ -241,12 +241,12 @@ notary.**
   ([references](_corpus/doc/architecture.md#references)).
 - *enforced* (`powers`): **Every command has a label, a permission, a
   power and a fold.** Its label and permission are in its feat's
-  `models/actions.ts`; the power it needs its SQL registers, and a
+  `models/commands.ts`; the power it needs its SQL registers, and a
   mandate, collective mandate or right that Lanterne adopts grants it.
   Only the log's first entry declares a check, `first`, instead, and a
   socket's command `host`, the power the record's own feat names. A
   command not yet built is not declared
-  ([actions](_corpus/doc/architecture.md#actions)). Its slice's SQL
+  ([commands](_corpus/doc/architecture.md#commands)). Its slice's SQL
   registers how its entry applies to the state before it, by
   `cella.lets_fold`, and its entry carries all it changed, a personal
   value as its commitment; every e2e scenario's log folds into a fresh

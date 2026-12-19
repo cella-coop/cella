@@ -1,7 +1,7 @@
 import { atomic, call, personal, refusal, type Called, type Deps, type Write } from '@cella/org-db'
 import { words } from '@cella/org-models'
 import { enrolling, revoking } from '@cella/org-person/api'
-import { actions, type Enrol, type Unenrol } from '../../shared/models/actions.ts'
+import { actions, type Enrol, type Unenrol } from '../../shared/models/commands.ts'
 import { named } from '../../shared/models/rules.ts'
 import type { Open } from '../ports/index.ts'
 

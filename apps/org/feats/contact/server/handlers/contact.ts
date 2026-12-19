@@ -1,7 +1,7 @@
 import { atomic, call, erasure, personal, refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
 import { decide, words, type Declared } from '@cella/org-models'
 import { entering } from '@cella/org-person/api'
-import { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/commands.ts'
 import type { Add, Archive, Changed, Erase, Erased, Fields, Update } from '../../shared/models/contact.ts'
 import { breaks, event, step, versions, type Evolved, type Personal } from '../../shared/models/evolve.ts'
 import { known, rules } from '../../shared/models/rules.ts'

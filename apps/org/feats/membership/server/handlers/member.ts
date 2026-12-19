@@ -1,6 +1,6 @@
 import type { Moves } from '@cella/org-models'
 import { refusal, type Db } from '@cella/org-db'
-import type { actions } from '../../shared/models/actions.ts'
+import type { actions } from '../../shared/models/commands.ts'
 import { event, evolve, versions, type Evolved } from '../../shared/models/evolve.ts'
 import { status } from '../../shared/models/status.ts'
 import type { By, Members, Open } from '../ports/index.ts'

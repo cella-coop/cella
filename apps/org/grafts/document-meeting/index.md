@@ -1,6 +1,6 @@
 +++
 title = "document-meeting"
-updated = 2026-12-20
+updated = 2026-12-22
 +++
 
 A meeting's minutes, written as a document in the block editor.
@@ -38,7 +38,7 @@ Its reads of minutes read them through `circle.linked`, so minutes show to a rea
 
 Each reads only minutes whose own record its reader reads: a meeting's only of a meeting they read, a document's only of a document they read. `_tests/reads.test.ts` (`cella test slice document-meeting`) holds each as a reader of the meeting alone, of the document alone and of both.
 
-## Actions
+## Commands
 
 Beginning the minutes is the meeting feat's `meeting:meeting:minute`,
 which this graft replaces on a meeting's page with a write that also,

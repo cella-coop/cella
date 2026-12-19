@@ -1,6 +1,6 @@
 +++
 title = "employment-project-timesheet"
-updated = 2026-12-19
+updated = 2026-12-22
 +++
 
 A worker's week of time on projects, and the time they import, by their
@@ -10,7 +10,7 @@ right, member or not; this graft builds the week a worker enters it in,
 over the days they are employed. It joins the three feats and builds on
 both. Declared by `timesheet`.
 
-## Actions
+## Commands
 
 None of its own: each cell of the week is `project-timesheet`'s `logEntry`
 for a project, or the timesheet feat's `log` for the coop's own time,

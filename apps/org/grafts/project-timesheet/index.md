@@ -58,7 +58,7 @@ booking shows to a reader of either end, the other as Restricted
 ([permission
 propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
-## Actions
+## Commands
 
 | Action | Label | Power | Why |
 |---|---|---|---|

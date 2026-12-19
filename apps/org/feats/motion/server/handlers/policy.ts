@@ -1,5 +1,5 @@
 import { atomic, call, type Called, type Deps, type Write } from '@cella/org-db'
-import { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/commands.ts'
 import { adopting, ending } from './adopt.ts'
 import type { Adopt, Adopted, End, Ended, Evolved } from '../../shared/models/index.ts'
 import { granting, revoking } from '@cella/org-graft-circle-policy/api'

@@ -9,11 +9,27 @@ import type { Filings, OpenFilings } from '../ports/index.ts'
 const op = 'project-task:task:file' satisfies keyof typeof actions
 
 // Each handler loads, evolves and appends (architecture.md, "Handlers"),
-// as expense's grafts do. Project-task declares no rules: the graft's
+// as expense's grafts do, its ends first loaded as its reader before the
+// write's transaction. Project-task declares no rules: the graft's
 // trigger, as the notary settles the write, refuses a project or a
 // milestone that does not exist, or an archived project, the authority.
 // It reaches the database only through the Filings port, which `open`
-// opens on the write's transaction; the api hands it the pg driver.
+// opens on the reader's connection for the ends and on the write's
+// transaction for the rest; the api hands it the pg driver.
+
+// What a filing loads as its reader, before the write's transaction: the
+// task it files, where it names one, and the project, each not there, or
+// one they cannot read, refused in the same words as the graft's trigger
+// refuses one not there, so a refusal never tells that either exists.
+const loading = (task: string | null, project: string, open: OpenFilings) => async (db: Db): Promise<void> => {
+  const ends = await open(db).ends(task, project)
+  if (!ends.task) {
+    throw refusal(`no task ${task}`)
+  }
+  if (!ends.project) {
+    throw refusal(`no project ${project}`)
+  }
+}
 
 // The task loaded with its filing, a task not there refused before
 // anything is written, in the words of the graft's trigger; the command
@@ -37,6 +53,7 @@ async function placing(filings: Filings, on: 'project-task:task:file' | 'task:ta
 export const filing = (input: File, open: OpenFilings): Write<File & { circle?: string }> => ({
   op,
   request: input,
+  load: loading(input.task, input.project, open),
   state: async (tx: Db) => {
     const { circle } = await placing(open(tx), op, input)
     return { ...input, circle }
@@ -65,6 +82,7 @@ export async function within(input: Within, deps: Deps, open: OpenFilings): Prom
   return write(deps, {
     op: w.op,
     request: input,
+    load: loading(null, project, open),
     state: async (tx, proof) => {
       const made = await w.state(tx, proof)
       await placing(open(tx), 'task:task:create', { task: made.task, project, milestone })

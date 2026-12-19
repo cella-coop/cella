@@ -1,31 +1,43 @@
-import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
+import { atomic, call, refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
 import { day, decide } from '@cella/org-models'
 import { actions } from '../../shared/models/actions.ts'
 import { event, evolve, versions } from '../../shared/models/evolve.ts'
 import type { Rebill } from '../../shared/models/rebill.ts'
 import { rules } from '../../shared/models/rules.ts'
-import type { Open } from '../ports/index.ts'
+import type { Claimed, Open, Project } from '../ports/index.ts'
 
 const op = 'expense-project:expense:rebill' satisfies keyof typeof actions
 
+// The expense and the project a rebill names, as its reader loads them,
+// before the write's transaction: an expense not there, or one they
+// cannot read, refused in the same words, so a refusal never tells that
+// an expense exists; a project they cannot read loaded as none, which
+// the rules refuse as they refuse a project not there.
+const loading = (input: Rebill, open: Open) => async (db: Db): Promise<{ expense: Claimed; project: Project | null }> => {
+  const { expense, project } = await open(db).load(input.expense, input.project)
+  if (!expense) {
+    throw refusal(`no expense ${input.expense}`)
+  }
+  return { expense, project }
+}
+
 // One expense filed under the project it was spent for, replacing any
-// project it was under: the expense, its filing and the project loaded,
-// an expense not there refused before anything is written; the command
-// read as its domain event, `rebilled`, by the actor on the verdict date,
-// and evolved on the filing loaded; judged by expense-project's rules over
-// the filing evolve leaves, in the rule's words; and appended. The guard,
+// project it was under: the expense and the project loaded as its
+// reader, an expense not there refused before anything is written; the
+// filing read in the write's transaction; the command read as its domain
+// event, `rebilled`, by the actor on the verdict date, and evolved on the
+// filing read; judged by expense-project's rules over the filing evolve
+// leaves, in the rule's words; and appended. The guard,
 // `expense_project.files`, judges it again as the notary settles it, the
 // authority. The payload names the expense's circle, which the guards
 // read.
-export const rebilling = (input: Rebill, open: Open): Write<Rebill & { circle: string }> => ({
+export const rebilling = (input: Rebill, open: Open): Write<Rebill & { circle: string }, { expense: Claimed; project: Project | null }> => ({
   op,
   request: input,
-  state: async (tx) => {
+  load: loading(input, open),
+  state: async (tx, _, { expense: x, project: p }) => {
     const rebills = open(tx)
-    const { expense: x, filed, project: p, by } = await rebills.load(input.expense, input.project)
-    if (!x) {
-      throw refusal(`no expense ${input.expense}`)
-    }
+    const { filed, by } = await rebills.filed(x.id)
     const e = event({ n: 0, op, actor: by.actor, date: by.today, payload: { ...input }, v: versions })!
     const next = evolve(new Map(filed ? [[filed.expense, filed]] : []), e).get(x.id)!
     const project = p?.id === next.project ? p : null

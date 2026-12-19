@@ -1,14 +1,15 @@
 import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
 import { actions } from '../../shared/models/actions.ts'
 import type { Adopt, Adopted } from '../../shared/models/document.ts'
-import { evolved, found, generated, judged } from './documents.ts'
-import type { Open } from '../ports/index.ts'
+import { evolved, generated, judged, loading } from './documents.ts'
+import type { Loaded, Open } from '../ports/index.ts'
 
 const op = 'document:document:adopt' satisfies keyof typeof actions
 
-// Makes a version binding, on the verdict date: the document loaded with
-// its binding version and the version named, an adoption of a document
-// not there refused; judged by `document.handmade`'s and
+// Makes a version binding, on the verdict date: the document loaded as
+// its reader reads it, with its binding version and the version named, an
+// adoption of a document not there, or of one they cannot read, refused
+// in the same words; judged by `document.handmade`'s and
 // `document.adopts`' rules, so a generated document, or a version it
 // does not hold, is refused before anything is written; the adoption's
 // number reserved, the adoption evolved as its event, and appended only
@@ -18,16 +19,15 @@ const op = 'document:document:adopt' satisfies keyof typeof actions
 // decide: `document.adopts`, that its base is still the binding version;
 // the grafts', that the cited motion asks for this content, closed and
 // passed.
-const adopting = (input: Adopt, actor: string, open: Open): Write<Adopted> => {
+const adopting = (input: Adopt, actor: string, open: Open): Write<Adopted, Loaded> => {
   let adoption = 0
   return {
     op,
     request: input,
-    state: async (tx) => {
+    load: loading(open, input.document, input.version),
+    state: async (tx, _, loaded) => {
       const documents = open(tx)
-      const loaded = await documents.load({ document: input.document, version: input.version })
-      found(loaded, input.document)
-      const { by } = loaded
+      const by = await documents.by()
       const held = loaded.state.versions.get(input.version)?.document === input.document
       judged(op, { generated: generated(loaded.state, input.document), receipt: by.receipt, version: held ? input.version : null })
       adoption = await documents.number('adoption')

@@ -70,9 +70,10 @@ that is not there left out; `tasks(db)` returns every one.
 
 Each field is its own register: a move and a change of priority both
 stand, and two moves of one task resolve to the later receipt. A write
-over a task not there, or a comment not there, is refused by its handler
-before its payload is built, in the guards' words: `no task <id>`,
-`no comment <id>`. A move
+over a task not there, or a comment not there, or over one its actor
+cannot read, is refused by its handler as it loads it, before its
+payload is built, in the same words, the guards': `no task <id>`,
+`no comment <id>`, so a refusal never tells that a task exists. A move
 sets any status short of done, and moving a done task back reopens it;
 done is a completion, which records its day and keeps the first one.
 A body is saved by an editor's browser, signed by its device, at a pause
@@ -105,8 +106,10 @@ membership feat checks it.
 
 Each of a task's handlers loads, decides, evolves and appends, as
 expense's do ([handlers](../../../../_corpus/doc/architecture.md#handlers)).
-A move, a completion and a change load the task the command names and
-the write's verdict date, read the command as the domain event its
+A move, a completion and a change load the task the command names as
+their reader, before the write's transaction, under every row-level
+policy they read by; inside it they read the write's verdict date, read
+the command as the domain event its
 entry will be, on that date and by the actor, and evolve the task by
 task's own evolve; a move to done is refused before evolve, a
 completion's to make. Task's rules judge only its comments, so what
@@ -117,14 +120,17 @@ evolve changed them, so a change of one register leaves another a
 concurrent write set; it applies only where the task is still in the
 status it was loaded in, its version, so an append over a task another
 write moved since changes no row and is refused, `<id> moved on since
-it was read`. A creation has no task to load: the load reserves its
-number and names the assembly's circle, and the append inserts the task
-evolve makes from none, created on the verdict date, its title the
-command's own. A body's save and a comment stay writes of their own.
-Each command maps each item to its write and runs them as one call
-(core db's `call`), the atomic its label declares: item by item, each
-in its own savepoint, so one item's load sees what the items before it
-wrote. The spec `creating`, one item's write, is what `project-task`
+it was read`. A creation has no task to load: inside the transaction
+it reserves its number and names the assembly's circle, and the append
+inserts the task evolve makes from none, created on the verdict date,
+its title the command's own. A body's save and a comment stay writes of
+their own; each loads the task or the comment it names as its reader
+first, and what it writes it reads again inside the transaction. Each
+command maps each item to its write and runs them as one call (core
+db's `call`), the atomic its label declares: item by item, each in its
+own savepoint. Each item loads before the call's transaction, so no
+item's load sees what another wrote, and a second move of one task in a
+call is refused as an append over a task moved since its load. The spec `creating`, one item's write, is what `project-task`
 wraps with its filing. The collection's actions call each command with
 one item through core db's `plural`, so a form's post is the write it
 always was, and a client's call of several is one call.
@@ -132,10 +138,12 @@ always was, and a client's call of several is one call.
 The handlers reach the database only through two ports (`server/ports/`,
 [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
-each opened on the write's transaction: `Tasks`, to reserve a task's
-number, load a task as evolve holds it, append what evolve left, and
-lock and save its body; and `Threads`, to post a comment with its mentions, resolve
-or reopen a root, read a comment's task and circle, and turn a
+each opened on the reader's connection for a load and on the write's
+transaction for the rest: `Tasks`, to reserve a task's number, load a
+task as evolve holds it, as its reader reads it, read who writes and
+the verdict date, append what evolve left, and lock and save its body;
+and `Threads`, to post a comment with its mentions, resolve or reopen a
+root, read a comment's task and circle or a task's circle, and turn a
 reaction on or off. Their pg driver, `server/drivers/pg/tasks.ts` and
 `server/drivers/pg/threads.ts`, holds their SQL; the api binds each
 handler to it (`server/api/writes.ts`), so `creating`, as
@@ -355,8 +363,8 @@ Yusuf's Inbox until he answers.
   row for row; a change of the due day leaves the priority a write
   between its load and its append set; a move to done and a write over
   a task not there are refused before the append; and an append over a
-  task another write moved since its load is refused, rolling that
-  write back with it; a call of several moves is one entry, applying
+  task another write moved since its load is refused, the other write
+  standing; a call of several moves is one entry, applying
   each item that stands and naming each refused one by its place, a
   call where nothing applied is no entry, and each command declares
   whether a call is atomic.
@@ -415,3 +423,5 @@ Its published query ([queries in SQL](../../../../_corpus/doc/architecture.md#qu
 ## Analytics
 
 Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `task.tasks` to the analytics shell: each task, its status, priority and days. It is scoped by `circle`, the circle that owns the task. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+
+It declares one [query](../../../../_corpus/doc/architecture.md#queries-in-sql) of its own beside it, `task.readable`, in `server/drivers/pg/readable.ts`: each task its reader reads, its id and its circle, reading as its reader, by which a command that names a task loads it as its reader ([handlers](../../../../_corpus/doc/architecture.md#handlers)).

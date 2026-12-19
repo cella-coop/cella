@@ -42,8 +42,9 @@ export async function apply(input: Applying, deps: Deps, open: Open): Promise<Se
   return write(deps, {
     op: a.op,
     request: input,
-    state: async (tx, proof) => {
-      const applied = await a.state(tx, proof)
+    load: a.load,
+    state: async (tx, proof, loaded) => {
+      const applied = await a.state(tx, proof, loaded)
       p = proposing(await required(proposal, tx, open))
       proposed = await p.state(tx, proof)
       return { ...applied, motion: proposed.motion, proposed: proposed.proposed }

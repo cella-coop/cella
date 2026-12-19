@@ -58,7 +58,7 @@ export const creating = (input: Create, author: string, open: Open): Write<Creat
           refs: embedding(await documents.kinds(), id, canonical(doc)),
         }
       }
-      const loaded = { state, adopted: null, hash: null, by }
+      const loaded = { state, adopted: null, hash: null }
       const next = evolved(state, op, author, by, { document: id, receipt: by.receipt, ...made })
       const wrote = await documents.append(next, loaded)
       if (!wrote) {

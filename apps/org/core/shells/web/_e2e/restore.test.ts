@@ -48,7 +48,7 @@ const julien = 'julien@lanterne.example'
 const camille = 'camille@lanterne.example'
 const chloe = 'chloe@lanterne.example'
 
-const as = (db: pg.Client, actor: string): Deps => ({ db, actor, sign: sign(actor) })
+const as = (db: pg.Client, actor: string): Deps => ({ db: reader(db, actor), actor, sign: sign(actor) })
 const one = async <R>(c: pg.Client, sql: string, values: unknown[] = []) => (await c.query(sql, values)).rows[0] as R
 const settled = (out: { state: string; entry?: number; reason?: string }) => {
   assert.equal(out.state, 'settled', out.reason)

@@ -18,12 +18,12 @@ export interface Numbered {
   by: By
 }
 
-// What a stance, a message, a close, an adoption and an end decide on:
-// the motion they name with its actions, the message `reply` names, if
-// any, and the procedures by their methods, as evolve holds them, each
-// personal value uncommitted; the write's receipt; and who writes when.
-export interface Loaded {
-  state: Evolved
+// What a stance, a message, a close, an adoption and an end read inside
+// their transaction, beside the motion they loaded as their reader: the
+// coop's procedures by their methods, as evolve holds them, the write's
+// receipt, and who writes when.
+export interface Reading {
+  procedures: Map<string, string>
   receipt: number
   by: By
 }
@@ -69,10 +69,16 @@ export interface Motions {
   // Reads the year's next number on the verdict date and the procedure
   // named, with who writes when, the proposer as the reader.
   number(procedure: string): Promise<Numbered>
-  // Reads the motion named as evolve holds it, with its actions, the
-  // message `reply` names on it, the procedures, the write's receipt and
-  // who writes when; the motions hold none where there is no such motion.
-  load(motion: string, reply?: number | null): Promise<Loaded>
+  // Reads the motion named as evolve holds it, with its actions and the
+  // message `reply` names on it, each personal value uncommitted, as the
+  // connection it is opened on reads: opened on the reader's, before the
+  // write's transaction, null where there is no such motion or its reader
+  // cannot read it. It holds the built-in procedures alone; `reading`
+  // reads the coop's.
+  load(motion: string, reply?: number | null): Promise<Evolved | null>
+  // The procedures, the write's receipt and who writes when, as the
+  // write's transaction reads them.
+  reading(): Promise<Reading>
   // Appends a proposed motion as evolve made it, with its proposer's
   // words, and its actions; false where its number was taken since it
   // was read.
@@ -110,7 +116,8 @@ export interface Motions {
   decide(asked: Asked): Promise<Decision | null>
 }
 
-// Opens the port on the transaction a write hands its state, or on the
-// reader's connection for `decide`, so its statements run inside the
-// notary's transaction.
+// Opens the port on a connection: on the reader's for a load and for
+// `decide`, which read as they do, and on the transaction a write hands
+// its state for the rest, so its statements run inside the notary's
+// transaction.
 export type Open = (tx: Db) => Motions

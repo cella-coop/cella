@@ -8,10 +8,11 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { atomic, single, type Called, type Db, type Deps } from '@cella/org-db'
+import { atomic, holding, lending, lent, single, type Called, type Db, type Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
 import { actions, replay, type Acted, type Captured } from '../shared/models/index.ts'
 import { approve, capture, refuse, reimburse, submit } from '../server/handlers/expense.ts'
+import { saveBody } from '../server/handlers/body.ts'
 import { postgres } from '../server/drivers/pg/expenses.ts'
 import { logged } from '../server/drivers/pg/replay.ts'
 import type { Open } from '../server/ports/index.ts'
@@ -101,17 +102,25 @@ test('a motion names the expense\'s whole amount, made on the verdict date', asy
 // The handlers, each a write signed by a member who holds its power in
 // the root: a claim and each move write the expense evolve leaves, which
 // its entries replay to, row for row; a move its lifecycle does not make
-// and a write its rules refuse are refused before the append, and an
-// append over an expense another write moved since its load is refused.
+// and a write its rules refuse are refused before the append, an append
+// over an expense another write moved since its load is refused, and a
+// command on an expense its actor cannot read is refused as one on an
+// expense not there.
 const scope = 'handlers.example'
 const claimant = 'claimant@handlers.example'
 const approver = 'approver@handlers.example'
-const as = (actor: string): Deps => ({ db, actor, sign: signer(scope, actor, fixture(actor, 'laptop')) })
+const stranger = 'stranger@handlers.example'
+// A member's reads as the server lends them: each statement in a
+// transaction of its own, as the app's role reading for the member, under
+// every row-level policy; their write's transaction on the test's
+// connection.
+const lend = lending({ connect: async () => ({ query: ((text: string, values?: unknown[]) => db.query(text, values)) as Db['query'], release: () => {} }) }, 'cella_app')
+const as = (actor: string): Deps => ({ db: lent((fn) => lend(actor, fn)).db, borrow: holding(db), actor, sign: signer(scope, actor, fixture(actor, 'laptop')) })
 const reason = (out: { state: string; reason?: string }) => (out.state === 'refused' ? (out.reason ?? '') : out.state)
 
 // The pg driver, each append it makes counted, and `after` run after each
 // load, as another write landing between the two.
-const counted = (after?: (tx: Db) => Promise<unknown>) => {
+const counted = (after?: () => Promise<unknown>) => {
   const seen = { appends: 0 }
   const open: Open = (tx) => {
     const port = postgres(tx)
@@ -119,7 +128,7 @@ const counted = (after?: (tx: Db) => Promise<unknown>) => {
       ...port,
       load: async (id) => {
         const loaded = await port.load(id)
-        await after?.(tx)
+        await after?.()
         return loaded
       },
       append: async (...args) => {
@@ -194,9 +203,27 @@ test('a move its lifecycle does not make, and a write its rules refuse, are refu
 
 test('an append over an expense another write moved since its load is refused', async () => {
   const made = settledOf<Captured>(await once(capture, { member: claimant, day: '2026-10-22', label: 'Stamps', category: '626', net: 12_00, vat: null, receipt: null }, as(claimant), postgres))
-  const { open } = counted((tx) => tx.query(`UPDATE expense.expense SET status = 'submitted', submitted = cella.verdict_date() WHERE id = $1`, [made.expense]))
+  const { open } = counted(() => db.query(`UPDATE expense.expense SET status = 'submitted', submitted = '2026-10-24' WHERE id = $1`, [made.expense]))
   assert.equal(reason(await once(submit, { expense: made.expense }, as(claimant), open)), `${made.expense} moved on since it was read`)
-  assert.equal((await db.query<{ status: string }>('SELECT status FROM expense.expense WHERE id = $1', [made.expense])).rows[0].status, 'draft', 'the refusal rolled the other write back with it')
+  assert.equal(await statusOf(made.expense), 'submitted', 'the other write stands')
+})
+
+test('a command on an expense its actor cannot read is refused as one on an expense not there, in the same words, before it writes anything', async () => {
+  const { open, seen } = counted()
+  const made = settledOf<Captured>(await once(capture, { member: claimant, day: '2026-10-22', label: 'Bus fare', category: '6251', net: 3_00, vat: null, receipt: null }, as(claimant), open))
+  settledOf(await once(submit, { expense: made.expense }, as(claimant), open))
+  seen.appends = 0
+  const before = await entries()
+  assert.equal(reason(await once(approve, { expense: made.expense }, as(stranger), open)), `no expense ${made.expense}. Name an expense the coop holds.`)
+  assert.equal(reason(await once(approve, { expense: 'ex-9999' }, as(stranger), open)), 'no expense ex-9999. Name an expense the coop holds.', 'the same words as an expense not there')
+  assert.equal(reason(await once(refuse, { expense: made.expense }, as(stranger), open)), `no expense ${made.expense}. Name an expense the coop holds.`)
+  assert.equal(reason(await once(reimburse, { expense: made.expense }, as(stranger), open)), `no expense ${made.expense}. Name an expense the coop holds.`)
+  const saved = await saveBody([{ expense: made.expense, snapshot: new Uint8Array(), base: '', contributors: [stranger] }], as(stranger), open)
+  assert.deepEqual(saved.refused, [{ item: 0, reason: `no expense ${made.expense}`, fix: 'Name an expense the coop holds.' }])
+  assert.equal(seen.appends, 0, 'no refused write reached the append')
+  assert.equal(await entries(), before, 'nothing is logged')
+  assert.equal(await statusOf(made.expense), 'submitted')
+  settledOf(await once(approve, { expense: made.expense }, as(approver), open))
 })
 
 // A call of several items is one entry, signed once (architecture.md,
@@ -224,11 +251,11 @@ test('a capture of several is one entry, applying each claim its rules let stand
   }
 })
 
-test('a second move of one expense in a call is refused as its lifecycle refuses it, and the first stands', async () => {
+test('a second move of one expense in a call, loaded before the first moved it, is refused as an append over a moved expense, and the first stands', async () => {
   const { applied: [made] } = await capture([claim('Paper')], as(claimant), postgres)
   const out = await submit([{ expense: made.expense }, { expense: made.expense }], as(claimant), postgres)
   assert.equal(out.applied.length, 1)
-  assert.deepEqual(out.refused, [{ item: 1, reason: `${made.expense} is submitted already`, fix: null }])
+  assert.deepEqual(out.refused, [{ item: 1, reason: `${made.expense} moved on since it was read`, fix: null }])
   assert.equal(await statusOf(made.expense), 'submitted')
 })
 

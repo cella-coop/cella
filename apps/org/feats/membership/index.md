@@ -306,9 +306,17 @@ the notary settles it, the authority.
 
 A command maps each item to the write its handler makes of one and runs
 them as one call (core db's `call`), the atomic its label declares:
-item by item, each in its own savepoint, so one item's load sees what
-the items before it wrote, and a second suspension of one member in a
-call is refused as the lifecycle refuses it. A check before the notary
+each item loaded as its reader before the call's transaction, then item
+by item, each in its own savepoint, so a second suspension of one member
+in a call, loaded before the first moved it, is refused as an append
+over a moved membership, `the membership moved on since it was read`.
+An application, a link and each move load the membership as their
+reader, under their row-level policies, and refuse one they cannot read
+in the words they refuse one not there, so a refusal never tells that a
+membership exists; an invitation reads that none is there inside its
+transaction, as the write that makes one, and an acceptance, whose
+invitee reads nothing until it enrols their device, reads its link
+there too. A check before the notary
 that throws rather than refuses, an address a membership holds already
 or a link that is not 32 bytes in hex, throws the call with it. A
 graft that carries one out, as `membership-motion` carries a
@@ -318,8 +326,10 @@ suspension, a reinstatement and an exclusion, calls it with one item
 They reach the database only through the `Members` port
 (`server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
-opened on the write's transaction: `load` a membership as evolve holds
-it, whether it is active on the verdict date, and the verdict date;
+opened on the reader's connection for a load and on the write's
+transaction for the rest: `load` a membership as evolve holds it, as
+the connection reads, `by`, who writes and the verdict date, and
+whether it is `active` on the verdict date;
 `append` what evolve left, a new membership inserted and a moved one
 updated only where it is as loaded; record a `link`, the digest a
 secret is `linked` to and whether an invitation was `accepted`, and

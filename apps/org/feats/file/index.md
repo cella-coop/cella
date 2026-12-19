@@ -79,7 +79,9 @@ the notary's transaction `write` opens:
 
 The guard, `file.uploads`, and an attaching graft's still judge the
 write as the notary settles it, the authority. A body's save stays the
-body's: it locks and saves, and evolves nothing. `upload` and
+body's: it loads the file as its saver, before the write's transaction,
+one they cannot read refused as one not there, in the same words, `no
+file <id>`, then locks and saves, and evolves nothing. `upload` and
 `saveBody` map their handler over the items they are called with, and
 core's db runs them as one call (`call`,
 [db](../../core/libs/db/index.md)), each item in a savepoint of its
@@ -89,7 +91,9 @@ the write of the graft that calls it.
 They reach the database only through one port, `Files`
 (`server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
-opened on the write's transaction: `claim` reserves a file's number and
+opened on the reader's connection for a load and on the write's
+transaction for the rest: `load` reads a file as its reader, `claim`
+reserves a file's number and
 names its circle, with who writes and the verdict date, `append`
 inserts the file evolve made, and `lock` and `save` its body. Its pg
 driver, `server/drivers/pg/files.ts`, holds their SQL; the api

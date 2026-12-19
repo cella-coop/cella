@@ -283,9 +283,9 @@ const journal = async () =>
 
 // The write's state, then, in its place, its payload folded as entry `n`:
 // both leave the same journal, and neither stays.
-async function folds<T>(w: Write<T>, n: number) {
+async function folds<T, L>(w: Write<T, L>, n: number) {
   await db.query('BEGIN')
-  const payload = w.payload(await w.state(db, {} as never))
+  const payload = w.payload(await w.state(db, {} as never, (w.load ? await w.load(db) : undefined) as L))
   const written = await journal()
   await db.query('ROLLBACK')
   await db.query('BEGIN')
@@ -388,10 +388,10 @@ test('the amount an entry commits to, which a mandate caps, is its debits added 
 
 // A write's state, run in a transaction rolled back after, as `folds`
 // runs it: what it returned, or how it was refused, by its code and words.
-async function stated<T>(w: Write<T>): Promise<{ value?: T; code?: string; refused?: string }> {
+async function stated<T, L>(w: Write<T, L>): Promise<{ value?: T; code?: string; refused?: string }> {
   await db.query('BEGIN')
   try {
-    return { value: await w.state(db, {} as never) }
+    return { value: await w.state(db, {} as never, (w.load ? await w.load(db) : undefined) as L) }
   } catch (e) {
     return { code: (e as { code?: string }).code, refused: (e as Error).message }
   } finally {
@@ -420,18 +420,19 @@ test('an append over a journal another posting moved since its load is refused a
   const { record } = await import('../server/handlers/record.ts')
   const { postgres } = await import('../server/drivers/pg/entries.ts')
   const before = (await db.query<{ last: number }>('SELECT last FROM transaction.journal')).rows[0].last
-  // The pg driver, another entry posted between its load and its append.
+  // The pg driver, another entry posted between its read of the journal's head and
+  // its append.
   const open: typeof postgres = (tx) => {
     const port = postgres(tx)
     return {
       ...port,
-      load: async (corrects) => {
-        const loaded = await port.load(corrects)
+      head: async () => {
+        const read = await port.head()
         const { rows } = await tx.query<{ id: string }>(`INSERT INTO transaction.entry (date, label) VALUES ('2026-10-24', 'between') RETURNING id`)
         for (const [i, l] of rent.entries()) {
           await tx.query('INSERT INTO transaction.line (entry, n, account, side, amount) VALUES ($1, $2, $3, $4, cella.amount($5))', [rows[0].id, i + 1, l.account, l.side, l.cents])
         }
-        return loaded
+        return read
       },
     }
   }

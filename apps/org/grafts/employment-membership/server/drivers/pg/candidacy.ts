@@ -8,9 +8,17 @@ import type { By, Candidacies, Member, OpenCandidacies, Worker } from '../../por
 const by = `current_setting('cella.actor') AS actor, to_char(cella.verdict_date(), 'YYYY-MM-DD') AS today,
   to_char(cella.verdict_date() - 1, 'YYYY-MM-DD') AS eve`
 
-// The Candidacies port over `employment_membership.candidacy`, on a
-// write's transaction.
+// The Candidacies port over `employment_membership.candidacy`, on
+// the reader's connection for `reads` and on a write's transaction for
+// the rest.
 export const postgres: OpenCandidacies = (tx: Db): Candidacies => ({
+  // Through the joined feat's published query, under the row-level policies
+  // of whoever the connection reads as, so one they cannot read is none.
+  async reads(worker) {
+    const { rows } = await tx.query<{ reads: boolean }>('SELECT EXISTS (SELECT FROM employment.readable WHERE address = $1) AS reads', [worker])
+    return rows[0].reads
+  },
+
   async load(worker) {
     const { rows } = await tx.query<{ w: Worker | null; m: Member | null; c: Opened | null } & By>(
       `SELECT (SELECT row_to_json(r) FROM (SELECT w.address, to_char(w.start, 'YYYY-MM-DD') AS start, w.circle FROM employment.contracts w WHERE w.address = $1) r) AS w,

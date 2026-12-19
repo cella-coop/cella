@@ -314,10 +314,16 @@ The handlers (`server/handlers/meeting.ts`, and the body's save
 in `body.ts`) reach the database only through one port, `Meetings`
 (`server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
-opened on the write's transaction: to count a day's meetings of a
+opened on the reader's connection to read what a write names and on
+the write's transaction for the rest: to count a day's meetings of a
 circle, to reserve an item's number, to load a meeting with its agenda
 as evolve holds it and append what evolve changed, and to lock and save
-its body. Its pg driver, `server/drivers/pg/meetings.ts`, holds
+its body. Every write naming a meeting or an item loads it as its
+reader first, before its transaction, and refuses one they cannot read
+in the words it refuses one not there (`no meeting <id>`, `<meeting>
+has no item <n>`), so a refusal never tells that a meeting exists; the
+write then loads it again inside its transaction, as it changes it. Its
+pg driver, `server/drivers/pg/meetings.ts`, holds
 their SQL; the api binds each handler to it
 (`server/api/writes.ts`), `adding` and `minuting` among them,
 so the shell, `meeting-motion` and `document-meeting` running them in
@@ -436,3 +442,5 @@ The grafts joining meeting read it only through the queries its server api decla
 ## Analytics
 
 Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `meeting.meetings` and `meeting.items` to the analytics shell: each meeting, its circle and its days, and the items on its agenda with their time. Both are scoped by `circle`, the circle that owns the meeting or the item. Each of its views is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+
+It declares one [query](../../../../_corpus/doc/architecture.md#queries-in-sql) of its own beside them, `meeting.readable`, in `server/drivers/pg/readable.ts`: each meeting its reader reads, its id and its circle, reading as its reader, by which a command that names a meeting loads it as its reader ([handlers](../../../../_corpus/doc/architecture.md#handlers)).

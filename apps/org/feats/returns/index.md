@@ -344,21 +344,27 @@ The folds stay the authority.
 ## Handlers
 
 Returns' handlers load, decide, evolve and append, as expense's do
-([handlers](../../../../_corpus/doc/architecture.md#handlers)). Each
-command maps every item of a call to the write it makes of one, and
-core's db runs them as one call (`call`), signed once, each item in its
-own savepoint, all or nothing as its label's `atomic` says. Each command is read as the
+([handlers](../../../../_corpus/doc/architecture.md#handlers)): each loads
+what it decides on as its reader, before the notary's transaction
+`write` opens, one they cannot read loading as none, and reads the rest
+inside it. Each command maps every item of a call to the write it makes
+of one, and core's db runs them as one call (`call`), signed once, each
+item in its own savepoint, all or nothing as its label's `atomic` says.
+Each command is read as the
 domain event its entry will be, by the actor on the verdict date;
 returns' evolve (`shared/models/evolve.ts`) makes what it
 changes, and returns' rules (`shared/models/rules.ts`) judge
 it, so a write they refuse is refused before anything is written, in
 the rule's words. The guards and the triggers still judge the write as
 the notary settles it, the authority, and the rules marked `sqlOnly`
-are theirs alone. A body's save stays the body's.
+are theirs alone. A body's save stays the body's: it loads the terms or
+the distribution as its saver first, one they cannot read refused as one
+not there, in the same words, `no terms <id>` or `no distribution <id>`.
 
-- `adopt` (ordered): loads the terms copied from the rule the command
-  names, if any, the day the rule was adopted and the verdict date; a
-  rule copied already is refused at the load, `<rule> are copied into
+- `adopt` (ordered): loads the day the rule the command names was
+  adopted, as its reader; inside the transaction it reads the terms
+  copied from the rule, if any, and the verdict date; a rule copied
+  already is refused there, `<rule> are copied into
   terms already`, in `returns.terms_from`'s words. Evolve makes the
   terms adopted the day the rule was, so terms not adopted on the
   verdict date are refused by the rules. Its version is the terms it
@@ -367,9 +373,10 @@ are theirs alone. A body's save stays the body's.
   another write copied the rule since the load, in the same words, or
   where it makes other terms than evolve's, `<rule> makes <terms>, where
   <id> were read`.
-- `draft` (ordered): loads the year's distribution, if any, with the
-  coop's base currency; one approved or distributed is refused at the
-  load in `returns.stays_approved`'s words, `the <year> surplus was
+- `draft` (ordered): loads the year's distribution, if any, as its
+  reader, and reads the coop's base currency in the transaction; one
+  approved or distributed is refused on what it loaded, in
+  `returns.stays_approved`'s words, `the <year> surplus was
   distributed on <day>` or `approved on <day>`, and a percent below
   nothing, `<year>'s <kind> share is below nothing`. Evolve drafts it,
   under the id and in the currency it was first drafted with, a draft
@@ -383,8 +390,9 @@ are theirs alone. A body's save stays the body's.
   changed or not, so a redraft after new terms govern the year takes
   theirs. Whether those terms exist and the percents make 100 % is
   `returns.drafts`' alone.
-- `approve` (ordered): loads the distribution; none is refused at the
-  load, `no distribution <id>`, and one approved or distributed in
+- `approve` (ordered): loads the distribution as its reader; none, and
+  one they cannot read, is refused at the load, `no distribution <id>`,
+  and one approved or distributed in
   `returns.stays_approved`'s words. Evolve approves it on the verdict
   date, the rules judge it, a year not over among what they refuse, and
   the append sets its `approved` only where it is still as loaded, so
@@ -393,15 +401,16 @@ are theirs alone. A body's save stays the body's.
   division answers them; the payload keeps them, each quantity and
   amount as its commitment, and evolve makes them from the entry on
   replay.
-- `distributing`: the spec that loads the distribution, refuses none,
-  one distributed and one not approved at the load in its guard's and
-  trigger's words (`<id> is not approved by the assembly`), evolves its
+- `distributing`: the spec that loads the distribution as its reader,
+  refuses none and one they cannot read at the load, one distributed
+  and one not approved on what it loaded, in its guard's and trigger's
+  words (`<id> is not approved by the assembly`), evolves its
   distribution on the verdict date, judges it by the rules and appends
   it only where it is still approved and undistributed as loaded;
-  `returns-transaction` wraps it with its entry. `distribute` calls it
-  alone, the feat's own command; where `returns-transaction` is
-  installed, its `posted` guard refuses a distribution that posts no
-  entry.
+  `returns-transaction` wraps it with its entry, its load passed
+  through. `distribute` calls it alone, the feat's own command; where
+  `returns-transaction` is installed, its `posted` guard refuses a
+  distribution that posts no entry.
 - `part.employ` has no spec here: it changes nothing of this feat's, and
   its handler is `account-membership-returns-transaction`'s.
 
@@ -416,10 +425,13 @@ since it was read`, and writes nothing.
 The handlers reach the database only through one port
 (`server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
-opened on the write's transaction: `Returns`, to load the terms a rule
-makes with who writes and the verdict date, to copy a rule into terms,
-to load a distribution by its year or id as evolve holds it, with its
-shares, and append what evolve left of it where it is as loaded, to
+opened on the reader's connection for a load and on the write's
+transaction for the rest: `Returns`, to load what of a rule terms would
+copy, to read the terms copied from it with who writes and the verdict
+date, to copy a rule into terms, to load a distribution by its year or
+id as evolve holds it, with its shares, to read the coop's base
+currency with who writes and the verdict date, to load a bodied record,
+and to append what evolve left of it where it is as loaded, to
 make an approved distribution's parts, and to lock and save a terms' or
 a distribution's body. Its pg driver, `server/drivers/pg/returns.ts`,
 holds their SQL; the api binds each handler to it

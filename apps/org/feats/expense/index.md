@@ -227,20 +227,27 @@ taking a list, and the specs `capturing`, `approving` and
 `reimbursing`, one item's write each, which the grafts wrap with their
 receipt and postings. A command maps each item to its spec and runs
 them as one call (core db's `call`), the atomic its label declares,
-`refuse` the caller's too: item by item, each in its own savepoint, so
-one item's load sees what the items before it wrote, and a second move
-of one expense in a call is refused as its lifecycle refuses it.
+`refuse` the caller's too: item by item, each in its own savepoint.
+Each item loads before the call's transaction, so no item's load sees
+what another wrote, and a second move of one expense in a call is
+refused as an append over an expense moved since its load.
 
 Each item writes by load, decide, evolve and append
-([handlers](../../../../_corpus/doc/architecture.md#handlers)), inside
-the notary's transaction `write` opens:
+([handlers](../../../../_corpus/doc/architecture.md#handlers)), its
+load as its reader and the rest inside the notary's transaction
+`write` opens:
 
-- **Load** reads the expense the command names as evolve holds it, and
-  the write's verdict date; a submission, a decision or a reimbursement
-  of an expense not there is refused here, `no expense <id>`. A claim
-  loads none: the load reserves its number from `expense.number` and
-  names its circle, the root's where it names none, and its currency,
-  the one the claim names, the coop's base where it names none.
+- **Load** reads the expense the command names as evolve holds it, as
+  the actor reads it, before the write's transaction, under every
+  row-level policy they read by ([reads](#reads)); a submission, a
+  decision, a reimbursement or a body's save of an expense not there,
+  or of one the actor cannot read, is refused here in the same words,
+  `no expense <id>. Name an expense the coop holds.`, so a refusal
+  never tells that an expense exists. Inside the transaction a move reads the write's verdict date. A
+  claim loads none: inside the transaction it reserves its number from
+  `expense.number` and names its circle, the root's where it names
+  none, and its currency, the one the claim names, the coop's base
+  where it names none.
 - **Decide** reads the command as the event its entry will be (`event`),
   on the verdict date, a decision by the actor, evolves the expense by
   it, and judges what evolve leaves by expense's rules (`decide`), so a
@@ -264,8 +271,10 @@ settles it, the authority.
 They reach the database only through the `Expenses` port
 (`server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers)),
-opened on the write's transaction: `claim` reserves a claim's number,
-circle and currency, `load` reads an expense and the verdict date,
+opened on the reader's connection for `load` and on the write's
+transaction for the rest: `claim` reserves a claim's number,
+circle and currency, `load` reads an expense as the reader reads it,
+`by` who writes and the verdict date,
 `append` writes the next state, and `lock` and `save` its body. Its pg
 driver, `server/drivers/pg/expenses.ts`, holds their SQL; the api binds
 each handler to it, so `capturing`, `approving` and `reimbursing`, as
@@ -316,8 +325,10 @@ figures once submitted, and the guards refuse a write that did not do what
 it says; each handler writes the expense evolve leaves, which its entry
 folds back to, row for row, refuses a move its lifecycle does not make
 and a write its rules refuse before it writes anything, and refuses an
-append over an expense another write moved since it was loaded; a
-call of several is one entry, signed once, applying each item its
+append over an expense another write moved since it was loaded, and a
+command on an expense its actor cannot read, its body's save among
+them, as one on an expense not there, in the same words, logging
+nothing; a call of several is one entry, signed once, applying each item its
 rules let stand where it is not atomic and none where it is, its
 refusals by place with their reasons and fixes, and a call where
 nothing applied is no entry.
@@ -394,3 +405,5 @@ Its published queries ([queries in SQL](../../../../_corpus/doc/architecture.md#
 ## Analytics
 
 Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `expense.expenses` to the analytics shell: each expense, whose it is, its category, figures and lifecycle. Its label and receipt are personal and are not shared. It is scoped by `circle`, the circle that owns the expense, and by `member`, whose claim it is. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+
+It declares one [query](../../../../_corpus/doc/architecture.md#queries-in-sql) of its own beside it, `expense.readable`, in `server/drivers/pg/readable.ts`: each expense its reader reads, its id, its circle, whose it is and its status, reading as its reader, by which a command that names an expense loads it as its reader ([handlers](../../../../_corpus/doc/architecture.md#handlers)).

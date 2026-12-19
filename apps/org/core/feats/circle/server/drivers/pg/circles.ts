@@ -22,9 +22,28 @@ const kinds: Record<Row, { table: string; of: string }> = {
 // The same JSON, compared, as two records evolve holds.
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
-// The Circles port over `circle.*`, each statement on the transaction it
-// is opened on, which `write` hands a handler's state.
+// The Circles port over `circle.*`, each statement on the connection it
+// is opened on: the reader's for a load, and for the rest the
+// transaction `write` hands a handler's state.
 export const postgres = (tx: Db): Circles => ({
+  // Under the row-level policies of whoever the connection reads as, so a
+  // circle its reader cannot read is none.
+  async load(id) {
+    const { rows } = await tx.query<{ c: EvolvedCircle | null }>(`SELECT ${circled}`, [id])
+    const { c } = rows[0]
+    if (!c) {
+      return null
+    }
+    const held = none()
+    held.circles.set(c.id, c)
+    return held
+  },
+
+  async by() {
+    const { rows } = await tx.query<By>(`SELECT ${by}`)
+    return rows[0]
+  },
+
   async circle(id, lock) {
     if (lock) {
       await tx.query(`SELECT id FROM circle.circle WHERE id = $1 FOR NO KEY UPDATE`, [id])
@@ -136,17 +155,14 @@ export const postgres = (tx: Db): Circles => ({
   async hold(circles) {
     await tx.query(`SELECT id FROM circle.circle WHERE id = ANY ($1) ORDER BY id FOR NO KEY UPDATE`, [circles])
   },
+  // Under the row-level policies of whoever the connection reads as.
   async role(id) {
-    const { rows } = await tx.query<{ r: EvolvedRole | null } & By>(
-      `SELECT (SELECT row_to_json(r) FROM (SELECT id, circle, name, duty, holders FROM circle.role WHERE id = $1) r) AS r, ${by}`,
-      [id],
-    )
-    const { r, actor, today } = rows[0]
+    const { rows } = await tx.query<EvolvedRole>(`SELECT id, circle, name, duty, holders FROM circle.role WHERE id = $1`, [id])
     const held = none()
-    if (r) {
+    for (const r of rows) {
       held.roles.set(r.id, r)
     }
-    return { held, by: { actor, today } }
+    return held
   },
 
   // A person's seat is a membership or a tenure by the role it names; a

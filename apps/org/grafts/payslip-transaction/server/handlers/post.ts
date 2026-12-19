@@ -69,15 +69,18 @@ async function posted(tx: Db, books: Books, v: Ran, posts: Posts): Promise<{ ent
   return { entry, posting, kept }
 }
 
-export function posting(w: Write<Ran>, posts: Posts, open: Open): Write<Ran & { entry: string | null }> {
+// The payslip feat's move, loaded as its reader by the feat's own load,
+// then posted.
+export function posting<L>(w: Write<Ran, L>, posts: Posts, open: Open): Write<Ran & { entry: string | null }, L> {
   // The entry it posts and the personal figures the grafts above kept of
   // it, which its payload keeps for their folds, each as its commitment.
   let made: { posting: Entry; kept: Kept[] } | null = null
   return {
     op: w.op,
     request: w.request,
-    state: async (tx, proof) => {
-      const value = await w.state(tx, proof)
+    load: w.load,
+    state: async (tx, proof, loaded) => {
+      const value = await w.state(tx, proof, loaded)
       const done = await posted(tx, open(tx), value, posts)
       made = done
       return { ...value, entry: done?.entry ?? null }

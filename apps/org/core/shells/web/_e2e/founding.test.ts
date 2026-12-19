@@ -59,7 +59,7 @@ let su: pg.Client
 let app: pg.Client
 const one = async <R>(sql: string, values: unknown[] = []) => (await su.query(sql, values)).rows[0] as R
 const head = async () => Number((await one<{ n: string }>('SELECT n FROM cella.head')).n)
-const as = (db: pg.Client, f = ines): Deps => ({ db, actor: f.address, sign: signer(scope.address, f.address, fixture(f.address, f.label)) })
+const as = (db: pg.Client, f = ines): Deps => ({ db: reader(db, f.address), actor: f.address, sign: signer(scope.address, f.address, fixture(f.address, f.label)) })
 
 before(async () => {
   cella(['db', 'reset', '--db', name])

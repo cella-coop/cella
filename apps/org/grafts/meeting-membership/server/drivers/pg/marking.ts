@@ -7,6 +7,13 @@ import type { Marking, Open } from '../../ports/index.ts'
 // The Marking port over the meeting feat's `meeting.calendar` and
 // `meeting_membership.attendance`.
 export const postgres: Open = (tx: Db): Marking => ({
+  // Through the joined feat's published query, under the row-level policies
+  // of whoever the connection reads as, so one they cannot read is none.
+  async reads(meeting) {
+    const { rows } = await tx.query<{ reads: boolean }>('SELECT EXISTS (SELECT FROM meeting.readable WHERE id = $1) AS reads', [meeting])
+    return rows[0].reads
+  },
+
   async load(meeting, member) {
     const { rows } = await tx.query<{ circle: string | null; status: string | null; settled: string | null; mark: Status | null; marked: string | null; by: string | null; actor: string; today: string }>(
       `SELECT m.circle, m.status, to_char(m.settled, 'YYYY-MM-DD') AS settled,

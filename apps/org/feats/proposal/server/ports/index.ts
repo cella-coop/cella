@@ -12,7 +12,8 @@ export interface Proposals {
   // the circle it names or the assembly, its drafter its first author;
   // returns it as its entry keeps it.
   draft(input: Draft, drafter: string): Promise<Drafted>
-  // A proposal's owning circle, or null where there is no such proposal.
+  // A proposal's owning circle, or null where there is no such proposal;
+  // opened on the reader's connection, null too where they cannot read it.
   circle(proposal: string): Promise<string | null>
   // Locks a proposal's row and returns its owning circle, or null where
   // there is no such proposal.
@@ -59,13 +60,18 @@ export interface Threads {
   // is no such comment.
   resolve(comment: number, resolved: boolean): Promise<Of | null>
   // A comment's proposal and circle, or null where there is no such
-  // comment.
+  // comment; opened on the reader's connection, null too where they cannot
+  // read it.
   of(comment: number): Promise<Of | null>
+  // A proposal's owning circle, as the reader's connection reads it: null
+  // where there is no such proposal or its reader cannot read it.
+  proposal(proposal: string): Promise<string | null>
   // Turns a person's reaction to a comment on or off.
   react(comment: number, person: string, emoji: string, on: boolean): Promise<void>
 }
 
-// Opens each port on the transaction a write hands its state, so its
-// statements run inside the notary's transaction.
+// Opens each port on a connection: on the reader's for a load, which reads
+// as they do, and on the transaction a write hands its state for the rest,
+// so its statements run inside the notary's transaction.
 export type OpenProposals = (tx: Db) => Proposals
 export type OpenThreads = (tx: Db) => Threads

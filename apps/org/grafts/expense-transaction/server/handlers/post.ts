@@ -48,14 +48,17 @@ async function posted(tx: Db, books: Books, op: Op, v: Acted, posts: Posts): Pro
   return { entry, posting }
 }
 
-export function posting(w: Write<Acted>, posts: Posts, open: Open): Write<Acted & { entry: string | null }> {
+// The expense feat's move, loaded as its reader by the feat's own load,
+// then posted.
+export function posting<L>(w: Write<Acted, L>, posts: Posts, open: Open): Write<Acted & { entry: string | null }, L> {
   // The entry it posts, which its payload keeps for its fold.
   let kept: Entry | null = null
   return {
     op: w.op,
     request: w.request,
-    state: async (tx, proof) => {
-      const value = await w.state(tx, proof)
+    load: w.load,
+    state: async (tx, proof, loaded) => {
+      const value = await w.state(tx, proof, loaded)
       const made = await posted(tx, open(tx), w.op as Op, value, posts)
       kept = made?.posting ?? null
       return { ...value, entry: made?.entry ?? null }

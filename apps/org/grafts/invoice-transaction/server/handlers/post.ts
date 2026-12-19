@@ -41,14 +41,16 @@ async function posted(tx: Db, books: Books, invoice: string, posts: Posts, date:
 // An invoice write with its posting, in one transaction under one verdict:
 // the invoice feat's state, then the entry, and the entry in the payload,
 // with its date, label and lines as the journal shows them (`logged`), so
-// its fold posts it again.
-export function posting<T>(w: Write<T>, post: (tx: Db, value: T) => Promise<{ entry: string; posting: Entry } | null>): Write<T & { entry: string | null }> {
+// its fold posts it again. The invoice is loaded as its reader by the
+// feat's own load.
+export function posting<T, L>(w: Write<T, L>, post: (tx: Db, value: T) => Promise<{ entry: string; posting: Entry } | null>): Write<T & { entry: string | null }, L> {
   let kept: Entry | null = null
   return {
     op: w.op,
     request: w.request,
-    state: async (tx, proof) => {
-      const value = await w.state(tx, proof)
+    load: w.load,
+    state: async (tx, proof, loaded) => {
+      const value = await w.state(tx, proof, loaded)
       const made = await post(tx, value)
       kept = made?.posting ?? null
       return { ...value, entry: made?.entry ?? null }

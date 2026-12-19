@@ -1,14 +1,16 @@
 import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
 import { actions } from '../../shared/models/actions.ts'
 import type { Distribute, Distributed } from '../../shared/models/distribution.ts'
-import type { Open } from '../ports/index.ts'
-import { appended, decided, holding, loaded } from './distribution.ts'
+import type { Loaded, Open } from '../ports/index.ts'
+import { appended, decided, holding, loading } from './distribution.ts'
 
 const op = 'returns:distribution:distribute' satisfies keyof typeof actions
 
 // Distributes an approved split on the verdict date, citing the motion
-// that approved it: loaded, none, one distributed and one not approved
-// refused at the load in its guard's and trigger's words; evolved by the
+// that approved it: loaded as its reader, before the write's transaction,
+// none and one they cannot read refused alike, and one distributed and
+// one not approved refused on what it loaded, in its guard's and
+// trigger's words; evolved by the
 // distribution; judged by returns' rules; and appended only where it is
 // still approved and undistributed, its surplus and shares as loaded. The
 // feat alone cannot post it, so the handler that posts it is the
@@ -18,12 +20,13 @@ const op = 'returns:distribution:distribute' satisfies keyof typeof actions
 // its lines. It reaches the database only through the Returns port.
 // `distribute` calls it alone, the feat's own command, which
 // returns-transaction's `posted` guard refuses where it is installed.
-export const distributing = (input: Distribute, open: Open): Write<Distributed> => ({
+export const distributing = (input: Distribute, open: Open): Write<Distributed, Loaded> => ({
   op,
   request: input,
-  state: async (tx) => {
+  load: loading(input.distribution, open),
+  state: async (tx, _, held) => {
     const port = open(tx)
-    const { held, base, by } = await loaded(port, input.distribution)
+    const { base, by } = await port.by()
     const d = held.distribution
     if (d.distributed) {
       throw refusal(`the ${d.year} surplus was distributed on ${d.distributed}`)

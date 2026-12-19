@@ -1,4 +1,4 @@
-import { atomic, call, personal, refusal, type Called, type Deps, type Write } from '@cella/org-db'
+import { atomic, call, personal, refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
 import { day, decide, words, type Declared } from '@cella/org-models'
 import { actions } from '../../shared/models/actions.ts'
 import { event, evolve, versions, type Evolved } from '../../shared/models/evolve.ts'
@@ -53,6 +53,23 @@ const decided = (op: Action, s: Evolved, by: By): Evolved => {
 export const refusing = (rule: Declared, state: Parameters<typeof words>[1]): Error => {
   const { reason, fix } = words(rule, state)
   return refusal(reason, fix)
+}
+
+// A meeting as its reader loads it, before the write's transaction: one
+// not there, or one they cannot read, refused in the same words, so a
+// refusal never tells that a meeting exists. The write still loads the
+// meeting again inside its transaction, as it changes it.
+export const loading = (meeting: string, open: Open) => async (db: Db): Promise<void> => {
+  if (!(await open(db).read(meeting))) {
+    throw refusing(known, { named: meeting })
+  }
+}
+
+// An agenda's item as its reader loads it, as `loading` loads a meeting.
+const itemLoading = (meeting: string, item: number, open: Open) => async (db: Db): Promise<void> => {
+  if (!(await open(db).item(meeting, item))) {
+    throw refusal(`${meeting} has no item ${item}`)
+  }
 }
 
 // Loads the meeting the command names, refused in the guards' words
@@ -132,6 +149,7 @@ export async function schedule(items: readonly Schedule[], deps: Deps, open: Ope
 export const adding = (input: Add, open: Open): Write<Added> => ({
   op: 'meeting:item:add' satisfies Action,
   request: input,
+  load: loading(input.meeting, open),
   state: async (tx) => {
     const port = open(tx)
     const { s, by } = await loaded(port, input.meeting)
@@ -163,6 +181,7 @@ export async function add(items: readonly Add[], deps: Deps, open: Open, o: Aske
 const moving = (input: Move, open: Open): Write<Moved> => ({
   op: 'meeting:item:move' satisfies Action,
   request: input,
+  load: itemLoading(input.meeting, input.item, open),
   state: async (tx) => {
     const port = open(tx)
     const { s, by } = await loaded(port, input.meeting)
@@ -190,6 +209,7 @@ export async function move(items: readonly Move[], deps: Deps, open: Open, o: As
 const removing = (input: Remove, open: Open): Write<Removed> => ({
   op: 'meeting:item:remove' satisfies Action,
   request: input,
+  load: itemLoading(input.meeting, input.item, open),
   state: async (tx) => {
     const port = open(tx)
     const { s, by } = await loaded(port, input.meeting)
@@ -216,6 +236,7 @@ function settle(op: 'meeting:meeting:hold' | 'meeting:meeting:cancel', status: '
   const settling = (input: Settle, open: Open): Write<Settled> => ({
     op,
     request: input,
+    load: loading(input.meeting, open),
     state: async (tx) => {
       const port = open(tx)
       const { s, by } = await loaded(port, input.meeting)
@@ -245,6 +266,7 @@ export const cancel = settle('meeting:meeting:cancel', 'cancelled')
 export const minuting = (input: Minute, open: Open): Write<Minuted> => ({
   op: 'meeting:meeting:minute' satisfies Action,
   request: input,
+  load: loading(input.meeting, open),
   state: async (tx) => {
     const port = open(tx)
     const { s, by } = await loaded(port, input.meeting)

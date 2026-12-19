@@ -14,8 +14,9 @@ const columns = `m.id, m.circle, m.title, to_char(m.at, 'YYYY-MM-DD"T"HH24:MI') 
 
 type Loaded = Omit<Evolved, 'agenda' | 'struck'> & { agenda: Omit<Agendum, 'presenter'>[] }
 
-// The Meetings port over `meeting.meeting` and `meeting.item`, on a
-// write's transaction.
+// The Meetings port over `meeting.meeting` and `meeting.item`, on the
+// reader's connection for a read and on a write's transaction for the
+// rest.
 export const postgres: Open = (tx: Db): Meetings => ({
   async claim(base) {
     const { rows } = await tx.query<{ taken: number } & By>(
@@ -41,6 +42,18 @@ export const postgres: Open = (tx: Db): Meetings => ({
       meeting: m && { ...m, agenda: m.agenda.map((i) => ({ ...i, id: Number(i.id), presenter: uncommitted })), struck: [] },
       by: { actor, today },
     }
+  },
+
+  // Under the row-level policies of whoever the connection reads as, so a
+  // meeting or an item its reader cannot read is none.
+  async read(meeting) {
+    const { rows } = await tx.query<{ circle: string }>('SELECT circle FROM meeting.meeting WHERE id = $1', [meeting])
+    return rows[0] ?? null
+  },
+
+  async item(meeting, item) {
+    const { rows } = await tx.query<{ circle: string }>('SELECT circle FROM meeting.item WHERE meeting = $1 AND id = $2', [meeting, item])
+    return rows[0] ?? null
   },
 
   // The number as the item's identity makes it, which its insert writes

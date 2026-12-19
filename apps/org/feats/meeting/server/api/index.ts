@@ -7,6 +7,7 @@ import { listing, meeting, meetings, offered } from '../drivers/pg/meeting.ts'
 import * as forms from './forms.ts'
 import { contract } from './contract.ts'
 import { queries } from './queries.ts'
+import { readable } from '../drivers/pg/readable.ts'
 import { bodyActions, bodyMount, withBody } from './body.ts'
 
 export { addItem, adding, cancel, hold, minute, minuting, moveItem, removeItem, saveBody, schedule } from './writes.ts'
@@ -19,7 +20,7 @@ export const slice: Slice = {
   // Its public ops, which other slices guard on, run or react to, and
   // whose requests only expand (tools/public.mjs).
   public: ['meeting:item:add', 'meeting:item:move', 'meeting:item:remove', 'meeting:meeting:minute'],
-  queries: { ...contract, ...queries },
+  queries: { ...contract, ...queries, readable },
   collections: {
     meetings: {
       list: listing,

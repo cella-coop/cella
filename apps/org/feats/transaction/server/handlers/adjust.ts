@@ -1,15 +1,18 @@
 import { atomic, call, type Called, type Deps, type Write } from '@cella/org-db'
 import { actions } from '../../shared/models/actions.ts'
+import type { Evolved } from '../../shared/models/evolve.ts'
 import type { Adjust, Posted } from '../../shared/models/transaction.ts'
 import type { OpenEntries } from '../ports/index.ts'
-import { committed, record } from './record.ts'
+import { committed, loading, record } from './record.ts'
 
 const op = 'transaction:transaction:adjust' satisfies keyof typeof actions
 
-export const adjusting = (input: Adjust, open: OpenEntries): Write<Posted> => ({
+// A correction: the entry it corrects loaded as its reader, then posted.
+export const adjusting = (input: Adjust, open: OpenEntries): Write<Posted, Evolved> => ({
   op,
   request: input,
-  state: (tx) => record(tx, input.entry, input.corrects, open, op),
+  load: loading(input.corrects, open),
+  state: (tx, _, corrected) => record(tx, input.entry, corrected, open, op),
   payload: (posted) => ({ ...committed(posted, input.entry), corrects: input.corrects, base: input.base }),
 })
 

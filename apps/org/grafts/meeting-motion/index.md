@@ -52,7 +52,13 @@ one transaction under one verdict, as `project-timesheet` books time:
 the item is titled as its member names it, never as the motion, so
 neither the item nor its entry carries a copy of the motion's title, and
 the seat guard on the action judges who adds it. A tabling its member
-leaves untitled is refused, saying to name the item. It is a write of
+leaves untitled is refused, saying to name the item. Before the write's
+transaction, tabling loads as its reader: the meeting by the meeting
+feat's own load, and the motion through the graft's port, by the motion
+feat's query `motion.readable`, which reads as its reader; a motion not
+there, or one they cannot read, is refused there, `no motion <id>`, in
+the same words ([handlers](../../../../_corpus/doc/architecture.md#handlers)).
+It is a write of
 its own name, `table`, on a meeting's page, beside the feat's `item`.
 
 Tabling takes a list of items and answers one shape, `Called`
@@ -112,7 +118,7 @@ and no `src/`.
 | `shared/models/` | models | a tabled motion, its request and its evolve |
 | `server/ports/` | interfaces | `Tabling`, what its write needs of storage |
 | `server/handlers/` | handlers | `table`, taking a list and handed the port |
-| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Tabling` port (`tabling.ts`), the tabling appended; its reads of tabled motions, each motion resolved as its reader; and its replay equality, `against` |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Tabling` port (`tabling.ts`), whether its member reads the motion and the tabling appended; its reads of tabled motions, each motion resolved as its reader; and its replay equality, `against` |
 | `server/api/` | api | its slice, its analytical contract, its write bound to the pg driver (`writes.ts`) and `against`; `./api` |
 | `client/components/` | components | `Tabled` |
 | `client/api/views/` | app | its extension of the meetings and motions collections, which the shell mounts; `./app` |
@@ -152,7 +158,7 @@ on 5 October, and Web its accessibility floor, m-2026-017, on 20
 October: nine tablings in all.
 
 Slice tests: the trigger's two sides; the motion its member reads, in
-a write and outside one; the link reading where both its ends read; and
+a write and outside one, one they do not refused as one not there; the link reading where both its ends read; and
 core's `circle.linked` naming each item's motion to a reader of the item
 alone. `_tests/reads.test.ts`: a meeting's tabled motions and a motion's
 meetings, read as a reader of the meeting alone, show the motion as

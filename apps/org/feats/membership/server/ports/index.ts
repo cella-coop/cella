@@ -11,10 +11,17 @@ export interface By {
 // and never by how a system does it (architecture.md, "Ports and
 // drivers"). Its pg driver, `drivers/pg/members.ts`, implements it.
 export interface Members {
-  // Reads a membership as evolve holds it, null where no one holds one
-  // under the address, whether it is active on the verdict date
-  // (`membership.active`), and who writes on what verdict date.
-  load(address: string): Promise<{ member: Evolved | null; active: boolean; by: By }>
+  // Reads a membership as evolve holds it, as the connection it is opened
+  // on reads: opened on the reader's, before the write's transaction,
+  // null where no one holds one under the address or its reader cannot
+  // read it.
+  load(address: string): Promise<Evolved | null>
+  // Who writes, and the verdict date, as the write's transaction reads
+  // them.
+  by(): Promise<By>
+  // Whether a membership is active on the verdict date
+  // (`membership.active`), as the write's transaction reads it.
+  active(address: string): Promise<boolean>
   // Writes the membership evolve left: one made, `from` null, inserted,
   // in the assembly's circle; one moved only where its status and each
   // value that changes are still as `from` was loaded, its version, and
@@ -32,6 +39,7 @@ export interface Members {
   accept(member: string, key: string, label: string): Promise<string>
 }
 
-// Opens the port on the transaction a write hands its state, so its
-// statements run inside the notary's transaction.
+// Opens the port on a connection: on the reader's for a load, which reads
+// as they do, and on the transaction a write hands its state for the rest,
+// so its statements run inside the notary's transaction.
 export type Open = (tx: Db) => Members

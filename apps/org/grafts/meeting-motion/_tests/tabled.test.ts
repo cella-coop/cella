@@ -100,7 +100,7 @@ test('in a write, an item tables a motion its member reads, never one they do no
     assert.equal(await tables(sacha, true), null, 'one who reads it')
     const refused = await tables(noa, true)
     assert.equal(refused?.code, '09000')
-    assert.equal(refused?.message, 'no motion m-2026-011 its member reads: table a motion of a circle they read')
+    assert.equal(refused?.message, 'no motion m-2026-011', 'in the words a motion not there is refused in')
     assert.ok(!refused?.message.includes('Raise the day rate'), 'the refusal names no title')
     assert.equal(await tables(noa, false), null, 'outside a write, as a seed')
   } finally {

@@ -141,8 +141,7 @@ and no `src/`.
 | `client/components/` | components | `Texts` |
 | `client/api/views/` | app | its extension of the people collection, which the shell mounts; `./app` |
 
-Its write reaches the database only through the `Reading` port,
-opened on the write's transaction
+Its write reaches the database only through the `Reading` port, opened on the reader's connection for what a write loads, an end not there or one its actor cannot read refused there in the words a missing one's refusal gives ([handlers](../../../../_corpus/doc/architecture.md#handlers)), and on the write's transaction for the rest
 ([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
 Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
 that queries it.

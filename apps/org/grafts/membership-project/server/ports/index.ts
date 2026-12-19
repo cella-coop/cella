@@ -22,6 +22,10 @@ export interface Held {
 // graft does and never by how a system does it (architecture.md, "Ports
 // and drivers"). Its pg driver, `drivers/pg/places.ts`, implements it.
 export interface Places {
+  // Whether the connection it is opened on reads the project: opened on
+  // the reader's, before the write's transaction, false where there is
+  // none or its reader cannot read it.
+  reads(project: string): Promise<boolean>
   // Reads the project named, null where there is none, and its project members as
   // evolve holds it, null where it has none, with who writes and the
   // verdict date.
@@ -38,6 +42,7 @@ export interface Places {
   grant(next: Shared): Promise<void>
 }
 
-// Opens the port on the transaction a write hands its state, so its
-// statements run inside the notary's transaction.
+// Opens the port on a connection: on the reader's for `reads`, which
+// reads as they do, and on the transaction a write hands its state for
+// the rest, so its statements run inside the notary's transaction.
 export type OpenPlaces = (tx: Db) => Places

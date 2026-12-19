@@ -1,13 +1,14 @@
 import { atomic, call, personal, whole, type Called, type Deps, type Write } from '@cella/org-db'
 import { actions } from '../../shared/models/actions.ts'
 import type { Approve, Approved } from '../../shared/models/distribution.ts'
-import type { Made, Open } from '../ports/index.ts'
-import { appended, decided, holding, loaded, stays } from './distribution.ts'
+import type { Loaded, Made, Open } from '../ports/index.ts'
+import { appended, decided, holding, loading, stays } from './distribution.ts'
 
 const op = 'returns:distribution:approve' satisfies keyof typeof actions
 
 // Approves a year's split on the verdict date, citing the assembly's
-// motion: loaded, none refused and one approved or distributed refused at
+// motion: loaded as its reader, before the write's transaction, none and
+// one they cannot read refused alike, and one approved or distributed refused at
 // the load; evolved by the approval; judged by returns' rules, a year not
 // over among what they refuse; and appended only where it is still
 // unapproved and undistributed, its surplus and shares as loaded, so its
@@ -21,15 +22,16 @@ const op = 'returns:distribution:approve' satisfies keyof typeof actions
 // the motion approves this split, and membership-motion's that it
 // passed. It reaches the database only through the Returns port. Each is
 // one item's write, which `approve` calls.
-const approving = (input: Approve, open: Open): Write<Approved> => {
+const approving = (input: Approve, open: Open): Write<Approved, Loaded> => {
   // The parts it made, which its payload keeps for its fold.
   let parts: Made[] = []
   return {
     op,
     request: input,
-    state: async (tx) => {
+    load: loading(input.distribution, open),
+    state: async (tx, _, held) => {
       const port = open(tx)
-      const { held, base, by } = await loaded(port, input.distribution)
+      const { base, by } = await port.by()
       const d = held.distribution
       stays(d)
       const next = decided(op, holding(held), { distribution: d.id }, d.id, base, by)

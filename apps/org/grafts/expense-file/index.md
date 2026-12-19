@@ -130,12 +130,17 @@ equality](../../../../_corpus/doc/architecture.md#replay-equality)).
 
 `capture` and `attach` load, decide, evolve and append, as expense's
 handlers do ([handlers](../../../../_corpus/doc/architecture.md#handlers)),
-in `server/handlers/receipt.ts`. Each loads the expense the command
-names, with its receipts and the verdict date, an expense not there
-refused there; stores the receipt about the acting member by the file
+in `server/handlers/receipt.ts`. An attachment loads the expense the
+command names as its reader, before the write's transaction, and an
+expense not there, or one its actor cannot read, is refused there,
+`no expense <id>`, in the same words
+([handlers](../../../../_corpus/doc/architecture.md#handlers)); a
+capture reads the expense it makes inside its transaction. Each reads
+the expense's receipts and the verdict date inside the transaction;
+stores the receipt about the acting member by the file
 feat's published write, `storing`; reads the command as its domain
 event, `receipted`, by the actor on the verdict date, and evolves the
-receipts loaded by it; judges the link evolve made by expense-file's
+receipts read by it; judges the link evolve made by expense-file's
 rules, refusing in the rule's own words, as another member's expense
 does with "a receipt is attached only to one's own expense"; and
 appends the link. A capture runs the expense feat's own claim first,
@@ -176,13 +181,12 @@ and no `src/`.
 | `shared/models/` | models | its actions, a claim with its receipt and a receipt attached, its rules, and its evolve |
 | `server/ports/` | interfaces | `Receipts`, what its handlers need of storage |
 | `server/handlers/` | handlers | `capture` and `attach`, each taking a list and handed the port, and `claiming` and `attaching`, one item's write each |
-| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Receipts` port, the expense and its receipts loaded and the receipt appended; its reads of an expense's receipts and whether a power opens one; its rules compiled to its guards' SQL; and its replay equality, `against` |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Receipts` port, the expense loaded as its reader, its receipts read and the receipt appended; its reads of an expense's receipts and whether a power opens one; its rules compiled to its guards' SQL; and its replay equality, `against` |
 | `server/api/` | api | its slice, its writes bound to the pg driver (`writes.ts`) and `against`; `./api` |
 | `client/components/` | components | `Capture` and `Receipts` |
 | `client/api/views/` | app | its extension of the expenses collection, which the shell mounts; `./app` |
 
-`capture` and `attach` reach the database only through the `Receipts` port, opened on
-the write's transaction ([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
+`capture` and `attach` reach the database only through the `Receipts` port, opened on the reader's connection for the expense an attachment loads and on the write's transaction for the rest ([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
 Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
 that queries it.
 

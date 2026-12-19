@@ -11,7 +11,8 @@ const by = `current_setting('cella.actor') AS actor, to_char(cella.verdict_date(
 const columns = `t.id, t.status, t.priority, to_char(t.due, 'YYYY-MM-DD') AS due,
   to_char(t.created, 'YYYY-MM-DD') AS created, to_char(t.completed, 'YYYY-MM-DD') AS completed`
 
-// The Tasks port over `task.task`, on a write's transaction.
+// The Tasks port over `task.task`, on the reader's connection for a load
+// and on a write's transaction for the rest.
 export const postgres: OpenTasks = (tx: Db): Tasks => ({
   // The number as the id column's DEFAULT makes it, in the circle its
   // DEFAULT names.
@@ -23,17 +24,20 @@ export const postgres: OpenTasks = (tx: Db): Tasks => ({
     return { ...claim, by: { actor, today } }
   },
 
+  // Under the row-level policies of whoever the connection reads as, so a
+  // task its reader cannot read is none.
   async load(task) {
-    const { rows } = await tx.query<{ t: (Omit<Evolved, 'title'> & { circle: string }) | null } & By>(
-      `SELECT (SELECT row_to_json(r) FROM (SELECT t.circle, ${columns} FROM task.task t WHERE t.id = $1) r) AS t, ${by}`,
-      [task],
-    )
-    const { t, actor, today } = rows[0]
-    if (!t) {
-      return { task: null, circle: null, by: { actor, today } }
+    const { rows } = await tx.query<Omit<Evolved, 'title'> & { circle: string }>(`SELECT t.circle, ${columns} FROM task.task t WHERE t.id = $1`, [task])
+    if (!rows[0]) {
+      return null
     }
-    const { circle, ...rest } = t
-    return { task: { ...rest, title: { commitment: null, n: 0 } }, circle, by: { actor, today } }
+    const { circle, ...rest } = rows[0]
+    return { task: { ...rest, title: { commitment: null, n: 0 } }, circle }
+  },
+
+  async by() {
+    const { rows } = await tx.query<By>(`SELECT ${by}`)
+    return rows[0]
   },
 
   async append(next, from, made) {

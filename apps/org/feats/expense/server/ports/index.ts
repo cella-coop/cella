@@ -31,9 +31,12 @@ export interface Expenses {
   // who writes and the verdict date.
   claim(circle: string | null): Promise<Claim & { by: By }>
   // Reads an expense as evolve holds it, the label and receipt no move
-  // changes left uncommitted, with who writes and the verdict date; the
-  // expense null where there is none.
-  load(expense: string): Promise<{ expense: Evolved | null; by: By }>
+  // changes left uncommitted, as the connection it is opened on reads:
+  // opened on the reader's, before the write's transaction, null where
+  // there is none or its reader cannot read it.
+  load(expense: string): Promise<Evolved | null>
+  // Who writes and the verdict date, as the write's transaction reads them.
+  by(): Promise<By>
   // Writes the expense evolve left: a claim, `from` null, inserted with
   // the member's own words; a move only where the expense is still in
   // `from`, the status it was loaded in. False where it changed no row.
@@ -46,6 +49,7 @@ export interface Expenses {
   save(expense: string, snapshot: Uint8Array): Promise<{ circle: string; snapshot: unknown } | null>
 }
 
-// Opens the port on the transaction a write hands its state, so its
-// statements run inside the notary's transaction.
+// Opens the port on a connection: on the reader's for a load, which reads
+// as they do, and on the transaction a write hands its state for the rest,
+// so its statements run inside the notary's transaction.
 export type Open = (tx: Db) => Expenses

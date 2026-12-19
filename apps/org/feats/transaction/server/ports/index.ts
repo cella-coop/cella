@@ -1,13 +1,12 @@
 import type { Db } from '@cella/org-db'
-import type { Evolved, Journal } from '../../shared/models/evolve.ts'
+import type { Evolved } from '../../shared/models/evolve.ts'
 import type { Role } from '../../shared/models/jurisdiction.ts'
 
-// What a posting decides on: the journal as evolve holds it, its counter's
-// last number and, for a correction, the entry it corrects with its lines,
-// a person's figure as an uncommitted commitment; the coop's base
-// currency; and the write's verdict date.
-export interface Loaded {
-  journal: Journal
+// What a posting reads of the whole, inside its write's transaction: the
+// journal's counter's last number, the coop's base currency and the
+// write's verdict date.
+export interface Head {
+  last: number
   base: string
   today: string
 }
@@ -16,10 +15,14 @@ export interface Loaded {
 // and never by how a system does it (architecture.md, "Ports and
 // drivers"). Its pg driver, `drivers/pg/entries.ts`, implements it.
 export interface Entries {
+  // Reads an entry as evolve holds it, with its lines, a person's figure
+  // as an uncommitted commitment, as the connection it is opened on reads:
+  // opened on the reader's, before the write's transaction, null where
+  // there is none or its reader cannot read it.
+  load(entry: string): Promise<Evolved | null>
   // Reads the journal's counter, the coop's base currency and the verdict
-  // date, and the entry `corrects` names, if any, with its lines; the
-  // journal holds no entry where there is none.
-  load(corrects: string | null): Promise<Loaded>
+  // date, as the write's transaction reads them.
+  head(): Promise<Head>
   // Writes the entry evolve made, under its id, and its lines, each a
   // person's with the figure `figures` names at its place, ordered by a
   // receipt, only where the journal's counter is still `last`, its
@@ -37,7 +40,7 @@ export interface Entries {
   save(transaction: string, snapshot: Uint8Array): Promise<{ circle: string; snapshot: unknown } | null>
 }
 
-// Opens the port on the transaction a write hands its state, so its
-// statements run inside the notary's transaction, or on a reader's
-// connection.
+// Opens the port on a connection: on the reader's for a load, which reads
+// as they do, and on the transaction a write hands its state for the rest,
+// so its statements run inside the notary's transaction.
 export type OpenEntries = (tx: Db) => Entries

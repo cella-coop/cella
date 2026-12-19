@@ -1,7 +1,7 @@
 import { atomic, call, type Called, type Deps, type Write } from '@cella/org-db'
 import { actions } from '../../shared/models/actions.ts'
 import { adopting, ending } from './adopt.ts'
-import type { Adopt, Adopted, End, Ended } from '../../shared/models/index.ts'
+import type { Adopt, Adopted, End, Ended, Evolved } from '../../shared/models/index.ts'
 import { granting, revoking } from '@cella/org-graft-circle-policy/api'
 import type { Open } from '../ports/index.ts'
 import type { Granted } from '@cella/org-graft-circle-policy/models'
@@ -19,13 +19,14 @@ const none: Granted = { mandate: null, revoked: [] }
 // that it is narrower than that parent, or a root the assembly issued. A
 // refused mandate refuses the adoption. It submits the mandate and each
 // mandate it revoked.
-const granted = (input: Adopt, open: Open): Write<Adopted & Granted> => {
+const granted = (input: Adopt, open: Open): Write<Adopted & Granted, Evolved | null> => {
   const w = adopting(input, open)
   return {
     op: w.op,
     request: w.request,
-    state: async (tx, proof) => {
-      const adopted = await w.state(tx, proof)
+    load: w.load,
+    state: async (tx, proof, loaded) => {
+      const adopted = await w.state(tx, proof, loaded)
       return { ...adopted, ...(adopted.policy ? await granting(tx, adopted.policy) : none) }
     },
     payload: (v) => ({ ...w.payload(v), mandate: v.mandate, revoked: v.revoked }),
@@ -45,13 +46,14 @@ export async function adopt(items: readonly Adopt[], deps: Deps, open: Open, o: 
 // and `circle.narrows` judge it, the latter two refusing an end that
 // leaves a mandate issued under it standing. It submits the mandate and
 // each mandate it revoked.
-const revoked = (input: End, open: Open): Write<Ended & Granted> => {
+const revoked = (input: End, open: Open): Write<Ended & Granted, Evolved | null> => {
   const w = ending(input, open)
   return {
     op: w.op,
     request: w.request,
-    state: async (tx, proof) => {
-      const ended = await w.state(tx, proof)
+    load: w.load,
+    state: async (tx, proof, loaded) => {
+      const ended = await w.state(tx, proof, loaded)
       return { ...ended, ...(ended.policy ? await revoking(tx, ended.policy) : none) }
     },
     payload: (v) => ({ ...w.payload(v), mandate: v.mandate, revoked: v.revoked }),

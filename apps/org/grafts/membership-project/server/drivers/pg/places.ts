@@ -11,8 +11,16 @@ const by = `current_setting('cella.actor') AS actor, to_char(cella.verdict_date(
 const project = `(SELECT row_to_json(r) FROM (SELECT p.circle, p.id, p.currency, to_char(p.archived, 'YYYY-MM-DD') AS archived FROM project.portfolio p WHERE p.id = $1) r) AS p`
 
 // The Places port over `membership_project.lead`, `.member` and `.share`,
-// reading the project from `project.portfolio`, on a write's transaction.
+// reading the project from `project.portfolio`, on the reader's connection
+// for `reads` and on a write's transaction for the rest.
 export const postgres: OpenPlaces = (tx: Db): Places => ({
+  // Through the joined feat's published query, under the row-level policies
+  // of whoever the connection reads as, so one they cannot read is none.
+  async reads(project) {
+    const { rows } = await tx.query<{ reads: boolean }>('SELECT EXISTS (SELECT FROM project.readable WHERE id = $1) AS reads', [project])
+    return rows[0].reads
+  },
+
   async load(id) {
     const { rows } = await tx.query<{ p: Held | null; lead: string | null; members: string[] } & By>(
       `SELECT ${project},

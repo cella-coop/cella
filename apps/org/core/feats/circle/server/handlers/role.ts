@@ -1,6 +1,7 @@
-import { refusal, type Called, type Deps, type Write } from '@cella/org-db'
+import { refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
 import type { actions } from '../../shared/models/actions.ts'
 import type { Duties, Make, Remade, Remake } from '../../shared/models/circle.ts'
+import type { Evolved } from '../../shared/models/evolve.ts'
 import type { Open } from '../ports/index.ts'
 import { calling } from './circle.ts'
 import { appending } from './evolving.ts'
@@ -28,7 +29,8 @@ const making = (input: Make, open: Open): Write<{ role: string }> => {
     request: input,
     state: async (tx) => {
       const port = open(tx)
-      const { held, by } = await port.role(input.id)
+      const held = await port.role(input.id)
+      const by = await port.by()
       if (held.roles.has(input.id)) {
         throw refusal(`a role ${input.id} is there already, made since the motion gave the new role that id: propose the role again for another`)
       }
@@ -48,11 +50,12 @@ const duties = ['name', 'duty', 'holders'] as const
 
 // Amends a role, citing the motion that changes it: its name, its duty or
 // its cap from the verdict date, a cap given as none lifting it; its id,
-// its circle, its tenures and its mandates stay. It loads the role, an
-// amendment of none refused there, and its append writes only where the
-// role's terms are still as loaded. Its entry carries each term it
-// changed, a cap of none too, and what it was.
-export function remaking(input: Remake, open: Open): Write<Remade> {
+// its circle, its tenures and its mandates stay. It loads the role as its
+// reader reads it, before the write's transaction, an amendment of none,
+// or of one they cannot read, refused there in the same words, and its
+// append writes only where the role's terms are still as loaded. Its
+// entry carries each term it changed, a cap of none too, and what it was.
+export function remaking(input: Remake, open: Open): Write<Remade, Evolved> {
   const given: Duties = Object.fromEntries(
     duties.filter((t) => input[t] !== undefined && (input[t] !== null || t === 'holders')).map((t) => [t, input[t]]),
   )
@@ -60,13 +63,17 @@ export function remaking(input: Remake, open: Open): Write<Remade> {
   return {
     op: 'circle:role:amend' satisfies Action,
     request: input,
-    state: async (tx) => {
-      const port = open(tx)
-      const { held, by } = await port.role(input.role)
-      const role = held.roles.get(input.role)
-      if (!role) {
+    load: async (db: Db) => {
+      const held = await open(db).role(input.role)
+      if (!held.roles.has(input.role)) {
         throw refusal(`no role ${input.role}`, 'Amend a role there is.')
       }
+      return held
+    },
+    state: async (tx, _, held) => {
+      const port = open(tx)
+      const by = await port.by()
+      const role = held.roles.get(input.role)!
       const was: Duties = Object.fromEntries(Object.keys(given).map((t) => [t, role[t as keyof Duties] ?? null]))
       await appending(port, 'circle:role:amend', payload(was), held, by, `the ${input.role} role`)
       return { role: input.role, was }

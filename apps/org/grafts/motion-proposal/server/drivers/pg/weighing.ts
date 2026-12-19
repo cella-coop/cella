@@ -5,6 +5,13 @@ import type { Adopting, Kept, Open, Weighing } from '../../ports/index.ts'
 // The Weighing port over the motion feat's motions and actions, core's
 // policies and `motion_proposal.*`.
 export const postgres: Open = (tx: Db): Weighing => ({
+  // Through the joined feat's published query, under the row-level policies
+  // of whoever the connection reads as, so one they cannot read is none.
+  async motion(motion) {
+    const { rows } = await tx.query<{ reads: boolean }>('SELECT EXISTS (SELECT FROM motion.readable WHERE id = $1) AS reads', [motion])
+    return rows[0].reads
+  },
+
   async cast(motion, member, marks) {
     const { rows } = await tx.query<Kept>(
       `INSERT INTO motion_proposal.ballot (circle, receipt, motion, member, marks, at)

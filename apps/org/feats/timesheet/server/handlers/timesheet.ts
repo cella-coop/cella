@@ -1,4 +1,4 @@
-import { atomic, call, personal, refusal, type Called, type Deps, type Write } from '@cella/org-db'
+import { atomic, call, personal, refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
 import { day, decide } from '@cella/org-models'
 import { actions } from '../../shared/models/actions.ts'
 import { event, evolve, key, versions, type Evolved, type Month } from '../../shared/models/evolve.ts'
@@ -10,16 +10,17 @@ type Action = keyof typeof actions
 type Asked = { atomic?: boolean }
 
 // Each handler reaches the database only through the Timesheets port,
-// which `open` opens on the write's transaction; the api hands it the pg
-// driver. Each command takes a list of items and runs them as one call,
-// each log's, correction's, submission's and approval's write a load, a
-// decide, an evolve and an append (architecture.md, "Handlers", "Plural
+// which `open` opens on the reader's connection for its load and on the
+// write's transaction for the rest; the api hands it the pg driver. Each
+// command takes a list of items and runs them as one call, each log's,
+// correction's, submission's and approval's write a load, as its reader
+// but a log's, a decide, an evolve and an append (architecture.md, "Handlers", "Plural
 // calls"); the guards still judge each item as the notary settles it,
 // the authority.
 
 // A call of `op`, one write for each item, the atomic its label declares
 // or its caller asks where the label leaves it to them.
-const calling = <I, T>(op: Action, items: readonly I[], deps: Deps, o: Asked, spec: (input: I) => Write<T>): Promise<Called<T>> =>
+const calling = <I, T, L>(op: Action, items: readonly I[], deps: Deps, o: Asked, spec: (input: I) => Write<T, L>): Promise<Called<T>> =>
   call(deps, op, atomic(actions[op], o.atomic), items.map(spec))
 
 // The command read as the domain event its entry will be, by the actor
@@ -66,8 +67,9 @@ const approved = (m: Month | undefined, then = '') => {
   }
 }
 
-// Logs an entry: its id reserved and its month loaded, evolved, judged
-// by the rules, then inserted, the feat's trigger making the member's
+// Logs an entry: its id reserved and its month loaded inside the write's
+// transaction, beside the number it reserves, evolved, judged by the
+// rules, then inserted, the feat's trigger making the member's
 // month in the entry's circle if it is the month's first there. A log
 // into an approved month is refused before evolve in that trigger's
 // words; `timesheet.logs` checks again that it is the actor's own time, on
@@ -96,26 +98,36 @@ export async function log(items: readonly Log[], deps: Deps, open: Open, o: Aske
   return calling('timesheet:entry:log', items, deps, o, (i) => logging(i, open))
 }
 
+// An entry and its month as their reader loads them, before the write's
+// transaction: an entry not there, or one they cannot read, refused in the
+// same words, so a refusal never tells that an entry exists.
+export const loading = (entry: string, open: Open) => async (db: Db): Promise<Evolved> => {
+  const s = await open(db).load(entry)
+  if (!s) {
+    throw refusal(`no entry ${entry}`)
+  }
+  return s
+}
+
 // Corrects an entry by lowering its time to the minutes given, to none
 // where none was worked; a correction to more than it holds leaves it as
-// it is. The entry and its month are loaded, evolved, judged by the rules
-// and appended: one of no entry is refused in the words of its guard, one
-// in an approved month in `timesheet.lowers`' words, before evolve;
+// it is. The entry and its month are loaded as its reader, evolved,
+// judged by the rules and appended: one of no entry is refused in the
+// words of its guard, one in an approved month in `timesheet.lowers`'
+// words, before evolve;
 // `timesheet.corrects` checks again that it is the actor's own entry, and
 // `timesheet.lowers` that it only lowers. A graft that corrects it under
 // a write of its own runs this. The payload names the entry's circle,
 // read from it, which the guards read.
-export const correcting = (input: Correct, open: Open): Write<Corrected> => ({
+export const correcting = (input: Correct, open: Open): Write<Corrected, Evolved> => ({
   op: 'timesheet:entry:correct' satisfies Action,
   request: input,
-  state: async (tx) => {
+  load: loading(input.entry, open),
+  state: async (tx, _, s) => {
     const op = 'timesheet:entry:correct'
     const port = open(tx)
-    const { state: s, by } = await port.load(input.entry)
+    const by = await port.by()
     const t = [...s.entries.values()][0]
-    if (!t) {
-      throw refusal(`no entry ${input.entry}`)
-    }
     approved([...s.months.values()][0], ': its entries stand')
     const next = evolve(s, happened(op, { entry: t.id, member: t.member, minutes: pending }, by))
     decided(op, `entry ${t.id}`, { entry: t.id, member: t.member, actor: by.actor })
@@ -130,13 +142,23 @@ export async function correct(items: readonly Correct[], deps: Deps, open: Open,
   return calling('timesheet:entry:correct', items, deps, o, (i) => correcting(i, open))
 }
 
-// Loads a member's month in a circle, refuses it as `ready` does, evolves
-// it by the command's event, judged by the rules over what evolve leaves,
-// and appends it only where it is still as approved as it was loaded. It
-// returns the month evolve left.
-const moving = async (port: Timesheets, op: Action, input: Period, ready: (m: Month | undefined) => void, judged: (m: Month, entries: number, by: By) => Record<string, unknown>) => {
-  const { state: s, entries, by } = await port.month(input)
+// A member's month in a circle as its reader loads it, before the write's
+// transaction, none where there is none or they cannot read it, refused as
+// `ready` does.
+const period = (input: Period, open: Open, ready: (m: Month | undefined) => void) => async (db: Db): Promise<Evolved> => {
+  const s = await open(db).month(input)
   ready(s.months.get(key(input)))
+  return s
+}
+
+// Evolves the month its reader loaded by the command's event, judged by
+// the rules over what evolve leaves and the month's entries with time in
+// them, as the write's transaction reads them, and appends it only where
+// it is still as approved as it was loaded. It returns the month evolve
+// left.
+const moving = async (port: Timesheets, op: Action, input: Period, s: Evolved, judged: (m: Month, entries: number, by: By) => Record<string, unknown>) => {
+  const by = await port.by()
+  const entries = await port.entries(input)
   const next = evolve(s, happened(op, { member: input.member, month: input.month, circle: input.circle }, by))
   const m = next.months.get(key(input))!
   decided(op, `the member's ${input.month} in ${input.circle}`, judged(m, entries, by))
@@ -150,11 +172,12 @@ const moving = async (port: Timesheets, op: Action, input: Period, ready: (m: Mo
 // again it is the actor's own and has time of that circle in it; their
 // month of another circle stays as it stands. A graft that submits it
 // under a write of its own runs this.
-export const submitting = (input: Period, open: Open): Write<Submitted> => ({
+export const submitting = (input: Period, open: Open): Write<Submitted, Evolved> => ({
   op: 'timesheet:period:submit' satisfies Action,
   request: input,
-  state: async (tx) => {
-    const m = await moving(open(tx), 'timesheet:period:submit', input, (m) => approved(m), (m, entries, by) => ({
+  load: period(input, open, (m) => approved(m)),
+  state: async (tx, _, s) => {
+    const m = await moving(open(tx), 'timesheet:period:submit', input, s, (m, entries, by) => ({
       member: input.member,
       actor: by.actor,
       period: m.member,
@@ -178,20 +201,20 @@ export async function submit(items: readonly Period[], deps: Deps, open: Open, o
 // `timesheet.stays_approved`. The payload names the circle, whose scope
 // the approve-time mandate must cover. `timesheet.approves` checks again
 // it was submitted, its month is over and the approver is not its member.
-const approving = (input: Period, open: Open): Write<Approved> => ({
+const approving = (input: Period, open: Open): Write<Approved, Evolved> => ({
   op: 'timesheet:period:approve' satisfies Action,
   request: input,
-  state: async (tx) => {
-    const ready = (m: Month | undefined) => {
-      if (!m) {
-        throw refusal(`the member has no timesheet for ${input.month} in ${input.circle}`)
-      }
-      approved(m)
-      if (!m.submitted) {
-        throw refusal(`the member's ${m.month} in ${m.circle} is not submitted`)
-      }
+  load: period(input, open, (m) => {
+    if (!m) {
+      throw refusal(`the member has no timesheet for ${input.month} in ${input.circle}`)
     }
-    const m = await moving(open(tx), 'timesheet:period:approve', input, ready, (m, _, by) => ({
+    approved(m)
+    if (!m.submitted) {
+      throw refusal(`the member's ${m.month} in ${m.circle} is not submitted`)
+    }
+  }),
+  state: async (tx, _, s) => {
+    const m = await moving(open(tx), 'timesheet:period:approve', input, s, (m, _, by) => ({
       member: m.member,
       approved: m.approved === null ? null : day(m.approved),
       approver: m.approver,

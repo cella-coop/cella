@@ -10,11 +10,12 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { single, write, type Called, type Db, type Deps } from '@cella/org-db'
+import { holding, lending, lent, single, write, type Called, type Db, type Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
 import { replay, type Entry } from '../shared/models/evolve.ts'
 import type { Ran } from '../shared/models/payslip.ts'
 import { approve, approving, generate, pay } from '../server/handlers/run.ts'
+import { saveBody } from '../server/handlers/body.ts'
 import { postgres } from '../server/drivers/pg/payslips.ts'
 import type { Open } from '../server/ports/index.ts'
 
@@ -246,12 +247,20 @@ test('a write\'s transaction reads every row, whoever writes, and the guards rea
 // generation, an approval and a payment write the run and payslips evolve
 // leaves, which their entries replay to, row for row; a write over a run
 // prepared, approved or paid already, or not there, or that the rules
-// refuse, is refused before the append, and an append over a run another
-// write approved since its load is refused. The terms' ratio is widened
-// first, so Amina's salary keeps within it.
+// refuse, is refused before the append, an append over a run another
+// write approved since its load is refused, and a command on a run or a
+// payslip its actor cannot read is refused as one on a run or a payslip
+// not there. The terms' ratio is widened first, so Amina's salary keeps
+// within it.
 const scope = 'handlers.example'
 const officer = 'officer@handlers.example'
-const as = (actor: string): Deps => ({ db: db as unknown as Db, actor, sign: signer(scope, actor, fixture(actor, 'laptop')) })
+const stranger = 'stranger@handlers.example'
+// A member's reads as the server lends them: each statement in a
+// transaction of its own, as the app's role reading for the member, under
+// every row-level policy; their write's transaction on the test's
+// connection.
+const lend = lending({ connect: async () => ({ query: ((text: string, values?: unknown[]) => db.query(text, values)) as Db['query'], release: () => {} }) }, 'cella_app')
+const as = (actor: string): Deps => ({ db: lent((fn) => lend(actor, fn)).db, borrow: holding(db as unknown as Db), actor, sign: signer(scope, actor, fixture(actor, 'laptop')) })
 const reason = (out: { state: string; reason?: string }) => (out.state === 'refused' ? (out.reason ?? '') : out.state)
 
 // The pg driver, each append it makes counted, and `after` run after each
@@ -358,10 +367,24 @@ test('a write over a run prepared, approved or paid already, or not there, or th
 })
 
 test('an append over a run another write approved since its load is refused', async () => {
-  const { open } = counted((tx) => tx.query(`UPDATE payslip.run SET approved = '2026-11-02', approver = $1 WHERE month = '2027-04'`, [officer]))
+  const { open } = counted(() => db.query(`UPDATE payslip.run SET approved = '2026-11-02', approver = $1 WHERE month = '2027-04'`, [officer]))
   assert.equal(reason(await once(approve, { month: '2027-04' }, as(officer), open)), '2027-04\'s run moved on since it was read')
-  const { rows: left } = await db.query(`SELECT approved FROM payslip.run WHERE month = '2027-04'`)
-  assert.deepEqual(left, [{ approved: null }], 'the refusal rolled the other write back with it')
+  const { rows: left } = await db.query(`SELECT to_char(approved, 'YYYY-MM-DD') AS approved FROM payslip.run WHERE month = '2027-04'`)
+  assert.deepEqual(left, [{ approved: '2026-11-02' }], 'the other write stands')
+})
+
+test('a command on a run or a payslip its actor cannot read is refused as one not there, in the same words, before it writes anything', async () => {
+  const { open, seen } = counted()
+  const entries = async () => Number((await db.query<{ n: string }>('SELECT count(*) AS n FROM cella.log')).rows[0].n)
+  const before = await entries()
+  assert.equal(reason(await once(approve, { month: '2027-03' }, as(stranger), open)), 'no run for 2027-03')
+  assert.equal(reason(await once(approve, { month: '2024-07' }, as(stranger), open)), 'no run for 2024-07', 'the same words as a run not there')
+  assert.equal(reason(await once(pay, { month: '2027-03' }, as(stranger), open)), 'no run for 2027-03')
+  const { rows: [slip] } = await db.query<{ id: string }>(`SELECT id FROM payslip.payslip WHERE month = '2027-03' ORDER BY id LIMIT 1`)
+  const saved = await saveBody([{ payslip: slip.id, snapshot: new Uint8Array(), base: '', contributors: [stranger] }], as(stranger), open)
+  assert.deepEqual(saved.refused, [{ item: 0, reason: `no payslip ${slip.id}`, fix: null }])
+  assert.equal(seen.appends, 0, 'no refused write reached the append')
+  assert.equal(await entries(), before, 'nothing is logged')
 })
 
 // A call of several runs is one entry, signed once, and stands or falls

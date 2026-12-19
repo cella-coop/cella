@@ -7,6 +7,7 @@ import { expense, expenses, listing } from '../drivers/pg/expense.ts'
 import * as forms from './forms.ts'
 import { contract } from './contract.ts'
 import { queries } from './queries.ts'
+import { readable } from '../drivers/pg/readable.ts'
 import { bodyActions, bodyMount, withBody } from './body.ts'
 
 export { approve, approving, capture, capturing, refuse, reimburse, reimbursing, saveBody, submit } from './writes.ts'
@@ -24,7 +25,7 @@ export const slice: Slice = {
   // Its public ops, which other slices guard on, run or react to, and
   // whose requests only expand (tools/public.mjs).
   public: ['expense:expense:approve', 'expense:expense:capture', 'expense:expense:reimburse'],
-  queries: { ...contract, ...queries },
+  queries: { ...contract, ...queries, readable },
   collections: {
     expenses: {
       list: listing,

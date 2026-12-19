@@ -18,6 +18,10 @@ export interface Adopting {
 // graft does and never by how a system does it (architecture.md, "Ports
 // and drivers"). Its pg driver, `drivers/pg/weighing.ts`, implements it.
 export interface Weighing {
+  // Whether the connection it is opened on reads the motion: opened on
+  // the reader's, before the write's transaction, false where there is
+  // none or its reader cannot read it.
+  motion(motion: string): Promise<boolean>
   // Keeps a member's ballot on a motion, received on the verdict date in
   // the motion's circle; none where there is no such motion.
   cast(motion: string, member: string, marks: Record<string, number>): Promise<Kept | undefined>
@@ -37,6 +41,7 @@ export interface Weighing {
   adopting(motion: string): Promise<Adopting[]>
 }
 
-// Opens the port on a connection or a write's transaction, so its
-// statements run where the handler runs.
+// Opens the port on a connection: on the reader's for `motion`, which
+// reads as they do, and on the transaction a write hands its state for
+// the rest, so its statements run inside the notary's transaction.
 export type Open = (tx: Db) => Weighing

@@ -28,6 +28,10 @@ export interface Member {
 // graft does and never by how a system does it (architecture.md, "Ports
 // and drivers"). Its pg driver, `drivers/pg/candidacy.ts`, implements it.
 export interface Candidacies {
+  // Whether the connection it is opened on reads the worker: opened on
+  // the reader's, before the write's transaction, false where there is
+  // none or its reader cannot read it.
+  reads(worker: string): Promise<boolean>
   // Reads the worker the command names, their membership and their
   // candidacy as evolve holds it, each null where there is none, with who
   // writes on the verdict date.
@@ -37,6 +41,7 @@ export interface Candidacies {
   append(next: Opened): Promise<void>
 }
 
-// Opens the port on the transaction a write hands its state, so its
-// statements run inside the notary's transaction.
+// Opens the port on a connection: on the reader's for `reads`, which
+// reads as they do, and on the transaction a write hands its state for
+// the rest, so its statements run inside the notary's transaction.
 export type OpenCandidacies = (tx: Db) => Candidacies

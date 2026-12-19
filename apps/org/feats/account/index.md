@@ -419,7 +419,13 @@ Each of account's own handlers loads, decides, evolves and appends, as
 expense's do
 ([handlers](../../../../_corpus/doc/architecture.md#handlers)), inside
 the notary's transaction `write` opens. The load reads what the command
-names and the write's verdict date; the command is read as the domain
+names and the write's verdict date, inside the transaction, since the
+rules judge the whole: every period, the chart, every account a holder
+holds, or whether a rule was copied; a close and a body's save first
+load the period or record they name as their actor reads it, before
+the transaction, under every row-level policy they read by, and refuse
+one not there, or one the actor cannot read, in the same words, so a
+refusal never tells that it exists. The command is read as the domain
 event its entry will be, by the actor on the verdict date; account's own
 evolve (`shared/models/evolve.ts`) makes the state it leaves,
 and account's rules (`shared/models/rules.ts`) judge that state,
@@ -442,8 +448,9 @@ own, all or nothing as its label declares.
 - `closePeriod` (ordered): loads the books' periods, evolves the month closed
   on the verdict date and judges it by `account.closes`' rules; the
   append sets its `closed` only where it is still open, else `<month>
-  moved on since it was read`. A month the books do not hold is refused
-  at the load, `no period <month>`, as `account.closes` says it, and one
+  moved on since it was read`. A month the books do not hold, or one its
+  closer cannot read, is refused as they load it, before the
+  transaction, `no period <month>`, as `account.closes` says it, and one
   closed already, `<month> closed on <day>`, in the trigger's words,
   before evolve would refuse it. The payload names the period's circle,
   read from it. The update takes the period's row, which the graft's
@@ -489,7 +496,9 @@ opened on the write's transaction: to load the periods, the chart or a
 holder's accounts, and the terms a rule makes, each with who writes and
 the verdict date; to append a period, the accounts opened, the accounts
 frozen and the terms copied; and to lock and save the body of an
-account, a period or terms. Its pg driver, `server/drivers/pg/books.ts`,
+account, a period or terms. Opened on the reader's connection, its
+`circle` reads a period, an account or terms as they read it, a close's
+and a body's save's load. Its pg driver, `server/drivers/pg/books.ts`,
 holds their SQL; the api binds each handler to it
 (`server/api/writes.ts`), so the shell, the grafts that compose
 `freezing`, `opening` and `holding` inside their own writes, and every

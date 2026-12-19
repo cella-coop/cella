@@ -14,15 +14,29 @@ type Asked = { atomic?: boolean }
 // call holds no item. A layout command's items all cite a motion, its op
 // the motion's, or none does, its op the holder's at once; a call holding
 // both is no call of one op, which `call` throws.
-export function calling<T>(none: Action, writes: Write<T>[], deps: Deps, o: Asked): Promise<Called<T>> {
+export function calling<T, L = void>(none: Action, writes: Write<T, L>[], deps: Deps, o: Asked): Promise<Called<T>> {
   const op = (writes[0]?.op ?? none) as Action
   return call(deps, op, atomic(actions[op], o.atomic), writes)
 }
 
 // Each handler reaches the database only through the Circles port, which
-// `open` opens on the write's transaction; the api hands it the pg driver.
-// Each loads what its command names, evolves it by the command's event,
-// judges it and appends it (`appending`).
+// `open` opens on the reader's connection for a load and on the write's
+// transaction for the rest; the api hands it the pg driver. Each loads
+// what its command names, evolves it by the command's event, judges it
+// and appends it (`appending`). A circle or a role the command names is
+// loaded first as its reader reads it, one they cannot read refused as
+// one not there, in the same words, so a refusal never tells that it
+// exists.
+
+// A circle as its reader loads it, before the write's transaction: one not
+// there, or one they cannot read, refused in the words given.
+const seen = (circle: string, open: Open, fix?: string) => async (db: Db): Promise<Evolved> => {
+  const held = await open(db).load(circle)
+  if (!held) {
+    throw refusal(`no circle ${circle}`, fix)
+  }
+  return held
+}
 
 // A write named for its verb in -ing, as `amending`, is the write itself,
 // which a graft may extend in its transaction, as membership-motion keeps
@@ -63,15 +77,18 @@ const terms = ['name', 'purpose', 'procedure'] as const
 
 // Amends a circle, citing the motion that changes it: its name, its
 // purpose or its procedure from the verdict date, its id never. It loads
-// the circle, held against every other write of it, an amendment of none
-// refused there, and its entry carries each term it changed and what it
-// was as loaded; its append writes only where its terms are still so.
-export function amending(input: Amend, open: Open): Write<Amended> {
+// the circle as its reader reads it, an amendment of none, or of one they
+// cannot read, refused there in the same words; then again on the write's
+// transaction, held against every other write of it; its entry carries
+// each term it changed and what it was as loaded there, and its append
+// writes only where its terms are still so.
+export function amending(input: Amend, open: Open): Write<Amended, Evolved> {
   const given: Terms = Object.fromEntries(terms.filter((t) => input[t] !== undefined && input[t] !== null).map((t) => [t, input[t]]))
   const payload = (was: Terms) => ({ circle: input.circle, ...given, was, motion: input.motion })
   return {
     op: 'circle:circle:amend' satisfies Action,
     request: input,
+    load: seen(input.circle, open, 'Amend a circle there is.'),
     state: async (tx) => {
       const port = open(tx)
       const { held, by } = await port.circle(input.circle, true)
@@ -302,12 +319,15 @@ export function retire(items: readonly Retire[], deps: Deps, open: Open, o: Aske
 
 // Sets or clears a circle's own icon, a cosmetic setting apart from its
 // name, purpose, procedure and features, at once by a holder of
-// `arrange-features` over it: it loads the circle, one there is not
-// refused there, and appends its icon, the last write winning. A call of
-// several sets each circle's its guards let stand.
-const iconing = (input: Icon, open: Open): Write<Iconed> => ({
+// `arrange-features` over it: it loads the circle as its reader reads it,
+// one there is not, or one they cannot read, refused there in the same
+// words, then again on the write's transaction, and appends its icon, the
+// last write winning. A call of several sets each circle's its guards let
+// stand.
+const iconing = (input: Icon, open: Open): Write<Iconed, Evolved> => ({
   op: 'circle:circle:icon' satisfies Action,
   request: input,
+  load: seen(input.circle, open),
   state: async (tx) => {
     const port = open(tx)
     const { held, by } = await port.circle(input.circle, false)

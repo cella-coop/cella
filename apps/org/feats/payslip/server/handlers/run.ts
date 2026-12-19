@@ -9,9 +9,11 @@ import type { By, Due, Open, Payslips } from '../ports/index.ts'
 type Action = keyof typeof actions
 
 // Each handler reaches the database only through the Payslips port,
-// which `open` opens on the write's transaction; the api hands it the pg
-// driver. Each command takes a list of runs and runs them as one call,
-// each item's write a load, a decide, an evolve and an append
+// which `open` opens on the reader's connection for its load and on the
+// write's transaction for the rest; the api hands it the pg driver. Each
+// command takes a list of runs and runs them as one call, each item's
+// write a load, as its reader for an approval and a payment, a decide, an
+// evolve and an append
 // (architecture.md, "Handlers", "Plural calls"), as expense's are; the
 // guards and the triggers still judge each item as the notary settles it,
 // the authority.
@@ -62,14 +64,15 @@ async function appended(port: Payslips, next: Evolved, from: Evolved | null, due
   return { month: next.month, day, circle, ...(await port.tally(next.month)) }
 }
 
-// The month's run loaded, refused in its guards' words where there is
-// none.
-async function loaded(port: Payslips, month: string): Promise<{ s: Evolved; by: By }> {
-  const { run, by } = await port.load(month)
-  if (!run) {
+// A month's run as its reader loads it, before the write's transaction:
+// none, or one they cannot read, refused in its guards' words, the same
+// for both, so a refusal never tells that a run exists.
+const loading = (month: string, open: Open) => async (db: Db): Promise<Evolved> => {
+  const s = await open(db).load(month)
+  if (!s) {
     throw refusal(`no run for ${month}`)
   }
-  return { s: run, by }
+  return s
 }
 
 // Each payslip's figures as the payload commits to them, its member the
@@ -93,6 +96,8 @@ const committing = (dues: Due[]): Figures =>
 // before anything is written. The payslip-timesheet graft wraps it with
 // the hours of their approved months, which it requires. The payload
 // names the run's circle, as its INSERT wrote it, which the guards read.
+// Whether the month holds a run is read inside the write's transaction,
+// which sees every run, so one its reader cannot read still refuses it.
 export const generating = (input: Run, open: Open): Write<Ran> => {
   let committed: Figures = []
   return {
@@ -101,7 +106,8 @@ export const generating = (input: Run, open: Open): Write<Ran> => {
     state: async (tx) => {
       const op = 'payslip:run:generate'
       const port = open(tx)
-      const { run, by } = await port.load(input.month)
+      const run = await port.load(input.month)
+      const by = await port.by()
       if (run) {
         throw refusal(`the ${input.month} run was prepared on ${run.generated}`)
       }
@@ -133,22 +139,23 @@ export async function timing(tx: Db, month: string, minutes: { member: string; m
   return open(tx).time(month, minutes)
 }
 
-// Approves a run on the verdict date, as the actor: loaded, evolved by
-// the approval, judged by the rules, and appended only where it is still
-// unapproved and unpaid as it was loaded. One approved already is refused
-// before evolve's step would throw, in `payslip.approved_once`'s words;
-// `payslip.approves` checks again that its pay keeps within the coop's
-// ratio. The payslip-transaction graft wraps it with the entry accruing
-// its pay. The payload names the run's circle, read from it, which the
-// guards read; an approval of no run is refused in the words of its
-// guard.
-export const approving = (input: Run, actor: string, open: Open): Write<Ran> => ({
+// Approves a run on the verdict date, as the actor: loaded as its reader,
+// evolved by the approval, judged by the rules, and appended only where
+// it is still unapproved and unpaid as it was loaded. One approved
+// already is refused before evolve's step would throw, in
+// `payslip.approved_once`'s words; `payslip.approves` checks again that
+// its pay keeps within the coop's ratio. The payslip-transaction graft
+// wraps it with the entry accruing its pay. The payload names the run's
+// circle, read from it, which the guards read; an approval of no run is
+// refused in the words of its guard.
+export const approving = (input: Run, actor: string, open: Open): Write<Ran, Evolved> => ({
   op: 'payslip:run:approve' satisfies Action,
   request: input,
-  state: async (tx) => {
+  load: loading(input.month, open),
+  state: async (tx, _, s) => {
     const op = 'payslip:run:approve'
     const port = open(tx)
-    const { s, by } = await loaded(port, input.month)
+    const by = await port.by()
     if (s.approved) {
       throw refusal(`the ${s.month} run was approved on ${s.approved}`)
     }
@@ -164,20 +171,22 @@ export async function approve(items: readonly Run[], deps: Deps, open: Open, o: 
   return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => approving(i, deps.actor, open)))
 }
 
-// Pays an approved run on the verdict date: loaded, evolved by the
-// payment, judged by the rules, and appended only where it is still
-// approved and unpaid as it was loaded. One paid already or not approved
-// is refused before evolve's step would throw, in `payslip.stays`' words.
-// The payslip-transaction graft wraps it with the payment from the bank.
-// The payload names the run's circle, read from it, which the guards
-// read; a payment of no run is refused in the words of its guard.
-export const paying = (input: Run, open: Open): Write<Ran> => ({
+// Pays an approved run on the verdict date: loaded as its reader, evolved
+// by the payment, judged by the rules, and appended only where it is
+// still approved and unpaid as it was loaded. One paid already or not
+// approved is refused before evolve's step would throw, in
+// `payslip.stays`' words. The payslip-transaction graft wraps it with the
+// payment from the bank. The payload names the run's circle, read from
+// it, which the guards read; a payment of no run is refused in the words
+// of its guard.
+export const paying = (input: Run, open: Open): Write<Ran, Evolved> => ({
   op: 'payslip:run:pay' satisfies Action,
   request: input,
-  state: async (tx) => {
+  load: loading(input.month, open),
+  state: async (tx, _, s) => {
     const op = 'payslip:run:pay'
     const port = open(tx)
-    const { s, by } = await loaded(port, input.month)
+    const by = await port.by()
     if (s.paid) {
       throw refusal(`the ${s.month} run was paid on ${s.paid}`)
     }

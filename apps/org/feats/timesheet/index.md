@@ -75,18 +75,22 @@ stands; approved first, it is refused. Approval is therefore ordered, as
 closing a period of the books is, and every log and correction stays
 confluent. At rung 1 the entry's triggers read its period `FOR SHARE` and
 the approval updates it, so Postgres serialises them. A correction of
-an entry not there is refused by its handler before its payload is
-built, in its guard's words: `no entry <id>`. Every other refusal before the
+an entry not there, or of one its actor cannot read, is refused by its
+handler as it loads it, before its payload is built, in the same words,
+its guard's: `no entry <id>`, so a refusal never tells that an entry
+exists. Every other refusal before the
 append is said below.
 
 Each of timesheet's handlers loads, decides, evolves and appends, as
 expense's do ([handlers](../../../../_corpus/doc/architecture.md#handlers)).
-A log reserves the id its entry takes, names its circle, the one it
-names or the root's, and loads its member's month of its day in that
-circle; a correction loads the entry it names and its month; a
-submission and an approval load the month they name and, for a
-submission, its entries with time in them. Each reads the write's
-verdict date and its actor, reads the command as the domain event its
+A log, inside the write's transaction, reserves the id its entry takes,
+names its circle, the one it names or the root's, and loads its
+member's month of its day in that circle; a correction loads the entry
+it names and its month, and a submission and an approval the month they
+name, as their reader, before the write's transaction, under every
+row-level policy they read by, a month its reader cannot read loading
+as none. Inside the transaction each reads the write's verdict date and
+its actor, a submission the month's entries with time in them, reads the command as the domain event its
 entry will be, and evolves what it loaded by timesheet's own evolve.
 What evolve would refuse is refused before it, in the words of the
 trigger or the guard that refuses it: a log into an approved month,
@@ -119,10 +123,13 @@ first day of a month evolve submitted, and approves a month evolve
 approved, by its actor. An entry's minutes are personal, so evolve
 holds only that the log commits to them, and the append takes them
 beside it, as expense's takes a claim's label. A body's save stays a
-write of its own. Each command maps each item to its write and runs
-them as one call (core db's `call`), the atomic its label declares:
-item by item, each in its own savepoint, so one item's load sees what
-the items before it wrote. The specs `logging`, `correcting` and
+write of its own; it loads the entry it names as its reader first, and
+what it writes it reads again inside the transaction. Each command maps
+each item to its write and runs them as one call (core db's `call`),
+the atomic its label declares: item by item, each in its own savepoint.
+Each item but a log loads before the call's transaction, so no such
+item's load sees what another wrote, and a second approval of one month
+in a call is refused as an append over a month approved since its load. The specs `logging`, `correcting` and
 `submitting`, one item's write, are what a graft wraps in a write of
 its own, as `project-timesheet` files an entry under a project. The
 collection's actions and core's people's call each command with one
@@ -134,9 +141,11 @@ its imports, call `logEntry` with one item through core db's `single`.
 The handlers reach the database only through one port, `Timesheets`
 (`server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
-opened on the write's transaction: to claim a new entry's id and load
-its month, load an entry and its month, load a month with its entries
-with time in them, append what evolve left, and lock and save its body. Its pg
+opened on the reader's connection for a load and on the write's
+transaction for the rest: to claim a new entry's id and load its month,
+load an entry and its month or a month, as its reader reads them, read
+who writes and the verdict date, count a month's entries with time in
+them, append what evolve left, and lock and save its body. Its pg
 driver, `server/drivers/pg/timesheets.ts`, holds their SQL; the api
 binds each handler to it (`server/api/writes.ts`), so `logging`,
 as `project-timesheet` calls it, and every write a graft or a test
@@ -289,8 +298,8 @@ that each handler writes the entries and months evolve leaves, which its
 entries replay to, row for row, a correction lowering alone; that a
 write over an entry or a month not there, over an approved month, or
 that the rules refuse is refused before the append; and that an append
-over a month another write approved since its load is refused, rolling
-that write back with it; that a call of a week's entries is one entry,
+over a month another write approved since its load is refused, the
+other write standing; that a call of a week's entries is one entry,
 applying each day that stands and naming each refused one by its place;
 that a call where nothing applied is no entry; that a call of approvals
 is approved whole unless its caller asks each month alone; and that each

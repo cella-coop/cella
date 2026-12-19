@@ -19,7 +19,7 @@ import type { BodySave } from '../../shared/models/body.ts'
 // atomic as its label declares, or as its caller asks where the label
 // leaves it to them.
 
-export const record = (tx: Db, entry: Entry, corrects?: string) => recording.record(tx, entry, corrects, postgres)
+export const record = (tx: Db, entry: Entry) => recording.record(tx, entry, undefined, postgres)
 export const codes = <R extends Role>(db: Db, roles: readonly R[]) => recording.codes(db, roles, postgres)
 export { logged } from '../handlers/record.ts'
 

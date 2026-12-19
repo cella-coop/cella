@@ -13,7 +13,8 @@ import { evolved, keyed, pending } from './evolved.ts'
 export async function enrolling(tx: Db, input: Enrol, open: Open): Promise<{ enrolled: string }> {
   const people = open(tx)
   const key = keyed(input.key)
-  const { state, today } = await people.load({ devices: [key] })
+  const state = await people.load({ devices: [key] })
+  const today = await people.today()
   if (state.devices.has(key)) {
     throw refusal('this device key is enrolled already')
   }

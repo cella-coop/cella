@@ -8,6 +8,7 @@ import { employments, today, worker } from '../drivers/pg/worker.ts'
 import { workerRef, type Contract, type Hire } from '../../shared/models/worker.ts'
 import { contract } from './contract.ts'
 import { queries } from './queries.ts'
+import { readable } from '../drivers/pg/readable.ts'
 
 export { hireWorker, hiring } from './writes.ts'
 export { employments, today, worker } from '../drivers/pg/worker.ts'
@@ -47,7 +48,7 @@ export const hired = (form: Form): Hire => ({
 // device, as the people collection's New form.
 export const slice: Slice = {
   name: 'employment',
-  queries: { ...contract, ...queries },
+  queries: { ...contract, ...queries, readable },
   // A worker, by the Ref their attachments are tied to, read as the viewer.
   records: { workers: async (db, address) => (await worker(db, [address]))[0] ?? null },
   extends: {

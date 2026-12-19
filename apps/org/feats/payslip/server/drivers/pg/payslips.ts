@@ -7,14 +7,15 @@ import type { By, Open, Payslips } from '../../ports/index.ts'
 // verdict date.
 const by = `current_setting('cella.actor') AS actor, to_char(cella.verdict_date(), 'YYYY-MM-DD') AS today`
 
-// A run's columns as evolve holds them, with its owning circle.
-const run = `r.circle, r.month, to_char(r.generated, 'YYYY-MM-DD') AS generated, to_char(r.approved, 'YYYY-MM-DD') AS approved,
+// A run's columns as evolve holds them.
+const run = `r.month, to_char(r.generated, 'YYYY-MM-DD') AS generated, to_char(r.approved, 'YYYY-MM-DD') AS approved,
   r.approver, to_char(r.paid, 'YYYY-MM-DD') AS paid`
 
-type Loaded = Omit<Evolved, 'payslips'> & { circle: string }
+type Loaded = Omit<Evolved, 'payslips'>
 
-// The Payslips port over `payslip.run` and `payslip.payslip`, on a
-// write's transaction.
+// The Payslips port over `payslip.run` and `payslip.payslip`, on the
+// reader's connection for a load and on a write's transaction for the
+// rest.
 export const postgres: Open = (tx: Db): Payslips => ({
   async currency(month) {
     const { rows } = await tx.query<{ currency: string }>(`SELECT payslip.currency($1)`, [month])
@@ -36,17 +37,21 @@ export const postgres: Open = (tx: Db): Payslips => ({
     }))
   },
 
+  // Under the row-level policies of whoever the connection reads as, so a
+  // run its reader cannot read is none.
   async load(month) {
-    const { rows } = await tx.query<{ r: Loaded | null } & By>(
-      `SELECT (SELECT row_to_json(x) FROM (SELECT ${run} FROM payslip.run r WHERE r.month = $1) x) AS r, ${by}`,
-      [month],
-    )
-    const { r, actor, today } = rows[0]
-    if (!r) {
-      return { run: null, circle: null, by: { actor, today } }
-    }
-    const { circle, ...held } = r
-    return { run: { ...held, payslips: [] }, circle, by: { actor, today } }
+    const { rows } = await tx.query<Loaded>(`SELECT ${run} FROM payslip.run r WHERE r.month = $1`, [month])
+    return rows[0] ? { ...rows[0], payslips: [] } : null
+  },
+
+  async there(payslip) {
+    const { rows } = await tx.query('SELECT FROM payslip.payslip WHERE id = $1', [payslip])
+    return rows.length === 1
+  },
+
+  async by() {
+    const { rows } = await tx.query<By>(`SELECT ${by}`)
+    return rows[0]
   },
 
   // A new run inserted, refused by its trigger where the month holds one

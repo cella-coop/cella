@@ -3,14 +3,15 @@ import { day } from '@cella/org-models'
 import { actions } from '../../shared/models/actions.ts'
 import type { Close, Closed } from '../../shared/models/motion.ts'
 import { closes, openUntil } from '../../shared/models/rules.ts'
+import type { Evolved } from '../../shared/models/evolve.ts'
 import type { Open } from '../ports/index.ts'
-import { decided, evolved, happened, moved, opened, refusing } from './evolved.ts'
+import { decided, evolved, happened, loading, moved, opened, reading, refusing } from './evolved.ts'
 
 const op = 'motion:motion:close'
 
 // The close as a write a graft may extend in its transaction, as
 // membership-motion does with the admissions a passing close makes. The
-// motion loaded, evolve closes it on the verdict date at the close's own
+// motion loaded inside the write's transaction, as a vote's is, evolve closes it on the verdict date at the close's own
 // receipt, its cutoff, which fixes the stances that made it, those
 // received before it; `closes`' rules judge it, and the append writes it
 // only where the motion is still open, its version. A close of no motion,
@@ -25,8 +26,9 @@ export function closing(input: Close, open: Open): Write<Closed> {
     op,
     request: input,
     state: async (tx) => {
+      const s = await loading(input.motion, open)(tx)
       const motions = open(tx)
-      const { state, receipt, by } = await motions.load(input.motion)
+      const { state, receipt, by } = await reading(motions, s)
       const loaded = state.motions.get(input.motion)
       if (loaded?.closed) {
         throw refusal(`${loaded.id} closed on ${loaded.closed}`)

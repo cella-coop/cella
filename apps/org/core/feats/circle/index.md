@@ -1580,7 +1580,11 @@ and the state evolve leaves, and appends it (`appending`,
 `server/handlers/evolving.ts`). A rule's refusal comes before evolve's,
 in the rule's reason and fix. The guards still judge each write as the
 notary settles it: what the rules over several records say, a role's
-cap and a motion's carrying it are theirs alone.
+cap and a motion's carrying it are theirs alone. A circle or a role an
+amendment or an icon names is loaded first as its actor reads it,
+before the write's transaction, under every row-level policy they read
+by ([reading](#reading)): one not there, or one they cannot read, is
+refused in the same words, so a refusal never tells that it exists.
 
 - `amend`, `arrange`, `show`, `hideItem`, `enable` and `amendRole` each
   write the write its builder in -ing makes (`amending`, `arranging`,
@@ -1606,11 +1610,12 @@ cap and a motion's carrying it are theirs alone.
   which evolve leaves out; it commits them with the motion. The
   membership-motion graft carries it out as a passing motion's `circle`
   action.
-- `amend` (ordered): loads the circle under its lock, an amendment of
-  none refused there; its entry's `was` is each term it changes as
-  loaded, and a circle's version is its name, purpose and procedure as
-  loaded, so an amendment over a circle another changed since changes
-  no row and is refused.
+- `amend` (ordered): loads the circle as its actor reads it, an
+  amendment of none, or of one they cannot read, refused there, then
+  again under its lock on the write's transaction; its entry's `was` is
+  each term it changes as loaded there, and a circle's version is its
+  name, purpose and procedure as loaded, so an amendment over a circle
+  another changed since changes no row and is refused.
 - `arrange` (ordered): loads the coop's layout under the root's lock,
   every circle's shown groups and hidden items with it, and the ids
   its groups keep (`circle.grouped`); evolves it into the listing and
@@ -1631,17 +1636,20 @@ cap and a motion's carrying it are theirs alone.
   installed, a retired one reinstated, or retired on the verdict date,
   and append each only where its install is still as loaded. Their
   guards judge the names and that the motion carries them.
-- `icon`: loads the circle, one there is not refused there, and
-  appends its icon, the last write winning.
+- `icon`: loads the circle as its actor reads it, one there is not, or
+  one they cannot read, refused there, then again on the write's
+  transaction, and appends its icon, the last write winning.
 - `saveView`: loads the circle and appends the view evolve made, by an
   id of its own; a spec that is no object is refused by circle's rule
   before it, and a view to a circle there is not appends nothing, for
   `circle.viewed` to refuse in its words.
 - `makeRole` and `amendRole` (ordered): load the role the command
-  names. A making loads none and its append inserts the role evolve
-  made, an id a circle or a role has taken since refused
-  (`circle.free`); an amendment of no role is refused at the load, and
-  its entry's `was` is each term it changes as loaded. A role's version
+  names. A making loads none, on the write's transaction, and its
+  append inserts the role evolve made, an id a circle or a role has
+  taken since refused (`circle.free`); an amendment loads the role as
+  its actor reads it, before the write's transaction, an amendment of
+  no role, or of one they cannot read, refused at the load, and its
+  entry's `was` is each term it changes as loaded. A role's version
   is its name, duty and cap as loaded, so an amendment over a role
   another changed since changes no row and is refused.
 - `addSeat` (ordered), and `seating`, its state alone, which a passing
@@ -1669,8 +1677,11 @@ cap and a motion's carrying it are theirs alone.
 They reach the database only through the `Circles` port
 (`server/ports/`, [ports and
 drivers](../../../../../_corpus/doc/architecture.md#ports-and-drivers)),
-opened on the write's transaction: `circle`, `layout`, `row`,
-`installs`, `role` and `seats` load what a write names, each as evolve
+opened on the reader's connection for a load and on the write's
+transaction for the rest: `load` reads a circle as its reader reads it,
+`role` a role as the connection it is opened on reads, and `by` the
+actor and the verdict date; `circle`, `layout`, `row`, `installs` and
+`seats` load what a write names on its transaction, each as evolve
 holds it with the actor and the verdict date; `append` writes what
 evolve left of it; `furnish` issues a circle made its copy of the
 bundle; and `hold` holds the circles a write is about to touch. Its pg

@@ -21,8 +21,8 @@ type Figures<T> = Omit<T, 'net' | 'vat' | 'total'> & { net: string; vat: string 
 const figures = <T extends { net: number; vat: number | null; total: number }>(r: Figures<T>): T =>
   ({ ...r, net: whole(r.net), vat: whole(r.vat, true), total: whole(r.total) }) as T
 
-// The Bills port over `bill.bill` and `bill.line`, on a write's
-// transaction.
+// The Bills port over `bill.bill` and `bill.line`, on the reader's
+// connection for a load and on a write's transaction for the rest.
 export const postgres: Open = (tx: Db): Bills => ({
   // The bill a supplier's reference was recorded under, or the claim:
   // its lines priced by the VAT core library's `priced`, as an invoice's
@@ -57,13 +57,17 @@ export const postgres: Open = (tx: Db): Bills => ({
     return { merged: null, claim: figures<Claim>(claim), by: { actor, today } }
   },
 
+  // Under the row-level policies of whoever the connection reads as, so a
+  // bill its reader cannot read is none.
   async load(bill) {
-    const { rows } = await tx.query<{ b: Figures<Evolved> | null } & By>(
-      `SELECT (SELECT row_to_json(r) FROM (SELECT ${columns} FROM bill.bill b WHERE b.id = $1) r) AS b, ${by}`,
-      [bill],
-    )
-    const { b, actor, today } = rows[0]
-    return { bill: b && figures<Evolved>(b), by: { actor, today } }
+    const { rows } = await tx.query<Figures<Evolved>>(`SELECT ${columns} FROM bill.bill b WHERE b.id = $1`, [bill])
+    const b = rows[0]
+    return b ? figures<Evolved>(b) : null
+  },
+
+  async by() {
+    const { rows } = await tx.query<By>(`SELECT ${by}`)
+    return rows[0]
   },
 
   // A record's bill and lines in one statement; the same supplier's

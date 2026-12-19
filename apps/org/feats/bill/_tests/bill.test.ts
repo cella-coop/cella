@@ -9,11 +9,12 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { atomic, base, single, type Called, type Db, type Deps } from '@cella/org-db'
+import { atomic, base, holding, lending, lent, single, type Called, type Db, type Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
 import { priced } from '@cella/org-vat'
 import { actions, replay, type Acted, type Incoming, type Recorded } from '../shared/models/index.ts'
 import { approve, pay, record as recordBill } from '../server/handlers/bill.ts'
+import { saveBody } from '../server/handlers/body.ts'
 import { postgres } from '../server/drivers/pg/bills.ts'
 import { logged } from '../server/drivers/pg/replay.ts'
 import type { Open } from '../server/ports/index.ts'
@@ -170,12 +171,19 @@ test('the bill\'s lines and totals are drawn in its currency', async () => {
 // the root: a record and each move write the bill evolve leaves, which
 // its entries replay to, row for row; a reference recorded again merges,
 // before the load or since it; a move its lifecycle does not make and a
-// write its rules refuse are refused before the append, and an append
-// over a bill another write moved since its load is refused.
+// write its rules refuse are refused before the append, an append over a
+// bill another write moved since its load is refused, and a command on a
+// bill its actor cannot read is refused as one on a bill not there.
 const scope = 'handlers.example'
 const recorder = 'recorder@handlers.example'
 const approver = 'approver@handlers.example'
-const as = (actor: string): Deps => ({ db, actor, sign: signer(scope, actor, fixture(actor, 'laptop')) })
+const stranger = 'stranger@handlers.example'
+// A member's reads as the server lends them: each statement in a
+// transaction of its own, as the app's role reading for the member, under
+// every row-level policy; their write's transaction on the test's
+// connection.
+const lend = lending({ connect: async () => ({ query: ((text: string, values?: unknown[]) => db.query(text, values)) as Db['query'], release: () => {} }) }, 'cella_app')
+const as = (actor: string): Deps => ({ db: lent((fn) => lend(actor, fn)).db, borrow: holding(db), actor, sign: signer(scope, actor, fixture(actor, 'laptop')) })
 const reason = (out: { state: string; reason?: string }) => (out.state === 'refused' ? (out.reason ?? '') : out.state)
 const incoming = (reference: string): Incoming => ({
   supplier: 'Papeterie Handlers', reference, issued: '2026-10-20', label: 'Envelopes', category: '606',
@@ -183,7 +191,9 @@ const incoming = (reference: string): Incoming => ({
 })
 
 // The pg driver, each append it makes counted, and `after` run after each
-// load or claim, as another write landing between the two.
+// load or claim, as another write landing between the two: on the
+// connection the port reads on, the reader's for a load and the write's
+// transaction for a claim.
 const counted = (after?: (tx: Db) => Promise<unknown>) => {
   const seen = { appends: 0 }
   const open: Open = (tx) => {
@@ -298,9 +308,24 @@ test('a move its lifecycle does not make, and a write its rules refuse, are refu
 
 test('an append over a bill another write moved since its load is refused', async () => {
   const made = settledOf<Recorded>(await once(recordBill, incoming('HD-3'), as(recorder), postgres))
-  const { open } = counted((tx) => tx.query(`UPDATE bill.bill SET status = 'approved', approved = cella.verdict_date(), approver = $2 WHERE id = $1`, [made.bill, approver]))
+  const { open } = counted(() => db.query(`UPDATE bill.bill SET status = 'approved', approved = '2026-10-24', approver = $2 WHERE id = $1`, [made.bill, approver]))
   assert.equal(reason(await once(approve, { bill: made.bill }, as(approver), open)), `${made.bill} moved on since it was read`)
-  assert.equal((await db.query<{ status: string }>('SELECT status FROM bill.bill WHERE id = $1', [made.bill])).rows[0].status, 'recorded', 'the refusal rolled the other write back with it')
+  assert.equal((await db.query<{ status: string }>('SELECT status FROM bill.bill WHERE id = $1', [made.bill])).rows[0].status, 'approved', 'the other write stands')
+})
+
+test('a command on a bill its actor cannot read is refused as one on a bill not there, in the same words, before it writes anything', async () => {
+  const { open, seen } = counted()
+  const made = settledOf<Recorded>(await once(recordBill, incoming('HD-4'), as(recorder), open))
+  seen.appends = 0
+  const before = Number((await db.query<{ n: string }>('SELECT count(*) AS n FROM cella.log')).rows[0].n)
+  assert.equal(reason(await once(approve, { bill: made.bill }, as(stranger), open)), `no bill ${made.bill}`)
+  assert.equal(reason(await once(approve, { bill: 'bi-9999' }, as(stranger), open)), 'no bill bi-9999', 'the same words as a bill not there')
+  assert.equal(reason(await once(pay, { bill: made.bill }, as(stranger), open)), `no bill ${made.bill}`)
+  const saved = await saveBody([{ bill: made.bill, snapshot: new Uint8Array(), base: '', contributors: [stranger] }], as(stranger), open)
+  assert.deepEqual(saved.refused, [{ item: 0, reason: `no bill ${made.bill}`, fix: null }])
+  assert.equal(seen.appends, 0, 'no refused write reached the append')
+  assert.equal(Number((await db.query<{ n: string }>('SELECT count(*) AS n FROM cella.log')).rows[0].n), before, 'nothing is logged')
+  settledOf(await once(approve, { bill: made.bill }, as(approver), open))
 })
 
 // A call of several items is one entry, signed once (architecture.md,

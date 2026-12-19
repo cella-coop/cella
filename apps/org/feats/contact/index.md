@@ -243,13 +243,16 @@ core person's to erase.
 take a list: a command maps each item to the write its command made of
 one and runs them as one call (core db's `call`), the atomic its label
 declares, `update` the caller's too: item by item, each in its own
-savepoint, so one item's load sees what the items before it wrote, and
-a second add of one id in a call is refused as an add over an id the
-coop holds is. Each item (`server/handlers/contact.ts`) loads, decides,
+savepoint, so a second add of one id in a call is refused as an add
+over an id the coop holds is, and a second write over one contact,
+loaded before the first moved it, as an append over a moved contact. Each item (`server/handlers/contact.ts`) loads, decides,
 evolves and appends, as expense's do ([handlers](../../../../_corpus/doc/architecture.md#handlers)).
-The load reads the contact the command names and the write's verdict
-date, and a write over a contact not there is refused there, an add
-over an id the coop holds too. Decide reads the command as the domain
+An update, an archive and an erasure load the contact the command names
+as its reader, before the write's transaction, and one not there, or one
+they cannot read, is refused there in the same words, `no contact <id>`;
+the write reads who writes and the verdict date inside it. An add reads
+whether the coop holds its id inside its transaction, which sees every
+contact, since an id must be free of all of them, and is refused there. Decide reads the command as the domain
 event its entry will be, each personal value the commitment the notary
 makes as it settles, evolves the contact by contact's own evolve
 (`shared/models/evolve.ts`), and judges what it leaves: a
@@ -265,13 +268,15 @@ its body, as it was loaded, so an append over a contact another write
 moved since changes no row and is refused. An add inserts the contact
 evolve makes from none. The triggers and the guards still judge the
 write as the notary settles it, the authority. A body's save
-(`server/handlers/body.ts`) stays the body's.
+(`server/handlers/body.ts`) stays the body's: it loads the contact as
+its saver first, one they cannot read refused as one not there.
 
 The handlers reach the database only through one port, `Contacts`
 (`server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
-opened on the write's transaction: to load a contact as evolve holds
-it with its version, append what evolve left, read its circle, and lock
+opened on the reader's connection for a load and on the write's
+transaction for the rest: to load a contact as evolve holds it with its
+version, read who writes and the verdict date, append what evolve left, read its circle, and lock
 and save its body. Its pg driver, `server/drivers/pg/contacts.ts`,
 holds their SQL; the api binds each handler to it
 (`server/api/writes.ts`), so the shell, the importer, the
@@ -401,6 +406,8 @@ Its published query ([queries in SQL](../../../../_corpus/doc/architecture.md#qu
 ## Analytics
 
 Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `contact.contacts` to the analytics shell: each contact, by kind, client stage and whether it is archived. A company's name is shared; a person contact is shared by the address core person knows them by, whose name is core's, and no contact details are shared. It is scoped by `circle`, the circle that owns the contact. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+
+It declares one [query](../../../../_corpus/doc/architecture.md#queries-in-sql) of its own beside it, `contact.readable`, in `server/drivers/pg/readable.ts`: each contact its reader reads, its id and its circle, reading as its reader, by which a command that names a contact loads it as its reader ([handlers](../../../../_corpus/doc/architecture.md#handlers)).
 
 ## Body
 

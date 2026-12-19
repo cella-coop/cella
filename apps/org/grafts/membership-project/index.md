@@ -1,6 +1,6 @@
 +++
 title = "membership-project"
-updated = 2026-12-18
+updated = 2026-12-19
 +++
 
 Shares of a project's budget: a right granted to a member to spend up to
@@ -32,9 +32,11 @@ project's members is a placing.
   a project's project members, its lead and the rest, independent of who wrote
   its log: at most one lead, any number of members. A trigger refuses a
   project that is missing or archived, and a person who is not an active
-  member (SQLSTATE `09000`). A placing of a project that does not exist is
-  refused by its handler before anything is written, in the words of
-  its guard, `membership_project.places`: `no project <id>`; the guard
+  member (SQLSTATE `09000`). A placing or a share of a project that does
+  not exist, or of one its actor cannot read, is refused as its handler
+  loads the project as its reader, before the write's transaction, in
+  the words of its guard
+  ([handlers](../../../../_corpus/doc/architecture.md#handlers)), `membership_project.places`: `no project <id>`; the guard
   refuses one archived in the trigger's words, so one of no lead and no
   members, where no row is written for the trigger to judge, is refused
   too. A placing

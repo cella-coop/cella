@@ -19,7 +19,9 @@ CREATE INDEX ON meeting_motion.tabled (motion);
 -- Both sides resolve: the item is on its meeting's agenda, and the
 -- motion exists; and in a write, the motion is one its member reads,
 -- judged as they read it, never as the write's transaction does, which
--- sees every circle. The refusal names no title.
+-- sees every circle. A motion they do not read is refused as one not
+-- there, in the same words, so the refusal tells no more than that and
+-- names no title.
 CREATE FUNCTION meeting_motion.resolves() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF NOT EXISTS (SELECT FROM meeting.agenda i WHERE i.id = NEW.item AND i.meeting = NEW.meeting) THEN
@@ -31,7 +33,7 @@ BEGIN
   IF cella.writing() AND NOT EXISTS (
     SELECT FROM motion.docket d WHERE d.id = NEW.motion AND d.circle = ANY ((SELECT circle.reads('{motion}'))::text[])
   ) THEN
-    RAISE EXCEPTION 'no motion % its member reads: table a motion of a circle they read', NEW.motion
+    RAISE EXCEPTION 'no motion %', NEW.motion
       USING ERRCODE = 'triggered_action_exception';
   END IF;
   RETURN NEW;

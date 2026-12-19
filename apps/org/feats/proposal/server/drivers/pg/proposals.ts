@@ -3,7 +3,8 @@ import type { Drafted } from '../../../shared/models/proposal.ts'
 import type { OpenProposals, Proposals } from '../../ports/index.ts'
 
 // The Proposals port over `proposal.proposal`, `proposal.author` and
-// `proposal.revision`, on a write's transaction.
+// `proposal.revision`, on the reader's connection for a load and on a
+// write's transaction for the rest.
 export const postgres: OpenProposals = (tx: Db): Proposals => ({
   async draft(input, drafter) {
     const { rows } = await tx.query<Drafted>(

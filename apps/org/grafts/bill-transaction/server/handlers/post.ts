@@ -50,14 +50,16 @@ async function posted(tx: Db, books: Books, op: Op, v: Acted, posts: Posts): Pro
 
 // A bill write with its posting, the entry in the payload with its date,
 // label and lines as the journal shows them (`logged`), so its fold posts
-// it again: one item's write.
-export function posting(w: Write<Acted>, posts: Posts, open: Open): Write<Acted & { entry: string | null }> {
+// it again: one item's write. The bill is loaded as its reader by the
+// feat's own load.
+export function posting<L>(w: Write<Acted, L>, posts: Posts, open: Open): Write<Acted & { entry: string | null }, L> {
   let kept: Entry | null = null
   return {
     op: w.op,
     request: w.request,
-    state: async (tx, proof) => {
-      const value = await w.state(tx, proof)
+    load: w.load,
+    state: async (tx, proof, loaded) => {
+      const value = await w.state(tx, proof, loaded)
       const made = await posted(tx, open(tx), w.op as Op, value, posts)
       kept = made?.posting ?? null
       return { ...value, entry: made?.entry ?? null }

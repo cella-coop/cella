@@ -62,12 +62,13 @@ function admit(input: { member: string; shares: number; motion: string; circle: 
 // them, and the row evolve made appended, none where an earlier change
 // of the motion's kept it; the fold keeps it again from the entry
 // (`membership_motion.keep_replaced`). A change refused and forgone
-// rolls its row back with it.
-function keeping<T>(w: Write<T>, open: Open): Write<T> {
+// rolls its row back with it. The change loads what it decides on by
+// circle's own load.
+function keeping<T, L>(w: Write<T, L>, open: Open): Write<T, L> {
   return {
     ...w,
-    state: async (tx, proof) => {
-      const value = await w.state(tx, proof)
+    state: async (tx, proof, loaded) => {
+      const value = await w.state(tx, proof, loaded)
       const e = event({ n: 0, op: w.op, actor: '', date: '', payload: w.payload(value) as Record<string, unknown>, v: versions })
       if (e) {
         const port = open(tx)
@@ -88,9 +89,9 @@ function keeping<T>(w: Write<T>, open: Open): Write<T> {
 // answering that write's outcome; core's other commands it carries out
 // are called so by `single`, since a close's effects write one item at a
 // time.
-function listed<T>(w: Write<T>, deps: Deps, open: Open): Promise<Settled<T> | Refused> {
+function listed<T, L = void>(w: Write<T, L>, deps: Deps, open: Open): Promise<Settled<T> | Refused> {
   const op = w.op as keyof typeof actions
-  return single((items: Write<T>[], d: Deps) => call(d, op, atomic(actions[op]), items.map((i) => keeping(i, open))))(w, deps)
+  return single((items: Write<T, L>[], d: Deps) => call(d, op, atomic(actions[op]), items.map((i) => keeping(i, open))))(w, deps)
 }
 
 // How each kind of action is carried out: the write it makes, citing the

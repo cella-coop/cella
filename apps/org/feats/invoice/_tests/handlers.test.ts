@@ -4,21 +4,23 @@
 // which their entries replay to, row for row; a send of a voided invoice
 // appends nothing, a write of no invoice and a second void are refused
 // before the append, a payment in another currency than its invoice's is
-// refused, and an append over an invoice another write sent
-// since its load is refused. An issue of several is one entry, each
+// refused, an append over an invoice another write sent since its load is
+// refused, and a command on an invoice its actor cannot read is refused as
+// one on an invoice not there. An issue of several is one entry, each
 // invoice numbered in its place; a void of several stands or falls whole.
 // Run by `cella test slice invoice`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { atomic, base, single, type Called, type Db, type Deps } from '@cella/org-db'
+import { atomic, base, holding, lending, lent, single, type Called, type Db, type Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
 import { actions, replay, type Issue, type Issued, type Paid, type Sent, type Voided } from '../shared/models/index.ts'
 import { issue } from '../server/handlers/issue.ts'
 import { send } from '../server/handlers/send.ts'
 import { payment } from '../server/handlers/payment.ts'
 import { annul } from '../server/handlers/void.ts'
+import { saveBody } from '../server/handlers/body.ts'
 import { postgres } from '../server/drivers/pg/invoices.ts'
 import { logged } from '../server/drivers/pg/replay.ts'
 import type { Open } from '../server/ports/index.ts'
@@ -26,7 +28,13 @@ import type { Open } from '../server/ports/index.ts'
 const db = new pg.Client()
 const scope = 'handlers.example'
 const clerk = 'clerk@handlers.example'
-const as = (actor: string): Deps => ({ db, actor, sign: signer(scope, actor, fixture(actor, 'laptop')) })
+const stranger = 'stranger@handlers.example'
+// A member's reads as the server lends them: each statement in a
+// transaction of its own, as the app's role reading for the member, under
+// every row-level policy; their write's transaction on the test's
+// connection.
+const lend = lending({ connect: async () => ({ query: ((text: string, values?: unknown[]) => db.query(text, values)) as Db['query'], release: () => {} }) }, 'cella_app')
+const as = (actor: string): Deps => ({ db: lent((fn) => lend(actor, fn)).db, borrow: holding(db), actor, sign: signer(scope, actor, fixture(actor, 'laptop')) })
 const reason = (out: { state: string; reason?: string }) => (out.state === 'refused' ? (out.reason ?? '') : out.state)
 const issuing: Issue = {
   series: 'H-2026', bill_to: 'Les Halles Paysannes', bill_address: '12 rue des Halles\nMontreuil', label: 'Posters',
@@ -34,8 +42,8 @@ const issuing: Issue = {
 }
 
 // The pg driver, each append it makes counted, and `after` run after each
-// load, as another write landing between the two.
-const counted = (after?: (tx: Db) => Promise<unknown>) => {
+// load of an invoice, as another write landing between the two.
+const counted = (after?: (invoice: string) => Promise<unknown>) => {
   const seen = { appends: 0 }
   const open: Open = (tx) => {
     const port = postgres(tx)
@@ -43,7 +51,7 @@ const counted = (after?: (tx: Db) => Promise<unknown>) => {
       ...port,
       load: async (id) => {
         const loaded = await port.load(id)
-        await after?.(tx)
+        await after?.(id)
         return loaded
       },
       append: async (...args) => {
@@ -152,11 +160,28 @@ test('a payment naming another currency than its invoice\'s is refused, and one 
 
 test('an append over an invoice another write sent since its load is refused', async () => {
   const made = settledOf<Issued>(await once(issue, issuing, as(clerk), postgres))
-  const { open } = counted((tx) => tx.query(`UPDATE invoice.invoice SET sent = cella.verdict_date() WHERE id = $1`, [made.invoice]))
+  const other = settledOf<Issued>(await once(issue, issuing, as(clerk), postgres))
+  const { open } = counted((id) => db.query(`UPDATE invoice.invoice SET sent = '2026-10-24' WHERE id = $1 AND sent IS NULL`, [id]))
   assert.equal(reason(await once(send, { invoice: made.invoice }, as(clerk), open)), `${made.invoice} moved on since it was read`)
-  assert.equal(reason(await once(annul, { invoice: made.invoice, reason: 'Late' }, as(clerk), open)), `${made.invoice} moved on since it was read`)
-  const { rows } = await db.query<{ sent: string | null; voided: string | null }>('SELECT sent, voided FROM invoice.invoice WHERE id = $1', [made.invoice])
-  assert.deepEqual(rows[0], { sent: null, voided: null }, 'the refusal rolled the other write back with it')
+  assert.equal(reason(await once(annul, { invoice: other.invoice, reason: 'Late' }, as(clerk), open)), `${other.invoice} moved on since it was read`)
+  const { rows } = await db.query<{ sent: string | null; voided: string | null }>(`SELECT to_char(sent, 'YYYY-MM-DD') AS sent, voided FROM invoice.invoice WHERE id = ANY($1) ORDER BY id`, [[made.invoice, other.invoice]])
+  assert.deepEqual(rows, [{ sent: '2026-10-24', voided: null }, { sent: '2026-10-24', voided: null }], 'the other write stands')
+})
+
+test('a command on an invoice its actor cannot read is refused as one on an invoice not there, in the same words, before it writes anything', async () => {
+  const { open, seen } = counted()
+  const made = settledOf<Issued>(await once(issue, issuing, as(clerk), open))
+  seen.appends = 0
+  const before = await entries()
+  assert.equal(reason(await once(send, { invoice: made.invoice }, as(stranger), open)), `no invoice ${made.invoice}`)
+  assert.equal(reason(await once(send, { invoice: 'H-2026-9999' }, as(stranger), open)), 'no invoice H-2026-9999', 'the same words as an invoice not there')
+  assert.equal(reason(await once(annul, { invoice: made.invoice, reason: 'Hidden' }, as(stranger), open)), `no invoice ${made.invoice}`)
+  assert.equal(reason(await once(payment, { invoice: made.invoice, at: '2026-10-24', amount: 100, reference: 'VIR-HIDDEN' }, as(stranger), open)), `no invoice ${made.invoice}`)
+  const saved = await saveBody([{ invoice: made.invoice, snapshot: new Uint8Array(), base: '', contributors: [stranger] }], as(stranger), open)
+  assert.deepEqual(saved.refused, [{ item: 0, reason: `no invoice ${made.invoice}`, fix: null }])
+  assert.equal(seen.appends, 0, 'no refused write reached the append')
+  assert.equal(await entries(), before, 'nothing is logged')
+  settledOf(await once(send, { invoice: made.invoice }, as(clerk), open))
 })
 
 // A call of several items is one entry, signed once (architecture.md,

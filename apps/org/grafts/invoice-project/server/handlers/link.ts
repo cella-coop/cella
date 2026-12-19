@@ -1,9 +1,23 @@
-import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
+import { atomic, call, refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
 import { actions, type Link } from '../../shared/models/actions.ts'
 import { event, evolve, versions } from '../../shared/models/evolve.ts'
 import type { Open } from '../ports/index.ts'
 
 const op = 'invoice-project:invoice:link' satisfies keyof typeof actions
+
+// What a link loads as its reader, before the write's transaction: its
+// invoice and its project, each not there, or one they cannot read, refused
+// in the same words as the graft's trigger refuses one not there, so a
+// refusal never tells that either exists.
+const loading = (input: Link, open: Open) => async (db: Db): Promise<void> => {
+  const ends = await open(db).ends(input.invoice, input.project)
+  if (!ends.invoice) {
+    throw refusal(`no invoice ${input.invoice}`)
+  }
+  if (!ends.project) {
+    throw refusal(`no project ${input.project}`)
+  }
+}
 
 // One invoice's project, the one it charges; naming another moves it. It
 // loads, evolves and appends (architecture.md, "Handlers"), as expense's
@@ -15,11 +29,12 @@ const op = 'invoice-project:invoice:link' satisfies keyof typeof actions
 // refuses a project that does not exist as the notary settles the
 // write, the authority. The payload names the invoice's circle, which
 // the guards read. It reaches the database only through the Charges
-// port, which `open` opens on the write's transaction; the api hands it
-// the pg driver.
+// port, which `open` opens on the reader's connection for the ends and on
+// the write's transaction for the rest; the api hands it the pg driver.
 export const linking = (input: Link, open: Open): Write<Link & { circle?: string }> => ({
   op,
   request: input,
+  load: loading(input, open),
   state: async (tx) => {
     const charges = open(tx)
     const { invoice, charged, by } = await charges.load(input.invoice)

@@ -1,16 +1,17 @@
-import { refusal } from '@cella/org-db'
+import { refusal, type Db } from '@cella/org-db'
 import { day, decide } from '@cella/org-models'
 import type { actions } from '../../shared/models/actions.ts'
 import { event, evolve, versions, type Evolved } from '../../shared/models/evolve.ts'
 import { rules, type Invoiced } from '../../shared/models/rules.ts'
-import type { By, Version } from '../ports/index.ts'
+import type { By, Open, Version } from '../ports/index.ts'
 
 // Each handler reaches the database only through the Invoices port, which
-// `open` opens on the write's transaction; the api hands it the pg driver.
-// Each item of an issue, send and void is a load, a decide, an evolve and
-// an append (architecture.md, "Handlers", "Plural calls"), as expense's
-// are; the guards still judge each item as the notary settles it, the
-// authority.
+// `open` opens on the reader's connection for its load and on the write's
+// transaction for the rest; the api hands it the pg driver. Each item of
+// an issue, send and void is a load, as its reader for a send and a void,
+// a decide, an evolve and an append (architecture.md, "Handlers", "Plural
+// calls"), as expense's are; the guards still judge each item as the
+// notary settles it, the authority.
 
 export type Action = keyof typeof actions
 
@@ -47,10 +48,15 @@ export const decided = (op: Action, s: Evolved | null, payload: Record<string, u
   return after
 }
 
-// The invoice loaded, refused in its guards' words where there is none,
-// with its owning circle.
-export const there = (loaded: { invoice: Evolved | null; circle: string | null }, invoice: string): { s: Evolved; circle: string } => {
-  if (!loaded.invoice || !loaded.circle) {
+// An invoice as its reader loads it, before the write's transaction,
+// with its owning circle: one not there, or one they cannot read, refused
+// in its guards' words, the same for both, so a refusal never tells that
+// an invoice exists.
+export type Loaded = { s: Evolved; circle: string }
+
+export const loading = (invoice: string, open: Open) => async (db: Db): Promise<Loaded> => {
+  const loaded = await open(db).load(invoice)
+  if (!loaded) {
     throw refusal(`no invoice ${invoice}`)
   }
   return { s: loaded.invoice, circle: loaded.circle }

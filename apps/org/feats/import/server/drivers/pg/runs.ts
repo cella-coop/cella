@@ -1,8 +1,16 @@
 import type { Db } from '@cella/org-db'
-import type { Claim, Open, Runs } from '../../ports/index.ts'
+import type { Claim, Held, Open, Runs } from '../../ports/index.ts'
 
-// The Runs port over `import.run`, on a write's transaction.
+// The Runs port over `import.run`, on the reader's connection for a load
+// and on a write's transaction for the rest.
 export const postgres: Open = (tx: Db): Runs => ({
+  // Under the row-level policies of whoever the connection reads as, so a
+  // run its reader cannot read is none.
+  async load(run) {
+    const { rows } = await tx.query<Held>('SELECT id, circle FROM import.run WHERE id = $1', [run])
+    return rows[0] ?? null
+  },
+
   async claim() {
     const { rows } = await tx.query<Claim>(
       `SELECT 'im-' || to_char(nextval('import.number'), 'FM9999999999999990000') AS run,

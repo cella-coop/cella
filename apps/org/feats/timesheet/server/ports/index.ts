@@ -18,13 +18,20 @@ export interface Timesheets {
   // that circle as evolve holds it, none where there is none, with who
   // writes and the verdict date.
   claim(input: Log): Promise<{ entry: string; circle: string; state: Evolved; by: By }>
-  // Reads an entry and its month as evolve holds them, with who writes
-  // and the verdict date; the state empty where there is no such entry.
-  load(entry: string): Promise<{ state: Evolved; by: By }>
-  // Reads a member's month in a circle as evolve holds it, none where
-  // there is none, and its entries with time in them, with who writes and
-  // the verdict date.
-  month(period: Period): Promise<{ state: Evolved; entries: number; by: By }>
+  // Reads an entry and its month as evolve holds them, as the connection
+  // it is opened on reads: opened on the reader's, before the write's
+  // transaction, null where there is no such entry or its reader cannot
+  // read it.
+  load(entry: string): Promise<Evolved | null>
+  // Who writes and the verdict date, as the write's transaction reads them.
+  by(): Promise<By>
+  // Reads a member's month in a circle as evolve holds it, as the
+  // connection it is opened on reads: opened on the reader's, none where
+  // there is none or its reader cannot read it.
+  month(period: Period): Promise<Evolved>
+  // The member's entries of the month in the circle with time in them, as
+  // the write's transaction reads the whole.
+  entries(period: Period): Promise<number>
   // Writes the entries and months evolve left, each month only where it
   // is still as approved as `from` loaded it, none for one open,
   // submitted or not there, its version: a month `next` submitted is
@@ -41,6 +48,7 @@ export interface Timesheets {
   save(entry: string, snapshot: Uint8Array): Promise<{ circle: string; snapshot: unknown } | null>
 }
 
-// Opens the port on the transaction a write hands its state, so its
-// statements run inside the notary's transaction.
+// Opens the port on a connection: on the reader's for a load, which reads
+// as they do, and on the transaction a write hands its state for the rest,
+// so its statements run inside the notary's transaction.
 export type Open = (tx: Db) => Timesheets

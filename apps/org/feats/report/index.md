@@ -231,15 +231,18 @@ row the replay misses, one it holds alone and a changed column.
 definition against the port's catalog first, before the call is signed,
 so a report the port would refuse is refused by its place with every
 reason and never saved, then saves the actor's reports as one call
-(core db's `call`), each item alone, in its own savepoint, so one
-item's load sees what the items before it wrote. `saveBody` takes a
+(core db's `call`), each item alone, in its own savepoint, each loaded
+before the call's transaction, so a second save of one id in a call is
+refused as a save over a report another write saved since it was read. `saveBody` takes a
 list of body saves, all or nothing.
 
 Each save (`server/handlers/save.ts`) loads, decides, evolves and
 appends, as expense's claim does
 ([handlers](../../../../_corpus/doc/architecture.md#handlers)). The load
-reads the report the command names, whether the feat draws one under
-that id, who writes and the write's verdict date. A report has no
+reads the report the command names as its reader, before the write's
+transaction, one they cannot read loading as none; inside the
+transaction the save reads whether the feat draws one under that id
+and the write's verdict date. A report has no
 status, so its version is its every column but its body as it was
 loaded, or that there is none. Decide reads the command as the domain
 event its entry will be, by the actor on the verdict date, evolves the
@@ -260,13 +263,16 @@ save racing another changes no row and is refused. Its circle is the
 row's as the append leaves it, the assembly's for a report made new.
 The guard still judges the write as the notary settles it, the
 authority. A body's save (`server/handlers/body.ts`) stays the
-body's.
+body's: it loads the report as its saver first, one they cannot read
+refused as one not there, in the same words, `no report <id>`.
 
 The handlers reach the database only through one port, `Reports`
 (`server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)),
-opened on the write's transaction: to load a report as evolve holds it,
-with its version, its circle, who writes and the verdict date, to append
+opened on the reader's connection for a load and on the write's
+transaction for the rest: to load a report as evolve holds it, with its
+version and its circle, to read whether the feat draws one under an id
+and the verdict date, to append
 the report evolve left, and to lock and save its body. Its pg driver, `server/drivers/pg/reports.ts`, holds
 their SQL; the api binds each handler to it
 (`server/api/writes.ts`), `save` handed the analytics port as

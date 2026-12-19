@@ -22,8 +22,9 @@ const held = (t: Loaded | null, m: Month | null): Evolved => ({
   months: new Map(m ? [[key(m), m]] : []),
 })
 
-// The Timesheets port over `timesheet.entry` and `timesheet.period`, on a
-// write's transaction.
+// The Timesheets port over `timesheet.entry` and `timesheet.period`, on
+// the reader's connection for a load and on a write's transaction for the
+// rest.
 export const postgres: Open = (tx: Db): Timesheets => ({
   // The id as the id column's identity makes it.
   async claim(input) {
@@ -37,27 +38,42 @@ export const postgres: Open = (tx: Db): Timesheets => ({
     return { entry: id, circle, state: held(null, m), by: { actor, today } }
   },
 
+  // Under the row-level policies of whoever the connection reads as, so an
+  // entry its reader cannot read is none, and so is a month.
   async load(id) {
-    const { rows } = await tx.query<{ e: Loaded | null; m: Month | null } & By>(
+    const { rows } = await tx.query<{ e: Loaded | null; m: Month | null }>(
       `SELECT (SELECT row_to_json(r) FROM (SELECT ${entry} FROM timesheet.entry e WHERE e.id::text = $1) r) AS e,
          (SELECT row_to_json(r) FROM (SELECT ${month} FROM timesheet.entry e JOIN timesheet.period p
-           ON p.member = e.member AND p.month = timesheet.month_of(e.day) AND p.circle = e.circle WHERE e.id::text = $1) r) AS m, ${by}`,
+           ON p.member = e.member AND p.month = timesheet.month_of(e.day) AND p.circle = e.circle WHERE e.id::text = $1) r) AS m`,
       [id],
     )
-    const { e, m, actor, today } = rows[0]
-    return { state: held(e, e && m), by: { actor, today } }
+    const { e, m } = rows[0]
+    return e ? held(e, m) : null
   },
 
+  async by() {
+    const { rows } = await tx.query<By>(`SELECT ${by}`)
+    return rows[0]
+  },
+
+  // Under the row-level policies of whoever the connection reads as, as
+  // `load` reads.
   async month(period) {
-    const { rows } = await tx.query<{ m: Month | null; entries: number } & By>(
-      `SELECT (SELECT row_to_json(r) FROM (SELECT ${month} FROM timesheet.period p
-           WHERE p.member = $1 AND p.month = $2 AND p.circle = $3) r) AS m,
-         (SELECT count(*)::integer FROM timesheet.entry e
-           WHERE e.member = $1 AND timesheet.month_of(e.day) = $2 AND e.circle = $3 AND e.minutes > 0) AS entries, ${by}`,
+    const { rows } = await tx.query<Month>(`SELECT ${month} FROM timesheet.period p WHERE p.member = $1 AND p.month = $2 AND p.circle = $3`, [
+      period.member,
+      period.month,
+      period.circle,
+    ])
+    return held(null, rows[0] ?? null)
+  },
+
+  async entries(period) {
+    const { rows } = await tx.query<{ entries: number }>(
+      `SELECT count(*)::integer AS entries FROM timesheet.entry e
+       WHERE e.member = $1 AND timesheet.month_of(e.day) = $2 AND e.circle = $3 AND e.minutes > 0`,
       [period.member, period.month, period.circle],
     )
-    const { m, entries, actor, today } = rows[0]
-    return { state: held(null, m), entries, by: { actor, today } }
+    return rows[0].entries
   },
 
   // Each month's version read first, its row locked: for an update where

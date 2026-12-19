@@ -222,7 +222,7 @@ test('an append over a project another write archived since its load is refused'
   const made = settledOf<Created>(await once(create, { title: 'Collect the proofs' }, as(editor), postgres))
   const { open } = counted((tx) => tx.query(`UPDATE project.project SET archived = '2026-10-20' WHERE id = $1`, [made.project]))
   assert.equal(reason(await once(budget, { project: made.project, amount: 5000 }, as(editor), open)), `${made.project} moved on since it was read`)
-  assert.equal((await row(made.project)).archived, null, 'the refusal rolled the other write back with it')
+  assert.equal((await row(made.project)).archived, '2026-10-20', 'the other write stands')
 })
 
 // A call of several items is one entry, signed once (architecture.md,

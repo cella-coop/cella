@@ -15,7 +15,8 @@ import { evolved, pending } from './evolved.ts'
 // payload whether it commits to what it gave.
 export async function entering(tx: Db, input: Enter, open: Open): Promise<{ person: string; new: boolean }> {
   const people = open(tx)
-  const { state, today } = await people.load({ person: input.address })
+  const state = await people.load({ person: input.address })
+  const today = await people.today()
   if (state.people.has(input.address)) {
     return { person: input.address, new: false }
   }

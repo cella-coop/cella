@@ -63,9 +63,12 @@ export interface Invoices {
   // verdict date.
   claim(input: Issue): Promise<{ claim: Claim; by: By }>
   // Reads an invoice as evolve holds it, its personal values unread, and
-  // its owning circle, with who writes and the verdict date; the invoice
-  // null where there is none.
-  load(invoice: string): Promise<{ invoice: Evolved | null; circle: string | null; by: By }>
+  // its owning circle, as the connection it is opened on reads: opened on
+  // the reader's, before the write's transaction, null where there is none
+  // or its reader cannot read it.
+  load(invoice: string): Promise<{ invoice: Evolved; circle: string } | null>
+  // Who writes and the verdict date, as the write's transaction reads them.
+  by(): Promise<By>
   // Writes the invoice evolve left: an issue, `from` null, inserted in
   // `circle` with its lines as priced; a send or a void only where the
   // invoice is still in `from`, the version it was loaded in. False where
@@ -83,6 +86,7 @@ export interface Invoices {
   save(invoice: string, snapshot: Uint8Array): Promise<{ circle: string; snapshot: unknown } | null>
 }
 
-// Opens the port on the transaction a write hands its state, so its
-// statements run inside the notary's transaction.
+// Opens the port on a connection: on the reader's for a load, which reads
+// as they do, and on the transaction a write hands its state for the rest,
+// so its statements run inside the notary's transaction.
 export type Open = (tx: Db) => Invoices

@@ -37,8 +37,9 @@ const holding = (d: DocRow | null, v: VersionRow | null, a: AdoptionRow | null, 
 // The rows of `next` that `from` lacks.
 const added = <K, R>(next: Map<K, R>, from: Map<K, R>): R[] => [...next].filter(([k]) => !from.has(k)).map(([, r]) => r)
 
-// The Documents port over `document.*`, on a write's transaction, or on
-// the database for what a write reads before it.
+// The Documents port over `document.*`, on the reader's connection for a
+// load and for what a write reads before it, and on a write's transaction
+// for the rest.
 export const postgres: Open = (tx: Db): Documents => ({
   async claim(id, circle) {
     const { rows } = await tx.query<{ d: DocRow | null; circle: string } & By>(
@@ -50,19 +51,26 @@ export const postgres: Open = (tx: Db): Documents => ({
     return { state: holding(d, null, null, null), circle: named, by: { today, receipt } }
   },
 
+  // Under the row-level policies of whoever the connection reads as, so a
+  // document or a version its reader cannot read is none.
   async load(at) {
-    const { rows } = await tx.query<{ d: DocRow | null; v: VersionRow | null; a: AdoptionRow | null; g: GeneratedRow | null; hash: string | null } & By>(
+    const { rows } = await tx.query<{ d: DocRow | null; v: VersionRow | null; a: AdoptionRow | null; g: GeneratedRow | null; hash: string | null }>(
       `WITH v AS (SELECT ${version}, encode(v.hash, 'hex') AS hash FROM document.version v WHERE v.id = $2),
          d AS (SELECT ${document} FROM document.document d WHERE d.id = coalesce($1, (SELECT v.document FROM v))),
          a AS (SELECT ${adoption} FROM document.adoption a WHERE a.document = (SELECT d.id FROM d) ORDER BY a.receipt DESC, a.n DESC LIMIT 1),
          g AS (SELECT g.document, g.circle, g.template FROM document.generated g WHERE g.document = (SELECT d.id FROM d))
        SELECT (SELECT row_to_json(d) FROM d) AS d,
          (SELECT row_to_json(r) FROM (SELECT v.id, v.document, v.n, v.saved, v.snapshot, v.frontier, v.vv, v.circle FROM v) r) AS v,
-         (SELECT v.hash FROM v) AS hash, (SELECT row_to_json(a) FROM a) AS a, (SELECT row_to_json(g) FROM g) AS g, ${by}`,
+         (SELECT v.hash FROM v) AS hash, (SELECT row_to_json(a) FROM a) AS a, (SELECT row_to_json(g) FROM g) AS g`,
       [at.document ?? null, at.version ?? null],
     )
-    const { d, v, a, g, hash, today, receipt } = rows[0]
-    return { state: holding(d, v, a, g), adopted: a?.version ?? null, hash, by: { today, receipt } }
+    const { d, v, a, g, hash } = rows[0]
+    return { state: holding(d, v, a, g), adopted: a?.version ?? null, hash }
+  },
+
+  async by() {
+    const { rows } = await tx.query<By>(`SELECT ${by}`)
+    return rows[0]
   },
 
   async number(of) {

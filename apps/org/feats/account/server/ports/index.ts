@@ -55,13 +55,17 @@ export interface Books {
   // Locks a record's row and returns the hash of its saved body, empty for
   // none.
   lock(record: Bodied, key: string): Promise<string>
-  // Returns a record's owning circle, null where there is no such record.
+  // Returns a record's owning circle, as the connection it is opened on
+  // reads: null where there is no such record, or, opened on the
+  // reader's, where they cannot read it.
   circle(record: Bodied, key: string): Promise<string | null>
   // Saves a record's body and returns its owning circle and the snapshot
   // as the log keeps it, or null where there is no such record.
   save(record: Bodied, key: string, snapshot: Uint8Array): Promise<{ circle: string; snapshot: unknown } | null>
 }
 
-// Opens the port on the transaction a write hands its state, so its
-// statements run inside the notary's transaction.
+// Opens the port on a connection: on the reader's for a load, whose
+// `circle` reads as they do, and on the transaction a write hands its
+// state for the rest, so its statements run inside the notary's
+// transaction.
 export type Open = (tx: Db) => Books

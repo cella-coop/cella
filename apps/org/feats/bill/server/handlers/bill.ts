@@ -1,4 +1,4 @@
-import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
+import { atomic, call, refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
 import { day, decide, type Moves } from '@cella/org-models'
 import { actions } from '../../shared/models/actions.ts'
 import type { Act, Acted, Incoming, Recorded } from '../../shared/models/bill.ts'
@@ -11,9 +11,10 @@ type Action = keyof typeof actions
 type Moving = Exclude<Action, 'bill:bill:record' | 'bill:body:save'>
 
 // Each handler reaches the database only through the Bills port, which
-// `open` opens on the write's transaction; the api hands it the pg driver.
-// Each command takes a list of items and runs them as one call, each
-// item's write a load, a decide, an evolve and an append (architecture.md,
+// `open` opens on the reader's connection for its load and on the write's
+// transaction for the rest; the api hands it the pg driver. Each command
+// takes a list of items and runs them as one call, each item's write a
+// load, as its reader, a decide, an evolve and an append (architecture.md,
 // "Handlers", "Plural calls"), as expense's are; the guards still judge
 // each item as the notary settles it, the authority.
 
@@ -117,20 +118,30 @@ const movable = (op: Moving, s: Evolved): void => {
   }
 }
 
-// Moves a bill along its lifecycle: loaded, evolved by the command's
-// event, judged by the rules, and appended only where it is still in the
-// status it was loaded in, its version. It returns the bill's owning
-// circle, which the guards read, its currency, its whole total and the
-// day; a move of no bill is refused in the words of its guards.
-const moving = (op: Moving, input: Act, open: Open): Write<Acted> => ({
+// A bill as its reader loads it, before the write's transaction: one not
+// there, or one they cannot read, refused in the same words, so a refusal
+// never tells that a bill exists.
+export const loading = (bill: string, open: Open) => async (db: Db): Promise<Evolved> => {
+  const s = await open(db).load(bill)
+  if (!s) {
+    throw refusal(`no bill ${bill}`)
+  }
+  return s
+}
+
+// Moves a bill along its lifecycle: loaded as its reader, evolved by the
+// command's event, judged by the rules, and appended only where it is
+// still in the status it was loaded in, its version. It returns the
+// bill's owning circle, which the guards read, its currency, its whole
+// total and the day; a move of no bill is refused in the words of its
+// guards.
+const moving = (op: Moving, input: Act, open: Open): Write<Acted, Evolved> => ({
   op,
   request: input,
-  state: async (tx) => {
+  load: loading(input.bill, open),
+  state: async (tx, _, s) => {
     const port = open(tx)
-    const { bill: s, by } = await port.load(input.bill)
-    if (!s) {
-      throw refusal(`no bill ${input.bill}`)
-    }
+    const by = await port.by()
     movable(op, s)
     const next = decided(op, evolve(s, happened(op, { bill: s.id }, by)!), by)
     if (!(await port.append(next, s.status))) {
@@ -149,7 +160,7 @@ const moves = (op: Moving, items: readonly Act[], deps: Deps, open: Open, asked?
 // Approves a recorded bill as the actor. The bill-transaction graft wraps
 // it with the entry charging it; bill's rules and `bill.approves` refuse
 // its recorder.
-export const approving = (input: Act, open: Open): Write<Acted> => moving('bill:bill:approve', input, open)
+export const approving = (input: Act, open: Open): Write<Acted, Evolved> => moving('bill:bill:approve', input, open)
 
 export async function approve(items: readonly Act[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Acted>> {
   return moves('bill:bill:approve', items, deps, open, o.atomic)
@@ -157,7 +168,7 @@ export async function approve(items: readonly Act[], deps: Deps, open: Open, o: 
 
 // Pays an approved bill. The bill-transaction graft wraps it with the
 // payment from the bank.
-export const paying = (input: Act, open: Open): Write<Acted> => moving('bill:bill:pay', input, open)
+export const paying = (input: Act, open: Open): Write<Acted, Evolved> => moving('bill:bill:pay', input, open)
 
 export async function pay(items: readonly Act[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Acted>> {
   return moves('bill:bill:pay', items, deps, open, o.atomic)

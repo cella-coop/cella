@@ -201,10 +201,11 @@ its entry's day. What approving and paying post folds by
 `recording`, `approving` and `paying`, one item's write each, which the
 graft wraps with its postings. A command maps each item to its spec and
 runs them as one call (core db's `call`), the atomic its label
-declares: item by item, each in its own savepoint, so one item's load
-sees what the items before it wrote, a second record of one reference
-in a call merges into the first, and a second move of one bill is
-refused as its lifecycle refuses it.
+declares: item by item, each in its own savepoint, so a second record
+of one reference in a call merges into the first. Each move loads
+before the call's transaction, so no item's load sees what another
+wrote, and a second move of one bill in a call is refused as an append
+over a bill moved since its load.
 Each line's VAT rate comes in hundredths of a percent, as an invoice's
 does. The payload holds the bill's id, its circle and its amounts, and
 for a record that did not merge what its fold records again: the
@@ -216,12 +217,17 @@ name only its id (`Bill bi-0007`), so the log held neither before.
 
 Each item writes by load, decide, evolve and append
 ([handlers](../../../../_corpus/doc/architecture.md#handlers)), as
-expense's do, inside the notary's transaction `write` opens:
+expense's do, its load as its reader and the rest inside the notary's
+transaction `write` opens:
 
-- **Load** reads the bill the command names as evolve holds it, and the
-  write's verdict date; an approval or a payment of a bill not there is
-  refused here, before its payload is built, in its guard's words: `no
-  bill <id>`. A record has no state to load: the load prices its lines
+- **Load** reads the bill the command names as evolve holds it, as the
+  actor reads it, before the write's transaction, under every row-level
+  policy they read by; an approval, a payment or a body's save of a bill
+  not there, or of one the actor cannot read, is refused here, before
+  its payload is built, in its guard's words, `no bill <id>`, so a
+  refusal never tells that a bill exists. Inside the transaction a move
+  reads the write's verdict date. A record has no state to load: inside
+  the transaction it prices its lines
   by the VAT core library's `priced`, as an invoice's are, sums its
   amounts, fills in its due day thirty days after the day it bears
   where the supplier named none, reserves its number from `bill.number`
@@ -255,9 +261,11 @@ expense's does.
 They reach the database only through the `Bills` port
 (`server/ports/`, [ports and
 drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers)),
-opened on the write's transaction: `claim` prices a record and reserves
-its number, circle and currency, or finds the bill it merges into,
-`load` reads a bill and the verdict date, `append` writes the next
+opened on the reader's connection for `load` and on the write's
+transaction for the rest: `claim` prices a record and reserves its
+number, circle and currency, or finds the bill it merges into, `load`
+reads a bill as the reader reads it, `by` who writes and the verdict
+date, `append` writes the next
 state, and `lock` and `save` its body. Its pg driver,
 `server/drivers/pg/bills.ts`, holds their SQL; the api binds each
 handler to it, so `approving` and `paying`, as the graft calls them,
@@ -306,8 +314,11 @@ an approval by its recorder among them. Its handlers, each signed by a
 member holding its power in the root, write the bill evolve leaves,
 which its entries replay to, row for row; a reference recorded again
 merges, writing nothing new; a move its lifecycle does not make and a
-write its rules refuse are refused before the append; and an append
-over a bill another write moved since its load is refused. A record of
+write its rules refuse are refused before the append; an append over a
+bill another write moved since its load is refused, that write
+standing; and a command on a bill its actor cannot read, its body's
+save among them, is refused as one on a bill not there, in the same
+words, logging nothing. A record of
 several is one entry, each bill in its place, a reference repeated in
 the call merging into the first; an approval of several that one
 item's refusal rolls back applies none and is no entry, that item

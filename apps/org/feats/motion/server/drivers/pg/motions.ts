@@ -14,8 +14,8 @@ const unread = (subject: string): Said => ({ value: null, commitment: null, n: 0
 type Row = Omit<MotionRow, 'title' | 'body'>
 type Reply = Omit<MessageRow, 'motion' | 'body'>
 
-// The Motions port over `motion.*`, on a write's transaction, or on the
-// reader's connection for `decide`.
+// The Motions port over `motion.*`, on the reader's connection for a load
+// and for `decide`, and on a write's transaction for the rest.
 export const postgres: Open = (tx: Db): Motions => ({
   async lock() {
     await tx.query(`SELECT pg_advisory_xact_lock(hashtext('motion.motion'))`)
@@ -39,14 +39,14 @@ export const postgres: Open = (tx: Db): Motions => ({
     return { ...numbered, by: { actor, today } }
   },
 
+  // Under the row-level policies of whoever the connection reads as, so a
+  // motion its reader cannot read is none.
   async load(motion, reply = null) {
     const { rows } = await tx.query<{
       motion: Row | null
       actions: Omit<ActionRow, 'motion'>[]
       reply: Reply | null
-      procedures: Record<string, string>
-      receipt: string
-    } & By>(
+    }>(
       `SELECT (SELECT row_to_json(r) FROM (
                  SELECT d.id, d.circle, d.author, d.proposer, d.method, d.procedure, d.ballot,
                         to_char(d.proposed, 'YYYY-MM-DD') AS proposed, to_char(d.deadline, 'YYYY-MM-DD') AS deadline,
@@ -56,25 +56,31 @@ export const postgres: Open = (tx: Db): Motions => ({
                         FROM motion.action a WHERE a.motion = $1), '[]') AS actions,
               (SELECT row_to_json(g) FROM (
                  SELECT m.receipt, m.member, m.reply, to_char(m.at, 'YYYY-MM-DD') AS at, m.circle
-                 FROM motion.message m WHERE m.motion = $1 AND m.receipt = $2) g) AS reply,
-              (SELECT json_object_agg(p.id, p.method) FROM motion.procedure p) AS procedures,
-              cella.receipt() AS receipt, ${by}`,
+                 FROM motion.message m WHERE m.motion = $1 AND m.receipt = $2) g) AS reply`,
       [motion, reply],
     )
-    const { motion: m, actions, reply: g, procedures, receipt, actor, today } = rows[0]
-    const state = empty()
-    state.procedures = new Map(Object.entries(procedures ?? {}))
-    if (m) {
-      state.motions.set(m.id, { ...m, cutoff: m.cutoff === null ? null : Number(m.cutoff), title: unread(m.proposer), body: unread(m.proposer) })
-      for (const a of actions) {
-        state.actions.set(acted({ motion: m.id, n: a.n }), { ...a, motion: m.id })
-      }
-      if (g) {
-        const message = { ...g, receipt: Number(g.receipt), reply: g.reply === null ? null : Number(g.reply) }
-        state.messages.set(message.receipt, { ...message, motion: m.id, body: unread(g.member) })
-      }
+    const { motion: m, actions, reply: g } = rows[0]
+    if (!m) {
+      return null
     }
-    return { state, receipt: Number(receipt), by: { actor, today } }
+    const state = empty()
+    state.motions.set(m.id, { ...m, cutoff: m.cutoff === null ? null : Number(m.cutoff), title: unread(m.proposer), body: unread(m.proposer) })
+    for (const a of actions) {
+      state.actions.set(acted({ motion: m.id, n: a.n }), { ...a, motion: m.id })
+    }
+    if (g) {
+      const message = { ...g, receipt: Number(g.receipt), reply: g.reply === null ? null : Number(g.reply) }
+      state.messages.set(message.receipt, { ...message, motion: m.id, body: unread(g.member) })
+    }
+    return state
+  },
+
+  async reading() {
+    const { rows } = await tx.query<{ procedures: Record<string, string> | null; receipt: string } & By>(
+      `SELECT (SELECT json_object_agg(p.id, p.method) FROM motion.procedure p) AS procedures, cella.receipt() AS receipt, ${by}`,
+    )
+    const { procedures, receipt, actor, today } = rows[0]
+    return { procedures: new Map(Object.entries(procedures ?? {})), receipt: Number(receipt), by: { actor, today } }
   },
 
   async propose(next, words) {

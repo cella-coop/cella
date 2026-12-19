@@ -365,7 +365,13 @@ sequenceDiagram
   ([ballots](../../apps/org/feats/motion/index.md#ballots)). A write's
   transaction reads the whole state, whoever asked for it (`cella.writing()`):
   the notary judges whether they may, and a write's state must not depend
-  on who wrote it. The guards role reads everything. The statements,
+  on who wrote it. What a command decides on it loads before that
+  transaction, as its reader, under these policies: a record they cannot
+  read is refused as a missing one is, in the same words, so a refusal
+  never tells that a record exists. Every slice's handlers load so,
+  feats', core feats' and grafts' alike
+  ([handlers](architecture.md#handlers)). The guards role reads
+  everything. The statements,
   rubric by rubric, an entry's amount, a project's burn, a
   distribution's divisions, a motion's tally and the year's return to the federation sum
   the whole for every reader, as functions running as their owner; the

@@ -11,6 +11,10 @@ export interface By {
 // graft does and never by how a system does it (architecture.md, "Ports
 // and drivers"). Its pg driver, `drivers/pg/reading.ts`, implements it.
 export interface Reading {
+  // Whether the connection it is opened on reads the version: opened on
+  // the reader's, before the write's transaction, false where there is
+  // none or its reader cannot read it.
+  reads(version: string): Promise<boolean>
   // Reads the circle of the version the command names, none where there
   // is no such version, the member's reading of it as evolve holds it,
   // null where they have not read it, and who writes on the verdict date.
@@ -20,6 +24,7 @@ export interface Reading {
   append(next: Marked): Promise<void>
 }
 
-// Opens the port on a write's transaction, so its statements run where
-// the handler runs.
+// Opens the port on a connection: on the reader's for `reads`, which
+// reads as they do, and on the transaction a write hands its state for
+// the rest, so its statements run inside the notary's transaction.
 export type Open = (tx: Db) => Reading

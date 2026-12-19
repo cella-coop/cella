@@ -42,7 +42,9 @@ const on = (day: string, run: () => Promise<void>) => async () => {
   }
 }
 
-const state = <T>(w: Write<T>) => w.state(db as unknown as Db, {} as never)
+// A write's load, then its state, on the test's connection, as `write`
+// runs them.
+const state = async <T, L>(w: Pick<Write<T, L>, 'load' | 'state'>) => w.state(db as unknown as Db, {} as never, w.load ? await w.load(db as unknown as Db) : (undefined as L))
 
 // The port, counting its appends, running `meanwhile` after each load, as
 // another write committing between the load and the append would.
@@ -139,15 +141,15 @@ test('a stance, a message and a close over a motion another write closed since t
   const motion = await due()
   const close = () => db.query(`UPDATE motion.motion SET closed = '2033-03-16', cutoff = 1 WHERE id = $1 AND closed IS NULL`, [motion])
   const stale = new RegExp(`^${motion} moved on since it was read$`)
-  const writes: ((open: Open) => Pick<Write<unknown>, 'state'>)[] = [
-    (open: Open) => voting({ motion, member: camille, stance: 'consent' }, open),
-    (open: Open) => posting({ motion, member: camille, reply: null, body: 'Swept.' }, open),
-    (open: Open) => closing({ motion }, open),
+  const writes: ((open: Open) => Promise<unknown>)[] = [
+    (open: Open) => state(voting({ motion, member: camille, stance: 'consent' }, open)),
+    (open: Open) => state(posting({ motion, member: camille, reply: null, body: 'Swept.' }, open)),
+    (open: Open) => state(closing({ motion }, open)),
   ]
   for (const write of writes) {
     await db.query('SAVEPOINT stale')
     const { open, seen } = counted(close)
-    await refused(write(open).state(db as unknown as Db, {} as never), stale)
+    await refused(write(open), stale)
     assert.equal(seen.appends, 1, 'the append was tried, and wrote nothing')
     await db.query('ROLLBACK TO SAVEPOINT stale')
   }

@@ -28,7 +28,8 @@ type Loaded = Figures<Omit<Evolved, 'bill_to' | 'bill_address' | 'reason'>> & { 
 const unread = { commitment: null, n: 0 }
 
 // The Invoices port over `invoice.invoice`, `invoice.line` and
-// `invoice.payment`, on a write's transaction.
+// `invoice.payment`, on the reader's connection for a load and on a
+// write's transaction for the rest.
 export const postgres: Open = (tx: Db): Invoices => ({
   // Spends the series' next number (`invoice.spend`), then prices the
   // lines by the VAT core library's `priced`, as a bill's are, each
@@ -56,21 +57,24 @@ export const postgres: Open = (tx: Db): Invoices => ({
     return { claim: { ...figures<Omit<Claim, 'number'>>(claim), number }, by: { actor, today } }
   },
 
+  // Under the row-level policies of whoever the connection reads as, so an
+  // invoice its reader cannot read is none.
   async load(invoice) {
-    const { rows } = await tx.query<{ i: Loaded | null } & By>(
-      `SELECT (SELECT row_to_json(r) FROM (SELECT ${columns} FROM invoice.invoice i WHERE i.id = $1) r) AS i, ${by}`,
-      [invoice],
-    )
-    const { i, actor, today } = rows[0]
+    const { rows } = await tx.query<Loaded>(`SELECT ${columns} FROM invoice.invoice i WHERE i.id = $1`, [invoice])
+    const i = rows[0]
     if (!i) {
-      return { invoice: null, circle: null, by: { actor, today } }
+      return null
     }
     const { circle, addressed, reasoned, ...held } = i
     return {
       invoice: { ...figures<Omit<Evolved, 'bill_to' | 'bill_address' | 'reason'>>(held), bill_to: unread, bill_address: addressed ? unread : null, reason: reasoned ? unread : null },
       circle,
-      by: { actor, today },
     }
+  },
+
+  async by() {
+    const { rows } = await tx.query<By>(`SELECT ${by}`)
+    return rows[0]
   },
 
   // An issue's invoice and lines in one statement; a send dates it sent

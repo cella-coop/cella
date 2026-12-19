@@ -46,9 +46,12 @@ export interface Bills {
   // bill it merges into as its entry keeps it, its figures in minor
   // units.
   claim(input: Incoming): Promise<{ by: By } & ({ merged: Recorded } | { merged: null; claim: Claim })>
-  // Reads a bill as evolve holds it, with who writes and the verdict
-  // date; the bill null where there is none.
-  load(bill: string): Promise<{ bill: Evolved | null; by: By }>
+  // Reads a bill as evolve holds it, as the connection it is opened on
+  // reads: opened on the reader's, before the write's transaction, null
+  // where there is none or its reader cannot read it.
+  load(bill: string): Promise<Evolved | null>
+  // Who writes and the verdict date, as the write's transaction reads them.
+  by(): Promise<By>
   // Writes the bill evolve left: a record, `from` null, inserted with its
   // lines as priced, unless another write recorded the same supplier's
   // reference since; a move only where the bill is still in `from`, the
@@ -62,6 +65,7 @@ export interface Bills {
   save(bill: string, snapshot: Uint8Array): Promise<{ circle: string; snapshot: unknown } | null>
 }
 
-// Opens the port on the transaction a write hands its state, so its
-// statements run inside the notary's transaction.
+// Opens the port on a connection: on the reader's for a load, which reads
+// as they do, and on the transaction a write hands its state for the rest,
+// so its statements run inside the notary's transaction.
 export type Open = (tx: Db) => Bills

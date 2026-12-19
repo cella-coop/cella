@@ -15,7 +15,8 @@ const columns = `e.circle, e.id, e.member, to_char(e.day, 'YYYY-MM-DD') AS day, 
 
 type Loaded = Omit<Evolved, 'net' | 'vat' | 'label' | 'receipt'> & { net: string; vat: string | null }
 
-// The Expenses port over `expense.expense`, on a write's transaction.
+// The Expenses port over `expense.expense`, on the reader's connection for
+// a load and on a write's transaction for the rest.
 export const postgres: Open = (tx: Db): Expenses => ({
   // The number as the id column's DEFAULT makes it.
   async claim(circle) {
@@ -28,16 +29,17 @@ export const postgres: Open = (tx: Db): Expenses => ({
     return { ...claim, by: { actor, today } }
   },
 
+  // Under the row-level policies of whoever the connection reads as, so an
+  // expense its reader cannot read is none.
   async load(expense) {
-    const { rows } = await tx.query<{ e: Loaded | null } & By>(
-      `SELECT (SELECT row_to_json(r) FROM (SELECT ${columns} FROM expense.expense e WHERE e.id = $1) r) AS e, ${by}`,
-      [expense],
-    )
-    const { e, actor, today } = rows[0]
-    return {
-      expense: e && { ...e, net: whole(e.net), vat: whole(e.vat, true), label: { commitment: null, n: 0 }, receipt: null },
-      by: { actor, today },
-    }
+    const { rows } = await tx.query<Loaded>(`SELECT ${columns} FROM expense.expense e WHERE e.id = $1`, [expense])
+    const e = rows[0]
+    return e ? { ...e, net: whole(e.net), vat: whole(e.vat, true), label: { commitment: null, n: 0 }, receipt: null } : null
+  },
+
+  async by() {
+    const { rows } = await tx.query<By>(`SELECT ${by}`)
+    return rows[0]
   },
 
   async append(next, from, words) {

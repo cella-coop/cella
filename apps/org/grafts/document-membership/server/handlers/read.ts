@@ -1,4 +1,4 @@
-import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
+import { atomic, call, refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
 import { day, decide } from '@cella/org-models'
 import { actions } from '../../shared/models/actions.ts'
 import { event, evolve, reading as kept, versions } from '../../shared/models/evolve.ts'
@@ -8,9 +8,22 @@ import type { Open } from '../ports/index.ts'
 
 const op = 'document-membership:version:read' satisfies keyof typeof actions
 
+// A version not there, refused in `document_membership.reads`' words.
+const none = (version: string) => refusal(`no version ${version}`, 'name a version the coop adopted')
+
+// The version as its reader loads it, before the write's transaction:
+// one not there, or one they cannot read, refused in the same words, so a
+// refusal never tells that a version exists.
+const loading = (version: string, open: Open) => async (db: Db): Promise<void> => {
+  if (!(await open(db).reads(version))) {
+    throw none(version)
+  }
+}
+
 // One version marked read by the member, on the verdict date: the
 // version, its circle and the member's reading of it loaded, a version
-// not there refused in the guard's words before anything is written; the
+// not there refused in the guard's words as it loads, before anything is
+// written, as is one the actor cannot read; the
 // command read as its domain event, `read`, by the actor on the verdict
 // date, and evolved on the reading loaded, one marked already keeping
 // its first day; judged by document-membership's rules over the reading
@@ -21,11 +34,12 @@ const op = 'document-membership:version:read' satisfies keyof typeof actions
 export const reading = (input: Read, open: Open): Write<Marked & { circle: string }> => ({
   op,
   request: input,
+  load: loading(input.version, open),
   state: async (tx) => {
     const port = open(tx)
     const { circle, read: was, by } = await port.load(input.version, input.member)
     if (!circle) {
-      throw refusal(`no version ${input.version}`, 'name a version the coop adopted')
+      throw none(input.version)
     }
     const e = event({ n: 0, op, actor: by.actor, date: by.today, payload: { ...input }, v: versions })!
     const next = evolve(new Map(was ? [[kept(was), was]] : []), e).get(kept(input))!

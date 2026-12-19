@@ -9,6 +9,7 @@ import * as forms from './forms.ts'
 import { projects as imported } from './imports.ts'
 import { contract } from './contract.ts'
 import { queries } from './queries.ts'
+import { readable } from '../drivers/pg/readable.ts'
 import { bodyActions, bodyMount, withBody } from './body.ts'
 import { commentActions, inbox, withThreads } from './comments.ts'
 
@@ -23,7 +24,7 @@ export const slice: Slice = {
   // Its public ops, which other slices guard on, run or react to, and
   // whose requests only expand (tools/public.mjs).
   public: ['project:project:budget'],
-  queries: { ...contract, ...queries },
+  queries: { ...contract, ...queries, readable },
   imports: { projects: imported },
   collections: {
     projects: {

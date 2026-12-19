@@ -20,8 +20,9 @@ export interface Fields {
   // Inserts the field evolve made. False where it changed no row.
   define(next: FieldRow): Promise<boolean>
   // The owning circle of a record, by its Ref, as its feat finds it for
-  // a fill; null for a record of a kind that takes no custom fields, or
-  // none there is.
+  // a fill, as the connection it is opened on reads: null for a record of
+  // a kind that takes no custom fields, or none there is, or, opened on
+  // the reader's, one its reader cannot read.
   host(record: string): Promise<string | null>
   // Reserves a fill's number.
   reserve(): Promise<string>
@@ -30,6 +31,7 @@ export interface Fields {
   fill(next: ValueRow): Promise<boolean>
 }
 
-// Opens the port on the transaction a write hands its state, so its
-// statements run inside the notary's transaction.
+// Opens the port on a connection: on the reader's for a fill's load, which
+// reads as they do, and on the transaction a write hands its state for
+// the rest, so its statements run inside the notary's transaction.
 export type Open = (tx: Db) => Fields

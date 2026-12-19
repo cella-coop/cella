@@ -31,7 +31,7 @@ as its type says (`field.fits`):
 | Entity | Fields | Notes |
 |---|---|---|
 | field | `id`, `circle`, `kind`, `name`, `type`, `definer`, `defined` | `id` is `fd-0001` and up; `kind` the kind of record it is on, as a Ref names it, `tasks`; `circle` the circle whose records of that kind show it, as text: field migrates before the circles and, a core feat, names none of them; its name is unique among its kind's in its circle |
-| value | `field`, `record`, `circle`, `value` | one per field and record; `record` the record's Ref, `tasks/t-1001`; `circle` the record's; `value` JSON of its field's type |
+| value | `field`, `record`, `circle`, `value` | one per field and record; `record` the record's Ref, `tasks/t-1001`; `circle` the record's at the fill, which decides no read of the value; `value` JSON of its field's type |
 
 A value is a register: a fill sets it, the last writer wins, and a fill
 of null clears it. A field's value is the coop's, never a person's
@@ -234,9 +234,57 @@ keeps, orders, groups or counts by one, `valuing(kind)` in field's api
 gives its source the SQL that merges each row's values over it,
 `field.valued` asked of that one row's record, run only on the rows the
 owner's select returned as the viewer; a read naming none reads the
-values of the rows a page draws alone. *accepted*:
-analytics over custom fields, and field plugs, a slice's own values
-keyed by the record's Ref, drawn the same way.
+values of the rows a page draws alone. Analytics read
+them through field's analytical contract
+([below](#analytical-contract)). *accepted*: field plugs, a slice's own
+values keyed by the record's Ref, drawn the same way.
+
+## Analytical contract
+
+Field publishes one view of its values, `field.values`
+(`server/drivers/pg/analytics.sql`), declared once among its calls as a
+published query, `values` (`server/api/contract.ts`), which the
+analytics shell reads and the web shell serves through the port
+([analytical
+contracts](../../../../../_corpus/doc/architecture.md#analytical-contracts)).
+Each row is one field's value on one record, its newest fill's, a value
+cleared leaving no row:
+
+| Column | |
+|---|---|
+| `field`, `name`, `type` | the field's id, name and type |
+| `ref`, `kind`, `record` | the record's Ref, `tasks/t-1001`, its kind, `tasks`, and its id, `t-1001`, by which a report joins it to its feat's own views, as `task.tasks` by `id` |
+| `feat` | the feat keeping the record, which plugged its kind's field socket (`cella.plug`) |
+| `circle` | the record's circle now, as its feat's holder finds it (`field.circled`) |
+| `text`, `number`, `amount`, `currency`, `day` | the value, in the column of its type, the others null: a text, a number, a sum in minor units in its currency, `money: currency`, and a day |
+
+It shows a value only where its reader reads the record it is on, judged
+by the record's own read, never by the circle alone: its audience is
+`scoped by circle as read by feat`, so the port reads a row only where
+the circles its reader reads `feat`'s records in, by the test those
+records' row-level policy takes (`circle.reads`), hold the row's circle
+([the reader](../analytics/index.md#the-reader)). A reader who reads no
+task of Web's reads no value of one, whatever they read of field.
+
+A value reads wherever its record reads now. The circle kept with a
+value at its fill is never what decides who reads it: the view asks the
+record's own feat for its circle, `field.circled(ref)`, which calls the
+holder its kind's plug names (`cella.host`), so a record that moves
+circle takes its values with it, read by whoever reads it in its new
+circle and by no one who read it only in its old one, as a link binding
+a record that moves circle stands and each read is judged again as its
+reader ([permission
+propagation](../../../../../_corpus/doc/architecture.md#permission-propagation)).
+A value of a record its feat no longer holds shows no row. A value
+moves with its record whichever circle defined its field, though the
+record's page and its collection draw only the fields of the circle it
+is in. `field.circled` runs as its owner, since the analytics role reads
+no feat's table, and answers a circle alone, and only for a record
+holding a value. No app connection may call it: `cella migrate` grants
+it to the analytics role alone, as it grants the view that calls it, so
+no reader learns the circle of a record their read hides. The
+app reads no value through the view: only `cella_analytics` is granted
+it, and the web shell serves it as a report for the session's reader.
 
 Neither write needs a page's `intends` ([immediate
 intent](../../../../../_corpus/doc/architecture.md#immediate-intent)): a
@@ -280,9 +328,10 @@ equality](../../../../../_corpus/doc/architecture.md#replay-equality)).
 `field` (`server/drivers/pg/`): `field.field`, numbered from `field.number`;
 `field.value`; `field.socket`, a registry of the plugged kinds;
 `field.types()`, `field.fits`,
-`field.defines`, `field.lets_fields`, `field.fills`, `field.fields`,
-`field.defined`, `field.valued`, `field.reads`, `field.read_in`,
-`field.fold_define`, `field.fold_filling`, `field.fold_fill`. A feat's
+`field.defines`, `field.lets_fields`, `field.circled`, `field.fills`,
+`field.fields`, `field.defined`, `field.valued`, `field.reads`, `field.read_in`,
+`field.fold_define`, `field.fold_filling`, `field.fold_fill`; and its
+analytical contract, `field.values`. A feat's
 and a graft's SQL may reference `field.*` as they reference `blob.*`
 ([SQL](../../../../../_corpus/doc/architecture.md#sql)), a feat to plug
 its socket; only field's own code writes its tables.
@@ -297,7 +346,10 @@ no field and no value but through `field.fields`, `field.defined` and
 `field.valued`, each serving a record's only in the circle its holder
 finds it in now and only to a reader of it there, none to the app's role
 signed in as no one, and none taking a circle from its caller; the
-columns `columns` makes of them; and how a define and
+columns `columns` makes of them; that the app may not call
+`field.circled`; that `field.values` reads each value in
+its record's circle now, by its feat's holder, a record no longer held
+showing none; and how a define and
 a fill fold. `_tests/evolve.test.ts` folds a fixture log by the SQL
 folds and replays it by evolve, and finds the same rows, a value set,
 replaced and cleared; it holds that evolve refuses what the table's
@@ -315,6 +367,13 @@ the tasks table's columns, filters the tasks by Web's estimate, orders
 them by it both ways, a longer page continuing the order, groups them
 by a text field and by a day's month, and holds that a viewer who cannot
 read a task finds it in no group and no count.
+`_e2e/analytics-shell.test.ts` (`cella test e2e analytics-shell`) reads
+Web's estimate in the analytics shell joined to its tasks, and
+`_e2e/denial.test.ts` (`cella test e2e denial`) holds that a reader who
+cannot read a task reads no value of it, neither through the view nor
+in the analytics shell, and that once a filled task moves circle, the
+reader of its new circle reads its value there and the reader of its
+old one no longer does, and no app connection may call `field.circled`.
 
 ## Lanterne
 

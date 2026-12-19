@@ -185,14 +185,20 @@ export function check(report: Report, catalog: Catalog, saved = false): string[]
   if (!saved && reader !== undefined && !(reader && (reader.person === null || typeof reader.person === 'string') && reader.circles && typeof reader.circles === 'object')) {
     reasons.push('a reader is a person, or null, and the circles they read each scoped view in')
   }
+  const strings = (cs: unknown) => Array.isArray(cs) && cs.every((c) => typeof c === 'string')
   for (const [as, view] of saved ? [] : views) {
-    if (catalog[view]?.audience.kind !== 'scoped') {
+    const audience = catalog[view]?.audience
+    if (audience?.kind !== 'scoped') {
       continue
     }
-    const circles = reader?.circles?.[view]
     if (!reader) {
       reasons.push(`${as} (${view}) is scoped: a report reading it names its reader`)
-    } else if (!Array.isArray(circles) || !circles.every((c) => typeof c === 'string')) {
+    } else if (audience.read) {
+      // Read by each row's feat: the circles they read each feat's records in.
+      if (!reader.reads || typeof reader.reads !== 'object' || !Object.values(reader.reads).every(strings)) {
+        reasons.push(`${as} (${view}) is read by each row's ${audience.read}: the circles the reader reads each feat's records in are not given`)
+      }
+    } else if (!strings(reader.circles?.[view])) {
       reasons.push(`${as} (${view}) is scoped: the reader's circles in it are not given`)
     }
   }
@@ -383,12 +389,20 @@ export function compile(report: Report, catalog: Catalog, db = 'scope'): { sql: 
   const table = (view: string) => `${quote(db)}.${view.split('.').map(quote).join('.')}`
   // The rows of a scoped view its reader reads: those of the circles they
   // read it in, and those that are theirs; none where neither is given.
+  // One read by each row's feat keeps a row only where its circle is one
+  // they read that feat's records in.
   const kept = (as: string, view: string): string | null => {
     const audience = catalog[view].audience
     if (audience.kind !== 'scoped') {
       return null
     }
     const reader = report.reader as Reader
+    if (audience.read) {
+      const each = Object.entries(reader.reads ?? {})
+        .filter(([, circles]) => circles.length)
+        .map(([feat, circles]) => `(${quote(as)}.${quote(audience.read as string)} = ${text(feat)} AND ${quote(as)}.${quote(audience.circle)} IN (${circles.map(text).join(', ')}))`)
+      return each.length ? `(${each.join(' OR ')})` : 'FALSE'
+    }
     const circles = reader.circles[view]
     const either = [
       circles.length ? `${quote(as)}.${quote(audience.circle)} IN (${circles.map(text).join(', ')})` : '',

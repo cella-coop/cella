@@ -6,7 +6,9 @@
 // through `field.fields`, `field.defined` and `field.valued`, each finding
 // a record's circle by its holder and serving it only where its reader
 // reads it there, never in a circle its caller names; the columns they
-// make; and how a define and a fill fold. Run by `cella test slice field`.
+// make; that the app may not call `field.circled`; that `field.values`
+// reads each value in its record's circle now; and how a define and a
+// fill fold. Run by `cella test slice field`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -162,6 +164,7 @@ test('the app reads no field and no value but through its functions, and those o
   await assert.rejects(app.query(`SELECT field.fields('tasks/t-1001', 'web')`), /does not exist/)
   await assert.rejects(app.query(`SELECT field.valued(ARRAY['tasks/t-1001'], ARRAY['web'])`), /does not exist/)
   await assert.rejects(app.query(`SELECT field.defined('tasks', ARRAY['web'])`), /does not exist/)
+  await assert.rejects(app.query(`SELECT field.circled('tasks/t-1001')`), /permission denied for function circled/)
 })
 
 test('a collection reads its fields in the circles its reader reads, and values only in the circle each record is in now', async () => {
@@ -212,6 +215,31 @@ test('a collection reads its fields in the circles its reader reads, and values 
     assert.equal(typeof budget.currency === 'function' && budget.currency({ 'fd-0002': { amount: 1, currency: 'GBP' } }), 'GBP')
     assert.equal(estimate.value({}), null)
   })
+})
+
+test('field.values reads each value in its record\'s circle now, by its feat\'s holder, never the circle kept at its fill', async () => {
+  // Tasks plug the field socket for this test alone, a task's circle read
+  // from a setting the test moves it by, nothing when it is unset; core
+  // alone plugs no kind, so the rows are the test's, rolled back after.
+  await db.query('BEGIN')
+  try {
+    await db.query(`CREATE FUNCTION field.moving(id text) RETURNS jsonb LANGUAGE sql STABLE BEGIN ATOMIC SELECT jsonb_build_object('circle', nullif(current_setting('field.moving', true), '')) WHERE nullif(current_setting('field.moving', true), '') IS NOT NULL; END`)
+    await db.query(`INSERT INTO cella.plug (socket, kind, power, holder, owner) VALUES ('fields', 'tasks', 'tend', 'field.moving(text)', 'task')`)
+    await db.query('SELECT field.fold_filling($1)', [{ filled: 'fv-7001', field: 'fd-0001', record: 'tasks/t-1005', circle: 'web', value: 8 }])
+    const seen = async () => (await db.query(`SELECT ref, record, feat, circle, number::int AS number FROM field.values WHERE ref = 'tasks/t-1005'`)).rows
+    const at = (circle: string) => db.query(`SELECT set_config('field.moving', $1, true)`, [circle])
+    await at('web')
+    assert.deepEqual(await seen(), [{ ref: 'tasks/t-1005', record: 't-1005', feat: 'task', circle: 'web', number: 8 }])
+    await at('brand')
+    assert.deepEqual((await seen()).map((v) => v.circle), ['brand'], 'the task moved to Brand takes its value with it')
+    assert.deepEqual(await one(`SELECT circle FROM field.value WHERE id = 'fv-7001'`), { circle: 'web' }, 'the circle kept at the fill stays, and decides nothing')
+    await at('')
+    assert.deepEqual(await seen(), [], 'a record its feat no longer holds shows no value')
+    await at('web')
+    assert.deepEqual(await one(`SELECT field.circled('tasks/t-1006') AS c`), { c: null }, 'a record holding no value is given no circle')
+  } finally {
+    await db.query('ROLLBACK')
+  }
 })
 
 test('a define and a fill fold as their entries name them', async () => {

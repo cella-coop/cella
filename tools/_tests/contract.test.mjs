@@ -174,6 +174,8 @@ test('a scoped view shows one row per record with its owning circle, and names w
   assert.match(uncircled, /claim.claims.kind is no record's owning circle/)
   const summed = await check({ claim: 'CREATE VIEW claim.claims AS SELECT c.circle, count(*)::bigint AS claims FROM claim.claim c GROUP BY c.circle;' + as('claim.claims', 'scoped by circle') })
   assert.match(summed, /claim.claims is scoped and sums/)
+  const hung = await check({ claim: 'CREATE VIEW claim.claims AS SELECT c.id, c.circle, c.kind FROM claim.claim c;' + as('claim.claims', 'scoped by circle as read by kind') })
+  assert.match(hung, /claim.claims is read as read by kind: only core field's values hang on other feats' records/, 'a feat\'s view is read by its own circle, never by another feat\'s read')
 })
 
 test('a shared view sums by exactly the columns it names, and shows no row of a circle\'s records', async () => {
@@ -244,7 +246,7 @@ test('no core publishes a contract but the analytics port, the circles and the p
   const port = await check({}, { core: { analytics: { migration: 'CREATE SCHEMA analytics;', contract: head } } })
   assert.equal(port, '')
   const other = await check({}, { core: { vat: { migration: 'SELECT 1;', contract: 'CREATE VIEW cella.rates AS SELECT 1 AS one;' } } })
-  assert.match(other, /core\/vat\/sql\/analytics.sql: an analytical contract is a feat's or a graft's, never a core's but the analytics port's, the circles' and the people's/)
+  assert.match(other, /core\/vat\/sql\/analytics.sql: an analytical contract is a feat's or a graft's, never a core's but the analytics port's, the circles', the people's and the fields'/)
   const outside = await check({}, { core: { analytics: { migration: 'CREATE SCHEMA analytics;', contract: 'CREATE VIEW cella.log_view AS SELECT n FROM cella.log;' } } })
   assert.match(outside, /log_view: a core feat publishes only in its own schema, analytics/)
   const circles = await check({}, { core: { circle: { migration: 'CREATE SCHEMA circle;\nCREATE TABLE circle.circle (id text PRIMARY KEY);', contract: 'CREATE VIEW circle.circles AS SELECT c.id FROM circle.circle c;' + as('circle.circles', 'shared by id') } } })

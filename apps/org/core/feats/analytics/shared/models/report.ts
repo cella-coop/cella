@@ -37,7 +37,9 @@ export interface Column {
 
 // Whom a view's rows are for, as its contract's comment declares: a
 // scoped view's rows are each a record's, `circle` its owning circle and
-// `whose`, where a row is a person's, the column saying whose; a shared
+// `whose`, where a row is a person's, the column saying whose, and
+// `read`, where its rows hang on other feats' records, the column naming
+// the feat whose read of its records judges each row; a shared
 // view's are sums and counts grouped `by` its columns and no finer; a
 // contributions view's are each person's part of each cell of the shared
 // view it counts, `of`, whose rows `feat`'s powers read, which only the
@@ -45,7 +47,7 @@ export interface Column {
 // where the rule names none, and of every contributions view it draws
 // on, `drawing`.
 export type Audience =
-  | { kind: 'scoped'; circle: string; whose: string | null }
+  | { kind: 'scoped'; circle: string; whose: string | null; read?: string }
   | { kind: 'shared'; by: string[] }
   | { kind: 'contributions'; of: string; feat: string; floor: Disclosure | null; drawing: string[] }
 
@@ -107,12 +109,15 @@ export interface Report {
 // qualified name, the owning circles whose rows their mandates open to
 // them; and, for a counted view, the circles their powers over each
 // feat's rows cover, by feat, and open books' disclosure rule, null
-// where no rule stands; and the people whose own figures keep each
-// feat's floor under it, who stood outside the electorate of the motion
-// that adopted it and have not opted in, none where no rule stands.
+// where no rule stands; for a scoped view read by each row's feat, the
+// circles they read each feat's records in, by feat, for every feat that
+// plugs a socket; and the people whose own figures keep each feat's
+// floor under it, who stood outside the electorate of the motion that
+// adopted it and have not opted in, none where no rule stands.
 export interface Reader {
   person: string | null
   circles: Record<string, string[]>
+  reads?: Record<string, string[]>
   opens?: Record<string, string[]>
   disclosure?: Rule | null
   floored?: string[]

@@ -771,11 +771,14 @@ Analytics read the scope through `cella_analytics`, a role apart from the
 app's and the guards': it logs in, every transaction it opens is
 read-only (`default_transaction_read_only`), it owns nothing and runs
 past no row-level security. `cella migrate` grants it SELECT on each
-view a slice publishes in its analytical contract, and USAGE on that
-slice's schema, and nothing else
+view a slice publishes in its analytical contract, USAGE on that
+slice's schema and EXECUTE on each function of that schema its views
+call, which Postgres runs as whoever reads the view, as field's view
+calls `field.circled`, and nothing else
 ([analytical contracts](architecture.md#analytical-contracts)); no
 migration may grant it more, and the SQL check refuses one that tries.
-It may not use `cella` or a slice's schema beyond those views, so it
+It may not use `cella` or a slice's schema beyond those views and the
+functions they call, so it
 calls no write, opens no vault entry and reads no log but its head,
 which the analytics port publishes as a view of its own. What every
 role reads, the notary's `vault.erased`, it reads too.

@@ -5,6 +5,7 @@
 // behind the read of the records the fields are on.
 import type { Deps, Form, FormFields, Slice } from '@cella/org-db'
 import * as handlers from '../handlers/field.ts'
+import { contract } from './contract.ts'
 import { postgres } from '../drivers/pg/fields.ts'
 import { parsed, types, type Define, type Fill } from '../../shared/models/field.ts'
 
@@ -35,5 +36,6 @@ export const filling = {
 export const filled = (form: Form, record: string): Fill => ({ field: form.get('field'), record, value: parsed(form.get('type'), form.get('value')) })
 
 // Its ops others run: task offers a define and a fill on its pages, and
-// their requests only expand (`cella check public`).
-export const slice: Slice = { name: 'field', public: ['field:field:define', 'field:value:fill'] }
+// their requests only expand (`cella check public`); and its analytical
+// contract, its values, which the web shell serves through the port.
+export const slice: Slice = { name: 'field', core: true, public: ['field:field:define', 'field:value:fill'], queries: contract }

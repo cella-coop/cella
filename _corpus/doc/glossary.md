@@ -1,6 +1,6 @@
 +++
 title = "Glossary"
-updated = 2026-12-19
+updated = 2026-12-20
 +++
 
 # Glossary
@@ -93,7 +93,7 @@ The words of [architecture](architecture.md), by what they name.
 | **contract** | what other slices may use of a slice: its public models, domain events and commands, its sockets, plugs and view handles, and its api; it expands, migrates or contracts, never changes in place |
 | **slice test** | a test of exactly one slice, in its package's `_tests/`, run by `cella test slice` on a database holding only that slice's part of the tree |
 | **e2e test** | a scenario across slices, in an app root's `_e2e/`, run by `cella test e2e` on a seeded mock coop |
-| **analytical contract** | a slice's `sql/analytics.sql`: the views it agrees to share with the analytics shell, which reads them as `cella_analytics`, the role granted those views and nothing else |
+| **analytical contract** | a slice's `sql/analytics.sql`: the views it agrees to share with the analytics shell, which reads them as `cella_analytics`, the role granted those views, and the functions of their own schema they call, and nothing else |
 | **analytics shell** | the DuckDB 2.0 server per scope that attaches its database read-only as `cella_analytics`, serves it on localhost behind a token, and runs every report; `cella analytics` runs it |
 | **analytics port** | `core/feats/analytics`: a report definition checked against the views the slices publish, and the shell's implementation of it, which runs each report on one snapshot stamped with the log's head |
 | **increment** | a chunk of build work; never a slice |

@@ -2554,8 +2554,17 @@ sum by its amount. Each is kept, ordered and paged in SQL with the rows,
 its condition in the address as any field's, and a row with no value
 falls under None: the collection's read merges each value over a row its
 own select returned as the viewer, so a row the viewer cannot read is in
-no group and no count. Analytics over custom fields are *accepted*, not
-yet built.
+no group and no count.
+Analytics read them through field's analytical contract, `field.values`:
+each field's value on a record, with the field's id, name and type, the
+record's Ref, kind and id, the feat keeping it and its circle now, which
+the analytics shell joins to that feat's own views by the record's id. A
+report reads a value only where its reader reads the record it is on,
+judged by the read of the record's own feat, never by the circle alone
+([analytical contracts](#analytical-contracts)), and never by the circle
+kept with the value at its fill: a record that moves circle takes its
+values with it ([permission propagation](#permission-propagation)).
+Every part of the engine is built but field plugs.
 
 | | |
 |---|---|
@@ -5501,7 +5510,10 @@ none; a feat's contract shares its collection, and a graft's what it
 joins, such as `account_transaction.movements`, the journal by account
 and day, which every statement sums. No core publishes one but the
 analytics port's, `analytics.head`, the log's head each run of the shell
-is stamped with ([the analytics shell](#the-analytics-shell)).
+is stamped with ([the analytics shell](#the-analytics-shell)), and
+core's circles', people's and field store's, each in its own schema:
+field's, `field.values`, shares the custom fields' values, each read
+only where its record is ([custom fields](#custom-fields)).
 
 A slice's analytical contract is its SQL queries. Each view it publishes
 is one of its calls, declared once in its server slice's `queries`, in
@@ -5526,7 +5538,9 @@ A contract is no migration: `cella migrate` applies every contract after
 the migrations, whenever one ran or a contract changed. It drops the
 views published before, so a migration never meets one, applies each
 contract whole in tree order, grants `cella_analytics` SELECT on each
-view the contract made and USAGE on its schema, then reads every view as
+view the contract made, USAGE on its schema and EXECUTE on each function
+of that schema its views call, which Postgres runs as the view's reader,
+then reads every view as
 that role and fails the run on a view it cannot read or a column of a
 type that is not plain. The role is granted nothing else
 ([trust](trust.md#the-analytics-role)). A run is one transaction, from
@@ -5581,7 +5595,14 @@ comment, one of two:
   in `cella.reading`, the row-level policies' own test, and the rows
   that are their own ([the port](../../apps/org/core/feats/analytics/index.md#the-reader)).
   Every view that shows the rows of a record a circle owns is scoped, and
-  so is a sum kept per record, as a bill's VAT by rate is.
+  so is a sum kept per record, as a bill's VAT by rate is. A view whose
+  rows hang on the records of other feats, as core's field store's
+  values do, adds `as read by <column>`, the column naming the feat
+  keeping each row's record, a feat that plugs a socket for its kind
+  (`cella.plug`): the report reads a row only where its reader reads that
+  feat's records in the row's circle, by the test its records' own
+  row-level policy takes, never by the circle alone. Only core's field
+  store publishes one, `audience: scoped by circle as read by feat`.
 - **shared**, `audience: shared by <columns>`: only sums and counts,
   grouped by the columns it names and no finer. It is the whole coop's
   figure, read by every reader, and a report filters it by no field

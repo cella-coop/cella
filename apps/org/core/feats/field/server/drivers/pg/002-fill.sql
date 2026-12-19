@@ -23,6 +23,25 @@ $$;
 
 REVOKE EXECUTE ON FUNCTION field.lets_fields(text, text[], text, regprocedure, text) FROM PUBLIC;
 
+-- The circle a record holding a custom value is in now, as the holder its
+-- kind's plug names finds it (`cella.host`), null for a record no feat
+-- holds or one holding no value. Field's analytical contract reads each
+-- value by it, never by the circle kept with the value at its fill, so a
+-- record that moves circle takes its values with it (index.md,
+-- "Analytical contract"). It runs as its owner, since the analytics role
+-- that reads the contract reads no feat's table, and answers a circle
+-- alone. No login may call it: `cella migrate` grants it to the analytics
+-- role alone, as it grants the view that calls it, so no app connection
+-- learns the circle of a record its read hides.
+CREATE FUNCTION field.circled(ref text) RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+BEGIN ATOMIC
+  SELECT cella.host('field:value:fill', circled.ref) ->> 'circle'
+  WHERE EXISTS (SELECT FROM field.value v WHERE v.record = circled.ref);
+END;
+
+REVOKE EXECUTE ON FUNCTION field.circled(text) FROM PUBLIC;
+
 -- Its WHENs are field's rules, shared/models/rules.ts, compiled by its
 -- driver, the fill the write made and its field written by hand at their
 -- place, and its THENs their words; _tests/conformance.test.ts holds them

@@ -1,4 +1,4 @@
-import { base, country, hundredths, minor, type Form } from '@cella/org-db'
+import { base, country, hundredths, minor, type Form, type FormFields } from '@cella/org-db'
 
 // A country's VAT rates, in percent as a form types them: its standard
 // rate, then its reduced ones, highest first.
@@ -46,6 +46,16 @@ export interface Taxed {
   base: number
   tax: number
 }
+
+// The fields `lines` reads, each a list of texts, one per line: a slice
+// whose form reads its lines by it declares them by this declaration,
+// beside its own (architecture.md, "Rest").
+export const lined = {
+  description: { kind: 'texts' },
+  quantity: { kind: 'texts' },
+  unit_price: { kind: 'texts' },
+  vat_rate: { kind: 'texts' },
+} as const satisfies FormFields
 
 // The lines a form types, each field repeated once per line, in order:
 // amounts in euros, VAT rates in percent, `rate` where one is left empty,

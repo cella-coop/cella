@@ -1,19 +1,13 @@
-import { plural, type Body, type Db, type Form, type FormFields } from '@cella/org-db'
-import { b64 } from '@cella/org-body/models'
+import { plural, type Body, type Db, type Form } from '@cella/org-db'
+import { b64, saved } from '@cella/org-body/models'
 import type { BodySave } from '../../shared/models/body.ts'
 import { saveBody } from './writes.ts'
 import { bodied, bodyCircle, savedBody } from '../drivers/pg/body.ts'
 
 // A record's body: the save its page's editor posts, the mount handing
 // core body's session the record's bodies and that save, and its page's
-// item with its body. A save's fields are its snapshot, the version it
-// was edited from and who wrote it.
-
-export const saved = {
-  snapshot: { kind: 'text', required: true },
-  base: { kind: 'text' },
-  contributor: { kind: 'texts' },
-} as const satisfies FormFields
+// item with its body. A save's fields are core body's, `saved`: its
+// snapshot, the version it was edited from and who wrote it.
 
 export function saving(form: Form, id: string): BodySave {
   const snapshot = form.get('snapshot')

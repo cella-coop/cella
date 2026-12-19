@@ -1474,6 +1474,16 @@ by their collections, and the views a circle keeps by theirs
 refuses a command of it whose api function takes one item or answers
 one write's outcome.
 
+The icon's and a view's forms declare their fields beside their
+readers, in `server/api/forms.ts`, and a command's flags, and its body
+in the description, are those fields
+([rest](../../../../../_corpus/doc/architecture.md#rest)): an icon's
+`icon` (a text, empty for none); a view's `collection`, `name` and
+`spec` (its spec as one JSON object, a text), each required, and
+`published` (`true` or `false`). So `cella circle icon --help` lists
+them, and a flag or a field none declares is refused before anything
+is signed. Circle is held by `tools/forms.mjs`.
+
 ## Public
 
 The ops other slices guard on, run or react to, marked public in its

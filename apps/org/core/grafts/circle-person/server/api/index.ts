@@ -6,13 +6,22 @@
 // ended by the motion it cites; its queries; who operates an agent, which
 // the shells name in its writes; its replay equality, `against` and
 // `supported`; and its slice, which the shell mounts.
-import { plural, type Slice } from '@cella/org-db'
+import { plural, type FormFields, type Slice } from '@cella/org-db'
 import { enrolDevice, grantMandate, renewMandate, revokeMandate, unenrolDevice } from './writes.ts'
 import { contract } from './contract.ts'
 
 export { endSupport, enrolDevice, grantMandate, grantSupport, renewMandate, revokeMandate, unenrolDevice } from './writes.ts'
 export { operating } from '../drivers/pg/mandates.ts'
 export { against, supported } from '../drivers/pg/replay.ts'
+
+// What each form on an agent's page reads: a grant its scope, a circle's
+// id or none for the whole coop's, and its term in whole days; a device's
+// enrolment its key and label, and its unenrolment its key; a renewal
+// and a recall none, their record the agent.
+const granted = { scope: { kind: 'text' }, term: { kind: 'number' } } as const satisfies FormFields
+const enrolled = { key: { kind: 'text', required: true }, label: { kind: 'text' } } as const satisfies FormFields
+const unenrolled = { key: { kind: 'text', required: true } } as const satisfies FormFields
+const recorded = {} as const satisfies FormFields
 
 export const slice: Slice = {
   name: 'circle-person',
@@ -24,11 +33,11 @@ export const slice: Slice = {
   extends: {
     people: {
       actions: {
-        grant: plural('circle-person:mandate:grant', (form, id) => ({ agent: id ?? '', scope: form.get('scope') || null, term: form.get('term') || undefined }), grantMandate),
-        renew: plural('circle-person:mandate:renew', (_, id) => ({ agent: id ?? '' }), renewMandate),
-        recall: plural('circle-person:mandate:revoke', (_, id) => ({ agent: id ?? '' }), revokeMandate),
-        enrol: plural('circle-person:device:enrol', (form, id) => ({ agent: id ?? '', key: form.get('key'), label: form.get('label') || undefined }), enrolDevice),
-        unenrol: plural('circle-person:device:unenrol', (form, id) => ({ agent: id ?? '', key: form.get('key') }), unenrolDevice),
+        grant: plural('circle-person:mandate:grant', (form, id) => ({ agent: id ?? '', scope: form.get('scope') || null, term: form.get('term') || undefined }), grantMandate, granted),
+        renew: plural('circle-person:mandate:renew', (_, id) => ({ agent: id ?? '' }), renewMandate, recorded),
+        recall: plural('circle-person:mandate:revoke', (_, id) => ({ agent: id ?? '' }), revokeMandate, recorded),
+        enrol: plural('circle-person:device:enrol', (form, id) => ({ agent: id ?? '', key: form.get('key'), label: form.get('label') || undefined }), enrolDevice, enrolled),
+        unenrol: plural('circle-person:device:unenrol', (form, id) => ({ agent: id ?? '', key: form.get('key') }), unenrolDevice, unenrolled),
       },
     },
   },

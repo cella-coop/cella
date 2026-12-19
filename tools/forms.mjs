@@ -24,13 +24,9 @@ import { home } from './layers.mjs'
 import { FIELD_KINDS } from '../apps/org/core/libs/db/ts/src/slice.ts'
 
 // The slices whose forms do not yet declare their fields, each taken off
-// by the stream that declares them: core's, the governance slices', the
-// work slices' and the finance slices'.
+// by the stream that declares them: the governance slices', the work
+// slices' and the finance slices'.
 export const pending = new Set([
-  'apps/org/core/feats/circle',
-  'apps/org/core/feats/field',
-  'apps/org/core/feats/person',
-  'apps/org/core/grafts/circle-person',
   'apps/org/feats/account',
   'apps/org/feats/bill',
   'apps/org/feats/contact',

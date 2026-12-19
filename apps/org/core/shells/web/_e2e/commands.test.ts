@@ -13,9 +13,10 @@
 // it answers, an unknown call is a usage error, exit 2, and the
 // description is kept in the terminal's cache by its fingerprint. A
 // command's help lists its flags, the fields its form declares, and a
-// flag it does not declare exits 2 before anything is signed. Run by
+// flag it does not declare exits 2 before anything is signed; core's
+// commands list theirs as expense's do. Run by
 // `cella test e2e commands`.
-// covers: expense task membership
+// covers: expense task membership core
 
 import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -170,4 +171,17 @@ test('a command’s help lists its flags, the fields its form declares, each wit
   assert.match(wrong.err, /--note is no flag of cella expense capture; it takes --category, --day, --label, --net, --receipt, --vat/)
   assert.doesNotMatch(wrong.err, /^signed /m, 'nothing signed')
   assert.equal(await entries(), before, 'no entry')
+})
+
+test('core’s commands list their declared fields as flags too: a circle’s view save and a mandate’s grant', async () => {
+  const view = await cella('circle', 'save', '--help')
+  assert.equal(view.code, 0, view.err)
+  for (const flag of ['collection', 'name', 'spec']) {
+    assert.match(view.out, new RegExp(`^ {2}--${flag} <text> {2}required$`, 'm'), `--${flag} is listed, required`)
+  }
+  assert.match(view.out, /^ {2}--published <text> {2}one of true, false$/m)
+  const grant = await cella('circle-person', 'grant', '--help')
+  assert.equal(grant.code, 0, grant.err)
+  assert.match(grant.out, /^ {2}--scope <text>$/m)
+  assert.match(grant.out, /^ {2}--term <number>$/m)
 })

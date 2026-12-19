@@ -1,6 +1,6 @@
 +++
 title = "VAT"
-updated = 2026-12-14
+updated = 2026-12-19
 +++
 
 A document's lines, their amounts and their VAT (`@cella/org-vat`), the
@@ -58,7 +58,10 @@ to the cent, a half cent away from zero (in Spain by Ley 46/1998, art.
   per line in order (`description`, `quantity`, `unit_price` in euros,
   `vat_rate` in percent, `rate` where it is left empty, the build's
   country's standard rate unless it names another); a line without a
-  description is dropped, and no line at all is refused.
+  description is dropped, and no line at all is refused. The fields it
+  reads are `lined`, each a list of texts, which a slice whose form
+  reads its lines by it declares beside its own
+  ([rest](../../../../../_corpus/doc/architecture.md#rest)).
 - `priced(param)`: the SQL that reads the lines a write's request holds,
   passed as JSON in the parameter named, into rows numbered from 1 with
   each line's `amount` and `vat` in cents and its rate in percent, by

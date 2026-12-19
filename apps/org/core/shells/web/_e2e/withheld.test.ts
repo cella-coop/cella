@@ -1,20 +1,27 @@
 // A mandate's chain is withheld whole from a reader who is no member,
-// end to end on a seeded Lanterne, through the built shell: Inès,
-// employed and no member, holds Brand's print buyer role, and its
-// approve-bill mandate's page is not found for her, nor any link above
-// it, since the structure is the members', her own role's mandates among
-// it; Camille, a member, reads the same page from the assembly's root,
-// withholding nothing. Then, in every browser, light and dark, Inès opens
-// it and finds it not found; `SHOTS` names where its screenshots go. Run by `cella test e2e withheld`.
-// unfolded: it hands the print buyer role from Sofia to Inès around the notary, since no write of the scenario seats a role's holder
+// end to end on a seeded Lanterne, through the built shell: coordination
+// hands Brand's print buyer role from Sofia to Inès, employed and no
+// member, by a motion it carries, and the role's approve-bill mandate's
+// page is not found for her, nor any link above it, since the structure
+// is the members', her own role's mandates among it; Camille, a member,
+// reads the same page from the assembly's root, withholding nothing.
+// Then, in every browser, light and dark, Inès opens it and finds it not
+// found; `SHOTS` names where its screenshots go. Run by `cella test e2e withheld`.
 // covers: core
 
 import { after, before, test } from 'node:test'
 import { mkdirSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import pg from 'pg'
+import * as motionApi from '@cella/org-motion/api'
+import { carried, close, propose } from '@cella/org-graft-membership-motion/api'
+import { type Deps, single } from '@cella/org-db'
 import { inBrowsers, serve, signIn } from './browser.ts'
+import { reader, sign } from './lanterne.ts'
 import { Shell } from './serve.ts'
+
+// Motion's commands, each called with one item, answering its write's outcome.
+const vote = single(motionApi.vote)
 
 const su = new pg.Client()
 const shell = new Shell(su)
@@ -22,18 +29,64 @@ const shots = process.env.SHOTS ?? '.data/shots/withheld'
 
 const camille = 'camille@lanterne.example'
 const ines = 'ines@lanterne.example'
+const sofia = 'sofia@lanterne.example'
 const withheld = 'The links above are withheld from you.'
 const root = 'the root, the assembly'
 const id = async (grantee: string) =>
   (await su.query<{ id: string }>(`SELECT id::text FROM circle.mandate WHERE grantee = $1 AND power = 'approve-bill'`, [grantee])).rows[0].id
 
+const settled = <T>(out: { state: string; value?: T; reason?: string }): T => {
+  assert.equal(out.state, 'settled', out.state === 'refused' ? (out.reason ?? '') : '')
+  return out.value as T
+}
+
+// A connection as the app, its notary's date set to `date`.
+async function on(date: string) {
+  await su.query(`ALTER ROLE cella_app IN DATABASE ${su.escapeIdentifier(su.database ?? '')} SET cella.clock = '${date}'`)
+  const app = new pg.Client({ user: 'cella_app' })
+  await app.connect()
+  return app
+}
+
+// Coordination, above Brand, hands its print buyer role from Sofia to
+// Inès: everyone on the motion's roll consents, and it is closed and
+// carried on its deadline.
+async function handed(deadline: string) {
+  let app = await on('2026-10-24')
+  const as = (actor: string): Deps => ({ db: reader(app, actor), actor, sign: sign(actor) })
+  try {
+    const actions = [
+      { kind: 'unseat', args: { circle: 'brand', member: sofia, role: 'print-buyer' } },
+      { kind: 'seat', args: { circle: 'brand', member: ines, role: 'print-buyer' } },
+    ]
+    const { motion } = settled(await propose({ circle: 'coordination', title: 'Inès buys Brand\'s print', procedure: 'consent', deadline, body: '', actions }, as(camille)))
+    for (const { member } of (await su.query<{ member: string }>('SELECT member FROM motion.roll WHERE motion = $1', [motion])).rows) {
+      settled(await vote({ motion, member, stance: 'consent' }, as(member)))
+    }
+    await app.end()
+    app = await on(deadline)
+    settled(await close({ motion }, as(camille)))
+    assert.deepEqual(
+      (await carried(motion, as(camille))).map((d) => [d.op, d.state]),
+      [
+        ['circle:seat:remove', 'settled'],
+        ['circle:seat:add', 'settled'],
+      ],
+    )
+  } finally {
+    await app.end()
+  }
+}
+
 before(async () => {
   await su.connect()
-  // The host hands Brand's print buyer role from Sofia to Inès, who is
-  // no member, around the notary, as only a superuser may.
-  await su.query('SET cella.unbound = on')
-  await su.query(`UPDATE circle.tenure SET holder = $1 WHERE role = 'print-buyer' AND circle = 'brand'`, [ines])
-  await shell.start('2026-10-24')
+  await handed('2026-10-31')
+  assert.deepEqual(
+    (await su.query(`SELECT holder FROM circle.tenure WHERE role = 'print-buyer' AND circle = 'brand' AND until IS NULL`)).rows,
+    [{ holder: ines }],
+    'Inès alone holds the print buyer role',
+  )
+  await shell.start('2026-10-31')
 })
 
 after(async () => {

@@ -343,9 +343,10 @@ test('a query written in SQL reads as its reader: Inès reads the tasks of Web\'
   // through the port (analytics-shell.test.ts): nothing of the coop's,
   // only what its feat's row-level policies give him as his own, his
   // membership, his employment and his contract, his vote, his time, his
-  // capital account, his salaries, his payslips and their runs, and the
-  // registries every reader reads alike, the statements' rubrics and the
-  // procedures a motion follows. Each column is quoted, as a query may
+  // capital account, his salaries, his payslips and their runs, the rights
+  // he holds as every person and no mandate, and the registries every
+  // reader reads alike, the statements' rubrics and the procedures a
+  // motion follows. Each column is quoted, as a query may
   // name one Postgres reserves, as the terms' `from`.
   const months = new Set((await su.query<{ month: string }>('SELECT DISTINCT month FROM payslip.payslip WHERE member = $1', [paul])).rows.map((r) => r.month))
   const read = (q: Query) => `SELECT ${q.columns.map((c) => `"${c}"`).join(', ')} FROM ${q.view}`
@@ -358,8 +359,15 @@ test('a query written in SQL reads as its reader: Inès reads the tasks of Web\'
   const alike = (what: string) => async (rows: Record<string, unknown>[], q: Query) => {
     assert.deepEqual(rows, (await su.query(read(q))).rows, `and ${what}, as every reader reads them`)
   }
+  const rights = async (rows: Record<string, unknown>[]) => {
+    assert.ok(rows.length > 0 && rows.every((r) => r.mandate === null && r.right_kind !== null), 'Paul reads his rights, and no mandate')
+    const kinds = rows.map((r) => r.right_kind as string)
+    const held = await su.query<{ held: boolean }>('SELECT bool_and(person.holds($1, k, cella.verdict_date())) AS held FROM unnest($2::text[]) k', [paul, kinds])
+    assert.ok(held.rows[0].held, `each a right he holds: ${kinds.join(', ')}`)
+  }
   const own: Record<string, (rows: Record<string, unknown>[], q: Query) => Promise<void>> = {
     'membership.roster': his('address', 'membership'),
+    'membership.powers': rights,
     'employment.staff': his('address', 'employment'),
     'employment.contracts': his('address', 'contract'),
     'motion.votes': his('member', 'vote'),

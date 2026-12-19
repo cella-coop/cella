@@ -4,6 +4,9 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use cella_analytics::{Shell, Target};
+
+use crate::cli::Analytics;
 use crate::key;
 use crate::repo::Repo;
 use crate::run::{Fail, Result, Steps, quiet};
@@ -36,6 +39,84 @@ pub fn analytics_port() -> u16 {
         1,
         54343,
     )
+}
+
+/// The analytics shell on `port`, else on [`analytics_port`], its state in
+/// the repository's data directory.
+pub fn shell(repo: &Repo, port: Option<u16>) -> Shell {
+    Shell::new(&repo.data(), port.unwrap_or_else(analytics_port))
+}
+
+/// Makes the analytics shell's token as a key is made: owner-only, never
+/// over an existing file.
+fn mint(path: &Path) -> cella_analytics::Result {
+    key::token(path).map_err(|f| cella_analytics::Error::new(f.msg.unwrap_or_default()))
+}
+
+/// Starts the analytics shell on a database, its token minted on first
+/// start, or reuses the one that runs on its port and attaches it.
+pub fn start(shell: &Shell, target: &Target) -> Result {
+    Ok(shell.start(target, mint)?)
+}
+
+/// `cella analytics`: starts, stops and checks the shell through its crate,
+/// and runs SQL or a report in it.
+pub fn analytics(repo: &Repo, command: Analytics) -> Result {
+    match command {
+        Analytics::Start { db, url, port } => {
+            let shell = shell(repo, port);
+            match url.as_deref() {
+                Some(url) => start(&shell, &Target::Url(url)),
+                None => {
+                    let dev = Dev::new(repo);
+                    dev.up()?;
+                    dev.analytics(&shell, db.as_deref().unwrap_or(&dev.db))
+                }
+            }
+        }
+        Analytics::Stop { port } => Ok(shell(repo, port).stop()?),
+        Analytics::Status { port } => {
+            let shell = shell(repo, port);
+            if let Some(pid) = shell.pid() {
+                println!(
+                    "running on {} (pid {pid}), attaching {}",
+                    shell.url(),
+                    shell.attached()
+                );
+                return Ok(());
+            }
+            println!("stopped");
+            Err(Fail { code: 3, msg: None })
+        }
+        #[cfg(feature = "dev")]
+        Analytics::Query {
+            sql,
+            report,
+            json,
+            port,
+        } => {
+            let shell = shell(repo, port);
+            if !shell.running() {
+                return Err(Fail::new(
+                    "the analytics shell is stopped; run `cella analytics start`",
+                ));
+            }
+            if let Some(file) = report {
+                let mut node = repo.node("report.mjs");
+                node.arg(file);
+                shell.env(&mut node);
+                return Steps::exec(&mut node);
+            }
+            let sql = sql.ok_or_else(|| Fail::new("give the SQL to run, or --report FILE"))?;
+            Steps::exec(
+                shell
+                    .client(&[if json { "-json" } else { "-box" }])
+                    .current_dir(&repo.root)
+                    .arg("-c")
+                    .arg(sql),
+            )
+        }
+    }
 }
 
 /// A port: cella's own variable's, else the worker's block's first plus
@@ -79,6 +160,18 @@ impl<'a> Dev<'a> {
         let mut cmd = self.repo.cmd("pg_ctl");
         cmd.arg("-D").arg(self.pg()).arg("status");
         Steps::ok(&mut cmd)
+    }
+
+    /// Starts the analytics shell on the cluster's database `db`, or reuses
+    /// the one that runs on its port and attaches it.
+    pub fn analytics(&self, shell: &Shell, db: &str) -> Result {
+        start(
+            shell,
+            &Target::Dev {
+                port: &self.port,
+                db,
+            },
+        )
     }
 
     /// Fails unless the cluster runs, saying how to start it.
@@ -270,7 +363,6 @@ impl<'a> Dev<'a> {
 
 #[cfg(feature = "dev")]
 pub fn run(repo: &Repo, steps: &Steps, command: crate::cli::Db) -> Result {
-    use crate::analytics::{Shell, Target};
     use crate::cli::Db;
     use crate::data;
     use crate::run::last_line;
@@ -279,10 +371,10 @@ pub fn run(repo: &Repo, steps: &Steps, command: crate::cli::Db) -> Result {
     match command {
         Db::Start => {
             dev.start(steps)?;
-            Shell::new(repo, None).start(&Target::Dev(&dev.db))
+            dev.analytics(&shell(repo, None), &dev.db)
         }
         Db::Stop => {
-            Shell::new(repo, None).stop()?;
+            shell(repo, None).stop()?;
             if !dev.running()? {
                 println!("stopped already");
                 return Ok(());

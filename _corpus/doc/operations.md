@@ -1,6 +1,6 @@
 +++
 title = "Operations"
-updated = 2026-12-18
+updated = 2026-12-19
 +++
 
 # Operations
@@ -54,7 +54,10 @@ beside Postgres on the same host
 scope's database as `cella_analytics`, which `cella migrate` makes and
 grants the published views, so the host lets that role connect from
 localhost (`pg_hba.conf`) and the server's own user nothing more. `cella
-analytics start --url URL` runs it, the URL logging in as
+analytics start --url URL` runs it, through the shell's own crate,
+`apps/org/core/shells/analytics`, which a host's `cella` is built with
+([the analytics shell](../../apps/org/core/shells/analytics/index.md)),
+the URL logging in as
 `cella_analytics`, and keeps its token in `.data/analytics/<port>/token`,
 readable by its user alone; the shell's server reads that file as
 `CELLA_ANALYTICS_TOKEN_FILE`, so both run as one user, or the token is

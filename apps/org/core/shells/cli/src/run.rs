@@ -43,6 +43,14 @@ impl Fail {
     }
 }
 
+/// What the analytics shell refused or failed at, said as any step's
+/// failure.
+impl From<cella_analytics::Error> for Fail {
+    fn from(e: cella_analytics::Error) -> Self {
+        Self::new(e.0)
+    }
+}
+
 pub type Result<T = ()> = std::result::Result<T, Fail>;
 
 /// What a step prints after `ok`, read from its tools' standard output.

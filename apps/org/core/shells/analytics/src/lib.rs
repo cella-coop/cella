@@ -1,4 +1,10 @@
+//! The analytics shell: what starts, stops, checks and queries a scope's
+//! DuckDB 2.0 server over the views the slices publish. The CLI starts it,
+//! handing it the data directory, the port, the database it attaches and
+//! how its token is made; it imports nothing of the CLI.
+
 use std::env;
+use std::fmt;
 use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt};
@@ -8,11 +14,25 @@ use std::process::{Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use crate::cli::Analytics;
-use crate::db::{Dev, analytics_port};
-use crate::key;
-use crate::repo::Repo;
-use crate::run::{Fail, Result, Steps};
+/// Why the shell did not do what it was asked, said as the CLI prints it.
+#[derive(Debug)]
+pub struct Error(pub String);
+
+impl Error {
+    pub fn new(msg: impl Into<String>) -> Self {
+        Self(msg.into())
+    }
+}
+
+impl fmt::Display for Error {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for Error {}
+
+pub type Result<T = ()> = std::result::Result<T, Error>;
 
 /// The extensions the shell loads: `httpfs`, whose crypto quack serves
 /// with, `quack`, its server, and `postgres_scanner`, its attach.
@@ -26,26 +46,24 @@ const READY: Duration = Duration::from_secs(30);
 /// 127.0.0.1 alone, behind a token. Its state lives in `.data/analytics/<port>`:
 /// the token, the SQL it starts with and a client attaches with, what it
 /// attaches, its pid and its log.
-pub struct Shell<'a> {
-    repo: &'a Repo,
+pub struct Shell {
     pub port: u16,
     dir: PathBuf,
 }
 
-/// The database the shell reads: one on the dev cluster by name, or any by
-/// URL, which logs in as `cella_analytics`.
+/// The database the shell reads: one on the dev cluster by its port and
+/// name, or any by URL, which logs in as `cella_analytics`.
 pub enum Target<'a> {
-    Dev(&'a str),
+    Dev { port: &'a str, db: &'a str },
     Url(&'a str),
 }
 
-impl<'a> Shell<'a> {
-    pub fn new(repo: &'a Repo, port: Option<u16>) -> Self {
-        let port = port.unwrap_or_else(analytics_port);
+impl Shell {
+    /// The shell on `port`, its state under the data directory `data`.
+    pub fn new(data: &Path, port: u16) -> Self {
         Self {
-            repo,
             port,
-            dir: repo.data().join("analytics").join(port.to_string()),
+            dir: data.join("analytics").join(port.to_string()),
         }
     }
 
@@ -59,7 +77,7 @@ impl<'a> Shell<'a> {
 
     /// The shell's pid while it runs: the pid file's, if that process is
     /// DuckDB still, so a pid another process took since is never signalled.
-    fn pid(&self) -> Option<u32> {
+    pub fn pid(&self) -> Option<u32> {
         let pid: u32 = fs::read_to_string(self.dir.join("pid"))
             .ok()?
             .trim()
@@ -71,7 +89,6 @@ impl<'a> Shell<'a> {
             .then_some(pid)
     }
 
-    #[cfg(feature = "dev")]
     pub fn running(&self) -> bool {
         self.pid().is_some()
     }
@@ -85,7 +102,7 @@ impl<'a> Shell<'a> {
 
     /// What the running shell attaches, as its start recorded it, said
     /// without a password.
-    fn attached(&self) -> String {
+    pub fn attached(&self) -> String {
         fs::read_to_string(self.dir.join("attach"))
             .map_or_else(|_| "a database it did not record".to_owned(), |a| shown(&a))
     }
@@ -93,13 +110,13 @@ impl<'a> Shell<'a> {
     /// Starts the shell on a database, or reuses the one that runs on its
     /// port where it attaches that database and refuses where it attaches
     /// any other; waits until it answers as `cella_analytics`, and stops
-    /// it if it answers as any other role.
-    pub fn start(&self, target: &Target) -> Result {
+    /// it if it answers as any other role. Its token is made on first
+    /// start by `mint`, an owner-only write never over an existing file.
+    pub fn start(&self, target: &Target, mint: impl FnOnce(&Path) -> Result) -> Result {
         let attach = match target {
-            Target::Dev(db) => format!(
-                "host=127.0.0.1 port={} dbname={db} user=cella_analytics",
-                Dev::new(self.repo).port
-            ),
+            Target::Dev { port, db } => {
+                format!("host=127.0.0.1 port={port} dbname={db} user=cella_analytics")
+            }
             Target::Url(url) => (*url).to_owned(),
         };
         if let Some(pid) = self.pid() {
@@ -111,7 +128,7 @@ impl<'a> Shell<'a> {
                 );
                 return Ok(());
             }
-            return Err(Fail::new(format!(
+            return Err(Error::new(format!(
                 "the analytics shell on {} (pid {pid}) attaches {}, not {}: stop it with `cella analytics stop --port {}`, or take another --port",
                 self.url(),
                 self.attached(),
@@ -123,7 +140,7 @@ impl<'a> Shell<'a> {
         group_dir(&self.dir)?;
         let token = self.token();
         if !token.exists() {
-            key::token(&token)?;
+            mint(&token)?;
         }
         let secret = fs::read_to_string(&token).map_err(io(&token))?;
         let load = |names: &[&str]| -> String {
@@ -169,7 +186,7 @@ impl<'a> Shell<'a> {
         // for writing too never does, so it serves until stopped.
         let fifo = self.dir.join("stdin");
         if !fifo.exists() {
-            Steps::read(Command::new("mkfifo").arg("-m").arg("600").arg(&fifo))?;
+            run(Command::new("mkfifo").arg("-m").arg("600").arg(&fifo))?;
         }
         let stdin = OpenOptions::new()
             .read(true)
@@ -183,8 +200,9 @@ impl<'a> Shell<'a> {
             .mode(0o600)
             .open(&log_path)
             .map_err(io(&log_path))?;
-        let mut cmd = self.repo.cmd("duckdb");
-        cmd.args(["-no-agent", "-no-init", "-cmd"])
+        let mut cmd = Command::new("duckdb");
+        cmd.current_dir(&self.dir)
+            .args(["-no-agent", "-no-init", "-cmd"])
             .arg(format!(".read {}", self.dir.join("serve.sql").display()))
             .args(["-serve", "quack:shell"])
             .stdin(stdin)
@@ -193,14 +211,14 @@ impl<'a> Shell<'a> {
             .process_group(0);
         let mut child = cmd
             .spawn()
-            .map_err(|e| Fail::new(format!("duckdb: {e}; run cella inside `nix develop`")))?;
+            .map_err(|e| Error::new(format!("duckdb: {e}; run cella inside `nix develop`")))?;
         fs::write(self.dir.join("pid"), child.id().to_string()).map_err(io(&self.dir))?;
         let start = Instant::now();
         loop {
             if let Ok(Some(status)) = child.try_wait() {
                 let said = fs::read_to_string(&log_path).unwrap_or_default();
                 let tail: Vec<&str> = said.lines().rev().take(12).collect();
-                return Err(Fail::new(format!(
+                return Err(Error::new(format!(
                     "the analytics shell exited ({status}):\n{}",
                     tail.into_iter().rev().collect::<Vec<_>>().join("\n")
                 )));
@@ -210,7 +228,7 @@ impl<'a> Shell<'a> {
             {
                 if role != "cella_analytics" {
                     self.stop()?;
-                    return Err(Fail::new(format!(
+                    return Err(Error::new(format!(
                         "the analytics shell logs in as {role}: it reads only as cella_analytics"
                     )));
                 }
@@ -218,7 +236,7 @@ impl<'a> Shell<'a> {
             }
             if start.elapsed() > READY {
                 self.stop()?;
-                return Err(Fail::new(format!(
+                return Err(Error::new(format!(
                     "the analytics shell did not answer within {}s; see {}",
                     READY.as_secs(),
                     log_path.display()
@@ -227,7 +245,7 @@ impl<'a> Shell<'a> {
             thread::sleep(Duration::from_millis(250));
         }
         let on = match target {
-            Target::Dev(db) => format!("database {db}"),
+            Target::Dev { db, .. } => format!("database {db}"),
             Target::Url(_) => "the database --url names".to_owned(),
         };
         println!(
@@ -251,9 +269,10 @@ impl<'a> Shell<'a> {
             .then(|| String::from_utf8_lossy(&out.stdout).trim().to_owned())
     }
 
-    /// The DuckDB CLI as the shell's client, connected to it.
-    fn client(&self, mode: &[&str]) -> Command {
-        let mut cmd = self.repo.cmd("duckdb");
+    /// The DuckDB CLI as the shell's client, connected to it, printing in
+    /// `mode`, such as `-box` or `-json`.
+    pub fn client(&self, mode: &[&str]) -> Command {
+        let mut cmd = Command::new("duckdb");
         cmd.args(["-no-agent", "-no-init"])
             .args(mode)
             .arg("-cmd")
@@ -267,13 +286,13 @@ impl<'a> Shell<'a> {
             return Ok(());
         };
         let alive = || Path::new("/proc").join(pid.to_string()).exists();
-        Steps::read(Command::new("kill").arg("-TERM").arg(pid.to_string()))?;
+        run(Command::new("kill").arg("-TERM").arg(pid.to_string()))?;
         let start = Instant::now();
         while alive() && start.elapsed() < Duration::from_secs(10) {
             thread::sleep(Duration::from_millis(100));
         }
         if alive() {
-            Steps::read(Command::new("kill").arg("-KILL").arg(pid.to_string()))?;
+            run(Command::new("kill").arg("-KILL").arg(pid.to_string()))?;
         }
         let _ = fs::remove_file(self.dir.join("pid"));
         let _ = fs::remove_file(self.dir.join("attach"));
@@ -282,70 +301,13 @@ impl<'a> Shell<'a> {
     }
 }
 
-pub fn run(repo: &Repo, command: Analytics) -> Result {
-    match command {
-        Analytics::Start { db, url, port } => {
-            let shell = Shell::new(repo, port);
-            match url.as_deref() {
-                Some(url) => shell.start(&Target::Url(url)),
-                None => {
-                    let dev = Dev::new(repo);
-                    dev.up()?;
-                    shell.start(&Target::Dev(db.as_deref().unwrap_or(&dev.db)))
-                }
-            }
-        }
-        Analytics::Stop { port } => Shell::new(repo, port).stop(),
-        Analytics::Status { port } => {
-            let shell = Shell::new(repo, port);
-            if let Some(pid) = shell.pid() {
-                println!(
-                    "running on {} (pid {pid}), attaching {}",
-                    shell.url(),
-                    shell.attached()
-                );
-                return Ok(());
-            }
-            println!("stopped");
-            Err(Fail { code: 3, msg: None })
-        }
-        #[cfg(feature = "dev")]
-        Analytics::Query {
-            sql,
-            report,
-            json,
-            port,
-        } => {
-            let shell = Shell::new(repo, port);
-            if !shell.running() {
-                return Err(Fail::new(
-                    "the analytics shell is stopped; run `cella analytics start`",
-                ));
-            }
-            if let Some(file) = report {
-                let mut node = repo.node("report.mjs");
-                node.arg(file);
-                shell.env(&mut node);
-                return Steps::exec(&mut node);
-            }
-            let sql = sql.ok_or_else(|| Fail::new("give the SQL to run, or --report FILE"))?;
-            Steps::exec(
-                shell
-                    .client(&[if json { "-json" } else { "-box" }])
-                    .arg("-c")
-                    .arg(sql),
-            )
-        }
-    }
-}
-
 /// The directory DuckDB's extensions are in, for this DuckDB's version and
 /// platform: the one under `CELLA_DUCKDB_EXTENSIONS` that holds them.
 fn extensions() -> Result<PathBuf> {
     let root = env::var("CELLA_DUCKDB_EXTENSIONS").map_err(|_| {
-        Fail::new("CELLA_DUCKDB_EXTENSIONS is unset; run cella inside `nix develop`")
+        Error::new("CELLA_DUCKDB_EXTENSIONS is unset; run cella inside `nix develop`")
     })?;
-    let versions = fs::read_dir(&root).map_err(|e| Fail::new(format!("{root}: {e}")))?;
+    let versions = fs::read_dir(&root).map_err(|e| Error::new(format!("{root}: {e}")))?;
     versions
         .flatten()
         .filter_map(|v| fs::read_dir(v.path()).ok())
@@ -357,7 +319,7 @@ fn extensions() -> Result<PathBuf> {
                 .iter()
                 .all(|e| p.join(format!("{e}.duckdb_extension")).is_file())
         })
-        .ok_or_else(|| Fail::new(format!("{root} holds no {}", EXTENSIONS.join(", "))))
+        .ok_or_else(|| Error::new(format!("{root} holds no {}", EXTENSIONS.join(", "))))
 }
 
 /// What a shell attaches as it may be said: a URL without the password in
@@ -457,8 +419,25 @@ fn secret_file(path: &Path, text: &str) -> Result {
     file.write_all(text.as_bytes()).map_err(io(path))
 }
 
-fn io(path: &Path) -> impl Fn(std::io::Error) -> Fail + '_ {
-    move |e| Fail::new(format!("{}: {e}", path.display()))
+fn io(path: &Path) -> impl Fn(std::io::Error) -> Error + '_ {
+    move |e| Error::new(format!("{}: {e}", path.display()))
+}
+
+/// Runs a tool to its end, its output kept; a failure says what it wrote
+/// to its standard error.
+fn run(cmd: &mut Command) -> Result {
+    let tool = cmd.get_program().to_string_lossy().into_owned();
+    let out = cmd
+        .output()
+        .map_err(|e| Error::new(format!("{tool}: {e}; run cella inside `nix develop`")))?;
+    if out.status.success() {
+        return Ok(());
+    }
+    Err(Error::new(format!(
+        "{tool} exited ({}): {}",
+        out.status,
+        String::from_utf8_lossy(&out.stderr).trim()
+    )))
 }
 
 #[cfg(test)]

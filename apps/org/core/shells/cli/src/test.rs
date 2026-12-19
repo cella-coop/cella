@@ -47,8 +47,8 @@ pub fn run(repo: &Repo, steps: &Steps, only: Option<Test>, since: Option<&str>) 
             parts(repo, steps, chosen.as_ref())?;
             e2e(repo, steps, None, None, since, false, true)
         }
-        Some(Test::Guards) => rust(repo, steps, "guards", "cella-guards"),
-        Some(Test::Cli) => rust(repo, steps, "cli", "cella-cli"),
+        Some(Test::Guards) => rust(repo, steps, "guards", &["cella-guards"]),
+        Some(Test::Cli) => rust(repo, steps, "cli", &CLI),
         Some(Test::Notary) => notary(repo, steps),
         Some(Test::Tools) => tools(repo, steps),
         Some(Test::Pruned) => pruned::serve(repo, steps),
@@ -93,10 +93,10 @@ pub fn qualify(repo: &Repo, steps: &Steps, since: Option<&str>) -> Result {
 fn parts(repo: &Repo, steps: &Steps, chosen: Option<&reach::Selection>) -> Result {
     let runs = |part| chosen.is_none_or(|c| c.parts.contains_key(&part));
     if runs(Part::Guards) {
-        rust(repo, steps, "guards", "cella-guards")?;
+        rust(repo, steps, "guards", &["cella-guards"])?;
     }
     if runs(Part::Cli) {
-        rust(repo, steps, "cli", "cella-cli")?;
+        rust(repo, steps, "cli", &CLI)?;
     }
     if runs(Part::Notary) {
         notary(repo, steps)?;
@@ -112,11 +112,18 @@ fn parts(repo: &Repo, steps: &Steps, chosen: Option<&reach::Selection>) -> Resul
     slices(repo, steps, None, None, reached)
 }
 
-fn rust(repo: &Repo, steps: &Steps, name: &str, package: &str) -> Result {
+/// Runs the tests of the crates `packages` names under one step.
+fn rust(repo: &Repo, steps: &Steps, name: &str, packages: &[&str]) -> Result {
     let mut cmd = repo.cmd("cargo");
-    cmd.args(["test", "--quiet", "-p", package]);
+    cmd.args(["test", "--quiet"]);
+    for package in packages {
+        cmd.args(["-p", package]);
+    }
     steps.run(name, &mut [cmd], passed)
 }
+
+/// The cli's crates: the CLI and the analytics shell it starts.
+const CLI: [&str; 2] = ["cella-cli", "cella-analytics"];
 
 /// The scale tier's databases, which it renews each run.
 const SCALE: [&str; 2] = ["cella_scale", "cella_scale_fold"];

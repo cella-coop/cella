@@ -1,8 +1,8 @@
 [workspace]
 resolver = "2"
 # Every rs/ package at any depth, a package in a core or a graft, and the
-# cli shell.
-members = ["apps/**/rs", "apps/*/core/shells/cli"]
+# cli and analytics shells.
+members = ["apps/**/rs", "apps/*/core/shells/cli", "apps/*/core/shells/analytics"]
 
 [workspace.package]
 version = "0.1.0-alpha"
@@ -16,6 +16,7 @@ cella-crypto = { path = "apps/org/core/libs/crypto/rs" }
 cella-log = { path = "apps/org/core/libs/log/rs" }
 cella-keystore = { path = "apps/org/core/libs/keystore/rs" }
 cella-guards = { path = "apps/org/core/libs/guards/rs" }
+cella-analytics = { path = "apps/org/core/shells/analytics" }
 
 ed25519-dalek = { version = "2", default-features = false, features = ["std", "rand_core", "zeroize", "serde"] }
 blake3 = { version = "1", default-features = false, features = ["std", "serde"] }

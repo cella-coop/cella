@@ -23,6 +23,7 @@ dev = []
 
 [dependencies]
 blake3 = { workspace = true }
+cella-analytics = { workspace = true }
 cella-guards = { workspace = true }
 clap = { workspace = true }
 ed25519-dalek = { workspace = true }

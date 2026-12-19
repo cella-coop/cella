@@ -621,10 +621,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "cella-analytics"
+version = "0.1.0-alpha"
+
+[[package]]
 name = "cella-cli"
 version = "0.1.0-alpha"
 dependencies = [
  "blake3",
+ "cella-analytics",
  "cella-guards",
  "clap",
  "ed25519-dalek",

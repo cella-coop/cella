@@ -129,12 +129,8 @@ needs it; **2**, it is infrastructure, not a domain; **3**, it is a
 generic socket every record gets. Anything failing all three stays a
 feat.
 
-Today's paths differ, and the moves are their own streams', each
-landing its row:
-
-| Today | On disk |
-|---|---|
-| the analytics shell, run by `cella analytics` | `apps/org/core/shells/analytics/` |
+Every path above is today's: each move to it landed as its own
+stream.
 
 ## Why
 
@@ -2790,9 +2786,9 @@ touches one shell. Each coop's shells are compiled from its `app.toml`:
 building is installing ([Composition](#iv-composition)). There are
 seven, web, rest, graphql, cli, mcp, docs and analytics, and one
 pipeline, [operations](#operations), changes which slices they compose.
-Today the web shell, the cli shell and the analytics shell run, each in
-today's shape ([the analytics shell](#the-analytics-shell)); what
-follows is the target, *proposed* but where a clause is labelled under
+Today the web shell, the cli shell, the MCP shell and the analytics
+shell run, each a package in its place, `core/shells/<shell>/` ([the
+analytics shell](#the-analytics-shell)); what follows is the target, *proposed* but where a clause is labelled under
 the axioms.
 
 ### Web
@@ -4478,7 +4474,7 @@ stands, and each read of it is judged again as its reader
 | a core graft | its core's libraries; the core feats it joins; its ancestors' cores |
 | a feat's core | the other packages of its own core; its app's core, its libraries, core feats and core grafts, and so org's circles and people; never another feat |
 | a graft | the cores of the feats it joins and of their ancestors, its node's among them; the grafts of its app that join a proper subset of its feats, found by name ([graft order](#graft-order)) |
-| a node's root, its shells in `core/shells/` | its own and its ancestors' cores, the cores and roots of the feats below it, the grafts at or below it |
+| a node's root, its shells in `core/shells/` | its own and its ancestors' cores, the cores and roots of the feats below it, the grafts at or below it; a shell, the other shells of its node, as the cli shell starts the analytics shell |
 | the brand, `packages/brand` | no package of the repository; and any package may depend on it |
 | the diagrams, `packages/diagrams` | the brand alone; and only the site depends on them |
 | the site, `apps/site` | the brand and the diagrams; and no package depends on it |
@@ -6709,13 +6705,19 @@ and joins them. Every join across slices for a report happens there and
 only there; a guard that decides a write stays in its slice, through the
 notary, and the shell only describes.
 
-It is no third root and no package: a node's roots assemble packages
-into a binary or a shell, and the analytics shell assembles nothing. It
-is DuckDB itself, the flake's DuckDB 2.0 with the extensions it loads,
-run by the CLI beside the Postgres cluster as a process with its
-settings ([`cella analytics`](../../apps/org/core/shells/cli/index.md#commands)). Its
-one piece of code is the port's implementation, which the org app's
-server holds through `core/feats/analytics` ([the port](../../apps/org/core/feats/analytics/index.md)).
+It is a package of its own, `apps/org/core/shells/analytics/`, a Rust
+crate of the workspace beside the cli shell ([the analytics
+shell](../../apps/org/core/shells/analytics/index.md)): what starts,
+stops, checks and queries the server, the flake's DuckDB 2.0 with the
+extensions it loads, with its settings and its state in
+`.data/analytics/<port>/`. It assembles nothing of the slices and
+depends on none: DuckDB does the reads and the joins. The CLI starts it
+through that crate beside the Postgres cluster ([`cella
+analytics`](../../apps/org/core/shells/cli/index.md#commands)), handing
+it the data directory, the port, the database it attaches and how its
+token is made, and the crate imports nothing of the CLI. The port's
+implementation is the org app's server's, which it holds through
+`core/feats/analytics` ([the port](../../apps/org/core/feats/analytics/index.md)).
 
 The server attaches the scope's database read-only, logging in as
 `cella_analytics` (`ATTACH … (TYPE postgres, READ_ONLY)`), with its

@@ -3,7 +3,6 @@
 //! cargo-pgrx, the Postgres binaries, pnpm and the node tools in `tools/` —
 //! as subprocesses from the workspace root, one line per step.
 
-mod analytics;
 mod backup;
 pub mod call;
 #[cfg(feature = "dev")]
@@ -61,7 +60,7 @@ pub fn dispatch(command: Command, verbose: bool) -> Result {
         Command::Check { part, no_sql } => check::run(&Repo::find()?, &steps, part, no_sql),
         #[cfg(feature = "dev")]
         Command::Db { command } => db::run(&Repo::find()?, &steps, command),
-        Command::Analytics { command } => analytics::run(&Repo::find()?, command),
+        Command::Analytics { command } => db::analytics(&Repo::find()?, command),
         #[cfg(feature = "dev")]
         Command::Ext {
             command: Ext::Build,

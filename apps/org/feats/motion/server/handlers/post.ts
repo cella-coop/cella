@@ -1,4 +1,4 @@
-import { atomic, call, personal, refusal, type Called, type Deps, type Write } from '@cella/org-db'
+import { atomic, call, personal, type Called, type Deps, type Write } from '@cella/org-db'
 import { actions } from '../../shared/models/actions.ts'
 import { posts } from '../../shared/models/rules.ts'
 import type { Post, Posted } from '../../shared/models/thread.ts'
@@ -30,11 +30,8 @@ export function posting(input: Post, open: Open): Write<Posted> {
       const motions = open(tx)
       const { state, receipt, by } = await motions.load(input.motion, input.reply)
       const m = opened(state, input.motion)
-      if (input.member !== by.actor) {
-        throw refusal('the actor may not post as another member: a message is its poster\'s own')
-      }
       decided(posts, op, {
-        message: receipt, member: input.member, motion: m.id, reply: input.reply, named: input.motion, replying: input.reply, actor: by.actor,
+        numbered: String(receipt), message: receipt, member: input.member, motion: m.id, reply: input.reply, named: input.motion, replying: input.reply, actor: by.actor,
       })
       const e = happened(op, { motion: m.id, member: input.member, message: receipt, reply: input.reply, body: pending }, by)
       const next = evolved(state, e).messages.get(receipt)!

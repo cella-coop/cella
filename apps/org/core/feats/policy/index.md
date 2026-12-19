@@ -1,6 +1,6 @@
 +++
 title = "Policy"
-updated = 2026-12-17
+updated = 2026-12-18
 +++
 
 The register of policies (`@cella/org-policy`): every binding sentence a
@@ -257,4 +257,9 @@ amount, a share, a day and a role among them; it holds that evolve
 refuses what `policy.adopt` and `policy.end` refuse, and that replay
 starts from what the founding carried. `_tests/conformance.test.ts`
 replays a fixture log holding each of its domain events at every
-version through its upcaster chain (`cella test conformance policy`).
+version through its upcaster chain (`cella test conformance policy`),
+and holds its guards' words to its rules' by core db's `unsaid`, over
+none: policy registers no guard and declares no rule, since what it
+refuses, `policy.adopt` and `policy.end` raise as a passed motion
+carries them out
+([conformance](../../../../../_corpus/doc/architecture.md#conformance)).

@@ -119,6 +119,16 @@ export const carries: Declared[] = [
   }),
 ]
 
+// The member is there, named by no address in the words, since a
+// carried write refused is forgone in the log with its reason; a handler
+// refuses one it cannot load in the same words, before its payload is
+// built.
+export const known = rule<Membered>({
+  on: [admit, invite, ...ends, withdraw, apply, erase, link],
+  when: (s) => s.address.exists(),
+  refuse: { reason: 'no such member', fix: 'Name a member the coop holds.' },
+})
+
 // In the order each guard tries them: the first that refuses says why.
 // An invitation's link is `membership.carries`', a second guard on
 // invite, which names its own rules, `carries`; `membership.invites`
@@ -129,15 +139,11 @@ export const rules = [
     when: (s) => s.named.eq(s.actor),
     refuse: { reason: 'a member withdraws, applies and erases for themselves alone', fix: 'Sign in as the member it is of.' },
   }),
-  rule<Membered>({
-    on: [admit, invite, ...ends, withdraw, apply, erase, link],
-    when: (s) => s.address.exists(),
-    refuse: { reason: 'no such member', fix: 'Name a member the coop holds.' },
-  }),
+  known,
   rule<Membered>({
     on: admit,
     when: (s) => s.status.eq('active'),
-    refuse: { reason: 'the write did not leave the member active', fix: 'Admit someone invited.' },
+    refuse: { reason: 'the write left the member {status}, not active', fix: 'Admit someone invited.' },
   }),
   rule<Membered>({
     on: admit,
@@ -187,7 +193,7 @@ export const rules = [
   rule<Membered>({
     on: apply,
     when: (s) => s.status.eq('invited'),
-    refuse: { reason: 'only someone not yet a member applies', fix: 'Apply before you are a member.' },
+    refuse: { reason: 'the applicant is {status}, and only someone not yet a member applies', fix: 'Apply before you are a member.' },
   }),
   rule<Membered>({
     on: apply,
@@ -197,7 +203,7 @@ export const rules = [
   rule<Erasing>({
     on: erase,
     when: (s) => s.status.eq('exited'),
-    refuse: { reason: 'only a member who has left is erased', fix: 'Withdraw first.' },
+    refuse: { reason: 'the member is {status}, and only a member who has left is erased', fix: 'Withdraw first.' },
   }),
   rule<Erasing>({
     on: erase,
@@ -207,7 +213,7 @@ export const rules = [
   rule<Linking>({
     on: link,
     when: (s) => s.status.eq('invited'),
-    refuse: { reason: 'a link is for someone invited', fix: 'Invite them first.' },
+    refuse: { reason: 'the member is {status}, and a link is for someone invited', fix: 'Invite them first.' },
   }),
   rule<Linking>({
     on: link,

@@ -209,7 +209,7 @@ test('a cast is refused off a choice, on one weighing fewer than two, off the ro
     `${one} weighs 1 proposals: a choice weighs two or more, each weighed before its first ballot`,
   )
   const m = await choice('plurality')
-  assert.equal(await guard('motion_proposal.casts', { motion: m, member: 'nobody@lanterne.example', marks: {} }), `the member is not on the roll of ${m}`)
+  assert.equal(await guard('motion_proposal.casts', { motion: m, member: 'nobody@lanterne.example', marks: {} }), `the member is not on the roll of motion ${m}. Vote on a motion whose roll you are on.`)
   await cast(m, [{ 'p-7': 1, 'p-8': 1 }])
   assert.equal(await guard('motion_proposal.casts', { motion: m, member: at(1), marks: { 'p-7': 1 }, receipt }), `${m}'s ballot is cast otherwise than its payload names`)
   assert.equal(

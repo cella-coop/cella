@@ -213,7 +213,7 @@ test('members mark themselves; Malik, its secretary, records the others and may 
   assert.deepEqual([recorded.op, recorded.state], ['meeting-membership:attendance:record', 'settled'], recorded.reason)
   const outsider = await shell.act(`/meetings/${meeting}`, 'record', { member: thomas, status: 'present' }, malik)
   assert.equal(outsider.state, 'refused')
-  assert.match(outsider.reason ?? '', /the member holds no seat in coordination on 2026-11-02: only they may mark themselves, as a guest/)
+  assert.match(outsider.reason ?? '', /the member holds no seat in coordination on 2026-11-02\. Let them mark themselves, as a guest\./)
   const guest = await shell.act(`/meetings/${meeting}`, 'attend', { status: 'present' }, thomas)
   assert.equal(guest.state, 'settled', guest.reason)
   const camilles = await shell.act(`/meetings/${meeting}`, 'record', { member: julien, status: 'present' }, camille)
@@ -221,7 +221,7 @@ test('members mark themselves; Malik, its secretary, records the others and may 
   assert.match(camilles.reason ?? '', /the actor holds no mandate for keep-minutes/)
   const early = await shell.act(`/meetings/${meeting}`, 'hold', {}, malik)
   assert.equal(early.state, 'refused')
-  assert.match(early.reason ?? '', /coordination-2026-11-02 meets on 2026-11-02: it is not held before/)
+  assert.match(early.reason ?? '', /meeting coordination-2026-11-02 meets on 2026-11-02, and is not held before its day\. Hold it on 2026-11-02 or after\./)
 })
 
 test('on 2 November Malik holds it, which fixes its agenda and who came', async () => {

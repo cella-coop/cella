@@ -3,10 +3,11 @@ import { bodyGuards } from '@cella/org-body/api'
 import type { Settling } from '../../../shared/models/rules.ts'
 
 // Where each field a rule reads sits in meeting's guards
-// (`server/drivers/pg/001-meeting.sql`): the meeting as `m`, and the notary's
-// verdict date. A column never null once the meeting exists, which the
-// first rule holds, compares with `=`.
+// (`server/drivers/pg/001-meeting.sql`): the payload as `w`, the meeting
+// as `m`, and the notary's verdict date. A column never null once the
+// meeting exists, which the first rule holds, compares with `=`.
 const columns: Columns<Settling> = {
+  named: { sql: 'w.id' },
   id: { sql: 'm.id' },
   status: { sql: 'm.status', notNull: true },
   settled: { sql: 'm.settled' },

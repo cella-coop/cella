@@ -3,7 +3,8 @@
 // rules, compiled, token for token and in order, but those SQL alone
 // writes; and over generated states, the compiled SQL, run by Postgres,
 // refuses and allows as `decide` does in TypeScript, by the same rule
-// (core db's suite); and a fixture log holding each of its domain events
+// and in the same words, each THEN its rule's words compiled (core db's
+// suite); and a fixture log holding each of its domain events
 // at every version replays through its upcaster chain into its evolve
 // (core models' `replays`). Run by `cella test conformance
 // membership-motion`.
@@ -13,7 +14,7 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
 import { day, replays, type Written } from '@cella/org-models'
-import { disagreeing, seedOf, unheld, unlisted, vary } from '@cella/org-db'
+import { disagreeing, seedOf, unheld, unlisted, unsaid, vary } from '@cella/org-db'
 import {
   evolve,
   rules,
@@ -21,11 +22,17 @@ import {
   versions,
   type Event,
   type Replaced,
+  type Admitting,
   type CircleAmending,
   type CircleCreating,
-  type Carrying,
   type Closing,
   type Ending,
+  type FeatureEnabling,
+  type GroupShowing,
+  type Installing,
+  type ItemHiding,
+  type LayoutArranging,
+  type RoleAmending,
   type RoleMaking,
   type RoleSeating,
   type RoleUnseating,
@@ -61,6 +68,10 @@ test('each guard\'s WHENs are its rules, compiled, in order', () => {
   assert.deepEqual(unheld(sql, rules, guards), [])
 })
 
+test('each guard\'s THENs are its rules\' words, so a refusal reads the same in the preview and from the notary', () => {
+  assert.deepEqual(unsaid(sql, rules, guards), [])
+})
+
 const [ines, hugo] = ['ines@lanterne.example', 'hugo@lanterne.example']
 const today = day('2026-10-24')
 const yesterday = day('2026-10-23')
@@ -69,55 +80,93 @@ const yesterday = day('2026-10-23')
 // carried lets every one stand.
 type Near<S extends object> = Parameters<typeof vary<S>>[0]
 
-const ending: Near<Ending> = { fitting: { uncarried: false, motion: 'mo-0001' }, others: { uncarried: [true], motion: [null] } }
+const ending: Near<Ending> = {
+  fitting: { uncarried: false, motion: 'mo-0001', which: 'mo-0001', verb: 'suspend' },
+  others: { uncarried: [true], motion: [null] },
+}
 
 const seatAdding: Near<SeatAdding> = {
-  fitting: { uncarried: false, motion: 'mo-0001', seat: 12, since: today, until: null, today },
+  fitting: {
+    uncarried: false, motion: 'mo-0001', which: 'mo-0001', numbered: 12, seat: 12, since: today, until: null, today, circle: 'works', place: 'works as treasurer', unseated: null,
+  },
   others: { uncarried: [true], motion: [null], seat: [null], since: [yesterday, null], until: [today] },
-  absent: { seat: null, since: null, until: null },
+  absent: { seat: null, since: null, until: null, circle: null, place: null },
 }
 
 const seatEnding: Near<SeatEnding> = {
-  fitting: { uncarried: false, motion: 'mo-0001', seat: 12, until: today, today },
+  fitting: { uncarried: false, motion: 'mo-0001', which: 'mo-0001', numbered: 12, seat: 12, until: today, today, within: 'works', circle: 'works' },
   others: { uncarried: [true], motion: [null], seat: [null], until: [null, yesterday] },
-  absent: { seat: null, until: null },
+  absent: { seat: null, until: null, circle: null },
 }
 
 const roleSeating: Near<RoleSeating> = {
-  fitting: { uncarried: false, motion: 'mo-0001', seat: 12, role: 'treasurer', since: today, until: null, today },
+  fitting: {
+    uncarried: false, motion: 'mo-0001', which: 'mo-0001', numbered: 12, seat: 12, role: 'treasurer', since: today, until: null, today, circle: 'works', flaw: null,
+  },
   others: { uncarried: [true], motion: [null], seat: [null], role: [null], since: [yesterday, null], until: [today] },
-  absent: { seat: null, role: null, since: null, until: null },
+  absent: { seat: null, role: null, since: null, until: null, circle: null },
 }
 
 const roleUnseating: Near<RoleUnseating> = {
-  fitting: { uncarried: false, motion: 'mo-0001', seat: 12, role: 'treasurer', until: today, today },
+  fitting: { uncarried: false, motion: 'mo-0001', which: 'mo-0001', seat: 12, role: 'treasurer', until: today, today, named: 'treasurer', within: 'works', circle: 'works' },
   others: { uncarried: [true], motion: [null], seat: [null], role: [null], until: [null, yesterday] },
-  absent: { seat: null, role: null, until: null },
+  absent: { seat: null, role: null, until: null, circle: null },
 }
 
 const circleCreating: Near<CircleCreating> = {
-  fitting: { uncarried: false, motion: 'mo-0001', circle: 'works', assembly: false },
+  fitting: { uncarried: false, motion: 'mo-0001', which: 'mo-0001', named: 'works', circle: 'works', name: 'Works', assembly: false, today },
   others: { uncarried: [true], motion: [null], circle: [null], assembly: [true] },
-  absent: { circle: null, assembly: null },
+  absent: { circle: null, name: null, assembly: null },
 }
 
-const circleAmending: Near<CircleAmending> = { fitting: { motion: 'mo-0001', circle: 'works' }, others: { motion: [null], circle: [null] } }
+const circleAmending: Near<CircleAmending> = {
+  fitting: { motion: 'mo-0001', which: 'mo-0001', named: 'works', circle: 'works', terms: '{"name": "Works"}', flaw: null },
+  others: { motion: [null], circle: [null] },
+}
 
-const carrying: Near<Carrying> = { fitting: { motion: 'mo-0001' }, others: { motion: [null] } }
+const admitting: Near<Admitting> = { fitting: { motion: 'mo-0001', which: 'mo-0001', shares: 3 }, others: { motion: [null] } }
+
+const arranging = { motion: 'mo-0001', which: 'mo-0001', subject: 'assembly', flaw: null }
+const layoutArranging: Near<LayoutArranging> = { fitting: { ...arranging, features: 'Work: task.tasks' }, others: { motion: [null] } }
+const groupShowing: Near<GroupShowing> = { fitting: { ...arranging, group: 'work' }, others: { motion: [null] } }
+const itemHiding: Near<ItemHiding> = { fitting: { ...arranging, item: 'task.tasks' }, others: { motion: [null] } }
+const featureEnabling: Near<FeatureEnabling> = { fitting: { ...arranging, feature: 'task' }, others: { motion: [null] } }
+const installing: Near<Installing> = { fitting: { motion: 'mo-0001', which: 'mo-0001', names: 'task', flaw: null }, others: { motion: [null] } }
 
 const roleMaking: Near<RoleMaking> = {
-  fitting: { uncarried: false, motion: 'mo-0001', role: 'treasurer' },
+  fitting: { uncarried: false, motion: 'mo-0001', which: 'mo-0001', named: 'treasurer', role: 'treasurer', circle: 'works', name: 'Treasurer', flaw: null },
+  others: { uncarried: [true], motion: [null], role: [null] },
+}
+
+const roleAmending: Near<RoleAmending> = {
+  fitting: { uncarried: false, motion: 'mo-0001', which: 'mo-0001', named: 'treasurer', role: 'treasurer', terms: '{"holders": 2}', flaw: null },
   others: { uncarried: [true], motion: [null], role: [null] },
 }
 
 const closing: Near<Closing> = {
-  fitting: { uncarried: false, seat: 12, seated: ines, member: ines },
+  fitting: { uncarried: false, seat: 12, seated: ines, member: ines, which: 'mo-0001', flaw: null },
   others: { uncarried: [true], seat: [null], seated: [hugo], member: [null, hugo] },
   absent: { seat: null, seated: null },
 }
 
 const scoping: Near<Scoping> = {
-  fitting: { entries: 0, roots: 1, form: 'scop', named: 'mo-0001', motion: 'mo-0001', circle: 'assembly', closed: yesterday, root: 'assembly' },
+  fitting: {
+    entries: 0,
+    roots: 1,
+    chosen: 'scop',
+    form: 'scop',
+    named: 'mo-0001',
+    motion: 'mo-0001',
+    circle: 'assembly',
+    closed: yesterday,
+    decided: 'consent',
+    root: 'assembly',
+    procedure: 'consent',
+    stray: null,
+    founders: 3,
+    unseated: 0,
+    undecided: 0,
+  },
   others: { entries: [1, 5], roots: [0, 2], form: [null], named: [null], motion: [null], circle: ['works'], closed: [null] },
 }
 
@@ -131,22 +180,21 @@ const near: Record<string, Near<object>> = {
   'circle:role:unseat': roleUnseating,
   'circle:circle:create': circleCreating,
   'circle:circle:amend': circleAmending,
-  'circle:circle:arrange': carrying,
-  'circle:circle:show': carrying,
-  'circle:circle:hide-item': carrying,
-  'circle:circle:enable': carrying,
-  'circle:circle:install': carrying,
-  'circle:circle:retire': carrying,
+  'circle:circle:arrange': layoutArranging,
+  'circle:circle:show': groupShowing,
+  'circle:circle:hide-item': itemHiding,
+  'circle:circle:enable': featureEnabling,
+  'circle:circle:install': installing,
+  'circle:circle:retire': installing,
   'circle:role:make': roleMaking,
-  'circle:role:amend': roleMaking,
+  'circle:role:amend': roleAmending,
   'membership:member:admit': closing,
   'membership-motion:scope:found': scoping,
 }
 
-// `admits` judges an admission by the cited motion alone.
-const states = (fn: string) => (op: string) => vary(fn === 'membership_motion.admits' ? carrying : near[op], 400, seedOf(op))
-
-test('over generated states, the compiled SQL refuses and allows as decide does, by the same rule', async () => {
+// `admits` judges an admission by the cited motion and its shares alone.
+const states = (fn: string) => (op: string) => vary(fn === 'membership_motion.admits' ? admitting : near[op], 400, seedOf(op))
+test('over generated states, the compiled SQL refuses and allows as decide does, by the same rule and in the same words', async () => {
   for (const g of guards) {
     assert.deepEqual(await disagreeing<object>(db, rules, g, states(g.fn)), [], g.fn)
   }

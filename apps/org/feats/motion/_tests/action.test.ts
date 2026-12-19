@@ -110,6 +110,6 @@ test('an action is fixed with the proposal: none is added once a stance is given
 })
 
 test('motion.proposes refuses a proposal this write did not make, or one deciding otherwise than its payload', async () => {
-  assert.match((await proposes({ motion: 'm-2026-012', actions: [{}] })) ?? '', /m-2026-012 was not proposed by this write/)
-  assert.equal(await proposes({ motion: 'nowhere' }), 'no motion nowhere')
+  assert.match((await proposes({ motion: 'm-2026-012', actions: [{}] })) ?? '', /the write did not propose motion m-2026-012\. Propose a new motion\./)
+  assert.equal(await proposes({ motion: 'nowhere' }), 'no motion nowhere. Name a motion the coop holds.')
 })

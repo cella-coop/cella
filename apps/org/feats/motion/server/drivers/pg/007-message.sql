@@ -69,13 +69,13 @@ CREATE FUNCTION motion.posts(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN m.receipt IS NULL THEN 'no message ' || coalesce(p.message, 'is named')
-    WHEN m.member IS DISTINCT FROM cella.actor() THEN 'the actor may not post as another member: a message is its poster''s own'
+    WHEN m.receipt IS NULL THEN 'no message ' || coalesce(p.message::text, 'none') || '. Name the message the write posted.'
+    WHEN m.member IS DISTINCT FROM cella.actor() THEN 'no one posts as another. Post as yourself.'
     WHEN m.motion IS DISTINCT FROM p.motion OR m.reply IS DISTINCT FROM p.reply
-      THEN 'message ' || m.receipt || ' was posted otherwise than its payload names'
+      THEN 'message ' || coalesce(m.receipt::text, 'none') || ' was posted otherwise than its payload names. Name the motion and the message it answers.'
     WHEN m.mentions IS DISTINCT FROM ARRAY(SELECT jsonb_array_elements_text(coalesce(p.mentions, '[]')))
       OR m.links IS DISTINCT FROM ARRAY(SELECT jsonb_array_elements_text(coalesce(p.links, '[]')))
-      THEN 'message ' || m.receipt || ' was posted otherwise than its payload names'
+      THEN 'message ' || coalesce(m.receipt::text, 'none') || ' was posted otherwise than its payload names. Name the mentions and links its text gives.'
   END
   FROM (
     SELECT payload ->> 'message' AS message, payload ->> 'motion' AS motion, (payload ->> 'reply')::bigint AS reply,

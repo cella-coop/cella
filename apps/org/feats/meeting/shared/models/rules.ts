@@ -15,6 +15,8 @@ import { status } from './status.ts'
 // What meeting's guards judge: the meeting the payload names, as the
 // write leaves it, every field of it null where there is none.
 export interface Settling {
+  // The meeting as the payload names it, there or not.
+  named: string | null
   id: string | null
   status: Status | null
   settled: Day | null
@@ -26,20 +28,28 @@ export interface Settling {
 const hold = 'meeting:meeting:hold'
 const cancel = 'meeting:meeting:cancel'
 
+// The meeting is there; a handler refuses one it cannot load in the
+// same words, before its payload is built.
+export const known = rule<Settling>({
+  on: [hold, cancel],
+  when: (s) => s.id.exists(),
+  refuse: { reason: 'no meeting {named}', fix: 'Name a meeting the coop holds.' },
+})
+
+// It is not held before its day; a hold refused before evolve says the
+// same.
+export const onItsDay = rule<Settling>({
+  on: hold,
+  when: (s) => s.day.le(s.today),
+  refuse: { reason: 'meeting {id} meets on {day}, and is not held before its day', fix: 'Hold it on {day} or after.' },
+})
+
 // In the order each guard tries them: the first that refuses says why.
 export const rules = [
-  rule<Settling>({
-    on: [hold, cancel],
-    when: (s) => s.id.exists(),
-    refuse: { reason: 'no such meeting', fix: 'Name a meeting the coop holds.' },
-  }),
+  known,
   // Its lifecycle's: the write leaves the meeting held, on its day.
   status.after<Settling>(hold),
-  rule<Settling>({
-    on: hold,
-    when: (s) => s.day.le(s.today),
-    refuse: { reason: 'a meeting is not held before its day', fix: 'Hold it on its day or after.' },
-  }),
+  onItsDay,
   // Its lifecycle's: the write leaves the meeting cancelled, on its day.
   status.after<Settling>(cancel),
 ]

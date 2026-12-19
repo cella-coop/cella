@@ -81,7 +81,7 @@ test('a founding with no procedure for its root is refused, and leaves the log e
   const read = await founding(su, { scope, founders, day, keep: (d: { kind: string }) => d.kind !== 'procedure' })
   const { outcome } = await seed(su, read, { from: 'no procedure' })
   assert.equal(outcome.state, 'refused')
-  assert.match(outcome.reason ?? '', /ag decides by consent, which no policy in force there makes: a coop is founded with the procedure its root decides by/)
+  assert.match(outcome.reason ?? '', /the root, ag, decides by consent, which no policy in force there makes. Found it with the procedure its root decides by./)
   assert.equal(await head(), 0)
   assert.equal(Number((await one<{ n: string }>('SELECT count(*) AS n FROM person.person')).n), 0)
 })
@@ -96,7 +96,7 @@ for (const [what, file, change, reason] of [
     'naming no founding motion',
     'scope',
     (s: Record<string, unknown>) => ({ ...s, founding: undefined }),
-    /the founding names no founding motion: it names the motion of ag that adopted the form's defaults/,
+    /the founding names no founding motion. Name the motion of ag that adopted the form's defaults./,
   ],
   [
     'whose motion a founder gave no stance on',
@@ -104,13 +104,13 @@ for (const [what, file, change, reason] of [
     ({ motion }: { motion: { vote: { member: string }[] }[] }) => ({
       motion: motion.map((d) => ({ ...d, vote: d.vote.filter((v) => v.member !== mina.address) })),
     }),
-    /1 of the 3 founders gave no stance on m-2026-001: its founders decide their founding motion, each with a stance before it closes/,
+    /1 of the 3 founders gave no stance on motion m-2026-001. Have each founder decide it before it closes./,
   ],
   [
     'with a founder seated nowhere',
     'circle',
     (c: { member: { person: string }[] }) => ({ ...c, member: c.member.filter((m) => m.person !== mina.address) }),
-    /1 of the 3 founders, the members whose membership began by 2026-10-01, had no seat with a vote in ag that day: seat every founder in the root, in a role that votes by consent/,
+    /1 of the 3 founders had no seat with a vote in ag on 2026-10-01. Seat every founder in the root, in a role that votes by consent./,
   ],
 ] as const) {
   test(`a founding ${what} is refused, saying so, and leaves the log empty`, async () => {

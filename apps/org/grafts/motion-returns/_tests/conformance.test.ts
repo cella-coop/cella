@@ -1,8 +1,9 @@
 // Motion-returns' conformance: every guard it registers is one its pg
 // driver lists, from its rules or SQL's alone; each guard's WHENs are its
-// rules, compiled, token for token and in order; and over generated
-// states, the compiled SQL, run by Postgres, refuses and allows as
-// `decide` does in TypeScript, by the same rule (core db's suite); and a
+// rules, compiled, token for token and in order, and each THEN its
+// rule's words; and over generated states, the compiled SQL, run by
+// Postgres, refuses and allows as `decide` does in TypeScript, by the
+// same rule and in the same words (core db's suite); and a
 // fixture log holding each of its domain events at every version replays
 // through its upcaster chain into its evolve (core models' `replays`). Run
 // by `cella test conformance motion-returns`.
@@ -12,7 +13,7 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
 import { replays, type Written } from '@cella/org-models'
-import { disagreeing, seedOf, unheld, unlisted, vary } from '@cella/org-db'
+import { disagreeing, seedOf, unheld, unlisted, unsaid, vary } from '@cella/org-db'
 import { evolve, rules, upcasters, versions, type Adopting, type Approving, type Event, type Moved } from '../shared/models/index.ts'
 import { guards } from '../server/drivers/pg/rules.ts'
 
@@ -42,14 +43,18 @@ test('each guard\'s WHENs are its rules, compiled, in order', () => {
   assert.deepEqual(unheld(sql, rules, guards), [])
 })
 
+test('each guard\'s THENs are its rules\' words, so a refusal reads the same in the preview and from the notary', () => {
+  assert.deepEqual(unsaid(sql, rules, guards), [])
+})
+
 // States near one each command's guard lets stand.
-const approving: Parameters<typeof vary<Approving>>[0] = { fitting: { id: 'mo-1' }, others: {}, absent: { id: null } }
+const approving: Parameters<typeof vary<Approving>>[0] = { fitting: { cited: 'mo-1', id: 'mo-1', distribution: '2025' }, others: {}, absent: { id: null } }
 const near: Record<string, Parameters<typeof vary<Approving>>[0] | Parameters<typeof vary<Adopting>>[0]> = {
   'returns:distribution:approve': approving,
   'returns:distribution:distribute': approving,
   'returns:part:employ': approving,
   'returns:terms:adopt': {
-    fitting: { id: 'mo-1', motion: 'mo-1', kind: 'rule', action: 'policy' },
+    fitting: { cited: 'mo-1', id: 'mo-1', policy: 'mo-1/1', motion: 'mo-1', kind: 'rule', action: 'policy' },
     others: { motion: [null, 'mo-2'], kind: [null, 'mandate'], action: [null, 'end'] },
     absent: { id: null },
   },
@@ -57,7 +62,7 @@ const near: Record<string, Parameters<typeof vary<Approving>>[0] | Parameters<ty
 
 const states = (op: string) => vary(near[op] as Parameters<typeof vary<object>>[0], 400, seedOf(op))
 
-test('over generated states, the compiled SQL refuses and allows as decide does, by the same rule', async () => {
+test('over generated states, the compiled SQL refuses and allows as decide does, by the same rule and in the same words', async () => {
   for (const g of guards) {
     assert.deepEqual(await disagreeing(db, rules, g, states), [], g.fn)
   }

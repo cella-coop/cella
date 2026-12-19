@@ -1,13 +1,28 @@
 // Policy's conformance: it registers no guard and declares no rule, since
-// its writes are a passed motion's; a fixture log holding each of its
+// its writes are a passed motion's, so its guards' words are its rules',
+// over none (core db's `unsaid`); a fixture log holding each of its
 // domain events at every version replays through its upcaster chain into
 // its evolve (core models' `replays`). Run by `cella test conformance
 // policy`.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { readdirSync, readFileSync } from 'node:fs'
+import { unsaid } from '@cella/org-db'
 import { replays, type Written } from '@cella/org-models'
 import { evolve, upcasters, versions, type Event, type Evolved, type PolicyRow } from '../shared/models/index.ts'
+
+const dir = new URL('../server/drivers/pg/', import.meta.url)
+const sql = readdirSync(dir)
+  .filter((f) => f.endsWith('.sql'))
+  .sort()
+  .map((f) => readFileSync(new URL(f, dir), 'utf8'))
+  .join('\n')
+
+test('it registers no guard, so no THEN says words of its own', () => {
+  assert.doesNotMatch(sql, /INSERT INTO cella\.guard\b|\bregister_ask_guard\(/)
+  assert.deepEqual(unsaid(sql, [], []), [])
+})
 
 const minimum: PolicyRow = {
   id: 'm-0001/1', circle: 'ag', kind: 'rule', motion: 'm-0001', n: 1, hash: 'ab'.repeat(32), adopted: '2041-02-03',

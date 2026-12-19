@@ -49,47 +49,40 @@ CREATE FUNCTION membership_motion.founds(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN x.n > 0 THEN 'a coop is founded once, as its log''s first entry; the log holds ' || x.n || ' already'
-    WHEN f.id IS NULL THEN 'founded as ' || coalesce(x.form, 'no form') || ', which is no legal form cella offers'
+    WHEN x.n > 0 THEN 'a coop is founded once, as its log''s first entry; the log holds ' || coalesce(x.n::text, 'none') || ' already. Found it on an empty log.'
+    WHEN f.id IS NULL THEN 'the founding names ' || coalesce(x.form::text, 'none') || ', no legal form cella offers. Found it as a form cella offers.'
     WHEN EXISTS (SELECT FROM policy.policy p JOIN policy.default d ON d.id = p.takes WHERE d.form <> f.id)
-      THEN 'founded as ' || f.id || ', but a policy takes the default of another form'
+      THEN 'a policy takes the default of another form than ' || coalesce(f.id::text, 'none') || '. Take the defaults of the form founded.'
     WHEN NOT EXISTS (SELECT FROM policy.policy p JOIN policy.default d ON d.id = p.takes WHERE d.form = f.id)
-      THEN 'founded as ' || f.id || ', but no policy takes one of its defaults'
-    WHEN x.roots <> 1 THEN 'a coop is founded with one assembly; this founding makes ' || x.roots
+      THEN 'no policy takes one of the defaults of ' || coalesce(f.id::text, 'none') || '. Take its defaults.'
+    WHEN x.roots <> 1 THEN 'a coop is founded with one assembly; this founding makes ' || coalesce(x.roots::text, 'none') || '. Make one assembly.'
     WHEN NOT EXISTS (
       SELECT FROM motion.followed p
       JOIN policy.in_force(r.id, cella.verdict_date()) i ON i.id = p.policy AND i.kind = 'procedure'
       WHERE p.id = r.procedure
-    ) THEN r.id || ' decides by ' || r.procedure || ', which no policy in force there makes: a coop is founded with the procedure its root decides by'
+    ) THEN 'the root, ' || coalesce(r.id::text, 'none') || ', decides by ' || coalesce(r.procedure::text, 'none') || ', which no policy in force there makes. Found it with the procedure its root decides by.'
     WHEN x.motion IS NULL
-      THEN 'the founding names no founding motion: it names the motion of ' || r.id || ' that adopted the form''s defaults'
+      THEN 'the founding names no founding motion. Name the motion of ' || coalesce(r.id::text, 'none') || ' that adopted the form''s defaults.'
     WHEN m.id IS NULL
-      THEN 'the founding names ' || x.motion || ', which is no motion: it names the motion of ' || r.id || ' that adopted the form''s defaults'
+      THEN 'the founding names ' || coalesce(x.motion::text, 'none') || ', which is no motion. Name the motion of ' || coalesce(r.id::text, 'none') || ' that adopted the form''s defaults.'
     WHEN m.circle <> r.id
-      THEN x.motion || ' is a motion of ' || m.circle || ', not of ' || r.id || ': a coop is founded by a motion of its root'
+      THEN 'motion ' || coalesce(m.id::text, 'none') || ' is a motion of ' || coalesce(m.circle::text, 'none') || ', not of ' || coalesce(r.id::text, 'none') || ': a coop is founded by a motion of its root. Name a motion of the assembly.'
     WHEN m.closed IS NULL
-      THEN m.id || ' is not closed: a coop is founded by a motion its founders closed'
+      THEN 'motion ' || coalesce(m.id::text, 'none') || ' is not closed: a coop is founded by a motion its founders closed. Close the founding motion first.'
     WHEN NOT coalesce(motion.passes(m.id), false)
-      THEN m.id || ' is not carried by ' || m.procedure || ' as its roll counts it: a coop is founded by a motion its founders carried'
+      THEN 'motion ' || coalesce(m.id::text, 'none') || ' is not carried by ' || coalesce(m.procedure::text, 'none') || ' as its roll counts it: a coop is founded by a motion its founders carried. Carry the founding motion.'
     WHEN EXISTS (SELECT FROM policy.policy p WHERE p.takes IS NOT NULL AND p.motion <> m.id)
-      THEN (SELECT p.id || ' takes ' || p.takes || ' but was adopted by ' || p.motion || ', not ' || m.id
-                   || ': the founding motion adopts every policy taking a default of the form'
-            FROM policy.policy p WHERE p.takes IS NOT NULL AND p.motion <> m.id ORDER BY p.id LIMIT 1)
+      THEN coalesce(((SELECT p.id || ' takes ' || p.takes || ' but was adopted by ' || p.motion FROM policy.policy p WHERE p.takes IS NOT NULL AND p.motion <> m.id ORDER BY p.id LIMIT 1))::text, 'none') || ', not ' || coalesce(m.id::text, 'none') || ': the founding motion adopts every policy taking a default of the form. Adopt them all by it.'
     WHEN NOT EXISTS (SELECT FROM membership_motion.founders(m.id))
-      THEN m.id || ' closed on ' || to_char(m.closed, 'YYYY-MM-DD') || ' with no member whose membership began by then: its founders are members by the day it closes'
+      THEN 'motion ' || coalesce(m.id::text, 'none') || ' closed on ' || coalesce(m.closed::text, 'none') || ' with no founder, a member whose membership began by then. Found it with members by the day it closes.'
     WHEN EXISTS (SELECT FROM membership_motion.founders(m.id) o WHERE NOT o.seated)
-      THEN (SELECT count(*) FROM membership_motion.founders(m.id) o WHERE NOT o.seated) || ' of the '
-           || (SELECT count(*) FROM membership_motion.founders(m.id)) || ' founders, the members whose membership began by '
-           || to_char(m.closed, 'YYYY-MM-DD') || ', had no seat with a vote in ' || r.id
-           || ' that day: seat every founder in the root, in a role that votes by ' || m.procedure
+      THEN coalesce(((SELECT count(*) FROM membership_motion.founders(m.id) o WHERE NOT o.seated))::text, 'none') || ' of the ' || coalesce(((SELECT count(*) FROM membership_motion.founders(m.id) o))::text, 'none') || ' founders had no seat with a vote in ' || coalesce(r.id::text, 'none') || ' on ' || coalesce(m.closed::text, 'none') || '. Seat every founder in the root, in a role that votes by ' || coalesce(m.procedure::text, 'none') || '.'
     WHEN EXISTS (SELECT FROM membership_motion.founders(m.id) o WHERE NOT o.decided)
-      THEN (SELECT count(*) FROM membership_motion.founders(m.id) o WHERE NOT o.decided) || ' of the '
-           || (SELECT count(*) FROM membership_motion.founders(m.id)) || ' founders gave no stance on ' || m.id
-           || ': its founders decide their founding motion, each with a stance before it closes'
+      THEN coalesce(((SELECT count(*) FROM membership_motion.founders(m.id) o WHERE NOT o.decided))::text, 'none') || ' of the ' || coalesce(((SELECT count(*) FROM membership_motion.founders(m.id) o))::text, 'none') || ' founders gave no stance on motion ' || coalesce(m.id::text, 'none') || '. Have each founder decide it before it closes.'
     WHEN NOT EXISTS (SELECT FROM membership_motion.founders(m.id) o WHERE o.member = cella.actor())
-      THEN 'the founding''s signer is none of its founders: a founder, a member by ' || to_char(m.closed, 'YYYY-MM-DD') || ', signs it'
+      THEN 'the founding''s signer is none of its founders, the members by ' || coalesce(m.closed::text, 'none') || '. Sign it as a founder.'
     WHEN NOT circle_person.sits_in(cella.actor(), r.id, cella.verdict_date())
-      THEN 'the founding''s signer does not sit in ' || r.id || ': a founder seated there signs it'
+      THEN 'the founding''s signer does not sit in ' || coalesce(r.id::text, 'none') || '. Sign it as a founder seated there.'
     WHEN NOT EXISTS (
       SELECT FROM circle.seat s
       JOIN motion.followed p ON p.id = r.procedure
@@ -97,7 +90,7 @@ BEGIN ATOMIC
         AND (s.since IS NULL OR s.since <= cella.verdict_date())
         AND (s.until IS NULL OR s.until > cella.verdict_date())
         AND motion.votes(p.id, s.role)
-    ) THEN 'the founding''s signer has no vote in ' || r.id || ': a founder seated in a role that votes by ' || r.procedure || ' signs it'
+    ) THEN 'the founding''s signer has no vote in ' || coalesce(r.id::text, 'none') || '. Sign it as a founder seated in a role that votes by ' || coalesce(r.procedure::text, 'none') || '.'
   END
   FROM (
     SELECT payload ->> 'form' AS form, nullif(payload ->> 'motion', '') AS motion,

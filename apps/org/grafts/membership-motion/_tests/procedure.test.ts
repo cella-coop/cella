@@ -177,7 +177,7 @@ test('the guard covers every action that cites a motion, registered before the m
   const judge = async (motion: string) =>
     (await db.query<{ r: string | null }>('SELECT motion.carried($1) AS r', [{ motion }])).rows[0].r
   await propose('m-2026-108', 'majority')
-  assert.equal(await judge('m-2026-108'), 'm-2026-108 is not closed')
+  assert.equal(await judge('m-2026-108'), 'motion m-2026-108 is not closed. Close the motion first.')
   for (const name of ten) {
     await vote('m-2026-108', name, 'for')
   }

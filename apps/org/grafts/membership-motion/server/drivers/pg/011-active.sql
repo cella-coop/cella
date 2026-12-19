@@ -14,22 +14,21 @@ CREATE OR REPLACE FUNCTION membership_motion.seats(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND s.id IS NULL THEN 'no seat ' || coalesce(p.seat::text, 'is named')
+    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND s.id IS NULL THEN 'no seat ' || coalesce(p.seat::text, 'none') || '. Name the seat the write added.'
     WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND (s.since IS DISTINCT FROM cella.verdict_date() OR s.until IS NOT NULL)
-      THEN 'seat ' || s.id || ' was not added by this write'
-    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND d.id IS NULL THEN 'no motion ' || coalesce(p.motion, 'is cited')
+      THEN 'seat ' || coalesce(s.id::text, 'none') || ' was not added by this write. Add the seat from ' || coalesce(cella.verdict_date()::text, 'none') || '.'
+    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND d.id IS NULL THEN 'no motion ' || coalesce(p.motion::text, 'none') || '. Cite the motion that carries the write.'
     WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND NOT EXISTS (
       SELECT FROM membership_motion.seating g
       WHERE g.motion = d.id AND g.kind = 'seat' AND g.circle = s.circle AND g.member = s.member AND g.role IS NOT DISTINCT FROM s.role
-    ) THEN d.id || ' does not seat the member in ' || s.circle || coalesce(' as ' || s.role, '')
+    ) THEN 'motion ' || coalesce(d.id::text, 'none') || ' does not seat the member in ' || coalesce((s.circle || coalesce(' as ' || s.role, ''))::text, 'none') || '. Cite the motion that seats the member there.'
     WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND NOT circle_person.counts(s.member, s.circle, cella.verdict_date())
-      THEN 'the member may not sit in ' || s.circle || ': '
-        || circle_person.unseated(s.member, s.circle, cella.verdict_date())
+      THEN 'the member may not sit in ' || coalesce(s.circle::text, 'none') || ': ' || coalesce((circle_person.unseated(s.member, s.circle, cella.verdict_date()))::text, 'none') || '. Seat a member whose seat counts there.'
     WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND EXISTS (
       SELECT FROM circle.seat o
       WHERE o.id <> s.id AND o.circle = s.circle AND o.member = s.member AND o.role IS NOT DISTINCT FROM s.role
         AND (o.until IS NULL OR o.until > cella.verdict_date())
-    ) THEN 'the member already sits in ' || s.circle || coalesce(' as ' || s.role, '')
+    ) THEN 'the member already sits in ' || coalesce((s.circle || coalesce(' as ' || s.role, ''))::text, 'none') || '. End that seat first.'
   END
   FROM (SELECT (payload ->> 'seat')::bigint AS seat, payload ->> 'motion' AS motion) p
   LEFT JOIN circle.seat s ON s.id = p.seat

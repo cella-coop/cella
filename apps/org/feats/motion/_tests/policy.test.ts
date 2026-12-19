@@ -296,13 +296,13 @@ test('a policy replaces only the one in force the day it would apply, and replac
       { kind: 'rule', wording: remote(2), replaces: 'm-2026-014/2', from: '2027-02-01' },
     ])
     await db.query(`SET LOCAL cella.clock = '2026-11-28'`)
-    assert.equal(await adopts({ motion: 'm-2026-017', n: 1, policy: '' }), 'm-2026-017 adopted no policy  by this write')
+    assert.equal(await adopts({ motion: 'm-2026-017', n: 1, policy: '' }), 'motion m-2026-017 adopted no policy  by this write. Name the policy the write adopted.')
     await db.query(`SELECT policy.adopt('ag', 'rule', $1, NULL, 'm-2026-016', 1, '2027-02-01', NULL, 'm-2026-014/2')`, [remote(2)])
     const hash = (await db.query<{ h: string }>(`SELECT encode(policy.hash($1, NULL), 'hex') AS h`, [remote(2)])).rows[0].h
     assert.equal(await adopts({ motion: 'm-2026-016', n: 1, policy: 'm-2026-016/1', hash }), null, 'its own replacement is no other')
     assert.equal(
       await adopts({ motion: 'm-2026-017', n: 1, policy: '' }),
-      'm-2026-017/1 does not replace m-2026-014/2: m-2026-016/1 replaces m-2026-014/2 already, from 2027-02-01: a policy replacing it now replaces m-2026-016/1 and applies on or after that day',
+      'action 1 of motion m-2026-017 does not replace m-2026-014/2: m-2026-016/1 replaces m-2026-014/2 already, from 2027-02-01: a policy replacing it now replaces m-2026-016/1 and applies on or after that day. Replace a policy in force that no other replaced.',
     )
     assert.equal(
       (await db.query<{ f: string | null }>(`SELECT motion.replacement_flaw('ag', 'rule', 'm-2026-014/2', '2027-02-01', 'm-2026-017/1') AS f`)).rows[0].f,
@@ -328,8 +328,8 @@ test('a policy ends only after the day it applies, however late its motion close
       /m-2026-014\/3 would end on 2026-11-25, not after 2026-11-25, the day it applies: a policy ends after the day it applies/)
     await refused(`SELECT policy.adopt('ag', 'rule', 'Remote work is three days a week', NULL, 'm-2026-014', 4, '2026-11-25', '2026-11-24', NULL)`, [],
       /m-2026-014\/4 would end on 2026-11-24, not after 2026-11-25/)
-    assert.match((await adopts({ motion: 'm-2026-014', n: 3, policy: 'm-2026-014/3' })) ?? '', /m-2026-014\/3 would end on 2026-11-25, not after 2026-11-25, the day it applies/)
-    assert.match((await adopts({ motion: 'm-2026-014', n: 4, policy: 'm-2026-014/4' })) ?? '', /m-2026-014\/4 would end on 2026-11-24, not after 2026-11-25/)
+    assert.match((await adopts({ motion: 'm-2026-014', n: 3, policy: 'm-2026-014/3' })) ?? '', /action 3 of motion m-2026-014 would end on 2026-11-25, not after 2026-11-25, the day it applies/)
+    assert.match((await adopts({ motion: 'm-2026-014', n: 4, policy: 'm-2026-014/4' })) ?? '', /action 4 of motion m-2026-014 would end on 2026-11-24, not after 2026-11-25/)
     assert.deepEqual((await db.query('SELECT id FROM policy.policy')).rows, [], 'the register keeps no policy never in force')
     // A day later than it applies, it is adopted, and in force until the day before it ends.
     await db.query(`SELECT policy.adopt('ag', 'rule', 'Remote work is two days a week', NULL, 'm-2026-014', 3, '2026-11-25', '2026-11-26', NULL)`)
@@ -351,11 +351,11 @@ test('an adoption is the policy its motion carries, worded as the motion names i
     ])
     const hash = (await db.query<{ h: string }>(`SELECT encode(policy.hash($1, $2), 'hex') AS h`, [solidarity, 'Associations pay a fifth less than the rate card.'])).rows[0].h
     assert.equal(await adopts({ motion: 'm-2026-014', n: 1, policy: 'm-2026-014/1', hash }), null)
-    assert.match((await adopts({ motion: 'm-2026-014', n: 1, policy: 'm-2026-014/1' })) ?? '', /the entry does not commit to m-2026-014\/1's hash/)
+    assert.match((await adopts({ motion: 'm-2026-014', n: 1, policy: 'm-2026-014/1' })) ?? '', /the entry does not commit to policy m-2026-014\/1's hash/)
     assert.match((await adopts({ motion: 'm-2026-014', n: 3, policy: 'm-2026-014/3' })) ?? '', /adopts no policy as its action 3/)
     // Worded otherwise than the motion carries: the hash differs.
     await db.query(`SELECT policy.adopt('ag', 'rule', 'Refused clients are named in the rate card', NULL, 'm-2026-014', 2, '2026-11-21', NULL, NULL)`)
-    assert.match((await adopts({ motion: 'm-2026-014', n: 2, policy: 'm-2026-014/2' })) ?? '', /m-2026-014\/2 is not the policy m-2026-014 adopts/)
+    assert.match((await adopts({ motion: 'm-2026-014', n: 2, policy: 'm-2026-014/2' })) ?? '', /policy m-2026-014\/2 is not the one motion m-2026-014 adopts/)
   } finally {
     await db.query('ROLLBACK')
   }
@@ -408,7 +408,7 @@ test('a policy is ended by a motion of its own circle, on the verdict date, by t
     await db.query(`UPDATE motion.action SET args = '{"policy": "m-2026-014/1"}' WHERE motion = 'm-2026-015'`)
 
     const payload = { motion: 'm-2026-015', n: 1, policy: 'm-2026-014/1', ends: '2026-11-21' }
-    assert.match((await ends(payload)) ?? '', /m-2026-014\/1 was not ended by this write/)
+    assert.match((await ends(payload)) ?? '', /the write did not end policy m-2026-014\/1/)
     assert.equal((await db.query(`SELECT to_char(policy.end('m-2026-014/1', 'm-2026-015', 1), 'YYYY-MM-DD') AS e`)).rows[0].e, '2026-11-21')
     assert.equal(await ends(payload), null)
     assert.deepEqual((await db.query(`SELECT ended_by FROM policy.policy WHERE id = 'm-2026-014/1'`)).rows, [{ ended_by: 'm-2026-015/1' }])

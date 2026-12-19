@@ -65,11 +65,11 @@ CREATE FUNCTION membership_motion.admits(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion, 'is cited')
+    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion::text, 'none') || '. Cite the motion that carries the write.'
     WHEN NOT EXISTS (
       SELECT FROM membership_motion.action m
       WHERE m.motion = d.id AND m.kind = 'admit' AND m.member = p.member AND m.shares = p.shares
-    ) THEN d.id || ' does not admit the member' || coalesce(' with ' || p.shares || ' shares', '')
+    ) THEN 'motion ' || coalesce(d.id::text, 'none') || ' does not admit the member with ' || coalesce(p.shares::text, 'none') || ' shares. Cite the motion that admits them.'
   END
   FROM (SELECT payload ->> 'motion' AS motion, payload ->> 'member' AS member, (payload ->> 'shares')::integer AS shares) p
   LEFT JOIN motion.docket d ON d.id = p.motion;
@@ -82,11 +82,11 @@ CREATE FUNCTION membership_motion.ends(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND d.id IS NULL THEN 'no motion ' || coalesce(p.motion, 'is cited')
+    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND d.id IS NULL THEN 'no motion ' || coalesce(p.motion::text, 'none') || '. Cite the motion that carries the write.'
     WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND NOT EXISTS (
       SELECT FROM membership_motion.action m
       WHERE m.motion = d.id AND m.kind = split_part(cella.action(), ':', 3) AND m.member = p.member
-    ) THEN d.id || ' does not ' || split_part(cella.action(), ':', 3) || ' the member'
+    ) THEN 'motion ' || coalesce(d.id::text, 'none') || ' does not ' || coalesce((split_part(cella.action(), ':', 3))::text, 'none') || ' the member. Cite the motion that asks it.'
   END
   FROM (SELECT payload ->> 'motion' AS motion, payload ->> 'member' AS member) p
   LEFT JOIN motion.docket d ON d.id = p.motion;

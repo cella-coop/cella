@@ -195,11 +195,20 @@ rules](../../../../_corpus/doc/architecture.md#guards-from-rules)): a member mar
 themselves alone, the meeting is there, and an agenda's write has an
 actor. Whether one holds
 a seat in the meeting's circle reads its seats, several records, and
-is `sqlOnly`. The driver, `server/drivers/pg/rules.ts`, lists each guard
-with the columns its rules read, and `_tests/conformance.test.ts`
-(`cella test conformance meeting-membership`) holds each guard's
-`WHEN`s equal to its rules compiled, and refusing and allowing as
-`decide` does over generated states.
+is `sqlOnly`. Each guard says its rule's words, its reason and its
+fix with the values it read, a `sqlOnly` rule's among them, the
+meeting by the id the payload names, its circle and its day, and never
+a member, so a refusal reads the same in the preview and from the
+notary: `the member holds no seat in brand on 2026-10-26. Let them mark
+themselves, as a guest.` A mark or a record of a meeting not there is
+refused by its handler before its payload is built, in the same words,
+`no meeting <id>. Name a meeting the coop holds.` The driver,
+`server/drivers/pg/rules.ts`, lists each guard with the columns its
+rules read, and `_tests/conformance.test.ts` (`cella test conformance
+meeting-membership`) holds each guard's `WHEN`s equal to its rules
+compiled and its `THEN`s to their words, and refusing and allowing as
+`decide` does, in the same words, over generated states
+([conformance](../../../../_corpus/doc/architecture.md#conformance)).
 
 Quorum is a reading, not a refusal: a meeting held without it is held,
 and reads as inquorate; what it decides is the motions' own guards.

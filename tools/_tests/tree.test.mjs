@@ -1143,17 +1143,19 @@ test('a ruled slice\'s conformance test holds its guards\' words, or it is unsai
 })
 
 test('a pending slice registers its guards without a conformance test, and one that holds one leaves the list', () => {
-  // The repository's list is empty; this one names motion pending, as the list did while it shrank.
+  // The repository's list is empty; this one names motion pending, as the list did while it shrank,
+  // and unsaid, so its empty conformance test is held to nothing but leaving pending.
   const repo = mkdtempSync(join(tmpdir(), 'cella-guards-'))
   const sql = 'apps/org/feats/motion/server/drivers/pg'
   mkdirSync(join(repo, sql), { recursive: true })
   writeFileSync(join(repo, sql, '001-motion.sql'), "INSERT INTO cella.guard (op, fn, owner) VALUES ('motion:motion:close', 'motion.closes(jsonb)', 'motion');\n")
   const held = new Set(['motion'])
+  const quiet = new Set(['motion'])
   try {
-    assert.deepEqual(unruled(repo, [sql], held).errors, [])
+    assert.deepEqual(unruled(repo, [sql], held, quiet).errors, [])
     mkdirSync(join(repo, 'apps/org/feats/motion/_tests'), { recursive: true })
     writeFileSync(join(repo, 'apps/org/feats/motion/_tests/conformance.test.ts'), '')
-    assert.deepEqual(unruled(repo, [sql], held).errors, ['tools/guards.mjs: motion holds a conformance test and is still pending; take it out of pending'])
+    assert.deepEqual(unruled(repo, [sql], held, quiet).errors, ['tools/guards.mjs: motion holds a conformance test and is still pending; take it out of pending'])
   } finally {
     rmSync(repo, { recursive: true, force: true })
   }

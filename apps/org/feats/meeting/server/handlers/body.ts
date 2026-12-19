@@ -1,7 +1,9 @@
-import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
+import { atomic, call, type Called, type Deps, type Write } from '@cella/org-db'
 import { actions } from '../../shared/models/actions.ts'
 import type { BodySave, BodySaved } from '../../shared/models/body.ts'
+import { known } from '../../shared/models/rules.ts'
 import type { Open } from '../ports/index.ts'
+import { refusing } from './meeting.ts'
 
 type Action = keyof typeof actions
 
@@ -22,7 +24,7 @@ const saving = (input: BodySave, open: Open): Write<BodySaved> => {
       replaced = await meetings.lock(input.meeting)
       const saved = await meetings.body(input.meeting, input.snapshot)
       if (!saved) {
-        throw refusal(`no meeting ${input.meeting}`)
+        throw refusing(known, { named: input.meeting })
       }
       snapshot = saved.snapshot
       return { meeting: input.meeting, circle: saved.circle }

@@ -204,7 +204,7 @@ test('a message names members and documents there are, is posted by the circle�
   const post = (body: string, actor = camille, page = '/motions/m-2026-011') => shell.act(page, 'post', { body, reply: '' }, actor)
   assert.match(reason(await post('Ask @nadia.')), /@nadia names no one member/)
   assert.match(reason(await post('See [[the-moon]].')), /\[\[the-moon\]\] names no document/)
-  assert.match(reason(await post('From the web circle.', thomas)), /the actor holds no seat in coordination, so may not post m-2026-011/)
+  assert.match(reason(await post('From the web circle.', thomas)), /the actor holds no seat in coordination, the circle of motion m-2026-011\. Take a seat in coordination first\./)
   assert.match(reason(await post('Too late.', camille, '/motions/m-2026-006')), /m-2026-006 is closed/)
 })
 
@@ -365,11 +365,11 @@ test('Chloé proposes and discusses a motion in the assembly by her participant 
   // assembly and in Web, not in Marketing.
   const outside = await propose({ circle: 'marketing', title: 'A newsletter', procedure: 'consent', deadline: '2026-11-30', body: '', actions: [] }, as(thomas))
   assert.equal(outside.state, 'refused')
-  assert.match(reason(outside), /the actor holds no seat in marketing, so may not propose/)
+  assert.match(reason(outside), /the actor holds no seat in marketing, the circle of motion m-2026-\d+\. Take a seat in marketing first\./)
   // Inès, employed and no member, sits in Web: she proposes there by its
   // participant role, and holds none in the assembly.
   settled(await propose({ circle: 'web', title: 'A standing desk', procedure: 'consent', deadline: '2026-11-30', body: '', actions: [] }, as(ines)))
   const none = await propose({ circle: 'ag', title: 'A standing desk for everyone', procedure: 'consent', deadline: '2026-11-30', body: '', actions: [] }, as(ines))
   assert.equal(none.state, 'refused')
-  assert.match(reason(none), /the actor holds no seat in ag, so may not propose/)
+  assert.match(reason(none), /the actor holds no seat in ag, the circle of motion m-2026-\d+\. Take a seat in ag first\./)
 })

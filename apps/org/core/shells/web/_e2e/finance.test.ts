@@ -271,7 +271,7 @@ test('the 2025 surplus is approved by m-2026-006, then distributed, and posts th
   assert.match(reason(early), /2025 is not approved by the assembly/)
   const wrong = await approveSplit({ distribution: '2025', motion: 'm-2026-011' }, as(julien))
   assert.equal(wrong.state, 'refused')
-  assert.match(reason(wrong), /m-2026-011 does not approve 2025|m-2026-011 is not closed/)
+  assert.match(reason(wrong), /motion m-2026-011 does not approve distribution 2025|m-2026-011 is not closed/)
 
   const approved = await approveSplit({ distribution: '2025', motion: 'm-2026-006' }, reacting(as(julien)))
   assert.equal(approved.state, 'settled', reason(approved))

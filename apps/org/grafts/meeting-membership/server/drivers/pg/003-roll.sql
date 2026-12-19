@@ -42,11 +42,11 @@ CREATE FUNCTION meeting_membership.sits(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN m.id IS NULL THEN 'no meeting ' || coalesce(w.meeting, 'is named')
-    WHEN cella.actor() IS NULL THEN 'an agenda is drawn up by a member of its circle, and this write has no actor'
+    WHEN m.id IS NULL THEN 'no meeting ' || coalesce(w.meeting::text, 'none') || '. Name a meeting the coop holds.'
+    WHEN cella.actor() IS NULL THEN 'an agenda is drawn up by a member of its circle, and this write has no actor. Draw it up as a member.'
     WHEN NOT EXISTS (SELECT FROM circle.seated(m.circle, cella.verdict_date()) s WHERE s = cella.actor())
       OR NOT EXISTS (SELECT FROM membership.roster mm WHERE mm.address = cella.actor() AND mm.status = 'active')
-      THEN 'the actor holds no seat in ' || m.circle || ': its agenda is its members'''
+      THEN 'the actor holds no seat in ' || coalesce(m.circle::text, 'none') || ': its agenda is its members''. Ask a member seated in its circle.'
   END
   FROM (SELECT payload ->> 'meeting' AS meeting) w
   LEFT JOIN meeting.calendar m ON m.id = w.meeting;
@@ -59,10 +59,9 @@ CREATE FUNCTION meeting_membership.records(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN m.id IS NULL THEN 'no meeting ' || coalesce(w.meeting, 'is named')
+    WHEN m.id IS NULL THEN 'no meeting ' || coalesce(w.meeting::text, 'none') || '. Name a meeting the coop holds.'
     WHEN NOT EXISTS (SELECT FROM circle.seated(m.circle, m.at::date) s WHERE s = w.member)
-      THEN 'the member holds no seat in ' || m.circle || ' on ' || to_char(m.at, 'YYYY-MM-DD')
-        || ': only they may mark themselves, as a guest'
+      THEN 'the member holds no seat in ' || coalesce(m.circle::text, 'none') || ' on ' || coalesce((m.at::date)::text, 'none') || '. Let them mark themselves, as a guest.'
   END
   FROM (SELECT payload ->> 'meeting' AS meeting, payload ->> 'member' AS member) w
   LEFT JOIN meeting.calendar m ON m.id = w.meeting;

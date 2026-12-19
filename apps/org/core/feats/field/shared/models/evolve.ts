@@ -1,6 +1,7 @@
-import type { Upcasters, Versions } from '@cella/org-models'
+import type { Declared, Upcasters, Versions } from '@cella/org-models'
 import { upcast } from '@cella/org-models'
 import { types, type Value } from './field.ts'
+import { inCircle, ofCoreType, onKind, withName } from './rules.ts'
 
 // Field's state evolved from its domain events (architecture.md, "Replay
 // equality"): a field defined under the id its entry names, by the
@@ -123,34 +124,35 @@ export function event(entry: Entry): Event | null {
 
 // What `field.field`'s checks hold of a field: a circle, a kind as a Ref
 // names it, a name not blank of at most 80 characters and a type of
-// core's. Each says how a fold refuses an entry breaking it and how a
-// define refuses a write that would, in `field.defines`' words.
-const holds: { broken: (f: FieldRow) => boolean; folded: (f: FieldRow, n: number) => string; refused: string }[] = [
+// core's. Each says how a fold refuses an entry breaking it, and the rule
+// a define refusing a write that would says the words of, as
+// `field.defines` does.
+const holds: { broken: (f: FieldRow) => boolean; folded: (f: FieldRow, n: number) => string; refused: Declared }[] = [
   {
     broken: (f) => !/\S/.test(f.circle),
     folded: (f, n) => `field: entry ${n} defines ${f.id} in no circle`,
-    refused: 'a field is defined in a circle: name the circle whose records show it',
+    refused: inCircle,
   },
   {
     broken: (f) => !/^[a-z][a-z0-9-]{0,39}$/.test(f.kind),
     folded: (f, n) => `field: entry ${n} defines ${f.id} on ${JSON.stringify(f.kind)}, no kind a Ref names`,
-    refused: 'a field is on a kind of records: name it as a Ref does, tasks',
+    refused: onKind,
   },
   {
     broken: (f) => !/\S/.test(f.name) || f.name.length > 80,
     folded: (f, n) => `field: entry ${n} defines ${f.id} named ${JSON.stringify(f.name)}, blank or longer than 80 characters`,
-    refused: 'a field has a name of at most 80 characters: give it one',
+    refused: withName,
   },
   {
     broken: (f) => !(types as readonly string[]).includes(f.type),
     folded: (f, n) => `field: entry ${n} defines ${f.id} of the type ${JSON.stringify(f.type)}, not one of core's`,
-    refused: 'a field is of one of core\'s types: text, number, money, date or ref',
+    refused: ofCoreType,
   },
 ]
 
-// Why a define leaving a field so would be refused, or null where it
-// holds: what a define refuses before it writes.
-export function breaks(f: FieldRow): string | null {
+// The rule a define leaving a field so breaks, or null where it holds:
+// what a define refuses before it writes, in that rule's words.
+export function breaks(f: FieldRow): Declared | null {
   return holds.find((h) => h.broken(f))?.refused ?? null
 }
 

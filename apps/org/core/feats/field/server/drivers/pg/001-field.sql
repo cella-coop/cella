@@ -89,8 +89,8 @@ GRANT SELECT ON field.field, field.value TO cella_guards;
 GRANT SELECT ON field.socket TO cella_app, cella_guards;
 
 -- Its WHENs are field's rules, shared/models/rules.ts, compiled by its
--- driver, the patterns written by hand at their place;
--- _tests/conformance.test.ts holds them equal.
+-- driver, the patterns written by hand at their place, and its THENs
+-- their words; _tests/conformance.test.ts holds them equal.
 
 -- field:field:define — whoever holds arrange-features over the circle the
 -- payload names defines a field on a kind of its records: a kind as a
@@ -101,19 +101,19 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN nullif(payload ->> 'circle', '') IS NULL
-      THEN 'a field is defined in a circle: name the circle whose records show it'
+      THEN 'a field is defined in a circle. Name the circle whose records show it.'
     WHEN coalesce(payload ->> 'kind', '') !~ '^[a-z][a-z0-9-]{0,39}$'
-      THEN 'a field is on a kind of records: name it as a Ref does, tasks'
+      THEN 'a field is on a kind of records. Name it as a Ref does, tasks.'
     WHEN s.kind IS NULL
-      THEN p.kind || ' take no custom fields: define one on a kind whose feat plugs the field socket'
+      THEN coalesce(p.kind::text, 'none') || ' take no custom fields. Define one on a kind whose feat plugs the field socket.'
     WHEN coalesce(payload ->> 'name', '') !~ '\S' OR length(payload ->> 'name') > 80
-      THEN 'a field has a name of at most 80 characters: give it one'
+      THEN 'a field has a name of at most 80 characters. Give it one.'
     WHEN payload ->> 'type' NOT IN ('text', 'number', 'money', 'date', 'ref')
-      THEN 'a field is of one of core''s types: text, number, money, date or ref'
+      THEN 'a field is of one of core''s types. Choose text, number, money, date or ref.'
     WHEN NOT (payload ->> 'type' = ANY (s.types))
-      THEN s.kind || ' take fields of ' || array_to_string(s.types, ', ') || ' alone: choose one of them'
+      THEN coalesce(s.kind::text, 'none') || ' take fields of ' || coalesce(array_to_string(s.types, ', ')::text, 'none') || ' alone. Choose one of them.'
     WHEN f.id IS NULL
-      THEN 'the write made no field: define it with this write'
+      THEN 'the write made no field. Define it with this write.'
   END
   FROM (SELECT payload ->> 'field' AS id, payload ->> 'kind' AS kind) p
   LEFT JOIN field.socket s ON s.kind = p.kind
@@ -124,26 +124,6 @@ INSERT INTO cella.power (op, power, amount, owner) VALUES
   ('field:field:define', 'arrange-features', NULL, 'field');
 INSERT INTO cella.guard (op, fn, owner) VALUES
   ('field:field:define', 'field.defines(jsonb)', 'field');
-
--- Why a fill is not one the write made of a field on the record, or null:
--- a fill there is, of that record, of a field defined on the record's
--- kind in its circle, holding a value of the field's type. Field's fill
--- guard, `field.fills`, calls it.
-CREATE FUNCTION field.unfit(filled text, record text, circle text) RETURNS text
-LANGUAGE sql STABLE
-BEGIN ATOMIC
-  SELECT CASE
-    WHEN v.id IS NULL OR v.record IS DISTINCT FROM x.record OR v.circle IS DISTINCT FROM x.circle
-      THEN 'the write filled no field on the record: fill it with this write'
-    WHEN f.kind IS DISTINCT FROM split_part(v.record, '/', 1) OR f.circle IS DISTINCT FROM v.circle
-      THEN v.field || ' is not a field of ' || split_part(v.record, '/', 1) || ' in ' || v.circle || ': fill one defined there'
-    WHEN NOT field.fits(f.type, v.value)
-      THEN v.field || ' holds a ' || f.type || ': give it one'
-  END
-  FROM (SELECT unfit.filled AS id, unfit.record, unfit.circle) x
-  LEFT JOIN field.value v ON v.id = x.id
-  LEFT JOIN field.field f ON f.id = v.field;
-END;
 
 -- The fields defined on a record's kind in its circle, in the order they
 -- were defined, each with its value on that record, the newest fill's,

@@ -23,8 +23,8 @@ CREATE FUNCTION person.own_profile(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN x.address IS NULL THEN 'the write names no person the coop knows'
-    WHEN x.address <> cella.actor() THEN 'the actor may not edit another person''s profile: only their own'
+    WHEN x.address IS NULL THEN 'no such person. Name a person the coop knows.'
+    WHEN x.address <> cella.actor() THEN 'a person edits their own profile alone. Sign in as the person whose profile it is.'
   END
   FROM (SELECT payload ->> 'person' AS address) p
   LEFT JOIN person.person x ON x.address = p.address;

@@ -16,13 +16,13 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN p.member IS DISTINCT FROM cella.actor()
-      THEN 'the actor may not erase another member''s personal data: only their own'
-    WHEN m.address IS NULL THEN 'the write names no member'
-    WHEN m.status <> 'exited' THEN 'the member is ' || m.status || ': only a member who has left is erased'
+      THEN 'a member withdraws, applies and erases for themselves alone. Sign in as the member it is of.'
+    WHEN m.address IS NULL THEN 'no such member. Name a member the coop holds.'
+    WHEN m.status <> 'exited' THEN 'the member is ' || coalesce(m.status::text, 'none') || ', and only a member who has left is erased. Withdraw first.'
     WHEN p.subject IS DISTINCT FROM m.address
       OR coalesce(jsonb_array_length(p.erased), 0) + coalesce(jsonb_array_length(p.restricted), 0)
         <> (SELECT count(*) FROM cella.retention)
-      THEN 'the erasure is not of all of the member''s personal data'
+      THEN 'the erasure is not of all of the member''s personal data. Erase or restrict every class the coop retains.'
   END
   FROM (
     SELECT payload ->> 'member' AS member,

@@ -155,12 +155,12 @@ test('Julien may propose as neither the manager, which he does not hold, nor coo
   assert.equal(unheld.state, 'refused')
   assert.match(
     unheld.state === 'refused' ? unheld.reason : '',
-    /the manager role is held by no tenure of the proposer's on 2026-10-24: propose as ag, or as a role held that day/,
+    /the manager role is held by no tenure of the proposer's on 2026-10-24\. Propose it as ag, or as a role you hold that day\./,
   )
   const other = await propose(proposal('Not a circle\'s to ask here', 'coordination'), as(julien))
   assert.equal(other.state, 'refused')
   const reason = other.state === 'refused' ? other.reason : ''
-  assert.match(reason, /a motion of ag is proposed as ag or as a role its proposer holds, not as coordination, another circle/)
+  assert.match(reason, /a motion of ag is proposed as ag or as a role, not as coordination, another circle\. Propose it as its circle, or as a role you hold\./)
   assert.doesNotMatch(reason, /julien/)
 })
 

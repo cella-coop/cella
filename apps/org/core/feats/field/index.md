@@ -1,6 +1,6 @@
 +++
 title = "Field"
-updated = 2026-12-17
+updated = 2026-12-18
 +++
 
 Core's field store and field engine: custom fields on every record that
@@ -85,10 +85,9 @@ judges ([attachments](../../../../../_corpus/doc/architecture.md#attachments)).
 The feat keeping the record writes no fill command, guard or fold of
 its own. It is confluent: a value is a register, the last writer wins.
 Its guard, `field.fills`, refuses a fill on a record of a kind that
-plugs no field socket, and, by `field.unfit(filled, record, circle)`,
-one the write did not make on that record in its circle, of a field not
-defined on the record's kind in its circle, or of a value not of its
-type. The handler reads the record's circle from its feat's holder
+plugs no field socket, one the write did not make on that record in
+its circle, of a field not defined on the record's kind in its circle,
+and of a value not of its type. The handler reads the record's circle from its feat's holder
 (`cella.host`) and refuses a record there is not before it fills.
 
 Each command takes a list of items and answers `Called`: what applied,
@@ -119,7 +118,8 @@ inside the notary's transaction `write` opens
   the verdict date, and evolves the field from none. What evolve leaves
   breaking what `field.field` holds, a circle, a kind as a Ref names it,
   a name of at most 80 characters and a type of core's, is refused
-  before anything is written, in `field.defines`' words (`breaks`), and
+  before anything is written, in the words of the rule it breaks
+  (`breaks`), and
   field's rules judge the rest (`decide`, `shared/models/rules.ts`): a
   kind no socket plugs is refused in the rule's words. The append
   inserts the field under the number the load reserved.
@@ -132,8 +132,13 @@ inside the notary's transaction `write` opens
 
 The guards, `field.defines` and `field.fills`, still judge each write as
 the notary settles it, the authority: the type a kind's socket accepts
-and whether a fill fits its field, both `sqlOnly` in its rules, are
-theirs alone. Neither command loads a field or a fill before it, since
+and whether a fill is one of the record's and fits its field, `sqlOnly`
+in its rules, are theirs alone. Each guard says its rule's words, its
+reason and its fix with the values it read, a kind, the types its
+socket accepts, a field, a circle and a type, so a refusal reads the
+same in the preview and from the notary: `fd-0001 holds a number. Give
+it one.` A fill a handler refuses before anything is filled says the
+words of `field.fills`' first rule. Neither command loads a field or a fill before it, since
 each adds a row of its own id, so neither checks a version.
 
 The handlers reach the database only through one port, `Fields`
@@ -216,7 +221,7 @@ equality](../../../../../_corpus/doc/architecture.md#replay-equality)).
 
 `field` (`server/drivers/pg/`): `field.field`, numbered from `field.number`;
 `field.value`; `field.socket`, a registry of the plugged kinds;
-`field.types()`, `field.fits`, `field.unfit`,
+`field.types()`, `field.fits`,
 `field.defines`, `field.lets_fields`, `field.fills`, `field.fields`,
 `field.fold_define`, `field.fold_filling`, `field.fold_fill`. A feat's
 and a graft's SQL may reference `field.*` as they reference `blob.*`
@@ -226,17 +231,18 @@ its socket; only field's own code writes its tables.
 ## Tests
 
 `_tests/field.test.ts` (`cella test slice field`): each type's
-values, fitting and not; what `field.defines`, `field.fills` and
-`field.unfit` refuse, a define on a kind no socket plugs and one of a
-type its kind's socket does not accept among them; a value set, replaced and cleared; the app reads
+values, fitting and not; what `field.defines` and `field.fills`
+refuse, in their rules' words, a define on a kind no socket plugs and
+one of a type its kind's socket does not accept among them; a value set, replaced and cleared; the app reads
 no field and no value but through `field.fields`; and how a define and
 a fill fold. `_tests/evolve.test.ts` folds a fixture log by the SQL
 folds and replays it by evolve, and finds the same rows, a value set,
 replaced and cleared; it holds that evolve refuses what the table's
-checks and keys refuse, that a define breaking them is refused in
-`field.defines`' words, and that replay starts from what the founding
+checks and keys refuse, that a define breaking them is refused in its
+rules' words, and that replay starts from what the founding
 carried. `_tests/conformance.test.ts` holds the WHENs of
-`field.defines` and `field.fills` equal to its rules compiled, and
+`field.defines` and `field.fills` equal to its rules compiled and their
+THENs to its rules' words, and
 replays a fixture log holding each of its domain events at every
 version through its upcaster chain into evolve.
 

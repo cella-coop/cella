@@ -25,9 +25,9 @@ CREATE FUNCTION membership.invites(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN m.address IS NULL THEN 'the write names no member'
+    WHEN m.address IS NULL THEN 'no such member. Name a member the coop holds.'
     WHEN m.status <> 'invited' OR m.invited IS DISTINCT FROM cella.verdict_date()
-      THEN 'the member was not invited by this write'
+      THEN 'the write did not invite the member on its day. Invite someone by an address no one holds.'
   END
   FROM (SELECT payload ->> 'member' AS address) p
   LEFT JOIN membership.member m ON m.address = p.address;
@@ -47,27 +47,20 @@ CREATE FUNCTION membership.ends(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN m.address IS NULL THEN CASE WHEN p.address IS NULL THEN 'no member is named' ELSE 'the member named is not one of the coop''s' END
+    WHEN m.address IS NULL THEN 'no such member. Name a member the coop holds.'
     WHEN split_part(cella.action(), ':', 3) = 'suspend'
       AND (m.status <> 'suspended' OR m.suspended IS DISTINCT FROM cella.verdict_date())
-      THEN 'this write suspended no one: the member is ' || m.status
-        || coalesce(' since ' || to_char(CASE m.status WHEN 'suspended' THEN m.suspended WHEN 'exited' THEN m.exited END, 'YYYY-MM-DD'), '')
-        || ', and only an active member is suspended'
+      THEN 'the write did not suspend the member on its day. Suspend an active member.'
     WHEN split_part(cella.action(), ':', 3) = 'suspend' AND m.reinstated IS NOT NULL
-      THEN 'this write suspended the member but left them reinstated since ' || to_char(m.reinstated, 'YYYY-MM-DD')
-        || ': a suspension clears the day the last was lifted'
+      THEN 'a suspension clears the day the last was lifted. Clear the member''s reinstatement as you suspend them.'
     WHEN split_part(cella.action(), ':', 3) = 'reinstate' AND m.suspended IS NULL
-      THEN 'this write reinstated no one: the member was never suspended, and only a suspended member is reinstated'
+      THEN 'only a suspended member is reinstated. Reinstate a suspended member.'
     WHEN split_part(cella.action(), ':', 3) = 'reinstate'
       AND (m.status <> 'active' OR m.reinstated IS DISTINCT FROM cella.verdict_date())
-      THEN 'this write reinstated no one: the member is ' || m.status
-        || coalesce(' since ' || to_char(CASE m.status WHEN 'suspended' THEN m.suspended WHEN 'exited' THEN m.exited END, 'YYYY-MM-DD'), '')
-        || ', and only a suspended member is reinstated'
+      THEN 'the write did not reinstate the member on its day. Reinstate a suspended member.'
     WHEN split_part(cella.action(), ':', 3) = 'exclude'
       AND (m.status <> 'exited' OR m.exited IS DISTINCT FROM cella.verdict_date() OR m.exit IS DISTINCT FROM 'excluded')
-      THEN 'this write excluded no one: the member is ' || m.status
-        || coalesce(' since ' || to_char(CASE m.status WHEN 'exited' THEN m.exited END, 'YYYY-MM-DD'), '')
-        || ', and only an active or suspended member is excluded'
+      THEN 'the write did not exclude the member on its day. Exclude an active or suspended member.'
   END
   FROM (SELECT payload ->> 'member' AS address) p
   LEFT JOIN membership.member m ON m.address = p.address;
@@ -82,10 +75,10 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN p.address IS DISTINCT FROM cella.actor()
-      THEN 'the actor may not withdraw another member''s membership: only their own'
-    WHEN m.address IS NULL THEN 'the write names no member'
+      THEN 'a member withdraws, applies and erases for themselves alone. Sign in as the member it is of.'
+    WHEN m.address IS NULL THEN 'no such member. Name a member the coop holds.'
     WHEN m.status <> 'exited' OR m.exited IS DISTINCT FROM cella.verdict_date() OR m.exit IS DISTINCT FROM 'withdrew'
-      THEN 'the member did not withdraw by this write'
+      THEN 'the write did not withdraw the member on its day. Withdraw as an active or suspended member.'
   END
   FROM (SELECT payload ->> 'member' AS address) p
   LEFT JOIN membership.member m ON m.address = p.address;
@@ -102,10 +95,11 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN p.address IS DISTINCT FROM cella.actor()
-      THEN 'the actor may not apply for another: only for themselves'
-    WHEN m.address IS NULL THEN 'the write names no member'
-    WHEN m.status <> 'invited' THEN 'the applicant is ' || m.status || ': only someone not yet a member applies'
-    WHEN m.applied IS DISTINCT FROM cella.verdict_date() THEN 'the applicant did not apply by this write'
+      THEN 'a member withdraws, applies and erases for themselves alone. Sign in as the member it is of.'
+    WHEN m.address IS NULL THEN 'no such member. Name a member the coop holds.'
+    WHEN m.status <> 'invited'
+      THEN 'the applicant is ' || coalesce(m.status::text, 'none') || ', and only someone not yet a member applies. Apply before you are a member.'
+    WHEN m.applied IS DISTINCT FROM cella.verdict_date() THEN 'the write did not apply on its day. Apply for yourself.'
   END
   FROM (SELECT payload ->> 'member' AS address) p
   LEFT JOIN membership.member m ON m.address = p.address;

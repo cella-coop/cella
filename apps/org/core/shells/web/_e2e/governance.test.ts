@@ -458,7 +458,7 @@ test('a call of two proposals is one entry taking two numbers, a call with one r
   assert.deepEqual(whole.applied, [])
   assert.equal(whole.entry, null)
   assert.deepEqual(whole.refused.map((r) => r.item), [0, 1], 'every item is refused by its place')
-  assert.match(whole.refused[1].reason, /deadline comes after the day it is proposed/)
+  assert.match(whole.refused[1].reason, /deadline, 2027-01-20, does not come after \d{4}-\d{2}-\d{2}, the day it is proposed/)
   assert.equal(await head(), before + 1, 'nothing applied, so nothing is logged')
 
   // Chloé's reinstatement closed on 29 January: a stance on it is refused,

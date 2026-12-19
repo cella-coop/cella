@@ -51,8 +51,9 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND (s.id IS NULL OR s.member IS DISTINCT FROM payload ->> 'member')
-      THEN coalesce(payload ->> 'motion', 'no motion') || ' admits a member this write seats nowhere: an admission seats its member in the motion''s circle'
-    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE THEN membership_motion.seats(jsonb_build_object('seat', s.id, 'motion', payload ->> 'motion'))
+      THEN 'motion ' || coalesce((payload ->> 'motion')::text, 'none') || ' admits a member this write seats nowhere: an admission seats its member in the motion''s circle. Seat the member the admission admits.'
+    WHEN membership_motion.uncarried(payload ->> 'motion') <> TRUE AND membership_motion.seats(jsonb_build_object('seat', s.id, 'motion', payload ->> 'motion')) IS NOT NULL
+      THEN 'the admission''s seat is not one the motion gives: ' || coalesce((membership_motion.seats(jsonb_build_object('seat', s.id, 'motion', payload ->> 'motion')))::text, 'none') || '. Seat the member as the motion gives.'
   END
   FROM (SELECT (payload ->> 'seat')::bigint AS seat) p
   LEFT JOIN circle.seat s ON s.id = p.seat;

@@ -64,13 +64,13 @@ CREATE FUNCTION motion.proposes(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.id, 'is named')
+    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.id::text, 'none') || '. Name a motion the coop holds.'
     WHEN d.proposed IS DISTINCT FROM cella.verdict_date() OR d.closed IS NOT NULL
-      THEN d.id || ' was not proposed by this write'
-    WHEN d.deadline <= d.proposed THEN d.id || '''s deadline must come after ' || to_char(d.proposed, 'YYYY-MM-DD')
+      THEN 'the write did not propose motion ' || coalesce(d.id::text, 'none') || '. Propose a new motion.'
+    WHEN d.deadline <= d.proposed THEN 'motion ' || coalesce(d.id::text, 'none') || '''s deadline, ' || coalesce(d.deadline::text, 'none') || ', does not come after ' || coalesce(d.proposed::text, 'none') || ', the day it is proposed. Set a deadline after ' || coalesce(d.proposed::text, 'none') || '.'
     WHEN (SELECT count(*) FROM motion.action m WHERE m.motion = d.id)
       <> jsonb_array_length(coalesce(p.actions, '[]'))
-      THEN d.id || ' decides otherwise than its payload names'
+      THEN 'motion ' || coalesce(d.id::text, 'none') || ' decides otherwise than its payload names. Propose it with the actions it decides.'
   END
   FROM (SELECT payload ->> 'motion' AS id, payload -> 'actions' AS actions) p
   LEFT JOIN motion.motion d ON d.id = p.id;

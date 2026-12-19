@@ -197,7 +197,7 @@ acceptance commits to it, as the invitation's and as the device's.
 - `membership.accepts`, on `membership:member:accept`: the actor is whom the link invites, still invited; the invitation was taken up by this write, by the device it enrolled, which signed it (`cella.device()`): enrolled under their address, by no device, on the verdict date.
 - `membership.admitted`, on `membership:member:admit`: the write left the member active, since the verdict date, holding shares. The `membership-motion` graft runs it again for each member a motion's close admits.
 - `membership.withdraws`, on `membership:member:withdraw`: the member is the actor, and the write left them exited on the verdict date, `exit` `withdrew`; the lifecycle lets only an active or a suspended member exit.
-- `membership.ends`, on `membership:member:suspend`, `:reinstate` and `:exclude`: the write left the member suspended on the verdict date with `reinstated` cleared, so the two bound the latest suspension, active again from a suspension on the verdict date, `reinstated`, or exited with `exit` `excluded` on the verdict date. A carried one refused is forgone in the log with its reason, so the reason names no one: the member's status and the day it began.
+- `membership.ends`, on `membership:member:suspend`, `:reinstate` and `:exclude`: the write left the member suspended on the verdict date with `reinstated` cleared, so the two bound the latest suspension, active again from a suspension on the verdict date, `reinstated`, or exited with `exit` `excluded` on the verdict date. A carried one refused is forgone in the log with its reason, so the reason names no one: its rule's words, which name the member by no address.
 - `membership.erases`, on `membership:member:erase`: the member is the actor and has left, and the write erased every class of their personal data, at once or restricted.
 
 Each guard's conditions are membership's rules, declared once as data in
@@ -209,10 +209,17 @@ link `carries`'. `membership.ends` judges three commands, so each of its rules h
 verb, and the acceptance and the link a write names are read by a join
 on their keys, so no guard holds an `EXISTS`. The driver,
 `server/drivers/pg/rules.ts`, lists each guard membership registers
-with the columns its rules read, none `sqlOnly`, and
-`_tests/conformance.test.ts` (`cella test conformance
-membership`) holds each guard's `WHEN`s equal to its rules compiled,
-and refusing and allowing as `decide` does over generated states.
+with the columns its rules read, none `sqlOnly`. Each guard says its
+rule's words, its reason and its fix with the values it read, the
+member's status and never their address, so a refusal reads the same
+in the preview and from the notary, and a carried write refused is
+forgone with words that name no one: `the member is active, and only a
+member who has left is erased. Withdraw first.`
+`_tests/conformance.test.ts` (`cella test conformance membership`)
+holds each guard's `WHEN`s equal to its rules compiled and its `THEN`s
+to their words, and refusing and allowing as `decide` does, in the
+same words, over generated states
+([conformance](../../../../_corpus/doc/architecture.md#conformance)).
 
 Whether the cited motion of an admission, a suspension, a reinstatement or an exclusion asks it is the `membership-motion` graft's guard on the same actions; whether it closed and passed on its roll, the motion feat's (`motion.carried`).
 
@@ -290,9 +297,9 @@ the notary settles it, the authority.
   accepted }`. A secret no link of theirs is the digest of, an
   invitation taken up already or a device enrolled already is refused
   before the notary. An acceptance changes no membership either.
-- `admit` (ordered), and `admitting`, its state alone, which the close of the deciding motion runs in its own transaction: evolve makes an invited member active since the verdict date with their shares. A member admitted already, even that day, or suspended or exited, is refused before evolve, and an address no membership holds by `membership.admitted`'s words, `the write names no member`. Submits `{ member, shares, motion }`.
+- `admit` (ordered), and `admitting`, its state alone, which the close of the deciding motion runs in its own transaction: evolve makes an invited member active since the verdict date with their shares. A member admitted already, even that day, or suspended or exited, is refused before evolve, and an address no membership holds by `membership.admitted`'s words, `no such member. Name a member the coop holds.` Submits `{ member, shares, motion }`.
 - `withdraw` (ordered): the member leaves by their own right, signing it themselves: evolve sets the status `exited`, its day and `exit` `withdrew`; submits `{ member }`, citing no motion. Someone withdrawing another is refused by the guards, a member who left withdrawing again before evolve, and someone who is no member before the notary.
-- `suspend`, `exclude` (ordered): evolve sets the status and its day, a suspension clearing the day the last was lifted and an exclusion setting `exit` `excluded`; submit `{ member, motion }`. A member suspended or exited already, even that day, is refused before evolve, and an address no membership holds by `membership.ends`' words, `the member named is not one of the coop's`. `membership-motion` carries them out when the motion that asks them passes, and a refused one is forgone with its reason.
+- `suspend`, `exclude` (ordered): evolve sets the status and its day, a suspension clearing the day the last was lifted and an exclusion setting `exit` `excluded`; submit `{ member, motion }`. A member suspended or exited already, even that day, is refused before evolve, and an address no membership holds by `membership.ends`' words, `no such member. Name a member the coop holds.` `membership-motion` carries them out when the motion that asks them passes, and a refused one is forgone with its reason.
 - `reinstate` (ordered): evolve makes a suspended member active again, keeping the day of their suspension, so a day inside it reads as not active (`membership.active`); submits `{ member, motion }`. A member invited, active or exited is refused before evolve. `membership-motion` carries it out when the motion that asks it passes.
 - `crediting`, inside another write's transaction: loads the member, adds shares to what they hold and appends it, refusing a member not active on the verdict date (`membership.active`). It is no action of its own: the write that runs it and its guards decide how many, as `account-membership-returns-transaction`'s `employ` adds the shares an associate's part of the work share buys, that graft's fold credits them (`membership.fold_credit`), and membership's evolve applies them as `credited`, handed by that graft.
 - `erase` (ordered): a person who has left erases their own personal data by their right, signing it themselves: submits `{ member, erasure }`, citing no motion, the erasure of every class of their personal data, which the notary carries out as it settles: their name and contact details deleted from the vault and redacted, payroll, receipts and the books restricted until their clocks run out. Someone erasing another, or a member who has not left, is refused by the guards. It changes no membership, so it loads none.

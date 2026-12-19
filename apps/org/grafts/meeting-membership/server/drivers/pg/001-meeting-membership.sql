@@ -56,7 +56,7 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN w.member IS DISTINCT FROM cella.actor()
-      THEN 'a member marks only their own attendance; another''s is recorded by the minutes'' keeper'
+      THEN 'a member marks their own attendance alone. Mark yourself, or ask the minutes'' keeper to record another.'
   END
   FROM (SELECT payload ->> 'member' AS member) w;
 END;

@@ -233,10 +233,9 @@ CREATE FUNCTION motion.on_roll(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN r.member IS NULL THEN 'the member is not on the roll of ' || coalesce(p.motion, 'no motion')
+    WHEN r.member IS NULL THEN 'the member is not on the roll of motion ' || coalesce(p.motion::text, 'none') || '. Vote on a motion whose roll you are on.'
     WHEN NOT circle_person.counts(p.member, d.circle, cella.verdict_date())
-      THEN 'the member may sit in ' || d.circle || ' no longer: '
-        || circle_person.unseated(p.member, d.circle, cella.verdict_date())
+      THEN 'the member may sit in ' || coalesce(d.circle::text, 'none') || ' no longer: ' || coalesce((circle_person.unseated(p.member, d.circle, cella.verdict_date()))::text, 'none') || '. Vote from a seat that counts.'
   END
   FROM (SELECT payload ->> 'motion' AS motion, payload ->> 'member' AS member) p
   LEFT JOIN motion.motion d ON d.id = p.motion
@@ -253,13 +252,13 @@ CREATE FUNCTION motion.sits(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion, 'is named')
+    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion::text, 'none') || '. Name a motion the coop holds.'
     WHEN NOT circle_person.sits_in(cella.actor(), d.circle, cella.verdict_date())
       AND NOT (cella.action() = 'motion:message:post' AND EXISTS (
         SELECT FROM motion.procedure o
         WHERE o.id = d.procedure AND circle_person.sits_in(cella.actor(), motion.consults(o.id), cella.verdict_date())
       ))
-      THEN 'the actor holds no seat in ' || d.circle || ', so may not ' || split_part(cella.action(), ':', 3) || ' ' || d.id
+      THEN 'the actor holds no seat in ' || coalesce(d.circle::text, 'none') || ', the circle of motion ' || coalesce(d.id::text, 'none') || '. Take a seat in ' || coalesce(d.circle::text, 'none') || ' first.'
   END
   FROM (SELECT payload ->> 'motion' AS motion) p
   LEFT JOIN motion.motion d ON d.id = p.motion;
@@ -299,9 +298,9 @@ CREATE FUNCTION motion.carried(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion, 'is cited')
-    WHEN d.closed IS NULL THEN d.id || ' is not closed'
-    WHEN NOT motion.passes(d.id) THEN d.id || ' does not pass by ' || d.method
+    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion::text, 'none') || '. Name a motion the coop holds.'
+    WHEN d.closed IS NULL THEN 'motion ' || coalesce(d.id::text, 'none') || ' is not closed. Close the motion first.'
+    WHEN NOT motion.passes(d.id) THEN 'motion ' || coalesce(d.id::text, 'none') || ' does not pass by ' || coalesce(d.method::text, 'none') || '. Cite a motion that passed.'
   END
   FROM (SELECT payload ->> 'motion' AS motion) p
   LEFT JOIN motion.motion d ON d.id = p.motion;

@@ -1,6 +1,7 @@
 import { atomic, call, refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
 import { actions } from '../../shared/models/actions.ts'
 import type { Admit, Admitted } from '../../shared/models/member.ts'
+import { known } from '../../shared/models/rules.ts'
 import type { Open } from '../ports/index.ts'
 import { moving } from './member.ts'
 
@@ -13,11 +14,12 @@ const op = 'membership:member:admit'
 // shares: loads the membership, evolves it by the admission and appends
 // it (`moving`). A member admitted already, even that day, suspended or
 // exited is refused before evolve, in the lifecycle trigger's words, and
-// an address no membership holds in `membership.admitted`'s. A graft that
+// an address no membership holds in its rule's, as `membership.admitted`
+// says them. A graft that
 // admits as part of another write, as the close of the motion that
 // admits, runs this inside that write's transaction.
 export async function admitting(tx: Db, input: Admit, open: Open): Promise<Admitted> {
-  const next = await moving(open(tx), op, { member: input.member, shares: input.shares }, () => refusal('the write names no member'))
+  const next = await moving(open(tx), op, { member: input.member, shares: input.shares }, () => refusal(known.refuse.reason, known.refuse.fix))
   return { member: input.member, since: next.since ?? '' }
 }
 

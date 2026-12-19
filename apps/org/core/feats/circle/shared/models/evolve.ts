@@ -193,9 +193,9 @@ export type Admits = (entry: Entry) => Record<string, unknown> | null
 
 // What another slice's write carries of the tenures it seated and ended
 // for a record by core's published tenure write, under `tenures`, by
-// circle's own keys, or null for an entry that seats no one: a placing
-// of a project's members, as `circle.fold_tenures` reads it. The shell
-// names the op, as it names an admission's.
+// circle's own keys, or null for an entry that seats no one, as
+// `circle.fold_tenures` reads it. The shell names the op, as it names an
+// admission's.
 export type Holds = (entry: Entry) => { ended?: unknown[]; seated?: Record<string, unknown>[] } | null
 
 // The events an entry's tenures are, in the order `circle.fold_tenures`

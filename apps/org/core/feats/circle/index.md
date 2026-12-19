@@ -1,6 +1,6 @@
 +++
 title = "Circle"
-updated = 2026-12-19
+updated = 2026-12-20
 +++
 
 Core's circles: the coop's structure and the authority that flows
@@ -108,9 +108,8 @@ covers the whole coop, every circle's records. One on a role marking
 the holder's tenure is held for ([seats](#seats)), where a write binds
 it as an end ([permission
 propagation](../../../../../_corpus/doc/architecture.md#permission-propagation)),
-so a mandate scoped `held` on the project member role held for project
-A covers a filing onto A and none onto project B of the same circle,
-which core's guard judges by `circle_person.held_for`
+so a mandate scoped `held` on a role held for record A covers a write
+binding A and none binding record B of the same circle, which core's guard judges by `circle_person.held_for`
 ([who may act](../../grafts/circle-person/index.md#who-may-act)). Whether a scope covers a
 record's owning circle is core's, `circle.covers(scope, held, about)`
 (`008-scope.sql`), `held` the circle the holder holds the role in;
@@ -1170,15 +1169,16 @@ membership ([who may act](../../grafts/circle-person/index.md#who-may-act)).
   which exactly one is accepted, and a tenure written while a motion
   lowers the role's cap to one.
 - A tenure may name the record it is held for, `held`, a Ref
-  (`<kind>/<id>`, `projects/p-1`) of a kind a slice keeps
-  (`cella.lets_refer`), one of another kind refused by `circle.capped`,
-  naming the declaration that would allow it. One role then serves
-  every record of its kind, a tenure for each, as a role template, as
-  the participant's serves every circle: the project member role is one
-  role, and each placement on a project a tenure of it naming that
-  project, never one role per project. Its cap counts the tenures held
-  for one record, so a project lead role holding one is one lead a
-  project. A tenure naming a record sits beside the circle's membership,
+  (`<kind>/<id>`) of a kind a slice keeps (`cella.lets_refer`), one of
+  another kind refused by `circle.capped`, naming the declaration that
+  would allow it. One role then serves every record of its kind, a
+  tenure for each, as a role template, as the participant's serves
+  every circle: one role, and a tenure of it naming each record, never
+  one role per record. Core knows no project: what a role held for a
+  record is for, and the kind it is held for, are the slice's that
+  registers it, and core names none. Its cap counts the tenures held for
+  one record, so a role capped at one is one holder a record. A tenure
+  naming a record sits beside the circle's membership,
   never in its place: it shows in `circle.seat` in its circle with its
   role, and holds its role's mandates alone, a mandate on its role scoped
   `held` covering that record alone ([mandates](#mandates)); it seats
@@ -1186,8 +1186,8 @@ membership ([who may act](../../grafts/circle-person/index.md#who-may-act)).
   none of the participant's mandates there, which a seat in the circle
   holds. A tenure naming none, and every mandate scoped as before, read
   as they always have. One seated and ended on one day held its role on
-  no day, its `until` its `since`, as a placing replaced the day it was
-  made leaves it.
+  no day, its `until` its `since`, as a tenure replaced the day it was
+  seated leaves it.
 
 - A slice declares the role its tenures naming a record are held in, a
   role template, once, in its migration, by `circle.register_role`
@@ -1204,8 +1204,7 @@ membership ([who may act](../../grafts/circle-person/index.md#who-may-act)).
   by motion as it grants any role's, and it holds none of its own. A
   slice's SQL never writes `circle.role`, which `writes` refuses outside
   core circle and its core grafts, as it refuses any table a slice does
-  not own: `membership-project`
-  registers the project member and project lead roles so.
+  not own.
 - Both draw their ids from one sequence, so a seat's id names one row
   of either. One with no `since` was held before the records began; an
   ended one keeps its row with `until`, so who sat where on a past day

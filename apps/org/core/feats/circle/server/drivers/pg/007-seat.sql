@@ -24,10 +24,10 @@ CREATE INDEX ON circle.member (role);
 
 -- A person's time in a role: its `circle` is the role's own, or for a `*`
 -- role the working circle it is held in; `held`, where it names one, the
--- record it is held for, a Ref (`<kind>/<id>`, `projects/p-1`), so one
+-- record it is held for, a Ref (`<kind>/<id>`), so one
 -- role serves every record of a kind, a tenure for each, beside the
 -- circle's membership, never in its place. One held for a record may end
--- on the day it began, as a placing replaced the day it was made leaves
+-- on the day it began, as a tenure replaced the day it was seated leaves
 -- it: it held its role on no day.
 CREATE TABLE circle.tenure (
   id bigint PRIMARY KEY DEFAULT nextval('circle.seat_id'),

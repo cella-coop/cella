@@ -78,7 +78,7 @@ export interface Added {
 export type Remove = Add
 
 // A tenure held for a record: a person in a role, in a circle, for the
-// record `held` names, a Ref (`projects/p-1`). The slice whose role it is
+// record `held` names, a Ref (`<kind>/<id>`). The slice whose role it is
 // seats and ends it inside a write of its own, by core's published tenure
 // write, citing no motion; ending one names it as it was seated.
 export interface HeldSeat {

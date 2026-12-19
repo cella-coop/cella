@@ -449,7 +449,7 @@ REVOKE EXECUTE ON FUNCTION circle_person.register_owning(text, regprocedure, tex
 -- or null; `fn`, `(id) → text`, the owning circle of the record at that
 -- end by its id, or null where there is none; `power`, the power that
 -- end's feat names over its records; and `kind`, where it names one, the
--- kind of record at that end, as its Ref is written (`projects`), so a
+-- kind of record at that end, as its Ref `<kind>/<id>` is written, so a
 -- mandate scoped `held` on a tenure held for that record covers it
 -- (`held_for`). A graft's migration registers each by
 -- `register_binding`, and never inserts the row itself.

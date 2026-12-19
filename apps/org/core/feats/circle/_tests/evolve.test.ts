@@ -94,9 +94,9 @@ const log = (): Entry[] => {
       circle: 'ag', was: 'Ledger: circle.circles; People: person.people, circle.mandates',
       features: 'People: person.people, circle.mandates', groups: ['people'], installed, waiting: [],
     }),
-    entry(33, 'circle:seat:add', '2041-02-19', { seat: s(4), circle: 'ops', member: cy, role: 'steward', held: 'projects/p-1' }),
-    entry(34, 'circle:seat:add', '2041-02-19', { seat: s(5), circle: 'ops', member: ana, role: 'steward', held: 'projects/p-2' }),
-    entry(35, 'circle:seat:remove', '2041-02-20', { seat: s(5), circle: 'ops', member: ana, role: 'steward', held: 'projects/p-2' }),
+    entry(33, 'circle:seat:add', '2041-02-19', { seat: s(4), circle: 'ops', member: cy, role: 'steward', held: 'wards/w-1' }),
+    entry(34, 'circle:seat:add', '2041-02-19', { seat: s(5), circle: 'ops', member: ana, role: 'steward', held: 'wards/w-2' }),
+    entry(35, 'circle:seat:remove', '2041-02-20', { seat: s(5), circle: 'ops', member: ana, role: 'steward', held: 'wards/w-2' }),
   ]
 }
 let layout = ''
@@ -131,7 +131,7 @@ before(async () => {
   await db.query(`DELETE FROM circle.mandate WHERE template IS NOT NULL OR circle.templated(grantee, scope)`)
   await db.query(`INSERT INTO circle.circle (id, name, assembly) VALUES ('ag', 'General assembly', true) ON CONFLICT DO NOTHING`)
   await db.query(`INSERT INTO circle.role (id, circle, name) VALUES ('member', 'ag', 'Member') ON CONFLICT DO NOTHING`)
-  await db.query(`INSERT INTO cella.ref_kind (kind, owner) VALUES ('projects', 'project') ON CONFLICT DO NOTHING`)
+  await db.query(`INSERT INTO cella.ref_kind (kind, owner) VALUES ('wards', 'held-test') ON CONFLICT DO NOTHING`)
   const tables = ['circle', 'role', 'member', 'tenure', 'feature_group', 'feature', 'known', 'shown', 'hidden', 'enabled_feature', 'installed_feat', 'view']
   const rows: Record<string, unknown>[][] = []
   for (const t of tables) {
@@ -159,7 +159,7 @@ test('a log folded by the SQL folds and replayed by evolve gives the same circle
   assert.deepEqual(state.members.get(seat), { id: seat, circle: 'ops', person: ana, role: null, since: '2041-02-05', until: '2041-02-07' })
   assert.deepEqual(state.members.get(seat + 2), { id: seat + 2, circle: 'ops', person: null, role: 'steward', since: '2041-02-06', until: '2041-02-08' })
   assert.deepEqual(state.tenures.get(seat + 3), { id: seat + 3, holder: cy, role: 'member', circle: 'ag', held: null, since: '2041-02-06', until: null })
-  assert.deepEqual(state.tenures.get(seat + 4), { id: seat + 4, holder: cy, role: 'steward', circle: 'ops', held: 'projects/p-1', since: '2041-02-19', until: null })
+  assert.deepEqual(state.tenures.get(seat + 4), { id: seat + 4, holder: cy, role: 'steward', circle: 'ops', held: 'wards/w-1', since: '2041-02-19', until: null })
   assert.equal(state.tenures.get(seat + 5)?.until, '2041-02-20')
   assert.deepEqual([...state.groups.values()], [{ id: 'people', name: 'People', position: 0 }])
   assert.deepEqual(state.features.get('circle.mandates'), { feat: 'circle.mandates', group: 'people', position: 1 })

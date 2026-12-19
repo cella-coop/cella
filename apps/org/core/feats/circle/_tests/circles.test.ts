@@ -621,17 +621,17 @@ test('the first slice to register a role template owns it: it may change its dut
     assert.deepEqual(await held(), { circle: '*', name: 'Warden', duty: 'keeps one record, two at once', holders: 2, owner: 'held-test' })
     // A tenure of it is held in a working circle for a record of a kind a
     // slice keeps, its cap counted for that record alone.
-    await db.query(`INSERT INTO cella.ref_kind (kind, owner) VALUES ('projects', 'project') ON CONFLICT DO NOTHING`)
+    await db.query(`INSERT INTO cella.ref_kind (kind, owner) VALUES ('wards', 'held-test') ON CONFLICT DO NOTHING`)
     const tenure = `INSERT INTO circle.tenure (holder, role, circle, held, since) VALUES ($1, 'warden-of', 'brand', $2, '2026-01-01')`
-    await db.query(tenure, ['ana@example.org', 'projects/p-1'])
-    await db.query(tenure, ['ben@example.org', 'projects/p-1'])
-    await db.query(tenure, ['cleo@example.org', 'projects/p-2'])
+    await db.query(tenure, ['ana@example.org', 'wards/w-1'])
+    await db.query(tenure, ['ben@example.org', 'wards/w-1'])
+    await db.query(tenure, ['cleo@example.org', 'wards/w-2'])
     await db.query('SAVEPOINT past')
-    await assert.rejects(db.query(tenure, ['dan@example.org', 'projects/p-1']), /the warden-of role is held by 2 at most in brand for projects\/p-1/)
+    await assert.rejects(db.query(tenure, ['dan@example.org', 'wards/w-1']), /the warden-of role is held by 2 at most in brand for wards\/w-1/)
     await db.query('ROLLBACK TO SAVEPOINT past')
     assert.deepEqual(
       (await db.query(`SELECT holder, held FROM circle.tenure WHERE role = 'warden-of' ORDER BY holder`)).rows,
-      [{ holder: 'ana@example.org', held: 'projects/p-1' }, { holder: 'ben@example.org', held: 'projects/p-1' }, { holder: 'cleo@example.org', held: 'projects/p-2' }],
+      [{ holder: 'ana@example.org', held: 'wards/w-1' }, { holder: 'ben@example.org', held: 'wards/w-1' }, { holder: 'cleo@example.org', held: 'wards/w-2' }],
     )
   } finally {
     await db.query('ROLLBACK')

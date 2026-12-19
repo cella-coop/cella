@@ -1,6 +1,6 @@
 +++
 title = "circle-person"
-updated = 2026-12-19
+updated = 2026-12-20
 +++
 
 Core's graft joining the circles to the people, two of org's core feats
@@ -429,9 +429,9 @@ and removing one changes no other slice's authorization.
   circle `about`, by a mandate scoped `held` they hold (`holds`) on a
   seat whose tenure is held for that very record in that circle, within
   its `limit` for `cents`. Such a mandate covers that record and no
-  other, not even another of the same circle: the project member role's
-  `manage-project`, scoped `held`, lets a member held for project A bind
-  A, and no project of A's circle besides. Only an end a write binds is
+  other, not even another of the same circle: a role's mandate scoped
+  `held` lets a holder whose tenure is held for record A bind A, and no
+  record of A's circle besides. Only an end a write binds is
   judged by it (`unbound`): it opens no row to read, and no write over
   its own record.
 - `circle_person.covered(actor, power, day)`: the owning circles whose
@@ -475,8 +475,8 @@ and removing one changes no other slice's authorization.
   naming that end's record by its id; `fn`, `(id) → text`, the owning
   circle of that record, or null where there is none; `power`, the power
   that end's feat names over its records; and `kind`, where it names one,
-  the kind of record at that end as its Ref is written (`projects`), so
-  the end's Ref is `<kind>/<id>` and a mandate scoped `held` on a tenure
+  the kind of record at that end as its Ref is written, so the end's
+  Ref is `<kind>/<id>` and a mandate scoped `held` on a tenure
   held for it covers it (`held_for`). A payload leaving `member` out or
   null binds no record at that end. project-task's filing binds the
   project it files a task under, and task's creation the project a task
@@ -490,8 +490,7 @@ and removing one changes no other slice's authorization.
   in `circle_person.unbound` each payload member of its action naming a
   member of the coop, which is no end, as a person is: the action is
   judged over its own record's circle alone, never the member's.
-  membership-project's placing declares its `lead` and its `members`, its
-  share its `member`, and membership-task's assignment its `member`.
+  membership-task's assignment declares its `member`.
   Core's guard reads none of it; it is the graft's word that the op
   binds nothing past its own record but a member, which `sql-check`
   reads ([permission

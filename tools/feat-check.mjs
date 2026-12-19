@@ -33,7 +33,8 @@
 //                     depend on it
 //   a node's root     its own core and ancestors' cores, the cores and
 //                     roots of the feats below it, the grafts and plugins
-//                     at or below it
+//                     at or below it; a shell, the other shells of its
+//                     node
 //
 // The packages in packages/ stand outside the tree. The brand depends on
 // no package of the repository, and any package may depend on it; the
@@ -299,9 +300,12 @@ const allowed = (from, to) => {
     // Its app's core, its barrels among it: never its feats, nor a graft.
     return to.kind === 'core' && lineage.includes(to.node)
   }
+  // A root: a shell may depend on another shell of its node, as the cli
+  // shell starts the analytics shell.
   const under = descendants(from.node)
   return (to.kind === 'core' && (lineage.includes(to.node) || under.includes(to.node)))
     || (to.kind === 'root' && under.includes(to.node))
+    || (to.kind === 'root' && to.node === from.node && Boolean(from.shell) && Boolean(to.shell) && from.shell !== to.shell)
     || ((to.kind === 'graft' || to.kind === 'plugin') && below(to.node, from.node))
 }
 

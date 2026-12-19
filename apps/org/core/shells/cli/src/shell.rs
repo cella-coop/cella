@@ -1,6 +1,5 @@
-use crate::analytics::{Shell, Target};
 use crate::data;
-use crate::db::Dev;
+use crate::db::{self, Dev};
 use crate::key;
 use crate::repo::Repo;
 use crate::run::{Result, Steps, last_line, quiet};
@@ -37,7 +36,7 @@ pub fn serve(repo: &Repo, steps: &Steps, how: &Serve) -> Result {
         if !dev.running()? {
             dev.start(steps)?;
         }
-        Shell::new(repo, None).start(&Target::Dev(&dev.db))?;
+        dev.analytics(&db::shell(repo, None), &dev.db)?;
         let mut scope = dev.cmd("psql");
         scope.args([
             "-X",
@@ -96,7 +95,7 @@ pub fn serve(repo: &Repo, steps: &Steps, how: &Serve) -> Result {
         vite
     };
     server.env("CELLA_SESSION_KEY_FILE", &session);
-    Shell::new(repo, None).env(&mut server);
+    db::shell(repo, None).env(&mut server);
     if let Some(url) = url {
         server.env("DATABASE_URL", url);
     }

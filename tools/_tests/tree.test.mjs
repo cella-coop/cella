@@ -230,6 +230,16 @@ test('a core library sits in core/libs/: one at core/<lib>/ts or core/<lib>/rs i
   assert.equal(tree({ files: { 'apps/org/core/libs/money/rs/Cargo.toml': '[package]\nname = "money"\n' } }), '')
 })
 
+test('a shell builds on another shell of its node, as the cli shell starts the analytics shell; no slice builds on one, and a package elsewhere under core is refused', () => {
+  const shell = (name, needs = []) => ({ [`apps/org/core/shells/${name}/package.json`]: JSON.stringify({ name: `@t/${name}`, dependencies: Object.fromEntries(needs.map((d) => [`@t/${d}`, 'workspace:*'])) }) })
+  assert.equal(tree({ files: { ...shell('cli', ['analytics']), ...shell('analytics') } }), '')
+  assert.match(tree({ deps: { membership: ['analytics'] }, files: shell('analytics') }), /apps\/org\/feats\/membership\) may not depend on root apps\/org \(apps\/org\/core\/shells\/analytics\)/)
+  const stray = { 'apps/org/core/analytics/rs/Cargo.toml': '[package]\nname = "analytics"\n' }
+  assert.match(tree({ files: stray }), /apps\/org\/core\/analytics\/rs: a core library sits in core\/libs\/; move it to apps\/org\/core\/libs\/analytics\/rs/)
+  const nested = { 'apps/org/core/shells/analytics/rs/Cargo.toml': '[package]\nname = "analytics"\n' }
+  assert.match(tree({ files: nested }), /apps\/org\/core\/shells\/analytics\/rs: not on the tree/)
+})
+
 test('the tree is read only where git does not ignore it: a core/<lib>/ts left holding ignored files is no package', () => {
   const left = { 'apps/org/core/money/ts/node_modules/x/package.json': '{}', 'apps/org/core/money/ts/build/index.js': '' }
   assert.equal(tree({ files: left, ignore: 'node_modules/\nbuild/\n' }), '')

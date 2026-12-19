@@ -6,7 +6,6 @@ use std::fs;
 use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 
-use crate::analytics::{Shell, Target};
 use crate::cli::Preview;
 use crate::data;
 use crate::db::{self, Dev};
@@ -98,7 +97,7 @@ fn preview_serve(repo: &Repo, steps: &Steps, port: u16, from: &Path) -> Result {
     let dev = Dev::new(repo);
     dev.load(steps, &ext)?;
     // Its shell attaches the database the reset drops, so it goes first.
-    let shell = Shell::new(repo, None);
+    let shell = db::shell(repo, None);
     shell.stop()?;
     repo.install(steps)?;
     steps.run(
@@ -106,7 +105,7 @@ fn preview_serve(repo: &Repo, steps: &Steps, port: u16, from: &Path) -> Result {
         &mut dev.renew(PREVIEW, None, Some(&lanterne)),
         last_line,
     )?;
-    shell.start(&Target::Dev(PREVIEW))?;
+    dev.analytics(&shell, PREVIEW)?;
     let session = repo.data().join("session.key");
     key::session(&session)?;
     println!(

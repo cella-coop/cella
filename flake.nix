@@ -146,13 +146,14 @@
         root = ./.;
         fileset = lib.fileset.unions ([ ./Cargo.toml ./Cargo.lock ] ++ rsDirs);
       };
-      # The extension's: the workspace without the CLI's code, only its
-      # manifest, so a change to the CLI never rebuilds the notary; its
-      # targets are stubbed empty for cargo to load the workspace.
+      # The extension's: the workspace without the shells' code, the CLI's
+      # and the analytics shell's, only their manifests, so a change to
+      # either never rebuilds the notary; their targets are stubbed empty
+      # for cargo to load the workspace.
       pgSrc = lib.fileset.toSource {
         root = ./.;
-        fileset = lib.fileset.unions ([ ./Cargo.toml ./Cargo.lock ./apps/org/core/shells/cli/Cargo.toml ]
-          ++ lib.filter (d: d != ./apps/org/core/shells/cli) rsDirs);
+        fileset = lib.fileset.unions ([ ./Cargo.toml ./Cargo.lock ./apps/org/core/shells/cli/Cargo.toml ./apps/org/core/shells/analytics/Cargo.toml ]
+          ++ lib.filter (d: d != ./apps/org/core/shells/cli && d != ./apps/org/core/shells/analytics) rsDirs);
       };
 
       # The notary's version before this one: the one its upgrade script
@@ -178,8 +179,8 @@
         src = pgSrc;
         cargoLock.lockFile = ./Cargo.lock;
         postPatch = ''
-          mkdir -p apps/org/core/shells/cli/src
-          touch apps/org/core/shells/cli/src/lib.rs apps/org/core/shells/cli/src/main.rs
+          mkdir -p apps/org/core/shells/cli/src apps/org/core/shells/analytics/src
+          touch apps/org/core/shells/cli/src/lib.rs apps/org/core/shells/cli/src/main.rs apps/org/core/shells/analytics/src/lib.rs
         '';
         cargo-pgrx = cargoPgrx pkgs;
         postgresql = pkgs.postgresql_18;

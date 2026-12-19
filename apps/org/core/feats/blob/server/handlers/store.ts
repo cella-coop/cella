@@ -1,5 +1,5 @@
 import { personal, refusal, type Db } from '@cella/org-db'
-import { decide } from '@cella/org-models'
+import { decide, words } from '@cella/org-models'
 import { largest, parts, type Attached, type Store, type Stored } from '../../shared/models/blob.ts'
 import { breaks, event, step, versions, type BlobRow, type Evolved } from '../../shared/models/evolve.ts'
 import { rules, type Attaching } from '../../shared/models/rules.ts'
@@ -92,9 +92,11 @@ export async function attaching(tx: Db, record: string, circle: string, input: S
   const s = step(none(), e)
   const next = judged(s.blobs.get(stored.blob)!, input.name)
   const tie = s.attachments.get(attachment)!
-  const refused = decide(rules, 'blob:attachment:attach', { socket, attached: tie.id } satisfies Attaching)
+  const state = { kind: record.split('/')[0], blob: stored.blob, flaw: null, socket, attached: tie.id } satisfies Attaching
+  const refused = decide(rules, 'blob:attachment:attach', state)
   if (refused) {
-    throw refusal(`${refused.refuse.reason}. ${refused.refuse.fix}`)
+    const { reason, fix } = words(refused, state)
+    throw refusal(reason, fix)
   }
   if (!(await port.store(next, input)) || !(await port.attach(tie))) {
     throw refusal(`${attachment} was not attached`)

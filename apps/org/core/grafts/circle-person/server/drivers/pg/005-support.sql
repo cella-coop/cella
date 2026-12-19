@@ -67,19 +67,23 @@ BEGIN ATOMIC
   END;
 END;
 
+-- Each guard below is circle-person's rules, shared/models/rules.ts, in
+-- order, each sqlOnly and written by hand at its place;
+-- _tests/conformance.test.ts holds each THEN its rule's words.
+
 -- circle-person:support:grant: the terms are sound on the verdict date,
 -- and this write granted the person the role in the circle so, from the
 -- verdict date until the day it names, for the organisation it names.
 CREATE FUNCTION circle_person.supports(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT coalesce(
-    circle_person.support_flaw(payload ->> 'circle', payload ->> 'person', payload ->> 'role', payload ->> 'until', cella.verdict_date()),
-    CASE
-      WHEN s.person IS NULL OR s.granted <> cella.verdict_date() OR s.revoked IS NOT NULL
-        OR to_char(s.until, 'YYYY-MM-DD') <> payload ->> 'until' OR s.organisation IS DISTINCT FROM payload ->> 'organisation'
-        THEN 'the support mandate was not granted by this write'
-    END)
+  SELECT CASE
+    WHEN circle_person.support_flaw(payload ->> 'circle', payload ->> 'person', payload ->> 'role', payload ->> 'until', cella.verdict_date()) IS NOT NULL
+      THEN 'the support mandate''s terms are not sound (' || coalesce((circle_person.support_flaw(payload ->> 'circle', payload ->> 'person', payload ->> 'role', payload ->> 'until', cella.verdict_date()))::text, 'none') || '). Grant support in a circle, to a person the coop knows, as a role of it, until a day at most 30 days on.'
+    WHEN s.person IS NULL OR s.granted <> cella.verdict_date() OR s.revoked IS NOT NULL
+      OR to_char(s.until, 'YYYY-MM-DD') <> payload ->> 'until' OR s.organisation IS DISTINCT FROM payload ->> 'organisation'
+      THEN 'the support mandate was not granted by this write. Grant it with this write, until the day and for the organisation it names.'
+  END
   FROM (SELECT) x
   LEFT JOIN circle_person.support_mandate s
     ON s.person = payload ->> 'person' AND s.circle = payload ->> 'circle' AND s.role = payload ->> 'role';
@@ -91,8 +95,10 @@ CREATE FUNCTION circle_person.unsupports(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN s.person IS NULL THEN 'the person named holds no support mandate as ' || coalesce(payload ->> 'role', 'no role') || ' in ' || coalesce(payload ->> 'circle', 'no circle') || ': there is none to end'
-    WHEN s.revoked IS DISTINCT FROM cella.verdict_date() THEN 'the support mandate was not ended by this write'
+    WHEN s.person IS NULL
+      THEN 'the person named holds no support mandate as ' || coalesce((payload ->> 'role')::text, 'none') || ' in ' || coalesce((payload ->> 'circle')::text, 'none') || ' on ' || coalesce(cella.verdict_date()::text, 'none') || '. End a support mandate the person holds.'
+    WHEN s.revoked IS DISTINCT FROM cella.verdict_date()
+      THEN 'the support mandate was not ended by this write. End it with this write, on the day it is made.'
   END
   FROM (SELECT) x
   LEFT JOIN circle_person.support_mandate s

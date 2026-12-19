@@ -1,6 +1,8 @@
 import { atomic, call, personal, refusal, type Called, type Deps, type Write } from '@cella/org-db'
+import { words } from '@cella/org-models'
 import { enrolling, revoking } from '@cella/org-person/api'
 import { actions, type Enrol, type Unenrol } from '../../shared/models/actions.ts'
+import { named } from '../../shared/models/rules.ts'
 import type { Open } from '../ports/index.ts'
 
 const op = 'circle-person:device:enrol'
@@ -33,7 +35,8 @@ const enrolment = (input: Enrol, open: Open): Write<Enrolled> => {
     state: async (tx) => {
       const { agent } = await open(tx).load(String(input.agent ?? ''))
       if (!agent) {
-        throw refusal('the write names no agent: its operator enrols an agent\'s device, and a person enrols their own')
+        const { reason, fix } = words(named, {})
+        throw refusal(reason, fix)
       }
       if (!/^[0-9a-f]{64}$/.test(key)) {
         throw refusal('a device key is 32 bytes in hex, as `cella mcp` names it as it starts')
@@ -73,7 +76,8 @@ const unenrolment = (input: Unenrol, open: Open): Write<Unenrolled> => {
     state: async (tx) => {
       const { agent } = await open(tx).load(String(input.agent ?? ''))
       if (!agent) {
-        throw refusal('the write names no agent: its operator revokes an agent\'s device, and a person revokes their own')
+        const { reason, fix } = words(named, {})
+        throw refusal(reason, fix)
       }
       const { revoked } = await revoking(tx, { address: agent.address, key })
       return { agent: agent.address, circle: agent.circle, key, revoked }

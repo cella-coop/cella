@@ -38,18 +38,27 @@ BEGIN ATOMIC
   END;
 END;
 
+-- Each guard below is circle-person's rules, shared/models/rules.ts, in
+-- order, each sqlOnly and written by hand at its place;
+-- _tests/conformance.test.ts holds each THEN its rule's words.
+
 -- circle-person:mandate:grant: whoever answers for the agent's operator
 -- grants it a mandate, of a term of 1 to 7 whole days, over a circle's
 -- records or the whole coop's, and it was granted by this write.
 CREATE FUNCTION circle_person.grants(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT coalesce(circle_person.unanswered(payload), CASE
-    WHEN coalesce(payload ->> 'term', '') !~ '^[1-7]$' THEN 'an agent''s mandate holds 1 to 7 whole days: grant it for fewer'
+  SELECT CASE
+    WHEN NOT circle_person.agent(payload ->> 'agent')
+      THEN 'the write names no agent. Name an agent: whoever answers for its operator keeps its mandate and its devices, and a person keeps their own devices.'
+    WHEN circle_person.unanswered(payload) IS NOT NULL
+      THEN 'the actor may not keep the agent (' || coalesce(circle_person.unanswered(payload)::text, 'none') || '). Have whoever answers for its operator make it.'
+    WHEN coalesce(payload ->> 'term', '') !~ '^[1-7]$'
+      THEN 'an agent''s mandate holds 1 to 7 whole days, not ' || coalesce((payload ->> 'term')::text, 'none') || '. Grant it for 1 to 7 days.'
     WHEN m.agent IS NULL OR m.granted <> cella.verdict_date() OR m.renewed IS NOT NULL OR m.revoked IS NOT NULL
       OR m.term <> (payload ->> 'term')::int OR m.scope IS DISTINCT FROM payload ->> 'scope'
-      THEN 'the agent''s mandate was not granted by this write'
-  END)
+      THEN 'the agent''s mandate was not granted by this write. Grant it with this write, for the term and the scope it names.'
+  END
   FROM (SELECT payload ->> 'agent' AS agent) p
   LEFT JOIN circle_person.agent_mandate m ON m.agent = p.agent;
 END;
@@ -64,9 +73,9 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN p.agent IS DISTINCT FROM cella.actor() OR NOT circle_person.agent(cella.actor())
-      THEN 'an agent renews its own mandate alone, by its own key: its operator grants it'
+      THEN 'an agent renews its own mandate alone, by its own key. Renew it as the agent, or have its operator grant it again.'
     WHEN m.agent IS NULL OR m.renewed IS DISTINCT FROM cella.verdict_date()
-      THEN 'the agent''s mandate was not renewed by this write'
+      THEN 'the agent''s mandate was not renewed by this write. Renew it with this write.'
   END
   FROM (SELECT payload ->> 'agent' AS agent) p
   LEFT JOIN circle_person.agent_mandate m ON m.agent = p.agent;
@@ -78,10 +87,16 @@ END;
 CREATE FUNCTION circle_person.revokes(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT coalesce(circle_person.unanswered(payload), CASE
-    WHEN m.agent IS NULL THEN 'the agent holds no mandate to revoke'
-    WHEN m.revoked IS DISTINCT FROM cella.verdict_date() THEN 'the agent''s mandate was not revoked by this write'
-  END)
+  SELECT CASE
+    WHEN NOT circle_person.agent(payload ->> 'agent')
+      THEN 'the write names no agent. Name an agent: whoever answers for its operator keeps its mandate and its devices, and a person keeps their own devices.'
+    WHEN circle_person.unanswered(payload) IS NOT NULL
+      THEN 'the actor may not keep the agent (' || coalesce(circle_person.unanswered(payload)::text, 'none') || '). Have whoever answers for its operator make it.'
+    WHEN m.agent IS NULL
+      THEN 'the agent holds no mandate to revoke. Revoke the mandate of an agent that holds one.'
+    WHEN m.revoked IS DISTINCT FROM cella.verdict_date()
+      THEN 'the agent''s mandate was not revoked by this write. Revoke it with this write, on the day it is made.'
+  END
   FROM (SELECT payload ->> 'agent' AS agent) p
   LEFT JOIN circle_person.agent_mandate m ON m.agent = p.agent;
 END;
@@ -155,12 +170,16 @@ INSERT INTO cella.power (op, power, amount, owner) VALUES
 CREATE FUNCTION circle_person.enrols(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT coalesce(circle_person.unanswered(payload), CASE
+  SELECT CASE
+    WHEN NOT circle_person.agent(payload ->> 'agent')
+      THEN 'the write names no agent. Name an agent: whoever answers for its operator keeps its mandate and its devices, and a person keeps their own devices.'
+    WHEN circle_person.unanswered(payload) IS NOT NULL
+      THEN 'the actor may not keep the agent (' || coalesce(circle_person.unanswered(payload)::text, 'none') || '). Have whoever answers for its operator make it.'
     WHEN NOT EXISTS (
       SELECT FROM person.device d
       WHERE encode(d.key, 'hex') = p.key AND d.address = p.agent AND d.enrolled = cella.verdict_date() AND d.enrolled_by IS NULL
-    ) THEN 'the agent''s device, ' || left(coalesce(p.key, 'named'), 16) || ', was not enrolled by this write'
-  END)
+    ) THEN 'the agent''s device, ' || coalesce(left(p.key, 16)::text, 'none') || ', was not enrolled by this write. Enrol it with this write, under the agent''s address, by no device of the agent''s.'
+  END
   FROM (SELECT payload ->> 'agent' AS agent, payload ->> 'key' AS key) p;
 END;
 
@@ -181,12 +200,16 @@ INSERT INTO cella.power (op, power, amount, owner) VALUES
 CREATE FUNCTION circle_person.unenrols(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT coalesce(circle_person.unanswered(payload), CASE
+  SELECT CASE
+    WHEN NOT circle_person.agent(payload ->> 'agent')
+      THEN 'the write names no agent. Name an agent: whoever answers for its operator keeps its mandate and its devices, and a person keeps their own devices.'
+    WHEN circle_person.unanswered(payload) IS NOT NULL
+      THEN 'the actor may not keep the agent (' || coalesce(circle_person.unanswered(payload)::text, 'none') || '). Have whoever answers for its operator make it.'
     WHEN NOT EXISTS (
       SELECT FROM person.device d
       WHERE encode(d.key, 'hex') = p.key AND d.address = p.agent AND d.revoked = cella.verdict_date()
-    ) THEN 'the agent''s device, ' || left(coalesce(p.key, 'named'), 16) || ', was not revoked by this write'
-  END)
+    ) THEN 'the agent''s device, ' || coalesce(left(p.key, 16)::text, 'none') || ', was not revoked by this write. Revoke it with this write, on the day it is made.'
+  END
   FROM (SELECT payload ->> 'agent' AS agent, payload ->> 'key' AS key) p;
 END;
 

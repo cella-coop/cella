@@ -1,6 +1,8 @@
 import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
+import { words } from '@cella/org-models'
 import { actions, TERM, type Grant, type Kept } from '../../shared/models/actions.ts'
 import { evolve, holds, none, versions, event, type AgentMandate } from '../../shared/models/evolve.ts'
+import { mandated, named, own, term as termed } from '../../shared/models/rules.ts'
 import type { Open } from '../ports/index.ts'
 
 // What each write logs: the agent, its owning circle, which core's guard
@@ -20,7 +22,8 @@ function term(given: Grant['term']): number {
   }
   const t = Number(String(given).trim())
   if (!Number.isInteger(t) || t < 1 || t > TERM.cap) {
-    throw refusal(`an agent's mandate holds 1 to ${TERM.cap} whole days: grant it for fewer`)
+    const { reason, fix } = words(termed, { term: String(given).trim() })
+    throw refusal(reason, fix)
   }
   return t
 }
@@ -48,7 +51,8 @@ const keeping = (op: keyof typeof actions, input: Grant | Kept, open: Open): Wri
     const port = open(tx)
     const { agent, mandate, actor, today } = await port.load(String(input.agent ?? ''))
     if (!agent) {
-      throw refusal('the write names no agent: an agent\'s mandate is an agent\'s')
+      const { reason, fix } = words(op === 'circle-person:mandate:renew' ? own : named, {})
+      throw refusal(reason, fix)
     }
     if (op === 'circle-person:mandate:grant') {
       const g = input as Grant
@@ -59,7 +63,8 @@ const keeping = (op: keyof typeof actions, input: Grant | Kept, open: Open): Wri
     }
     if (op === 'circle-person:mandate:renew') {
       if (actor !== agent.address) {
-        throw refusal('an agent renews its own mandate alone, by its own key: its operator grants it')
+        const { reason, fix } = words(own, {})
+        throw refusal(reason, fix)
       }
       if (!holds(mandate, today)) {
         throw refusal('the agent holds no agent\'s mandate in force, and one past its end or revoked is renewed by no one: its operator grants it again')
@@ -68,7 +73,8 @@ const keeping = (op: keyof typeof actions, input: Grant | Kept, open: Open): Wri
       return { agent: agent.address, circle: agent.circle }
     }
     if (!mandate) {
-      throw refusal('the agent holds no mandate to revoke')
+      const { reason, fix } = words(mandated, {})
+      throw refusal(reason, fix)
     }
     if (mandate.revoked !== null && mandate.revoked < today) {
       throw refusal(`the agent's mandate was revoked on ${mandate.revoked} already`)

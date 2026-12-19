@@ -662,7 +662,8 @@ END;
 
 -- The terms of a role's amendment, `args` as the motion carries them,
 -- judged at the proposal and again as it is written: the role is one
--- there is, and never `participant`, built in; it changes the name, the
+-- there is, never `participant`, built in, nor one a slice registered
+-- (`circle.register_role`); it changes the name, the
 -- duty or the cap, and nothing else; its name and cap do (`duty_terms`);
 -- and it changes something of `was`, the role's terms before it.
 CREATE FUNCTION membership_motion.remake_terms(role text, args jsonb, was jsonb) RETURNS text
@@ -673,6 +674,8 @@ BEGIN ATOMIC
       THEN 'no role ' || coalesce(remake_terms.role, 'is named') || ': a motion amends a role there is, by its id'
     WHEN r.id = 'participant'
       THEN 'the participant role is built in, every seat''s in its circle, and never changed: amend another role'
+    WHEN r.owner IS NOT NULL
+      THEN 'the ' || r.id || ' role is registered by ' || r.owner || ', its name, duty and cap its own, and never changed by motion: amend another role, or grant it mandates by motion'
     WHEN x.key IS NOT NULL
       THEN 'an amendment of the ' || r.id || ' role changes its name, its duty or its cap, not its ' || x.key
     WHEN NOT (remake_terms.args ?| ARRAY['name', 'duty', 'holders'])

@@ -155,3 +155,45 @@ GRANT USAGE ON SEQUENCE circle.seat_id TO cella_app;
 -- membership-motion graft, which joins the motion, judges them.
 GRANT INSERT ON circle.member, circle.tenure TO cella_app;
 GRANT UPDATE (until) ON circle.member, circle.tenure TO cella_app;
+
+-- Registers a role template a slice offers, from its migration: the role
+-- its tenures naming a record are held in (`held`), by its id, its name,
+-- its duty and its cap, `holders`, a `*` role, every working circle's,
+-- as `participant` is, so a tenure of it is held in the circle of the
+-- record it names. The first slice to register an id owns it, as a
+-- setting's (`circle.register_setting`): registered again by that slice,
+-- it takes the name, duty and cap given; by another slice, or where a
+-- motion made a role of that id, it is refused, naming the role, who
+-- holds it and what would fix it, another id. It inserts first, waiting
+-- on another session's insert of the id, and reads the owner only once
+-- one holds it, so the later of two first registrations at once is
+-- refused in the same words, never by the bare primary key.
+CREATE FUNCTION circle.register_role(id text, name text, duty text, holders int, owner text) RETURNS void
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  held text;
+BEGIN
+  LOOP
+    INSERT INTO circle.role (id, circle, name, duty, holders, owner)
+    VALUES (register_role.id, '*', register_role.name, register_role.duty, register_role.holders, register_role.owner)
+    ON CONFLICT ON CONSTRAINT role_pkey DO NOTHING;
+    IF FOUND THEN
+      RETURN;
+    END IF;
+    SELECT x.owner INTO held FROM circle.role x WHERE x.id = register_role.id FOR UPDATE;
+    -- The row the insert met is gone before it could be read: insert again.
+    EXIT WHEN FOUND;
+  END LOOP;
+  IF held = register_role.owner THEN
+    UPDATE circle.role x SET name = register_role.name, duty = register_role.duty, holders = register_role.holders
+    WHERE x.id = register_role.id;
+  ELSE
+    RAISE EXCEPTION 'role % is %: % cannot register it, and registers its own role by another id',
+      register_role.id, coalesce('registered by ' || held, 'the coop''s, made by motion'), register_role.owner
+      USING ERRCODE = 'unique_violation';
+  END IF;
+END
+$$;
+
+REVOKE EXECUTE ON FUNCTION circle.register_role(text, text, text, int, text) FROM PUBLIC;

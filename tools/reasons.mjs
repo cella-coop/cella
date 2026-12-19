@@ -36,8 +36,11 @@ export const ASIDE = {
   // The circle that decides, and the circle it arranges.
   'membership_motion.arrange_flaw': ['arrange_flaw.decider', 'arrange_flaw.subject'],
   'membership_motion.install_root_flaw': ['install_root_flaw.decider'],
-  // A RAISE's: the slice that registers a setting; a motion's author.
-  raise: ['register_setting.owner', 'old.author'],
+  // A role's owner is the slice that registered it.
+  'membership_motion.remake_terms': ['r.owner'],
+  // A RAISE's: the slice that registers a setting or a role; a motion's
+  // author.
+  raise: ['register_setting.owner', 'register_role.owner', 'old.author'],
 }
 
 // The functions whose text is their arguments': what they are given they

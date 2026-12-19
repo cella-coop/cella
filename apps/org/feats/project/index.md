@@ -1,6 +1,6 @@
 +++
 title = "Project"
-updated = 2026-12-17
+updated = 2026-12-19
 +++
 
 The coop's initiatives: a piece of work a client commissioned, or one of
@@ -201,6 +201,11 @@ Each write on a project, a milestone, its budget or its archive names
 the project's circle in its payload, which core's guard on every power
 reads a mandate's scope against, so a lead runs their own circle's
 projects alone ([who may act](../../core/grafts/circle-person/index.md#who-may-act)).
+
+Project keeps the kind `projects` (`cella.lets_refer('projects',
+'project')`), so a project is named by its Ref, `projects/<id>`, as a
+tenure held for it names it
+([seats](../../core/feats/circle/index.md#seats)).
 
 ## Folds
 

@@ -33,13 +33,16 @@ CREATE UNIQUE INDEX one_assembly ON circle.circle ((true)) WHERE assembly;
 
 -- A named duty that mandates attach to: in one circle, or in every working
 -- circle (`*`). `holders` caps how many hold it at once in a circle, by
--- their tenures; none, uncapped.
+-- their tenures; none, uncapped. `owner`, the slice that registered it
+-- from its migration (`circle.register_role`), as core circle registers
+-- `participant`; none for a role a motion made, the coop's.
 CREATE TABLE circle.role (
   id text PRIMARY KEY,
   circle text NOT NULL,
   name text NOT NULL,
   duty text NOT NULL DEFAULT '',
-  holders int CHECK (holders > 0)
+  holders int CHECK (holders > 0),
+  owner text CHECK (owner ~ '^[a-z][a-z-]*$')
 );
 
 -- Each circle and each role is a grantee, made with it: an id the other
@@ -281,5 +284,5 @@ END;
 -- circle holds there: its mandates cover proposing and discussing, as
 -- `propose` and `discuss`. Its `circle` is `*`, so it is the assembly's
 -- to grant; a seat in one circle brings it in no other.
-INSERT INTO circle.role (id, circle, name, duty) VALUES
-  ('participant', '*', 'Participant', 'every seat in the circle: proposing and discussing its motions, its channel and its agendas');
+INSERT INTO circle.role (id, circle, name, duty, owner) VALUES
+  ('participant', '*', 'Participant', 'every seat in the circle: proposing and discussing its motions, its channel and its agendas', 'circle');

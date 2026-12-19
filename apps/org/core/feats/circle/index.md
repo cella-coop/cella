@@ -27,7 +27,7 @@ so no action of it is declared.
 | Entity | Fields | Notes |
 |---|---|---|
 | circle | `id`, `name`, `assembly`, `purpose`, `procedure` | `assembly` marks the general assembly, one circle and only one, which holds every power inherently; no circle contains another; `procedure` names the procedure its motions are decided by where nothing they act under asks another: consent, majority, two thirds or one of the coop's own, which the motion feat holds and checks |
-| role | `id`, `circle`, `name`, `duty`, `holders?` | `circle` is one circle, or `*` for a role every working circle has; `holders` caps how many hold it at once in a circle, one manager or one lead a circle, none uncapped; `participant`, built in, is every circle's, the assembly's too |
+| role | `id`, `circle`, `name`, `duty`, `holders?`, `owner?` | `circle` is one circle, or `*` for a role every working circle has; `holders` caps how many hold it at once in a circle, one manager or one lead a circle, none uncapped; `participant`, built in, is every circle's, the assembly's too; `owner`, the slice that registered it ([seats](#seats)), core circle for `participant`, none for a role a motion made |
 | grantee | `id`, `kind`, `circle?`, `role?` | what a mandate is granted to, what a procedure's party names and what a motion is proposed as ([motion](../../../feats/motion/index.md#schema)): a `circle` or a `role`, by its id, one row for each, made as the circle or the role is, or a `circle_role`, a `*` role as held in one circle, its `circle` and `role` beside its id, the circle's and the role's joined by a dot (`web.lead`, `circle.circle_role`), one row for each pair, made as the circle is for every `*` role and as a `*` role is for every circle, so circles, roles and circles' roles share one key; a mandate on a `circle_role` is used by a seat in that role in that circle alone |
 | mandate | `id`, `grantee`, `issuer`, `parent?`, `power`, `policy`, `currency`, `limit?`, `budget?`, `per?`, `procedure?`, `scope?`, `from`, `until?`, `revoked?` | the values of the mandate policy `policy` that grants it: its `grantee` is a role, an individual mandate, or a circle, a collective one; `issuer` is the circle whose motion adopted it, and `parent` the mandate it is issued under, none for one the assembly issues; `power` is an id; `limit` caps a single write, `budget` caps a cumulative total over its `per` ("month" or "year"), each in the minor units of `currency`, the currency its policy writes its cap in, the coop's base where it has none; `procedure` names the procedure a motion acting under it is decided by, which passes down to every mandate issued under it, by name, since the motion feat holds procedures; `scope` is the condition on what it covers, a circle's id, `own`, the circle its holder holds the role in, or `held`, the record their tenure is held for, none for the whole coop; `from` and `until` are the days its policy applies |
 | right | `id`, `right`, `power`, `policy`, `currency`, `limit?`, `from`, `until?`, `revoked?` | the values of the right policy `policy`, its `limit` in the minor units of `currency` as a mandate's: a power the legal form gives every `person`, `member` or `employee` as such; no mandate, so no grantee |
@@ -1183,6 +1183,23 @@ membership ([who may act](../../grafts/circle-person/index.md#who-may-act)).
   any tenure does, and a mandate on its role scoped `held` covers that
   record alone ([mandates](#mandates)). A tenure naming none, and every
   mandate scoped as before, read as they always have.
+- A slice declares the role its tenures naming a record are held in, a
+  role template, once, in its migration, by `circle.register_role`
+  (its id, its name, its duty and its cap, `holders`), as it registers
+  a setting by `circle.register_setting`: a `*` role, every working
+  circle's, as `participant` is, so a tenure of it is held in the
+  circle of the record it names. The first slice to register an id
+  owns it, kept as the role's `owner`: the same slice registering it
+  again changes its name, its duty and its cap, another is refused, and
+  so is an id a motion made a role of, even the later of two registering
+  it at once, and told to take another id. No motion changes a role a slice
+  registered, as none changes `participant`: membership-motion refuses
+  its amendment, at the proposal and as it is written; a coop grants it mandates
+  by motion as it grants any role's, and it holds none of its own. A
+  slice's SQL never writes `circle.role`, which `writes` refuses outside
+  core circle and its core grafts, as it refuses any table a slice does
+  not own: `membership-project`
+  registers the project member and project lead roles so.
 - Both draw their ids from one sequence, so a seat's id names one row
   of either. One with no `since` was held before the records began; an
   ended one keeps its row with `until`, so who sat where on a past day

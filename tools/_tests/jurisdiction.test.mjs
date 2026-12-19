@@ -51,7 +51,7 @@ before(async () => {
     copyFileSync(join(repo, 'tools', tool), join(tree, 'tools', tool))
   }
   symlinkSync(join(repo, 'node_modules'), join(tree, 'node_modules'))
-  write(join(tree, 'apps/org/feat.toml'), 'name = "org"\n')
+  write(join(tree, 'apps/org/app.toml'), 'name = "org"\n')
   write(join(core, '001-cella.sql'), `CREATE SCHEMA cella;
 
 CREATE TABLE cella.jurisdiction (one boolean PRIMARY KEY DEFAULT true, country char(2) NOT NULL, subdivision text, locality text,

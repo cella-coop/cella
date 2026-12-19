@@ -83,7 +83,7 @@ function tree(id = 'text') {
   }
   const ts = 'apps/org/feats/note'
   const [models, api, app, drivers] = ['shared/models', 'server/api', 'client/api/views', '../drivers/pg']
-  at('apps/org/feat.toml', 'name = "org"\n')
+  at('apps/org/app.toml', 'name = "org"\n')
   at('apps/org/feats/note/feat.toml', 'name = "note"\n')
   at(
     'apps/org/feats/note/server/drivers/pg/001-note.sql',

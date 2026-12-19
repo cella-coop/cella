@@ -44,7 +44,7 @@ async function check(ledger, graft, pending = new Map(), contracts = {}) {
         writeFileSync(at(`${name}/server/drivers/pg/analytics.sql`), contracts[name])
       }
     }
-    writeFileSync(at('feat.toml'), 'name = "org"\n')
+    writeFileSync(at('app.toml'), 'name = "org"\n')
     writeFileSync(at('feats/ledger/server/api/contract.ts'), `export const queries = { lines: { view: 'ledger.lines', by: [], columns: ['id'], order: [] }, totals: { view: 'ledger.totals', published: true, by: [], columns: ['id', 'amount'], order: [] } }\n`)
     const found = { powers: [], guards: [], cites: [], stances: [], personal: [], impersonal: [], columns: [], foreign: [] }
     const errors = await checkSql(repo, ['apps/org'], new Set(['cella', 'ledger', 'sale', 'ledger_sale', 'circle']), found)

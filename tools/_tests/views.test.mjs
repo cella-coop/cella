@@ -28,7 +28,7 @@ async function check(sql, more = {}) {
     const dir = join(repo, 'apps/org/feats/ledger/server/drivers/pg')
     mkdirSync(dir, { recursive: true })
     writeFileSync(join(repo, 'apps/org/feats/ledger/feat.toml'), 'name = "ledger"\n')
-    writeFileSync(join(repo, 'apps/org/feat.toml'), 'name = "org"\n')
+    writeFileSync(join(repo, 'apps/org/app.toml'), 'name = "org"\n')
     writeFileSync(join(dir, '001.sql'), table + sql)
     for (const [file, text] of Object.entries(more)) {
       writeFileSync(join(dir, file), text)
@@ -119,7 +119,7 @@ test('a view core\'s migrations make keeps the same rule, since the app role rea
   const core = async (sql) => {
     const dir = join(repo, 'apps/org/core/feats/ledger/server/drivers/pg')
     mkdirSync(dir, { recursive: true })
-    writeFileSync(join(repo, 'apps/org/feat.toml'), 'name = "org"\n')
+    writeFileSync(join(repo, 'apps/org/app.toml'), 'name = "org"\n')
     writeFileSync(join(dir, '001.sql'), `CREATE SCHEMA ledger;\nCREATE TABLE ledger.line (member text, amount bigint);\nALTER TABLE ledger.line ENABLE ROW LEVEL SECURITY;\n${sql}`)
     const found = { powers: [], guards: [], cites: [], stances: [], personal: [], impersonal: [], columns: [], foreign: [] }
     const errors = await checkSql(repo, ['apps/org'], new Set(['cella', 'ledger', 'circle']), found)

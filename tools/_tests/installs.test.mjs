@@ -53,7 +53,7 @@ before(async () => {
     copyFileSync(join(repo, 'tools', tool), join(tree, 'tools', tool))
   }
   symlinkSync(join(repo, 'node_modules'), join(tree, 'node_modules'))
-  write(join(tree, 'apps/org/feat.toml'), 'name = "org"\n')
+  write(join(tree, 'apps/org/app.toml'), 'name = "org"\n')
   // The installs, as a coop's motions left them.
   write(join(core, '001-installs.sql'), `CREATE SCHEMA circle;
 

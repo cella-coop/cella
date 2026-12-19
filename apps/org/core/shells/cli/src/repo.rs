@@ -128,5 +128,5 @@ impl Repo {
 
 fn is_root(dir: &Path) -> bool {
     let manifest = fs::read_to_string(dir.join("Cargo.toml")).unwrap_or_default();
-    manifest.contains("[workspace]") && dir.join("apps/org/feat.toml").is_file()
+    manifest.contains("[workspace]") && dir.join("apps/org/app.toml").is_file()
 }

@@ -562,7 +562,7 @@ fn selected(repo: &Repo, rev: &str) -> Result<reach::Selection> {
     Ok(chosen)
 }
 
-/// The slices of every app, `apps/<app>/` holding a `feat.toml`, as one
+/// The slices of every app, `apps/<app>/` holding an `app.toml`, as one
 /// tree: what a slice test's slice is made of.
 fn trees(repo: &Repo) -> reach::Tree {
     let apps = repo.root.join("apps");
@@ -571,7 +571,7 @@ fn trees(repo: &Repo) -> reach::Tree {
         .unwrap_or_default();
     dirs.sort();
     dirs.iter()
-        .filter(|app| app.join("feat.toml").is_file())
+        .filter(|app| app.join("app.toml").is_file())
         .flat_map(|app| reach::tree(app))
         .collect()
 }

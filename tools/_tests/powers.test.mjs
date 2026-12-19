@@ -49,7 +49,7 @@ async function check(sql) {
       mkdirSync(join(repo, 'apps/org/feats', feat, 'server/drivers/pg'), { recursive: true })
       writeFileSync(join(repo, 'apps/org/feats', feat, 'feat.toml'), `name = "${feat}"\n`)
     }
-    writeFileSync(join(repo, 'apps/org/feat.toml'), 'name = "org"\n')
+    writeFileSync(join(repo, 'apps/org/app.toml'), 'name = "org"\n')
     for (const [owner, text] of Object.entries(sql)) {
       const dir = owner.startsWith('core/feats/') || owner.startsWith('core/grafts/') ? join('apps/org', owner, 'server/drivers/pg') : owner.startsWith('core/') ? join('apps/org', owner, 'sql') : owner.includes('-') ? join('apps/org/grafts', owner, 'server/drivers/pg') : join('apps/org/feats', owner, 'server/drivers/pg')
       mkdirSync(join(repo, dir), { recursive: true })
@@ -425,7 +425,7 @@ test('a slice\'s SQL sits directly in its pg driver, an app\'s core SQL in its c
     writeFileSync(join(repo, path), text)
   }
   try {
-    put('apps/org/feat.toml', 'name = "org"\n')
+    put('apps/org/app.toml', 'name = "org"\n')
     put('apps/org/core/sql/001.sql')
     put('apps/org/core/feats/circle/server/drivers/pg/001.sql')
     put('apps/org/core/grafts/circle-policy/server/drivers/pg/001.sql')
@@ -467,7 +467,7 @@ test('a plugin holds no SQL, in a sql/ directory or anywhere else in it', () => 
     writeFileSync(join(repo, path), text)
   }
   try {
-    put('apps/org/feat.toml', 'name = "org"\n')
+    put('apps/org/app.toml', 'name = "org"\n')
     put('apps/org/feats/task/feat.toml', 'name = "task"\n')
     put('apps/org/feats/event/feat.toml', 'name = "event"\n')
     put('apps/org/plugins/task-event/ts/src/index.ts', 'export {}\n')

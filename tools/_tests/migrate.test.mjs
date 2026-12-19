@@ -60,7 +60,7 @@ before(async () => {
     copyFileSync(join(repo, 'tools', tool), join(tree, 'tools', tool))
   }
   symlinkSync(join(repo, 'node_modules'), join(tree, 'node_modules'))
-  write(join(tree, 'apps/org/feat.toml'), 'name = "org"\n')
+  write(join(tree, 'apps/org/app.toml'), 'name = "org"\n')
   write(join(tree, 'apps/org/feats/ledger/feat.toml'), 'name = "ledger"\n')
   write(join(tree, 'apps/org/core/sql/001-role.sql'), `DO $$
 BEGIN

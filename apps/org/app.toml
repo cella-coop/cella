@@ -1,3 +1,9 @@
+# The org app's one manifest, by which every check and the CLI find it
+# (_corpus/doc/architecture.md, "The tree"): its name and the rung it
+# arrives at.
+name = "org"
+rung = 1
+
 # The coop this tree serves, Lanterne: the feats it installs and the
 # grafts joining them, each list in the order its shell mounts it. Core
 # is built always and never named here. `cella registry` writes the

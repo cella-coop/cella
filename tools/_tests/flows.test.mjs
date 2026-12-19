@@ -55,7 +55,7 @@ function tree(body = '', more = '') {
   const repo = mkdtempSync(join(tmpdir(), 'cella-flows-'))
   const at = (p) => join(repo, 'apps/org', p)
   mkdirSync(at('core/feats/circle'), { recursive: true })
-  writeFileSync(at('feat.toml'), 'name = "org"\n')
+  writeFileSync(at('app.toml'), 'name = "org"\n')
   const sql = (name, text) => {
     mkdirSync(at(`${name}/server/drivers/pg`), { recursive: true })
     mkdirSync(at(`${name}/server/api`), { recursive: true })

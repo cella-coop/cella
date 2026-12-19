@@ -26,7 +26,7 @@ async function check(sql) {
     const dir = join(repo, 'apps/org/feats/ledger/server/drivers/pg')
     mkdirSync(dir, { recursive: true })
     writeFileSync(join(repo, 'apps/org/feats/ledger/feat.toml'), 'name = "ledger"\n')
-    writeFileSync(join(repo, 'apps/org/feat.toml'), 'name = "org"\n')
+    writeFileSync(join(repo, 'apps/org/app.toml'), 'name = "org"\n')
     writeFileSync(join(dir, '001.sql'), table + sql)
     const found = { powers: [], guards: [], cites: [], stances: [], personal: [], impersonal: [], columns: [], foreign: [] }
     const errors = await checkSql(repo, ['apps/org'], new Set(['cella', 'ledger', 'circle']), found)

@@ -1,6 +1,6 @@
 +++
 title = "Architecture"
-updated = 2026-12-18
+updated = 2026-12-19
 +++
 
 # Architecture
@@ -59,7 +59,8 @@ share a name, the graft holds the tie, as `expense-file` does.
 
 ```
 apps/org/                      one coop's app
-  app.toml                     the feats this coop installs, and its jurisdiction
+  app.toml                     its manifest: the app, its rung, the coop, the feats
+                               it installs, their grafts and its jurisdiction
   core/                        always installed, used by every feat
     feats/                     its own feats
       circle/                1
@@ -133,7 +134,6 @@ landing its row:
 
 | Today | On disk |
 |---|---|
-| `apps/org/feat.toml`, the node, beside `apps/org/app.toml`, the installs | `apps/org/app.toml` alone |
 | the analytics shell, run by `cella analytics` | `apps/org/core/shells/analytics/` |
 
 ## Why
@@ -504,7 +504,8 @@ its public models and its api.**
 
 - *enforced* (`cella check registry`; `registry.test.mjs`): **each
   coop's shell is built from its `app.toml`.** `apps/org/app.toml` is
-  the coop this tree serves, Lanterne: the feats it installs and the
+  the app's one manifest: it names the app, `org`, and the rung it
+  arrives at, and the coop this tree serves, Lanterne: the feats it installs and the
   grafts joining them, each list in the order the shell mounts it, core
   built always and never named. `cella registry` writes the shell's
   registry from it, the client's `lib/feats/registry.ts` and the
@@ -4088,7 +4089,8 @@ Unplanned, and answered by no clause yet:
   vets one before its motion.
 - **Per-coop builds**: shells generated from each coop's modules mean
   a build per coop, which a signed native client has to accommodate.
-- **Manifests**: `app.toml` and `feat.toml`, or one `node.toml`.
+- **Manifests**: whether an app's `app.toml` and a feat's `feat.toml`
+  later become one `node.toml`.
 - **Membership in core**: admitting a member requires shares, so one
   command spans core and capital; an admission motion carries shares;
   an employment candidacy pledges shares. And is membership a tenure of
@@ -4160,7 +4162,15 @@ flowchart BT
   root --> motion
 ```
 
-A node is a directory with a `feat.toml`. It holds:
+An app is a directory with an `app.toml`, its manifest, which names the
+app, the rung it arrives at, the coop it installs for and its
+jurisdiction, the feats it installs and the grafts joining them
+([IV. Composition](#iv-composition)); a feat is a directory with a
+`feat.toml` ([feat flags](#feat-flags)). Each is a node, and the checks,
+`cella migrate`, the CLI and the devshell find an app by its `app.toml`
+and a feat by its `feat.toml`, the repository's root by
+`apps/org/app.toml` beside its `Cargo.toml`; `cella check feats`
+refuses a `feat.toml` at an app's root. A node holds:
 
 - `core/` — what the feat is, and the libraries its children and grafts
   build on, one package each (`core/libs/<lib>/ts`, `core/libs/<lib>/rs`). The app's

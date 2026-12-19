@@ -3219,7 +3219,7 @@ export function placed(repo, apps) {
   // directory or not (architecture.md, "Graft or plugin").
   const inPlugin = (path) => {
     const m = path.match(/^(.*)\/plugins\/[^/]+\//)
-    return Boolean(m) && existsSync(join(repo, m[1], 'feat.toml'))
+    return Boolean(m) && existsSync(join(repo, m[1], dirname(m[1]) === 'apps' ? 'app.toml' : 'feat.toml'))
   }
   const noSql = (path) => `${path}: a plugin holds no SQL; a tie that must remember is a graft, in grafts/ (architecture.md, "Graft or plugin")`
   const visit = (dir) => {

@@ -30,7 +30,7 @@ async function check(sql, { notary = '', uses = [], graft = '', joins = 'circle-
       mkdirSync(join(repo, dir), { recursive: true })
       writeFileSync(join(repo, dir, file), text)
     }
-    write('apps/org', 'feat.toml', 'name = "org"\n')
+    write('apps/org', 'app.toml', 'name = "org"\n')
     write('apps/org/core/feats/policy/server/drivers/pg', '001.sql', register)
     if (notary) {
       write('apps/org/core/notary/sql', '001.sql', notary)

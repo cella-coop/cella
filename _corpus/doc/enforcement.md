@@ -1,6 +1,6 @@
 +++
 title = "Enforcement"
-updated = 2026-12-18
+updated = 2026-12-19
 +++
 
 # Enforcement
@@ -41,6 +41,7 @@ Short names: fc `tools/feat-check.mjs`, sc `tools/sql-check.mjs`, pw
 | Rule | Stated | Refused by | Negative test |
 |---|---|---|---|
 | A package depends only on what the tree allows | [what may depend on what](architecture.md#what-may-depend-on-what) | fc, the tree's edges | `T/tree.test.mjs`: a graft reads no core of a feat it does not join, nor a graft joining a feat it does not |
+| An app is found by its manifest, its `app.toml`, alone, and a feat by its `feat.toml` | [the tree](architecture.md#the-tree) | fc, "an app's manifest is its app.toml alone", and the node it finds an app by; `cella migrate`, `sql-check` and the CLI find the app, and the devshell the repository's root, by the same file | `T/tree.test.mjs`: a `feat.toml` at an app's root refused; an app found by its `app.toml` alone, and a directory of `apps/` holding only a `feat.toml` none |
 | Every feat sits flat in its app's `feats/`, and a feat imports only core | [feats](architecture.md#feats), [what may depend on what](architecture.md#what-may-depend-on-what) | fc, "sits flat" and "a feat imports only core" | `T/tree.test.mjs`: a feat imports only core, never another feat; a feat sits flat in its app's feats/, never in another feat's |
 | Only plugins and grafts name two feats: a feat's TypeScript, outside its `_tests/`, names no other feat of its app by its op or by its schema in a query it writes | [I. Sealing](architecture.md#i-sealing) | fc, through `tools/names.mjs`, by the file, the line and the feat; a name built at run time no tool sees | `T/tree.test.mjs`: a feat naming another feat's op, in TypeScript and in a Svelte script, and another feat's table or function in a query, each refused naming the graft that would join them; a feat naming its own op and core's schema, another feat in prose and in its `_tests/`, and a graft naming both of its feats, passing |
 | Each feat names its category; a requirement names another feat of its app and is never an import | [feat flags](architecture.md#feat-flags) | fc, "names no category", "requires", "a requirement is checked at install" | `T/tree.test.mjs`: each feat names its category, and requires only its app's other feats; a requirement is never an import; `_e2e/install.test.ts`: an install of returns, which requires transaction, is refused until it names transaction too (`circle.install_flaw`, at run time) |

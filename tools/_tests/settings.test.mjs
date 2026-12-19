@@ -35,7 +35,7 @@ async function check(guard) {
 CREATE TABLE chat.note (id bigint PRIMARY KEY, circle text NOT NULL REFERENCES circle.circle);
 ${guard}`,
     )
-    writeFileSync(join(repo, 'apps/org/feat.toml'), 'name = "org"\n')
+    writeFileSync(join(repo, 'apps/org/app.toml'), 'name = "org"\n')
     return (await checkSql(repo, ['apps/org'], new Set(['cella', 'circle', 'chat']))).join('\n')
   } finally {
     rmSync(repo, { recursive: true, force: true })

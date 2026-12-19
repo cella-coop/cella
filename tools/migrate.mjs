@@ -76,7 +76,9 @@ const schemaOf = (file) => basename(dirname(dirname(dirname(dirname(file))))).re
 const repo = fileURLToPath(new URL('..', import.meta.url))
 const isDir = (p) => existsSync(p) && statSync(p).isDirectory()
 const sorted = (dir) => (isDir(dir) ? readdirSync(dir).sort() : [])
-const isNode = (dir) => existsSync(join(dir, 'feat.toml'))
+// A node: an app, apps/<app> with its manifest, an app.toml, and nothing
+// else there, or a feat, a directory below it with a feat.toml.
+const isNode = (dir) => existsSync(join(dir, dirname(dir) === join(repo, 'apps') ? 'app.toml' : 'feat.toml'))
 
 // A graft reads the grafts that join fewer of its feats, so grafts migrate
 // by order: those joining two feats first, then three, each order by name.

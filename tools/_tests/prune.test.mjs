@@ -52,7 +52,7 @@ function pruned(files = {}, keep = null) {
   const pkg = (dir, name, deps = []) =>
     write(join(dir, 'package.json'), JSON.stringify({ name, dependencies: Object.fromEntries(deps.map((d) => [d, 'workspace:*'])) }))
   write('package.json', '{}')
-  write('apps/org/feat.toml', 'name = "org"\n')
+  write('apps/org/app.toml', 'name = "org"\n')
   pkg('apps/org/core/feats/circle', '@t/circle')
   write('apps/org/core/feats/circle/src/index.ts', 'export const circle = 1\n')
   write('apps/org/feats/motion/feat.toml', 'name = "motion"\ngrafts = []\n')

@@ -94,7 +94,8 @@ END;
 
 -- Its first WHEN is circle's rule, shared/models/rules.ts, compiled by
 -- its driver, those over several records written by hand at their place;
--- _tests/conformance.test.ts holds them equal.
+-- _tests/conformance.test.ts holds them equal, and each THEN its rule's
+-- words.
 
 -- circle:circle:retire — the names its entry carries are sound against
 -- the feats it says were installed and not retired before it (`was`,
@@ -108,24 +109,20 @@ BEGIN ATOMIC
   SELECT CASE
     WHEN jsonb_typeof(payload -> 'feats') IS DISTINCT FROM 'array' OR jsonb_typeof(payload -> 'grafts') IS DISTINCT FROM 'array'
         OR jsonb_typeof(payload -> 'was') IS DISTINCT FROM 'array'
-      THEN 'a retire says the feats it retires, the grafts that retire with them and those installed before it: feats, grafts and was, each a list'
+      THEN 'a retire says the feats it retires, the grafts that retire with them and those installed before it. Give feats, grafts and was, each a list.'
     WHEN circle.retire_flaw(payload ->> 'names', ARRAY(SELECT jsonb_array_elements_text(payload -> 'was'))) IS NOT NULL
-      THEN circle.retire_flaw(payload ->> 'names', ARRAY(SELECT jsonb_array_elements_text(payload -> 'was')))
+      THEN 'the names ' || coalesce((payload ->> 'names')::text, 'none') || ' are no sound retire (' || coalesce((circle.retire_flaw(payload ->> 'names', ARRAY(SELECT jsonb_array_elements_text(payload -> 'was'))))::text, 'none') || '). Retire feats the coop installed that no installed feat requires.'
     WHEN ARRAY(SELECT f FROM jsonb_array_elements_text(payload -> 'feats') f ORDER BY f)
         IS DISTINCT FROM ARRAY(SELECT f FROM circle.named(payload ->> 'names') f
                                WHERE f IN (SELECT jsonb_array_elements_text(payload -> 'was')) ORDER BY f)
-      THEN 'the retire of ' || (payload ->> 'names') || ' retires '
-        || coalesce((SELECT string_agg(f, ', ' ORDER BY f) FROM circle.named(payload ->> 'names') f
-                     WHERE f IN (SELECT jsonb_array_elements_text(payload -> 'was'))), 'none') || ', as its feats do not say'
+      THEN 'the retire''s feats are not those its names, ' || coalesce((payload ->> 'names')::text, 'none') || ', name. Retire what the names name of what was installed.'
     WHEN ARRAY(SELECT g FROM jsonb_array_elements_text(payload -> 'grafts') g ORDER BY g)
         IS DISTINCT FROM ARRAY(SELECT circle.joints(ARRAY(SELECT jsonb_array_elements_text(payload -> 'feats'))))
-      THEN 'the retire of ' || (payload ->> 'names') || ' retires the grafts '
-        || coalesce((SELECT string_agg(g, ', ') FROM circle.joints(ARRAY(SELECT jsonb_array_elements_text(payload -> 'feats'))) g), 'none')
-        || ' with its feats, as its grafts do not say'
+      THEN 'the retire''s grafts are not those joining the feats its names, ' || coalesce((payload ->> 'names')::text, 'none') || ', name. Retire the grafts joining its feats with them.'
     WHEN ARRAY(SELECT circle.live())
         IS DISTINCT FROM ARRAY(SELECT f FROM jsonb_array_elements_text(payload -> 'was') f
                                WHERE f NOT IN (SELECT jsonb_array_elements_text(payload -> 'feats')) ORDER BY f)
-      THEN 'the coop does not have installed what its entry says was installed, without ' || (payload ->> 'names')
+      THEN 'the coop does not have installed what the retire of ' || coalesce((payload ->> 'names')::text, 'none') || ' says was installed. Retire from what the coop has installed.'
   END;
 END;
 

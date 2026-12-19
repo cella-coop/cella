@@ -5,9 +5,13 @@ import type { Enabling, Hiding, Installing, Retiring, Showing, Viewing } from '.
 // payload, read as each guard reads it, and the circle as `c`. A value
 // the payload says, past the rule before that holds its JSON type a
 // boolean, is never null, and whether a circle holds a row is never
-// null: each compares with `=`.
+// null: each compares with `=`. What a guard's words name alone, a name
+// the payload carries or what a flaw function finds, no rule compares.
 
 const showed: Columns<Showing> = {
+  circle: { sql: 'payload ->> \'circle\'' },
+  group: { sql: 'payload ->> \'group\'' },
+  flaw: { sql: 'circle.row_flaw(payload ->> \'circle\', payload ->> \'group\')' },
   shownType: { sql: 'jsonb_typeof(payload -> \'shown\')' },
   wasType: { sql: 'jsonb_typeof(payload -> \'was\')' },
   shown: { sql: '(payload ->> \'shown\')::boolean', notNull: true },
@@ -16,6 +20,9 @@ const showed: Columns<Showing> = {
 }
 
 const hid: Columns<Hiding> = {
+  circle: { sql: 'payload ->> \'circle\'' },
+  item: { sql: 'payload ->> \'item\'' },
+  flaw: { sql: 'circle.item_flaw(payload ->> \'circle\', coalesce(payload ->> \'item\', \'\'))' },
   hiddenType: { sql: 'jsonb_typeof(payload -> \'hidden\')' },
   wasType: { sql: 'jsonb_typeof(payload -> \'was\')' },
   hidden: { sql: '(payload ->> \'hidden\')::boolean', notNull: true },
@@ -24,6 +31,9 @@ const hid: Columns<Hiding> = {
 }
 
 const enabled: Columns<Enabling> = {
+  circle: { sql: 'payload ->> \'circle\'' },
+  feature: { sql: 'payload ->> \'feature\'' },
+  flaw: { sql: 'circle.enable_flaw(payload ->> \'circle\', payload ->> \'feature\')' },
   enabledType: { sql: 'jsonb_typeof(payload -> \'enabled\')' },
   wasType: { sql: 'jsonb_typeof(payload -> \'was\')' },
   enabled: { sql: '(payload ->> \'enabled\')::boolean', notNull: true },
@@ -33,16 +43,21 @@ const enabled: Columns<Enabling> = {
 
 const viewed: Columns<Viewing> = {
   circle: { sql: 'c.id' },
+  named: { sql: 'p.circle' },
   specType: { sql: 'jsonb_typeof(payload -> \'spec\')' },
   publishedType: { sql: 'jsonb_typeof(payload -> \'published\')' },
 }
 
 const installed: Columns<Installing> = {
+  names: { sql: 'payload ->> \'names\'' },
+  flaw: { sql: 'circle.install_flaw(payload ->> \'names\', ARRAY(SELECT jsonb_array_elements_text(payload -> \'was\')))' },
   featsType: { sql: 'jsonb_typeof(payload -> \'feats\')' },
   wasType: { sql: 'jsonb_typeof(payload -> \'was\')' },
 }
 
 const retired: Columns<Retiring> = {
+  names: { sql: 'payload ->> \'names\'' },
+  flaw: { sql: 'circle.retire_flaw(payload ->> \'names\', ARRAY(SELECT jsonb_array_elements_text(payload -> \'was\')))' },
   featsType: { sql: 'jsonb_typeof(payload -> \'feats\')' },
   graftsType: { sql: 'jsonb_typeof(payload -> \'grafts\')' },
   wasType: { sql: 'jsonb_typeof(payload -> \'was\')' },

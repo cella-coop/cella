@@ -1,5 +1,5 @@
 import { refusal } from '@cella/org-db'
-import { decide } from '@cella/org-models'
+import { decide, words } from '@cella/org-models'
 import type { actions } from '../../shared/models/actions.ts'
 import { event, evolve, versions, type Evolved } from '../../shared/models/evolve.ts'
 import { rules } from '../../shared/models/rules.ts'
@@ -14,7 +14,8 @@ type Action = keyof typeof actions
 // loaded by it, judges it by circle's rules, on the payload and what
 // `judged` reads of the state evolve leaves, or of the state loaded where
 // evolve refuses the event, and appends it only where what was loaded is
-// still so. A rule's refusal comes before evolve's. The guards still
+// still so. A rule's refusal comes before evolve's, in its words filled
+// from that state, as its guard says them. The guards still
 // judge the write as the notary settles it, the authority, a role's cap
 // and the rules over several records among them.
 export async function appending(
@@ -37,9 +38,11 @@ export async function appending(
   } catch (e) {
     wrong = (e as Error).message
   }
-  const refused = decide(rules, op, { ...payload, ...judged(next ?? held), actor: by.actor, today: by.today })
+  const state = { ...payload, ...judged(next ?? held), actor: by.actor, today: by.today }
+  const refused = decide(rules, op, state)
   if (refused) {
-    throw refusal(refused.refuse.reason, refused.refuse.fix)
+    const { reason, fix } = words(refused, state)
+    throw refusal(reason, fix)
   }
   if (!next) {
     throw refusal(wrong)

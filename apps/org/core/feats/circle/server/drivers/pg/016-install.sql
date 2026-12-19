@@ -124,7 +124,8 @@ END;
 
 -- Its WHENs are circle's rules, shared/models/rules.ts, compiled by its
 -- driver, those over several records written by hand at their place;
--- _tests/conformance.test.ts holds them equal.
+-- _tests/conformance.test.ts holds them equal, and each THEN its rule's
+-- words.
 
 -- circle:circle:install — the names its entry carries are sound against
 -- the feats it says were installed before it (`was`, `install_flaw`), its
@@ -136,18 +137,16 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN jsonb_typeof(payload -> 'feats') IS DISTINCT FROM 'array' OR jsonb_typeof(payload -> 'was') IS DISTINCT FROM 'array'
-      THEN 'an install says the feats it installs and those installed before it: feats and was, each a list'
+      THEN 'an install says the feats it installs and those installed before it. Give feats and was, each a list.'
     WHEN circle.install_flaw(payload ->> 'names', ARRAY(SELECT jsonb_array_elements_text(payload -> 'was'))) IS NOT NULL
-      THEN circle.install_flaw(payload ->> 'names', ARRAY(SELECT jsonb_array_elements_text(payload -> 'was')))
+      THEN 'the names ' || coalesce((payload ->> 'names')::text, 'none') || ' are no sound install (' || coalesce((circle.install_flaw(payload ->> 'names', ARRAY(SELECT jsonb_array_elements_text(payload -> 'was'))))::text, 'none') || '). Install feats the catalogue holds and the coop has not.'
     WHEN ARRAY(SELECT f FROM jsonb_array_elements_text(payload -> 'feats') f ORDER BY f)
         IS DISTINCT FROM ARRAY(SELECT f FROM circle.named(payload ->> 'names') f
                                WHERE f NOT IN (SELECT jsonb_array_elements_text(payload -> 'was')) ORDER BY f)
-      THEN 'the install of ' || (payload ->> 'names') || ' installs '
-        || coalesce((SELECT string_agg(f, ', ' ORDER BY f) FROM circle.named(payload ->> 'names') f
-                     WHERE f NOT IN (SELECT jsonb_array_elements_text(payload -> 'was'))), 'none') || ', as its feats do not say'
+      THEN 'the install''s feats are not those its names, ' || coalesce((payload ->> 'names')::text, 'none') || ', name. Install what the names name, but what was installed.'
     WHEN ARRAY(SELECT circle.live())
         IS DISTINCT FROM ARRAY(SELECT f FROM (SELECT jsonb_array_elements_text(payload -> 'was') UNION SELECT jsonb_array_elements_text(payload -> 'feats')) x(f) ORDER BY f)
-      THEN 'the coop does not have installed what its entry says was installed, and ' || (payload ->> 'names')
+      THEN 'the coop does not have installed what the install of ' || coalesce((payload ->> 'names')::text, 'none') || ' says was installed. Install from what the coop has installed.'
   END;
 END;
 

@@ -1,8 +1,9 @@
 // Circle's conformance: every guard it registers is one its pg driver
 // lists, from its rules or SQL's alone; each guard's WHENs are its rules,
-// compiled, token for token and in order; and over generated states, the
-// compiled SQL, run by Postgres, refuses and allows as `decide` does in
-// TypeScript, by the same rule (core db's suite); and a fixture log
+// compiled, token for token and in order, and each THEN its rule's
+// words; and over generated states, the compiled SQL, run by Postgres,
+// refuses and allows as `decide` does in TypeScript, by the same rule and
+// in the same words (core db's suite); and a fixture log
 // holding each of its domain events at every version replays through its
 // upcaster chain into its evolve (core models' `replays`). Run by `cella
 // test conformance circle`.
@@ -11,8 +12,8 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
-import { disagreeing, seedOf, unheld, unlisted, vary } from '@cella/org-db'
-import { replays, type Written } from '@cella/org-models'
+import { disagreeing, seedOf, unheld, unlisted, unsaid, vary } from '@cella/org-db'
+import { decide, replays, said, type Written } from '@cella/org-models'
 import { evolve, none, rules, upcasters, versions, type Enabling, type Event, type Hiding, type Installing, type Retiring, type Showing, type Viewing } from '../shared/models/index.ts'
 import { guards } from '../server/drivers/pg/rules.ts'
 
@@ -51,19 +52,23 @@ test('each guard\'s WHENs are its rules, compiled, in order', () => {
   assert.deepEqual(unheld(sql, rules, guards), [])
 })
 
+test('each guard\'s THENs are its rules\' words, so a refusal reads the same in the preview and from the notary', () => {
+  assert.deepEqual(unsaid(sql, rules, guards), [])
+})
+
 // States near one each command's guard lets stand: a row set as the
-// payload says, from what it was.
+// payload says, from what it was, the names its words say among them.
 const types = { boolean: ['string', null], was: ['number', null] }
 const showing = {
-  fitting: { shownType: 'boolean', wasType: 'boolean', shown: true, was: false, held: true } satisfies Showing,
+  fitting: { circle: 'finance', group: 'books', flaw: null, shownType: 'boolean', wasType: 'boolean', shown: true, was: false, held: true } satisfies Showing,
   others: { shownType: types.boolean, wasType: types.was, shown: [false], was: [true], held: [false] },
 }
 const hiding = {
-  fitting: { hiddenType: 'boolean', wasType: 'boolean', hidden: true, was: false, held: true } satisfies Hiding,
+  fitting: { circle: 'finance', item: 'bill.bills', flaw: null, hiddenType: 'boolean', wasType: 'boolean', hidden: true, was: false, held: true } satisfies Hiding,
   others: { hiddenType: types.boolean, wasType: types.was, hidden: [false], was: [true], held: [false] },
 }
 const enabling = {
-  fitting: { enabledType: 'boolean', wasType: 'boolean', enabled: true, was: false, held: true } satisfies Enabling,
+  fitting: { circle: 'finance', feature: 'bill', flaw: null, enabledType: 'boolean', wasType: 'boolean', enabled: true, was: false, held: true } satisfies Enabling,
   others: { enabledType: types.boolean, wasType: types.was, enabled: [false], was: [true], held: [false] },
 }
 const near = {
@@ -74,25 +79,44 @@ const near = {
   'circle:feature:enable': enabling,
   'circle:circle:enable': enabling,
   'circle:view:save': {
-    fitting: { circle: 'finance', specType: 'object', publishedType: 'boolean' } satisfies Viewing,
+    fitting: { circle: 'finance', named: 'finance', specType: 'object', publishedType: 'boolean' } satisfies Viewing,
     others: { specType: ['array', null], publishedType: ['string', null] },
     absent: { circle: null },
   },
   'circle:circle:install': {
-    fitting: { featsType: 'array', wasType: 'array' } satisfies Installing,
+    fitting: { names: 'bill', flaw: null, featsType: 'array', wasType: 'array' } satisfies Installing,
     others: { featsType: ['string', null], wasType: ['object', null] },
   },
   'circle:circle:retire': {
-    fitting: { featsType: 'array', graftsType: 'array', wasType: 'array' } satisfies Retiring,
+    fitting: { names: 'bill', flaw: null, featsType: 'array', graftsType: 'array', wasType: 'array' } satisfies Retiring,
     others: { featsType: ['string', null], graftsType: ['object', null], wasType: ['object', null] },
   },
 } as const
 
 const states = (op: string) => vary(near[op as keyof typeof near] as Parameters<typeof vary>[0], 400, seedOf(op))
 
-test('over generated states, the compiled SQL refuses and allows as decide does, by the same rule', async () => {
+test('over generated states, the compiled SQL refuses and allows as decide does, by the same rule and in the same words', async () => {
   for (const g of guards) {
     assert.deepEqual(await disagreeing(db, rules, g, states), [], g.fn)
+  }
+})
+
+// A row's write that changes nothing says the row as it stands, true or
+// false: the words agreeing is not enough, they must be true of the value
+// read.
+test('a row\'s write that changes nothing says the value it would leave, true or false', () => {
+  const unchanged = [
+    { op: 'circle:circle:show', state: showing.fitting, field: 'shown', yes: 'the circle finance shows the group books so already', no: 'the circle finance does not show the group books so already' },
+    { op: 'circle:circle:hide-item', state: hiding.fitting, field: 'hidden', yes: 'the circle finance hides the menu item bill.bills so already', no: 'the circle finance does not hide the menu item bill.bills so already' },
+    { op: 'circle:circle:enable', state: enabling.fitting, field: 'enabled', yes: 'the circle finance enables the feature bill so already', no: 'the circle finance does not enable the feature bill so already' },
+  ]
+  for (const { op, state, field, yes, no } of unchanged) {
+    for (const [value, words] of [[true, yes], [false, no]] as const) {
+      const s = { ...state, [field]: value, was: value, held: value }
+      const refused = decide(rules, op, s)
+      assert.ok(refused, `${op} with ${field} and was both ${value} is refused`)
+      assert.equal(said(refused, s).split('. ')[0], words, `${op} with ${field} and was both ${value}`)
+    }
   }
 })
 

@@ -373,10 +373,12 @@ test('the coop\'s layout is read from a listing in order, under its groups, spel
     await assert.rejects(row('fold_show', { group: 'work', shown: false, was: false }), /entry 8 says that before it brand showing work was false, where the fold has the opposite/)
     await db.query('ROLLBACK TO SAVEPOINT row')
     const guard = async (fn: string, payload: object) => (await db.query<{ r: string | null }>(`SELECT circle.${fn}($1) AS r`, [{ circle: 'brand', ...payload }])).rows[0].r
-    assert.match((await guard('showed', { group: 'work', shown: true, was: true })) ?? '', /brand shows work already: show or hide another group/, 'a stale was, as one changing nothing, is refused')
+    assert.match((await guard('showed', { group: 'work', shown: true, was: true })) ?? '', /the circle brand shows the group work so already\. Show or hide another group\./, 'a stale was, as one changing nothing, is refused')
+    assert.match((await guard('showed', { group: 'work', shown: false, was: false })) ?? '', /the circle brand does not show the group work so already\. Show or hide another group\./, 'one saying false says the row is not shown')
     assert.match((await guard('hid', { item: 'circle.circles', hidden: true })) ?? '', /says whether it was hidden before/)
     assert.equal(await guard('hid', { item: 'circle.circles', hidden: true, was: false }), null)
-    assert.match((await guard('hid', { item: 'circle.circles', hidden: true, was: true })) ?? '', /brand hides circle\.circles already: hide or show another menu item/)
+    assert.match((await guard('hid', { item: 'circle.circles', hidden: true, was: true })) ?? '', /the circle brand hides the menu item circle\.circles so already\. Hide or show another menu item\./)
+    assert.match((await guard('hid', { item: 'circle.circles', hidden: false, was: false })) ?? '', /the circle brand does not hide the menu item circle\.circles so already\. Hide or show another menu item\./, 'one saying false says the item is not hidden')
     assert.equal(await features('brand'), 'Work: person.people; Rules: circle.mandates')
     const flawed = async (circle: string, group: string | null) =>
       (await db.query<{ f: string | null }>(`SELECT circle.row_flaw($1, $2) AS f`, [circle, group])).rows[0].f

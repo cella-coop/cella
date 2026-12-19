@@ -41,7 +41,6 @@ export const unsaid = new Set([
   'bill',
   'bill-transaction',
   'blob',
-  'circle',
   'circle-person',
   'circle-policy',
   'contact',

@@ -371,7 +371,7 @@ const viewing = (input: Saving, open: Open): Write<Kept> => ({
     const { held, by } = await port.circle(input.circle, false)
     if (held.circles.has(input.circle)) {
       await appending(port, 'circle:view:save', { ...v }, held, by, `the view ${v.view}`, (s) => ({
-        circle: s.circles.has(input.circle) ? input.circle : null, specType: typed(input.spec), publishedType: typed(input.published),
+        circle: s.circles.has(input.circle) ? input.circle : null, named: input.circle, specType: typed(input.spec), publishedType: typed(input.published),
       }))
     }
     return v

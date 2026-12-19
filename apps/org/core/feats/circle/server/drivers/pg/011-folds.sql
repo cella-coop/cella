@@ -225,3 +225,24 @@ END
 $$;
 
 SELECT cella.lets_fold('membership:member:admit', 1, 'circle.fold_admitting(jsonb)', 'circle');
+
+-- Another slice's entry carrying the tenures it seated and ended for a
+-- record by core's published tenure write (`seatingHeld`,
+-- `unseatingHeld`), under `tenures` by circle's own keys, `{ ended:
+-- [seat], seated: [{ seat, circle, member, role, held }] }`: each it
+-- ended ends on the entry's day, then each it seated is seated by its
+-- seat id from it, as the write made them. The slice's own fold of its
+-- op calls it; an entry carrying none folds to nothing.
+CREATE FUNCTION circle.fold_tenures(entry jsonb) RETURNS void
+LANGUAGE plpgsql AS $$
+DECLARE
+  t jsonb := entry -> 'payload' -> 'tenures';
+BEGIN
+  UPDATE circle.tenure SET until = (entry ->> 'date')::date
+  WHERE id IN (SELECT e::bigint FROM jsonb_array_elements_text(coalesce(t -> 'ended', '[]')) e);
+  INSERT INTO circle.tenure (id, circle, holder, role, held, since)
+  SELECT (s ->> 'seat')::bigint, s ->> 'circle', s ->> 'member', s ->> 'role', s ->> 'held', (entry ->> 'date')::date
+  FROM jsonb_array_elements(coalesce(t -> 'seated', '[]')) WITH ORDINALITY x(s, at)
+  ORDER BY x.at;
+END
+$$;

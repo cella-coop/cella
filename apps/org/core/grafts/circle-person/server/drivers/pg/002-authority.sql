@@ -132,7 +132,10 @@ COMMENT ON POLICY own ON circle_person.support_mandate IS 'shared: a support per
 -- (`reaches`): one scoped over every circle reaches that circle's, and
 -- one scoped over another circle reaches none. `record` is the record
 -- the seat's tenure is held for, null for any other seat, which a mandate
--- scoped `held` covers alone (`held_for`). It is the one place the
+-- scoped `held` covers alone (`held_for`); such a tenure holds its role's
+-- mandates alone, never the participant's, since it is no seat in its
+-- circle. It is the one place the
+
 -- seats and the mandates are joined: `may` and `covered` ask it,
 -- `why_not` reads the same seats and mandates, and a person's page lists
 -- it.
@@ -141,8 +144,8 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT DISTINCT m.id, p.circle, NULL::text, p.held
   FROM circle.seat p
-  JOIN circle.mandate m ON m.grantee = p.role OR m.grantee = 'participant'
-    OR m.grantee = circle.circle_role(p.circle, p.role) OR m.grantee = circle.circle_role(p.circle, 'participant')
+  JOIN circle.mandate m ON m.grantee = p.role OR m.grantee = circle.circle_role(p.circle, p.role)
+    OR (p.held IS NULL AND (m.grantee = 'participant' OR m.grantee = circle.circle_role(p.circle, 'participant')))
   WHERE p.member = holds.person
     AND NOT circle.templated(m.grantee, m.scope)
     AND circle_person.counts(p.member, p.circle, holds.day)

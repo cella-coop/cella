@@ -3986,9 +3986,11 @@ invoices contact-invoice billed to a contact, comparing each with
 contact each is for, comparing each with `contact_project.commission`;
 the invoices invoice-project charged to a project, comparing each with
 `invoice_project.charge`; and the budget shares and project
-members membership-project granted and wrote, comparing them with
-`membership_project.share`, `.lead` and `.member`; every column but each
-one's circle. It replays membership-motion too,
+members membership-project granted and placed, comparing them with
+`membership_project.share` and the running tenures of its project lead
+and project member roles held for each project; every column but each
+share's circle.
+ It replays membership-motion too,
 from the rows the founding carried: what
 the first change of a motion's to each circle's or role's group, item
 or feature replaced, comparing each with `membership_motion.replaced`,

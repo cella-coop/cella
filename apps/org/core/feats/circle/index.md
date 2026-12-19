@@ -1179,10 +1179,16 @@ membership ([who may act](../../grafts/circle-person/index.md#who-may-act)).
   project, never one role per project. Its cap counts the tenures held
   for one record, so a project lead role holding one is one lead a
   project. A tenure naming a record sits beside the circle's membership,
-  never in its place: it seats its holder in its circle in its role as
-  any tenure does, and a mandate on its role scoped `held` covers that
-  record alone ([mandates](#mandates)). A tenure naming none, and every
-  mandate scoped as before, read as they always have.
+  never in its place: it shows in `circle.seat` in its circle with its
+  role, and holds its role's mandates alone, a mandate on its role scoped
+  `held` covering that record alone ([mandates](#mandates)); it seats
+  its holder on none of the circle's motions (`circle.seated`) and holds
+  none of the participant's mandates there, which a seat in the circle
+  holds. A tenure naming none, and every mandate scoped as before, read
+  as they always have. One seated and ended on one day held its role on
+  no day, its `until` its `since`, as a placing replaced the day it was
+  made leaves it.
+
 - A slice declares the role its tenures naming a record are held in, a
   role template, once, in its migration, by `circle.register_role`
   (its id, its name, its duty and its cap, `holders`), as it registers
@@ -1238,9 +1244,16 @@ record is seated and ended by core's published tenure write,
 that declares its role, inside that slice's write and under that
 command's own power, its entry the slice's, citing no motion; no
 command of circle's carries one, so a seat a motion gives names no
-record. Its entry carries the tenure as `circle:seat:add`'s and
-`circle:seat:remove`'s do, `held` beside them, which circle's evolve
-reads as `tenured`. Lanterne's members and
+record. Its entry carries what it seated and ended under `tenures`,
+`{ seated: [{ seat, circle, member, role, held }], ended: [seat] }`,
+by circle's own keys, which the slice's handler returns from each call;
+core folds it by `circle.fold_tenures`, which the slice's own fold of
+its op calls, seating and ending each again by its seat id on the
+entry's day,
+ and circle's evolve reads it as `tenured` and `unseated`
+where the shell names the op (`Holds`), as it reads an admission's
+seat (`Admits`).
+ Lanterne's members and
 tenures are seeded, the lead role's seat in coordination among them.
 
 ## Authority

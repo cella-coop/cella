@@ -1,6 +1,7 @@
 import type { Upcasters, Versions } from '@cella/org-models'
 import { upcast } from '@cella/org-models'
-import type { Place } from './actions.ts'
+import { heldFor, roles, type Place } from './actions.ts'
+
 import type { Pot } from './share.ts'
 
 // Membership-project's state evolved from its own domain events
@@ -141,7 +142,8 @@ export function evolve(before: Evolved, e: Event): Evolved {
 }
 
 // What the log's founding, its first entry, carries of membership-project,
-// its shares and its project members; none for any other entry.
+// its shares and its project members, the running tenures of its two
+// roles held for each project among core's; none for any other entry.
 export function carried(entry: Entry): Evolved | null {
   if (entry.n !== 1) {
     return null
@@ -159,13 +161,22 @@ export function carried(entry: Entry): Evolved | null {
   )
   const placed = new Map<string, Place>()
   const of = (project: string) => placed.get(project) ?? placed.set(project, { project, lead: null, members: [] }).get(project)!
-  for (const r of rows('membership_project.lead')) {
-    of(String(r.project)).lead = String(r.member)
+  const running = rows('circle.tenure')
+    .filter((r) => r.until === null || r.until === undefined)
+    .filter((r) => typeof r.held === 'string' && r.held.startsWith(heldFor('')))
+  for (const r of running) {
+    const project = String(r.held).slice(heldFor('').length)
+    if (r.role === roles.lead) {
+      of(project).lead = String(r.holder)
+    } else if (r.role === roles.member) {
+      of(project).members.push(String(r.holder))
+    }
   }
-  for (const r of rows('membership_project.member')) {
-    of(String(r.project)).members.push(String(r.member))
+  for (const p of placed.values()) {
+    p.members.sort()
   }
   return { shares, placed }
+
 }
 
 // The shares and project members a log's settled entries make, in order:

@@ -2,10 +2,12 @@ import type { Columns, Guard } from '@cella/org-db'
 import type { Placing } from '../../../shared/models/rules.ts'
 
 // Where each field a rule reads sits in membership-project's guards
-// (`server/drivers/pg/004-place.sql`): the project the payload names as `p`.
+// (`server/drivers/pg/004-place.sql`): the project the payload names as `p`,
+// and the first person it names who is no active member as `i`.
 const placing: Columns<Placing> = {
   project: { sql: 'p.id' },
   archived: { sql: 'p.archived' },
+  inactive: { sql: 'i.member' },
 }
 
 // Every guard membership-project registers: its placing's from rules, and

@@ -115,8 +115,6 @@ test('every table of a feat or a graft names its owning circle, never null, keye
     'meeting_membership.attendance',
     'meeting_motion.tabled',
     'membership_motion.replaced',
-    'membership_project.lead',
-    'membership_project.member',
     'membership_task.assignment',
     'motion_proposal.consideration',
     'payslip_transaction.posting',

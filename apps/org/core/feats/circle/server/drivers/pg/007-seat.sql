@@ -26,7 +26,9 @@ CREATE INDEX ON circle.member (role);
 -- role the working circle it is held in; `held`, where it names one, the
 -- record it is held for, a Ref (`<kind>/<id>`, `projects/p-1`), so one
 -- role serves every record of a kind, a tenure for each, beside the
--- circle's membership, never in its place.
+-- circle's membership, never in its place. One held for a record may end
+-- on the day it began, as a placing replaced the day it was made leaves
+-- it: it held its role on no day.
 CREATE TABLE circle.tenure (
   id bigint PRIMARY KEY DEFAULT nextval('circle.seat_id'),
   holder text NOT NULL,
@@ -35,7 +37,7 @@ CREATE TABLE circle.tenure (
   held text CHECK (held ~ '^[a-z][a-z0-9-]*/.'),
   since date,
   until date,
-  CHECK (until IS NULL OR since IS NULL OR since < until)
+  CHECK (until IS NULL OR since IS NULL OR since < until OR (held IS NOT NULL AND since = until))
 );
 
 CREATE INDEX ON circle.tenure (holder);
@@ -135,13 +137,17 @@ JOIN circle.tenure t ON t.role = m.role AND t.held IS NULL
 WHERE (m.since IS NULL OR t.until IS NULL OR m.since < t.until)
   AND (m.until IS NULL OR t.since IS NULL OR m.until > t.since);
 
--- The members seated in a circle on a day.
+-- The members seated in a circle on a day; a tenure held for a record
+-- seats no one in its circle, its holder holding the record's role
+-- alone.
 CREATE FUNCTION circle.seated(circle text, day date) RETURNS SETOF text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT DISTINCT p.member
   FROM circle.seat p
   WHERE p.circle = seated.circle
+    AND p.held IS NULL
+
     AND (p.since IS NULL OR p.since <= seated.day)
     AND (p.until IS NULL OR p.until > seated.day);
 END;

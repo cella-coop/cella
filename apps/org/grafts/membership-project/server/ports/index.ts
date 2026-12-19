@@ -1,5 +1,4 @@
 import type { Db } from '@cella/org-db'
-import type { Place } from '../../shared/models/actions.ts'
 import type { Shared } from '../../shared/models/evolve.ts'
 
 // Who writes, and the write's verdict date, as the notary reads them.
@@ -18,6 +17,16 @@ export interface Held {
   archived: string | null
 }
 
+// A running tenure of the project lead or project member role held for
+// a project, by its seat id, the circle it is held in, its holder and its
+// role.
+export interface Tenure {
+  seat: number
+  circle: string
+  member: string
+  role: string
+}
+
 // What membership-project's handlers need of storage, said by what the
 // graft does and never by how a system does it (architecture.md, "Ports
 // and drivers"). Its pg driver, `drivers/pg/places.ts`, implements it.
@@ -26,17 +35,20 @@ export interface Places {
   // the reader's, before the write's transaction, false where there is
   // none or its reader cannot read it.
   reads(project: string): Promise<boolean>
-  // Reads the project named, null where there is none, and its project members as
-  // evolve holds it, null where it has none, with who writes and the
-  // verdict date.
-  load(project: string): Promise<{ project: Held | null; placed: Place | null; by: By }>
+  // Reads the project named, null where there is none, the running
+  // tenures of the project lead and project member roles held for it, the
+  // first of the people named who is no active member on the verdict
+  // date, null where every one is, who writes and the verdict date.
+  load(project: string, named: readonly string[]): Promise<{ project: Held | null; tenures: Tenure[]; inactive: string | null; by: By }>
   // Reads the project named, null where there is none, with the id the
   // share it is granted next takes, who writes and the verdict date.
   claim(project: string): Promise<{ project: Held | null; share: number; by: By }>
-  // Writes the project members evolve left the project, its lead and its members
-  // replaced whole, or none where evolve left it none: a placing is
-  // confluent, the last one winning, so it checks no version.
-  place(project: string, next: Place | null): Promise<void>
+  // Seats a person in a role for the project, in its circle, from the
+  // verdict date, and ends a tenure so held on it, by core's published
+  // tenure write; each answers the seat's id, 0 where none ran to end.
+  seat(circle: string, member: string, role: string, project: string): Promise<number>
+  unseat(circle: string, member: string, role: string, project: string): Promise<number>
+
   // Writes the share evolve granted; the graft's trigger judges it against
   // what is left of the budget under the project's lock, the bound.
   grant(next: Shared): Promise<void>

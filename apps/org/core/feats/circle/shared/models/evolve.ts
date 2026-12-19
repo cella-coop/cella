@@ -191,6 +191,29 @@ const written = (entry: Entry, type: Event['type']): number => {
 // feat names no other feat's.
 export type Admits = (entry: Entry) => Record<string, unknown> | null
 
+// What another slice's write carries of the tenures it seated and ended
+// for a record by core's published tenure write, under `tenures`, by
+// circle's own keys, or null for an entry that seats no one: a placing
+// of a project's members, as `circle.fold_tenures` reads it. The shell
+// names the op, as it names an admission's.
+export type Holds = (entry: Entry) => { ended?: unknown[]; seated?: Record<string, unknown>[] } | null
+
+// The events an entry's tenures are, in the order `circle.fold_tenures`
+// applies them: each it ended, then each it seated, by its seat id.
+function tenured(entry: Entry, holds: Holds): Event[] {
+  const t = holds(entry)
+  if (!t) {
+    return []
+  }
+  const at = { n: entry.n }
+  return [
+    ...(t.ended ?? []).map((seat): Event => ({ type: 'unseated', ...at, seat: Number(seat), role: 'held', day: entry.date })),
+    ...(t.seated ?? []).map((s): Event => ({
+      type: 'tenured', ...at, seat: Number(s.seat), circle: String(s.circle), member: String(s.member), role: String(s.role), record: String(s.held), day: entry.date,
+    })),
+  ]
+}
+
 const text = (v: unknown): string | null => (v === null || v === undefined ? null : String(v))
 const list = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : [])
 
@@ -531,12 +554,13 @@ export const none = (): Evolved => ({
 // The state a log's settled entries make, in order: from the state its
 // founding carried, each event upcast from the version its entry was
 // written at to the latest and evolved on the state before it, the
-// members an admission seats among them (`admits`). An admission's entry
+// members an admission seats among them (`admits`), and the tenures
+// another slice's write seated and ended for a record (`holds`). An admission's entry
 // is another slice's, stamped with that slice's versions alone, since a
 // feat registers versions for its own ops only: the seat circle reads
 // from it by its own keys is made at its latest, as an `erased` a
 // replay makes from an erasure is.
-export function replay(entries: Iterable<Entry>, admits: Admits = () => null): Evolved {
+export function replay(entries: Iterable<Entry>, admits: Admits = () => null, holds: Holds = () => null): Evolved {
   let state = none()
   for (const entry of entries) {
     state = carried(entry) ?? state
@@ -545,6 +569,12 @@ export function replay(entries: Iterable<Entry>, admits: Admits = () => null): E
       const from = entry.op.startsWith('circle:') ? written(entry, was.type) : versions[was.type]
       state = evolve(state, upcast<Event>(versions, upcasters, was, from))
     }
+    if (!entry.op.startsWith('circle:')) {
+      for (const e of tenured(entry, holds)) {
+        state = evolve(state, e)
+      }
+    }
   }
   return state
 }
+

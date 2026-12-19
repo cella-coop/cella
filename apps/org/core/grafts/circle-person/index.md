@@ -400,7 +400,10 @@ and removing one changes no other slice's authorization.
   is held by: on every seat that counts and has begun and not ended, its
   role's and the participant role's every seat holds, so a seat with no
   role still holds the participant's, and each of those once for every
-  circle the person sits in; a mandate on a circle's role, a `*` role as
+  circle the person sits in; a tenure held for a record holds its
+  role's alone, never the participant's, since it is no seat in its
+  circle ([seats](../../feats/circle/index.md#seats)); a mandate on a circle's role, a `*` role as
+
   held in one circle ([circle](../../feats/circle/index.md#schema)), is
   held by a seat in that role, or any seat for the participant's, in
   that circle alone. A mandate of the default bundle's template, on a

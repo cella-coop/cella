@@ -1833,6 +1833,9 @@ importers:
       '@cella/org-actions':
         specifier: workspace:*
         version: link:../../core/libs/actions/ts
+      '@cella/org-circle':
+        specifier: workspace:*
+        version: link:../../core/feats/circle
       '@cella/org-db':
         specifier: workspace:*
         version: link:../../core/libs/db/ts

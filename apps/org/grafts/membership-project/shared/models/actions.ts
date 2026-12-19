@@ -28,3 +28,11 @@ export interface Place {
   lead: string | null
   members: string[]
 }
+
+// The role templates a project's lead and its members hold, each by a
+// tenure naming the project, which `004-place.sql` registers.
+export const roles = { lead: 'project-lead', member: 'project-member' } as const
+
+// The record a tenure of either is held for: the project, as a Ref.
+export const heldFor = (project: string) => `projects/${project}`
+

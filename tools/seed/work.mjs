@@ -57,14 +57,20 @@ export async function work(db, read, day) {
     )
   }
 
+  // A project's lead and members hold the project lead and project member
+  // roles by tenures naming it, in its circle, held before the records
+  // began.
+  const placing = `INSERT INTO circle.tenure (circle, holder, role, held)
+    SELECT p.circle, $2, $3, 'projects/' || p.id FROM project.project p WHERE p.id = $1`
   for (const c of read('graft.membership-project').place ?? []) {
     if (c.lead) {
-      await db.query('INSERT INTO membership_project.lead (project, member) VALUES ($1, $2)', [c.project, c.lead])
+      await db.query(placing, [c.project, c.lead, 'project-lead'])
     }
     for (const member of c.members ?? []) {
-      await db.query('INSERT INTO membership_project.member (project, member) VALUES ($1, $2)', [c.project, member])
+      await db.query(placing, [c.project, member, 'project-member'])
     }
   }
+
 
   const tasks = read('task').task ?? []
   for (const t of tasks) {

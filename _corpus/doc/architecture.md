@@ -3812,9 +3812,10 @@ Where cella differs:
   Central moved to extensions that only add and subscribe.
 - Feats never import each other, only require each other at install.
   No system we know works this way: this is the bet.
-- Membership is part of core, because in a coop, membership is
-  authority; it moves there when it splits ([migration](#migration)),
-  and is a feat until then.
+- Membership is a feat, not core: who a member is is core's person,
+  and the authority a coop gives is core's circles, their roles and
+  tenures; a membership names a core person as a feat's row names a
+  circle ([people are core](#people-are-core)).
 
 Sources: Odoo's [module manifest](https://www.odoo.com/documentation/18.0/developer/reference/backend/module.html),
 Tryton's [pool](https://docs.tryton.org/7.6/server/ref/pool.html),
@@ -3829,13 +3830,13 @@ and [OpenUpgrade](https://github.com/OCA/OpenUpgrade).
 ### Migration
 
 The design numbers 44 steps. Each ships on its own with `cella check`
-passing, and outside membership's split, schemas, migrations and names
-stay as they are. Grouped, with where each stands:
+passing, and schemas, migrations and names stay as they are. Grouped,
+with where each stands:
 
 | Steps | What moves | Where it stands |
 |---|---|---|
-| 1–2 | Faces with filing; membership splits | membership not split yet: it is still a feat ([the tree](#the-tree)) |
-| 3–5 | Core gains `core/feats/` and `core/grafts/`; feats flatten to `feats/<feat>/`; `feat.toml` gains category and requirements | on main, but for membership |
+| 1–2 | Faces with filing; the people split from membership | the split on main: the people are core's person, and membership stays a feat of the app whose rows name them ([people are core](#people-are-core)) |
+| 3–5 | Core gains `core/feats/` and `core/grafts/`; feats flatten to `feats/<feat>/`; `feat.toml` gains category and requirements | on main |
 | 6–8 | Activation; install by motion; building is installing, each coop's shell built from its `app.toml` | on main: install by motion, and the shell built from `app.toml` by `cella registry`; not yet: each coop built on its own server ([Composition](#iv-composition)) |
 | 9, 20 | Core's embed socket; the reference index | both on main ([embeds](#embeds), [references](#references)); sheet and deck, with their plugs, not yet |
 | 10–15, 19, 27–28 | Plugins and their generated barrels, the registry's effects, custom fields, public contracts, attachments, posting | on main: the registry wiring a plugin's effects and plugs, and the checks that keep `plugins/` memoryless ([how a plugin acts](#how-a-plugin-acts)), and public contracts' fingerprints (`cella check public`); attachments, core's blob and its socket ([attachments](#attachments)), and custom fields, core's field store and engine and task's socket ([custom fields](#custom-fields)); and the first plugin, `timesheet-employment`, with its generated barrels, `@cella/plugin/<owner>-<host>`, which `cella registry` writes ([plugins](#plugins)); not yet: posting ([posting](#posting)) |
@@ -4214,10 +4215,10 @@ Unplanned, and answered by no clause yet:
   a build per coop, which a signed native client has to accommodate.
 - **Manifests**: whether an app's `app.toml` and a feat's `feat.toml`
   later become one `node.toml`.
-- **Membership in core**: admitting a member requires shares, so one
-  command spans core and capital; an admission motion carries shares;
-  an employment candidacy pledges shares. And is membership a tenure of
-  the member role in the assembly circle, so core needs no new concept?
+- **Admission and shares**: admitting a member requires shares, so one
+  command spans membership and capital, a graft joining them; an
+  admission motion carries shares; an employment candidacy pledges
+  shares.
 - **Requirements**: which there are besides no invoicing without the
   books.
 - **Bundles**: whether a category stays the install bundle, or bundles

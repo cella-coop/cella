@@ -1,6 +1,6 @@
 +++
 title = "Operations"
-updated = 2026-12-16
+updated = 2026-12-18
 +++
 
 # Operations
@@ -255,6 +255,26 @@ deploys and is never tried again, and a promotion only switches
 production to one that passed them all. Exposure is the graft architecture's: a feat a
 scope has not installed, or a circle has not enabled, is in the release
 and not in front of anyone.
+
+`cella release qualify`, at a candidate's commit ([the
+CLI](../../apps/org/core/shells/cli/index.md#commands)), records the
+verdict of a release candidate, judged against the last green commit the
+candidate descends from (the operator, 20 Nov): it finds the nearest
+ancestor whose recorded verdict is a pass and judges the candidate
+against it. `cella check` and every part of `cella test` but its e2e
+always run; the e2e in Chromium, Firefox and WebKit runs only the
+scenarios the diff from that commit reaches (`cella test e2e --since`),
+the rest carrying its verdict, and every scenario where the diff
+touches core, the fixtures, the CLI or the flake, never the smoke set
+in their place; the module, demo and visitors VM tests run where the
+package changed; and the preview's sign-in is smoke-checked, by the
+`Test accounts` list it shows Lanterne's fixture members under. A
+nightly full run, `--full`, judges main's head by every scenario, so
+the timing and engine flakes a selection misses still show. Each
+verdict, pass or fail, is a git note on the candidate's commit under
+`refs/notes/qualify`, naming the green commit it was judged against,
+and pushed to the forge with `--remote`, where `cella release` reads
+it. A failure on main is fixed first, as a red main is.
 
 Lanterne's demo at demo.cella.coop is released this way from the
 workshop's flake, whose lock a commit moves (the operator, 19 Nov).

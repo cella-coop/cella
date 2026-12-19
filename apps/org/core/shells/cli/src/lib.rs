@@ -24,6 +24,8 @@ mod preview;
 mod pruned;
 #[cfg(feature = "dev")]
 mod reach;
+#[cfg(feature = "dev")]
+mod release;
 mod remote;
 mod repo;
 pub mod run;
@@ -146,6 +148,8 @@ pub fn dispatch(command: Command, verbose: bool) -> Result {
         Command::Brand => check::brand(&Repo::find()?, &steps),
         #[cfg(feature = "dev")]
         Command::Site { command } => site::run(&Repo::find()?, &steps, command),
+        #[cfg(feature = "dev")]
+        Command::Release { command } => release::run(&Repo::find()?, &steps, command),
         #[cfg(feature = "dev")]
         Command::Test { only, since } => test::run(&Repo::find()?, &steps, only, since.as_deref()),
         Command::Fold {

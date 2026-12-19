@@ -44,29 +44,8 @@ pub fn run(repo: &Repo, steps: &Steps, only: Option<Test>, since: Option<&str>) 
     match only {
         None => {
             let chosen = since.map(|rev| selected(repo, rev)).transpose()?;
-            let runs = |part| chosen.as_ref().is_none_or(|c| c.parts.contains_key(&part));
-            if runs(Part::Guards) {
-                rust(repo, steps, "guards", "cella-guards")?;
-            }
-            if runs(Part::Cli) {
-                rust(repo, steps, "cli", "cella-cli")?;
-            }
-            if runs(Part::Notary) {
-                notary(repo, steps)?;
-            }
-            if runs(Part::Tools) {
-                tools(repo, steps)?;
-            }
-            if runs(Part::Pruned) {
-                pruned::serve(repo, steps)?;
-            }
-            let tree = chosen.as_ref().map(|_| trees(repo));
-            let reached = chosen
-                .as_ref()
-                .zip(tree.as_ref())
-                .map(|(c, t)| (&c.slices, t));
-            slices(repo, steps, None, None, reached)?;
-            e2e(repo, steps, None, None, since, false)
+            parts(repo, steps, chosen.as_ref())?;
+            e2e(repo, steps, None, None, since, false, true)
         }
         Some(Test::Guards) => rust(repo, steps, "guards", "cella-guards"),
         Some(Test::Cli) => rust(repo, steps, "cli", "cella-cli"),
@@ -89,14 +68,48 @@ pub fn run(repo: &Repo, steps: &Steps, only: Option<Test>, since: Option<&str>) 
             jobs,
             since.as_deref(),
             overlap,
+            true,
         ),
-        Some(Test::Perf) => e2e(repo, steps, Some("perf"), Some(1), None, false),
+        Some(Test::Perf) => e2e(repo, steps, Some("perf"), Some(1), None, false, true),
         Some(Test::Scale {
             members,
             years,
             keep,
         }) => scale(repo, steps, members, years, keep),
     }
+}
+
+/// What a candidate's qualification runs of `cella test`: every part but
+/// the e2e whole, and the e2e scenarios the diff from `since` reaches, all
+/// of them where it reaches every one, never the smoke set in their place
+/// (`cella release qualify`, operations.md's Releases).
+pub fn qualify(repo: &Repo, steps: &Steps, since: Option<&str>) -> Result {
+    parts(repo, steps, None)?;
+    e2e(repo, steps, None, None, since, false, false)
+}
+
+/// Every part of `cella test` but its e2e, or those `chosen` reaches, its
+/// slice tests only the slices it touches.
+fn parts(repo: &Repo, steps: &Steps, chosen: Option<&reach::Selection>) -> Result {
+    let runs = |part| chosen.is_none_or(|c| c.parts.contains_key(&part));
+    if runs(Part::Guards) {
+        rust(repo, steps, "guards", "cella-guards")?;
+    }
+    if runs(Part::Cli) {
+        rust(repo, steps, "cli", "cella-cli")?;
+    }
+    if runs(Part::Notary) {
+        notary(repo, steps)?;
+    }
+    if runs(Part::Tools) {
+        tools(repo, steps)?;
+    }
+    if runs(Part::Pruned) {
+        pruned::serve(repo, steps)?;
+    }
+    let tree = chosen.map(|_| trees(repo));
+    let reached = chosen.zip(tree.as_ref()).map(|(c, t)| (&c.slices, t));
+    slices(repo, steps, None, None, reached)
 }
 
 fn rust(repo: &Repo, steps: &Steps, name: &str, package: &str) -> Result {
@@ -415,7 +428,8 @@ fn slices(
 /// this binary running one scenario at a time on its own database
 /// (`WORKER`). Given `since`, only those the diff from it reaches
 /// ([`reach`]); given `overlaps`, every one traced and the overlaps written
-/// ([`overlap`]).
+/// ([`overlap`]); given `smoke`, a diff reaching every scenario runs the
+/// smoke set in their place ([`reached`]).
 fn e2e(
     repo: &Repo,
     steps: &Steps,
@@ -423,14 +437,9 @@ fn e2e(
     jobs: Option<usize>,
     since: Option<&str>,
     overlaps: bool,
+    smoke: bool,
 ) -> Result {
-    let mut files: Vec<PathBuf> = tests(repo)?
-        .into_iter()
-        .filter(|(k, _)| matches!(k, Kind::E2e))
-        .map(|(_, f)| f)
-        .collect();
-    files.sort();
-    let named: Vec<(String, PathBuf)> = files.into_iter().map(|f| (stem(&f), f)).collect();
+    let named = scenarios(repo)?;
     let chosen: Vec<&(String, PathBuf)> = named
         .iter()
         .filter(|(n, _)| only.is_none_or(|o| o == n))
@@ -444,7 +453,7 @@ fn e2e(
         )));
     }
     let (chosen, walks) = match since {
-        Some(rev) => reached(repo, rev, &named, chosen)?,
+        Some(rev) => reached(repo, rev, &named, chosen, smoke)?,
         None => (chosen, Walks::new()),
     };
     if chosen.is_empty() {
@@ -594,19 +603,41 @@ fn suite(repo: &Repo, named: &[(String, PathBuf)]) -> Result<(reach::Suite, Apps
     Ok((suite, apps))
 }
 
+/// Every e2e scenario by its name, in the order of its file.
+fn scenarios(repo: &Repo) -> Result<Vec<(String, PathBuf)>> {
+    let mut files: Vec<PathBuf> = tests(repo)?
+        .into_iter()
+        .filter(|(k, _)| matches!(k, Kind::E2e))
+        .map(|(_, f)| f)
+        .collect();
+    files.sort();
+    Ok(files.into_iter().map(|f| (stem(&f), f)).collect())
+}
+
+/// How many e2e scenarios the diff from `rev` reaches, each printed with
+/// why it runs or is left out, running none (`cella release qualify
+/// --plan`).
+pub fn reach(repo: &Repo, rev: &str) -> Result<usize> {
+    let named = scenarios(repo)?;
+    Ok(reached(repo, rev, &named, named.iter().collect(), false)?
+        .0
+        .len())
+}
+
 /// The scenarios of `chosen` the diff from `rev` reaches, each printed with
 /// why it runs or is left out, and what each that walks the slices walks
 /// where it walks only those the diff reaches, by its name, as
 /// `CELLA_E2E_WALK` hands it ([`reach::walk`]); what every scenario of
 /// `named` reads judges a helper the diff changes. A diff reaching every
 /// scenario of `named` runs the smoke set in their place, and those whose
-/// own file it changes ([`reach::smoked`]); the whole suite runs the rest
-/// after merge.
+/// own file it changes ([`reach::smoked`]), where `smoke` says so; the
+/// whole suite runs the rest after merge, as a qualification does.
 fn reached<'a>(
     repo: &Repo,
     rev: &str,
     named: &[(String, PathBuf)],
     chosen: Vec<&'a (String, PathBuf)>,
+    smoke: bool,
 ) -> Result<(Vec<&'a (String, PathBuf)>, Walks)> {
     let files = reach::diff(&repo.root, rev)?;
     let (suite, apps) = suite(repo, named)?;
@@ -619,7 +650,7 @@ fn reached<'a>(
             (pair, me, verdict)
         })
         .collect();
-    let every = judged.len() == named.len() && judged.iter().all(|(_, _, v)| v.is_ok());
+    let every = smoke && judged.len() == named.len() && judged.iter().all(|(_, _, v)| v.is_ok());
     let smoked = every.then(|| reach::smoked(&files, &suite));
     let mut kept = Vec::new();
     let mut walks = Walks::new();

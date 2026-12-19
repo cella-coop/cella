@@ -224,6 +224,13 @@ pub enum Command {
         since: Option<String>,
     },
 
+    #[cfg(feature = "dev")]
+    /// Releases of cella: a candidate qualified against the last green commit it descends from, and the verdict recorded against its commit
+    Release {
+        #[command(subcommand)]
+        command: Release,
+    },
+
     /// Fold a database's log into a fresh one migrated as the scope's, entry by entry, recording a checkpoint every so many entries; then its log verifies
     Fold {
         /// The database on the dev cluster whose log is folded
@@ -671,6 +678,33 @@ pub enum Preview {
     },
 }
 
+#[derive(Subcommand)]
+pub enum Release {
+    /// Qualify the commit checked out: cella check, then cella test with the e2e in all three browsers since the last green commit it descends from, then the module, demo and visitors VM tests and the preview's sign-in; its verdict a git note on the commit
+    Qualify {
+        /// Every scenario, whatever passed before, as the nightly run on main's head
+        #[arg(long)]
+        full: bool,
+
+        /// The preview to smoke-check, such as http://127.0.0.1:4173: its sign-in answers and offers the fixture members
+        #[arg(long, value_name = "URL")]
+        preview: Option<String>,
+
+        /// Take the verdicts from this remote first, and push the new one to it after
+        #[arg(long, value_name = "NAME")]
+        remote: Option<String>,
+
+        /// Say the green commit and the scenarios the diff reaches, then stop, running and recording nothing
+        #[arg(long)]
+        plan: bool,
+    },
+    /// Print the verdict recorded against a commit; exits 0 on a pass
+    Verdict {
+        /// The commit, HEAD unset
+        rev: Option<String>,
+    },
+}
+
 #[cfg(test)]
 mod tests {
     use clap::CommandFactory;
@@ -680,7 +714,7 @@ mod tests {
     /// The developer commands, which exist only in a developer build: what a
     /// host's build, made without the `dev` feature, must not answer to.
     const DEVELOPER: &[&str] = &[
-        "check", "db", "ext", "scaffold", "import", "preview", "brand", "site", "test",
+        "check", "db", "ext", "scaffold", "import", "preview", "brand", "site", "test", "release",
     ];
 
     /// A developer build has every developer command, and a host's none of

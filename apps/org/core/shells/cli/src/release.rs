@@ -1,0 +1,449 @@
+//! A release candidate's qualification (`cella release qualify`): the heavy
+//! suite judged against the last green commit the candidate descends from,
+//! its verdict a git note on the candidate's commit, which `cella release`
+//! reads (operations.md, Releases).
+
+use std::io::{Read, Write};
+use std::net::TcpStream;
+use std::path::Path;
+use std::process::Command;
+use std::time::Duration;
+
+use crate::check;
+use crate::cli::Release;
+use crate::repo::Repo;
+use crate::run::{Fail, Result, Steps, quiet};
+use crate::test;
+
+/// Where the verdicts live: one note on each commit qualified.
+pub const NOTES: &str = "refs/notes/qualify";
+
+/// The VM tests a candidate passes, the flake's checks of those names.
+const VMS: [&str; 3] = ["module", "demo", "visitors"];
+
+/// What the preview's sign-in must show: the heading it gives the fixture
+/// members under `CELLA_DEV`, as `cella preview serve` serves it.
+const PREVIEW_MARK: &str = "Test accounts";
+
+pub fn run(repo: &Repo, steps: &Steps, command: Release) -> Result {
+    match command {
+        Release::Qualify {
+            full,
+            preview,
+            remote,
+            plan,
+        } => qualify(
+            repo,
+            steps,
+            &Qualify {
+                full,
+                preview: preview.as_deref(),
+                remote: remote.as_deref(),
+                plan,
+            },
+        ),
+        Release::Verdict { rev } => {
+            let rev = rev.as_deref().unwrap_or("HEAD");
+            let sha = git(
+                &repo.root,
+                &["rev-parse", "--verify", &format!("{rev}^{{commit}}")],
+            )?;
+            match note(&repo.root, &sha)? {
+                Some(text) => {
+                    print!("{text}");
+                    if passed(&text) {
+                        Ok(())
+                    } else {
+                        Err(Fail { code: 1, msg: None })
+                    }
+                }
+                None => Err(Fail::new(format!("no verdict is recorded against {sha}"))),
+            }
+        }
+    }
+}
+
+struct Qualify<'a> {
+    full: bool,
+    preview: Option<&'a str>,
+    remote: Option<&'a str>,
+    plan: bool,
+}
+
+fn qualify(repo: &Repo, steps: &Steps, q: &Qualify) -> Result {
+    repo.checkout("qualifying a candidate")?;
+    let root = &repo.root;
+    if std::env::var_os("BROWSERS").is_some_and(|b| !b.is_empty()) {
+        return Err(Fail::new(
+            "BROWSERS is set: a candidate is qualified in Chromium, Firefox and WebKit; unset it",
+        ));
+    }
+    let changed = git(root, &["status", "--porcelain"])?;
+    if !changed.is_empty() {
+        return Err(Fail::new(format!(
+            "the checkout has changes, and a verdict is recorded against a commit; commit or drop them:\n{changed}"
+        )));
+    }
+    if let Some(remote) = q.remote {
+        fetch(root, remote)?;
+    }
+    let head = git(root, &["rev-parse", "HEAD"])?;
+    let against = if q.full { None } else { last_green(root)? };
+    match &against {
+        Some(green) => println!("{:<22} {head} against {green}", "qualify"),
+        None if q.full => println!("{:<22} {head}, every scenario (--full)", "qualify"),
+        None => println!(
+            "{:<22} {head}, every scenario: no ancestor has passed",
+            "qualify"
+        ),
+    }
+    if q.plan {
+        return match &against {
+            Some(green) => test::reach(repo, green).map(|_| ()),
+            None => Ok(()),
+        };
+    }
+    let mut record = Record {
+        against: against.clone(),
+        preview: q.preview.map(str::to_owned),
+        failed: None,
+    };
+    let judged = judge(repo, steps, against.as_deref(), q.preview);
+    if let Err((part, _)) = &judged {
+        record.failed = Some((*part).to_owned());
+    }
+    let text = record.text(&stamp()?);
+    write_note(root, &head, &text)?;
+    if let Some(remote) = q.remote {
+        push(root, remote, &head, &text)?;
+    }
+    print!("{text}");
+    judged.map_err(|(_, fail)| fail)
+}
+
+/// Runs the heavy suite's parts in order, the first to fail stopping it
+/// and named.
+fn judge(
+    repo: &Repo,
+    steps: &Steps,
+    against: Option<&str>,
+    preview: Option<&str>,
+) -> std::result::Result<(), (&'static str, Fail)> {
+    check::run(repo, steps, None, false).map_err(|f| ("check", f))?;
+    test::qualify(repo, steps, against).map_err(|f| ("test", f))?;
+    let system = system();
+    for vm in VMS {
+        let mut cmd = repo.cmd("nix");
+        cmd.args(["build", "--no-link", &format!(".#checks.{system}.{vm}")]);
+        steps
+            .run(&format!("vm {vm}"), &mut [cmd], quiet)
+            .map_err(|f| ("vm", f))?;
+    }
+    if let Some(url) = preview {
+        smoke(url).map_err(|f| ("preview", f))?;
+        println!(
+            "{:<22} {url}/sign-in offers the fixture members",
+            "ok preview"
+        );
+    }
+    Ok(())
+}
+
+/// What a verdict records, as `key: value` lines.
+struct Record {
+    against: Option<String>,
+    preview: Option<String>,
+    failed: Option<String>,
+}
+
+impl Record {
+    fn text(&self, at: &str) -> String {
+        let verdict = if self.failed.is_some() {
+            "fail"
+        } else {
+            "pass"
+        };
+        let against = self
+            .against
+            .as_deref()
+            .unwrap_or("none, every scenario ran");
+        let preview = self.preview.as_deref().unwrap_or("not checked");
+        let mut text = format!(
+            "verdict: {verdict}\nagainst: {against}\nbrowsers: chromium, firefox, webkit\nvm: {}\npreview: {preview}\n",
+            VMS.join(", ")
+        );
+        if let Some(part) = &self.failed {
+            text.push_str(&format!("failed: {part}\n"));
+        }
+        text.push_str(&format!("at: {at}\n"));
+        text
+    }
+}
+
+/// Whether a verdict's text records a pass.
+pub fn passed(text: &str) -> bool {
+    text.lines().any(|l| l.trim() == "verdict: pass")
+}
+
+/// The verdict recorded against a commit, if any.
+pub fn note(root: &Path, sha: &str) -> Result<Option<String>> {
+    let out = Command::new("git")
+        .current_dir(root)
+        .args(["notes", "--ref", NOTES, "show", sha])
+        .output()
+        .map_err(|e| Fail::new(format!("git: {e}")))?;
+    Ok(out
+        .status
+        .success()
+        .then(|| String::from_utf8_lossy(&out.stdout).into_owned()))
+}
+
+/// The nearest proper ancestor of `HEAD` whose verdict is a pass.
+pub fn last_green(root: &Path) -> Result<Option<String>> {
+    let log = git(
+        root,
+        &[
+            "log",
+            "--topo-order",
+            "--skip=1",
+            "--no-notes",
+            &format!("--notes={NOTES}"),
+            "--format=%H%x1f%N%x1e",
+            "HEAD",
+        ],
+    )?;
+    Ok(log.split('\x1e').find_map(|entry| {
+        let (sha, text) = entry.trim_start().split_once('\x1f')?;
+        passed(text).then(|| sha.to_owned())
+    }))
+}
+
+fn write_note(root: &Path, sha: &str, text: &str) -> Result {
+    git(
+        root,
+        &["notes", "--ref", NOTES, "add", "-f", "-m", text, sha],
+    )
+    .map(|_| ())
+}
+
+/// Takes the remote's verdicts in place of the checkout's, where it has any.
+fn fetch(root: &Path, remote: &str) -> Result {
+    if git(root, &["ls-remote", remote, NOTES])?.is_empty() {
+        return Ok(());
+    }
+    git(root, &["fetch", "-q", remote, &format!("+{NOTES}:{NOTES}")]).map(|_| ())
+}
+
+/// Pushes the verdicts; where another push came first, takes its notes and
+/// adds this one again, once.
+fn push(root: &Path, remote: &str, sha: &str, text: &str) -> Result {
+    if git(root, &["push", "-q", remote, NOTES]).is_ok() {
+        return Ok(());
+    }
+    fetch(root, remote)?;
+    write_note(root, sha, text)?;
+    git(root, &["push", "-q", remote, NOTES]).map(|_| ())
+}
+
+/// GETs the preview's sign-in, which must answer 200 and show its
+/// `Test accounts` list; `url` is `http://HOST:PORT`.
+fn smoke(url: &str) -> Result {
+    let host = url
+        .strip_prefix("http://")
+        .ok_or_else(|| {
+            Fail::new(format!(
+                "--preview {url}: an http:// URL, such as http://127.0.0.1:4173"
+            ))
+        })?
+        .trim_end_matches('/');
+    let fail = |e: std::io::Error| Fail::new(format!("the preview at {url}: {e}"));
+    let mut stream = TcpStream::connect(host).map_err(fail)?;
+    stream
+        .set_read_timeout(Some(Duration::from_secs(30)))
+        .map_err(fail)?;
+    write!(
+        stream,
+        "GET /sign-in HTTP/1.0\r\nHost: {host}\r\nConnection: close\r\n\r\n"
+    )
+    .map_err(fail)?;
+    let mut body = String::new();
+    stream.read_to_string(&mut body).map_err(fail)?;
+    sign_in(url, &body)
+}
+
+/// Judges the preview's answer to `GET /sign-in`: a 200 whose page shows
+/// the `Test accounts` list.
+fn sign_in(url: &str, response: &str) -> Result {
+    let status = response.lines().next().unwrap_or("");
+    if !status.split_whitespace().nth(1).is_some_and(|c| c == "200") {
+        return Err(Fail::new(format!(
+            "the preview's sign-in at {url} answered {status:?}, not 200"
+        )));
+    }
+    if !response.contains(PREVIEW_MARK) {
+        return Err(Fail::new(format!(
+            "the preview's sign-in at {url} shows no {PREVIEW_MARK:?} list, so it offers no fixture members"
+        )));
+    }
+    Ok(())
+}
+
+/// The nix system this runs on, as the flake's checks are keyed.
+fn system() -> String {
+    format!("{}-{}", std::env::consts::ARCH, std::env::consts::OS)
+}
+
+/// The time now in UTC, to the second.
+fn stamp() -> Result<String> {
+    Steps::read(Command::new("date").args(["-u", "+%Y-%m-%dT%H:%M:%SZ"]))
+}
+
+fn git(root: &Path, args: &[&str]) -> Result<String> {
+    let out = Command::new("git")
+        .current_dir(root)
+        .args(args)
+        .output()
+        .map_err(|e| Fail::new(format!("git: {e}")))?;
+    if !out.status.success() {
+        return Err(Fail::new(format!(
+            "git {}: {}",
+            args.join(" "),
+            String::from_utf8_lossy(&out.stderr).trim()
+        )));
+    }
+    Ok(String::from_utf8_lossy(&out.stdout).trim().to_owned())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{NOTES, Record, git, last_green, note, passed, write_note};
+    use std::fs;
+    use std::path::{Path, PathBuf};
+
+    fn scratch(name: &str) -> PathBuf {
+        let root =
+            std::env::temp_dir().join(format!("cella-release-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).unwrap();
+        for args in [
+            &["init", "-q", "-b", "main"][..],
+            &["config", "user.email", "test@cella.coop"],
+            &["config", "user.name", "test"],
+        ] {
+            git(&root, args).unwrap();
+        }
+        root
+    }
+
+    fn commit(root: &Path, file: &str) -> String {
+        let path = root.join(file);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(&path, file).unwrap();
+        git(root, &["add", "."]).unwrap();
+        git(root, &["commit", "-q", "-m", file]).unwrap();
+        git(root, &["rev-parse", "HEAD"]).unwrap()
+    }
+
+    fn verdict(failed: Option<&str>) -> String {
+        Record {
+            against: None,
+            preview: None,
+            failed: failed.map(str::to_owned),
+        }
+        .text("2026-11-22T00:00:00Z")
+    }
+
+    /// Serves one request with `response` and says the URL it listens on.
+    fn preview(response: &'static str) -> String {
+        use std::io::{BufRead, BufReader, Write};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            // The whole request head, so closing resets nothing unread.
+            let mut head = BufReader::new(&stream);
+            let mut line = String::new();
+            while head.read_line(&mut line).unwrap() > 0 && line != "\r\n" {
+                line.clear();
+            }
+            stream.write_all(response.as_bytes()).unwrap();
+        });
+        url
+    }
+
+    #[test]
+    fn the_smoke_check_passes_a_sign_in_that_shows_its_test_accounts() {
+        // The sign-in as SignIn.svelte renders it under CELLA_DEV.
+        let url = preview(
+            "HTTP/1.1 200 OK\r\ncontent-type: text/html\r\n\r\n\
+             <aside class=\"dev svelte-1x\" aria-labelledby=\"fx\"><div class=\"head svelte-1x\">\
+             <h2 id=\"fx\" class=\"label svelte-1x\">Test accounts</h2></div>\
+             <p class=\"hint svelte-1x\">Pick anyone to look around.</p></aside>",
+        );
+        super::smoke(&url).unwrap();
+    }
+
+    #[test]
+    fn the_smoke_check_fails_a_sign_in_that_offers_no_one() {
+        let url = preview(
+            "HTTP/1.1 200 OK\r\ncontent-type: text/html\r\n\r\n\
+             <section><h1>Sign in</h1></section>",
+        );
+        let msg = super::smoke(&url).unwrap_err().msg.unwrap();
+        assert!(msg.contains("\"Test accounts\""), "{msg}");
+
+        let url = preview("HTTP/1.1 502 Bad Gateway\r\n\r\n");
+        let msg = super::smoke(&url).unwrap_err().msg.unwrap();
+        assert!(msg.contains("not 200"), "{msg}");
+    }
+
+    #[test]
+    fn a_candidate_is_judged_against_its_nearest_passed_ancestor() {
+        let root = scratch("green");
+        let a = commit(&root, "apps/org/core/a");
+        let b = commit(&root, "apps/org/feats/contact/b");
+        write_note(&root, &a, &verdict(None)).unwrap();
+        write_note(&root, &b, &verdict(Some("test"))).unwrap();
+        commit(&root, "apps/org/feats/contact/c");
+        assert_eq!(last_green(&root).unwrap(), Some(a.clone()));
+        let c = commit(&root, "apps/org/feats/contact/d");
+        write_note(&root, &c, &verdict(None)).unwrap();
+        assert_eq!(
+            last_green(&root).unwrap(),
+            Some(a),
+            "HEAD's own verdict never judges it"
+        );
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn with_no_passed_ancestor_every_scenario_runs() {
+        let root = scratch("none");
+        let a = commit(&root, "a");
+        write_note(&root, &a, &verdict(Some("vm"))).unwrap();
+        commit(&root, "b");
+        assert_eq!(last_green(&root).unwrap(), None);
+        assert!(
+            note(&root, &a)
+                .unwrap()
+                .is_some_and(|t| t.contains("failed: vm"))
+        );
+        assert!(git(&root, &["show-ref", NOTES]).is_ok());
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_verdict_says_what_it_was_judged_against() {
+        let text = Record {
+            against: Some("abc".into()),
+            preview: Some("http://127.0.0.1:4173".into()),
+            failed: None,
+        }
+        .text("2026-11-22T00:00:00Z");
+        assert!(passed(&text));
+        assert!(text.contains("against: abc\n"));
+        assert!(text.contains("preview: http://127.0.0.1:4173\n"));
+        assert!(!passed(&verdict(Some("check"))));
+        assert!(verdict(None).contains("against: none, every scenario ran\n"));
+    }
+}

@@ -16,13 +16,15 @@ export const app: App = mounted('contact-invoice', [], [
       properties: (b: Billed) => [
         {
           label: 'Client',
-          value: b.contact?.name ?? null,
-          href: b.contact ? `/contacts/${b.contact.id}` : undefined,
+          // A contact its reader cannot read: Restricted, linking nowhere.
+          value: b.contact ? (b.contact.name ?? 'Restricted') : null,
+          href: b.contact?.id ? `/contacts/${b.contact.id}` : undefined,
           lead: 'bills',
           edit: { kind: 'pick' as const, write: 'link', field: 'contact', current: b.contact?.id ?? '', options: b.contacts.map((c) => ({ value: c.id, label: c.name })) },
         },
       ],
-      related: (b: Billed) => (b.contact ? [{ label: b.contact.name, sub: 'client', href: `/contacts/${b.contact.id}` }] : []),
+      related: (b: Billed) =>
+        !b.contact ? [] : b.contact.id && b.contact.name !== null ? [{ label: b.contact.name, sub: 'client', href: `/contacts/${b.contact.id}` }] : [{ label: 'Restricted', sub: 'client' }],
     },
   }),
   extend(contacts, {
@@ -32,8 +34,15 @@ export const app: App = mounted('contact-invoice', [], [
       { key: 'credit', label: 'Credit', role: 'hidden', value: (r: Partial<Owing>) => amountsIn(r.credit) },
     ],
     page: {
-      // What it owes, while it owes anything.
-      figures: (b: Bill[]) => figuresIn('Owes', perCurrency(b, (x) => x.currency, (x) => x.owed).filter((s) => s.amount !== 0)),
+      // What it owes, while it owes anything, of the invoices its reader
+      // reads.
+      figures: (b: Bill[]) => {
+        const read = b.filter((x): x is Bill & { currency: string; owed: number } => x.currency !== null && x.owed !== null)
+        return figuresIn('Owes', perCurrency(read, (x) => x.currency, (x) => x.owed).filter((s) => s.amount !== 0))
+      },
+      // An invoice billing it that its reader cannot read, as a Ref they
+      // cannot read shows: Restricted, an invoice, linking nowhere.
+      related: (b: Bill[]) => b.filter((x) => x.id === null).map(() => ({ label: 'Restricted', sub: 'invoice' })),
       scoped: [{ tab: contactsTabs.invoices, collection: invoices }],
     },
   }),

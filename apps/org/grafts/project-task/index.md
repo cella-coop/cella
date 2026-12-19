@@ -1,6 +1,6 @@
 +++
 title = "project-task"
-updated = 2026-12-17
+updated = 2026-12-18
 +++
 
 Which project a task is in, and which of its milestones. A task in no
@@ -14,13 +14,20 @@ project stands alone, which is not invalid. Declared by `task`.
   one of its milestones, with no foreign key into either feat. A trigger
   refuses a task or a project that does not exist, a project that is
   archived, or a milestone the project does not have (SQLSTATE `09000`).
-- `project_task.count`: each project's tasks and how many are done. It reads as its reader.
+- `project_task.count`: each project's tasks and how many are done,
+  counting what `tasks` lists: a task its reader cannot read is one of
+  its tasks, and never one done. It reads as its reader.
 - `project_task.tasks`, a query ([queries in
   SQL](../../../../_corpus/doc/architecture.md#queries-in-sql)): each
-  filed task with its project, title, status, priority, due day, its
-  milestone's title and `n`, its place in its project's list, open ones
-  first, then by priority, due day and id. It reads as its reader, so a
-  reader reads only the tasks whose circle they read.
+  filed task of a project its reader reads, with its project, title,
+  status, priority, due day, its milestone's title and `n`, its place in
+  its project's list, open ones first, then by priority, due day and
+  id. It reads as its reader, the filings through core's
+  `circle.linked`, so it shows a filing to a reader of either end
+  ([reading](../../../core/feats/circle/index.md#reading)): a task whose
+  circle its reader does not read is a Restricted row, its id, title,
+  status, priority and due day null, its milestone's title kept, the
+  filing's own, after the tasks they read.
 
 The app role may select, insert and update; the guards role may select.
 
@@ -35,7 +42,7 @@ write names the task's circle, the one its power is asked over.
 
 ## Reads
 
-project-task reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): project's `project.portfolio` and `project.phases`, and task's `task.worklist`, each reading as its reader, so `project_task.tasks` and `project_task.count` show a project only the tasks its reader reads, and its trigger reads them too. Its binding, `project_task.bound`, reads the project's circle from `project.portfolio`, as `cella_guards` where a guard calls it, whom project's row-level policies let read the whole.
+project-task reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): project's `project.portfolio` and `project.phases`, and task's `task.worklist`, each reading as its reader, and its trigger reads them too. `project_task.tasks` and `project_task.count` read its filings through `circle.linked`, the filings either of whose ends their reader reads, so a project's reader reads every task filed under it, one whose circle they do not read as Restricted, since `task.worklist` shows them no row of it; a reader of a task alone reads no row of its project's list, which only a reader of the project reads ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)). A filing keeps neither end's circle, so a task that moves to another circle stays filed, and each read judges it again against the circle it holds now. Its binding, `project_task.bound`, reads the project's circle from `project.portfolio`, as `cella_guards` where a guard calls it, whom project's row-level policies let read the whole.
 
 ## Actions
 
@@ -107,7 +114,19 @@ version.
 
 `_tests/folds.test.ts` (`cella test slice project-task`): a creation on
 a project's page folds filed, one in none filed nowhere, and a filing
-folds moving it. `_tests/evolve.test.ts`: a fixture log folded by its
+folds moving it. `_tests/reads.test.ts`: a project's tasks and its
+count read as a reader of the project alone show its task of another
+circle as a Restricted row and count it, as a reader of both show it
+whole, and as a reader of the task alone show nothing of the project;
+and `circle.linked` reads a filing to a reader of either end, none to a
+reader of neither, and refuses a table that is no link.
+`_tests/moves.test.ts`: a task that moves to another circle, written as
+a fold would write it, since no command moves one, stays filed under its
+project; its list then shows it Restricted to a reader of its old circle
+alone and whole to a reader of its new one, and `circle.linked` reads
+its filing to a reader of the new circle and no longer to one of the
+old ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+`_tests/evolve.test.ts`: a fixture log folded by its
 folds and replayed by its evolve gives the same filings, row for row,
 from the filings the founding carried. `_tests/file.test.ts`: a task is
 filed and moved, one made on a project's page is filed in the same
@@ -132,7 +151,10 @@ page it fills the Tasks tab its owner gives it: the tasks collection
 scoped to the project by that id (`scoped`, [record page
 layout](../../../../_corpus/doc/architecture.md#record-page-layout)),
 its board, filters and grouping as on its page, and under it a new task
-already in the project, under one of its open milestones if chosen.
+already in the project, under one of its open milestones if chosen. A
+task filed under the project that its reader cannot read shows in the
+project's Related, as a Restricted Ref does, quiet and linking nowhere:
+Restricted, a task, by those words alone.
 Filing a task is its Project property, which the kit shows at once as
 it is picked; adding one is a create, a task the server makes, so it
 shows once it settles and the extension declares no `intends`

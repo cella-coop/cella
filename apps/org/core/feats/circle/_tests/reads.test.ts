@@ -2,7 +2,8 @@
 // is made, enabled and forced: one naming its owning circle under the
 // policy `circle`, a registry under `registry`, which every reader reads,
 // a graft's link table under `ends`, which reads a row where every end
-// it names reads;
+// it names reads, and `ends_links`, by which `circle.linked` reads a row
+// where any end reads;
 // and `circle.unsecured()`, which fails `cella migrate`, names a table
 // that escapes it. On a database holding only the app's core and this
 // library, in a transaction rolled back. Run by `cella test slice circle`.
@@ -72,13 +73,13 @@ test('a link table takes core\'s policy ends, and a row reads where every end it
     await db.query(`GRANT SELECT ON ledger_sale.billed TO cella_app`)
     await db.query(`INSERT INTO ledger_sale.billed (line, sale) VALUES ('l1', 's1'), ('l2', NULL)`)
     const policies = await db.query(`SELECT polname::text AS p FROM pg_policy WHERE polrelid = 'ledger_sale.billed'::regclass ORDER BY 1`)
-    assert.deepEqual(policies.rows.map((r) => r.p), ['ends', 'ends_guards'])
+    assert.deepEqual(policies.rows.map((r) => r.p), ['ends', 'ends_guards', 'ends_links'])
     assert.deepEqual((await db.query('SELECT circle.unsecured() AS t')).rows, [])
-    const reads = async (ids: string) => {
+    const reads = async (ids: string, from = 'ledger_sale.billed') => {
       await db.query(`SELECT set_config('test.reads', $1, true)`, [ids])
       await db.query('SET LOCAL ROLE cella_app')
       try {
-        return (await db.query<{ line: string }>('SELECT line FROM ledger_sale.billed ORDER BY line')).rows.map((r) => r.line)
+        return (await db.query<{ line: string }>(`SELECT line FROM ${from} ORDER BY line`)).rows.map((r) => r.line)
       } finally {
         await db.query('RESET ROLE')
       }
@@ -88,6 +89,17 @@ test('a link table takes core\'s policy ends, and a row reads where every end it
     assert.deepEqual(await reads('l1,s1'), ['l1'])
     assert.deepEqual(await reads('l2'), ['l2'], 'an end left null reads where the others do')
     assert.deepEqual(await reads('l1,l2,s1'), ['l1', 'l2'])
+    // Through core's `circle.linked`, a row reads where any end reads, as
+    // a Ref resolves, each end judged by its own policy as the reader.
+    const linked = 'circle.linked(NULL::ledger_sale.billed)'
+    assert.deepEqual(await reads('l1', linked), ['l1'], 'a reader of one end reads the link')
+    assert.deepEqual(await reads('s1', linked), ['l1'])
+    assert.deepEqual(await reads('l2', linked), ['l2'])
+    assert.deepEqual(await reads('', linked), [], 'a reader of no end reads no row')
+    await db.query('SAVEPOINT nolink')
+    await db.query('SET LOCAL ROLE cella_app')
+    await assert.rejects(db.query('SELECT * FROM circle.linked(NULL::ledger.line)'), /ledger\.line is no link table/)
+    await db.query('ROLLBACK TO SAVEPOINT nolink')
     const refused = async (sql: string, pattern: RegExp) => {
       await db.query('SAVEPOINT refused')
       await assert.rejects(db.query(sql), pattern)

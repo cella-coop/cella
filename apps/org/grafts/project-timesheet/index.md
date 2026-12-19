@@ -1,6 +1,6 @@
 +++
 title = "project-timesheet"
-updated = 2026-12-17
+updated = 2026-12-18
 +++
 
 Time against a project, what it spent of the budget, what it cost the
@@ -54,7 +54,13 @@ the project its time is for and are no records of their own, so it keeps
 no circle of its own and declares its ends, `entry = timesheet.entry.id,
 project = project.project.id`. It takes core's policy `ends`, so a
 booking reads where the entry and the project both read, each under its
-own feat's row-level policies, in its own circle.
+own feat's row-level policies, in its own circle. Its reads of an
+entry's project and of a project's latest entries read it through
+core's `circle.linked` instead, the bookings either of whose ends their
+reader reads ([reading](../../core/feats/circle/index.md#reading)), so a
+booking shows to a reader of either end, the other as Restricted
+([permission
+propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 ## Actions
 
@@ -138,22 +144,36 @@ project is refused, leaving no entry; a call of two, one on an
 archived project, books the other alone in one entry and refuses it by
 its place. `_tests/conformance.test.ts`
 replays a fixture log holding `booked` at every version through its
-upcaster chain into its evolve.
+upcaster chain into its evolve. `_tests/reads.test.ts`: a project's
+latest entries, read as a reader of the project alone, show an entry of
+another circle as a Restricted row after the one they read, every field
+null, and its hours by member only the member they read; the Project
+column, read as a reader of the entry alone, names its project
+Restricted, with no id, and the project's page shows them no entry; and
+a reader of both, or read whole, reads each whole.
 
 ## Reads
 
-`costed` reads as its reader, each booked entry as its time does; `burn`, a project's time at the coop's rates, sums the whole for every member, declared `audience: shared by project`, and so reads timesheet's table and never `costed`, whose rows a view over it reads as their reader too (`server/drivers/pg/002-cost.sql`, `server/drivers/pg/003-reads.sql`).
+`costed` reads as its reader, each booked entry as its time does, through the booking's own policy, `ends`, so an entry or a project its reader cannot read is none of what it holds; `burn`, a project's time at the coop's rates, sums the whole for every member, declared `audience: shared by project`, and so reads timesheet's table and never `costed`, whose rows a view over it reads as their reader too (`server/drivers/pg/002-cost.sql`, `server/drivers/pg/003-reads.sql`).
+
+Its reads of a booking read it through `circle.linked`, so a booking shows to a reader of either end, the end they cannot read as Restricted, by its role's words alone, never its id, its title or its time:
+
+- the timesheets' Project column names a project its reader cannot read Restricted, with no id, so the entry shows in no project's jump to its time;
+- a project's latest entries, on the project's Budget tab, show an entry its reader cannot read as a Restricted row after those they read, its id, member, day, hours and kind null, drawn as Restricted, linking nowhere, and in the page's Related as Restricted, an entry. Having no day, such a row is never among the latest of those they read: the twenty rows are those they read, latest first, then Restricted ones while room is left.
+
+A project's time reads only bookings of a project its reader reads; its hours by member read `costed`, so they sum only the entries its reader reads; its hours, billable hours and spend read `burn`, the whole, as its audience declares. `_tests/reads.test.ts` (`cella test slice project-timesheet`) holds each as a reader of the project alone, of the entry alone and of both.
 
 project-timesheet reads the feats it joins only through their published queries, never their tables, but for the sums it shares ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): project's `project.portfolio` and `project.progress` and timesheet's `timesheet.logged`, each reading as its reader, so a booked entry and a project's forecast show only to whoever reads them, and its trigger judges a booking by them as its writer. `burn` and its analytical contract's views, which share a project's time with every reader as their audiences declare, read as their owner: they read project's analytical contract, `project.projects` and `project.milestones`, and timesheet's table, `timesheet.entry`, listed in `tools/joined.mjs`, since Postgres reads a reader's query nested in an owner's view as the view's reader and timesheet publishes no view of its entries that reads as its owner.
 
 ## Shell
 
 Adds to each entry its project's title, a field the timesheets group
-and filter by; to each project its hours and what they spent, a
+and filter by, Restricted where its reader cannot read the project; to
+each project its hours and what they spent, a
 card field of the projects' gallery, and its project's id, a hidden field by
 which a project's page jumps in Related to its time. On a project's Budget
 tab it adds: the hours, billable hours and what they spent, the hours by member,
-the latest entries and logging time against the project as the acting
+the latest entries, an entry its reader cannot read Restricted, and logging time against the project as the acting
 member, for the circle they name among those they sit in that day, the
 project's offered first where they sit in it, so the entry goes into
 their month of that circle. Logging time is a create, an entry the server makes, so it

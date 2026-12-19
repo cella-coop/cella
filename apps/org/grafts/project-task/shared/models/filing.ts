@@ -12,12 +12,14 @@ export interface Filed {
   options: { value: string; label: string }[]
 }
 
-// A task of a project, as the project's page lists it.
+// A task of a project, as the project's page lists it: one its reader
+// cannot read is Restricted, its id, title, status, priority and due day
+// null, its milestone the filing's own.
 export interface Listed {
-  id: string
-  title: string
-  status: string
-  priority: string
+  id: string | null
+  title: string | null
+  status: string | null
+  priority: string | null
   due: string | null
   phase: string | null
 }

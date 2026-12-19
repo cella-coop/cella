@@ -4,9 +4,10 @@ import { meetings } from '@cella/org-meeting/bindings'
 import { people } from '@cella/org-person/bindings'
 
 // The graft's client side: how many came to each meeting, and on a
-// member's page the meetings they were marked at. Who was expected and
-// the attendance block are meeting-membership's, which knows the
-// seats.
+// member's page the meetings they were marked at, one its reader cannot
+// read Restricted, linking nowhere, as a Ref they cannot read shows.
+// Who was expected and the attendance block are meeting-membership's,
+// which knows the seats.
 export const app: App = mounted('meeting-membership', [], [
   extend(meetings, {
     columns: [{ key: 'present', label: 'Present', kind: 'number', role: 'hidden', value: (r: { present?: number }) => r.present ?? null }],
@@ -14,7 +15,11 @@ export const app: App = mounted('meeting-membership', [], [
   extend(people, {
     page: {
       related: (a: Attended[]) =>
-        a.slice(0, 6).map((m) => ({ label: m.title, sub: `${date(m.at)}, ${m.status}`, href: `/meetings/${m.meeting}` })),
+        a
+          .slice(0, 6)
+          .map((m) =>
+            m.meeting === null || m.title === null || m.at === null ? { label: 'Restricted', sub: 'meeting' } : { label: m.title, sub: `${date(m.at)}, ${m.status}`, href: `/meetings/${m.meeting}` },
+          ),
     },
   }),
 ])

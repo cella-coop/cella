@@ -3,11 +3,11 @@
 import { plural, type Slice } from '@cella/org-db'
 import { forms } from '@cella/org-bill/api'
 import { approve, pay } from './writes.ts'
-import { postings } from '../drivers/pg/posting.ts'
+import { postings, posts } from '../drivers/pg/posting.ts'
 import { contract } from './contract.ts'
 
 export { approve, pay } from './writes.ts'
-export { postings } from '../drivers/pg/posting.ts'
+export { postings, posts } from '../drivers/pg/posting.ts'
 export { against } from '../drivers/pg/replay.ts'
 
 // A bill's postings on its page, and its approval and payment replaced by
@@ -23,5 +23,7 @@ export const slice: Slice = {
         pay: plural('bill:bill:pay', (_, id) => forms.act(id ?? ''), pay),
       },
     },
+    // What a journal entry posts, on its page, read from the entry's side.
+    transactions: { item: async (db, id) => (await posts(db, [id]))[0] },
   },
 }

@@ -1,6 +1,6 @@
 +++
 title = "document-membership"
-updated = 2026-12-17
+updated = 2026-12-18
 +++
 
 Who has read the coop's texts: a member marks a document's binding
@@ -29,11 +29,15 @@ takes core's policy `ends`, so a reading reads where the version and the
 member both read, each under its own feat's row-level policies: an
 invitee reads their own, since they read their own membership. A
 reading's write names the version's circle, the one its power is asked
-over.
+over. A member's texts read their readings through core's
+`circle.linked` too, the readings either of whose ends their reader
+reads ([reading](../../core/feats/circle/index.md#reading)), so a
+reading shows to a reader of the member, its version as Restricted
+([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 ## Reads
 
-document-membership reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): membership's `membership.roster`, and document's `document.written`, `document.versions` and `document.adopted`, each reading as its reader. `document_membership.texts` reads as its reader too, so it lists a member's text only where its reader reads both the member and the document. Its guard reads them as `cella_guards`, whom the feats' row-level policies let read the whole, so a guard judging past what its reader reads needs no feat's guard query.
+document-membership reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): membership's `membership.roster`, and document's `document.written`, `document.versions` and `document.adopted`, each reading as its reader. `document_membership.texts` reads as its reader too, so it lists a member's text only where its reader reads both the member and the document. A member's texts, `texts`, list after them each reading of the member's of a version its reader cannot read, read through `circle.linked`, as a Restricted row: its document, title, version and adoption null, by its role's words alone, its day the reading's own; the Texts block draws it as Restricted, linking nowhere, and offers it no Mark read. They read only the readings of a member their reader reads; no page lists a version's readers, so a reader of the version alone reads none. `_tests/reads.test.ts` (`cella test slice document-membership`) holds it as a reader of the member alone, of the document alone and of both. Its guard reads them as `cella_guards`, whom the feats' row-level policies let read the whole, so a guard judging past what its reader reads needs no feat's guard query.
 
 ## Actions
 
@@ -115,7 +119,11 @@ row, from the readings the founding carried.
 every version through its upcaster chain into its evolve. `_tests/intended.test.ts`: marking a text read shows it read on the
 day at once, by its evolve, one read already keeping its first day, the
 read untouched for a refusal to return to; a version the texts do not
-hold, and any other write, predict none.
+hold, and any other write, predict none. `_tests/reads.test.ts`: a
+member's texts, read as a reader of the member alone, show their
+reading of a version they cannot read as a Restricted row, as a reader
+of the document alone show nothing, and as a reader of both show the
+text whole.
 
 ## Code
 
@@ -142,7 +150,8 @@ that queries it.
 ## Shell
 
 On a person's page, under Joining, the texts the coop adopted, whether
-they read each, and marking one read, their own. Marking it shows it
+they read each, and marking one read, their own; after them, a reading
+of a version its reader cannot read, as Restricted. Marking it shows it
 read at once, by its extension's `intends`, its own evolve over its own
 data on the person (`intended`); a refusal, as of another member's
 reading, returns it to the reading last read and says why ([immediate

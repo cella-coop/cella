@@ -1,6 +1,6 @@
 +++
 title = "meeting-membership"
-updated = 2026-12-17
+updated = 2026-12-18
 +++
 
 Who came to a meeting, who was expected, the circle's seats on its day,
@@ -26,11 +26,23 @@ meeting.meeting.id, member = membership.member.address`. It takes core's
 policy `ends`, so a mark reads where the meeting and the member both
 read, each under its own feat's row-level policies, in its own circle. A
 mark's write names the meeting's circle, the one its power is asked
-over.
+over. Its reads read it through core's `circle.linked` instead, the marks
+either of whose ends their reader reads
+([reading](../../core/feats/circle/index.md#reading)), so a mark shows
+to a reader of either end, the other as Restricted
+([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 ## Reads
 
 meeting-membership reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): meeting's `meeting.calendar` and `meeting.settings`, and membership's `membership.roster`, each reading as its reader, and `membership.active`, whether a person is an active member on a day. `meeting_membership.roll` and `meeting_membership.quorum` read as their reader too, so a meeting's roll and quorum show only to whoever reads the meeting. Its trigger reads the meeting by meeting's `meeting.pinned`, which locks its row FOR SHARE as its reader. Its guards read them as `cella_guards`, whom the feats' row-level policies let read the whole, so a guard judging past what its reader reads needs no feat's guard query.
+
+Its reads of a mark read it through `circle.linked`, so a mark shows to a reader of either end, the end they cannot read as Restricted, by its role's words alone, never its address, its name or its title, its status and its day the mark's own:
+
+- the marks at a meeting, `marks`, show a member its reader cannot read as a Restricted row after the rest, its member, name and who marked it null; `present` counts each, as `marks` lists it;
+- the roll, `meeting_membership.roll`, reads each seated member's mark to a reader of the meeting whether or not they read the member, so its quorum counts every seat present, and shows a guest they cannot read as a Restricted row, its member null; the attendance block draws it as Restricted, after the rest;
+- the meetings a member was marked at, `attended`, on the member's page, show a meeting its reader cannot read in its Related as Restricted, a meeting, linking nowhere, its id, title and time null, after those they read.
+
+Each reads only a mark whose own record its reader reads: a meeting's only of a meeting they read, a member's only of a member they read. `_tests/reads.test.ts` (`cella test slice meeting-membership`) holds each as a reader of the meeting alone, of the member alone and of both.
 
 ## Actions
 
@@ -120,7 +132,8 @@ that queries it.
 
 The meeting's page posts both, from `meeting-membership`'s attendance
 block; the collection carries how many were present; a person's page
-lists the meetings they were marked at. A mark, a member's own or one the
+lists the meetings they were marked at, one its reader cannot read as
+Restricted. A mark, a member's own or one the
 minutes' keeper records, shows at once on the attendance block and the
 quorum's badge, by `meeting-membership/circles`' extension's `intends`,
 its own evolve over its own data on the meeting (`intended`); a
@@ -152,7 +165,9 @@ shell `meeting-membership/circles`, `api/circles.ts` and
 
 - `meeting_membership.roll`: for each meeting, the members seated in
   its circle on its day, with their marks, then the members marked who
-  are not seated there, its guests. It reads as its reader.
+  are not seated there, its guests. It reads as its reader, its marks
+  through `circle.linked`, so a guest its reader cannot read is a
+  Restricted row, its member null.
 - `meeting_membership.quorum`: each meeting's seats, the seated
   members present and how many must be, the circle's share of its seats
   rounded up. Guests count for nothing. It reads as its reader.

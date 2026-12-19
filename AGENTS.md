@@ -60,10 +60,12 @@ Only a slice's own commands write its data, each through the notary.**
   query: …`, in a guard the graft registers, which its migration grants
   to `cella_guards` alone. A graft `tools/joined.mjs` lists still reads
   the tables listed beside it, a list that only shrinks.
-- *accepted*: **A graft's permissions come from the records it
-  links**: a query needs read access on every end it shows, an end its
-  reader cannot read shown as Restricted, and a command power over
-  every circle it changes or binds
+- *enforced* (`circle.linked`, `circle_person.empowered`, `sql-check`):
+  **A graft's permissions come from the records it links**: a query
+  needs read access on every end it shows, an end its reader cannot
+  read shown as Restricted, and a command power over every circle it
+  changes or binds; a link binding a record that moves circle stands,
+  each read judged again as its reader
   ([permission propagation](_corpus/doc/architecture.md#permission-propagation)).
 - *enforced* (`sql-check`, `circle.scoped`): **A link table reads where
   every end it names reads.** A graft's table whose rows link records of

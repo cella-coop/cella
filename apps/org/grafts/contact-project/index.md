@@ -1,6 +1,6 @@
 +++
 title = "contact-project"
-updated = 2026-12-17
+updated = 2026-12-18
 +++
 
 Whom a project is for: a client, a contact holding the client role
@@ -24,11 +24,23 @@ project.project.id, contact = contact.contact.id`. It takes core's
 policy `ends`, so a commission reads where the project and the contact
 both read, each under its own feat's row-level policies, in its own
 circle. A link's write names the project's circle, the one its power is
-asked over.
+asked over. Its reads read it through core's `circle.linked` instead,
+the commissions either of whose ends their reader reads
+([reading](../../core/feats/circle/index.md#reading)), so a
+commission shows to a reader of either end, the other as Restricted
+([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 ## Reads
 
-contact-project reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): project's `project.portfolio` and contact's `contact.named`, each reading as its reader, so a contact's projects show only the projects its reader reads, and its trigger, judging a write as its member reads, reads them too.
+contact-project reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): project's `project.portfolio` and contact's `contact.named`, each reading as its reader; its trigger, judging a write as its member reads, reads them too.
+
+Its reads of a commission read it through `circle.linked`, so a commission shows to a reader of either end, the end they cannot read as Restricted, by its role's words alone, never its id or its name:
+
+- whom a project is for, on the project's page, shows a contact its reader cannot read as Restricted, a client, linking nowhere, its id and name null;
+- the projects' Client column names such a contact Restricted, with no id, so the project shows on no contact's Projects tab;
+- the projects a contact commissioned, on the contact's page, show a project its reader cannot read as a Restricted row after those they read, its id, title, days and budget null, drawn in its Related as Restricted, a project.
+
+Each reads only a commission whose own record its reader reads: a project's client only of a project they read, a contact's projects only of a contact they read. `_tests/reads.test.ts` (`cella test slice contact-project`) holds each as a reader of the project alone, of the contact alone and of both.
 
 ## Actions
 
@@ -100,7 +112,11 @@ commissions, row for row, from the commissions the founding carried.
 there or a contact that is no client is refused, leaving the commission
 as it was. `_tests/conformance.test.ts` replays a fixture log holding
 `commissioned` at every version through its upcaster chain into its
-evolve.
+evolve. `_tests/reads.test.ts`: whom a project is for, the Client
+column and a contact's projects, read as a reader of the project alone,
+show its contact as Restricted, as a reader of the contact alone show
+its project as a Restricted row, and as a reader of both show each
+whole.
 
 ## Code
 
@@ -126,11 +142,14 @@ that queries it.
 
 Adds to each project the contact's name, a record of the contacts, so
 it is drawn as their chip in the list's line under the title and as a
-card field of the projects' gallery, and to a project's page the client with the form that links
-it, whose picker offers the clients not archived and no other contact;
-to a contact's page, in a Projects tab, the projects it commissioned:
-the projects collection scoped to the contact, by a hidden client id
-column, which names the contact it is `of`, as its jump in Related counts them
+card field of the projects' gallery, and to a project's page the client,
+or Restricted where its reader cannot read the contact, with the form
+that links it, whose picker offers the clients not archived and no
+other contact; to a contact's page, in a Projects tab, the projects it
+commissioned: the projects collection scoped to the contact, by a
+hidden client id column, which names the contact it is `of`, as its
+jump in Related counts them, and in its Related a project it
+commissioned that its reader cannot read, as Restricted
 ([record page
 layout](../../../../_corpus/doc/architecture.md#record-page-layout)).
 

@@ -1,6 +1,6 @@
 +++
 title = "document-meeting"
-updated = 2026-12-17
+updated = 2026-12-18
 +++
 
 A meeting's minutes, written as a document in the block editor.
@@ -21,11 +21,22 @@ their own, so it keeps no circle of its own and declares its ends,
 `meeting = meeting.meeting.id, document = document.document.id`. It
 takes core's policy `ends`, so a meeting's minutes read where the
 meeting and the document both read, each under its own feat's row-level
-policies, in its own circle.
+policies, in its own circle. Its reads read it through core's
+`circle.linked` instead, the minutes either of whose ends their reader
+reads ([reading](../../core/feats/circle/index.md#reading)), so
+minutes show to a reader of either end, the other as Restricted
+([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 ## Reads
 
-document-meeting reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): meeting's `meeting.calendar`, and document's `document.written`, `document.versions` and `document.adopted`, each reading as its reader, so a meeting's minutes show their document, its versions and its adoption only to whoever reads them, and the meetings a document's page offers are those its reader reads. Its guard reads only its own minutes.
+document-meeting reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): meeting's `meeting.calendar`, and document's `document.written`, `document.versions` and `document.adopted`, each reading as its reader. Its guard reads only its own minutes.
+
+Its reads of minutes read them through `circle.linked`, so minutes show to a reader of either end, the end they cannot read as Restricted, by its role's words alone, never its id or its title:
+
+- a meeting's minutes, on its page, kept in a document its reader cannot read, show as Restricted: its Minutes property names them so, linking nowhere, and its Minutes panel says so, with no action, every field of them null and their draft never read;
+- the meeting a document minutes, on the document's page, shows a meeting its reader cannot read in its Related as Restricted, a meeting, linking nowhere, every field null.
+
+Each reads only minutes whose own record its reader reads: a meeting's only of a meeting they read, a document's only of a document they read. `_tests/reads.test.ts` (`cella test slice document-meeting`) holds each as a reader of the meeting alone, of the document alone and of both.
 
 ## Actions
 
@@ -142,7 +153,8 @@ that queries it.
 - The minutes open on the meeting's card, an embed of its Ref,
   `meetings/<id>`, which the meeting feat plugs into core's embed socket
   ([embeds](../../../../_corpus/doc/architecture.md#embeds)); this graft
-  draws no embed. A document's page names the meeting it minutes.
+  draws no embed. A document's page names the meeting it minutes, in
+  its Related, or Restricted where its reader cannot read it.
 
 ## Lanterne
 
@@ -157,7 +169,10 @@ Slice tests: the junction's sides, and the guard. `_tests/evolve.test.ts`
 and replayed by its evolve gives the same minutes, row for row, from the
 minutes the founding carried. `_tests/conformance.test.ts` replays a
 fixture log holding `kept` at every version through its upcaster chain
-into its evolve.
+into its evolve. `_tests/reads.test.ts`: a meeting's minutes and the
+meeting a document minutes, read as a reader of the meeting alone, show
+the document as Restricted, as a reader of the document alone show the
+meeting as Restricted, and as a reader of both show each whole.
 
 ## Analytics
 

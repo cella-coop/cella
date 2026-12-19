@@ -3,18 +3,22 @@ export interface Rebill {
   project: string
 }
 
-// An expense's project, and the live projects it may be filed under.
+// An expense's project, and the live projects it may be filed under. A
+// project its reader cannot read is Restricted: `restricted`, its id and
+// title null; an expense under none, the coop's own, is not.
 export interface Filed {
   project: string | null
   title: string | null
+  restricted: boolean
   projects: { id: string; title: string }[]
 }
 
-// What a project's members spent for it, in cents, and each expense.
 // What a project's members spent for it, approved and pending, per
-// currency: never one sum of unlike ones.
+// currency: never one sum of unlike ones; and each expense, amounts in
+// its currency's minor units, one its reader cannot read Restricted,
+// every field null.
 export interface Spent {
   approved: { currency: string; amount: number }[]
   pending: { currency: string; amount: number }[]
-  expenses: { id: string; label: string; day: string; currency: string; total: number; status: string }[]
+  expenses: { id: string | null; label: string | null; day: string | null; currency: string | null; total: number | null; status: string | null }[]
 }

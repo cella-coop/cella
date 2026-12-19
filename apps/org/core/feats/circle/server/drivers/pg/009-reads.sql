@@ -65,6 +65,23 @@ RETURN schema IN ('cella', 'vault', 'migration', 'public', 'information_schema',
 -- where the others do. A write's transaction sees the whole, and the
 -- guards role reads the whole. A link declared on a table that names a
 -- circle is refused: a link keeps no circle of its own.
+--
+-- Beside `ends`, a link table takes `ends_links`, for `cella_links`
+-- alone: an OR of the same EXISTS, so a row reads to that role where any
+-- end reads. The role logs in as no one and is a member of the app role,
+-- so every end reads to it under the app role's own policies, as the
+-- reader `cella.actor` names; it owns `circle.linked_as_reader`, which
+-- `circle.linked` calls, the one way the app reads a link by any of its
+-- ends.
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'cella_links') THEN
+    CREATE ROLE cella_links NOLOGIN NOSUPERUSER NOBYPASSRLS INHERIT NOCREATEDB NOCREATEROLE;
+  END IF;
+END
+$$;
+GRANT cella_app TO cella_links;
+
 CREATE FUNCTION circle.scoped() RETURNS event_trigger LANGUAGE plpgsql
 SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
@@ -72,6 +89,7 @@ DECLARE
   linked record;
   e record;
   test text;
+  either text;
 BEGIN
   FOR made IN
     SELECT DISTINCT d.objid::regclass AS t, d.schema_name AS s
@@ -116,6 +134,7 @@ BEGIN
       RAISE EXCEPTION '% names a circle, so it is no link: a link keeps no circle of its own and reads where every end reads; drop its circle', linked.t;
     END IF;
     test := NULL;
+    either := NULL;
     FOR e IN
       SELECT x.said, regexp_match(btrim(x.said), '^([a-z_][a-z0-9_]*)\s*=\s*([a-z_][a-z0-9_]*)\.([a-z_][a-z0-9_]*)\.([a-z_][a-z0-9_]*)$') AS m
       FROM regexp_split_to_table(substr(linked.said, 6), ',') x(said)
@@ -136,16 +155,22 @@ BEGIN
         END,
         e.m[2], e.m[3], e.m[4], linked.s, linked.r, e.m[1]
       ));
+      either := concat_ws(' OR ', either, format(
+        '(%4$I.%5$I.%6$I IS NOT NULL AND EXISTS (SELECT FROM %1$I.%2$I e WHERE e.%3$I = %4$I.%5$I.%6$I))',
+        e.m[2], e.m[3], e.m[4], linked.s, linked.r, e.m[1]
+      ));
     END LOOP;
     EXECUTE format('DROP POLICY IF EXISTS registry ON %s', linked.t);
     EXECUTE format('DROP POLICY IF EXISTS registry_guards ON %s', linked.t);
     EXECUTE format('DROP POLICY IF EXISTS ends ON %s', linked.t);
     EXECUTE format('DROP POLICY IF EXISTS ends_guards ON %s', linked.t);
+    EXECUTE format('DROP POLICY IF EXISTS ends_links ON %s', linked.t);
     EXECUTE format(
       'CREATE POLICY ends ON %s TO cella_app USING ((SELECT cella.sees(%L)) OR (%s)) WITH CHECK (true)',
       linked.t, linked.s, test
     );
     EXECUTE format('CREATE POLICY ends_guards ON %s FOR SELECT TO cella_guards USING (true)', linked.t);
+    EXECUTE format('CREATE POLICY ends_links ON %s FOR SELECT TO cella_links USING (%s)', linked.t, either);
   END LOOP;
 END
 $$;
@@ -154,6 +179,58 @@ REVOKE EXECUTE ON FUNCTION circle.scoped() FROM PUBLIC;
 CREATE EVENT TRIGGER scoped ON ddl_command_end
   WHEN TAG IN ('CREATE TABLE', 'COMMENT')
   EXECUTE FUNCTION circle.scoped();
+
+-- A link as a Ref resolves (architecture.md, "Permission propagation"):
+-- the rows of the link table `link`'s type names, `NULL::<schema>.<table>`,
+-- any end of which its reader reads. It runs as `cella_links`, whom
+-- every end's own row-level policies judge as the reader and the link's
+-- `ends_links` lets read a row where any end reads, so it shows no row
+-- the reader reads no end of. A table `circle.scoped` made no link is
+-- refused. A query reading it reads each end through its feat's
+-- published query, as its reader, and shows one that finds no row as
+-- Restricted. A reader who sees every row, a write's transaction or a
+-- superuser's tools and tests (`cella.sees`), reads every row of it, as
+-- they read every other table: the link table itself, not as
+-- `cella_links`, which would judge them as no reader at all.
+CREATE FUNCTION circle.link_table(link anyelement) RETURNS regclass
+LANGUAGE plpgsql STABLE SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+  t regclass;
+BEGIN
+  SELECT c.oid INTO t
+  FROM pg_class c JOIN pg_policy p ON p.polrelid = c.oid AND p.polname = 'ends_links'
+  WHERE c.reltype = pg_typeof(link);
+  IF t IS NULL THEN
+    RAISE EXCEPTION '% is no link table: circle.linked reads only a table commented ''link: <column> = <schema>.<table>.<key>, …''', pg_typeof(link)
+      USING ERRCODE = 'invalid_parameter_value';
+  END IF;
+  RETURN t;
+END
+$$;
+
+CREATE FUNCTION circle.linked_as_reader(link anyelement) RETURNS SETOF anyelement
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+  RETURN QUERY EXECUTE format('SELECT * FROM %s', circle.link_table(link));
+END
+$$;
+ALTER FUNCTION circle.linked_as_reader(anyelement) OWNER TO cella_links;
+COMMENT ON FUNCTION circle.linked_as_reader(anyelement) IS 'audience: readers of any end of the link: a link table''s rows, each where its reader reads one of its ends, under that end''s own row-level policies';
+REVOKE EXECUTE ON FUNCTION circle.linked_as_reader(anyelement) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION circle.linked_as_reader(anyelement) TO cella_app;
+
+CREATE FUNCTION circle.linked(link anyelement) RETURNS SETOF anyelement
+LANGUAGE plpgsql STABLE SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+  t regclass := circle.link_table(link);
+BEGIN
+  IF cella.sees(t::text) THEN
+    RETURN QUERY EXECUTE format('SELECT * FROM %s', t);
+  ELSE
+    RETURN QUERY SELECT * FROM circle.linked_as_reader(link);
+  END IF;
+END
+$$;
 
 -- The tables of the feats and the grafts, and of core's structure, that
 -- escape the reading rule:

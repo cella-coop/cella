@@ -1,6 +1,6 @@
 +++
 title = "invoice-project"
-updated = 2026-12-17
+updated = 2026-12-18
 +++
 
 Which project an invoice bills work of. An invoice that names no project
@@ -29,11 +29,23 @@ invoice.invoice.id, project = project.project.id`. It takes core's
 policy `ends`, so a charge reads where the invoice and the project both
 read, each under its own feat's row-level policies, in its own circle. A
 link's write names the invoice's circle, the one its power is asked
-over.
+over. Its reads read it through core's `circle.linked` instead, the
+charges either of whose ends their reader reads
+([reading](../../core/feats/circle/index.md#reading)), so a charge
+shows to a reader of either end, the other as Restricted
+([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 ## Reads
 
-invoice-project reads the feats it joins only through their published queries, never their tables, but for the sums it shares ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): invoice's `invoice.billing` and project's `project.portfolio`, each reading as its reader, so a project's invoices show only those its reader reads, and its trigger reads them too. Its analytical contract reads invoice's, `invoice.invoices`, as its owner. `invoiced`, which shares a project's sums with every reader, as its audience declares, reads invoice's table as its owner, listed in `tools/joined.mjs`: Postgres reads a reader's query nested in an owner's view as the view's reader.
+invoice-project reads the feats it joins only through their published queries, never their tables, but for the sums it shares ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): invoice's `invoice.billing` and project's `project.portfolio`, each reading as its reader; its trigger reads them too. Its analytical contract reads invoice's, `invoice.invoices`, as its owner. `invoiced`, which shares a project's sums with every reader, as its audience declares, reads invoice's table as its owner, listed in `tools/joined.mjs`: Postgres reads a reader's query nested in an owner's view as the view's reader.
+
+Its reads of a charge read it through `circle.linked`, so a charge shows to a reader of either end, the end they cannot read as Restricted, by its role's words alone, never its id or its title:
+
+- the project an invoice bills, on the invoice's page, shows a project its reader cannot read as Restricted, a project, linking nowhere, its id and title null;
+- the invoices' Project column names such a project Restricted;
+- the invoices of a project, on the project's page, show an invoice its reader cannot read as a Restricted row after those they read, its id, label, day, currency, net and voiding null, drawn in its Budget tab as a Restricted row linking nowhere and in its Related as Restricted, an invoice; its Invoiced figure, and the tab's Net, sum only the invoices its reader reads.
+
+Each reads only a charge whose own record its reader reads: an invoice's project only of an invoice they read, a project's invoices only of a project they read. The projects' Invoiced column reads `invoiced`, the sum it shares, every invoice charged to a project whoever reads it. `_tests/reads.test.ts` (`cella test slice invoice-project`) holds each read of a charge as a reader of the invoice alone, of the project alone and of both.
 
 ## Actions
 
@@ -99,7 +111,11 @@ holding `charged` at every version through its upcaster chain into its
 evolve. `_tests/intended.test.ts`: naming a project shows the invoice
 charged to it at once, by its evolve, and moving it shows the new one,
 the read untouched for a refusal to return to; a project it does not
-offer, and any other write, predict none.
+offer, and any other write, predict none. `_tests/reads.test.ts`: the
+project an invoice bills, the Project column and a project's invoices,
+read as a reader of the invoice alone, show its project as Restricted,
+as a reader of the project alone show its invoice as a Restricted row,
+none of what its nets sum, and as a reader of both show each whole.
 
 ## Invariants
 
@@ -133,9 +149,11 @@ that queries it.
 
 Adds to the invoices the project each charges, a column a table shows
 once a view does, drawn as the project's chip; to an invoice's page its
-project and, a panel of its overview, the form that names it; to a
-project's page what it invoiced, among its figures, and its
-invoices, on its Budget tab. Naming the project shows it at once, in
+project, or Restricted where its reader cannot read it, and, a panel of
+its overview, the form that names it; to a project's page what it
+invoiced, among its figures, and its invoices, on its Budget tab, one
+its reader cannot read a Restricted row linking nowhere and Restricted
+in its Related. Naming the project shows it at once, in
 the panel and as the invoice's Project, by its extension's `intends`,
 its own evolve over its own data on the invoice (`intended`); a
 refusal returns the invoice to the project last read and says why

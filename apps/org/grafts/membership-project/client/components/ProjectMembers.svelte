@@ -12,6 +12,10 @@
 
   const intend = useIntend()
   const people = $derived(data.members.map((m) => ({ value: m.address, label: m.name, who: m.name })))
+  // The project members its reader reads, by address: one they cannot
+  // read, who is Restricted, they cannot pick, and the project members
+  // written here leave out.
+  const placed = $derived(data.placed.flatMap((m) => (m.address ? [m.address] : [])))
 
   const set = (lead: string, members: string[]) =>
     intend('place', [['lead', lead], ['members', members.join(',')]])
@@ -24,13 +28,13 @@
   value={data.lead?.address ?? ''}
   none="No one"
   stay
-  onpick={(v) => set(String(v), data.placed.map((m) => m.address))}
+  onpick={(v) => set(String(v), placed)}
 />
 <Pick
   label="Members"
   heading="Members"
   options={people}
-  value={data.placed.map((m) => m.address)}
+  value={placed}
   multi
   onpick={(v) => set(data.lead?.address ?? '', [...v])}
 />

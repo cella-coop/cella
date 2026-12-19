@@ -56,11 +56,20 @@ project.project.id, member = membership.member.address`. They take
 core's policy `ends`, so a project's members read where the project and the member
 both read, each under its own feat's row-level policies, in its own
 circle. A placing names the project's circle, the one its power is
-asked over.
+asked over. Its reads read them through core's `circle.linked` instead,
+the leads and members either of whose ends their reader reads
+([reading](../../core/feats/circle/index.md#reading)), so a project's
+members show to a reader of either end, the other as Restricted
+([permission
+propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 ## Reads
 
-membership-project reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): project's `project.portfolio` and membership's `membership.roster`, each reading as its reader, and `membership.active`, whether a person is an active member on a day. `membership_project.pot` reads as its reader too, so a project's pot shows only to whoever reads the project. Its share's trigger reads the project by project's `project.pinned`, which locks its row FOR UPDATE as its reader. Its guards read them as `cella_guards`, whom the feats' row-level policies let read the whole, so a guard judging past what its reader reads needs no feat's guard query.
+membership-project reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): project's `project.portfolio` and membership's `membership.roster`, each reading as its reader, with a member's name from core's `person.person`, and `membership.active`, whether a person is an active member on a day. `membership_project.pot` reads as its reader too, so a project's pot shows only to whoever reads the project.
+
+Its reads of a project's members read `lead` and `member` through `circle.linked`, so its project members show to a reader of either end, a member its reader cannot read, by `membership.roster` and `person.person`, as Restricted, by its role's words alone, never their address or their name: a project's lead, on the project's page, shows such a member as Restricted, their address and name null, and its project members show each such member as a Restricted row after those they read, each drawn in the page's Related as Restricted, a lead or a member. It reads only the project members of a project its reader reads, so a reader of the members alone sees no project member of a project they do not read. `_tests/reads.test.ts` (`cella test slice membership-project`) holds each as a reader of the project alone, of the members alone and of both. A share is a record of its own, not a link, and shows as its own row's policies say.
+
+Its share's trigger reads the project by project's `project.pinned`, which locks its row FOR UPDATE as its reader. Its guards read them as `cella_guards`, whom the feats' row-level policies let read the whole, so a guard judging past what its reader reads needs no feat's guard query.
 
 ## Actions
 
@@ -207,13 +216,19 @@ of the lead or the members shows the project members it sets at once,
 by its evolve, by name in the order the page reads them, the read
 untouched for a refusal to return to; one of no lead and no members
 shows none; one naming a member not active, and any other write,
-predict none.
+predict none. `_tests/reads.test.ts`: a project's lead and project
+members, read as a reader of the project alone, show its members of
+another circle as Restricted, their address and name null, after the
+project members they read; as a reader of the members alone, none; and
+as a reader of both, or read whole, each whole.
 
 ## Shell
 
 Adds to each project what was shared out (a hidden column); to a
 project's page its People property, its project members, the lead and
-the rest, whose popover sets them, and on its Budget tab its shares,
+the rest, whose popover sets them, a lead or a member its reader cannot
+read drawn in its Related as Restricted, linking nowhere, and on its
+Budget tab its shares,
 what is left, and the form that grants one; to a person's Membership
 tab, the shares they hold. A pick in the popover shows the project
 members at once, in the property and the popover, by its extension's

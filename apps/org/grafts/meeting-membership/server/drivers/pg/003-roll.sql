@@ -1,15 +1,20 @@
 -- Who is expected at a meeting: the members seated in its circle on its
 -- day, each with their mark if they have one, and the members marked who
--- are not seated there, who came as guests.
+-- are not seated there, who came as guests. Its marks read through core's
+-- `circle.linked`, each at a meeting its reader reads, so a guest they
+-- cannot read is a Restricted row, its member null, its mark its own,
+-- and a seated member's mark reads to a reader of the meeting whether or
+-- not they read the member.
 CREATE VIEW meeting_membership.roll WITH (security_invoker = true) AS
 SELECT m.id AS meeting, s.member, true AS seated, a.status
 FROM meeting.calendar m
 CROSS JOIN LATERAL circle.seated(m.circle, m.at::date) AS s(member)
-LEFT JOIN meeting_membership.attendance a ON a.meeting = m.id AND a.member = s.member
+LEFT JOIN circle.linked(NULL::meeting_membership.attendance) a ON a.meeting = m.id AND a.member = s.member
 UNION ALL
-SELECT a.meeting, a.member, false, a.status
-FROM meeting_membership.attendance a
+SELECT a.meeting, r.address, false, a.status
+FROM circle.linked(NULL::meeting_membership.attendance) a
 JOIN meeting.calendar m ON m.id = a.meeting
+LEFT JOIN membership.roster r ON r.address = a.member
 WHERE NOT EXISTS (SELECT FROM circle.seated(m.circle, m.at::date) s WHERE s = a.member);
 
 -- Whether a meeting is quorate: its seats, the seated members present,

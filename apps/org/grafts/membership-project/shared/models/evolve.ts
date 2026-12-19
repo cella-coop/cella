@@ -207,7 +207,7 @@ export function intended(action: string, p: Pot, by: { actor: string; day: strin
   }
   const shown: Evolved = {
     shares: new Map(),
-    placed: new Map(p.lead || p.placed.length ? [['', { project: '', lead: p.lead?.address ?? null, members: p.placed.map((m) => m.address) }]] : []),
+    placed: new Map(p.lead || p.placed.length ? [['', { project: '', lead: p.lead?.address ?? null, members: p.placed.flatMap((m) => (m.address ? [m.address] : [])) }]] : []),
   }
   const e = event({ n: 0, op: 'membership-project:project:place', actor: by.actor, date: by.day, payload: { project: '', lead: lead || null, members: named }, v: versions }, '')!
   const next = evolve(shown, e).placed.get('')

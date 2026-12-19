@@ -7,11 +7,13 @@
   // here from its draft, its embeds drawn through core's embed socket, and
   // written on the document's page, which its footer opens. Until they
   // are begun, beginning them, its footer's action, starts the document,
-  // opening on the meeting's card and its agenda. A panel after the
-  // meeting's body.
+  // opening on the meeting's card and its agenda. Minutes kept in a
+  // document its reader cannot read are Restricted, with no action. A
+  // panel after the meeting's body.
   let { data }: { data: OnMeeting; id: string } = $props()
 
-  const m = $derived(data.minutes)
+  const m = $derived(data.minutes && data.minutes.document !== null ? data.minutes : null)
+  const restricted = $derived(data.minutes !== null && m === null)
   const stands = $derived(
     m ? [m.versions ? `${m.versions} ${m.versions === 1 ? 'version' : 'versions'}, the latest ${m.latest}` : 'no version saved', m.adopted ? `${m.adopted} adopted` : 'none adopted'] : null,
   )
@@ -25,9 +27,11 @@
   {/if}
 {/snippet}
 
-<Panel title="Minutes" icon={icons.FileText} meta={stands} actions={data.cancelled && !m ? undefined : write}>
+<Panel title="Minutes" icon={icons.FileText} meta={stands} actions={restricted || (data.cancelled && !m) ? undefined : write}>
   {#if m}
     <Reader canon={m.draft} label={m.title} />
+  {:else if restricted}
+    <Empty text="Restricted: its minutes are kept in a document you cannot read." />
   {:else if data.cancelled}
     <Empty text="Cancelled: it has no minutes." />
   {:else}

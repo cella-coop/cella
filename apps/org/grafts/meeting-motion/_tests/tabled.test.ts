@@ -110,10 +110,11 @@ test('in a write, an item tables a motion its member reads, never one they do no
 
 // The link keeps no circle and reads where its item and its motion both
 // read: Noa, who reads coordination alone, reads no tabling of Brand's
-// motion on coordination's agenda, and `tabling` tells her its item
-// tables one, which the reads show as Restricted; Sacha, who reads every
-// circle, reads it; Ivo, who reads none, is told nothing.
-test('the link reads where both its ends read, and tabling names an item\'s motion to a reader of the item alone', async () => {
+// motion on coordination's agenda through its table, and core's
+// `circle.linked` tells her its item tables one, which the reads show as
+// Restricted; Sacha, who reads every circle, reads it; Ivo, who reads
+// none, is told nothing.
+test('the link reads where both its ends read, and circle.linked names an item\'s motion to a reader of the item alone', async () => {
   const sacha = 'sacha@agenda.example'
   const noa = 'noa@agenda.example'
   const ivo = 'ivo@agenda.example'
@@ -148,7 +149,7 @@ test('the link reads where both its ends read, and tabling names an item\'s moti
         await db.query('SET LOCAL ROLE cella_app')
         await db.query(`SELECT set_config('cella.actor', $1, true)`, [actor])
         const links = (await db.query<{ motion: string }>(`SELECT motion FROM meeting_motion.tabled WHERE item = $1`, [item])).rows.map((r) => r.motion)
-        const told = (await db.query<{ motion: string }>(`SELECT motion FROM meeting_motion.tabling('coordination-2026-10-12')`)).rows.map((r) => r.motion)
+        const told = (await db.query<{ motion: string }>(`SELECT motion FROM circle.linked(NULL::meeting_motion.tabled) WHERE item = $1`, [item])).rows.map((r) => r.motion)
         return { links, told }
       } finally {
         await db.query('ROLLBACK TO SAVEPOINT reading')

@@ -3,8 +3,9 @@ export interface Person {
   name: string
 }
 
-// Who does a task, and whom it may go to.
+// Who does a task, and whom it may go to. An assignee its reader cannot
+// read is Restricted, their address and name null.
 export interface Assigned {
-  assignee: Person | null
+  assignee: { address: string | null; name: string | null } | null
   members: Person[]
 }

@@ -1,6 +1,6 @@
 +++
 title = "expense-file"
-updated = 2026-12-17
+updated = 2026-12-18
 +++
 
 The receipts on an expense: files of class `expense-receipt` about its
@@ -19,7 +19,12 @@ own, so it keeps no circle of its own and declares its ends, `expense
 = expense.expense.id, file = file.file.id`. It takes core's policy
 `ends`, so a receipt reads where the expense and the file both read,
 each under its own feat's row-level policies, in its own circle. An
-attach names the expense's circle, the one its power is asked over.
+attach names the expense's circle, the one its power is asked over. Its
+reads read it through core's `circle.linked` instead, the receipts
+either of whose ends their reader reads
+([reading](../../core/feats/circle/index.md#reading)), so a receipt
+shows to a reader of either end, the other as Restricted
+([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 ## Actions
 
@@ -85,7 +90,16 @@ the file feat's guard or this one opens them. `_tests/opens.test.ts`
 and only receipts, one to hire none, and no seat nothing. In Lanterne,
 Julien, as finance, opens Sofia's receipt; Thomas does not.
 
-It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)), never their tables: an expense through expense's `expense.claims` and a file through file's `file.kept`, each reading as its reader. Its guard runs as `cella_guards`, which reads every expense, so it judges the claim the write names, and needs no guard query; `opens` reads the receipt as the app reads it, and a receipt the reader may not read opens to no one.
+## Reads
+
+It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)), never their tables: an expense through expense's `expense.claims` and a file through file's `file.kept`, each reading as its reader, but for a receipt's blob, which `file.kept` does not publish: its reads read the blob from file's table, under the same row-level policy, only of a file `file.kept` shows them, and its name, type, size and day by core's `blob.held`. Its guard runs as `cella_guards`, which reads every expense, so it judges the claim the write names, and needs no guard query; `opens` reads the receipt as the app reads it, and a receipt the reader may not read opens to no one.
+
+Its reads of a receipt read it through `circle.linked`, so a receipt shows to a reader of either end, the end they cannot read as Restricted, by its role's words alone, never its id or its name:
+
+- the receipts of an expense, on the expense's page, show a receipt its reader cannot read as a Restricted row after those they read, its id, name, type, size and day null, opening nothing, drawn in its Related as Restricted, a receipt;
+- the expenses' Receipts column, and `counts`, count what that list shows, a receipt its reader cannot read among them.
+
+Each reads only a receipt of an expense its reader reads: a reader of the receipt alone, as an approver of expenses reads every receipt, reads none of an expense they do not read. `_tests/reads.test.ts` (`cella test slice expense-file`) holds each as a reader of the expense alone, of the receipt alone and of both.
 
 ## Folds
 
@@ -145,6 +159,11 @@ by its evolve gives the same receipts, row for row, from the links the
 founding carried; evolve refuses a file attached twice.
 `_tests/conformance.test.ts` replays a fixture log holding `receipted`
 at every version through its upcaster chain into its evolve.
+`_tests/reads.test.ts`: an expense's receipts, the Receipts column and
+`counts`, read as a reader of the expense alone, show and count its
+receipt as a Restricted row; as a reader of the receipt alone, nothing of
+an expense they do not read; and as a reader of both, the receipt whole.
+`_tests/opens.test.ts`: who a power over expenses opens a receipt to.
 
 ## Code
 
@@ -171,7 +190,8 @@ that queries it.
 
 The expenses' New form, a claim with its receipt as a file; how many
 receipts each expense holds; and on an expense's page, in a Receipts tab, its receipts,
-each opening as its file, with another attached. A claim and a receipt
+each opening as its file, one its reader cannot read a Restricted row
+opening nothing, with another attached. A claim and a receipt
 attached are creates, each a record no page shows before it stands, so
 each shows once it settles and its extension declares no `intends`
 ([immediate

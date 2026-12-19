@@ -1,6 +1,6 @@
 +++
 title = "bill-transaction"
-updated = 2026-12-17
+updated = 2026-12-18
 +++
 
 A bill's approval and its payment post balanced entries, in the same
@@ -42,7 +42,12 @@ its ends, `entry = transaction.entry.id, bill = bill.bill.id`. It
 takes core's policy `ends`, so a posting reads where the entry and
 the bill both read, each under its own feat's row-level policies,
 in its own circle. A posting is made by the bill's own write, which
-names the bill's circle, and names none of its own.
+names the bill's circle, and names none of its own. Its read of a
+bill's postings reads it through core's `circle.linked` instead, the
+postings either of whose ends their reader reads
+([reading](../../core/feats/circle/index.md#reading)), so a posting
+shows to a reader of either end, the other as Restricted
+([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 ## Guards
 
@@ -100,7 +105,9 @@ by its evolve gives the same links, row for row, from the links the
 founding carried; evolve refuses an approval keeping no posting and a
 bill charged twice. `_tests/conformance.test.ts` replays a fixture log
 holding `charged` and `settled` at every version through its upcaster
-chain into its evolve.
+chain into its evolve. `_tests/reads.test.ts`: a bill's postings, read as a reader of the bill alone, show each entry
+as one Restricted row, its event alone; as a reader of the books alone,
+none; and as a reader of both, every line whole. From the entry's side, an entry's postings, read as a reader of the books alone, show the bill it posts as one Restricted row, its event alone; as a reader of both, the bill; and as a reader of the bill alone, nothing.
 
 ## Handlers
 
@@ -143,6 +150,8 @@ refusal by any guard or trigger rolls all of it back.
 
 It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)), never their tables: a bill through bill's `bill.booked` and an entry's lines through transaction's `transaction.lines`, each reading as its reader, so `lines` and `posts` answer for a reader only what they read. Its guards, `charged` and `paid`, read the bill they judge through `bill.booked` and the entry it posted through the journal's guard query, `transaction.journal_entries`, which only `cella_guards` reads.
 
+Its read of a bill's postings reads them through `circle.linked`, so a posting shows to a reader of either end, the end they cannot read as Restricted, by its role's words alone, never its id or its title: a bill's postings, on its page, show an entry its reader cannot read as one Restricted row after those they read, its event alone, its id, day, account, side and amount null, drawn in its Postings tab as a Restricted row linking nowhere and in its Related as Restricted, its charge or its payment; none of its amounts shows. It reads only the postings of a bill its reader reads, through `bill.booked`, and each entry and its lines through transaction's `transaction.entries` and `transaction.lines`, as their reader reads them. Its read of an entry's postings, `posts`, reads them from the entry's side through `circle.linked` too, each of an entry its reader reads, through `transaction.entries`, and the bill each posts through `bill.booked`, as its reader reads it: an entry's page shows, in its Related, the bill it posts, linked to its page, and a bill its reader cannot read as Restricted, linking nowhere, its charge or its payment alone, its id null; no title, party or amount of it shows. So a reader of the books alone reads the bill an entry posts as Restricted, and a reader of the bill alone, who reads no posting of the bill from the entry's side, since they cannot read the entry, reads its entry as Restricted on the bill's page. `_tests/reads.test.ts` (`cella test slice bill-transaction`) holds both sides as a reader of the bill alone, of the books alone and of both.
+
 ## Code
 
 Bill-transaction is laid out ([where code lives](../../../../_corpus/doc/architecture.md#where-code-lives)):
@@ -157,7 +166,7 @@ and no `src/`.
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Books` port, an event's lines and the bill's postings loaded and the posting that links its entry appended; its reads of a bill's postings; its rules compiled to its guards' SQL; and its replay equality, `against` |
 | `server/api/` | api | its slice, its writes bound to the pg driver (`writes.ts`), its analytical contract and `against`; `./api` |
 | `client/components/` | components | `Books` |
-| `client/api/views/` | app | its extension of the bills collection, which the shell mounts; `./app` |
+| `client/api/views/` | app | its extensions of the bills collection and of the journal's transactions, which the shell mounts; `./app` |
 
 `approve` and `pay` reach the database only through the `Books` port, opened on
 the write's transaction ([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
@@ -167,7 +176,9 @@ that queries it.
 ## Shell
 
 Replaces the bill feat's approve and pay with these, and adds a bill's
-postings, line by line, to its page in a Postings tab.
+postings, line by line, to its page in a Postings tab, an entry its
+reader cannot read a Restricted row linking nowhere and Restricted in
+its Related; and to a journal entry's page, in its Related, the bill it posts, linking to its page, or Restricted, linking nowhere, where its reader cannot read it.
 
 Its Postings tab draws only the UI core's own `Table` and `Value`
 kinds; no raw element, no `class=` and no `Intl` of its own.

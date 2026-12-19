@@ -4,11 +4,11 @@
 // with the Distribute button where the posting that followed was refused.
 import { plural, type Slice } from '@cella/org-db'
 import { distributeDistribution, distributed } from './writes.ts'
-import { posted } from '../drivers/pg/posted.ts'
+import { posted, posts } from '../drivers/pg/posted.ts'
 import { contract } from './contract.ts'
 
 export { distributeDistribution, distributed } from './writes.ts'
-export { posted } from '../drivers/pg/posted.ts'
+export { posted, posts } from '../drivers/pg/posted.ts'
 export { against } from '../drivers/pg/replay.ts'
 export type { Posted } from '../../shared/models/posted.ts'
 
@@ -22,6 +22,8 @@ export const slice: Slice = {
         distribute: plural('returns:distribution:distribute', (form, id) => ({ distribution: id ?? '', motion: form.get('motion') }), distributeDistribution),
       },
     },
+    // What a journal entry posts, on its page, read from the entry's side.
+    transactions: { item: async (db, id) => (await posts(db, [id]))[0] },
   },
   on: {
     'returns:distribution:approve': distributed,

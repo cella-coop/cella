@@ -17,11 +17,12 @@ export interface Attached {
   file: string
 }
 
-// The receipts an expense holds, each a file the member may open.
+// The receipts an expense holds, each a file the member may open; one
+// its reader cannot read is Restricted, every field null.
 export interface Receipt {
-  id: string
-  name: string
-  type: string
-  size: number
-  uploaded: string
+  id: string | null
+  name: string | null
+  type: string | null
+  size: number | null
+  uploaded: string | null
 }

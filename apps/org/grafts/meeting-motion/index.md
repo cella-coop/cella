@@ -1,6 +1,6 @@
 +++
 title = "meeting-motion"
-updated = 2026-12-17
+updated = 2026-12-18
 +++
 
 Motions on an agenda: an item that tables a motion, and where the
@@ -28,15 +28,22 @@ meeting.item.id, motion = motion.motion.id`. It takes core's policy
 `ends`, so a tabling reads where its item and its motion both read,
 each under its own feat's row-level policies, in its own circle.
 
-`meeting_motion.tabling(meeting)` runs as its owner and says which
-motion each item of a meeting tables, to whoever reads the item's
-circle and to no one else. The graft's reads resolve each motion as
-their reader, so a reader of the agenda who cannot read the motion an
-item tables sees it as Restricted.
+Its reads read it through core's `circle.linked` instead, the
+tablings either of whose ends their reader reads
+([reading](../../core/feats/circle/index.md#reading)), so a tabling
+shows to a reader of either end, the other as Restricted
+([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 ## Reads
 
-meeting-motion reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): meeting's `meeting.calendar` and `meeting.agenda`, and motion's `motion.docket`, each reading as its reader, so a meeting's tabled items show a motion only to whoever reads it, and its trigger, judging a write as its member reads (`circle.reads`), reads the docket too.
+meeting-motion reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): meeting's `meeting.calendar` and `meeting.agenda`, and motion's `motion.docket`, each reading as its reader; its trigger, judging a write as its member reads (`circle.reads`), reads the docket too.
+
+Its reads of a tabling read it through `circle.linked`, so a tabling shows to a reader of either end, the end they cannot read as Restricted, by its role's words alone, never its id or its title:
+
+- the motions a meeting's agenda tables, on the meeting's page, show a motion its reader cannot read as Restricted, by its item alone, never its id, its title or its circle, in its Motions tabled and in its Related;
+- the meetings a motion is tabled at, on the motion's page, show a meeting its reader cannot read in its Related as Restricted, a meeting, linking nowhere, every field null, one for each such meeting, after those they read.
+
+Each reads only a tabling whose own record its reader reads: a meeting's only of an item they read, a motion's only of a motion they read. An item is in its meeting's circle, and one removed leaves its tabling: a reader of the meeting finds no item and reads nothing of it, and a reader of the motion alone, who cannot tell a removed item from one standing, reads its meeting as Restricted. `_tests/reads.test.ts` (`cella test slice meeting-motion`) holds each as a reader of the meeting alone, of the motion alone and of both.
 
 ## Actions
 
@@ -129,8 +136,8 @@ named by its member. Tabling one is a create, an agenda item the server
 numbers, so it shows once it settles and the extension declares no
 `intends` ([immediate
 intent](../../../../_corpus/doc/architecture.md#immediate-intent)). On
-a motion's page, the meetings it is tabled at whose agenda its reader
-reads. The minutes' motions draw through core's embed socket, by the
+a motion's page, the meetings it is tabled at, in its Related, one its
+reader cannot read as Restricted. The minutes' motions draw through core's embed socket, by the
 motion feat's own plug
 ([embeds](../../../../_corpus/doc/architecture.md#embeds)); this graft
 draws no embed.
@@ -146,7 +153,12 @@ October: nine tablings in all.
 
 Slice tests: the trigger's two sides; the motion its member reads, in
 a write and outside one; the link reading where both its ends read; and
-`tabling` naming each item's motion to a reader of the item alone.
+core's `circle.linked` naming each item's motion to a reader of the item
+alone. `_tests/reads.test.ts`: a meeting's tabled motions and a motion's
+meetings, read as a reader of the meeting alone, show the motion as
+Restricted, as a reader of the motion alone show each meeting as a
+Restricted row, a removed item's too, and as a reader of both show each
+whole, a removed item's meeting not at all.
 `_tests/evolve.test.ts` (`cella test slice meeting-motion`): a fixture
 log folded by its fold and replayed by its evolve gives the same
 tablings, row for row, from the tablings the founding carried.

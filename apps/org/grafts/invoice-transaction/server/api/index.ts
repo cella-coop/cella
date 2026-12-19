@@ -3,12 +3,12 @@
 import { plural, type Slice } from '@cella/org-db'
 import { forms } from '@cella/org-invoice/api'
 import { annul, issue, payment } from './writes.ts'
-import { postings } from '../drivers/pg/posting.ts'
+import { postings, posts } from '../drivers/pg/posting.ts'
 import { invoices } from './imports.ts'
 import { contract } from './contract.ts'
 
 export { annul as void, issue, payment } from './writes.ts'
-export { postings } from '../drivers/pg/posting.ts'
+export { postings, posts } from '../drivers/pg/posting.ts'
 export { against } from '../drivers/pg/replay.ts'
 
 // An invoice's postings on its page, and its issue, payments and void
@@ -27,5 +27,7 @@ export const slice: Slice = {
         void: plural('invoice:invoice:void', (form, id) => forms.voiding(form, id ?? ''), annul),
       },
     },
+    // What a journal entry posts, on its page, read from the entry's side.
+    transactions: { item: async (db, id) => (await posts(db, [id]))[0] },
   },
 }

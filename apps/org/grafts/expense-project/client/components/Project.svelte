@@ -4,7 +4,9 @@
 
   // The project an expense was spent for, to bill on to its client: its
   // choice in the body and filing it under that one in the footer; only
-  // its member may. A panel of the expense's overview.
+  // its member may. A panel of the expense's overview. Filed under a
+  // project its reader cannot read, it says Restricted, offering the live
+  // projects to file it under instead.
   let { data }: { data: Filed; id: string } = $props()
 
   const form = $props.id()
@@ -13,7 +15,7 @@
 
 <Panel title="Billed on to" icon={icons.Briefcase}>
   <Form id={form} action="rebill" bare reset={false}>
-    <Field label="Project" name="project" {options} value={data.project ?? ''} placeholder="the coop’s own" />
+    <Field label="Project" name="project" {options} value={data.project ?? ''} placeholder={data.restricted ? 'Restricted' : 'the coop’s own'} />
   </Form>
   {#snippet actions()}
     <Button type="submit" {form} lead={verb('File')}>File</Button>

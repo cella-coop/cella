@@ -53,17 +53,19 @@ const plural = (body: unknown) => JSON.stringify(body ?? null).includes('"items"
 
 // The fields a command's described body declares for its first form, as
 // the description names them: each `name:kind`, `?` after one a call may
-// leave out, a choice's values after it; none where its slice declares
-// none yet, so its fields are free.
+// leave out, a choice's values after it, a family `<family>.*`, one
+// field for each of its names; none where its slice declares none yet,
+// so its fields are free.
 function declared(body: unknown): string[] {
-  type Field = { 'x-cella-kind'?: string; enum?: string[] }
-  type Fields = { properties?: Record<string, Field>; required?: string[]; additionalProperties?: unknown }
+  type Field = { 'x-cella-kind'?: string; 'x-cella-field'?: string; enum?: string[] }
+  type Fields = { properties?: Record<string, Field>; patternProperties?: Record<string, Field>; required?: string[]; additionalProperties?: unknown }
   const bodies = ((body as { content?: Record<string, { schema?: { oneOf?: { properties?: { fields?: Fields } }[] } }> } | undefined)?.content?.['application/json']?.schema?.oneOf ?? [])
   const fields = bodies.map((b) => b.properties?.fields).find((f) => f !== undefined)
   if (!fields || fields.additionalProperties !== false) {
     return []
   }
-  return Object.entries(fields.properties ?? {}).map(([name, f]) => `${name}${fields.required?.includes(name) ? '' : '?'}:${f['x-cella-kind'] ?? 'text'}${f.enum ? `(${f.enum.join('|')})` : ''}`)
+  const named = Object.entries(fields.properties ?? {}).concat(Object.values(fields.patternProperties ?? {}).flatMap((f) => (f['x-cella-field'] ? [[f['x-cella-field'], f] as [string, Field]] : [])))
+  return named.map(([name, f]) => `${name}${fields.required?.includes(name) ? '' : '?'}:${f['x-cella-kind'] ?? 'text'}${f.enum ? `(${f.enum.join('|')})` : ''}`)
 }
 
 // The described calls, one line each, a command with the fields it

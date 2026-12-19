@@ -161,6 +161,21 @@ pub struct Flag {
     pub currency: Option<String>,
 }
 
+impl Flag {
+    /// Whether the flag `name` is this one: its own name, or for a family,
+    /// `<family>.*`, any name it begins, `<family>.<name>`.
+    #[must_use]
+    pub fn takes(&self, name: &str) -> bool {
+        match self.name.strip_suffix(".*") {
+            Some(family) => name
+                .strip_prefix(family)
+                .and_then(|rest| rest.strip_prefix('.'))
+                .is_some_and(|rest| !rest.is_empty()),
+            None => self.name == name,
+        }
+    }
+}
+
 /// The flags a command takes, read from its operation in the description
 /// (architecture.md, "User commands"): the fields its body declares for
 /// the form `form` names, else for its first form; `None` where its slice
@@ -193,17 +208,24 @@ pub fn flags(op: &Value, form: Option<&str>) -> Option<Vec<Flag>> {
             .unwrap_or_default()
     };
     let required = texts(&fields["required"]);
+    let flag = |name: &str, s: &Value| Flag {
+        name: name.to_owned(),
+        kind: s["x-cella-kind"].as_str().unwrap_or("text").to_owned(),
+        required: required.iter().any(|r| r == name),
+        values: texts(&s["enum"]),
+        currency: s["x-cella-currency"].as_str().map(str::to_owned),
+    };
+    let families = fields["patternProperties"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .filter_map(|(_, s)| s["x-cella-field"].as_str().map(|name| flag(name, s)));
     Some(
         fields["properties"]
             .as_object()?
             .iter()
-            .map(|(name, s)| Flag {
-                name: name.clone(),
-                kind: s["x-cella-kind"].as_str().unwrap_or("text").to_owned(),
-                required: required.contains(name),
-                values: texts(&s["enum"]),
-                currency: s["x-cella-currency"].as_str().map(str::to_owned),
-            })
+            .map(|(name, s)| flag(name, s))
+            .chain(families)
             .collect(),
     )
 }
@@ -232,7 +254,13 @@ fn listing(slice: &str, flags: Option<&[Flag]>) -> String {
             None => {}
         }
         let kind = if f.kind == "texts" { "text" } else { &f.kind };
-        out.push_str(&format!("\n  --{} <{kind}>", f.name));
+        match f.name.strip_suffix(".*") {
+            Some(family) => {
+                said.insert(0, "one for each of its names".to_owned());
+                out.push_str(&format!("\n  --{family}.<name> <{kind}>"));
+            }
+            None => out.push_str(&format!("\n  --{} <{kind}>", f.name)),
+        }
         if !said.is_empty() {
             out.push_str(&format!("  {}", said.join(", ")));
         }
@@ -246,12 +274,18 @@ pub fn undeclared(a: &Asked, flags: &[Flag]) -> Result {
     let Some((name, _)) = a
         .fields
         .iter()
-        .find(|(n, _)| !flags.iter().any(|f| f.name == *n))
+        .find(|(n, _)| !flags.iter().any(|f| f.takes(n)))
     else {
         return Ok(());
     };
     let call = a.call.as_deref().unwrap_or_default();
-    let names: Vec<String> = flags.iter().map(|f| format!("--{}", f.name)).collect();
+    let names: Vec<String> = flags
+        .iter()
+        .map(|f| match f.name.strip_suffix(".*") {
+            Some(family) => format!("--{family}.<name>"),
+            None => format!("--{}", f.name),
+        })
+        .collect();
     Err(usage(format!(
         "--{name} is no flag of cella {} {call}; it takes {}, and --{} for its record",
         a.slice,
@@ -972,6 +1006,40 @@ mod tests {
         );
         assert!(
             listing("expense", Some(&declared)).contains("--vat <money>  in the base currency")
+        );
+    }
+
+    /// A family a form declares, `arg.*`, takes a flag for each of its
+    /// names, `--arg.<name>`, and no other.
+    #[test]
+    fn a_family_takes_a_flag_for_each_of_its_names() {
+        let op = json!({ "requestBody": { "content": { "application/json": { "schema": { "oneOf": [
+            { "type": "object", "properties": { "fields": {
+                "type": "object",
+                "properties": { "kind": { "type": "string", "x-cella-kind": "text" } },
+                "patternProperties": { "^arg\\..+$": { "type": "string", "x-cella-kind": "text", "x-cella-field": "arg.*" } },
+                "additionalProperties": false
+            } } }
+        ] } } } } });
+        let declared = flags(&op, None).unwrap();
+        assert_eq!(declared.len(), 2);
+        assert!(declared[1].takes("arg.grantee"));
+        assert!(!declared[1].takes("arg."));
+        assert!(!declared[1].takes("argue"));
+        assert!(
+            undeclared(
+                &asked(&words("circle put --kind grant --arg.grantee role:finance")).unwrap(),
+                &declared
+            )
+            .is_ok()
+        );
+        let wrong =
+            undeclared(&asked(&words("circle put --grantee x")).unwrap(), &declared).unwrap_err();
+        assert_eq!(wrong.code, 2);
+        assert!(wrong.msg.unwrap().contains("it takes --kind, --arg.<name>"));
+        assert!(
+            listing("circle", Some(&declared))
+                .contains("--arg.<name> <text>  one for each of its names")
         );
     }
 

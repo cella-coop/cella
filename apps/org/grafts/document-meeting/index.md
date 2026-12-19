@@ -1,6 +1,6 @@
 +++
 title = "document-meeting"
-updated = 2026-12-18
+updated = 2026-12-19
 +++
 
 A meeting's minutes, written as a document in the block editor.
@@ -62,6 +62,11 @@ meeting feat's command it replaces, and its action is `plural`
 `onDocument` of documents, take the ids they read and answer one value
 for each, in their order, the meetings' summaries read once for the
 call.
+
+Beginning the minutes declares its form's fields beside its reader,
+none, its record the meeting, so the command takes no flag but its
+record's, and a field it names is refused before anything is signed
+([rest](../../../../_corpus/doc/architecture.md#rest)).
 
 ## Guards
 

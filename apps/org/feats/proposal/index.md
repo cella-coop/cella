@@ -143,6 +143,19 @@ holds their SQL; the api binds each handler to it
 (`server/api/writes.ts`), so
 `adopt`, as `motion-proposal` calls it, takes no port.
 
+Its forms declare their fields beside their readers, in
+`server/api/forms.ts`, `comments.ts` and `body.ts`, and a command's
+flags, and its body in the description, are those fields
+([rest](../../../../_corpus/doc/architecture.md#rest)): a draft's `title`, required, `circle` and `joint`; a
+revision's `note`; an author's `person`, required; a comment's
+`text`, required, and `parent` (a number); a resolve's `comment` (a
+number), required, and `resolved`, `true` to resolve it; a reaction's
+`comment` and `emoji`, required, and `on`, `true` to turn it on; a
+body's save, core body's `saved`: its `snapshot`, required, `base`
+and `contributor`, a list; and a publish and a withdrawal none, their
+record the proposal. So `cella proposal draft --help` lists them, and a
+flag or a field none declares is refused before anything is signed.
+
 ## Guards
 
 Each refuses as early as it can and says what would fix it, naming no

@@ -1,5 +1,5 @@
 import { action, type Body, type Db, type Form } from '@cella/org-db'
-import { b64 } from '@cella/org-body/models'
+import { b64, saved } from '@cella/org-body/models'
 import type { BodySave } from '../../shared/models/body.ts'
 import { saveBody } from './writes.ts'
 import { bodied, bodyCircle, bodyEdits, savedBody } from '../drivers/pg/body.ts'
@@ -10,7 +10,8 @@ import { bodied, bodyCircle, bodyEdits, savedBody } from '../drivers/pg/body.ts'
 
 // An editor's save, as its browser posts it: the merged snapshot in
 // base64 in `snapshot`, the hash of the saved body it merged in `base`,
-// and one `contributor` an address.
+// and one `contributor` an address, as core body's `saved` declares
+// them.
 export function saving(form: Form, id: string): BodySave {
   const snapshot = form.get('snapshot')
   if (!snapshot) {
@@ -20,7 +21,7 @@ export function saving(form: Form, id: string): BodySave {
 }
 
 export const bodyActions = {
-  save: action('proposal:body:save', (form, id) => saving(form, id ?? ''), saveBody),
+  save: action('proposal:body:save', (form, id) => saving(form, id ?? ''), saveBody, saved),
 }
 
 export const bodyMount: Body = { circle: bodyCircle, saved: savedBody, save: 'save', edits: bodyEdits }

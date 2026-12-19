@@ -1,6 +1,6 @@
 +++
 title = "meeting-membership"
-updated = 2026-12-18
+updated = 2026-12-19
 +++
 
 Who came to a meeting, who was expected, the circle's seats on its day,
@@ -72,6 +72,14 @@ the entity it writes, and the meeting's actions are `plural`
 (`@cella/org-db`). Its reads by id, `marks` of meetings and `attended`
 of members, take the ids they read and answer one list for each, in
 their order, read in one query.
+
+Marking attendance declares its fields beside its reader, and a
+command's flags, and its body in the description, are those fields
+([rest](../../../../_corpus/doc/architecture.md#rest)): a member marking their own reads `status`, one of
+present, excused and absent, required; the minutes' keeper recording
+another's reads it and `member`, required. So `cella
+meeting-membership mark --help` lists them, and a flag or a field none
+declares is refused before anything is signed.
 
 ## Folds
 

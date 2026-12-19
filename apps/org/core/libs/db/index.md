@@ -60,7 +60,9 @@ as data beside its reader, each a `FormField` of its name: its kind,
 `FieldKind`, a text, a list of texts, a file, or one of core's field types,
 number, money, date and ref, whether a post must carry it, for a
 choice the values it takes, and for money the currency it is typed in,
-`base` or the field that carries it; `action` and `plural` take it last, keep it as
+`base` or the field that carries it, a name `<family>.*` declaring a family,
+every field named `<family>.<name>`, which `fieldOf(fields, name)` finds;
+`action` and `plural` take it last, keep it as
 the action's `fields` and hand the reader `declared(op, fields, form)`, a
 form reading no other field and each by its kind, a read of another
 thrown naming it (architecture.md, "Rest"); `money.ts`, typed money read by string, never through

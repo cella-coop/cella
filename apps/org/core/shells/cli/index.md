@@ -121,7 +121,8 @@ power and by build ([the cli shell](../../../../../_corpus/doc/architecture.md#t
   declares, read from its body in the description (`flags` in
   `src/call.rs`): `cella <slice> <call> --help` lists each with its
   kind, whether a call must give it and a choice's values, a list of
-  texts posted as a list however often its flag is given, and a flag
+  texts posted as a list however often its flag is given, a family,
+  `<family>.*`, a flag for each of its names, `--arg.<name>`, and a flag
   it does not declare is a usage error, exit 2, before anything is
   signed; a command whose slice declares none yet, one
   `tools/forms.mjs` lists pending, takes free flags, as its help says.

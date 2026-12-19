@@ -151,12 +151,13 @@ test('a query’s argument changing changes the description and its version, and
 // read from `root`; a word it does not know fails the test, so no shape
 // passes unread.
 function fits(schema: Record<string, unknown>, value: unknown, root: Described): boolean {
-  const known = ['type', 'properties', 'required', 'additionalProperties', 'anyOf', 'oneOf', 'items', 'minItems', 'maxLength', 'enum', '$ref', 'description', 'x-cella-kind', 'x-cella-currency']
+  const known = ['type', 'properties', 'patternProperties', 'required', 'additionalProperties', 'anyOf', 'oneOf', 'items', 'minItems', 'maxLength', 'enum', '$ref', 'description', 'x-cella-kind', 'x-cella-currency', 'x-cella-field']
   const unknown = Object.keys(schema).filter((k) => !known.includes(k))
   assert.deepEqual(unknown, [], 'the description uses only the words this test reads')
   const s = schema as {
     type?: string
     properties?: Record<string, Record<string, unknown>>
+    patternProperties?: Record<string, Record<string, unknown>>
     required?: string[]
     additionalProperties?: false | Record<string, unknown>
     anyOf?: Record<string, unknown>[]
@@ -189,7 +190,7 @@ function fits(schema: Record<string, unknown>, value: unknown, root: Described):
       return false
     }
     for (const [k, x] of Object.entries(value)) {
-      const own = s.properties?.[k]
+      const own = s.properties?.[k] ?? Object.entries(s.patternProperties ?? {}).find(([p]) => new RegExp(p, 'u').test(k))?.[1]
       if (own ? !fits(own, x, root) : s.additionalProperties === false ? true : s.additionalProperties && !fits(s.additionalProperties, x, root)) {
         return false
       }

@@ -1,6 +1,6 @@
 +++
 title = "motion-proposal"
-updated = 2026-12-17
+updated = 2026-12-19
 +++
 
 Motions weighing proposals: which proposals a motion weighs, at which
@@ -292,6 +292,15 @@ the motion's circle, and a seat there that counts on the day: whoever
 may put a motion of a circle may have it weigh a proposal. A ballot
 needs `vote`, which the motion's procedure gives the seats on its roll,
 as a stance does.
+
+Its forms declare their fields beside their readers, and a command's
+flags, and its body in the description, are those fields
+([rest](../../../../_corpus/doc/architecture.md#rest)): a consideration's `revision`, `p-3@2`, required; a
+ballot's `choose`, the one option chosen, `approve`, those approved,
+and `option` beside `mark`, each option by name with its mark, each of
+the three a list. So `cella motion-proposal cast --help` lists them,
+and a flag or a field none declares is refused before anything is
+signed.
 
 ## Public
 

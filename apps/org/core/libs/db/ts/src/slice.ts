@@ -87,15 +87,27 @@ export interface FormField {
 // Every field a command's form reads, by its name, declared once beside
 // its reader: the description writes them into the command's body, the
 // cli lists them as its flags, and the form the reader is handed reads
-// no other.
+// no other. A name `<family>.*` declares a family, every field named
+// `<family>.<name>`, its names known only as the form is read, as a
+// motion's arguments are its kind's.
 export type FormFields = Readonly<Record<string, FormField>>
+
+// The field `fields` declares by `name`: its own, else its family's.
+export function fieldOf(fields: FormFields, name: string): FormField | undefined {
+  if (Object.hasOwn(fields, name)) {
+    return fields[name]
+  }
+  const dot = name.indexOf('.')
+  const family = dot > 0 && dot < name.length - 1 ? `${name.slice(0, dot)}.*` : undefined
+  return family && Object.hasOwn(fields, family) ? fields[family] : undefined
+}
 
 // `form` reading only the fields `fields` declares, each by its kind: a
 // read of another is the action's own fault, refused naming the field,
 // and so is a file read of a text field or a text read of a file.
 export function declared(op: Permission, fields: FormFields, form: Form): Form {
   const field = (name: string, file: boolean) => {
-    const f = fields[name]
+    const f = fieldOf(fields, name)
     if (!f) {
       throw new Error(`${op}'s form reads ${name}, a field its action does not declare`)
     }

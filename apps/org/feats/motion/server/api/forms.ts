@@ -1,7 +1,21 @@
-import { minor, type Db, type Form } from '@cella/org-db'
+import { minor, type Db, type Form, type FormFields } from '@cella/org-db'
 import { kinds } from '../drivers/pg/motion.ts'
-import type { Arg, Carried, Propose } from '../../shared/models/motion.ts'
+import { stances, type Arg, type Carried, type Propose } from '../../shared/models/motion.ts'
 import type { Post } from '../../shared/models/thread.ts'
+
+// The New form's fields: the circle the motion is put to, the person or
+// circle it is put in the name of, its title, deadline and reasons, what
+// it decides, its `kind`, and that kind's arguments, a family, each
+// `arg.<name>` its kind declares.
+export const proposed = {
+  circle: { kind: 'text', required: true },
+  author: { kind: 'text' },
+  title: { kind: 'text', required: true },
+  deadline: { kind: 'date', required: true },
+  body: { kind: 'text' },
+  kind: { kind: 'text' },
+  'arg.*': { kind: 'text' },
+} as const satisfies FormFields
 
 // What the New form sends, read into a proposal: the motion, and at most
 // one action, its kind's arguments in fields named `arg.<name>`, read as
@@ -65,6 +79,8 @@ export function args(form: Form, fields: Arg[]): Carried['args'] {
   return out
 }
 
+export const posted = { body: { kind: 'text', required: true }, reply: { kind: 'number' } } as const satisfies FormFields
+
 // A message as the acting member, perhaps answering another: its text, from
 // which the table reads the handles it mentions and the documents it links.
 export function post(form: Form, motion: string, member: string): Post {
@@ -78,3 +94,9 @@ export function post(form: Form, motion: string, member: string): Post {
   }
   return { motion, member, reply: reply ? Number(reply) : null, body }
 }
+
+// A stance as the acting member takes it, one of every method's.
+export const voted = { stance: { kind: 'text', required: true, values: [...new Set(Object.values(stances).flat())] } } as const satisfies FormFields
+
+// Closing a motion reads no field: its record is the motion.
+export const recorded = {} as const satisfies FormFields

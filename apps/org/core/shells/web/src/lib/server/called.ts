@@ -1,4 +1,4 @@
-import { shaped, within, type FormFields, type Schema, type Shape } from '@cella/org-db'
+import { fieldOf, shaped, within, type FormField, type FormFields, type Schema, type Shape } from '@cella/org-db'
 import type { Proof } from '@cella/org-sign'
 import type { Command } from './slices.ts'
 
@@ -187,28 +187,32 @@ export const KEY = /^[\x21-\x7e]{1,255}$/
 // carries them (architecture.md, "Rest"): each its kind, `x-cella-kind`,
 // money the currency it is typed in, `x-cella-currency`,
 // a list of texts an array and every other a text, a choice the values it
-// takes, and none but those; a file a page's form uploads, which a body
-// posted as JSON does not carry, is left out, and named in its
-// description.
+// takes, and none but those; a family, `<family>.*`, every field its
+// name begins, by a pattern, its name as declared its `x-cella-field`; a
+// file a page's form uploads, which a body posted as JSON does not
+// carry, is left out, and named in its description.
 export function fielded(fields: FormFields): Shape {
   const posted = Object.entries(fields).filter(([, f]) => f.kind !== 'file')
   const files = Object.entries(fields).filter(([, f]) => f.kind === 'file').map(([name]) => name)
-  const required = posted.filter(([, f]) => f.required).map(([name]) => name)
+  const required = posted.filter(([name, f]) => f.required && !family(name)).map(([name]) => name)
+  const schema = (f: FormField) =>
+    f.kind === 'texts'
+      ? { type: 'array', items: said, 'x-cella-kind': f.kind }
+      : { ...said, 'x-cella-kind': f.kind, ...(f.values ? { enum: [...f.values] } : {}), ...(f.currency ? { 'x-cella-currency': f.currency } : {}) }
+  const families = posted.filter(([name]) => family(name))
   return {
     type: 'object',
     description: `the write’s fields by name, as its form declares them${files.length ? `; its form also takes the file ${files.join(', ')}, which a page uploads and a body posted as JSON does not carry` : ''}`,
-    properties: Object.fromEntries(
-      posted.map(([name, f]) => [
-        name,
-        f.kind === 'texts'
-          ? { type: 'array', items: said, 'x-cella-kind': f.kind }
-          : { ...said, 'x-cella-kind': f.kind, ...(f.values ? { enum: [...f.values] } : {}), ...(f.currency ? { 'x-cella-currency': f.currency } : {}) },
-      ]),
-    ),
+    properties: Object.fromEntries(posted.filter(([name]) => !family(name)).map(([name, f]) => [name, schema(f)])),
+    ...(families.length ? { patternProperties: Object.fromEntries(families.map(([name, f]) => [`^${family(name)}\\..+$`, { ...schema(f), 'x-cella-field': name }])) } : {}),
     ...(required.length ? { required } : {}),
     additionalProperties: false,
   }
 }
+
+// The family a declared name names, `arg` of `arg.*`; none of a field's
+// own name.
+const family = (name: string): string | undefined => (name.endsWith('.*') ? name.slice(0, -2) : undefined)
 
 // What is wrong with a body's fields by the form's declaration, as
 // `fielded` describes them: a field it does not declare, or a file, a
@@ -220,7 +224,7 @@ function unfit(fields: FormFields, op: string, body: Record<string, unknown>): s
   const names = posted.map(([name]) => name).join(', ') || 'no field'
   const one = (given: Record<string, unknown>, at: string): string | undefined => {
     for (const [k, x] of Object.entries(given)) {
-      const f = fields[k]
+      const f = k.endsWith('.*') ? undefined : fieldOf(fields, k)
       if (!f || f.kind === 'file') {
         return `${at}${k} is no field ${op} takes over JSON: it takes ${names}`
       }
@@ -231,7 +235,7 @@ function unfit(fields: FormFields, op: string, body: Record<string, unknown>): s
         return `${at}${k} is one of ${f.values.join(', ')}, not ${x}`
       }
     }
-    const left = posted.filter(([name, f]) => f.required && !(name in given)).map(([name]) => name)
+    const left = posted.filter(([name, f]) => f.required && !family(name) && !(name in given)).map(([name]) => name)
     return left.length ? `${at}${op} needs ${left.join(', ')}` : undefined
   }
   const own = (x: unknown) => (x && typeof x === 'object' ? (x as Record<string, unknown>) : {})

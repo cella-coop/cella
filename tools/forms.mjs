@@ -24,23 +24,18 @@ import { home } from './layers.mjs'
 import { FIELD_KINDS } from '../apps/org/core/libs/db/ts/src/slice.ts'
 
 // The slices whose forms do not yet declare their fields, each taken off
-// by the stream that declares them: the governance slices', the work
-// slices' and the finance slices'.
+// by the stream that declares them: the work slices' and the finance
+// slices'.
 export const pending = new Set([
   'apps/org/feats/account',
   'apps/org/feats/bill',
   'apps/org/feats/contact',
-  'apps/org/feats/document',
   'apps/org/feats/employment',
   'apps/org/feats/file',
   'apps/org/feats/import',
   'apps/org/feats/invoice',
-  'apps/org/feats/meeting',
-  'apps/org/feats/membership',
-  'apps/org/feats/motion',
   'apps/org/feats/payslip',
   'apps/org/feats/project',
-  'apps/org/feats/proposal',
   'apps/org/feats/report',
   'apps/org/feats/returns',
   'apps/org/feats/task',
@@ -51,18 +46,12 @@ export const pending = new Set([
   'apps/org/grafts/bill-transaction',
   'apps/org/grafts/contact-invoice',
   'apps/org/grafts/contact-project',
-  'apps/org/grafts/document-meeting',
-  'apps/org/grafts/document-membership',
   'apps/org/grafts/employment-project-timesheet',
   'apps/org/grafts/expense-project',
   'apps/org/grafts/invoice-project',
   'apps/org/grafts/invoice-transaction',
-  'apps/org/grafts/meeting-membership',
-  'apps/org/grafts/meeting-motion',
-  'apps/org/grafts/membership-motion',
   'apps/org/grafts/membership-project',
   'apps/org/grafts/membership-task',
-  'apps/org/grafts/motion-proposal',
   'apps/org/grafts/payslip-timesheet',
   'apps/org/grafts/payslip-transaction',
   'apps/org/grafts/project-task',
@@ -78,11 +67,13 @@ const KINDS = FIELD_KINDS
 const isSlice = (x) => !!x && typeof x === 'object' && typeof x.name === 'string' && ['collections', 'extends', 'settings'].some((k) => x[k] && typeof x[k] === 'object')
 
 // Every action the slices among `exported`, an api module's exports,
-// mount, each by where it is mounted, `<slice> <collection>.<write>`. A
-// slice its api makes of a port, as report's of the analytics shell's, is
-// made of none, since only its actions are read.
+// mount, each by where it is mounted, `<slice> <collection>.<write>`: its
+// own slice's and a part's, a namespace's `slice`, as the registry mounts
+// `circles.slice`. A slice its api makes of a port, as report's of the
+// analytics shell's, is made of none, since only its actions are read.
 export function mounted(exported) {
-  const slices = Object.values(exported).flatMap((x) => {
+  const parts = Object.values(exported).flatMap((x) => (x && typeof x === 'object' && !isSlice(x) && isSlice(x.slice) ? [x.slice] : []))
+  const slices = Object.values(exported).concat(parts).flatMap((x) => {
     if (typeof x === 'function' && x.name === 'slice') {
       try {
         return [x({})]
@@ -163,7 +154,8 @@ function sources(repo, dir) {
 }
 
 // Each of `read` naming a field no action of `actions` declares, or a
-// file read of a text field and a text read of a file.
+// file read of a text field and a text read of a file; a name its
+// family declares, `<family>.*`, is declared.
 export function unread(read, actions) {
   const kinds = new Map()
   for (const { action } of actions) {
@@ -173,7 +165,8 @@ export function unread(read, actions) {
   }
   const out = []
   for (const r of read) {
-    const known = kinds.get(r.name)
+    const dot = r.name.indexOf('.')
+    const known = kinds.get(r.name) ?? (dot > 0 ? kinds.get(`${r.name.slice(0, dot)}.*`) : undefined)
     if (!known) {
       out.push(`${r.file}:${r.line}: form.${r.how}('${r.name}') reads a field no action of its slice declares; declare it beside its reader (architecture.md, "Rest")`)
     } else if (r.how === 'file' ? !known.includes('file') : !known.some((k) => k !== 'file')) {

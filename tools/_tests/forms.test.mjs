@@ -65,3 +65,15 @@ test('the tree passes as it stands, expense held; a slice taken off pending befo
   assert.ok(late.errors.includes('tools/forms.mjs: apps/org/feats/expense declares every field its forms read and is still pending; take it out of pending, a list that only shrinks'), late.errors.join('\n'))
   assert.ok(late.errors.some((e) => e.startsWith('tools/forms.mjs: apps/org/feats/nothing is pending and is no slice of the tree')))
 })
+
+test('a part of a slice its api exports as a namespace, `circles.slice`, is found as the registry mounts it', () => {
+  const exported = { slice: { name: 'motion', collections: { motions: { actions: { submit } } } }, circles: { slice: { name: 'motion/circles', extends: { circles: { actions: { put: capture } } } }, about: () => null } }
+  assert.deepEqual(mounted(exported).map((a) => a.where), ['motion motions.submit', 'motion/circles circles.put'])
+})
+
+test('a family, `arg.*`, declares every field its name begins, and no other', () => {
+  const actions = [{ where: 'a', action: { op: 'motion:motion:propose', fields: { kind: { kind: 'text' }, 'arg.*': { kind: 'text' } } } }]
+  assert.deepEqual(undeclared('apps/org/feats/motion', actions), [])
+  assert.deepEqual(unread(reads('x.ts', "form.get('arg.grantee'); form.get('kind')"), actions), [])
+  assert.match(unread(reads('x.ts', "form.get('argue')"), actions)[0], /form\.get\('argue'\) reads a field no action of its slice declares/)
+})

@@ -1,6 +1,6 @@
 // The graft's writes and reactions, its reads, and its slice, which the
 // shell mounts.
-import { action, plural, type Slice } from '@cella/org-db'
+import { action, plural, type FormFields, type Slice } from '@cella/org-db'
 import { arrangeFeature, enableFeature, hideItem, showGroup } from '@cella/org-circle/api'
 import { circles, forms as motionForms } from '@cella/org-motion/api'
 import { apply, carried, close, propose, put } from './writes.ts'
@@ -19,6 +19,15 @@ export { changes } from '../drivers/pg/changes.ts'
 export type { Shown } from '../../shared/models/changes.ts'
 export { amending, appointing, featuring, organization, ruling, standing } from '../drivers/pg/asking.ts'
 export { stances } from '../drivers/pg/asks.ts'
+
+// What each switch on a circle's features page reads: the features laid
+// out, a group shown, a menu item hidden or a feature enabled, each
+// `yes` or `no`; and a close none, its record the motion.
+const arranged = { features: { kind: 'text', required: true } } as const satisfies FormFields
+const shown = { group: { kind: 'text', required: true }, shown: { kind: 'text', values: ['yes', 'no'] } } as const satisfies FormFields
+const hidden = { item: { kind: 'text', required: true }, hidden: { kind: 'text', values: ['yes', 'no'] } } as const satisfies FormFields
+const enabled = { feature: { kind: 'text', required: true }, enabled: { kind: 'text', values: ['yes', 'no'] } } as const satisfies FormFields
+const recorded = {} as const satisfies FormFields
 
 // A motion's roll and outcome on its page and its turnout in the list;
 // its proposal, replaced by one that fixes its roll in the same verdict,
@@ -43,15 +52,15 @@ export const slice: Slice = {
         return r && { ...r, changes: await changes(db, motion) }
       },
       actions: {
-        propose: action('motion:motion:propose', (form, _, deps) => motionForms.propose(form, deps.db), propose),
-        close: action('motion:motion:close', (_, id) => ({ motion: id ?? '' }), close),
+        propose: action('motion:motion:propose', (form, _, deps) => motionForms.propose(form, deps.db), propose, motionForms.proposed),
+        close: action('motion:motion:close', (_, id) => ({ motion: id ?? '' }), close, recorded),
       },
     },
     people: {
       item: (db, member, actor) => standing(db, member, actor),
       actions: {
-        propose: action('motion:motion:propose', (form, id) => forms.standing(form, id ?? ''), put),
-        apply: action('membership:member:apply', (form, id) => forms.applying(form, id ?? ''), apply),
+        propose: action('motion:motion:propose', (form, id) => forms.standing(form, id ?? ''), put, forms.standingFields),
+        apply: action('membership:member:apply', (form, id) => forms.applying(form, id ?? ''), apply, forms.applyingFields),
       },
     },
     // The stances waiting on the acting member, in their inbox.
@@ -63,14 +72,14 @@ export const slice: Slice = {
         return seats && terms ? { ...seats, amending: terms } : null
       },
       actions: {
-        propose: action('motion:motion:propose', (form, _, deps) => motionForms.propose(form, deps.db), propose),
-        appoint: action('motion:motion:propose', (form, id, deps) => forms.appointing(form, id ?? '', deps.db), put),
-        put: action('motion:motion:propose', (form, id, deps) => circles.about(form, id ?? '', deps.db), async (input, deps) => propose(await circles.putting(input, deps.db), deps)),
+        propose: action('motion:motion:propose', (form, _, deps) => motionForms.propose(form, deps.db), propose, motionForms.proposed),
+        appoint: action('motion:motion:propose', (form, id, deps) => forms.appointing(form, id ?? '', deps.db), put, forms.appointingFields),
+        put: action('motion:motion:propose', (form, id, deps) => circles.about(form, id ?? '', deps.db), async (input, deps) => propose(await circles.putting(input, deps.db), deps), circles.concerning),
       },
     },
     mandates: {
       actions: {
-        put: action('motion:motion:propose', (form, id, deps) => circles.revised(form, id ?? '', deps.db), async (input, deps) => propose(await circles.putting(input, deps.db), deps)),
+        put: action('motion:motion:propose', (form, id, deps) => circles.revised(form, id ?? '', deps.db), async (input, deps) => propose(await circles.putting(input, deps.db), deps), circles.concerning),
       },
     },
   },
@@ -89,26 +98,26 @@ export const slice: Slice = {
     organization: {
       read: (db) => organization(db),
       actions: {
-        propose: action('motion:motion:propose', (form, _, deps) => forms.particulars(form, deps.db), propose),
-        basket: action('motion:motion:propose', (form, _, deps) => forms.basket(form, deps.db), propose),
+        propose: action('motion:motion:propose', (form, _, deps) => forms.particulars(form, deps.db), propose, forms.particularsFields),
+        basket: action('motion:motion:propose', (form, _, deps) => forms.basket(form, deps.db), propose, forms.basketFields),
       },
     },
     features: {
       read: async (db, _, circle) => (circle ? featuring(db, circle) : null),
       actions: {
-        arrange: plural('circle:feature:arrange', (form, circle) => ({ circle: circle ?? '', features: form.get('features') }), arrangeFeature),
-        show: plural('circle:group:show', (form, circle) => ({ circle: circle ?? '', group: form.get('group'), shown: form.get('shown') === 'yes' }), showGroup),
-        hide: plural('circle:item:hide', (form, circle) => ({ circle: circle ?? '', item: form.get('item'), hidden: form.get('hidden') === 'yes' }), hideItem),
-        enable: plural('circle:feature:enable', (form, circle) => ({ circle: circle ?? '', feature: form.get('feature'), enabled: form.get('enabled') === 'yes' }), enableFeature),
-        propose: action('motion:motion:propose', (form, _, deps) => motionForms.propose(form, deps.db), propose),
-        basket: action('motion:motion:propose', (form, _, deps) => forms.basket(form, deps.db), propose),
+        arrange: plural('circle:feature:arrange', (form, circle) => ({ circle: circle ?? '', features: form.get('features') }), arrangeFeature, arranged),
+        show: plural('circle:group:show', (form, circle) => ({ circle: circle ?? '', group: form.get('group'), shown: form.get('shown') === 'yes' }), showGroup, shown),
+        hide: plural('circle:item:hide', (form, circle) => ({ circle: circle ?? '', item: form.get('item'), hidden: form.get('hidden') === 'yes' }), hideItem, hidden),
+        enable: plural('circle:feature:enable', (form, circle) => ({ circle: circle ?? '', feature: form.get('feature'), enabled: form.get('enabled') === 'yes' }), enableFeature, enabled),
+        propose: action('motion:motion:propose', (form, _, deps) => motionForms.propose(form, deps.db), propose, motionForms.proposed),
+        basket: action('motion:motion:propose', (form, _, deps) => forms.basket(form, deps.db), propose, forms.basketFields),
       },
     },
     rules: {
       read: async (db, _, circle) => (circle ? ruling(db, circle) : null),
       actions: {
-        propose: action('motion:motion:propose', (form, circle, deps) => forms.settings(form, circle ?? '', deps.db), propose),
-        basket: action('motion:motion:propose', (form, _, deps) => forms.basket(form, deps.db), propose),
+        propose: action('motion:motion:propose', (form, circle, deps) => forms.settings(form, circle ?? '', deps.db), propose, forms.settingsFields),
+        basket: action('motion:motion:propose', (form, _, deps) => forms.basket(form, deps.db), propose, forms.basketFields),
       },
     },
   },

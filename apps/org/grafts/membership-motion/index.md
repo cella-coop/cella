@@ -681,3 +681,21 @@ circle's group switched as a `show-group`, its menu item shown as a
 change of one kind refused as that page's own proposal is. The e2e
 scenario `basket` gathers changes to the particulars and to a circle's
 settings on two pages and proposes them as one motion of the assembly.
+
+Each form it mounts declares its fields beside its reader, in
+`server/api/forms.ts` and `server/api/circles.ts`, and a command's
+flags, and its body in the description, are those fields
+([rest](../../../../_corpus/doc/architecture.md#rest)): a proposal from a member's page its `kind`, one of
+admit, suspend, reinstate and exclude, and `shares` (a number); from a
+circle's its `kind`, seat or unseat, `member`, `role` and `seat`; an
+application its `shares`, required; each with its motion's `deadline`
+(a date), required, and `body`. The particulars and a circle's
+settings read `circle` and `title`, required, the motion's own, and
+each value typed, a family, `arg.*`; the changes to propose read
+`changes`, the list as JSON, `circle` and `title`, each required. A
+features page reads `features`, or a group, an item or a feature with
+its switch, `shown`, `hidden` or `enabled`, `yes` or `no`; the New
+motion form motion's `forms.proposed`, a motion about a circle or a
+mandate motion's `circles.concerning`, and a close none, its record
+the motion. So each command's help lists them, and a flag or a field
+none declares is refused before anything is signed.

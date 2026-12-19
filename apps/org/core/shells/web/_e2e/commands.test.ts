@@ -14,9 +14,10 @@
 // description is kept in the terminal's cache by its fingerprint. A
 // command's help lists its flags, the fields its form declares, and a
 // flag it does not declare exits 2 before anything is signed; core's
-// commands list theirs as expense's do. Run by
+// commands list theirs as expense's do, and motion's its kind's arguments
+// as a family, a flag for each of their names. Run by
 // `cella test e2e commands`.
-// covers: expense task membership core
+// covers: expense task membership core motion
 
 import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -184,4 +185,18 @@ test('core’s commands list their declared fields as flags too: a circle’s vi
   assert.equal(grant.code, 0, grant.err)
   assert.match(grant.out, /^ {2}--scope <text>$/m)
   assert.match(grant.out, /^ {2}--term <number>$/m)
+})
+
+test('a governance command lists its declared fields as flags, a family a flag for each of its names: a motion’s proposal and a stance', async () => {
+  const propose = await cella('motion', 'propose', '--form', 'motions.propose', '--help')
+  assert.equal(propose.code, 0, propose.err)
+  for (const flag of ['circle', 'title']) {
+    assert.match(propose.out, new RegExp(`^ {2}--${flag} <text> {2}required$`, 'm'), `--${flag} is listed, required`)
+  }
+  assert.match(propose.out, /^ {2}--deadline <date> {2}required$/m)
+  assert.match(propose.out, /^ {2}--kind <text>$/m)
+  assert.match(propose.out, /^ {2}--arg\.<name> <text> {2}one for each of its names$/m)
+  const vote = await cella('motion', 'vote', '--help')
+  assert.equal(vote.code, 0, vote.err)
+  assert.match(vote.out, /^ {2}--stance <text> {2}required, one of object, abstain, consent, against, for$/m)
 })

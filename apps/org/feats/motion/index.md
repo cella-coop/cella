@@ -37,6 +37,21 @@ signs, saying what its command declares.
 
 **adopt** and **end** need the motion they cite to have passed and to carry the policy or its end, a protected policy they replace or end to be changed by a motion decided by the procedure it names or a stricter one ([protected policies](#protected-policies)), and the motion's circle to hold a collective mandate for `adopt-policy` or `end-policy`, the powers this feat registers with them by `motion.register_cite`, to which this feat attaches its guards `carried` and `mandated` ([circles](#circles)). **propose** and **close** need the participant's power `propose`, and **post** its `discuss`, each held in the motion's circle: every circle has a participant role, which every seat in it holds there ([circle](../../core/feats/circle/index.md#the-participant-role)); this feat registers the two in `cella.power`. **vote** needs `vote`, the power a motion's procedure gives the seats on its roll and no mandate grants, which this feat registers in `motion.stance_power`, and the stance being the actor's own. A graft whose ballot gives a member's stance lists its action there by `motion.register_stance(action, owner)` (`motion-proposal:ballot:cast`), its power `vote` too, which attaches `motion.operated` to it ([guards](#guards)). Seats are core's and the roll this feat's, whose guards hold them: `motion.sits` on propose, close and post, holding the power to the motion's circle, `motion.on_roll` on vote ([the roll](#the-roll)). Lanterne's assembly motions are put and closed by any of its ten members, by the participant's mandates the founding motion grants; coordination's by its five.
 
+Its forms declare their fields beside their readers, in
+`server/api/forms.ts`, and a command's flags, and its body in the
+description, are those fields ([rest](../../../../_corpus/doc/architecture.md#rest)): a proposal's `circle`,
+`title` and `deadline` (a date), each required, `author`, `body`
+and `kind`, what it decides, and that kind's arguments, a family,
+`arg.*`, each `arg.<name>` its kind declares, `--arg.<name>` on the
+terminal; a stance's `stance`, required, one of the stances a method
+counts; a message's `body`, required, and `reply` (a number); and a
+close none, its record the motion. A motion about a circle or a
+mandate, which membership-motion mounts, reads `circles.concerning`:
+its `kind`, one of grant, change, revoke, disclose and withhold, and
+its `deadline`, each required, its `body` and the kind's arguments,
+`arg.*`. So `cella motion propose --help` lists them, and a flag or a
+field none declares is refused before anything is signed.
+
 ## Public
 
 The ops other slices guard on, run or react to, marked public in its

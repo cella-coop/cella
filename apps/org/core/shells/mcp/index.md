@@ -51,7 +51,7 @@ Three, each broad, read from the coop's own description of its calls,
 
 | Tool | What |
 |---|---|
-| `calls` | lists what the coop serves, a line each: every command as `<feat>/<verb>`, its op, whether it takes `items`, the forms that run it and the fields its form declares, as the description names them, each `name:kind`, `?` after one a call may leave out and a choice's values after it; every query by its path and arguments; every collection |
+| `calls` | lists what the coop serves, a line each: every command as `<feat>/<verb>`, its op, whether it takes `items`, the forms that run it and the fields its form declares, as the description names them, each `name:kind`, `?` after one a call may leave out and a choice's values after it, a family as its declared name, `arg.*`; every query by its path and arguments; every collection |
 | `call` | makes a command as the agent, `POST /api/<feat>/<verb>`: `{ feat, verb, items?: [{ id?, fields }], fields?, id?, form?, atomic? }`, the body the web shell takes. Each signature the server asks for (202, `sign`) is made by the key and its proof posted back to the same address, until the outcome; the answer is the status, `done` and a plural call's `called`, marked `isError` where it was refused or failed, or where no item applied |
 | `ask` | reads as the agent, `GET /api/<path>?<args>`: a query, `<slice>/<query>`, a collection's rows, `<collection>`, or an item, `<collection>/<id>`; the answer is its JSON |
 

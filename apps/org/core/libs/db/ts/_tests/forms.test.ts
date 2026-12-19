@@ -5,7 +5,7 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { action, declared, plural, type Form, type FormFields } from '../src/index.ts'
+import { action, declared, fieldOf, plural, type Form, type FormFields } from '../src/index.ts'
 
 const fields = { day: { kind: 'date', required: true }, tag: { kind: 'texts' }, receipt: { kind: 'file' } } as const satisfies FormFields
 
@@ -39,4 +39,14 @@ test('an action and a plural command carry their declaration, and their readers 
   const free = action('expense:expense:capture', reader, handler)
   assert.equal(free.fields, undefined)
   assert.equal((await free.run(form, {} as never)).request, 'note!')
+})
+
+test('a family, `arg.*`, declares every field named `arg.<name>`, and no other', () => {
+  const family = { kind: { kind: 'text' }, 'arg.*': { kind: 'text' } } as const satisfies FormFields
+  assert.equal(fieldOf(family, 'arg.grantee')?.kind, 'text')
+  assert.equal(fieldOf(family, 'arg.'), undefined)
+  assert.equal(fieldOf(family, 'argue'), undefined)
+  const only = declared('motion:motion:propose', family, form)
+  assert.equal(only.get('arg.grantee'), 'arg.grantee!')
+  assert.throws(() => only.get('grantee'), /reads grantee, a field its action does not declare/)
 })

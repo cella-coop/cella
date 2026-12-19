@@ -45,6 +45,16 @@ its verb and its entity, `member`, as `tools/calls.mjs` reads them:
 A person's own name and contact details are the person's writes
 (`profile`, `forget`).
 
+Each form on a person's page declares its fields beside its reader, in
+`server/api/slice.ts`, and a command's flags, and its body in the
+description, are those fields ([rest](../../../../_corpus/doc/architecture.md#rest)): an invitation's `address`
+and `name`, each required, and `link`, the digest of the link it
+carries; a new link's `link`, required; a filed record's `record`, a
+file, which a page uploads and a body posted as JSON does not carry;
+and a withdrawal and an erasure none, their record the member. So
+`cella membership invite --help` lists them, and a flag or a field none
+declares is refused before anything is signed.
+
 ## Public
 
 The ops other slices guard on, run or react to, marked public in its

@@ -1,6 +1,6 @@
 +++
 title = "meeting-motion"
-updated = 2026-12-18
+updated = 2026-12-19
 +++
 
 Motions on an agenda: an item that tables a motion, and where the
@@ -72,6 +72,13 @@ feat's command it runs, and its action is `plural` (`@cella/org-db`).
 Its reads by id, `onMeeting` of meetings and `sittings` of motions,
 take the ids they read and answer one value for each, in their order,
 the motions' summaries read once for the call.
+
+Tabling a motion declares its fields beside its reader, and a command's
+flags, and its body in the description, are those fields
+([rest](../../../../_corpus/doc/architecture.md#rest)): the agenda item's, as the meeting feat declares them
+(`forms.added`), and `motion`, required. So the help of the command
+it runs lists them, and a flag or a field none declares is refused
+before anything is signed.
 
 ## Folds
 

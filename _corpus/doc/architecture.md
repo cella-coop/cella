@@ -3049,7 +3049,12 @@ them into the command's body schema, each a text or a list of texts
 with its kind as `x-cella-kind` and money's currency as
 `x-cella-currency`, so they are written once. A file, which a page's form
 uploads, is named in the body's description and left out of it, since
-a body posted as JSON carries none. The form the reader is handed reads
+a body posted as JSON carries none. A name `<family>.*` declares a
+family, every field named `<family>.<name>`, where the names are known
+only as the form is read, as a motion's arguments, `arg.<name>`, are
+its kind's: the description writes it as a pattern of names, its
+declared name as `x-cella-field`, and the cli takes a flag for each of
+its names. The form the reader is handed reads
 no field its action does not declare, and the shell refuses a body
 naming one, a 400 naming it. Forms whose actions declare alike are
 described by one body, and each that declares otherwise by its own; a

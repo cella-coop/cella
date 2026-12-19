@@ -1,5 +1,5 @@
 import { ask as asking, counts, made, named as fielded, ordered, read, tallied, texts, today, type Borrow, type Condition, type Db, type Source } from '@cella/org-db'
-import { defined, valued } from '@cella/org-field/api'
+import { defined, valued, valuing } from '@cella/org-field/api'
 import { columns as customs, type Listed } from '@cella/org-field/models'
 import { scoped } from '@cella/org-analytics/api'
 import { anchor, declared, fields, grouping, itemised, items as known, LANE, limits, logged, offer, period, resolve, swimlane, wheres, type Field, type Sort, type Spec } from '@cella/org-ui/models'
@@ -62,17 +62,18 @@ async function custom(db: Db, kind: string | undefined): Promise<Listed[]> {
   return kind ? defined(db, kind) : []
 }
 
-// A view without what it asks of a custom field but to show it: its
-// filters, sorts and groups are not yet read in SQL, so the view falls
-// back to the collection's own for each.
-function shown(spec: Spec, listed: Listed[]): Spec {
-  const own = new Set(listed.map((f) => f.id))
-  if (!own.size) {
-    return spec
-  }
-  const keep = (k: string | null) => (k && own.has(k) ? null : k)
-  return { ...spec, where: spec.where.filter((w) => !own.has(w.field)), sort: spec.sort && own.has(spec.sort.field) ? null : spec.sort, by: keep(spec.by), columns: keep(spec.columns), on: keep(spec.on) }
+// A source given its rows' custom values where a read keeps, orders,
+// groups or counts by one of `keys`, each merged over a row its owner's
+// select returned as the reader, so the read keeps, orders and pages its
+// rows by them in SQL; else the source as it is, whose page reads the
+// values of the rows it draws alone (`valued`).
+function customised(s: Source, kind: string | undefined, listed: Listed[], keys: string[]): Source {
+  return kind && listed.some((f) => keys.includes(f.id)) ? { ...s, valued: valuing(kind) } : s
 }
+
+// The keys a read names but its custom fields', which no extension
+// provides: what `needing` places.
+const placed = (keys: string[], listed: Listed[]) => keys.filter((k) => !listed.some((f) => f.id === k))
 
 // A collection as the address asks for it: its view, its fields, the
 // rows a read of it keeps, and what it reads them from, through the
@@ -99,9 +100,7 @@ async function opening(db: Db, name: string, search: string, who: Reader, scope:
   const tabs = [...views(name), ...(await circled(db, name, inside, url.get('v'), fs))]
   const own = look(name)
   const looks = listed.length ? { ...own, hide: [...(own.hide ?? []), ...listed.map((f) => f.id)] } : own
-  const resolved = resolve(url, tabs, fs, looks)
-  const { id, errors } = resolved
-  const spec = shown(resolved.spec, listed)
+  const { id, spec, errors } = resolve(url, tabs, fs, looks)
   const keeps = keeping(spec, fs, looks.then)
   const seen = source(name, spec.across ? null : inside) ?? named
   const from = scope.length ? { ...seen, scope } : seen
@@ -154,8 +153,9 @@ export const collection = {
     const vs = fs.filter(full).map((f) => f.key)
     // Only the extensions a field the page keeps, orders or counts by
     // comes from join every row; the rest join the rows it draws.
-    const need = needing(name, [...fielded(keep), ...tallying.flatMap(fielded), ...vs, ...(lanes?.by ?? []), ...scope.map((c) => c.field)])
-    const lean = source(name, from.lens ?? null, need) ?? from
+    const asks = [...fielded(keep), ...tallying.flatMap(fielded), ...vs, ...(lanes?.by ?? []), ...scope.map((c) => c.field)]
+    const need = needing(name, placed(asks, listed))
+    const lean = customised(source(name, from.lens ?? null, need) ?? from, m.collection.fields, listed, asks)
     const { rows: found, counts: numbers, values, groups, cells, whole } = await read(db, scope.length ? { ...lean, scope } : lean, {
       keep,
       ...(paged ? { limit } : {}),
@@ -165,14 +165,16 @@ export const collection = {
     })
     // Each row drawn with its custom fields' values under their ids, asked
     // of the rows the read returned, each served only where field finds the
-    // reader reads its record.
-    const vals = listed.length ? await valued(db, m.collection.fields!, found.map((r) => r.id)) : {}
-    const rows = listed.length ? found.map((r) => ({ ...r, ...vals[r.id] })) : found
+    // reader reads its record, where the read has not merged them over
+    // every row.
+    const vals = listed.length && !lean.valued ? await valued(db, m.collection.fields!, found.map((r) => r.id)) : {}
+    const rows = Object.keys(vals).length ? found.map((r) => ({ ...r, ...vals[r.id] })) : found
     const [kept = 0, matched = 0, ...near] = numbers
     // A tab reading across circles, as a circle's own view does, counts
     // every circle's rows the reader may read, as it reads them.
     const wide = tabs.filter((p) => p.across)
-    const far = wide.length ? await counts(db, every, wide.map((p) => ({ where: wheres(p.where, fs) }))) : []
+    const conditions = wide.map((p) => ({ where: wheres(p.where, fs) }))
+    const far = wide.length ? await counts(db, customised(every, m.collection.fields, listed, conditions.flatMap(fielded)), conditions) : []
     const tallies = tabs.map((p) => (p.across ? far[wide.indexOf(p)] : near[tabs.filter((q) => !q.across).indexOf(p)]))
     const abouts = (await Promise.all(m.extensions.map((e) => e.extension.about?.(db, who.actor)))).filter((a) => a !== undefined)
     const own = (await m.collection.about?.(db, who.actor)) ?? null
@@ -240,14 +242,18 @@ export const within = {
 export const offers = {
   schema: texts(['name', 'search']),
   async run(db: Db, { name, search }: { name: string; search: string }, who: Reader, scope: Condition[] = []) {
-    const { fs, keeps, from, full } = await opening(db, name, search, who, scope)
-    const few = fs.filter((f) => !full(f) && f.type !== 'date').map((f) => f.key)
+    const { m, fs, keeps, from, full, listed } = await opening(db, name, search, who, scope)
+    // A sum's value is its amount and its currency together, which Filter
+    // does not offer.
+    const sum = new Set(listed.filter((f) => f.type === 'money').map((f) => f.id))
+    const few = fs.filter((f) => !full(f) && f.type !== 'date' && !sum.has(f.key)).map((f) => f.key)
     // Offers reads no row of its own, only each key's values over the
     // rows `keeps` keeps: the extensions those keys, `keeps`'s own
     // fields and the scope name, never every extension a page's full row
-    // would.
-    const need = needing(name, [...few, ...fielded(keeps), ...scope.map((c) => c.field)])
-    const lean = source(name, from.lens ?? null, need) ?? from
+    // would, and its rows' custom values only where it names one.
+    const asks = [...few, ...fielded(keeps), ...scope.map((c) => c.field)]
+    const need = needing(name, placed(asks, listed))
+    const lean = customised(source(name, from.lens ?? null, need) ?? from, m.collection.fields, listed, asks)
     return (await read(db, scope.length ? { ...lean, scope } : lean, { few: { keys: few, most: limits.values, keep: keeps } })).values
   },
 }

@@ -222,9 +222,19 @@ The View panel's Fields offers each, and a table draws it as a column
 once a view shows it: its table hides every custom field until then,
 and a saved view, or an address, keeps one shown by its id, as any
 field. Each row a page draws carries its values under their ids, read
-by `field.valued` only where the reader reads each row's record. A view naming a
-custom field to filter, group or order by falls back to the
-collection's own for that part. *accepted*: filters, sorts and
+by `field.valued` only where the reader reads each row's record. A custom field
+filters, groups and orders as any field of its type: + Filter offers a
+date and one holding a handful of values, but a sum, whose amount and
+currency go together; Group by a text field of few values and a date by
+its month; and Order by any of them, a sum by its amount, a row with no
+value last either way. Each is kept, ordered and paged in SQL with the
+rows, its condition in the address as any field's, `where=[{"field":
+"fd-0001","is":["3"]}]`, and a row with no value in None. Where a read
+keeps, orders, groups or counts by one, `valuing(kind)` in field's api
+gives its source the SQL that merges each row's values over it,
+`field.valued` asked of that one row's record, run only on the rows the
+owner's select returned as the viewer; a read naming none reads the
+values of the rows a page draws alone. *accepted*:
 analytics over custom fields, and field plugs, a slice's own values
 keyed by the record's Ref, drawn the same way.
 
@@ -298,6 +308,13 @@ carried. `_tests/conformance.test.ts` holds the WHENs of
 THENs to its rules' words, and
 replays a fixture log holding each of its domain events at every
 version through its upcaster chain into evolve.
+
+`_e2e/custom-fields.test.ts` in the web shell (`cella test e2e
+custom-fields`) defines and fills them from a task's page, draws them as
+the tasks table's columns, filters the tasks by Web's estimate, orders
+them by it both ways, a longer page continuing the order, groups them
+by a text field and by a day's month, and holds that a viewer who cannot
+read a task finds it in no group and no count.
 
 ## Lanterne
 

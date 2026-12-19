@@ -8,7 +8,7 @@ import * as handlers from '../handlers/field.ts'
 import { postgres } from '../drivers/pg/fields.ts'
 import { parsed, types, type Define, type Fill } from '../../shared/models/field.ts'
 
-export { defined, fields, valued } from '../drivers/pg/fields.ts'
+export { defined, fields, valued, valuing } from '../drivers/pg/fields.ts'
 export { against } from '../drivers/pg/replay.ts'
 
 // Each takes a list of items and answers what applied and what was

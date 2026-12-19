@@ -29,11 +29,16 @@ export const numbered = (id: string, dir: 'ASC' | 'DESC' = 'ASC') => `length(${i
 // `shown` are the selects of the extensions whose fields a page only
 // shows, none of them kept, ordered or counted by: joined to the rows a
 // page draws alone, once they are kept, ordered and cut, never to every
-// row, and never by a read that draws none.
+// row, and never by a read that draws none. `valued`, where the owner's
+// records carry custom fields a read keeps, orders or counts by, makes
+// the SQL of an owner's row's custom values from the SQL of its JSON, an
+// object merged over it: run on each row the owner's select returned as
+// the reader, so it reads behind the row's own read.
 export interface Source {
   rows: Read[]
   fields: string[]
   shown?: string[]
+  valued?: (row: string) => string
   lens?: string | null
   scope?: Condition[]
 }
@@ -175,7 +180,10 @@ function rows(st: Statement, s: Source, owned: boolean[], every = false, o = 'o'
         .map((rd, i) => `SELECT ${i} AS src, ${ordering ? `row_number() OVER (ORDER BY ${rd.order})` : '0::bigint'} AS at, to_jsonb(x) AS row FROM (${rd.sql}) x${lensed(i)}`)
         .join('\n  UNION ALL\n  ')
     : `SELECT 0 AS src, 0::bigint AS at, NULL::jsonb AS row WHERE false`
-  const merged = [...(every ? [dated] : []), `${o}.row`, ...s.fields.map((_, i) => `coalesce(to_jsonb(e${i}) - 'id', '{}')`)].join(' || ')
+  // The owner's rows' custom values, merged last, under their fields' ids;
+  // an extension's rows are records of its own, which carry none.
+  const custom = s.valued ? [`CASE WHEN ${o}.src = 0 THEN coalesce(${s.valued(`${o}.row`)}, '{}') ELSE '{}' END`] : []
+  const merged = [...(every ? [dated] : []), `${o}.row`, ...s.fields.map((_, i) => `coalesce(to_jsonb(e${i}) - 'id', '{}')`), ...custom].join(' || ')
   const joins = [...(every ? [`LEFT JOIN ${making(o)} m ON m.id = ${o}.row->>'id'`] : []), ...s.fields.map((_, i) => `LEFT JOIN ${r}e${i} e${i} ON e${i}.id::text = ${o}.row->>'id'`)].join('\n  ')
   const merging = `SELECT ${o}.src, ${o}.at, ${merged} AS row FROM ${o}\n  ${joins}`
   // A scope's conditions test the merged row, as an extension's field

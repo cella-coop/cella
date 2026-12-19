@@ -2546,8 +2546,16 @@ it as a column once a view shows it, and a saved view keeps it by that
 id. The shell asks field for the fields of the collection's kind and
 for the values of the rows a page's read returned, and field serves
 each only where the reader reads its record, so a record the reader
-cannot read lends no field and no value, whoever asks. Filters, sorts
-and analytics over custom fields are *accepted*, not yet built.
+cannot read lends no field and no value, whoever asks. A custom field
+filters, groups and orders as any field of its type: + Filter offers a
+date and one holding a handful of values, but a sum, Group by a text
+field of few values and a date by its month, and Order by any of them, a
+sum by its amount. Each is kept, ordered and paged in SQL with the rows,
+its condition in the address as any field's, and a row with no value
+falls under None: the collection's read merges each value over a row its
+own select returned as the viewer, so a row the viewer cannot read is in
+no group and no count. Analytics over custom fields are *accepted*, not
+yet built.
 
 | | |
 |---|---|

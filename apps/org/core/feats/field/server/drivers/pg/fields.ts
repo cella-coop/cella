@@ -1,4 +1,4 @@
-import type { Db } from '@cella/org-db'
+import { literal, type Db } from '@cella/org-db'
 import type { Defined, Listed, Value } from '../../../shared/models/field.ts'
 import type { Claim, Fields, Open } from '../../ports/index.ts'
 
@@ -71,4 +71,15 @@ export async function valued(db: Db, kind: string, ids: readonly string[]): Prom
   }
   const { rows } = await db.query<{ v: Record<string, Record<string, Value>> }>('SELECT field.valued($1::text[]) AS v', [ids.map((id) => `${kind}/${id}`)])
   return Object.fromEntries(Object.entries(rows[0]?.v ?? {}).map(([ref, vs]) => [ref.slice(kind.length + 1), vs]))
+}
+
+// The SQL of a row's custom values from the SQL of its JSON, by
+// `field.valued` asked of that one row's record, an object of each value
+// under its field's id, none where it holds none or the reader does not
+// read its record: what a collection's read merges over each row its
+// owner's select returned as the reader, to keep, order and count its
+// rows by them in SQL.
+export function valuing(kind: string): (row: string) => string {
+  const ref = (row: string) => `(${literal(`${kind}/`)} || (${row}->>'id'))`
+  return (row) => `field.valued(ARRAY[${ref(row)}]) -> ${ref(row)}`
 }

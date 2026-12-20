@@ -1,6 +1,6 @@
 +++
 title = "Trust"
-updated = 2026-12-18
+updated = 2026-12-20
 +++
 
 # Trust
@@ -381,9 +381,14 @@ sequenceDiagram
   the log, each row's Created, Updated, Created by and Updated by, the
   dates and actors of its first and latest entries
   ([db](../../apps/org/core/libs/db/index.md)), is read for the rows the
-  reader's row-level policies already let them read, and is what the
-  log's dates, actors and `cella.records(n)` show every reader already,
-  so it opens nothing a policy hides. The log's `form` is the owner's alone, and an
+  reader's row-level policies already let them read, by `cella.made`,
+  which the app alone calls, so it opens nothing a policy hides. The
+  log's dates, actors and ops are every reader's; the ids of the records
+  an entry is about are a reader's only where they read the record:
+  `cella.records(n)` looks each up in its record's table as the reader,
+  and leaves out one they cannot read, so Activity draws that entry's
+  record as Restricted, never its id, and nothing tells a reader that a
+  record they cannot read exists. The log's `form` is the owner's alone, and an
   entry's payload, its commitments opened from the vault, opens only
   through `cella.disclosed(n)`: to the entry's writer, to the person
   every commitment in it is about where it makes one, or to a holder of

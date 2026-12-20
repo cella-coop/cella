@@ -54,7 +54,9 @@ const entryPage = page<Detail>(log, {
     { label: 'Hash', value: short(e.hash, 16), kind: 'mono', glyph: icons.Fingerprint, lead: 'hash' },
   ],
   related: (e: Detail) => [
-    ...[said(e.op, e.records)].flatMap((s) => (s.href ? [{ label: s.text, sub: 'the record', href: s.href }] : [])),
+    ...[said(e.op, e.records)].flatMap((s) =>
+      s.href ? [{ label: s.text, sub: 'the record', href: s.href }] : s.restricted ? [{ label: 'Restricted', sub: 'the record' }] : [],
+    ),
     ...(e.n > 1 ? [{ label: `Entry ${e.n - 1}`, sub: 'previous', href: `/log/${e.n - 1}` }] : []),
     { label: e.actor, sub: 'member', href: `/people/${e.actor}` },
   ],

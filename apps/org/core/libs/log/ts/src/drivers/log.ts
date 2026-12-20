@@ -2,7 +2,14 @@ import type { Db, Read } from '@cella/org-db'
 import type { Detail, Entry, Head } from '../models/log.ts'
 
 const entry = `l.n::text AS id, l.n::int AS n, l.op, l.actor, to_char(l.date, 'YYYY-MM-DD') AS date, l.guards,
-  l.receipt::int AS receipt, r.at, encode(r.device, 'hex') AS device, cella.records(l.n) AS records`
+  l.receipt::int AS receipt, r.at, encode(r.device, 'hex') AS device`
+
+// Every entry with the ids of the records it is about that its reader
+// reads, `cella.records(ns)` over the whole log, so each kind of record
+// the log names is read once as the reader, never once an entry.
+const every = `SELECT ${entry}, coalesce(x.records, '{}') AS records
+  FROM cella.log l JOIN cella.receipt r ON r.n = l.receipt
+  LEFT JOIN cella.records(ARRAY(SELECT n FROM cella.log)) x ON x.n = l.n`
 
 // The scope every write signature names, as the database is set.
 export async function scope(db: Db): Promise<string | null> {
@@ -23,13 +30,13 @@ export async function named(db: Db): Promise<{ address: string | null; name: str
 
 // The entries as the collection lists them, newest first.
 export const listing: Read = {
-  sql: `SELECT ${entry} FROM cella.log l JOIN cella.receipt r ON r.n = l.receipt`,
+  sql: every,
   order: 'n DESC',
 }
 
 // Every entry, newest first.
 export async function entries(db: Db): Promise<Entry[]> {
-  const { rows } = await db.query<Entry>(`SELECT ${entry} FROM cella.log l JOIN cella.receipt r ON r.n = l.receipt ORDER BY l.n DESC`)
+  const { rows } = await db.query<Entry>(`${every} ORDER BY l.n DESC`)
   return rows
 }
 
@@ -38,7 +45,7 @@ export async function detail(db: Db, n: string): Promise<Detail | null> {
     return null
   }
   const { rows } = await db.query<Omit<Detail, 'texts'>>(
-    `SELECT ${entry}, encode(l.payload, 'hex') AS payload, encode(l.prev, 'hex') AS prev, encode(l.hash, 'hex') AS hash,
+    `SELECT ${entry}, cella.records(l.n) AS records, encode(l.payload, 'hex') AS payload, encode(l.prev, 'hex') AS prev, encode(l.hash, 'hex') AS hash,
             encode(l.sig, 'hex') AS sig, r.nonce, encode(r.request, 'hex') AS request, encode(r.signature, 'hex') AS signature
      FROM cella.log l JOIN cella.receipt r ON r.n = l.receipt WHERE l.n = $1`,
     [n],
@@ -64,16 +71,17 @@ export async function head(db: Db): Promise<Head> {
   return rows[0]
 }
 
-// The ids of the records the settled entries `ns` are about, as
-// `cella.records(n)` reads them, which Activity links an entry by: what
-// the shell tells an open page of a record changed under it. Only ids, so
-// nothing else of an entry's form is read.
+// The ids of the records the settled entries `ns` are about, every one of
+// them whoever reads, by `cella.named(ns)`: what the shell tells an open
+// page of a record changed under it, and returns to no reader, so a write
+// by one who cannot read a record still wakes the pages open on it. Only
+// ids, so nothing else of an entry's form is read.
 export async function about(db: Db, ns: number[]): Promise<string[]> {
   if (!ns.length) {
     return []
   }
   const { rows } = await db.query<{ id: string }>(
-    `SELECT DISTINCT r.value AS id FROM cella.log l, jsonb_each_text(cella.records(l.n)) r WHERE l.n = ANY($1::bigint[]) AND l.settled`,
+    `SELECT DISTINCT x.id FROM cella.named(ARRAY(SELECT n FROM cella.log WHERE n = ANY($1::bigint[]) AND settled)) x`,
     [ns],
   )
   return rows.map((r) => r.id)

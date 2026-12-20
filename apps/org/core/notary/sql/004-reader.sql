@@ -292,21 +292,92 @@ BEGIN
 END
 $$;
 
--- The ids of the records an entry is about, by the name its form holds
--- each under: every plain text or number under its op's thing, the middle
--- of `feat:thing:verb`, or under a slice its op names, each feat a graft's
--- name joins. Never a commitment, an object, nor any other of the form's
--- values, so Activity links an entry to its record and reads nothing else
--- of the form.
-CREATE FUNCTION cella.records(n bigint) RETURNS jsonb
+-- The ids of the records the entries `ns` are about, by the name each
+-- entry's form holds each under, each with the table a record of that
+-- name is a row of: every plain text or number under its op's thing, the
+-- middle of `feat:thing:verb`, a row of its slice's table of that name,
+-- or under a slice its op names, each feat a graft's name joins, a row of
+-- that feat's table of its own name, where both name it the one whose
+-- table is there; and the column that table's rows are keyed by, its
+-- primary key of one column. Both are null where the slice keeps no such
+-- table of that name. Never a commitment, an object, nor any other of the
+-- form's values. It runs as its owner, since the form is the owner's, and
+-- tells its caller every id, so it is the app's alone, which returns none
+-- to a reader: `cella.records` keeps those its reader reads, and the wake
+-- tells each record's open pages.
+CREATE FUNCTION cella.named(ns bigint[]) RETURNS TABLE (n bigint, key text, id text, tab regclass, col text)
 LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = pg_catalog, pg_temp AS $$
+  SELECT DISTINCT ON (l.n, k.key) l.n, k.key, l.form ->> k.key, t.tab, t.col
+  FROM cella.log l
+  CROSS JOIN LATERAL (
+    SELECT split_part(l.op, ':', 2) AS key, replace(split_part(l.op, ':', 1), '-', '_') AS schema, 0 AS place
+    UNION ALL
+    SELECT f, f, 1 FROM unnest(string_to_array(split_part(l.op, ':', 1), '-')) f
+  ) k
+  CROSS JOIN LATERAL (
+    SELECT c.oid::regclass AS tab, a.attname::text AS col
+    FROM pg_class c
+    JOIN pg_namespace s ON s.oid = c.relnamespace
+    JOIN pg_index i ON i.indrelid = c.oid AND i.indisprimary AND i.indnkeyatts = 1
+    JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum = i.indkey[0]
+    WHERE s.nspname = k.schema AND c.relname = k.key AND c.relkind IN ('r', 'p')
+    UNION ALL SELECT NULL, NULL
+    LIMIT 1
+  ) t
+  WHERE l.n = ANY (named.ns) AND jsonb_typeof(l.form -> k.key) IN ('string', 'number')
+  ORDER BY l.n, k.key, t.tab IS NULL, k.place
+$$;
+
+-- Which of `ids` the reader reads in `tab`, by its key `col`: one read of
+-- the table as the reader, its row-level policies deciding, so what they
+-- ask of the reader is asked once, however many ids. None where the
+-- reader's role may not read the table at all.
+CREATE FUNCTION cella.readable(tab regclass, col text, ids text[]) RETURNS text[]
+LANGUAGE plpgsql STABLE
+SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+  got text[];
+BEGIN
+  IF tab IS NULL OR NOT has_table_privilege(tab, 'SELECT') THEN
+    RETURN '{}';
+  END IF;
+  EXECUTE format('SELECT array_agg(%I::text) FROM %s WHERE %I::text = ANY ($1)', col, tab, col) INTO got USING ids;
+  RETURN coalesce(got, '{}');
+END
+$$;
+
+-- The ids of the records each of the entries `ns` is about that its
+-- reader reads, by the name its form holds each under, as `cella.named`
+-- gives them: each looked up in its table as the reader, its record's own
+-- row-level policies deciding, as a Ref resolves through its collection's
+-- read, each table read once for every id the entries name in it. An id
+-- they cannot read, or whose name no table keeps, is left out and its
+-- name kept with null, so Activity says the entry is about a record its
+-- reader cannot read, from its op alone, and nothing tells them it
+-- exists. An entry about no record has no row.
+CREATE FUNCTION cella.records(ns bigint[]) RETURNS TABLE (n bigint, records jsonb)
+LANGUAGE sql STABLE
+SET search_path = pg_catalog, pg_temp AS $$
+  WITH m AS MATERIALIZED (SELECT * FROM cella.named(ns)),
+  r AS MATERIALIZED (
+    SELECT g.tab, x.id
+    FROM (SELECT tab, col, array_agg(DISTINCT id) AS ids FROM m WHERE tab IS NOT NULL GROUP BY tab, col) g
+    CROSS JOIN LATERAL unnest(cella.readable(g.tab, g.col, g.ids)) x(id)
+  )
+  SELECT m.n, jsonb_object_agg(m.key, CASE WHEN r.id IS NOT NULL THEN to_jsonb(m.id) END)
+  FROM m LEFT JOIN r ON r.tab = m.tab AND r.id = m.id
+  GROUP BY m.n
+$$;
+
+-- The same of one entry, `{}` where it is about no record.
+CREATE FUNCTION cella.records(n bigint) RETURNS jsonb
+LANGUAGE sql STABLE
 SET search_path = pg_catalog, pg_temp
-RETURN (
-  SELECT coalesce(jsonb_object_agg(k, l.form -> k), '{}')
-  FROM cella.log l,
-       unnest(array_prepend(split_part(l.op, ':', 2), string_to_array(split_part(l.op, ':', 1), '-'))) k
-  WHERE l.n = records.n AND jsonb_typeof(l.form -> k) IN ('string', 'number')
-);
+RETURN coalesce((SELECT x.records FROM cella.records(ARRAY[records.n]) x), '{}');
+
+REVOKE EXECUTE ON FUNCTION cella.named(bigint[]) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION cella.named(bigint[]) TO cella_app;
 
 REVOKE EXECUTE ON FUNCTION cella.opened(bigint) FROM cella_app;
 REVOKE EXECUTE ON FUNCTION cella.disclosed(bigint) FROM PUBLIC;

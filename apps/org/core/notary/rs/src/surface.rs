@@ -873,7 +873,7 @@ SELECT pg_catalog.pg_extension_config_dump('cella.event_version', '');
 );
 
 // The ids of the records an entry is about, as text, by the rule
-// `cella.records` names them by: every plain text or number of its form,
+// org core's `cella.named` names them by: every plain text or number of its form,
 // or of each item of a call of several (`$call`),
 // under its op's thing or a slice its op names. A function of the entry
 // alone, so the log keeps an index of them, which finds the entries about

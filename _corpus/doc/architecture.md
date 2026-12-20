@@ -6796,7 +6796,10 @@ A write's own answer brings back the queries its page reads ([remote
 functions](#remote-functions)); every other page hears of it from the
 log. Once a write settles, the server reads the records its entries,
 its own and its effects', are about, by `about` in `@cella/org-log/api`
-(`cella.records(n)`, the ids Activity links an entry by), and wakes the
+(`cella.named(ns)`, every id, of which `cella.records(ns)` gives Activity
+those its reader reads), as the notary names them whoever wrote, and
+returns them to no reader, so a write by one who cannot read a record
+still reaches the pages open on it; it wakes the
 stream of every open page of each record an entry names, the writer's
 own other tabs among them and the page that wrote once more, which
 counts it; the page reads its `item` again as the count grows, and once

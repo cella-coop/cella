@@ -38,6 +38,12 @@ test('a general thing is named with its feat, and an entry about no record the s
   assert.deepEqual(said('meeting:item:add'), { text: 'added a meeting item' })
 })
 
+test('a record its reader cannot read, which the entry gives no id of, is said Restricted, with no id and no link', () => {
+  assert.deepEqual(said('invoice:invoice:issue', { invoice: null }), { text: 'issued an invoice · Restricted', restricted: true })
+  assert.deepEqual(said('circle:role:seat', { role: 'facilitator', circle: null }), { text: 'seated a role · Restricted', restricted: true })
+  assert.deepEqual(said('invoice-project:invoice:link', { invoice: 'F-1', project: null }), { text: 'linked invoice F-1', href: '/invoices/F-1' })
+})
+
 test('an action reads as a button says it, and what it did as a state', () => {
   assert.deepEqual(words('expense:expense:approve'), { label: 'Approve expense', state: 'Approved' })
   assert.deepEqual(words('bill:bill:record'), { label: 'Record bill', state: 'Recorded' })

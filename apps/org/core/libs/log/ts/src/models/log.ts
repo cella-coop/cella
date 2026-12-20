@@ -20,9 +20,10 @@ export interface Entry {
   // When the receipt was signed, as the notary's clock read it.
   at: string
   device: string
-  // The ids of the records the entry is about, by the name its form holds
-  // each under (`cella.records`): `{ invoice: 'F-2026-004' }`.
-  records: Record<string, string | number>
+  // The ids of the records the entry is about that its reader reads, by
+  // the name its form holds each under (`cella.records`): `{ invoice:
+  // 'F-2026-004' }`, a record they cannot read null, `{ invoice: null }`.
+  records: Record<string, string | number | null>
 }
 
 export interface Detail extends Entry {

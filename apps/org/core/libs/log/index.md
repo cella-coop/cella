@@ -1,6 +1,6 @@
 +++
 title = "Log"
-updated = 2026-12-16
+updated = 2026-12-20
 +++
 
 A signed, hash-chained log in CBOR, with an envelope every entry extends. It becomes the notary's log: receipts, verdicts and signed batches of confluent writes, checked by their hashes and signatures and never replayed to rebuild the state, which a scope restores from its backup ([trust](../../../../../_corpus/doc/trust.md#one-server)).
@@ -18,9 +18,10 @@ and the scope's key; and the scope's address, and its name and legal
 name (`named`, from the coop's particulars in force, `circle.particulars()`). Its slice
 mounts the `log` collection, the one a core library owns; it has no
 writes, since only the notary appends. `about` reads the ids of the
-records some settled entries are about, by `cella.records(n)`, as
-Activity links them: what the shell tells a record's open page changed
-under it ([presence](../../../../../_corpus/doc/architecture.md#presence)).
+records some settled entries are about, every one of them whoever
+reads, by `cella.named(ns)`: what the shell tells a record's open page
+changed under it, and returns to no reader
+([presence](../../../../../_corpus/doc/architecture.md#presence)).
 
 ## Activity
 
@@ -33,10 +34,14 @@ verb in the past and its thing: `invoice:invoice:send` reads "sent
 invoice F-2026-004", `circle:role:seat` "seated a role in circle
 coordination"; an op whose thing is general, as a run or a period,
 names its feat with it, "approved a payslip run". The line links to the
-record the entry is about, the first of the ids `cella.records(n)`
-reads whose kind has a page in the shell, its thing's before its
+record the entry is about, the first of the names `cella.records(n)`
+gives whose kind has a page in the shell, its thing's before its
 feats'; an entry about no record the shell shows links to the entry
-itself. The entry's page holds the rest: its op as the log keeps it,
+itself. `cella.records(n)` gives an id only where its reader reads the
+record: a line about one they cannot read shows its actor, its op in
+words and its date, "issued an invoice · Restricted", drawing its
+record as Restricted, with no id and no link to it, and opens the entry,
+whose page lists the record as Restricted too. The entry's page holds the rest: its op as the log keeps it,
 its receipt, hashes and signatures among its properties, and its deciding
 guards, the panel it opens on (`panels`, with no body, [record page
 layout](../../../../../_corpus/doc/architecture.md#record-page-layout)). An entry keeps

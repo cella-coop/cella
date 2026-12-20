@@ -29,8 +29,8 @@ REVOKE EXECUTE ON FUNCTION cella.carried_rows(text[]) FROM PUBLIC;
 -- log's index by itself, so the cost grows with the ids and the entries
 -- about them, never with the log; its first and latest, the lowest and
 -- highest numbered settled entries the index finds, are then read by
--- their numbers. What it gives, an entry's date and actor and the ids
--- `cella.records` names, is every reader's already.
+-- their numbers. It tells an entry's date and actor of any id it is asked,
+-- so the app alone calls it, for records its reader reads (below).
 --
 -- The entries about an id sit behind `OFFSET 0` so the planner cannot
 -- turn their `min` and `max` into a walk of the log's primary key from
@@ -66,3 +66,9 @@ SET search_path = pg_catalog, pg_temp AS $$
     ) AS carried
   ) w
 $$;
+
+-- It answers every id it is asked, so it would tell its caller that an
+-- entry names an id they cannot read: the app's alone, which asks it only
+-- of records its reader reads.
+REVOKE EXECUTE ON FUNCTION cella.made(text[]) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION cella.made(text[]) TO cella_app;

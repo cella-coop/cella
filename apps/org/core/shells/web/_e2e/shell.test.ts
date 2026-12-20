@@ -11,6 +11,7 @@ import assert from 'node:assert/strict'
 import pg from 'pg'
 import * as drag from '@cella/org-ui/models'
 import { b64, createDoc, order, text as text_ } from '@cella/org-body/models'
+import { about } from '@cella/org-log/api'
 import { Shell, type Done } from './serve.ts'
 
 const su = new pg.Client()
@@ -406,6 +407,41 @@ test('Julien issues F-2026-0059, posted to the books, and its PDF opens from its
   assert.equal(linked.state, 'settled')
 })
 
+// Inès, invited and not yet admitted, reads the invoices of the circles
+// she sits in, never Brand's, so Julien's send of F-2026-0055, a Brand
+// invoice, is about a record she cannot read: Activity says what was done
+// and draws its record as Restricted, and the id is in neither her page
+// nor what its query answers her, while Camille, who reads it, still has
+// its link. The wake reads the entry's ids whoever reads, so the
+// invoice's open pages still hear of a write about it.
+test("an entry about a record its reader cannot read is Restricted on Activity, with no id and no link, and still wakes the record's pages", async () => {
+  assert.equal((await one<{ circle: string }>(`SELECT circle FROM invoice.invoice WHERE id = 'F-2026-0055'`)).circle, 'brand')
+  assert.equal((await page('/invoices/F-2026-0055', ines)).status, 404, 'Inès cannot read F-2026-0055')
+  const sent = await act('/invoices/F-2026-0055', 'send', {}, julien)
+  assert.equal(sent.state, 'settled', sent.reason)
+  const n = sent.entry
+  const { status, text } = await page('/log', ines)
+  assert.equal(status, 200)
+  assert.ok(text.includes('sent an invoice · Restricted'), 'her line says an invoice was sent, and that it is Restricted')
+  assert.ok(!text.includes('F-2026-0055'), "the invoice's id is nowhere in her page")
+  const answered = JSON.stringify(await shell.json('/api/log', ines))
+  assert.ok(answered.includes('"invoice":null'), `her query answers the entry with no id: ${answered.slice(0, 300)}`)
+  assert.ok(!answered.includes('F-2026-0055'), "nor in what Activity's query answers her")
+  assert.match((await page('/log')).text, /<a href="\/invoices\/F-2026-0055" class="title stretched[^"]*"[^>]*>(?:<!--.*?-->)*sent invoice F-2026-0055<\/a>/, 'Camille, who reads it, still has its link')
+  const entry = await page(`/log/${n}`, ines)
+  assert.equal(entry.status, 200)
+  assert.ok(entry.text.includes('Restricted') && !entry.text.includes('F-2026-0055'), "the entry's page lists its record as Restricted, with no id")
+  await su.query('BEGIN')
+  try {
+    await su.query('SET LOCAL ROLE cella_app')
+    await su.query(`SELECT set_config('cella.actor', $1, true)`, [ines])
+    assert.deepEqual(await one<{ r: unknown }>('SELECT cella.records($1::bigint) AS r', [n]), { r: { invoice: null } }, 'she reads no id of it')
+    assert.deepEqual(await about(su, [Number(n)]), ['F-2026-0055'], 'the wake reads its id as the notary names it, whoever reads')
+  } finally {
+    await su.query('ROLLBACK')
+  }
+})
+
 test('Hugo objects to admitting Inès, then consents; closing early is refused', async () => {
   const objected = await act('/motions/m-2026-012', 'vote', { stance: 'object' }, hugo)
   assert.equal(objected.state, 'settled')
@@ -503,3 +539,4 @@ test('the log the shell wrote verifies, and Activity reads it as a list whose ev
     { r: { invoice: 'F-2026-0059' } },
   )
 })
+

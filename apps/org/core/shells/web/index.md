@@ -1,6 +1,6 @@
 +++
 title = "Web shell"
-updated = 2026-12-18
+updated = 2026-12-20
 +++
 
 The web shell (`apps/org/core/shells/web`, `@cella/org`) is the org
@@ -381,6 +381,24 @@ app, 5,492 bytes on each, the record's too: the sign-in measured
 976,742 bytes, home 979,951, the list 982,393, the record 1,176,584 and
 settings 981,943, and each route's `js` rose by 6,000 bytes, to
 979,000, 982,000, 985,000, 1,180,000 and 984,000.
+
+On 20 Dec 2026 the record's page had slowed about fourfold again, its
+first byte 1,154 to 1,420 ms in the integrator's runs, by its
+Timesheets jump on another path. Since the landing in which a graft's
+query shows a link to a reader of either end (e09c71362c), a time
+entry's project is read through `circle.linked`, a function Postgres
+guesses at a thousand rows where Lanterne holds 23,892 bookings, so the
+jump's tally joined the ten entries in Camille's lens to the bookings
+by a nested loop that built each entry's JSON again for every booking
+it tried, about 239,000 times: 740 to 800 ms of that tally alone, where
+reading the bookings' table in its place took 100 on the same data.
+Every read builds its owner's rows once, a materialized CTE as each
+extension is ([db](../../libs/db/index.md)), and the same tally takes
+50 to 57 ms, `circle.linked` kept. On the box at a load average of 26
+to 29, the whole perf run measures the record's first byte at 365 ms
+and its ready at 691, home's at 200 and 423; main just before, run
+straight after at a load of 45 to 52, measured 2,555 and 3,153, home's
+443 and 875. The budgets are unchanged.
 
 The budget's negative test is in the same scenario, which runs itself
 again, as `cella test perf` runs it, on the record's page alone: its

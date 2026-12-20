@@ -5,7 +5,8 @@
 
 -- Its guard's WHENs are returns' rules,
 -- shared/models/rules.ts, compiled by its driver, but those it
--- marks sqlOnly; _tests/conformance.test.ts holds them equal.
+-- marks sqlOnly, and its THENs their words, its reason and its fix
+-- with the values it read; _tests/conformance.test.ts holds them equal.
 
 -- returns:distribution:draft — the write drafted the year's split as
 -- its request says, not yet approved: a surplus, which an amount holds
@@ -16,13 +17,16 @@ CREATE FUNCTION returns.drafts(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN d.id IS NULL THEN 'no distribution for ' || coalesce(x.year::text, 'a year')
-    WHEN d.approved IS NOT NULL THEN d.id || ' was approved on ' || d.approved
-    WHEN cella.minor(d.surplus) IS DISTINCT FROM x.surplus THEN d.id || ' was not drafted by this write'
-    WHEN returns.terms_for(d.year) IS NULL THEN d.year || ' has no adopted terms dividing its work share'
+    WHEN d.id IS NULL THEN 'no distribution for ' || coalesce(x.year::text, 'none') || '. Name a year the coop drafted a distribution for.'
+    WHEN d.approved IS NOT NULL THEN coalesce(d.id::text, 'none') || ' was approved on ' || coalesce(d.approved::text, 'none') || '. Draft a year not yet approved.'
+    WHEN cella.minor(d.surplus) IS DISTINCT FROM x.surplus
+      THEN coalesce(d.id::text, 'none') || ' was not drafted by this write. Draft the surplus the payload names.'
+    WHEN returns.terms_for(d.year) IS NULL
+      THEN coalesce(x.year::text, 'none') || ' has no adopted terms dividing its work share. Adopt terms by motion first.'
     WHEN (SELECT coalesce(sum(s.percent), 0) FROM returns.share s WHERE s.distribution = d.id) <> 100
-      THEN d.id || '''s shares make ' || (SELECT coalesce(sum(s.percent), 0) FROM returns.share s WHERE s.distribution = d.id)
-        || ' % of its surplus, not 100 %'
+      THEN coalesce(d.id::text, 'none') || '''s shares make '
+        || coalesce((SELECT coalesce(sum(s.percent), 0) FROM returns.share s WHERE s.distribution = d.id)::text, 'none')
+        || ' % of its surplus, not 100 %. Split the whole surplus, 100 %.'
   END
   FROM (SELECT (payload ->> 'year')::integer AS year, (payload ->> 'surplus')::bigint AS surplus) x
   LEFT JOIN returns.distribution d ON d.year = x.year;

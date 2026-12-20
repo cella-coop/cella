@@ -1,7 +1,9 @@
 import { atomic, call, refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
 import { thread } from '@cella/org-body/models'
+import { words } from '@cella/org-models'
 import { actions } from '../../shared/models/actions.ts'
 import type { Post, Posted, React, Reacted, Resolve, Resolved } from '../../shared/models/comment.ts'
+import { reactable, resolvable } from '../../shared/models/rules.ts'
 import type { Of, OpenThreads } from '../ports/index.ts'
 
 type Action = keyof typeof actions
@@ -16,11 +18,13 @@ const onTask = (task: string, open: OpenThreads) => async (db: Db): Promise<stri
   return circle
 }
 
-// The comment a resolve or a reaction names, as its reader loads it.
-const ofComment = (comment: number, open: OpenThreads) => async (db: Db): Promise<Of> => {
+// The comment a resolve or a reaction names, as its reader loads it, one
+// not there refused in the words of `rule`, the command's own.
+const ofComment = (comment: number, open: OpenThreads, rule: typeof resolvable | typeof reactable) => async (db: Db): Promise<Of> => {
   const of = await open(db).of(comment)
   if (!of) {
-    throw refusal(`no comment ${comment}`)
+    const { reason, fix } = words(rule, { named: comment })
+    throw refusal(reason, fix)
   }
   return of
 }
@@ -70,11 +74,12 @@ export async function post(items: readonly Post[], deps: Deps, open: OpenThreads
 const resolving = (input: Resolve, open: OpenThreads): Write<Resolved, Of> => ({
   op: 'task:comment:resolve' satisfies Action,
   request: input,
-  load: ofComment(input.comment, open),
+  load: ofComment(input.comment, open, resolvable),
   state: async (tx) => {
     const of = await open(tx).resolve(input.comment, input.resolved)
     if (!of) {
-      throw refusal(`no comment ${input.comment}`)
+      const { reason, fix } = words(resolvable, { named: input.comment })
+      throw refusal(reason, fix)
     }
     return { comment: input.comment, task: of.task, circle: of.circle }
   },
@@ -92,12 +97,13 @@ export async function resolve(items: readonly Resolve[], deps: Deps, open: OpenT
 const reacting = (input: React, actor: string, open: OpenThreads): Write<Reacted, Of> => ({
   op: 'task:comment:react' satisfies Action,
   request: input,
-  load: ofComment(input.comment, open),
+  load: ofComment(input.comment, open, reactable),
   state: async (tx) => {
     const threads = open(tx)
     const of = await threads.of(input.comment)
     if (!of) {
-      throw refusal(`no comment ${input.comment}`)
+      const { reason, fix } = words(reactable, { named: input.comment })
+      throw refusal(reason, fix)
     }
     await threads.react(input.comment, actor, input.emoji, input.on)
     return { comment: input.comment, task: of.task, circle: of.circle }

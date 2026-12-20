@@ -23,9 +23,9 @@ BEGIN ATOMIC
   SELECT CASE
     WHEN u.member IS NOT NULL
       THEN 'a member''s ' || x.month || coalesce(' in ' || u.circle, '') || ' is ' || coalesce(u.state, 'not logged')
-        || ', not approved: the run waits for it'
+        || ', not approved: the run waits for it. Approve the month''s timesheets first.'
     WHEN m.member IS NOT NULL
-      THEN 'a member''s payslip for ' || x.month || ' does not hold the minutes of their approved months'
+      THEN 'a member''s payslip for ' || x.month || ' does not hold the minutes of their approved months. Prepare the run again from its timesheets.'
   END
   FROM (SELECT payload ->> 'month' AS month) x
   LEFT JOIN LATERAL (

@@ -19,6 +19,8 @@ const logged: Columns<Logging> = {
 
 const submitted: Columns<Submitting> = {
   member: { sql: 'w.member' },
+  month: { sql: 'w.month' },
+  circle: { sql: 'w.circle' },
   actor: { sql: 'cella.actor()' },
   period: { sql: 's.member' },
   submitted: { sql: 's.submitted' },
@@ -26,6 +28,8 @@ const submitted: Columns<Submitting> = {
 }
 
 const approved: Columns<Approving> = {
+  month: { sql: 'w.month' },
+  circle: { sql: 'w.circle' },
   member: { sql: 'p.member', notNull: true },
   approved: { sql: 'p.approved', type: 'date' },
   approver: { sql: 'p.approver', notNull: true },
@@ -35,6 +39,7 @@ const approved: Columns<Approving> = {
 }
 
 const corrected: Columns<Correcting> = {
+  named: { sql: 'w.entry' },
   entry: { sql: 'e.id' },
   member: { sql: 'e.member' },
   actor: { sql: 'cella.actor()' },

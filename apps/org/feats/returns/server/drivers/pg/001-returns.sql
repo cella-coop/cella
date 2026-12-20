@@ -231,8 +231,9 @@ GROUP BY p.distribution, d.year, p.worker, d.circle;
 
 -- Each guard's WHENs are returns' rules,
 -- shared/models/rules.ts, compiled by its driver, but those it
--- marks sqlOnly and the guards it lists sqlOnly;
--- _tests/conformance.test.ts holds them equal.
+-- marks sqlOnly and the guards it lists sqlOnly, and the THENs of
+-- those from rules their words, its reason and its fix with the values
+-- it read; _tests/conformance.test.ts holds them equal.
 
 -- returns:distribution:approve — the write approved the split on the
 -- verdict date, once its year was over; the shares add up to the surplus,
@@ -247,26 +248,28 @@ CREATE FUNCTION returns.splits(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN d.id IS NULL THEN 'no distribution ' || coalesce(x.distribution, 'is named')
-    WHEN d.approved IS DISTINCT FROM cella.verdict_date() THEN d.id || ' was not approved by this write'
-    WHEN cella.verdict_date() < make_date(d.year + 1, 1, 1) THEN d.year || ' is not over'
+    WHEN d.id IS NULL THEN 'no distribution ' || coalesce(x.distribution::text, 'none') || '. Name a year the coop drafted a distribution for.'
+    WHEN d.approved IS DISTINCT FROM cella.verdict_date()
+      THEN coalesce(d.id::text, 'none') || ' was not approved by this write. Approve a drafted distribution.'
+    WHEN cella.verdict_date() < make_date(d.year + 1, 1, 1)
+      THEN coalesce(d.year::text, 'none') || ' is not over. Approve it once its year is over.'
     WHEN (SELECT coalesce(sum(cella.minor(s.amount)), 0) FROM returns.share s WHERE s.distribution = d.id) <> cella.minor(d.surplus)
-      THEN d.id || '''s shares make '
-        || (SELECT coalesce(sum(cella.minor(s.amount)), 0) FROM returns.share s WHERE s.distribution = d.id)
-        || ' cents, not its surplus of ' || cella.minor(d.surplus)
+      THEN coalesce(d.id::text, 'none') || '''s shares make '
+        || coalesce((SELECT coalesce(sum(cella.minor(s.amount)), 0) FROM returns.share s WHERE s.distribution = d.id)::text, 'none')
+        || ' cents, not its surplus of ' || coalesce(cella.minor(d.surplus)::text, 'none') || '. Draft the split again.'
     WHEN EXISTS (
       SELECT FROM returns.share s
       WHERE s.distribution = d.id AND abs(cella.minor(s.amount) * 100 - cella.minor(d.surplus) * s.percent) >= 100
-    ) THEN d.id || '''s ' || (
-      SELECT min(s.kind) FROM returns.share s
-      WHERE s.distribution = d.id AND abs(cella.minor(s.amount) * 100 - cella.minor(d.surplus) * s.percent) >= 100
-    ) || ' share is not its percent of the surplus'
+    ) THEN coalesce(d.id::text, 'none') || '''s ' || coalesce((
+        SELECT min(s.kind) FROM returns.share s
+        WHERE s.distribution = d.id AND abs(cella.minor(s.amount) * 100 - cella.minor(d.surplus) * s.percent) >= 100
+      )::text, 'none') || ' share is not its percent of the surplus. Draft the split again.'
     WHEN returns.share_of(d.id, 'work') * 4 < cella.minor(d.surplus)
-      THEN d.id || '''s work share is under 25 % of the surplus (loi 78-763, art. 33, 3°)'
+      THEN coalesce(d.id::text, 'none') || '''s work share is under 25 % of the surplus (loi 78-763, art. 33, 3°). Raise the work share.'
     WHEN returns.share_of(d.id, 'interest') > returns.share_of(d.id, 'legal') + returns.share_of(d.id, 'development')
-      THEN d.id || '''s interest on capital exceeds what it puts in reserve (loi 78-763, art. 33, 4°)'
+      THEN coalesce(d.id::text, 'none') || '''s interest on capital exceeds what it puts in reserve (loi 78-763, art. 33, 4°). Lower the interest, or raise the reserves.'
     WHEN returns.share_of(d.id, 'interest') > returns.share_of(d.id, 'work')
-      THEN d.id || '''s interest on capital exceeds the work share (loi 78-763, art. 33, 4°)'
+      THEN coalesce(d.id::text, 'none') || '''s interest on capital exceeds the work share (loi 78-763, art. 33, 4°). Lower the interest, or raise the work share.'
   END
   FROM (SELECT payload ->> 'distribution' AS distribution) x
   LEFT JOIN returns.distribution d ON d.id = x.distribution;
@@ -302,9 +305,10 @@ CREATE FUNCTION returns.distributes(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN d.id IS NULL THEN 'no distribution ' || coalesce(x.distribution, 'is named')
-    WHEN d.approved IS NULL THEN d.id || ' is not approved by the assembly'
-    WHEN d.distributed IS DISTINCT FROM cella.verdict_date() THEN d.id || ' was not distributed by this write'
+    WHEN d.id IS NULL THEN 'no distribution ' || coalesce(x.distribution::text, 'none') || '. Name a year the coop drafted a distribution for.'
+    WHEN d.approved IS NULL THEN coalesce(d.id::text, 'none') || ' is not approved by the assembly. Approve it by motion first.'
+    WHEN d.distributed IS DISTINCT FROM cella.verdict_date()
+      THEN coalesce(d.id::text, 'none') || ' was not distributed by this write. Distribute an approved distribution.'
   END
   FROM (SELECT payload ->> 'distribution' AS distribution) x
   LEFT JOIN returns.distribution d ON d.id = x.distribution;
@@ -317,10 +321,10 @@ CREATE FUNCTION returns.employs(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN d.id IS NULL THEN 'no distribution ' || coalesce(x.distribution, 'is named')
-    WHEN d.distributed IS NULL THEN d.id || ' is not distributed'
+    WHEN d.id IS NULL THEN 'no distribution ' || coalesce(x.distribution::text, 'none') || '. Name a year the coop drafted a distribution for.'
+    WHEN d.distributed IS NULL THEN coalesce(d.id::text, 'none') || ' is not distributed. Distribute it first.'
     WHEN NOT EXISTS (SELECT FROM returns.part p WHERE p.distribution = d.id AND p.worker = x.worker)
-      THEN 'the member has no part in ' || d.id || ': name a member it gives a part'
+      THEN 'the member has no part in ' || coalesce(d.id::text, 'none') || '. Name a member it gives a part.'
   END
   FROM (SELECT payload ->> 'distribution' AS distribution, payload ->> 'member' AS worker) x
   LEFT JOIN returns.distribution d ON d.id = x.distribution;
@@ -335,13 +339,16 @@ CREATE FUNCTION returns.adopts(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN t.id IS NULL THEN 'no terms copy ' || coalesce(x.policy, 'a rule')
-    WHEN t.id IS DISTINCT FROM x.terms OR t.adopted IS DISTINCT FROM cella.verdict_date() THEN t.id || ' were not adopted by this write'
+    WHEN t.id IS NULL THEN 'no terms copy ' || coalesce(x.policy::text, 'none') || '. Name a rule the coop adopted.'
+    WHEN t.id IS DISTINCT FROM x.terms OR t.adopted IS DISTINCT FROM cella.verdict_date()
+      THEN coalesce(t.id::text, 'none') || ' were not adopted by this write. Adopt the terms the payload names.'
     WHEN t.salary + t.hours + t.equal <> 100
-      THEN t.id || ' divide ' || (t.salary + t.hours + t.equal) || ' % of the work share, not 100 %'
+      THEN coalesce(t.id::text, 'none') || ' divide ' || coalesce((t.salary + t.hours + t.equal)::text, 'none')
+        || ' % of the work share, not 100 %. Weigh salary, hours and equal to 100 %.'
     WHEN EXISTS (SELECT FROM returns.distribution d WHERE d.year >= t."from" AND d.approved IS NOT NULL)
-      THEN t.id || ' would govern ' || (SELECT min(d.year) FROM returns.distribution d WHERE d.year >= t."from" AND d.approved IS NOT NULL)
-        || ', whose distribution is approved'
+      THEN coalesce(t.id::text, 'none') || ' would govern '
+        || coalesce((SELECT min(d.year) FROM returns.distribution d WHERE d.year >= t."from" AND d.approved IS NOT NULL)::text, 'none')
+        || ', whose distribution is approved. Adopt terms from a year not yet approved.'
   END
   FROM (SELECT payload ->> 'policy' AS policy, payload ->> 'terms' AS terms) x
   LEFT JOIN returns.terms t ON t.policy = x.policy;

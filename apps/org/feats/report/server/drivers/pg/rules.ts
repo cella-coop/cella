@@ -3,12 +3,14 @@ import { bodyGuards } from '@cella/org-body/api'
 import type { Saving } from '../../../shared/models/rules.ts'
 
 // Where each field a rule reads sits in `report.saves`
-// (`server/drivers/pg/001-report.sql`): a report the feat draws as `d`, a member's
-// own as `r`, and the notary's actor and verdict date. What its
+// (`server/drivers/pg/001-report.sql`): the id the payload names as `x`, a
+// report the feat draws as `d`, a member's own as `r`, and the notary's
+// actor and verdict date. What its
 // definition reads from is JSON its sqlOnly rule compares as `jsonb`, by
 // hand; where it is null, its type is null too and is no object, and the
 // rule before it refuses.
 const columns: Columns<Saving> = {
+  named: { sql: 'x.id' },
   drawn: { sql: 'd.id' },
   id: { sql: 'r.id' },
   owner: { sql: 'r.owner' },

@@ -77,7 +77,7 @@ test("a task of Web's is assigned under a mandate scoped to Web, never one scope
 
 test('a task that does not exist is not unassigned, even under a mandate scoped to the root', async () => {
   const out = await assign({ task: 't-404', member: null }, as('camille@test.example'))
-  assert.equal(reason(out), 'no task t-404')
+  assert.equal(reason(out), 'no task t-404. Name a task the coop holds.')
 })
 
 test('a task given again goes to the new assignee, and one taken from them keeps no row', async () => {

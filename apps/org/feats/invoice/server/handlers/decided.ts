@@ -1,8 +1,8 @@
 import { refusal, type Db } from '@cella/org-db'
-import { day, decide } from '@cella/org-models'
+import { day, decide, words } from '@cella/org-models'
 import type { actions } from '../../shared/models/actions.ts'
 import { event, evolve, versions, type Evolved } from '../../shared/models/evolve.ts'
-import { rules, type Invoiced } from '../../shared/models/rules.ts'
+import { rules, there, type Invoiced } from '../../shared/models/rules.ts'
 import type { By, Open, Version } from '../ports/index.ts'
 
 // Each handler reaches the database only through the Invoices port, which
@@ -21,29 +21,37 @@ export const pending = { $commit: '' }
 
 // What invoice's rules judge of an invoice as evolve leaves it: an
 // issue's number, and `next`, the one its series issues next once it is
-// spent.
+// spent, and its series and the number before it, which the words of a
+// rule on them name.
 const judged = (s: Evolved, by: By, next: number | null): Invoiced => ({
+  named: s.id,
   id: s.id,
   issued: day(s.issued),
   voided: s.voided === null ? null : day(s.voided),
   next,
   after: next === null ? null : s.number + 1,
+  series: s.series,
+  before: null,
+  missing: null,
   today: day(by.today),
 })
 
 // The command read as the domain event its entry will be, by the actor on
 // the verdict date, evolved on the invoice loaded, none for an issue, and
 // decided by invoice's rules over what evolve leaves, so a write they
-// refuse is refused before anything is written, in the rule's words.
+// refuse is refused before anything is written, in the rule's words, its
+// reason and its fix with the values it read.
 export const decided = (op: Action, s: Evolved | null, payload: Record<string, unknown>, by: By, next: number | null = null): Evolved => {
   const e = event({ n: 0, op, actor: by.actor, date: by.today, payload, v: versions }, '')
   if (!e) {
     throw new Error(`invoice: ${op} is no event of an invoice`)
   }
   const after = evolve(s, e)
-  const refused = decide(rules, op, judged(after, by, next))
+  const state = judged(after, by, next)
+  const refused = decide(rules, op, state)
   if (refused) {
-    throw refusal(refused.refuse.reason, refused.refuse.fix)
+    const { reason, fix } = words(refused, state)
+    throw refusal(reason, fix)
   }
   return after
 }
@@ -57,7 +65,8 @@ export type Loaded = { s: Evolved; circle: string }
 export const loading = (invoice: string, open: Open) => async (db: Db): Promise<Loaded> => {
   const loaded = await open(db).load(invoice)
   if (!loaded) {
-    throw refusal(`no invoice ${invoice}`)
+    const { reason, fix } = words(there, { named: invoice })
+    throw refusal(reason, fix)
   }
   return { s: loaded.invoice, circle: loaded.circle }
 }

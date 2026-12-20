@@ -1,5 +1,5 @@
 import { atomic, call, refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
-import { day, decide } from '@cella/org-models'
+import { day, decide, words } from '@cella/org-models'
 import * as blobs from '@cella/org-blob/api'
 import { actions } from '../../shared/models/actions.ts'
 import { evolve, type Evolved } from '../../shared/models/evolve.ts'
@@ -24,6 +24,7 @@ const pending = { $commit: '' }
 // What file's rules judge of a file as evolve leaves it: an upload names
 // a file of the coop's own, about no one.
 const judged = (f: Evolved, actor: string, today: string): Storing => ({
+  named: f.id,
   id: f.id,
   uploader: f.uploader,
   uploaded: day(f.uploaded),
@@ -42,7 +43,8 @@ const judged = (f: Evolved, actor: string, today: string): Storing => ({
 // bytes by their BLAKE3. Decide: the store read as the event its entry
 // will be, the file evolved from none and, for an upload, judged by
 // file's rules, so a write they refuse is refused before the file is
-// written. Append: the file inserted. Each graft that attaches a file
+// written, in the rule's words, its reason and its fix with the values it
+// read. Append: the file inserted. Each graft that attaches a file
 // stores it so, in its own write, judged by its own guard.
 async function stores(tx: Db, input: Store, actor: string, open: Open, judging: string | null): Promise<Stored> {
   const port = open(tx)
@@ -53,9 +55,11 @@ async function stores(tx: Db, input: Store, actor: string, open: Open, judging: 
     ? { ...stored, name: input.name, bytes: request(input).bytes }
     : { ...stored, name: pending, hash: pending }
   const next = evolve(new Map(), { type: 'stored', n: 0, actor, date: today, p }).get(file)!
-  const refused = judging ? decide(rules, judging, judged(next, actor, today)) : null
+  const state = judged(next, actor, today)
+  const refused = judging ? decide(rules, judging, state) : null
   if (refused) {
-    throw refusal(`${refused.refuse.reason}. ${refused.refuse.fix}`)
+    const { reason, fix } = words(refused, state)
+    throw refusal(reason, fix)
   }
   if (!(await port.append(next, circle))) {
     throw refusal(`${file} was not stored`)

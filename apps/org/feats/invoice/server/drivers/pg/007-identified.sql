@@ -8,15 +8,16 @@
 -- value of the coop's particulars that marks it.
 --
 -- Its WHENs are invoice's rules, shared/models/rules.ts, compiled
--- by its driver, but the mentions, which it marks sqlOnly;
+-- by its driver, but the mentions, which it marks sqlOnly, and its THENs
+-- their words, the mentions' with each it finds blank;
 -- _tests/conformance.test.ts holds them equal.
 CREATE FUNCTION invoice.identified(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN i.id IS NULL THEN 'no invoice ' || coalesce(x.id, 'is named')
-    WHEN cardinality(m.missing) > 0 THEN i.id || ' does not issue without ' || array_to_string(m.missing, ', ')
-      || ': an issued invoice is corrected only by a void'
+    WHEN i.id IS NULL THEN 'no invoice ' || coalesce(x.id::text, 'none') || '. Name an invoice the coop holds.'
+    WHEN cardinality(m.missing) > 0 THEN coalesce(i.id::text, 'none') || ' does not issue without ' || coalesce(array_to_string(m.missing, ', ')::text, 'none')
+      || ': an issued invoice is corrected only by a void. Give it each before it is issued, the seller''s by particulars the assembly adopts.'
   END
   FROM (SELECT payload ->> 'invoice' AS id) x
   LEFT JOIN invoice.invoice i ON i.id = x.id

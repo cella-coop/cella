@@ -1,5 +1,5 @@
 import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
-import { day, decide } from '@cella/org-models'
+import { day, decide, words } from '@cella/org-models'
 import { actions } from '../../shared/models/actions.ts'
 import { event, evolve, versions, type Evolved } from '../../shared/models/evolve.ts'
 import { rules, type Judged } from '../../shared/models/rules.ts'
@@ -16,6 +16,7 @@ const op = 'import:run:record' satisfies keyof typeof actions
 // names the run as it came out, recorded by the actor on the verdict
 // date.
 const judged = (r: Evolved, actor: string, today: string): Judged => ({
+  named: r.id,
   id: r.id,
   actor: r.actor,
   day: day(r.day),
@@ -36,7 +37,8 @@ const judged = (r: Evolved, actor: string, today: string): Judged => ({
 // any other as refused. Load: its number reserved and its circle the
 // root's. Decide: the record read as the event its entry will be, the run
 // evolved from none and judged by import's rules, so a write they refuse
-// is refused before the run is written. Append: the run inserted. It
+// is refused before the run is written, in the rule's words, its reason
+// and its fix with the values it read. Append: the run inserted. It
 // reaches the database only through the Runs port, which `open` opens on
 // the write's transaction; the api hands it the pg driver. The payload
 // names the run's circle, as its insert wrote it, which the guards read.
@@ -52,9 +54,11 @@ const recording = (input: Recording, actor: string, open: Open): Write<Recorded>
       const recorded: Recorded = { run, kind: input.kind, dry: input.dry, settled, refused, circle }
       const e = event({ n: 0, op, actor, date: today, payload: { ...recorded, name: input.name, lines: input.lines }, v: versions })!
       const next = evolve(null, e)
-      const no = decide(rules, op, judged(next, actor, today))
+      const state = judged(next, actor, today)
+      const no = decide(rules, op, state)
       if (no) {
-        throw refusal(`${no.refuse.reason}. ${no.refuse.fix}`)
+        const { reason, fix } = words(no, state)
+        throw refusal(reason, fix)
       }
       if (!(await port.append(next, circle))) {
         throw refusal(`${run} was not recorded`)

@@ -3,9 +3,11 @@ import type { Posting, Reacting, Resolving } from '../../../shared/models/rules.
 
 // Where each field a rule reads sits in task's guards
 // (`server/drivers/pg/007-comment.sql`): the comment as `c`, its parent as `r`, a
-// mention of no one as `u`, the payload as `p`, and the notary's actor.
+// mention of no one as `u`, the payload as `p`, the rule that set the
+// circle's reactions as `s`, and the notary's actor.
 
 const posted: Columns<Posting> = {
+  named: { sql: 'p.comment' },
   id: { sql: 'c.id' },
   above: { sql: 'r.parent' },
   unknown: { sql: 'u.person' },
@@ -20,6 +22,7 @@ const posted: Columns<Posting> = {
 }
 
 const resolved: Columns<Resolving> = {
+  named: { sql: 'p.comment' },
   id: { sql: 'c.id' },
   parent: { sql: 'c.parent' },
 }
@@ -29,9 +32,12 @@ const resolved: Columns<Resolving> = {
 // setting too: where it is null it is not `off`, unknown in SQL and
 // unequal in TypeScript, and neither refuses.
 const reacted: Columns<Reacting> = {
+  named: { sql: 'p.comment' },
   id: { sql: 'c.id' },
   emoji: { sql: 'p.emoji' },
+  circle: { sql: 'c.circle' },
   reactions: { sql: 'circle.setting_of(c.circle, \'reactions\')', notNull: true },
+  policy: { sql: 's.policy' },
   turned: { sql: 'p.turned', notNull: true },
   reacted: { sql: 'EXISTS (SELECT FROM task.reaction r WHERE r.comment = c.id AND r.person = cella.actor() AND r.emoji = p.emoji)', notNull: true },
 }

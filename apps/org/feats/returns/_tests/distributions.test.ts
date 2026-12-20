@@ -104,7 +104,7 @@ test('a year is drafted with the shares evolve splits, drafted again, approved w
   ])
 
   const early = await write(as, distributing({ distribution: '2024', motion: 'm-1' }))
-  assert.equal(reason(early), '2024 is not approved by the assembly')
+  assert.equal(reason(early), '2024 is not approved by the assembly. Approve it by motion first.')
   const approved = await approve({ distribution: '2024', motion: 'm-1' }, as)
   assert.equal(approved.state, 'settled', reason(approved))
   assert.deepEqual(approved.state === 'settled' && approved.value, { distribution: '2024', motion: 'm-1', approved: '2026-10-24', currency: 'EUR' })
@@ -120,13 +120,13 @@ test('a year is drafted with the shares evolve splits, drafted again, approved w
     distribution: '2024', motion: 'm-1', distributed: '2026-10-24', year: 2024, surplus: 50_000_01, currency: 'EUR',
   })
   assert.equal(reason(await write(as, distributing({ distribution: '2024', motion: 'm-1' }))), 'the 2024 surplus was distributed on 2026-10-24')
-  assert.equal(reason(await approve({ distribution: '1999', motion: 'm-1' }, as)), 'no distribution 1999')
+  assert.equal(reason(await approve({ distribution: '1999', motion: 'm-1' }, as)), 'no distribution 1999. Name a year the coop drafted a distribution for.')
 })
 
 test('a year not over is refused by returns\' rules, before anything is written', async () => {
   const drafted = await draft(split(2026, 10_000_00), as)
   assert.equal(drafted.state, 'settled', reason(drafted))
-  assert.equal(reason(await approve({ distribution: '2026', motion: 'm-1' }, as)), 'the distribution\'s year is not over. Approve it once its year is over.')
+  assert.equal(reason(await approve({ distribution: '2026', motion: 'm-1' }, as)), '2026 is not over. Approve it once its year is over.')
   assert.deepEqual(await all(`SELECT approved FROM returns.distribution WHERE id = '2026'`), [{ approved: null }])
 })
 

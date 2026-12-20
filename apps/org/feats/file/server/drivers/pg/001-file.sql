@@ -64,8 +64,10 @@ BEGIN ATOMIC
 END;
 
 -- Each WHEN of file.uploads is file's rules, shared/models/rules.ts,
--- compiled by its driver; _tests/conformance.test.ts holds them
--- equal. They are file.stored's, of the class `none` and about no one.
+-- compiled by its driver, and its THENs their words, its reason and its
+-- fix with the values it read; _tests/conformance.test.ts holds them
+-- equal. Its WHENs are file.stored's, of the class `none` and about no
+-- one.
 
 -- file:file:upload — a file of the coop's own, uploaded by the actor on
 -- the verdict date; a personal file comes in through the graft that
@@ -74,12 +76,14 @@ CREATE FUNCTION file.uploads(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN f.id IS NULL THEN 'no file ' || coalesce(x.id, 'is named')
+    WHEN f.id IS NULL THEN 'no file ' || coalesce(x.id::text, 'none') || '. Name the file the write uploaded.'
     WHEN b.uploader IS DISTINCT FROM cella.actor() OR b.uploaded IS DISTINCT FROM cella.verdict_date()
-      THEN f.id || ' was not uploaded by this write'
-    WHEN f.class IS DISTINCT FROM x.class THEN f.id || ' is of class ' || f.class || ', not ' || coalesce(x.class, 'none named')
-    WHEN f.subject IS DISTINCT FROM x.subject THEN f.id || ' concerns another person than the write names: attach a file about the person it names'
-    WHEN b.bytes IS NULL THEN f.id || ' holds nothing'
+      THEN coalesce(f.id::text, 'none') || ' was not uploaded by this write. Upload it as yourself.'
+    WHEN f.class IS DISTINCT FROM x.class
+      THEN coalesce(f.id::text, 'none') || ' is of class ' || coalesce(f.class::text, 'none') || ', not ' || coalesce(x.class::text, 'none') || '. Upload a file of the coop''s own.'
+    WHEN f.subject IS DISTINCT FROM x.subject
+      THEN coalesce(f.id::text, 'none') || ' concerns another person than the write names. Upload a file that concerns no one.'
+    WHEN b.bytes IS NULL THEN coalesce(f.id::text, 'none') || ' holds nothing. Upload its bytes.'
   END
   FROM (SELECT payload ->> 'file' AS id, 'none' AS class, NULL::text AS subject) x
   LEFT JOIN file.file f ON f.id = x.id

@@ -2,10 +2,12 @@ import type { Columns, Guard } from '@cella/org-db'
 import type { Posting } from '../../../shared/models/rules.ts'
 
 // Where each field a rule reads sits in `returns_transaction.posted`
-// (`server/drivers/pg/001-returns-transaction.sql`): the distribution as `d`, its
-// posting as `p` and the entry it names as `e`. Each is null where there
-// is none, so each compares with `IS NOT DISTINCT FROM`.
+// (`server/drivers/pg/001-returns-transaction.sql`): the payload as `x`,
+// the distribution as `d`, its posting as `p` and the entry it names as
+// `e`. Each is null where there is none, so each compares with `IS NOT
+// DISTINCT FROM`.
 const columns: Columns<Posting> = {
+  named: { sql: 'x.distribution' },
   entry: { sql: 'p.entry' },
   dated: { sql: 'e.date' },
   distributed: { sql: 'd.distributed' },

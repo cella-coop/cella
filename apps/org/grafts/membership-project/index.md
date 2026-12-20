@@ -1,6 +1,6 @@
 +++
 title = "membership-project"
-updated = 2026-12-19
+updated = 2026-12-20
 +++
 
 Shares of a project's budget: a right granted to a member to spend up to
@@ -53,12 +53,15 @@ those of the two roles held for the project that run.
   `project-member` held for the project ([roles](#roles)). A placing or
   a share of a project that does not exist, or of one its actor cannot
   read, is refused as its handler loads the project as its reader,
-  before the write's transaction, in the words of its guard
-  ([handlers](../../../../_corpus/doc/architecture.md#handlers)),
-  `membership_project.places` (`server/drivers/pg/004-place.sql`): `no
-  project <id>`; the guard refuses one archived, and one naming a person
-  who is not an active member, so a project's members are active
-  members. A placing replaces all of a project's members.
+  before the write's transaction, in the words its write refuses one
+  not there in ([handlers](../../../../_corpus/doc/architecture.md#handlers)):
+  a placing's, of its guard, `membership_project.places`
+  (`server/drivers/pg/004-place.sql`), `no project <id>. Name a project
+  the coop holds.`, and a share's, of its trigger, `no project <id>`.
+  The guard refuses one archived, `<id> was archived on <day>. Set the
+  members of a live project.`, and one naming a person who is not an
+  active member, so a project's members are active members. A placing
+  replaces all of a project's members.
 
 The app role may select and insert, and take a share's id from its
 sequence, which its handler claims before it appends; the guards role
@@ -128,14 +131,20 @@ granted from it, which is why setting a budget is ordered.
 Each guard's conditions are membership-project's rules, declared once
 as data in `shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)):
-a placing's project is there, and not archived. Whether a budget covers
+a placing's project is there, and not archived, and each person it
+names an active member. Whether a budget covers
 its shares reads every share of the project, several records, so
-`membership_project.covers` is `sqlOnly`. The driver,
-`server/drivers/pg/rules.ts`, lists each guard it registers, and
-`_tests/conformance.test.ts` (`cella test conformance
+`membership_project.covers` is `sqlOnly`. The guard from rules says
+its rules' words, their reason and their fix with the values it read,
+the project by the id the payload names and the day it was archived,
+and a person who is no active member by no name, since the log keeps
+the reason, so a refusal reads the same in the preview and from the notary. The
+driver, `server/drivers/pg/rules.ts`, lists each guard it registers,
+and `_tests/conformance.test.ts` (`cella test conformance
 membership-project`) holds each guard's `WHEN`s equal to its rules
-compiled, and refusing and allowing as `decide` does over generated
-states.
+compiled and its `THEN`s to their words, and refusing and allowing as
+`decide` does over generated states, by the same rule and in the same
+words ([conformance](../../../../_corpus/doc/architecture.md#conformance)).
 
 A placing's guard reads, past the project, whether each person it names
 is an active member on the verdict date, by `membership.active`: one

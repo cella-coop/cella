@@ -98,7 +98,8 @@ LEFT JOIN timesheet.entry e ON e.member = p.member AND timesheet.month_of(e.day)
 GROUP BY p.circle, p.member, p.month, p.submitted, p.approved, p.approver;
 
 -- Each guard's WHENs are timesheet's rules, shared/models/rules.ts,
--- compiled by its driver; _tests/conformance.test.ts holds them
+-- compiled by its driver, and its THENs their words, its reason and its
+-- fix with the values it read; _tests/conformance.test.ts holds them
 -- equal.
 
 -- timesheet:entry:log — an entry is the actor's own time, on a day that
@@ -107,8 +108,8 @@ CREATE FUNCTION timesheet.logs(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN w.member IS DISTINCT FROM cella.actor() THEN 'the actor may not log time for another member: only their own'
-    WHEN w.day > cella.verdict_date() THEN 'an entry for ' || w.day::text || ' is in the future'
+    WHEN w.member IS DISTINCT FROM cella.actor() THEN 'the actor may not log time for another member. Sign in as the worker who worked it.'
+    WHEN w.day > cella.verdict_date() THEN 'an entry for ' || coalesce(w.day::text, 'none') || ' is in the future. Log it ' || coalesce(cella.verdict_date()::text, 'none') || ' or earlier.'
   END
   FROM (SELECT payload ->> 'member' AS member, (payload ->> 'day')::date AS day) w;
 END;
@@ -119,9 +120,9 @@ CREATE FUNCTION timesheet.submits(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN w.member IS DISTINCT FROM cella.actor() THEN 'the actor may not submit another member''s time: only their own'
-    WHEN s.member IS NULL OR s.submitted IS NULL THEN 'the member''s ' || w.month || ' in ' || w.circle || ' was not submitted by this write'
-    WHEN s.entries = 0 THEN 'the member''s ' || w.month || ' in ' || w.circle || ' has no time in it: log time in it first'
+    WHEN w.member IS DISTINCT FROM cella.actor() THEN 'the actor may not submit another member''s time. Sign in as the member whose month it is.'
+    WHEN s.member IS NULL OR s.submitted IS NULL THEN 'the member''s ' || coalesce(w.month::text, 'none') || ' in ' || coalesce(w.circle::text, 'none') || ' was not submitted by this write. Submit a month that holds time.'
+    WHEN s.entries = 0 THEN 'the member''s ' || coalesce(w.month::text, 'none') || ' in ' || coalesce(w.circle::text, 'none') || ' has no time in it. Log time in it first.'
   END
   FROM (SELECT payload ->> 'member' AS member, payload ->> 'month' AS month, coalesce(payload ->> 'circle', circle.assembly()) AS circle) w
   LEFT JOIN timesheet.sheet s ON s.member = w.member AND s.month = w.month AND s.circle = w.circle;
@@ -134,12 +135,12 @@ CREATE FUNCTION timesheet.approves(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN p.member IS NULL THEN 'the member has no timesheet for ' || coalesce(w.month, '?') || ' in ' || w.circle
+    WHEN p.member IS NULL THEN 'the member has no timesheet for ' || coalesce(w.month::text, 'none') || ' in ' || coalesce(w.circle::text, 'none') || '. Name a month its member logged time in.'
     WHEN p.approved IS DISTINCT FROM cella.verdict_date() OR p.approver IS DISTINCT FROM cella.actor()
-      THEN 'the member''s ' || p.month || ' in ' || p.circle || ' was not approved by this write'
-    WHEN p.approver = p.member THEN 'the member may not approve their own time: another approves it'
+      THEN 'the member''s ' || coalesce(w.month::text, 'none') || ' in ' || coalesce(w.circle::text, 'none') || ' was not approved by this write. Approve a submitted month.'
+    WHEN p.approver = p.member THEN 'the member may not approve their own time. Ask another approver.'
     WHEN p.approved < timesheet.period_end(p.month)
-      THEN p.month || ' runs until ' || to_char(timesheet.period_end(p.month) - 1, 'YYYY-MM-DD')
+      THEN coalesce(w.month::text, 'none') || ' is not over. Approve it from ' || coalesce(timesheet.period_end(p.month)::text, 'none') || '.'
   END
   FROM (SELECT payload ->> 'member' AS member, payload ->> 'month' AS month, coalesce(payload ->> 'circle', circle.assembly()) AS circle) w
   LEFT JOIN timesheet.period p ON p.member = w.member AND p.month = w.month AND p.circle = w.circle;

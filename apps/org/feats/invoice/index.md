@@ -1,6 +1,6 @@
 +++
 title = "Invoice"
-updated = 2026-12-19
+updated = 2026-12-20
 +++
 
 What the coop bills: issue an invoice, send it, record what is paid
@@ -196,8 +196,8 @@ An invoice keeps a body, its free-form discussion, a Loro snapshot of core body'
   and the void uses no verdict number.
 
 A send, payment or void of an invoice not there is refused by its
-handler before its payload is built, in the guards' words:
-`no invoice <id>`.
+handler before its payload is built, in the guards' words: `no invoice
+<id>. Name an invoice the coop holds.`
 
 Each guard's conditions are invoice's rules, declared once as data in
 `shared/models/rules.ts` ([guards from
@@ -210,10 +210,17 @@ each mention is there, since a blank mention is a pattern the builder
 has no term for and the VAT number is due by the invoice's lines. The
 driver, `server/drivers/pg/rules.ts`, lists each guard invoice
 registers: `numbered`, `identified` and `voids` with the columns their
-rules read, and its body's three `sqlOnly`.
+rules read, and its body's three `sqlOnly`. Each guard says its rule's
+words, its reason and its fix with the values it read, a `sqlOnly`
+rule's among them: the invoice by its id, its series, the number before
+it where there is a gap, and each mention it finds blank, so a refusal
+reads the same in the preview and from the notary, as `<id> leaves a
+gap: <id before> was never issued. Issue <id before> first.`
 `_tests/conformance.test.ts` (`cella test conformance invoice`)
-holds each guard's `WHEN`s equal to its rules compiled, and refusing and
-allowing as `decide` does over generated states.
+holds each guard's `WHEN`s equal to its rules compiled and its `THEN`s
+to their words, and refusing and allowing as `decide` does over
+generated states, by the same rule and in the same words
+([conformance](../../../../_corpus/doc/architecture.md#conformance)).
 
 That issue and void post their entries is the `invoice-transaction`
 graft's guard on the same ops.
@@ -312,7 +319,7 @@ transaction `write` opens:
   under every row-level policy they read by; a send, payment, void or
   body's save of an invoice not there, or of one the actor cannot read,
   is refused here, before its payload is built, in its guards' words,
-  `no invoice <id>`, so a refusal never tells that an invoice exists.
+  `no invoice <id>. Name an invoice the coop holds.`, so a refusal never tells that an invoice exists.
   Inside the transaction a send or a void reads the write's verdict
   date. A payment reads only the invoice's currency and circle, which no
   write changes, so it has no version to append over. An issue has no
@@ -325,7 +332,8 @@ transaction `write` opens:
   on the verdict date and by the actor, evolves the invoice by it, and
   judges what evolve leaves by invoice's rules (`decide`), so a write its
   rules refuse is refused before anything is written, in the rule's
-  words, its reason and its fix kept apart for the call's result. A
+  words, its reason and its fix with the values it read, kept apart for
+  the call's result. A
   void of an invoice voided already is refused before evolve's
   step, in its trigger's words: `<id> was voided on <day>`.
 - **Evolve** gives the next invoice, an issue's from none, by invoice's

@@ -1,5 +1,5 @@
 import { personal, plus, refusal, type Db } from '@cella/org-db'
-import { decide } from '@cella/org-models'
+import { decide, words } from '@cella/org-models'
 import type { actions } from '../../shared/models/actions.ts'
 import { evolve, following, type Event, type Evolved, type Journal } from '../../shared/models/evolve.ts'
 import type { Role } from '../../shared/models/jurisdiction.ts'
@@ -60,15 +60,19 @@ const evolved = (journal: Journal, id: string, e: Event, base: string): Evolved 
 }
 
 // Judges what evolve left by transaction's rules, a payment's and a
-// correction's; a graft's posting, under its own op, none of them.
+// correction's; a graft's posting, under its own op, none of them. A
+// write they refuse is refused in the rule's words, its reason and its
+// fix with the values it read.
 const decided = (op: Action | undefined, next: Evolved, entry: Entry, named: string | null): void => {
   if (!op) {
     return
   }
   const amount = plus(...entry.lines.filter((l) => l.side === 'debit').map((l) => l.cents))
-  const refused = decide(rules, op, { id: next.id, amount, corrects: next.corrects, named })
+  const state = { entry: next.id, id: next.id, amount, corrects: next.corrects, named }
+  const refused = decide(rules, op, state)
   if (refused) {
-    throw refusal(`${refused.refuse.reason}. ${refused.refuse.fix}`)
+    const { reason, fix } = words(refused, state)
+    throw refusal(reason, fix)
   }
 }
 

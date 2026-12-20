@@ -77,21 +77,33 @@ BEGIN ATOMIC
 END;
 
 -- Each guard's WHENs are payslip-transaction's rules,
--- shared/models/rules.ts, compiled by its driver, but the last, whether
--- the entry's lines are the event's, which `unposted` judges over several
--- records, sqlOnly; _tests/conformance.test.ts holds them equal. Each
--- reaches its last WHEN past the three `unposted` tries first, so it
--- refuses there by its lines alone.
+-- shared/models/rules.ts, compiled by its driver, but the last two,
+-- whether the entry lacks a line of the event's and whether what it
+-- carries beyond them is a graft's lines in balance, which `unposted`
+-- judges over several records, sqlOnly, each a WHEN on what it answers;
+-- and its THENs their words, its reason and its fix with the values it
+-- read; _tests/conformance.test.ts holds them equal. Each reaches its
+-- last two WHENs past the three `unposted` tries first, so they refuse
+-- there by its lines alone.
 
 -- payslip:run:approve — the approval accrued the run's pay in the books.
 CREATE FUNCTION payslip_transaction.accrued(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN r.month IS NULL THEN 'no run for ' || coalesce(x.month, 'the month')
-    WHEN p.entry IS NULL THEN x.month || '''s run posted no accrual'
-    WHEN e.date IS DISTINCT FROM payslip.after(r.month) - 1 THEN p.entry || ' is not dated on ' || x.month || '''s accrual'
-    WHEN payslip_transaction.unposted(x.month, 'accrual') IS NOT NULL THEN payslip_transaction.unposted(x.month, 'accrual')
+    WHEN r.month IS NULL THEN 'no run for ' || coalesce(x.month::text, 'none') || '. Prepare the month''s run first.'
+    WHEN p.entry IS NULL
+      THEN coalesce(x.month::text, 'none') || '''s run posted no ' || coalesce(('accrual')::text, 'none') || '. Post the event in the books in the same write.'
+    WHEN e.date IS DISTINCT FROM payslip.after(r.month) - 1
+      THEN coalesce(p.entry::text, 'none') || ' is dated ' || coalesce(e.date::text, 'none') || ', not on ' || coalesce(x.month::text, 'none')
+        || '''s ' || coalesce(('accrual')::text, 'none') || ', ' || coalesce((payslip.after(r.month) - 1)::text, 'none')
+        || '. Date its accrual on the run''s last day, its payment on the day it was paid.'
+    WHEN payslip_transaction.unposted(x.month, 'accrual') LIKE '% does not post %'
+      THEN coalesce(p.entry::text, 'none') || ' does not post ' || coalesce(x.month::text, 'none') || '''s '
+        || coalesce(('accrual')::text, 'none') || '. Post exactly the event''s lines.'
+    WHEN payslip_transaction.unposted(x.month, 'accrual') IS NOT NULL
+      THEN coalesce(p.entry::text, 'none') || ' posts more than ' || coalesce(x.month::text, 'none') || '''s '
+        || coalesce(('accrual')::text, 'none') || ', and not in balance away from its own accounts and the bank. Post a graft''s added lines in balance, crediting neither the bank nor the event''s own accounts.'
   END
   FROM (SELECT payload ->> 'month' AS month) x
   LEFT JOIN payslip.runs r ON r.month = x.month
@@ -104,10 +116,19 @@ CREATE FUNCTION payslip_transaction.paid(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN r.month IS NULL THEN 'no run for ' || coalesce(x.month, 'the month')
-    WHEN p.entry IS NULL THEN x.month || '''s run posted no payment'
-    WHEN e.date IS DISTINCT FROM r.paid THEN p.entry || ' is not dated on ' || x.month || '''s payment'
-    WHEN payslip_transaction.unposted(x.month, 'payment') IS NOT NULL THEN payslip_transaction.unposted(x.month, 'payment')
+    WHEN r.month IS NULL THEN 'no run for ' || coalesce(x.month::text, 'none') || '. Prepare the month''s run first.'
+    WHEN p.entry IS NULL
+      THEN coalesce(x.month::text, 'none') || '''s run posted no ' || coalesce(('payment')::text, 'none') || '. Post the event in the books in the same write.'
+    WHEN e.date IS DISTINCT FROM r.paid
+      THEN coalesce(p.entry::text, 'none') || ' is dated ' || coalesce(e.date::text, 'none') || ', not on ' || coalesce(x.month::text, 'none')
+        || '''s ' || coalesce(('payment')::text, 'none') || ', ' || coalesce(r.paid::text, 'none')
+        || '. Date its accrual on the run''s last day, its payment on the day it was paid.'
+    WHEN payslip_transaction.unposted(x.month, 'payment') LIKE '% does not post %'
+      THEN coalesce(p.entry::text, 'none') || ' does not post ' || coalesce(x.month::text, 'none') || '''s '
+        || coalesce(('payment')::text, 'none') || '. Post exactly the event''s lines.'
+    WHEN payslip_transaction.unposted(x.month, 'payment') IS NOT NULL
+      THEN coalesce(p.entry::text, 'none') || ' posts more than ' || coalesce(x.month::text, 'none') || '''s '
+        || coalesce(('payment')::text, 'none') || ', and not in balance away from its own accounts and the bank. Post a graft''s added lines in balance, crediting neither the bank nor the event''s own accounts.'
   END
   FROM (SELECT payload ->> 'month' AS month) x
   LEFT JOIN payslip.runs r ON r.month = x.month

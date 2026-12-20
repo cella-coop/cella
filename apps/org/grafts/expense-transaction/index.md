@@ -60,12 +60,19 @@ rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), in
 that order: the expense is there, the event posted an entry, dated on
 the event's day; that its lines are exactly the event's reads several
 records, `expense_transaction.posts`, so that rule is `sqlOnly`, its
-`WHEN` written by hand. The driver, `server/drivers/pg/rules.ts`, lists
-both guards with the columns their rules read, and
-`_tests/conformance.test.ts` (`cella test conformance
-expense-transaction`) holds each guard's `WHEN`s equal to its rules
-compiled, and refusing and allowing as `decide` does over generated
-states.
+`WHEN` written by hand. Each guard says its rules' words, the `sqlOnly`
+rule's among them, their reason and their fix with the values it read:
+the expense by the id the payload names, the event, charge or payment,
+the entry, the day it is dated and the event's day, so a refusal reads
+the same in the preview and from the notary: `<entry> is dated <day>,
+not on <expense>'s charge, <day>. Date the entry on the day of the
+event.` The driver, `server/drivers/pg/rules.ts`, lists both guards
+with the columns their rules read, and `_tests/conformance.test.ts`
+(`cella test conformance expense-transaction`) holds each guard's
+`WHEN`s equal to its rules compiled and its `THEN`s to their words, and
+refusing and allowing as `decide` does over generated states, by the
+same rule and in the same words
+([conformance](../../../../_corpus/doc/architecture.md#conformance)).
 
 ## Folds
 

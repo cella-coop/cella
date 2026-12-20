@@ -1,8 +1,9 @@
 // Returns' conformance: every guard it registers is one its pg driver
 // lists, from its rules or SQL's alone; each guard's WHENs are its rules,
-// compiled, token for token and in order; and over generated states, the
-// compiled SQL, run by Postgres, refuses and allows as `decide` does in
-// TypeScript, by the same rule (core db's suite); and a fixture log
+// compiled, token for token and in order, and each THEN its rule's words;
+// and over generated states, the compiled SQL, run by Postgres, refuses
+// and allows as `decide` does in TypeScript, by the same rule and in the
+// same words (core db's suite); and a fixture log
 // holding each of its domain events at every version replays through its
 // upcaster chain into its evolve (core models' `replays`). Run by `cella
 // test conformance returns`.
@@ -12,7 +13,7 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
 import { day, replays, type Written } from '@cella/org-models'
-import { disagreeing, seedOf, unheld, unlisted, vary } from '@cella/org-db'
+import { disagreeing, seedOf, unheld, unlisted, unsaid, vary } from '@cella/org-db'
 import { empty, evolve, partKey, rules, upcasters, versions, type Adopting, type Distributing, type Event, type Evolved } from '../shared/models/index.ts'
 import { guards } from '../server/drivers/pg/rules.ts'
 
@@ -42,35 +43,53 @@ test('each guard\'s WHENs are its rules, compiled, in order', () => {
   assert.deepEqual(unheld(sql, rules, guards), [])
 })
 
+test('each guard\'s THENs are its rules\' words, so a refusal reads the same in the preview and from the notary', () => {
+  assert.deepEqual(unsaid(sql, rules, guards), [])
+})
+
 const today = day('2026-03-10')
 const earlier = day('2026-03-02')
 
 // States near one each command's guard lets stand.
-const fitting: Distributing = { id: 'rd-2025', approved: null, distributed: null, end: day('2026-01-01'), surplus: 4000000, amount: 4000000, today }
+const fitting: Distributing = {
+  named: 'rd-2025',
+  year: 2025,
+  id: 'rd-2025',
+  approved: null,
+  distributed: null,
+  end: day('2026-01-01'),
+  surplus: 4000000,
+  amount: 4000000,
+  today,
+  percents: null,
+  shared: null,
+  off: null,
+}
 const absent = { id: null, approved: null, distributed: null, end: null, surplus: null }
+const named = { named: [null, 'rd-2024'], year: [null, 2024] }
 const near = {
-  'returns:distribution:draft': { fitting, others: { approved: [earlier], surplus: [3000000], amount: [null, 3000000] }, absent },
+  'returns:distribution:draft': { fitting, others: { ...named, approved: [earlier], surplus: [3000000], amount: [null, 3000000] }, absent },
   'returns:distribution:approve': {
     fitting: { ...fitting, approved: today },
-    others: { approved: [null, earlier], end: [day('2027-01-01')] },
+    others: { ...named, approved: [null, earlier], end: [day('2027-01-01')] },
     absent,
   },
   'returns:distribution:distribute': {
     fitting: { ...fitting, approved: earlier, distributed: today },
-    others: { approved: [null], distributed: [null, earlier] },
+    others: { ...named, approved: [null], distributed: [null, earlier] },
     absent,
   },
-  'returns:part:employ': { fitting: { ...fitting, approved: earlier, distributed: earlier }, others: { distributed: [null] }, absent },
+  'returns:part:employ': { fitting: { ...fitting, approved: earlier, distributed: earlier }, others: { ...named, distributed: [null] }, absent },
   'returns:terms:adopt': {
-    fitting: { id: 'm-2026-013-1', adopted: today, terms: 'm-2026-013-1', today } satisfies Adopting,
-    others: { adopted: [earlier], terms: [null, 'm-2026-014-1'] },
+    fitting: { policy: 'returns/2026-13', id: 'm-2026-013-1', adopted: today, terms: 'm-2026-013-1', today, weighed: null, governs: null } satisfies Adopting,
+    others: { policy: [null, 'returns/2026-14'], adopted: [earlier], terms: [null, 'm-2026-014-1'] },
     absent: { id: null, adopted: null },
   },
 }
 
 const states = (op: string) => vary(near[op as keyof typeof near] as Parameters<typeof vary>[0], 400, seedOf(op))
 
-test('over generated states, the compiled SQL refuses and allows as decide does, by the same rule', async () => {
+test('over generated states, the compiled SQL refuses and allows as decide does, by the same rule and in the same words', async () => {
   for (const g of guards) {
     assert.deepEqual(await disagreeing(db, rules, g, states), [], g.fn)
   }

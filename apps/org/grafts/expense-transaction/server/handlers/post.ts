@@ -1,7 +1,7 @@
 import { atomic, call, refusal, whole, type Called, type Db, type Deps, type Write } from '@cella/org-db'
 import { approving, reimbursing } from '@cella/org-expense/api'
 import { actions, type Act, type Acted } from '@cella/org-expense/models'
-import { day, decide } from '@cella/org-models'
+import { day, decide, words } from '@cella/org-models'
 import { logged, record } from '@cella/org-transaction/api'
 import type { Entry } from '@cella/org-transaction/models'
 import { event, evolve, versions, type Posts } from '../../shared/models/evolve.ts'
@@ -38,9 +38,11 @@ async function posted(tx: Db, books: Books, op: Op, v: Acted, posts: Posts): Pro
   const { entry } = await record(tx, posting)
   const e = event({ n: 0, op, actor: by.actor, date: by.today, payload: { expense: v.expense, entry, posting: logged(posting) }, v: versions })!
   const next = evolve(linked, e).get(entry)!
-  const refused = decide(rules, op, { expense: v.expense, entry: next.entry, dated: day(posting.date), day: day(v.day) })
+  const judged = { named: v.expense, event: posts, expense: v.expense, entry: next.entry, dated: day(posting.date), day: day(v.day) }
+  const refused = decide(rules, op, judged)
   if (refused) {
-    throw refusal(refused.refuse.reason, refused.refuse.fix)
+    const { reason, fix } = words(refused, judged)
+    throw refusal(reason, fix)
   }
   if (!(await books.append(next))) {
     throw refusal(`${v.expense}'s ${posts} was posted since it was read`)

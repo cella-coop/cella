@@ -64,9 +64,9 @@ CREATE FUNCTION invoice_transaction.unposted(ref text, event text) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN p.entry IS NULL THEN ref || ' posted no ' || unposted.event || ' entry'
+    WHEN p.entry IS NULL THEN ref || ' posted no ' || unposted.event || ' entry. Post the event''s entry with it.'
     WHEN e.date IS DISTINCT FROM CASE unposted.event WHEN 'void' THEN i.voided ELSE i.issued END
-      THEN p.entry || ' is not dated on ' || ref || '''s ' || unposted.event
+      THEN p.entry || ' is not dated on ' || ref || '''s ' || unposted.event || '. Date the entry on the day of the event.'
     WHEN EXISTS (
       (SELECT l.account, l.side, l.cents FROM invoice_transaction.lines(ref, unposted.event) l)
       EXCEPT ALL
@@ -75,7 +75,7 @@ BEGIN ATOMIC
       (SELECT t.account, t.side, cella.minor(t.amount) FROM transaction.lines t WHERE t.entry = p.entry)
       EXCEPT ALL
       (SELECT l.account, l.side, l.cents FROM invoice_transaction.lines(ref, unposted.event) l)
-    ) THEN p.entry || ' does not post ' || ref || '''s ' || unposted.event
+    ) THEN p.entry || ' does not post ' || ref || '''s ' || unposted.event || '. Post exactly the event''s lines.'
   END
   FROM invoice.booked i
   LEFT JOIN invoice_transaction.posting p ON p.invoice = i.id AND p.event = unposted.event

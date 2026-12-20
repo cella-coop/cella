@@ -193,7 +193,7 @@ eachBrowser((name, launch) => {
       await b.screenshot({ path: `${shots}/reactions-off-${name}-dark.png`, fullPage: true })
       const refused = await react({ comment: Number(comment), emoji: '🎉', on: true }, as(lea))
       assert.equal(refused.state, 'refused', `${name}: a reaction is refused`)
-      assert.equal(reason(refused), `reactions are off in web, by rule ${off}/1: a rule turning them on, adopted by motion, lets a comment take them`)
+      assert.equal(reason(refused), `reactions are off in web, by rule ${off}/1. Adopt a rule turning them on, by motion.`)
 
       // Another turns them on again, replacing it, and Léa's 👍 is drawn.
       await rule('on')

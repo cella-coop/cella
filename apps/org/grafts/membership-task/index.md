@@ -1,6 +1,6 @@
 +++
 title = "membership-task"
-updated = 2026-12-19
+updated = 2026-12-20
 +++
 
 Who does a task. A task without an assignee is unassigned, not invalid.
@@ -14,7 +14,7 @@ a task that does not exist or an assignee who is not an active member
 (SQLSTATE `09000`). A write over a task that does not exist, or one its actor cannot read,
 an assign or an unassign, is refused as its handler loads the task as
 its reader, before the write's transaction, in the words of its guard
-([handlers](../../../../_corpus/doc/architecture.md#handlers)), `membership_task.assigns`: `no task <id>`. The app role may select, insert, update and delete;
+([handlers](../../../../_corpus/doc/architecture.md#handlers)), `membership_task.assigns`: `no task <id>. Name a task the coop holds.` The app role may select, insert, update and delete;
 the guards role may select.
 
 `assignment` is a link table ([link
@@ -79,11 +79,15 @@ refused before anything is signed.
 Its guard's condition is membership-task's rule, declared once as data
 in `shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)):
-the task is there. The driver, `server/drivers/pg/rules.ts`, lists the
-guard with the column its rule reads, and
+the task is there. The guard says its rule's words, its reason and its
+fix with the task the payload names, so a refusal reads the same in the
+preview and from the notary. The driver, `server/drivers/pg/rules.ts`,
+lists the guard with the columns its rule reads, and
 `_tests/conformance.test.ts` (`cella test conformance
-membership-task`) holds its `WHEN` equal to the rule compiled, and
-refusing and allowing as `decide` does over generated states.
+membership-task`) holds its `WHEN` equal to the rule compiled and its
+`THEN` to its words, and refusing and allowing as `decide` does over
+generated states, by the same rule and in the same words
+([conformance](../../../../_corpus/doc/architecture.md#conformance)).
 
 ## Folds
 
@@ -108,7 +112,7 @@ equality](../../../../_corpus/doc/architecture.md#replay-equality)).
 ([handlers](../../../../_corpus/doc/architecture.md#handlers)), in
 `server/handlers/assign.ts`. It loads the task the command names and its
 assignee, with the verdict date, a task not there refused there in its
-guard's words, "no task t-404"; reads the command as its domain event,
+guard's words, "no task t-404. Name a task the coop holds."; reads the command as its domain event,
 `assigned`, by the actor on the verdict date, and evolves the assignee
 loaded by it; judges the task by membership-task's rules; and appends
 the assignee evolve leaves, replacing whoever had the task, or deletes

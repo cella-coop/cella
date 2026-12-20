@@ -6,6 +6,8 @@ import { rule } from '@cella/org-models'
 // `WHEN` its guard refuses under, and its conformance test holds the two
 // equal, and refusing and allowing alike. A guard judges a write as it
 // leaves the record, so a rule reads that, the payload and who wrote it.
+// Each rule refuses in the words its guard says, its reason and its fix,
+// a `{field}` in them the value read (architecture.md, "Conformance").
 // Whether a mention names someone the coop knows, whether a comment's
 // mentions are those its payload names, whether its circle turned
 // reactions off and whether a reaction is on read several records: those
@@ -14,6 +16,8 @@ import { rule } from '@cella/org-models'
 // What `project.budgets` judges: the project the payload names, as the
 // write leaves it, every field of it null where there is none.
 export interface Budgeting {
+  // The project the payload names, by its id as named.
+  named: string | null
   id: string | null
   // Its budget, and the payload's, in minor units.
   budget: number | null
@@ -24,6 +28,8 @@ export interface Budgeting {
 // write leaves it, and the payload, every field of the comment null where
 // there is none.
 export interface Posting {
+  // The comment the payload names, by its id as named.
+  asked: string | null
   comment: number | null
   author: string | null
   project: string | null
@@ -41,15 +47,21 @@ export interface Posting {
 // What `project.resolves` judges: the comment the payload names, every
 // field of it null where there is none.
 export interface Resolving {
+  asked: string | null
   comment: number | null
   parent: number | null
 }
 
 // What `project.reacts` judges: the comment the payload names, and the
-// reaction and whether it is turned on, as the payload names them.
+// reaction and whether it is turned on, as the payload names them; and
+// the comment's circle and the rule that set its reactions, null where
+// none did, which its words name.
 export interface Reacting {
+  asked: string | null
   comment: number | null
   emoji: string | null
+  circle: string | null
+  policy: string | null
   turned: boolean | null
 }
 
@@ -58,27 +70,35 @@ const post = 'project:comment:post'
 const resolve = 'project:comment:resolve'
 const react = 'project:comment:react'
 
+// The project a budget names is there, and the comment a post, a resolve
+// or a reaction names: its handlers refuse a budget of a project that is
+// not, and a resolve or a reaction of a comment that is not, in these
+// words before its payload is built.
+export const budgetable = rule<Budgeting>({
+  on: budget,
+  when: (s) => s.id.exists(),
+  refuse: { reason: 'no project {named}', fix: 'Name a project the coop holds.' },
+})
+
+export const commented = rule<Posting | Resolving | Reacting>({
+  on: [post, resolve, react],
+  when: (s) => s.comment.exists(),
+  refuse: { reason: 'no comment {asked}', fix: 'Name a comment on the project.' },
+})
+
 // In the order each guard tries them: the first that refuses says why.
 export const rules = [
-  rule<Budgeting>({
-    on: budget,
-    when: (s) => s.id.exists(),
-    refuse: { reason: 'no such project', fix: 'Name a project the coop holds.' },
-  }),
+  budgetable,
   rule<Budgeting>({
     on: budget,
     when: (s) => s.budget.eq(s.amount),
-    refuse: { reason: 'the write did not set the budget it names', fix: 'Set the budget the payload names.' },
+    refuse: { reason: '{id}\'s budget was not set by this write', fix: 'Set the budget the payload names.' },
   }),
-  rule<Posting | Resolving | Reacting>({
-    on: [post, resolve, react],
-    when: (s) => s.comment.exists(),
-    refuse: { reason: 'no such comment', fix: 'Name a comment on the project.' },
-  }),
+  commented,
   rule<Posting>({
     on: post,
     when: (s) => s.above.exists().not(),
-    refuse: { reason: 'the comment replies to a reply', fix: 'Reply to its root.' },
+    refuse: { reason: 'comment {parent} is a reply', fix: 'Reply to its root, comment {above}.' },
   }),
   rule({
     on: post,
@@ -88,32 +108,32 @@ export const rules = [
   rule<Posting>({
     on: post,
     when: (s) => s.author.eq(s.actor),
-    refuse: { reason: 'the comment is not its actor\'s own', fix: 'Post it as yourself.' },
+    refuse: { reason: 'the actor may not post as another person, and a comment is its author\'s own', fix: 'Post it as yourself.' },
   }),
   rule<Posting>({
     on: post,
     when: (s) => s.project.eq(s.named).and(s.parent.eq(s.answers)).and(s.text.eq(s.wrote)),
-    refuse: { reason: 'the comment was posted otherwise than its payload names', fix: 'Post the comment the payload names.' },
+    refuse: { reason: 'comment {comment} was posted otherwise than its payload names', fix: 'Post the comment the payload names.' },
   }),
   rule({
     on: post,
     sqlOnly: 'several records: the comment\'s mentions, in order, against those its payload names',
-    refuse: { reason: 'the comment was posted otherwise than its payload names', fix: 'Post the comment the payload names.' },
+    refuse: { reason: 'comment {comment} was posted otherwise than its payload names', fix: 'Post the comment the payload names.' },
   }),
   rule<Resolving>({
     on: resolve,
     when: (s) => s.parent.exists().not(),
-    refuse: { reason: 'the comment is a reply', fix: 'Resolve its root.' },
+    refuse: { reason: 'comment {comment} is a reply', fix: 'Resolve its root, comment {parent}.' },
   }),
   rule<Reacting>({
     on: react,
     when: (s) => s.emoji.exists().and(s.emoji.in(['👍', '❤️', '😄', '🎉', '👀', '🙏'])),
-    refuse: { reason: 'the reaction is not one of the six', fix: 'React with one of the six.' },
+    refuse: { reason: '{emoji} is no reaction', fix: 'React with one of 👍 ❤️ 😄 🎉 👀 🙏.' },
   }),
   rule({
     on: react,
     sqlOnly: 'several records: the rules adopted in the comment\'s circle, read by circle.setting_of',
-    refuse: { reason: 'reactions are off in the comment\'s circle', fix: 'Adopt a rule turning them on, by motion.' },
+    refuse: { reason: 'reactions are off in {circle}, by rule {policy}', fix: 'Adopt a rule turning them on, by motion.' },
   }),
   rule<Reacting>({
     on: react,
@@ -123,6 +143,6 @@ export const rules = [
   rule({
     on: react,
     sqlOnly: 'several records: the actor\'s reactions to the comment',
-    refuse: { reason: 'the reaction is not on or off as its payload names', fix: 'Turn it as the payload names.' },
+    refuse: { reason: 'the reaction to comment {comment} is not as its payload names', fix: 'Turn it as the payload names.' },
   }),
 ]

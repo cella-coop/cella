@@ -1,5 +1,5 @@
 import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
-import { day, decide } from '@cella/org-models'
+import { day, decide, words } from '@cella/org-models'
 import { actions } from '../../shared/models/actions.ts'
 import { empty, event, evolve, versions } from '../../shared/models/evolve.ts'
 import { rules, type Adopting } from '../../shared/models/rules.ts'
@@ -39,10 +39,19 @@ const adopting = (input: Adopt, open: Open): Write<Adopted, Rule | null> => ({
     const made = rule ? input.policy.replaceAll('/', '-') : ''
     const e = event({ n: 0, op, actor: by.actor, date: by.today, payload: { policy: input.policy, terms: made, adopted: rule?.adopted ?? '' }, v: versions }, '')
     const t = evolve(empty(), e!).terms.get(made)
-    const state: Adopting = { id: t?.id ?? null, adopted: t ? day(t.adopted) : null, terms: made || null, today: day(by.today) }
+    const state: Adopting = {
+      policy: input.policy,
+      id: t?.id ?? null,
+      adopted: t ? day(t.adopted) : null,
+      terms: made || null,
+      today: day(by.today),
+      weighed: null,
+      governs: null,
+    }
     const refused = decide(rules, op, state)
     if (refused) {
-      throw refusal(`${refused.refuse.reason}. ${refused.refuse.fix}`)
+      const { reason, fix } = words(refused, state)
+      throw refusal(reason, fix)
     }
     const terms = await port.appendTerms(input.policy)
     if (terms !== made) {

@@ -1,14 +1,16 @@
 // Returns-timesheet's conformance: every guard it registers is one its
 // pg driver lists, from its rules or SQL's alone, and each listed SQL's
 // alone says why (core db's suite). It declares no rule, so no state is
-// generated for TypeScript and SQL to agree over. Run by `cella test
+// generated for TypeScript and SQL to agree over. Its guards, SQL's
+// alone, say their reason and their fix, and no rule's words could
+// drift from theirs (core db's `unsaid`). Run by `cella test
 // conformance returns-timesheet`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
-import { unheld, unlisted } from '@cella/org-db'
+import { unheld, unlisted, unsaid } from '@cella/org-db'
 import { rules } from '../shared/models/index.ts'
 import { guards } from '../server/drivers/pg/rules.ts'
 
@@ -36,4 +38,9 @@ test('every guard returns-timesheet registers is listed, from rules or sqlOnly',
 
 test('each guard\'s WHENs are its rules, compiled, in order', () => {
   assert.deepEqual(unheld(sql, rules, guards), [])
+})
+
+test('its guards are SQL\'s alone and it declares no rule, so no refusal of its says a rule\'s words to drift from', () => {
+  assert.equal(rules.length, 0)
+  assert.deepEqual(unsaid(sql, rules, guards), [])
 })

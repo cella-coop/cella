@@ -162,12 +162,12 @@ test('a person\'s months on core\'s people: a row for each circle\'s, keyed by i
 })
 
 test('outside a write the guards judge no one\'s time their own', async () => {
-  assert.match((await guard('logs', { member: lea, day: '2026-10-12' })) ?? '', /^the actor may not log time for another member: only their own$/)
-  assert.match((await guard('corrects', { entry: '1', minutes: 0 })) ?? '', /^the actor may not correct another member's time: only their own$/)
-  assert.equal(await guard('corrects', { entry: '0', minutes: 0 }), 'no entry 0')
-  assert.match((await guard('submits', { member: lea, month: '2026-11' })) ?? '', /^the actor may not submit another member's time: only their own$/)
+  assert.match((await guard('logs', { member: lea, day: '2026-10-12' })) ?? '', /^the actor may not log time for another member\. Sign in as the worker who worked it\.$/)
+  assert.match((await guard('corrects', { entry: '1', minutes: 0 })) ?? '', /^the actor may not correct another member's time\. Sign in as the worker who logged it\.$/)
+  assert.equal(await guard('corrects', { entry: '0', minutes: 0 }), 'no entry 0. Name an entry the coop holds.')
+  assert.match((await guard('submits', { member: lea, month: '2026-11' })) ?? '', /^the actor may not submit another member's time\. Sign in as the member whose month it is\.$/)
   assert.match((await guard('approves', { member: lea, month: '2026-10' })) ?? '', /was not approved by this write/)
-  assert.match((await guard('approves', { member: lea, month: '2025-01' })) ?? '', /^the member has no timesheet for 2025-01 in \S+$/)
+  assert.match((await guard('approves', { member: lea, month: '2025-01' })) ?? '', /^the member has no timesheet for 2025-01 in \S+\. Name a month its member logged time in\.$/)
 })
 
 test('as the app role, a member reads their own entries, months and sheets; whoever approves time, everyone\'s; no one signed in, none', async () => {
@@ -320,20 +320,20 @@ test('a write over an entry or a month not there, over an approved month, or tha
   const october = { member: worker, month: '2026-10', circle: root }
   assert.equal(reason(await logged({ member: worker, day: '2026-10-31', minutes: 60, billable: true }, as(worker), open)), `the member's 2026-10 in ${root} was approved on 2026-11-03: it takes no new entries`)
   assert.equal(reason(await correct({ entry: entry.id, minutes: 0 }, as(worker), open)), `the member's 2026-10 in ${root} was approved on 2026-11-03: its entries stand`)
-  assert.equal(reason(await correct({ entry: '999999', minutes: 0 }, as(worker), open)), 'no entry 999999')
+  assert.equal(reason(await correct({ entry: '999999', minutes: 0 }, as(worker), open)), 'no entry 999999. Name an entry the coop holds.')
   assert.equal(reason(await submit(october, as(worker), open)), `the member's 2026-10 in ${root} was approved on 2026-11-03`)
   assert.equal(reason(await approve(october, as(approver), open)), `the member's 2026-10 in ${root} was approved on 2026-11-03`)
-  assert.equal(reason(await approve({ ...october, month: '2026-09' }, as(approver), open)), `the member has no timesheet for 2026-09 in ${root}`)
-  assert.equal(reason(await submit({ ...october, month: '2026-09' }, as(worker), open)), `the member's 2026-09 in ${root}: a month is submitted with time in it. Log time in it first.`)
-  assert.equal(reason(await logged({ member: approver, day: '2026-11-02', minutes: 60, billable: true }, as(worker), open)), 'the entry on 2026-11-02: an entry is its worker\'s own time. Sign in as the worker who worked it.')
-  assert.equal(reason(await logged({ member: worker, day: '2026-11-04', minutes: 60, billable: true }, as(worker), open)), 'the entry on 2026-11-04: an entry is on a day that has come. Log it today or earlier.')
+  assert.equal(reason(await approve({ ...october, month: '2026-09' }, as(approver), open)), `the member has no timesheet for 2026-09 in ${root}. Name a month its member logged time in.`)
+  assert.equal(reason(await submit({ ...october, month: '2026-09' }, as(worker), open)), `the member's 2026-09 in ${root} has no time in it. Log time in it first.`)
+  assert.equal(reason(await logged({ member: approver, day: '2026-11-02', minutes: 60, billable: true }, as(worker), open)), 'the actor may not log time for another member. Sign in as the worker who worked it.')
+  assert.equal(reason(await logged({ member: worker, day: '2026-11-04', minutes: 60, billable: true }, as(worker), open)), 'an entry for 2026-11-04 is in the future. Log it 2026-11-03 or earlier.')
   assert.equal(seen.appends, 0, 'no refused write reached the append')
   settledOf(await logged({ member: worker, day: '2026-11-02', minutes: 60, billable: true }, as(worker), open))
   const november = { ...october, month: '2026-11' }
   assert.equal(reason(await approve(november, as(approver), open)), `the member's 2026-11 in ${root} is not submitted`)
-  assert.equal(reason(await submit(november, as(approver), open)), `the member's 2026-11 in ${root}: a month is submitted by its member alone. Sign in as the member whose month it is.`)
+  assert.equal(reason(await submit(november, as(approver), open)), 'the actor may not submit another member\'s time. Sign in as the member whose month it is.')
   settledOf(await submit(november, as(worker), open))
-  assert.equal(reason(await approve(november, as(approver), open)), `the member's 2026-11 in ${root}: a month is approved once it is over. Approve it from the first day after it.`)
+  assert.equal(reason(await approve(november, as(approver), open)), '2026-11 is not over. Approve it from 2026-12-01.')
   assert.equal(seen.appends, 2, 'only the log and the submission reached the append')
 })
 
@@ -368,7 +368,7 @@ test('a call of a week\'s entries is one entry, applying each day that stands an
   const days = ['2026-11-02', '2026-11-04', '2026-11-03']
   const out = await handlers.log(days.map((day) => ({ member: worker, day, minutes: 30, billable: false })), as(worker), postgres)
   assert.deepEqual(out.applied.map((l) => l.day), ['2026-11-02', '2026-11-03'])
-  assert.deepEqual(out.refused, [{ item: 1, reason: 'the entry on 2026-11-04: an entry is on a day that has come', fix: 'Log it today or earlier.' }])
+  assert.deepEqual(out.refused, [{ item: 1, reason: 'an entry for 2026-11-04 is in the future', fix: 'Log it 2026-11-03 or earlier.' }])
   assert.equal(await entries(), before + 1, 'the call is one entry')
   const { rows } = await db.query<{ form: { $call: unknown[] } }>('SELECT form FROM cella.log WHERE n = $1', [out.entry])
   assert.equal(rows[0].form.$call.length, 3, 'the entry holds every item in its place')
@@ -384,8 +384,8 @@ test('a call where nothing applied is no entry', async () => {
   assert.deepEqual(out, {
     applied: [],
     refused: [
-      { item: 0, reason: 'no entry 999998', fix: null },
-      { item: 1, reason: 'no entry 999999', fix: null },
+      { item: 0, reason: 'no entry 999998', fix: 'Name an entry the coop holds.' },
+      { item: 1, reason: 'no entry 999999', fix: 'Name an entry the coop holds.' },
     ],
     entry: null,
   })
@@ -402,7 +402,7 @@ test('a call of approvals is approved whole, unless its caller asks each month a
     applied: [],
     refused: [
       { item: 0, reason: 'the call is atomic and item 1 was refused', fix: 'Fix item 1, or call without it.' },
-      { item: 1, reason: `the member has no timesheet for 2026-09 in ${root}`, fix: null },
+      { item: 1, reason: `the member has no timesheet for 2026-09 in ${root}`, fix: 'Name a month its member logged time in.' },
     ],
     entry: null,
   })
@@ -410,7 +410,7 @@ test('a call of approvals is approved whole, unless its caller asks each month a
   assert.equal(await approvedOn(), null, 'the month it approved rolled back with the call')
   const alone = await handlers.approve(months, as(approver), postgres, { atomic: false })
   assert.deepEqual(alone.applied.map((a) => [a.month, a.approved]), [['2026-11', '2026-12-01']])
-  assert.deepEqual(alone.refused, [{ item: 1, reason: `the member has no timesheet for 2026-09 in ${root}`, fix: null }])
+  assert.deepEqual(alone.refused, [{ item: 1, reason: `the member has no timesheet for 2026-09 in ${root}`, fix: 'Name a month its member logged time in.' }])
   assert.equal(await approvedOn(), '2026-12-01')
 })
 

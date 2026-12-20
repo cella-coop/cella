@@ -74,9 +74,9 @@ test('the counts hold the lines, and the guard refuses a run the write does not 
     await db.query('ROLLBACK')
   }
   const guard = async (payload: object) => (await db.query<{ r: string | null }>('SELECT import.records($1) AS r', [payload])).rows[0].r
-  assert.match((await guard({ run: 'im-0009' })) ?? '', /no run im-0009/)
+  assert.equal(await guard({ run: 'im-0009' }), 'no run im-0009. Name the run the write recorded.')
   // Outside a write no one acts, so no run was recorded by it.
-  assert.match((await guard({ run: 'im-0001', kind: 'members', dry: true, settled: 1, refused: 2 })) ?? '', /im-0001 was not recorded by this write/)
+  assert.equal(await guard({ run: 'im-0001', kind: 'members', dry: true, settled: 1, refused: 2 }), 'im-0001 was not recorded by this write. Record your own import today.')
 })
 
 test('a call of two records records both, each its own run, as one entry signed once', async () => {

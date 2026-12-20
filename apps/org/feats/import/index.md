@@ -1,6 +1,6 @@
 +++
 title = "Import"
-updated = 2026-12-19
+updated = 2026-12-20
 +++
 
 What a coop brings in from the tools it leaves, the five to eight a small
@@ -101,7 +101,8 @@ the notary's transaction `write` opens:
   none. Import's rules judge it (`decide`, `shared/models/rules.ts`):
   the run is there, recorded by its actor on its day, and the one the
   write names; a write they refuse is refused before the run is
-  written, in the rule's words. Evolve refuses, as the table's checks
+  written, in the rule's words, its reason and its fix with the values
+  it read, the run by its id. Evolve refuses, as the table's checks
   do, a kind not in lower-case letters, a file with no name and counts
   that do not add up to the lines.
 - **Evolve** gives the run, made from none.
@@ -144,13 +145,20 @@ The conditions of `import.records` are import's rules, declared once as
 data in `shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), in
 that order: the run is there, the write recorded it, by its actor on its
-day, and it is the run the write names. The driver,
+day, and it is the run the write names. The guard says each rule's
+words, its reason and its fix with the values it read, the run by the
+id the payload names or by its own, and never the importer, so a
+refusal reads the same in the preview and from the notary: `no run
+<id>. Name the run the write recorded.`, `<id> was not recorded by this
+write. Record your own import today.` or `<id> is not the run the write
+names. Record the run as it came out.`. The driver,
 `server/drivers/pg/rules.ts`, lists each guard import registers,
 `import.records` with the columns its rules read and its body's three
 `sqlOnly`, and `_tests/conformance.test.ts` (`cella test
 conformance import`) holds the guard's `WHEN`s equal to its rules
-compiled, and refusing and allowing as `decide` does over generated
-states.
+compiled and its `THEN`s to their words, and refusing and allowing as
+`decide` does over generated states, by the same rule and in the same
+words ([conformance](../../../../_corpus/doc/architecture.md#conformance)).
 
 ## Schema
 

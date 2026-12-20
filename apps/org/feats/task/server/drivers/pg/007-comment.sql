@@ -1,5 +1,6 @@
 -- Each guard's WHENs are task's rules, shared/models/rules.ts,
--- compiled by its driver; _tests/conformance.test.ts holds them
+-- compiled by its driver, and its THENs their words, its reason and its
+-- fix with the values it read; _tests/conformance.test.ts holds them
 -- equal. A comment's mentions, in order, against those its payload names
 -- are arrays, compared as `text[]`, which the builder has no term for:
 -- that WHEN is its sqlOnly rule, by hand.
@@ -14,17 +15,17 @@ CREATE FUNCTION task.posts(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN c.id IS NULL THEN 'no comment ' || coalesce(p.comment, 'is named')
-    WHEN r.parent IS NOT NULL THEN 'comment ' || r.id || ' is a reply: reply to its root, comment ' || r.parent
-    WHEN u.person IS NOT NULL THEN 'a mention names no one the coop knows: mention someone the picker offers'
-    WHEN c.author IS DISTINCT FROM cella.actor() THEN 'the actor may not post as another person: a comment is its author''s own'
+    WHEN c.id IS NULL THEN 'no comment ' || coalesce(p.comment::text, 'none') || '. Name the comment the write posted.'
+    WHEN r.parent IS NOT NULL THEN 'comment ' || coalesce(c.parent::text, 'none') || ' is a reply. Reply to its root, comment ' || coalesce(r.parent::text, 'none') || '.'
+    WHEN u.person IS NOT NULL THEN 'a mention names no one the coop knows. Mention someone the picker offers.'
+    WHEN c.author IS DISTINCT FROM cella.actor() THEN 'the actor may not post as another person, and a comment is its author''s own. Post as yourself.'
     WHEN c.task IS DISTINCT FROM p.task
       OR c.parent IS DISTINCT FROM p.parent
       OR c.text IS DISTINCT FROM p.text
-      THEN 'comment ' || c.id || ' was posted otherwise than its payload names'
+      THEN 'comment ' || coalesce(c.id::text, 'none') || ' was posted otherwise than its payload names. Post it as the payload names it.'
     WHEN ARRAY(SELECT m.person FROM task.mention m WHERE m.comment = c.id ORDER BY m.n)
          IS DISTINCT FROM ARRAY(SELECT jsonb_array_elements_text(coalesce(p.mentions, '[]')))
-      THEN 'comment ' || c.id || ' was posted otherwise than its payload names'
+      THEN 'comment ' || coalesce(c.id::text, 'none') || ' was posted otherwise than its payload names. Post it as the payload names it.'
   END
   FROM (
     SELECT payload ->> 'comment' AS comment, payload ->> 'task' AS task, (payload ->> 'parent')::bigint AS parent,
@@ -45,8 +46,8 @@ CREATE FUNCTION task.resolves(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN c.id IS NULL THEN 'no comment ' || coalesce(p.comment, 'is named')
-    WHEN c.parent IS NOT NULL THEN 'comment ' || c.id || ' is a reply: resolve its root, comment ' || c.parent
+    WHEN c.id IS NULL THEN 'no comment ' || coalesce(p.comment::text, 'none') || '. Name a comment of the task.'
+    WHEN c.parent IS NOT NULL THEN 'comment ' || coalesce(c.id::text, 'none') || ' is a reply. Resolve its root, comment ' || coalesce(c.parent::text, 'none') || '.'
   END
   FROM (SELECT payload ->> 'comment' AS comment) p
   LEFT JOIN task.comment c ON c.id::text = p.comment;
@@ -62,15 +63,14 @@ CREATE FUNCTION task.reacts(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN c.id IS NULL THEN 'no comment ' || coalesce(p.comment, 'is named')
+    WHEN c.id IS NULL THEN 'no comment ' || coalesce(p.comment::text, 'none') || '. Name a comment of the task.'
     WHEN p.emoji IS NULL OR p.emoji NOT IN ('👍', '❤️', '😄', '🎉', '👀', '🙏')
-      THEN coalesce(p.emoji, 'nothing') || ' is no reaction: react with one of 👍 ❤️ 😄 🎉 👀 🙏'
+      THEN coalesce(p.emoji::text, 'none') || ' is no reaction. React with one of 👍 ❤️ 😄 🎉 👀 🙏.'
     WHEN circle.setting_of(c.circle, 'reactions') = 'off'
-      THEN 'reactions are off in ' || c.circle || coalesce(', by rule ' || s.policy || CASE s.set_by WHEN 'assembly' THEN ' of the assembly' ELSE '' END, '')
-        || ': a rule turning them on, adopted by motion, lets a comment take them'
-    WHEN p.turned IS NULL THEN 'a reaction is on or off'
+      THEN 'reactions are off in ' || coalesce(c.circle::text, 'none') || ', by rule ' || coalesce(s.policy::text, 'none') || '. Adopt a rule turning them on, by motion.'
+    WHEN p.turned IS NULL THEN 'a reaction is on or off. Turn it on or off.'
     WHEN p.turned <> EXISTS (SELECT FROM task.reaction r WHERE r.comment = c.id AND r.person = cella.actor() AND r.emoji = p.emoji)
-      THEN 'the reaction to comment ' || c.id || ' is not ' || CASE WHEN p.turned THEN 'on' ELSE 'off' END || ' as its payload names'
+      THEN 'the reaction to comment ' || coalesce(c.id::text, 'none') || ' is not as its payload names. Turn it as the payload names.'
   END
   FROM (SELECT payload ->> 'comment' AS comment, payload ->> 'emoji' AS emoji, (payload ->> 'on')::boolean AS turned) p
   LEFT JOIN task.comment c ON c.id::text = p.comment

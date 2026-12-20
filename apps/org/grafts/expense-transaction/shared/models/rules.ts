@@ -7,12 +7,18 @@ import { rule, type Day } from '@cella/org-models'
 // conformance test holds the two equal, and refusing and allowing alike.
 // A guard judges an expense's event as the write leaves its books: its
 // expense, its posting and the entry posted. Whether the entry's lines are
-// the event's reads several records: that rule is SQL's alone.
+// the event's reads several records: that rule is SQL's alone. Each rule
+// refuses in the words its guard says, its reason and its fix, a
+// `{field}` in them the value read (architecture.md, "Conformance").
 
 // What a posting guard judges: the expense the payload names, the posting
 // of the event the guard judges, and its entry, every field null where
 // there is none.
 export interface Posted {
+  // The expense the payload names, and the event the guard judges: its
+  // charge or its payment.
+  named: string | null
+  event: string | null
   expense: string | null
   // The entry the event posted, and the day it is dated.
   entry: string | null
@@ -29,21 +35,21 @@ export const rules = [
   rule<Posted>({
     on: [approve, reimburse],
     when: (s) => s.expense.exists(),
-    refuse: { reason: 'no such expense', fix: 'Name an expense the coop holds.' },
+    refuse: { reason: 'no expense {named}', fix: 'Name an expense the coop holds.' },
   }),
   rule<Posted>({
     on: [approve, reimburse],
     when: (s) => s.entry.exists(),
-    refuse: { reason: 'the expense posted no entry for the event', fix: 'Post the event\'s entry with it.' },
+    refuse: { reason: '{named} posted no {event}', fix: 'Post the event\'s entry with it.' },
   }),
   rule<Posted>({
     on: [approve, reimburse],
     when: (s) => s.dated.eq(s.day),
-    refuse: { reason: 'the entry is not dated on the event\'s day', fix: 'Date the entry on the day of the event.' },
+    refuse: { reason: '{entry} is dated {dated}, not on {named}\'s {event}, {day}', fix: 'Date the entry on the day of the event.' },
   }),
   rule({
     on: [approve, reimburse],
     sqlOnly: 'several records: the entry\'s lines against those the expense\'s event posts, by expense_transaction.posts',
-    refuse: { reason: 'the entry does not post the expense\'s event', fix: 'Post exactly the event\'s lines.' },
+    refuse: { reason: '{entry} does not post {named}\'s {event}', fix: 'Post exactly the event\'s lines.' },
   }),
 ]

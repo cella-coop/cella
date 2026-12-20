@@ -1,7 +1,9 @@
 import { atomic, call, refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
 import { thread } from '@cella/org-body/models'
+import { words } from '@cella/org-models'
 import { actions } from '../../shared/models/actions.ts'
 import type { CommentDone, CommentPost, CommentPosted, CommentReact, CommentResolve } from '../../shared/models/comment.ts'
+import { commented } from '../../shared/models/rules.ts'
 import type { Of, OpenThreads } from '../ports/index.ts'
 
 type Action = keyof typeof actions
@@ -20,7 +22,8 @@ const onProject = (project: string, open: OpenThreads) => async (db: Db): Promis
 const ofComment = (comment: number, open: OpenThreads) => async (db: Db): Promise<Of> => {
   const of = await open(db).of(comment)
   if (!of) {
-    throw refusal(`no comment ${comment}`)
+    const { reason, fix } = words(commented, { asked: comment })
+    throw refusal(reason, fix)
   }
   return of
 }
@@ -74,7 +77,8 @@ const resolving = (input: CommentResolve, open: OpenThreads): Write<CommentDone,
   state: async (tx) => {
     const of = await open(tx).resolve(input.comment, input.resolved)
     if (!of) {
-      throw refusal(`no comment ${input.comment}`)
+      const { reason, fix } = words(commented, { asked: input.comment })
+      throw refusal(reason, fix)
     }
     return { comment: input.comment, project: of.project, circle: of.circle }
   },
@@ -97,7 +101,8 @@ const reacting = (input: CommentReact, actor: string, open: OpenThreads): Write<
     const threads = open(tx)
     const of = await threads.of(input.comment)
     if (!of) {
-      throw refusal(`no comment ${input.comment}`)
+      const { reason, fix } = words(commented, { asked: input.comment })
+      throw refusal(reason, fix)
     }
     await threads.react(input.comment, actor, input.emoji, input.on)
     return { comment: input.comment, project: of.project, circle: of.circle }

@@ -172,7 +172,8 @@ CREATE TRIGGER stays BEFORE INSERT OR UPDATE OR DELETE ON payslip.payslip
   FOR EACH ROW EXECUTE FUNCTION payslip.stays();
 
 -- Each guard's WHENs are payslip's rules, shared/models/rules.ts,
--- compiled by its driver, but those it marks sqlOnly;
+-- compiled by its driver, but those it marks sqlOnly, and its THENs their
+-- words, its reason and its fix with the values it read;
 -- _tests/conformance.test.ts holds them equal.
 
 -- payslip:run:generate — the write prepared the month's run on the verdict
@@ -184,12 +185,14 @@ CREATE FUNCTION payslip.generates(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN r.month IS NULL OR r.generated IS DISTINCT FROM cella.verdict_date() THEN coalesce(x.month, 'the month') || '''s run was not prepared by this write'
-    WHEN NOT EXISTS (SELECT FROM payslip.due(x.month)) THEN x.month || ' has no salaried member'
+    WHEN r.month IS NULL OR r.generated IS DISTINCT FROM cella.verdict_date()
+      THEN coalesce(x.month::text, 'none') || '''s run was not prepared by this write. Prepare the run of a month with salaried members.'
+    WHEN NOT EXISTS (SELECT FROM payslip.due(x.month))
+      THEN coalesce(x.month::text, 'none') || ' has no salaried member. Prepare a month whose members hold a salary.'
     WHEN (SELECT count(DISTINCT p.currency) FROM payslip.payslip p WHERE p.month = x.month) > 1
-      THEN x.month || '''s payslips are in '
-        || (SELECT string_agg(DISTINCT p.currency::text, ' and ' ORDER BY p.currency::text) FROM payslip.payslip p WHERE p.month = x.month)
-        || ': a run sums its pay in one currency, and foreign exchange is not yet supported: pay every salary of the month in one currency'
+      THEN coalesce(x.month::text, 'none') || '''s payslips are in '
+        || coalesce((SELECT string_agg(DISTINCT p.currency::text, ' and ' ORDER BY p.currency::text) FROM payslip.payslip p WHERE p.month = x.month)::text, 'none')
+        || ': a run sums its pay in one currency, and foreign exchange is not yet supported. Pay every salary of the month in one currency.'
     WHEN EXISTS (
       (SELECT d.member, d.currency, d.gross, d.employee, d.employer, d.net FROM payslip.due(x.month) d)
       EXCEPT
@@ -198,23 +201,20 @@ BEGIN ATOMIC
       (SELECT p.member, p.currency, cella.minor(p.gross), cella.minor(p.employee), cella.minor(p.employer), cella.minor(p.net) FROM payslip.payslip p WHERE p.month = x.month)
       EXCEPT
       (SELECT d.member, d.currency, d.gross, d.employee, d.employer, d.net FROM payslip.due(x.month) d)
-    ) THEN x.month || '''s payslips are not what its salaried members are due'
+    ) THEN coalesce(x.month::text, 'none') || '''s payslips are not what its salaried members are due. Prepare the run again from its salaries.'
   END
   FROM (SELECT payload ->> 'month' AS month) x
   LEFT JOIN payslip.run r ON r.month = x.month;
 END;
 
--- Why a run's pay spreads wider than the coop's ratio between the highest
--- and the lowest gross salary, or NULL. A run's payslips are in one
+-- Whether a run's pay spreads wider than the coop's ratio between the
+-- highest and the lowest gross salary. A run's payslips are in one
 -- currency, since `payslip.currency` refuses a run that names several, so
 -- the two compare like with like.
-CREATE FUNCTION payslip.spread(month text) RETURNS text
+CREATE FUNCTION payslip.spread(month text) RETURNS boolean
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT CASE
-    WHEN s.top > s.bottom * t.ratio
-      THEN spread.month || '''s highest salary, ' || s.top || ' cents, is more than ' || t.ratio || ' times its lowest, ' || s.bottom || ' cents'
-  END
+  SELECT coalesce(s.top > s.bottom * t.ratio, false)
   FROM (
     SELECT max(cella.minor(p.gross)) AS top, min(cella.minor(p.gross)) AS bottom FROM payslip.payslip p WHERE p.month = spread.month
   ) s
@@ -227,10 +227,15 @@ CREATE FUNCTION payslip.approves(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN r.month IS NULL THEN 'no run for ' || coalesce(x.month, 'the month')
+    WHEN r.month IS NULL THEN 'no run for ' || coalesce(x.month::text, 'none') || '. Prepare the month''s run first.'
     WHEN r.approved IS DISTINCT FROM cella.verdict_date() OR r.approver IS DISTINCT FROM cella.actor()
-      THEN r.month || '''s run was not approved by this write'
-    ELSE payslip.spread(r.month)
+      THEN coalesce(x.month::text, 'none') || '''s run was not approved by this write. Approve a prepared run.'
+    WHEN payslip.spread(r.month)
+      THEN coalesce(x.month::text, 'none') || '''s highest salary, '
+        || coalesce((SELECT max(cella.minor(p.gross)) FROM payslip.payslip p WHERE p.month = x.month)::text, 'none')
+        || ' cents, is more than ' || coalesce((SELECT t.ratio FROM payslip.terms t)::text, 'none')
+        || ' times its lowest, ' || coalesce((SELECT min(cella.minor(p.gross)) FROM payslip.payslip p WHERE p.month = x.month)::text, 'none')
+        || ' cents. Keep its highest salary within the ratio of its lowest.'
   END
   FROM (SELECT payload ->> 'month' AS month) x
   LEFT JOIN payslip.run r ON r.month = x.month;
@@ -241,8 +246,8 @@ CREATE FUNCTION payslip.pays(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN r.month IS NULL THEN 'no run for ' || coalesce(x.month, 'the month')
-    WHEN r.paid IS DISTINCT FROM cella.verdict_date() THEN r.month || '''s run was not paid by this write'
+    WHEN r.month IS NULL THEN 'no run for ' || coalesce(x.month::text, 'none') || '. Prepare the month''s run first.'
+    WHEN r.paid IS DISTINCT FROM cella.verdict_date() THEN coalesce(x.month::text, 'none') || '''s run was not paid by this write. Pay an approved run.'
   END
   FROM (SELECT payload ->> 'month' AS month) x
   LEFT JOIN payslip.run r ON r.month = x.month;

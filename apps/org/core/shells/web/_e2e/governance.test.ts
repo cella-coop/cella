@@ -308,7 +308,7 @@ test('Hugo, Brand\'s lead, may not approve Thomas\'s time, which is Web\'s; Yusu
   const astray = await approve({ member: thomas, month: '2026-10', circle: 'web' }, as(hugo))
   // Web's months are not Hugo's to read, so his approval is refused as one
   // of a month not there, telling nothing of Thomas's.
-  assert.equal(reason(astray), "the member has no timesheet for 2026-10 in web")
+  assert.equal(reason(astray), 'the member has no timesheet for 2026-10 in web. Name a month its member logged time in.')
   settled(await approve({ member: thomas, month: '2026-10', circle: 'web' }, as(yusuf)))
 })
 
@@ -322,7 +322,7 @@ test('Thomas\'s time for Brand in October is a month of its own: Web\'s approved
   assert.match(reason(late), /the member's 2026-10 in web was approved on 2026-11-02: it takes no new entries/)
   settled(await submit({ member: thomas, month: '2026-10', circle: 'brand' }, as(thomas)))
   const astray = await approve({ member: thomas, month: '2026-10', circle: 'brand' }, as(yusuf))
-  assert.equal(reason(astray), 'the member has no timesheet for 2026-10 in brand')
+  assert.equal(reason(astray), 'the member has no timesheet for 2026-10 in brand. Name a month its member logged time in.')
   settled(await approve({ member: thomas, month: '2026-10', circle: 'brand' }, as(hugo)))
 })
 

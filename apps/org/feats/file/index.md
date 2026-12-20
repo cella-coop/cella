@@ -1,6 +1,6 @@
 +++
 title = "File"
-updated = 2026-12-19
+updated = 2026-12-20
 +++
 
 The files the coop keeps: its own papers, members' receipts and members'
@@ -81,7 +81,7 @@ the notary's transaction `write` opens:
   by file's rules (`decide`, `shared/models/rules.ts`): a file of the
   coop's own, uploaded by the actor on its day and holding its bytes; a
   write they refuse is refused before the file is written, in the rule's
-  words. A graft's store is judged by that graft's own guard, which no
+  words, its reason and its fix with the values it read. A graft's store is judged by that graft's own guard, which no
   rule of file's names.
 - **Evolve** gives the file, made from none.
 - **Append** inserts it, under the number the load reserved. Its hash
@@ -164,12 +164,23 @@ The conditions of `file.uploads` are file's rules, declared once as data
 in `shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)),
 `file.stored`'s in that order, of the class `none` and about no one,
-which its `WHEN`s write out. The driver, `server/drivers/pg/rules.ts`,
+which its `WHEN`s write out. The guard says each rule's words, its
+reason and its fix with the values it read, the file by the id the
+payload names or by its own, its class and the class the write names,
+and never the person a file concerns, so a refusal reads the same in
+the preview and from the notary: `no file <id>. Name the file the write
+uploaded.`, `<id> was not uploaded by this write. Upload it as
+yourself.` or `<id> is of class <class>, not none. Upload a file of the
+coop's own.`. The driver, `server/drivers/pg/rules.ts`,
 lists each guard file registers, `file.uploads` with the columns its
 rules read and its body's three `sqlOnly`, and
 `_tests/conformance.test.ts` (`cella test conformance file`)
-holds the guard's `WHEN`s equal to its rules compiled, and refusing and
-allowing as `decide` does over generated states.
+holds the guard's `WHEN`s equal to its rules compiled and its `THEN`s to
+their words, and refusing and allowing as `decide` does over generated
+states, by the same rule and in the same words
+([conformance](../../../../_corpus/doc/architecture.md#conformance)).
+`file.stored` keeps its own words, which an attaching graft's guard
+says.
 
 ## Schema
 

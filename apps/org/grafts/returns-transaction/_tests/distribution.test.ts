@@ -67,21 +67,21 @@ test('a distribution\'s split posts from the year\'s result to where each share 
 
 test('under 15 % to the legal reserve is refused while it is under the highest capital', async () => {
   await draft('2024', 2024, 10_000_00, { work: [50, 5_000_00], legal: [10, 1_000_00], development: [40, 4_000_00] })
-  assert.equal(await guard('reserves', '2024'), '2024 puts less than 15 % in the legal reserve, which is under the highest capital (loi 78-763, art. 33, 1°)')
+  assert.equal(await guard('reserves', '2024'), '2024 puts less than 15 % in the legal reserve, which is under the highest capital (loi 78-763, art. 33, 1°). Raise the legal share to 15 % of the surplus.')
 })
 
 test('its entry posts exactly the split, dated on the distribution, and nothing beside it', async () => {
   await db.query(`UPDATE returns.distribution SET approved = '2026-10-24', distributed = '2026-10-24' WHERE id = '2025'`)
-  assert.equal(await guard('posted', '2025'), '2025 posted no entry')
+  assert.equal(await guard('posted', '2025'), '2025 posted no entry. Distribute it again, posting its split.')
   const split: Line[] = [['120', 'debit', 61_400_00], ['424', 'credit', 27_630_00], ['1061', 'credit', 9_210_00], ['1068', 'credit', 24_111_78], ['457', 'credit', 448_22]]
   const short = await post('2026-10-24', [['120', 'debit', 52_190_00], ['424', 'credit', 27_630_00], ['1068', 'credit', 24_111_78], ['457', 'credit', 448_22]])
   await db.query(`INSERT INTO returns_transaction.distribution (distribution, entry) VALUES ('2025', $1)`, [short])
-  assert.equal(await guard('posted', '2025'), `${short} does not post the split of 2025`)
+  assert.equal(await guard('posted', '2025'), `${short} does not post the split of 2025. Post every line of the split.`)
   // The shares the work share buys are credited by writes of their own,
   // so even lines that balance beside the split are refused.
   const more = await post('2026-10-24', [...split, ['424', 'debit', 100_00], ['101301', 'credit', 100_00]])
   await db.query(`UPDATE returns_transaction.distribution SET entry = $1 WHERE distribution = '2025'`, [more])
-  assert.equal(await guard('posted', '2025'), `${more} posts more than the split of 2025`)
+  assert.equal(await guard('posted', '2025'), `${more} posts more than the split of 2025. Post the split's lines and no other.`)
   const whole = await post('2026-10-24', split)
   await db.query(`UPDATE returns_transaction.distribution SET entry = $1 WHERE distribution = '2025'`, [whole])
   assert.equal(await guard('posted', '2025'), null)

@@ -81,7 +81,7 @@ test('a work share rule is copied into the terms evolve makes of it, adopted on 
 
 test('a rule of no value of this feat\'s is refused by returns\' rules, before anything is written', async () => {
   const policy = await adopted('Remote work is at most {remote_days: 3 | less is stricter} days a week', 2)
-  assert.equal(reason(await adopt({ policy, motion: 'm-2026-030' }, as)), 'no terms copy the rule. Name a rule the coop adopted.')
+  assert.equal(reason(await adopt({ policy, motion: 'm-2026-030' }, as)), `no terms copy ${policy}. Name a rule the coop adopted.`)
   assert.deepEqual(await copied(policy), [])
 })
 

@@ -1,8 +1,8 @@
 import { atomic, call, refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
-import { decide } from '@cella/org-models'
+import { decide, words } from '@cella/org-models'
 import { actions, type Assign } from '../../shared/models/actions.ts'
 import { event, evolve, versions } from '../../shared/models/evolve.ts'
-import { rules } from '../../shared/models/rules.ts'
+import { held, rules } from '../../shared/models/rules.ts'
 import type { OpenAssignments } from '../ports/index.ts'
 
 const op = 'membership-task:task:assign' satisfies keyof typeof actions
@@ -12,7 +12,8 @@ const op = 'membership-task:task:assign' satisfies keyof typeof actions
 // refusal never tells that a task exists.
 const loading = (task: string, open: OpenAssignments) => async (db: Db): Promise<void> => {
   if (!(await open(db).reads(task))) {
-    throw refusal(`no task ${task}`)
+    const { reason, fix } = words(held, { named: task })
+    throw refusal(reason, fix)
   }
 }
 
@@ -39,13 +40,16 @@ export const assigning = (input: Assign, open: OpenAssignments): Write<Assign & 
     const assignments = open(tx)
     const { task, assigned, by } = await assignments.load(input.task)
     if (!task) {
-      throw refusal(`no task ${input.task}`)
+      const { reason, fix } = words(held, { named: input.task })
+      throw refusal(reason, fix)
     }
     const e = event({ n: 0, op, actor: by.actor, date: by.today, payload: { task: task.id, member: input.member }, v: versions })!
     const next = evolve(new Map(assigned ? [[assigned.task, assigned]] : []), e).get(task.id) ?? null
-    const refused = decide(rules, op, { task: task.id })
+    const judged = { named: input.task, task: task.id }
+    const refused = decide(rules, op, judged)
     if (refused) {
-      throw refusal(refused.refuse.reason, refused.refuse.fix)
+      const { reason, fix } = words(refused, judged)
+      throw refusal(reason, fix)
     }
     await assignments.append(task.id, next)
     return { task: task.id, member: next?.member ?? null, circle: task.circle }

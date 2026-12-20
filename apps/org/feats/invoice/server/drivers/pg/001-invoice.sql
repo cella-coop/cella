@@ -197,8 +197,9 @@ LEFT JOIN (
 COMMENT ON VIEW invoice.standing IS 'query: where each invoice stands, its total, paid, owed and credit in cents of its currency, and its state';
 
 -- Each guard's WHENs are invoice's rules, shared/models/rules.ts,
--- compiled by its driver, but those it marks sqlOnly;
--- _tests/conformance.test.ts holds them equal.
+-- compiled by its driver, but those it marks sqlOnly, and its THENs
+-- their words, its reason and its fix with the values it read, a sqlOnly
+-- rule's among them; _tests/conformance.test.ts holds them equal.
 
 -- invoice:invoice:issue — the write issued the invoice on the verdict
 -- date, with the series' last number, the one after the number before it,
@@ -207,15 +208,17 @@ CREATE FUNCTION invoice.numbered(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN i.id IS NULL THEN 'no invoice ' || coalesce(x.id, 'is named')
-    WHEN i.issued IS DISTINCT FROM cella.verdict_date() THEN i.id || ' was not issued by this write'
-    WHEN s.next IS DISTINCT FROM i.number + 1 THEN i.id || ' is not the last number of ' || i.series
+    WHEN i.id IS NULL THEN 'no invoice ' || coalesce(x.id::text, 'none') || '. Name an invoice the coop holds.'
+    WHEN i.issued IS DISTINCT FROM cella.verdict_date() THEN coalesce(i.id::text, 'none') || ' was not issued by this write. Issue a new invoice.'
+    WHEN s.next IS DISTINCT FROM i.number + 1 THEN coalesce(i.id::text, 'none') || ' is not the last number of ' || coalesce(i.series::text, 'none') || '. Issue the next number of the series.'
     WHEN i.number > 1 AND NOT EXISTS (
       SELECT FROM invoice.invoice q WHERE q.series = i.series AND q.number = i.number - 1
-    ) THEN i.id || ' leaves a gap: ' || invoice.number_id(i.series, i.number - 1) || ' was never issued'
+    ) THEN coalesce(i.id::text, 'none') || ' leaves a gap: ' || coalesce(invoice.number_id(i.series, i.number - 1)::text, 'none')
+      || ' was never issued. Issue ' || coalesce(invoice.number_id(i.series, i.number - 1)::text, 'none') || ' first.'
     WHEN EXISTS (
       SELECT FROM invoice.invoice q WHERE q.series = i.series AND q.number < i.number AND q.issued > i.issued
-    ) THEN i.id || ' is dated before an earlier number of ' || i.series
+    ) THEN coalesce(i.id::text, 'none') || ' is dated before an earlier number of ' || coalesce(i.series::text, 'none')
+      || '. Issue it on or after the day of the number before it.'
   END
   FROM (SELECT payload ->> 'invoice' AS id) x
   LEFT JOIN invoice.invoice i ON i.id = x.id
@@ -228,10 +231,10 @@ CREATE FUNCTION invoice.voids(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN i.id IS NULL THEN 'no invoice ' || coalesce(x.id, 'is named')
-    WHEN i.voided IS DISTINCT FROM cella.verdict_date() THEN i.id || ' was not voided by this write'
+    WHEN i.id IS NULL THEN 'no invoice ' || coalesce(x.id::text, 'none') || '. Name an invoice the coop holds.'
+    WHEN i.voided IS DISTINCT FROM cella.verdict_date() THEN coalesce(i.id::text, 'none') || ' was not voided by this write. Void an issued invoice.'
     WHEN EXISTS (SELECT FROM invoice.payment p WHERE p.invoice = i.id)
-      THEN i.id || ' has a payment, so it is not voided; refund or apply what was paid'
+      THEN coalesce(i.id::text, 'none') || ' has a payment, so it is not voided. Refund or apply what was paid.'
   END
   FROM (SELECT payload ->> 'invoice' AS id) x
   LEFT JOIN invoice.invoice i ON i.id = x.id;

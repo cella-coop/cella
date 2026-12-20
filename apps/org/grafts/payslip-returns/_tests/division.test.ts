@@ -139,7 +139,7 @@ test('salaries in mixed currencies divide nothing by pay, and the approval is re
     await approveSplit('2025')
     assert.equal(
       await guard('payslip_returns.divides', { distribution: '2025' }),
-      '2025 divides its work share by pay, and 2025\'s salaries are in EUR and ISK: pay is compared in one currency, and foreign exchange is not yet supported: pay every salary of 2025 in one currency',
+      '2025 divides its work share by pay, and 2025\'s salaries are in EUR and ISK: pay is compared in one currency, and foreign exchange is not yet supported. Pay every salary of 2025 in one currency.',
     )
   } finally {
     await db.query('ROLLBACK')
@@ -194,5 +194,5 @@ test('approving makes the parts in that write, which both guards take', async ()
 
 test('parts no longer what the year\'s pay gives are refused', async () => {
   await db.query(`INSERT INTO payslip.salary (member, "from", gross) VALUES ('cleo@x', '2025-12-01', cella.amount(200000))`)
-  assert.equal(await guard('payslip_returns.divides', { distribution: '2025' }), '2025\'s parts by pay and in equal parts are not its work share divided among those with a salary in 2025')
+  assert.equal(await guard('payslip_returns.divides', { distribution: '2025' }), '2025\'s parts by pay and in equal parts are not its work share divided among those with a salary in 2025. Divide it again from the year\'s salaries.')
 })

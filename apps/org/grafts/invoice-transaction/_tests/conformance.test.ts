@@ -1,17 +1,19 @@
-// Invoice-transaction's conformance: every guard it registers is one its
-// pg driver lists, from its rules or SQL's alone, and each listed SQL's
-// alone says why (core db's suite). It declares no rule, so no state is
-// generated for TypeScript and SQL to agree over; and a fixture log
-// holding each of its domain events at every version replays through its
-// upcaster chain into its evolve (core models' `replays`). Run by `cella
-// test conformance invoice-transaction`.
+// Invoice-transaction's conformance: every guard it registers is one
+// its pg driver lists, from its rules or SQL's alone, and each listed
+// SQL's alone says why (core db's suite). It declares no rule, so no
+// state is generated for TypeScript and SQL to agree over; and a
+// fixture log holding each of its domain events at every version
+// replays through its upcaster chain into its evolve (core models'
+// `replays`). Its guards, SQL's alone, say their reason and their fix,
+// and no rule's words could drift from theirs (core db's `unsaid`). Run
+// by `cella test conformance invoice-transaction`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
 import { replays, type Written } from '@cella/org-models'
-import { unheld, unlisted } from '@cella/org-db'
+import { unheld, unlisted, unsaid } from '@cella/org-db'
 import { evolve, rules, upcasters, versions, type Event, type Link } from '../shared/models/index.ts'
 import { guards } from '../server/drivers/pg/rules.ts'
 
@@ -39,6 +41,11 @@ test('every guard invoice-transaction registers is listed, from rules or sqlOnly
 
 test('each guard\'s WHENs are its rules, compiled, in order', () => {
   assert.deepEqual(unheld(sql, rules, guards), [])
+})
+
+test('its guards are SQL\'s alone and it declares no rule, so no refusal of its says a rule\'s words to drift from', () => {
+  assert.equal(rules.length, 0)
+  assert.deepEqual(unsaid(sql, rules, guards), [])
 })
 
 // Invoice-transaction's fixture log: each of its domain events at every

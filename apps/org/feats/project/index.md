@@ -82,7 +82,8 @@ while a share is granted could leave the shares above it, which the
 A write over a project not there, or a milestone it has not, or over one
 its actor cannot read, is refused by its handler as it loads it, before
 its payload is built, in the same words, its guard's: `no project <id>`,
-`<project> has no milestone <n>`, so a refusal never tells that a
+`<project> has no milestone <n>`, a budget's in its rule's, `no project
+<id>. Name a project the coop holds.`, so a refusal never tells that a
 project exists.
 `002-powers.sql` registers each power in `cella.power`, and the
 membership feat checks it; `005-body.sql` and `006-comments.sql`
@@ -103,10 +104,10 @@ milestone's adding `: its milestones change no more`. A budget is in
 the project's currency, one naming another refused before evolve,
 `<id> is budgeted in <currency>, and this budget is in <currency>`; it is
 judged by project's rules over what evolve leaves, before anything is
-written, in the rule's words; the guards still judge every write as the
-notary settles it. Since the milestones are read under the project's
-lock, a milestone added takes the number after the last there, and two
-added at once take two. The append writes the budget, the icon and the archive
+written, in the rule's words, its reason and its fix; the guards still
+judge every write as the notary settles it. Since the milestones are
+read under the project's lock, a milestone added takes the number after
+the last there, and two added at once take two. The append writes the budget, the icon and the archive
 day only where evolve changed them, inserts the milestone evolve added
 and sets the completion day evolve gave; it applies only where the
 project is still as archived as it was loaded, its version, so an
@@ -181,15 +182,23 @@ rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), in
 the order its guards try them; that a mention names someone the coop
 knows, that a comment's mentions are those its payload names, that its
 circle has reactions on and that a reaction is on or off as its payload
-names read several records and are `sqlOnly`. The driver,
+names read several records and are `sqlOnly`. The guards stay
+hand-written SQL, the authority, and each says its rule's words, its
+reason and its fix with the values it read, the project and the comment
+by the ids the payload names, a comment's parent and its root, the
+emoji, and the circle and the rule that turned reactions off, so a
+refusal reads the same in the preview and from the notary. The driver,
 `server/drivers/pg/rules.ts`, lists each guard project
 registers, its four with the columns their rules read and its body's
 two `sqlOnly`, and
 `_tests/conformance.test.ts` (`cella test conformance project`)
-holds each guard's `WHEN`s equal to its rules compiled, and refusing and
-allowing as `decide` does over generated states; and the readers it
-names, whom a mention of a project may name, `readers`, equal to those row-level
-security lets read it (`unread`).
+holds each guard's `WHEN`s equal to its rules compiled and its `THEN`s
+to their words, and refusing and allowing as `decide` does over
+generated states, by the same rule and in the same words; and the
+readers it names, whom a mention of a project may name, `readers`, equal
+to those row-level security lets read it (`unread`) ([guards from
+rules](../../../../_corpus/doc/architecture.md#guards-from-rules),
+[conformance](../../../../_corpus/doc/architecture.md#conformance)).
 
 ## What it does not know
 

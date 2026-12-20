@@ -4,17 +4,20 @@ import type { Budgeting, Posting, Reacting, Resolving } from '../../../shared/mo
 // Where each field a rule reads sits in project's guards (`server/drivers/pg/`):
 // the project as `p` and the payload as `w` in `project.budgets`; the
 // comment as `c`, the comment its parent is as `r` and the payload as `p`
-// in its threads' guards; and the notary's actor. Each of a record's is
+// in its threads' guards, with the rule that set the circle's reactions
+// as `s`; and the notary's actor. Each of a record's is
 // null where the payload names none, so each compares with `IS NOT
 // DISTINCT FROM`.
 
 const budgeted: Columns<Budgeting> = {
+  named: { sql: 'w.id' },
   id: { sql: 'p.id' },
   budget: { sql: 'cella.minor(p.budget)' },
   amount: { sql: 'w.cents' },
 }
 
 const posted: Columns<Posting> = {
+  asked: { sql: 'p.comment' },
   comment: { sql: 'c.id' },
   author: { sql: 'c.author' },
   project: { sql: 'c.project' },
@@ -28,13 +31,17 @@ const posted: Columns<Posting> = {
 }
 
 const resolved: Columns<Resolving> = {
+  asked: { sql: 'p.comment' },
   comment: { sql: 'c.id' },
   parent: { sql: 'c.parent' },
 }
 
 const reacted: Columns<Reacting> = {
+  asked: { sql: 'p.comment' },
   comment: { sql: 'c.id' },
   emoji: { sql: 'p.emoji' },
+  circle: { sql: 'c.circle' },
+  policy: { sql: 's.policy' },
   turned: { sql: 'p.turned' },
 }
 

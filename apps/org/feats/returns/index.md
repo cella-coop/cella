@@ -1,6 +1,6 @@
 +++
 title = "Returns"
-updated = 2026-12-19
+updated = 2026-12-20
 +++
 
 The year-end cycle of a worker coop's surplus: the statutes' terms for
@@ -283,15 +283,26 @@ the order its guards try them; `returns.drafts`' too, on
 against its surplus and art. 33's floors, which terms govern a year,
 whether a worker has a part and whether a year the terms would govern
 is approved read several records, and terms' weights are percents in
-hundredths where a rule reads whole numbers: those are `sqlOnly`. The
+hundredths where a rule reads whole numbers: those are `sqlOnly`. Each
+guard from rules says its rules' words, a `sqlOnly` rule's among them,
+their reason and their fix with the values it read: the distribution
+by its id, or the year a draft names, the day it was approved, its
+shares' percents and amounts summed against its surplus, the first kind
+of share off its percent, the rule an adoption names, the terms by
+their id, their weights summed and the first approved year they would
+govern, and never a member, so a refusal reads the same in the preview
+and from the notary: `2026 is not over. Approve it once its year is
+over.` The
 driver, `server/drivers/pg/rules.ts`, lists each guard returns
 registers: its five with the columns their rules read; `divides`
 `sqlOnly`, every condition of it over the terms and the parts, and
 `copies` `sqlOnly`, no `SELECT CASE`, over the rule's policy; and each
 body's three `sqlOnly`. `_tests/conformance.test.ts` (`cella
 test conformance returns`) holds each guard's `WHEN`s equal to its
-rules compiled, and refusing and allowing as `decide` does over
-generated states.
+rules compiled and its `THEN`s to their words, and refusing and
+allowing as `decide` does over generated states, by the same rule and
+in the same words
+([conformance](../../../../_corpus/doc/architecture.md#conformance)).
 
 ## Folds
 
@@ -391,8 +402,9 @@ not there, in the same words, `no terms <id>` or `no distribution <id>`.
   theirs. Whether those terms exist and the percents make 100 % is
   `returns.drafts`' alone.
 - `approve` (ordered): loads the distribution as its reader; none, and
-  one they cannot read, is refused at the load, `no distribution <id>`,
-  and one approved or distributed in
+  one they cannot read, is refused at the load in its guards' words,
+  `no distribution <id>. Name a year the coop drafted a distribution
+  for.`, and one approved or distributed in
   `returns.stays_approved`'s words. Evolve approves it on the verdict
   date, the rules judge it, a year not over among what they refuse, and
   the append sets its `approved` only where it is still as loaded, so
@@ -403,8 +415,9 @@ not there, in the same words, `no terms <id>` or `no distribution <id>`.
   replay.
 - `distributing`: the spec that loads the distribution as its reader,
   refuses none and one they cannot read at the load, one distributed
-  and one not approved on what it loaded, in its guard's and trigger's
-  words (`<id> is not approved by the assembly`), evolves its
+  and one not approved on what it loaded, in its guards' words
+  (`<id> is not approved by the assembly. Approve it by motion
+  first.`), evolves its
   distribution on the verdict date, judges it by the rules and appends
   it only where it is still approved and undistributed as loaded;
   `returns-transaction` wraps it with its entry, its load passed

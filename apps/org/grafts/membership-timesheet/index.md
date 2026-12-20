@@ -1,6 +1,6 @@
 +++
 title = "membership-timesheet"
-updated = 2026-12-17
+updated = 2026-12-18
 +++
 
 A member's time, as the members see it: none is a suspended or former
@@ -23,11 +23,15 @@ no view and no write of its own.
 Its guard's condition is membership-timesheet's rule, declared once
 as data in `shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)):
-the member's status is neither suspended nor exited. The driver,
-`server/drivers/pg/rules.ts`, lists the guard with the column its rule
-reads, and `_tests/conformance.test.ts` (`cella test conformance
-membership-timesheet`) holds its `WHEN` equal to the rule compiled,
-and refusing and allowing as `decide` does over generated states.
+the member's status is neither suspended nor exited. The guard says its
+rule's words, its reason and its fix with the status it read, never the
+member, so a refusal reads the same in the preview and from the notary.
+The driver, `server/drivers/pg/rules.ts`, lists the guard with the
+column its rule reads, and `_tests/conformance.test.ts` (`cella test
+conformance membership-timesheet`) holds its `WHEN` equal to the rule
+compiled and its `THEN` to its words, and refusing and allowing as
+`decide` does over generated states, by the same rule and in the same
+words ([conformance](../../../../_corpus/doc/architecture.md#conformance)).
 
 ## Invariants
 

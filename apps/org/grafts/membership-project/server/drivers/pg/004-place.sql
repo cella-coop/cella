@@ -9,7 +9,8 @@ SELECT circle.register_role('project-lead', 'Project lead', 'leads the project t
 SELECT circle.register_role('project-member', 'Project member', 'works on the project the tenure is held for', NULL, 'membership-project');
 
 -- Its WHENs are membership-project's rules, shared/models/rules.ts,
--- compiled by its driver; _tests/conformance.test.ts holds them
+-- compiled by its driver, and its THENs their words;
+-- _tests/conformance.test.ts holds them
 -- equal.
 
 -- membership-project:project:place — the project it names exists and is
@@ -20,9 +21,9 @@ CREATE FUNCTION membership_project.places(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN p.id IS NULL THEN 'no project ' || coalesce(w.project, 'is named')
-    WHEN p.archived IS NOT NULL THEN p.id || ' was archived on ' || p.archived
-    WHEN i.member IS NOT NULL THEN 'a project member named is no active member: a project''s members are active members'
+    WHEN p.id IS NULL THEN 'no project ' || coalesce(w.project::text, 'none') || '. Name a project the coop holds.'
+    WHEN p.archived IS NOT NULL THEN coalesce(p.id::text, 'none') || ' was archived on ' || coalesce(p.archived::text, 'none') || '. Set the members of a live project.'
+    WHEN i.member IS NOT NULL THEN 'a project member named is no active member: a project''s members are active members. Place active members of the coop alone.'
   END
   FROM (SELECT payload ->> 'project' AS project) w
   LEFT JOIN project.portfolio p ON p.id = w.project

@@ -340,7 +340,7 @@ test('the books agree with the invoices, and every entry balances', async () => 
 
 test('October closes only after it ends, and then takes no posts', async () => {
   const early = await close({ month: '2026-10' }, as(julien))
-  assert.match(reason(early), /^a period closes once it is over\. Close it from the first day after it\.$/)
+  assert.match(reason(early), /^2026-10 is not over until 2026-11-01\. Close it on 2026-11-01 or later\.$/)
 
   await on('2026-11-05')
   const closed = await close({ month: '2026-10' }, as(julien))

@@ -1,6 +1,6 @@
 +++
 title = "Document"
-updated = 2026-12-17
+updated = 2026-12-19
 +++
 
 The coop's texts: statutes, internal rules, rate cards, policies and
@@ -161,6 +161,16 @@ of one is the entry it always was.
   and the defaults of its form the circle left by then, saves it as the next version and adopts it, naming the
   adopted version it replaces, as adopt does. It cites the motion. The
   log commits to the version's hash.
+
+Its forms declare their fields beside their readers, in
+`server/api/slice.ts`, and a command's flags, and its body in the
+description, are those fields ([rest](../../../../_corpus/doc/architecture.md#rest)): a new document's `title`,
+required; an edit's `update`, the editor's Loro update in base64,
+required; a comment's `version` and `text`, each required, and
+`quote`, none for the whole document; and saving a version none, its
+record the document. So `cella document comment --help` lists them,
+and a flag or a field none declares is refused before anything is
+signed.
 
 ## Public
 

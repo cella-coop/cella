@@ -1,6 +1,6 @@
 +++
 title = "Bill"
-updated = 2026-12-17
+updated = 2026-12-19
 +++
 
 What the coop is billed: a supplier's bill recorded as it came, with its
@@ -345,6 +345,19 @@ lines untouched and its currency its own, a bill read overdue staying
 so until paid, whatever the day; a record, a body's save and
 a move its lifecycle does not make from the status shown are predicted
 by none.
+
+Each form declares its fields beside its reader, in
+`server/api/forms.ts`, a body's save in `server/api/body.ts`, and a
+command's flags, and its body in the description, are those fields
+([rest](../../../../_corpus/doc/architecture.md#rest)): a bill recorded
+its `supplier`, `reference`, `issued`, a date, `label` and `category`,
+one of the categories, each required, `due`, a date, and its lines, the
+VAT core library's `lined`, each of `description`, `quantity`,
+`unit_price` and `vat_rate` a list of texts, one per line, which
+`recorded` declares; an approval and a payment none, their record the
+bill, `acted`, which bill-transaction's declare too; and a body's save
+core body's `saved`. So `cella bill record --help` lists them, and a
+flag or a field none declares is refused before anything is signed.
 
 ## Shell
 

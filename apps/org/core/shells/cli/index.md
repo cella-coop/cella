@@ -117,9 +117,17 @@ power and by build ([the cli shell](../../../../../_corpus/doc/architecture.md#t
   followed by a word that is none of them names its slice's call, so
   `analytics`'s calls hang beside its subcommands; `import`, a
   developer build's command of a kind and a file, hides the import
-  slice's calls there. Forms declaring their fields as data, so the
-  help lists each command's flags, is the fifth increment, its own
-  stream. In a developer build alone, `CELLA_TEST_KEYSTORE` names a
+  slice's calls there. A command's flags are the fields its form
+  declares, read from its body in the description (`flags` in
+  `src/call.rs`): `cella <slice> <call> --help` lists each with its
+  kind, whether a call must give it and a choice's values, a list of
+  texts posted as a list however often its flag is given, a family,
+  `<family>.*`, a flag for each of its names, `--arg.<name>`, and a flag
+  it does not declare is a usage error, exit 2, before anything is
+  signed; a scope's server built before its forms declared their fields
+  describes none, and a command of it takes free flags, as its help
+  says.
+  In a developer build alone, `CELLA_TEST_KEYSTORE` names a
   directory that stands in for the keystore, a file per address holding
   its seed in hex, TEST-ONLY, as the e2e scenarios `terminal` and
   `commands` set it, since no Secret Service runs where the gates do; a

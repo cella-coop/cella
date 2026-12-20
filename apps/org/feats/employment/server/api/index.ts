@@ -1,11 +1,11 @@
 // The feat's public writes, POST /api/employment/<op> once the server exists,
 // the write a graft may extend in its transaction, its reads, and its
 // slice, which the shell mounts.
-import { action, minutes, plural, type Form, type Slice } from '@cella/org-db'
+import { action, minutes, plural, type Form, type FormFields, type Slice } from '@cella/org-db'
 import { attach, attached, attachments } from '@cella/org-blob/api'
 import { hireWorker } from './writes.ts'
 import { employments, today, worker } from '../drivers/pg/worker.ts'
-import { workerRef, type Contract, type Hire } from '../../shared/models/worker.ts'
+import { contracts, workerRef, type Contract, type Hire } from '../../shared/models/worker.ts'
 import { contract } from './contract.ts'
 import { queries } from './queries.ts'
 import { readable } from '../drivers/pg/readable.ts'
@@ -29,6 +29,22 @@ export function weekly(typed: string): number {
   }
   return n
 }
+
+// What each form on a person's page reads: a hire the worker's address,
+// name and job, their contract, its first and last day and hours a week,
+// and their first device's key and label; an attached record its file.
+const employed = {
+  address: { kind: 'text', required: true },
+  name: { kind: 'text', required: true },
+  job: { kind: 'text', required: true },
+  contract: { kind: 'text', required: true, values: contracts },
+  start: { kind: 'date', required: true },
+  until: { kind: 'date' },
+  hours: { kind: 'number', required: true },
+  key: { kind: 'text', required: true },
+  label: { kind: 'text' },
+} as const satisfies FormFields
+const filed = { record: { kind: 'file', required: true } } as const satisfies FormFields
 
 // What the hire form sends, read into the write's input.
 export const hired = (form: Form): Hire => ({
@@ -62,10 +78,10 @@ export const slice: Slice = {
         return { worker: w, attachments: w ? await attachments(db, workerRef(address)) : [] }
       },
       actions: {
-        hire: plural('employment:worker:hire', (form) => hired(form), hireWorker),
+        hire: plural('employment:worker:hire', (form) => hired(form), hireWorker, employed),
         // A record attached to the worker, by core blob's own command
         // through the worker's attachments socket.
-        attach: plural('blob:attachment:attach', (form, id) => attached(form, 'record', workerRef(id ?? '')), attach),
+        attach: plural('blob:attachment:attach', (form, id) => attached(form, 'record', workerRef(id ?? '')), attach, filed),
       },
     },
   },

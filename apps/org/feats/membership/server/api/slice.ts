@@ -1,4 +1,4 @@
-import { action, plural, single, type Slice } from '@cella/org-db'
+import { action, plural, single, type FormFields, type Slice } from '@cella/org-db'
 import { devices } from '@cella/org-person/api'
 import { attach, attached, attachments } from '@cella/org-blob/api'
 import { memberRef } from '../../shared/models/member.ts'
@@ -9,6 +9,14 @@ import { judge, may } from '../drivers/pg/seat.ts'
 import { members as importing } from './imports.ts'
 import { contract } from './contract.ts'
 import { queries } from './queries.ts'
+
+// What each form on a person's page reads: an invitation its address,
+// name and the link's digest, a new link its digest, a filed record its
+// file, and a withdrawal and an erasure none, their record the member.
+const invited = { address: { kind: 'text', required: true }, name: { kind: 'text', required: true }, link: { kind: 'text' } } as const satisfies FormFields
+const linked = { link: { kind: 'text', required: true } } as const satisfies FormFields
+const filed = { record: { kind: 'file', required: true } } as const satisfies FormFields
+const recorded = {} as const satisfies FormFields
 
 // The feat's server side as the shell mounts it, on core's
 // collections: on each person the membership they hold, an invitation
@@ -66,13 +74,14 @@ export const slice: Slice = {
           'membership:member:invite',
           (form) => ({ address: form.get('address').trim(), name: form.get('name').trim(), link: form.get('link') || undefined }),
           inviteMember,
+          invited,
         ),
-        link: plural('membership:member:link', (form, id) => ({ member: id ?? '', link: form.get('link') }), linkMember),
-        withdraw: plural('membership:member:withdraw', (_form, id) => ({ member: id ?? '' }), withdrawMember),
-        erase: plural('membership:member:erase', (_form, id) => ({ member: id ?? '' }), eraseMember),
+        link: plural('membership:member:link', (form, id) => ({ member: id ?? '', link: form.get('link') }), linkMember, linked),
+        withdraw: plural('membership:member:withdraw', (_form, id) => ({ member: id ?? '' }), withdrawMember, recorded),
+        erase: plural('membership:member:erase', (_form, id) => ({ member: id ?? '' }), eraseMember, recorded),
         // A record of a member's own filed on their record, by core blob's
         // own command through the member's attachments socket.
-        file: plural('blob:attachment:attach', (form, id) => attached(form, 'record', memberRef(id ?? '')), attach),
+        file: plural('blob:attachment:attach', (form, id) => attached(form, 'record', memberRef(id ?? '')), attach, filed),
       },
     },
     inbox: { rows: inbox },

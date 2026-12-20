@@ -1,6 +1,6 @@
 // The graft's writes, POST /api/membership-project/<op> once the server
 // exists, its reads, and its slice, which the shell mounts.
-import { minor, plural, type Deps, type Slice } from '@cella/org-db'
+import { minor, plural, type Deps, type FormFields, type Slice } from '@cella/org-db'
 import * as places from '../handlers/place.ts'
 import * as shares from '../handlers/share.ts'
 import { postgres } from '../drivers/pg/places.ts'
@@ -27,6 +27,12 @@ const addresses = (typed: string) =>
     .map((a) => a.trim())
     .filter(Boolean)
 
+// A share posts the member it is granted to and its amount, typed in the
+// base currency; placing a project's members, who leads it, or no one,
+// and its members' addresses, comma-separated.
+const sharing = { member: { kind: 'text', required: true }, amount: { kind: 'money', required: true, currency: 'base' } } as const satisfies FormFields
+const placing = { lead: { kind: 'text' }, members: { kind: 'text' } } as const satisfies FormFields
+
 // A project's pot, its shares and granting one, its project members and setting it;
 // a member's shares.
 export const slice: Slice = {
@@ -41,11 +47,13 @@ export const slice: Slice = {
           'membership-project:project:share',
           (form, id) => ({ project: id ?? '', member: form.get('member'), amount: minor(form.get('amount')) }),
           shareProject,
+          sharing,
         ),
         place: plural(
           'membership-project:project:place',
           (form, id) => ({ project: id ?? '', lead: form.get('lead') || null, members: addresses(form.get('members')) }),
           placeProject,
+          placing,
         ),
       },
     },

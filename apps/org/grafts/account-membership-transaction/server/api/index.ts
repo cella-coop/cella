@@ -4,7 +4,7 @@
 // once they left, their capital repaid, recording each from there. What
 // follows an admission, the subscription, and an exit, the withdrawal,
 // are this graft's reactions, each a write of its own after it.
-import { minor, plural, type Db, type Form, type Slice } from '@cella/org-db'
+import { minor, plural, type Db, type Form, type FormFields, type Slice } from '@cella/org-db'
 import { draw, payCapital, repayCapital, subscribed, withdrawn, withdrawnOwn } from './writes.ts'
 import { account } from '../drivers/pg/draw.ts'
 import { called, next } from '../drivers/pg/capital.ts'
@@ -23,6 +23,11 @@ const theirs = (member: string | undefined) => {
   return member
 }
 
+// A draw or a payment of capital posts its amount, in the base currency; a
+// repayment reads no field, the member's next one repaid.
+const amounted = { amount: { kind: 'money', required: true, currency: 'base' } } as const satisfies FormFields
+const repaid = {} as const satisfies FormFields
+
 // A member's page: their draws and account, and their capital paid in
 // and out.
 async function item(db: Db, member: string, actor: string | null) {
@@ -36,9 +41,9 @@ export const slice: Slice = {
     people: {
       item,
       actions: {
-        draw: plural('account:account:draw', (form: Form, id) => ({ member: theirs(id), cents: minor(form.get('amount')) }), draw),
-        pay: plural('account:capital:pay', (form: Form, id) => ({ member: theirs(id), cents: minor(form.get('amount')) }), payCapital),
-        repay: plural('account:capital:repay', async (_form: Form, id, deps) => ({ member: theirs(id), n: await next(deps.db, theirs(id)) }), repayCapital),
+        draw: plural('account:account:draw', (form: Form, id) => ({ member: theirs(id), cents: minor(form.get('amount')) }), draw, amounted),
+        pay: plural('account:capital:pay', (form: Form, id) => ({ member: theirs(id), cents: minor(form.get('amount')) }), payCapital, amounted),
+        repay: plural('account:capital:repay', async (_form: Form, id, deps) => ({ member: theirs(id), n: await next(deps.db, theirs(id)) }), repayCapital, repaid),
       },
     },
   },

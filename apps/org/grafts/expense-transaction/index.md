@@ -1,11 +1,14 @@
 +++
 title = "expense-transaction"
-updated = 2026-12-18
+updated = 2026-12-19
 +++
 
 An expense's approval and its reimbursement post balanced entries, in the
 same database transaction as the expense write and under the same
 verdict. Declared by `expense`.
+An approval's and a reimbursement's forms declare no field: their
+record is the expense
+([rest](../../../../_corpus/doc/architecture.md#rest)).
 
 Each line it posts names an account role, `staff` or `bank`, and
 takes its code in the jurisdiction's chart from `transaction.code`

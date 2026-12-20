@@ -12,7 +12,9 @@
 // and its version. For every served command, a body its description takes is one
 // the shell takes (`taken`), by exactly one alternative, and one it
 // refuses the shell refuses; a value a command's form cannot read is a
-// 400 before anything is signed. It reads every slice's calls, so every
+// 400 before anything is signed. A command whose form declares its fields
+// is described by them, each by its kind, and a field it does not declare
+// is a 400 too, as expense's capture shows. It reads every slice's calls, so every
 // slice's diff reaches it. A character is a code point to both, as JSON
 // Schema counts it: an emoji is one.
 // Run by `cella test e2e openapi`.
@@ -86,7 +88,13 @@ test('Thomas finds every call the shell serves described at GET /api/openapi.jso
     const op = doc.paths[`/api/${path}`]?.post
     assert.ok(op, `the command ${path} is described`)
     const bodies = op.requestBody?.content['application/json']?.schema.oneOf ?? []
-    assert.equal(bodies.length, forms.some((f) => f.action.call) ? 3 : 2, `${path} takes items only where it is plural`)
+    const alike = new Map<string, boolean>()
+    for (const f of forms) {
+      const key = JSON.stringify(f.action.fields ?? null)
+      alike.set(key, (alike.get(key) ?? false) || !!f.action.call)
+    }
+    const expected = [...alike.values()].reduce((n, plural) => n + (plural ? 2 : 1), 1)
+    assert.equal(bodies.length, expected, `${path} takes items only where it is plural, one body for each declaration its forms differ by`)
   }
   assert.equal(doc.paths['/api/expense/submit']?.post?.requestBody?.content['application/json']?.schema.oneOf.length, 3, 'an expense’s submit is plural')
   assert.equal(doc.paths['/api/proposal/draft']?.post?.requestBody?.content['application/json']?.schema.oneOf.length, 2, 'a proposal’s draft takes one at a time')
@@ -143,12 +151,13 @@ test('a query’s argument changing changes the description and its version, and
 // read from `root`; a word it does not know fails the test, so no shape
 // passes unread.
 function fits(schema: Record<string, unknown>, value: unknown, root: Described): boolean {
-  const known = ['type', 'properties', 'required', 'additionalProperties', 'anyOf', 'oneOf', 'items', 'minItems', 'maxLength', 'enum', '$ref', 'description']
+  const known = ['type', 'properties', 'patternProperties', 'required', 'additionalProperties', 'anyOf', 'oneOf', 'items', 'minItems', 'maxLength', 'enum', '$ref', 'description', 'x-cella-kind', 'x-cella-currency', 'x-cella-field']
   const unknown = Object.keys(schema).filter((k) => !known.includes(k))
   assert.deepEqual(unknown, [], 'the description uses only the words this test reads')
   const s = schema as {
     type?: string
     properties?: Record<string, Record<string, unknown>>
+    patternProperties?: Record<string, Record<string, unknown>>
     required?: string[]
     additionalProperties?: false | Record<string, unknown>
     anyOf?: Record<string, unknown>[]
@@ -181,7 +190,7 @@ function fits(schema: Record<string, unknown>, value: unknown, root: Described):
       return false
     }
     for (const [k, x] of Object.entries(value)) {
-      const own = s.properties?.[k]
+      const own = s.properties?.[k] ?? Object.entries(s.patternProperties ?? {}).find(([p]) => new RegExp(p, 'u').test(k))?.[1]
       if (own ? !fits(own, x, root) : s.additionalProperties === false ? true : s.additionalProperties && !fits(s.additionalProperties, x, root)) {
         return false
       }
@@ -233,6 +242,14 @@ function bodies(named: string[]): unknown[] {
     { run: 'r' },
     { run: 7, proof },
     { run: 'r', proof, fields: {} },
+    { fields: { day: '2026-12-19', label: 'Train', category: '6251', net: '12,50' } },
+    { fields: { day: '2026-12-19', label: 'Train', category: '6251', net: '12,50', vat: '2', receipt: 'scan' } },
+    { fields: { day: '2026-12-19', label: 'Train', category: 'none', net: '1' } },
+    { fields: { day: '2026-12-19', label: 'Train', category: '6251' } },
+    { fields: { day: ['2026-12-19'], label: 'Train', category: '6251', net: '1' } },
+    { fields: { snapshot: 's', contributor: ['a'] } },
+    { fields: { snapshot: 's', contributor: 'a' } },
+    { fields: { file: 'x' } },
     ...named.flatMap((form) => [
       { form, fields: { title: 'x' } },
       { form, id: 'r' },
@@ -241,6 +258,8 @@ function bodies(named: string[]): unknown[] {
       { form, items: [{ fields: { title: 'x' }, id: 'a' }], atomic: true },
       { form, items: [{ id: 'a' }], atomic: false, id: 'r' },
       { form, items: [] },
+      { form, items: [{ id: 'a', fields: { day: '2026-12-19', label: 'Train', category: '6251', net: '1' } }] },
+      { form, items: [{ id: 'a', fields: { snapshot: 's' } }, { id: 'b', fields: { snapshot: 's', note: 'x' } }] },
     ]),
   ]
 }
@@ -304,4 +323,23 @@ test('a character is a code point, as the description’s maxLength counts it: a
     assert.equal(fits(schema, sent, doc), fit, `${title.length} UTF-16 units of a field, described`)
     assert.equal(!('reason' in taken(forms, sent)), fit, `${title.length} UTF-16 units of a field, taken`)
   }
+})
+
+test('a command whose form declares its fields is described by them, each by its kind, x-cella-kind, a choice by its values; a field it does not declare is a 400 before anything is signed', async () => {
+  const doc = (await shell.json('/api/openapi.json', thomas)) as Described
+  const op = doc.paths['/api/expense/capture']!.post!
+  type Fields = { properties: Record<string, { 'x-cella-kind': string; enum?: string[] }>; required: string[]; additionalProperties: false }
+  const fields = (op.requestBody!.content['application/json']!.schema.oneOf[0] as { properties: { fields: Fields } }).properties.fields
+  const kinds = Object.fromEntries(Object.entries(fields.properties).map(([name, f]) => [name, f['x-cella-kind']]))
+  assert.deepEqual(kinds, { day: 'date', label: 'text', category: 'text', net: 'money', vat: 'money', receipt: 'text' }, 'capture’s fields by their kinds; a file is left out of a JSON body')
+  assert.deepEqual([...fields.required].sort(), ['category', 'day', 'label', 'net'])
+  assert.equal(fields.additionalProperties, false)
+  assert.ok(fields.properties.category!.enum?.includes('6251'), 'a choice by its values')
+  assert.match((op as Op & { description: string }).description, /Its fields are those its form declares, each by its kind, x-cella-kind: day, label, category, net, vat, receipt/)
+  const before = (await su.query<{ n: number }>('SELECT count(*)::int AS n FROM cella.log')).rows[0]!.n
+  const sent = await shell.posted('expense', 'capture', { fields: { day: '2026-10-24', label: 'Train', category: '6251', net: '12', note: 'late' } }, thomas)
+  assert.equal(sent.status, 400, JSON.stringify(sent))
+  assert.equal(sent.sign, undefined, 'nothing to sign')
+  assert.match(sent.done?.reason ?? '', /note is no field expense:expense:capture takes over JSON: it takes day, label, category, net, vat, receipt/)
+  assert.equal((await su.query<{ n: number }>('SELECT count(*)::int AS n FROM cella.log')).rows[0]!.n, before, 'no entry')
 })

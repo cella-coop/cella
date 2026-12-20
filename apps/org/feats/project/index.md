@@ -61,6 +61,21 @@ was. Its query by id, `project(db, ids)`, takes the ids it reads and
 returns their projects, one the reader cannot read or that is not there
 left out; `projects(db)` returns every one.
 
+Each form on a project's page declares its fields beside its reader,
+in `server/api/forms.ts`, `body.ts` and `comments.ts`, and a command's
+flags, and its body in the description, are those fields
+([rest](../../../../_corpus/doc/architecture.md#rest)): a new project's
+`title`, required, and its `circle`, `summary` and `due`, a date; a
+milestone's `title`, required, and `due`; a completion's `n`, a number,
+required; a budget's `amount`, money typed in the base currency,
+required; an icon's `icon`, empty for none; a body's save core body's
+`snapshot`, required, `base` and each `contributor`; a comment's
+`text`, required, and `parent`; a resolve's `comment`, required, and
+`resolved`; a reaction's `comment` and `emoji`, each required, and
+`on`; and an archive none, its record the project. So `cella project
+budget --help` lists them, and a flag or a field none declares is
+refused before anything is signed.
+
 Setting a budget is ordered because a share spends it: a budget lowered
 while a share is granted could leave the shares above it, which the
 `membership-project` graft's guard refuses. Every other write commutes.

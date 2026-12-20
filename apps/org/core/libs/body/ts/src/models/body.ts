@@ -3,6 +3,7 @@ import { sha256 } from '@noble/hashes/sha2.js'
 import { bytesToHex } from '@noble/hashes/utils.js'
 import type { TreeID } from './blocks.ts'
 import type { Canon } from './canonical.ts'
+import type { FormFields } from '@cella/org-db'
 
 export type { LoroDoc }
 
@@ -67,6 +68,17 @@ export interface Kept {
   base: string
   contributors: string[]
 }
+
+// The fields a slice's body save reads, as its editor's browser posts
+// them: the snapshot, in base64, the hash of the body it was edited from,
+// its `base`, and who wrote it, one `contributor` each. A slice that
+// keeps a body declares its save's form by this declaration
+// (architecture.md, "Rest").
+export const saved = {
+  snapshot: { kind: 'text', required: true },
+  base: { kind: 'text' },
+  contributor: { kind: 'texts' },
+} as const satisfies FormFields
 
 // The hash a save names the body it merged by, its `base`: the SHA-256 of
 // the saved snapshot's bytes, in hex, as the feat's guard reads

@@ -67,14 +67,72 @@ export interface Form {
   file(name: string): Upload | null
 }
 
+// What a form field holds: a text, a list of texts, a file, or one of
+// core's field types, each typed as text (architecture.md, "Rest").
+export type FieldKind = 'text' | 'texts' | 'file' | 'number' | 'money' | 'date' | 'ref'
+
+export const FIELD_KINDS: readonly FieldKind[] = ['text', 'texts', 'file', 'number', 'money', 'date', 'ref']
+
+// One field a command's form reads, as its action declares it: its kind,
+// whether a post must carry it, for a choice the values it takes, and
+// for money the currency its amount is typed in, `base`, the coop's base
+// currency, or the name of the field that carries it.
+export interface FormField {
+  kind: FieldKind
+  required?: boolean
+  values?: readonly string[]
+  currency?: string
+}
+
+// Every field a command's form reads, by its name, declared once beside
+// its reader: the description writes them into the command's body, the
+// cli lists them as its flags, and the form the reader is handed reads
+// no other. A name `<family>.*` declares a family, every field named
+// `<family>.<name>`, its names known only as the form is read, as a
+// motion's arguments are its kind's.
+export type FormFields = Readonly<Record<string, FormField>>
+
+// The field `fields` declares by `name`: its own, else its family's.
+export function fieldOf(fields: FormFields, name: string): FormField | undefined {
+  if (Object.hasOwn(fields, name)) {
+    return fields[name]
+  }
+  const dot = name.indexOf('.')
+  const family = dot > 0 && dot < name.length - 1 ? `${name.slice(0, dot)}.*` : undefined
+  return family && Object.hasOwn(fields, family) ? fields[family] : undefined
+}
+
+// `form` reading only the fields `fields` declares, each by its kind: a
+// read of another is the action's own fault, refused naming the field,
+// and so is a file read of a text field or a text read of a file.
+export function declared(op: Permission, fields: FormFields, form: Form): Form {
+  const field = (name: string, file: boolean) => {
+    const f = fieldOf(fields, name)
+    if (!f) {
+      throw new Error(`${op}'s form reads ${name}, a field its action does not declare`)
+    }
+    if ((f.kind === 'file') !== file) {
+      throw new Error(`${op}'s form reads ${name}, a ${f.kind} field, as ${file ? 'a file' : 'a text'}`)
+    }
+  }
+  return {
+    get: (name) => (field(name, false), form.get(name)),
+    all: (name) => (field(name, false), form.all(name)),
+    file: (name) => (field(name, true), form.file(name)),
+  }
+}
+
 // A write from a page: the form's fields to the handler's input, through
 // the handler. `id` is the item the page shows, if any. A plural
 // command's action calls it with several items too (`call`, made by
 // `plural`): each item's form and the record it is on, one call whose
 // outcome is its `Done` beside what applied and what was refused, atomic
-// where the caller asks it of a command that leaves it to them.
+// where the caller asks it of a command that leaves it to them. `fields`
+// are those its form reads, which every action of the tree declares
+// (tools/forms.mjs).
 export interface Action {
   op: Permission
+  fields?: FormFields
   run(form: Form, deps: Deps, id?: string): Promise<{ done: Done; request: unknown }>
   call?(items: readonly Item[], deps: Deps, atomic?: boolean): Promise<{ done: Done; called: Called<unknown>; request: unknown[] }>
 }
@@ -89,16 +147,19 @@ export interface Item {
 // An action over one handler: the form read into the handler's input, with
 // the page's item and the actor, the handler run as the actor, its outcome
 // made plain. The input is read from the database when it needs to be,
-// such as a Loro update from the draft it edits.
+// such as a Loro update from the draft it edits. `fields` declares what
+// the form reads, and the reader is handed a form reading no other.
 export function action<I>(
   op: Permission,
   input: (form: Form, id: string | undefined, deps: Deps) => I | Promise<I>,
   handler: (input: I, deps: Deps) => Promise<Settled<unknown> | Pending | Refused>,
+  fields?: FormFields,
 ): Action {
   return {
     op,
+    ...(fields ? { fields } : {}),
     run: async (form, deps, id) => {
-      const request = await input(form, id, deps)
+      const request = await input(fields ? declared(op, fields, form) : form, id, deps)
       return { request, done: done(op, await handler(request, deps)) }
     },
   }

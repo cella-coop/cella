@@ -1,6 +1,6 @@
 +++
 title = "Person"
-updated = 2026-12-18
+updated = 2026-12-19
 +++
 
 Everyone the coop knows, by the address they sign with, and their
@@ -166,6 +166,17 @@ whose revocation is refused never holds back the others the person
 revokes with it. A call of one is the entry it always was. Person is
 held by `tools/calls.mjs`, so `feat-check` refuses a command of it
 whose api function takes one item or answers one write's outcome.
+
+Each form declares its fields beside its reader, in
+`server/api/slice.ts`, and a command's flags, and its body in the
+description, are those fields
+([rest](../../../../../_corpus/doc/architecture.md#rest)): a person's
+page's profile its `name`; the Account settings' profile `name`,
+`email` and `phone`, those it changed alone; an enrolment its `key`,
+required, and `label`; a revocation its `key`, required; and a
+forgetting none, its record the person, each a text. So `cella person
+profile --help` lists them, and a flag or a field none declares is
+refused before anything is signed. Person is held by `tools/forms.mjs`.
 
 Erasing all of one's own personal data, once one has left the coop, is
 every person's right, `erase-own-data`, taken as a membership's write

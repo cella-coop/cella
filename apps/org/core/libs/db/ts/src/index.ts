@@ -1,6 +1,6 @@
 import type { Action, Permission, Refused, Settled } from '@cella/org-actions'
 import { plain, type Proof, type Signer } from '@cella/org-sign'
-import { done, forgone, outcomes, type Action as Served, type Done, type Form } from './slice.ts'
+import { declared, done, forgone, outcomes, type Action as Served, type Done, type Form, type FormFields } from './slice.ts'
 
 export * from './slice.ts'
 export * from './import.ts'
@@ -637,22 +637,27 @@ export function single<I, T, A extends unknown[]>(command: (items: I[], deps: De
 // form read by the same reader and the command called once with them
 // all, handed `atomic` only where the caller asked, so a command whose
 // label does not leave it to them refuses the ask before it signs.
+// `fields` declares what the form reads, and the reader is handed a form
+// reading no other.
 export function plural<I, T>(
   op: Permission,
   input: (form: Form, id: string | undefined, deps: Deps) => I | Promise<I>,
   command: (items: I[], deps: Deps, o?: { atomic?: boolean }) => Promise<Called<T>>,
+  fields?: FormFields,
 ): Served {
   const one = single(command)
+  const read = (form: Form, id: string | undefined, deps: Deps) => input(fields ? declared(op, fields, form) : form, id, deps)
   return {
     op,
+    ...(fields ? { fields } : {}),
     run: async (form, deps, id) => {
-      const request = await input(form, id, deps)
+      const request = await read(form, id, deps)
       return { request, done: done(op, await one(request, deps)) }
     },
     call: async (items, deps, asked) => {
       const request: I[] = []
       for (const i of items) {
-        request.push(await input(i.form, i.id, deps))
+        request.push(await read(i.form, i.id, deps))
       }
       const called = await command(request, deps, asked === undefined ? {} : { atomic: asked })
       return { request, called, done: concluded(op, called) }

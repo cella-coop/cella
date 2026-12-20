@@ -1,7 +1,11 @@
-import type { Db, Form } from '@cella/org-db'
+import type { Db, Form, FormFields } from '@cella/org-db'
 import type { Propose } from '@cella/org-motion/models'
 import { organization, ruling } from '../drivers/pg/asking.ts'
 import { particulars as names, type Applying, type Asking, type Particular } from '../../shared/models/asking.ts'
+
+// What every proposal's form reads of its motion: its deadline and its
+// reasons.
+const whenFields = { deadline: { kind: 'date', required: true }, body: { kind: 'text' } } as const satisfies FormFields
 
 const when = (form: Form) => {
   if (!form.get('deadline')) {
@@ -12,6 +16,8 @@ const when = (form: Form) => {
 
 // A proposal from a member's page: to admit them with their shares, to
 // suspend them, to reinstate them or to exclude them.
+export const standingFields = { kind: { kind: 'text', required: true, values: ['admit', 'suspend', 'reinstate', 'exclude'] }, shares: { kind: 'number' }, ...whenFields } as const satisfies FormFields
+
 export function standing(form: Form, member: string): Asking {
   const kind = form.get('kind')
   if (kind === 'admit') {
@@ -29,6 +35,8 @@ export function standing(form: Form, member: string): Asking {
 
 // A proposal from a circle's page: to seat a member in it, in a role or as
 // a plain member, or to end a seat held there, named by its id.
+export const appointingFields = { kind: { kind: 'text', required: true, values: ['seat', 'unseat'] }, member: { kind: 'text' }, role: { kind: 'text' }, seat: { kind: 'text' }, ...whenFields } as const satisfies FormFields
+
 export async function appointing(form: Form, circle: string, db: Db): Promise<Asking> {
   const kind = form.get('kind')
   if (kind === 'seat') {
@@ -50,6 +58,8 @@ export async function appointing(form: Form, circle: string, db: Db): Promise<As
 
 // An employee's application from their own page: the shares they pledge,
 // and the deadline and reasons of the motion it puts to the assembly.
+export const applyingFields = { shares: { kind: 'number', required: true }, ...whenFields } as const satisfies FormFields
+
 export function applying(form: Form, member: string): Applying {
   const shares = Number(form.get('shares'))
   if (!Number.isInteger(shares) || shares <= 0) {
@@ -112,6 +122,8 @@ async function reparticular(given: Given, db: Db): Promise<Action> {
 // A proposal from Settings' Organization page: a motion of the assembly
 // adopting the particulars again, each value typed (`arg.particulars_<name>`)
 // in place of the one in force and the rest as they stand.
+export const particularsFields = { circle: { kind: 'text', required: true }, title: { kind: 'text', required: true }, ...whenFields, 'arg.*': { kind: 'text' } } as const satisfies FormFields
+
 export async function particulars(form: Form, db: Db): Promise<Propose> {
   return { circle: form.get('circle'), title: form.get('title'), ...when(form), actions: [await reparticular(fromForm(form), db)] }
 }
@@ -146,6 +158,8 @@ async function rules(given: Given, circle: string, db: Db): Promise<Action[]> {
 // A proposal from a circle's rules page: a motion of the circle that
 // decides carrying a rule for each setting typed (`arg.<setting>`) as
 // other than it stands.
+export const settingsFields = particularsFields
+
 export async function settings(form: Form, circle: string, db: Db): Promise<Propose> {
   const actions = await rules(fromForm(form), circle, db)
   if (!actions.length) {
@@ -189,6 +203,8 @@ function waiting(raw: string): Waiting[] {
 // one it enables as an `enable-feature`; a
 // circle's settings, those of one circle, as a rule each. The guards judge each
 // action as the page's own proposal is judged.
+export const basketFields = { changes: { kind: 'text', required: true }, circle: { kind: 'text', required: true }, title: { kind: 'text', required: true }, ...whenFields } as const satisfies FormFields
+
 export async function basket(form: Form, db: Db): Promise<Propose> {
   const changes = waiting(form.get('changes'))
   if (!changes.length) {

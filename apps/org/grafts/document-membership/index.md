@@ -1,6 +1,6 @@
 +++
 title = "document-membership"
-updated = 2026-12-18
+updated = 2026-12-19
 +++
 
 Who has read the coop's texts: a member marks a document's binding
@@ -55,6 +55,12 @@ one it can. A call of several is one entry, signed once; a call of one
 is the entry it always was. Its api names the write `readVersion`, its
 verb and the entity it writes. Its read of a member's texts takes the
 addresses it reads and answers one value for each, in their order.
+
+Marking a text read declares its field beside its reader, and a
+command's flags, and its body in the description, are that field
+([rest](../../../../_corpus/doc/architecture.md#rest)): `version`, the version read, required. So `cella
+document-membership read --help` lists it, and a flag or a field none
+declares is refused before anything is signed.
 
 ## Guards
 

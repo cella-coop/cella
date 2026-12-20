@@ -652,3 +652,13 @@ It exports `./api` beside `./models`: its writes, `grantMandate`,
 `mandates` and `supports`; `operating`, an agent's operator as its
 writes name it; `against` and `supported`, its replay equality; and its
 slice, which the web shell mounts ([plural calls](../../../../../_corpus/doc/architecture.md#plural-calls)).
+
+Each form on an agent's page declares its fields beside its reader, and
+a command's flags, and its body in the description, are those fields
+([rest](../../../../../_corpus/doc/architecture.md#rest)): a grant's
+`scope` (a circle's id, none for the whole coop's) and `term` (a
+number of whole days); an enrolment's `key`, required, and `label`; an
+unenrolment's `key`, required; and a renewal and a recall none, their
+record the agent. So `cella circle-person grant --help` lists them, and
+a flag or a field none declares is refused before anything is signed.
+Circle-person is held by `tools/forms.mjs`.

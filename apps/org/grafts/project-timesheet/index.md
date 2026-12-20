@@ -1,6 +1,6 @@
 +++
 title = "project-timesheet"
-updated = 2026-12-18
+updated = 2026-12-19
 +++
 
 Time against a project, what it spent of the budget, what it cost the
@@ -75,6 +75,16 @@ write's op: this graft's `logEntry` over the feat's log, which needs
 `log-time`, every employee's right, member or not; the week
 `employment-project-timesheet` builds books each project's cell through
 it.
+
+Logging time on a project's page declares its fields beside its reader,
+in `server/api/index.ts`, and a command's flags, and its body in the
+description, are those fields
+([rest](../../../../_corpus/doc/architecture.md#rest)): the timesheet
+feat's entry's, its `logged`, which its api exports beside its reader,
+a `day`, a date, and `hours`, each required, `billable`, `note` and
+`circle`; the project is the page's. So `cella project-timesheet log
+--help` lists them, and a flag or a field none declares is refused
+before anything is signed.
 
 ## Calls
 

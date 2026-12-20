@@ -68,6 +68,26 @@ the entry it always was. Its query by id, `task(db, ids)`, takes the
 ids it reads and returns their tasks, one the reader cannot read or
 that is not there left out; `tasks(db)` returns every one.
 
+Each form on the tasks' pages declares its fields beside its reader, in
+`server/api/forms.ts`, a custom field's definition in
+`server/api/index.ts`, and a command's flags, and its body in the
+description, are those fields
+([rest](../../../../_corpus/doc/architecture.md#rest)): a new task's
+`title`, required, its `priority`, one of urgent, high, normal and low,
+and its `due` day, a date; a move's `status`, or `to`, the board's
+column a card was dropped in; a change's `set`, required, `priority` or
+`due`, and the value it names; a comment's `text`, required, and the
+`parent` it replies to; a resolve's `comment`, required, and
+`resolved`; a reaction's `comment` and `emoji`, each required, and
+`on`; and a completion none, its record the task. A body's save
+declares core body's fields, `saved`: its `snapshot`, required, the
+`base` it was edited from and each `contributor`; a custom field's
+value, core field's `filling`: its `field` and its `type`, each
+required, and its `value`; and a custom field's definition its `name`
+and its `type`, one of core field's types, each required. So `cella
+task create --help` lists them, and a flag or a field none declares is
+refused before anything is signed.
+
 Each field is its own register: a move and a change of priority both
 stand, and two moves of one task resolve to the later receipt. A write
 over a task not there, or a comment not there, or over one its actor

@@ -1,6 +1,6 @@
 +++
 title = "expense-file"
-updated = 2026-12-18
+updated = 2026-12-19
 +++
 
 The receipts on an expense: files of class `expense-receipt` about its
@@ -37,6 +37,12 @@ shows to a reader of either end, the other as Restricted
 
 Each stores the receipt about the acting member, and the log commits to
 its name and BLAKE3.
+
+A claim's form declares the expense feat's fields and `file`, the
+receipt a page uploads, and an attach's `file` alone, required, so the
+description names them and a body naming another is refused
+([rest](../../../../_corpus/doc/architecture.md#rest)); a file is left
+out of a body posted as JSON.
 
 Every command takes a list of items and answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):

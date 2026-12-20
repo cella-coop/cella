@@ -1,6 +1,6 @@
 +++
 title = "Contact"
-updated = 2026-12-17
+updated = 2026-12-19
 +++
 
 The organisations and people the coop deals with: its CRM. Companies
@@ -94,6 +94,17 @@ update of several is all or nothing unless its caller asks each item
 alone, and a body's save is all or nothing, one body at a time. A call
 of several is one entry, signed once; a call of one is the entry it
 always was.
+
+Each form on a contact's page declares its fields beside its reader,
+in `server/api/index.ts` and `body.ts`, and a command's flags, and its
+body in the description, are those fields
+([rest](../../../../_corpus/doc/architecture.md#rest)): the client
+role's `client`, one of lead, active and inactive, a page's left empty
+or a body's left out setting none; a body's save core body's
+`snapshot`, required, `base` and each `contributor`; and an archive
+none, its record the contact. So `cella contact update --help` lists
+them, and a flag or a field none declares is refused before anything
+is signed.
 
 Each field is its own register, so two members updating different fields
 of one contact both keep their change, and two updating the same field

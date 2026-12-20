@@ -1,6 +1,6 @@
 +++
 title = "Field"
-updated = 2026-12-18
+updated = 2026-12-19
 +++
 
 Core's field store and field engine: custom fields on every record that
@@ -103,6 +103,14 @@ was. Their api functions are `define` and `fillValue`, the names
 `fillValue`, by the name a host feat serves on its page. Field is held
 by `tools/calls.mjs`, so `feat-check` refuses a command of it whose
 function takes one item or answers one write's outcome.
+
+A fill's form, which a host feat's page posts and `filled` reads,
+declares its fields beside its reader, `filling`, which the host's
+fill action declares as its own
+([rest](../../../../../_corpus/doc/architecture.md#rest)): its `field`
+and its `type`, one of core's field types, each required, and the
+`value` typed. Field mounts no form of its own, and is held by
+`tools/forms.mjs` for what `filled` reads.
 
 ## Handlers
 

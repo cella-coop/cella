@@ -1,6 +1,6 @@
 +++
 title = "bill-transaction"
-updated = 2026-12-18
+updated = 2026-12-19
 +++
 
 A bill's approval and its payment post balanced entries, in the same
@@ -172,6 +172,13 @@ and no `src/`.
 the write's transaction ([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
 Its SQL sits in its pg driver, `server/drivers/pg/`, beside the TypeScript
 that queries it.
+
+Its approval and payment declare their fields by bill's own declaration,
+`forms.acted`, none, their record the bill, and a command's flags, and
+its body in the description, are those fields
+([rest](../../../../_corpus/doc/architecture.md#rest)). So `cella bill
+pay --help` lists them, and a flag or a field none declares is refused
+before anything is signed.
 
 ## Shell
 

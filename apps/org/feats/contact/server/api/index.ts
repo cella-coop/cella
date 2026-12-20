@@ -1,6 +1,6 @@
 // The feat's public writes, POST /api/contact/<op> once the server exists,
 // its reads, its import of contacts from another tool, and its slice, which the shell mounts.
-import { plural, type Slice } from '@cella/org-db'
+import { plural, type FormFields, type Slice } from '@cella/org-db'
 import { archive, update } from './writes.ts'
 import { contact, contacts, listing } from '../drivers/pg/contact.ts'
 import { stages, type Stage } from '../../shared/models/contact.ts'
@@ -26,6 +26,12 @@ function stage(typed: string): Stage | null {
   return s
 }
 
+// Setting the client role posts its stage: a page's field left empty, or
+// a body leaving it out, sets none. Archiving a contact reads no field:
+// its record is the contact.
+const clientele = { client: { kind: 'text', values: stages } } as const satisfies FormFields
+const recorded = {} as const satisfies FormFields
+
 export const slice: Slice = {
   name: 'contact',
   queries: { ...contract, ...queries, readable },
@@ -38,8 +44,8 @@ export const slice: Slice = {
       body: bodyMount,
       actions: {
         ...bodyActions,
-        client: plural('contact:contact:update', (form, id) => ({ id: id ?? '', fields: { client: stage(form.get('client')) } }), update),
-        archive: plural('contact:contact:archive', (_form, id) => ({ id: id ?? '' }), archive),
+        client: plural('contact:contact:update', (form, id) => ({ id: id ?? '', fields: { client: stage(form.get('client')) } }), update, clientele),
+        archive: plural('contact:contact:archive', (_form, id) => ({ id: id ?? '' }), archive, recorded),
       },
     },
   },

@@ -1,6 +1,6 @@
 +++
 title = "Account"
-updated = 2026-12-18
+updated = 2026-12-19
 +++
 
 The coop's accounts and what its members own: the chart of accounts,
@@ -542,6 +542,16 @@ there left out; `accounts`, `periods`, `terms` and `reports` return
 every one.
 
 A capital account, one with a holder, reads for its holder and for whoever holds `repay-capital`, `record-entry`, `carry-books`, `close-period` or `distribute-surplus`, the powers that read capital (`server/drivers/pg/009-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)); every other account, for anyone. The capital grafts' own tables, what is called, paid, drawn and owed, read by the same powers, as `account`. A write's transaction reads every account.
+
+Each form declares its fields beside its reader, in
+`server/api/index.ts`, a body's save in its `server/api/body-*.ts`, and
+a command's flags, and its body in the description, are those fields
+([rest](../../../../_corpus/doc/architecture.md#rest)): opening a period
+its `month`, `YYYY-MM`, required; closing one none, its record the
+period; and a body's save, an account's, a period's or the terms', core
+body's `saved`, its `snapshot`, `base` and each `contributor`. So `cella
+account open --help` lists them, and a flag or a field none declares is
+refused before anything is signed.
 
 ## Shell
 

@@ -42,14 +42,15 @@ export const slice: Slice = {
       item: async (db, id) => (await motion(db, [id]))[0] ?? null,
       index: async (db) => (await motions(db)).map((d) => ({ id: d.id, title: d.title, sub: d.id })),
       actions: {
-        propose: plural('motion:motion:propose', (form, _, deps) => forms.propose(form, deps.db), propose),
+        propose: plural('motion:motion:propose', (form, _, deps) => forms.propose(form, deps.db), propose, forms.proposed),
         vote: plural(
           'motion:motion:vote',
           (form, id, deps) => ({ motion: id ?? '', member: deps.actor, stance: form.get('stance') as Stance }),
           vote,
+          forms.voted,
         ),
-        close: plural('motion:motion:close', (_, id) => ({ motion: id ?? '' }), close),
-        post: plural('motion:message:post', (form, id, deps) => forms.post(form, id ?? '', deps.actor), postMessage),
+        close: plural('motion:motion:close', (_, id) => ({ motion: id ?? '' }), close, forms.recorded),
+        post: plural('motion:message:post', (form, id, deps) => forms.post(form, id ?? '', deps.actor), postMessage, forms.posted),
       },
     },
   },

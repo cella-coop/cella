@@ -4,7 +4,7 @@
 // proposal, read by `about` or `revised` and made by `putting`, to the circle that
 // decides it, fixing its roll in the same write, and carries out each
 // policy a passing motion adopts or ends through `adopt` and `end`.
-import type { Db, Form, Slice } from '@cella/org-db'
+import type { Db, Form, FormFields, Slice } from '@cella/org-db'
 import * as forms from './forms.ts'
 import type { Arg } from '../../shared/models/index.ts'
 import { deciding, issuing, proposing, revising } from '../drivers/pg/proposing.ts'
@@ -43,6 +43,16 @@ const asked: Record<Kind, Arg[]> = {
   ],
   withhold: [{ name: 'policy', label: 'Rule', type: 'text' }],
 }
+
+// What a motion about a circle, or about a mandate on its page, reads:
+// what it asks, its kind, its deadline and reasons, and the kind's
+// arguments, a family, each `arg.<name>` its kind asks for.
+export const concerning = {
+  kind: { kind: 'text', required: true, values: Object.keys(asked) },
+  deadline: { kind: 'date', required: true },
+  body: { kind: 'text' },
+  'arg.*': { kind: 'text' },
+} as const satisfies FormFields
 
 // A motion about the circle whose page it is, read as its kind declares
 // its arguments; a grantee chosen as `role:<id>` or `circle:<id>` is the

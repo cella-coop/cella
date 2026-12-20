@@ -11,9 +11,13 @@
 // prints the same refusal, exiting 1, the log holding one entry more; a
 // call of one prints its op and entry and exits 0. A query prints the JSON
 // it answers, an unknown call is a usage error, exit 2, and the
-// description is kept in the terminal's cache by its fingerprint. Run by
+// description is kept in the terminal's cache by its fingerprint. A
+// command's help lists its flags, the fields its form declares, and a
+// flag it does not declare exits 2 before anything is signed; core's
+// commands list theirs as expense's do, and motion's its kind's arguments
+// as a family, a flag for each of their names. Run by
 // `cella test e2e commands`.
-// covers: expense task membership
+// covers: expense task membership core motion
 
 import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -151,4 +155,48 @@ test('a call of one prints its op and entry and exits 0; a query prints its JSON
   const unknown = await cella('expense', 'frobnicate')
   assert.equal(unknown.code, 2, unknown.out + unknown.err)
   assert.match(unknown.err, /serves no call expense frobnicate; `cella expense` lists its calls/)
+})
+
+test('a command’s help lists its flags, the fields its form declares, each with its kind; a flag it does not declare is a usage error, exit 2, before anything is signed', async () => {
+  const help = await cella('expense', 'capture', '--help')
+  assert.equal(help.code, 0, help.err)
+  for (const [flag, kind] of [['day', 'date'], ['label', 'text'], ['category', 'text'], ['net', 'money'], ['vat', 'money'], ['receipt', 'text']]) {
+    assert.match(help.out, new RegExp(`^ {2}--${flag} <${kind}>`, 'm'), `--${flag} is listed as a ${kind}`)
+  }
+  assert.match(help.out, /^ {2}--category <text> {2}required, one of 6251, /m)
+  assert.match(help.out, /^ {2}--net <money> {2}required, in the base currency$/m)
+  assert.match(help.out, /^ {2}--expense <id> {2}the record it is on/m)
+  const before = await entries()
+  const wrong = await cella('-v', 'expense', 'capture', '--day', '2026-10-24', '--label', 'Train', '--category', '6251', '--net', '12', '--note', 'late')
+  assert.equal(wrong.code, 2, wrong.out + wrong.err)
+  assert.match(wrong.err, /--note is no flag of cella expense capture; it takes --category, --day, --label, --net, --receipt, --vat/)
+  assert.doesNotMatch(wrong.err, /^signed /m, 'nothing signed')
+  assert.equal(await entries(), before, 'no entry')
+})
+
+test('core’s commands list their declared fields as flags too: a circle’s view save and a mandate’s grant', async () => {
+  const view = await cella('circle', 'save', '--help')
+  assert.equal(view.code, 0, view.err)
+  for (const flag of ['collection', 'name', 'spec']) {
+    assert.match(view.out, new RegExp(`^ {2}--${flag} <text> {2}required$`, 'm'), `--${flag} is listed, required`)
+  }
+  assert.match(view.out, /^ {2}--published <text> {2}one of true, false$/m)
+  const grant = await cella('circle-person', 'grant', '--help')
+  assert.equal(grant.code, 0, grant.err)
+  assert.match(grant.out, /^ {2}--scope <text>$/m)
+  assert.match(grant.out, /^ {2}--term <number>$/m)
+})
+
+test('a governance command lists its declared fields as flags, a family a flag for each of its names: a motion’s proposal and a stance', async () => {
+  const propose = await cella('motion', 'propose', '--form', 'motions.propose', '--help')
+  assert.equal(propose.code, 0, propose.err)
+  for (const flag of ['circle', 'title']) {
+    assert.match(propose.out, new RegExp(`^ {2}--${flag} <text> {2}required$`, 'm'), `--${flag} is listed, required`)
+  }
+  assert.match(propose.out, /^ {2}--deadline <date> {2}required$/m)
+  assert.match(propose.out, /^ {2}--kind <text>$/m)
+  assert.match(propose.out, /^ {2}--arg\.<name> <text> {2}one for each of its names$/m)
+  const vote = await cella('motion', 'vote', '--help')
+  assert.equal(vote.code, 0, vote.err)
+  assert.match(vote.out, /^ {2}--stance <text> {2}required, one of object, abstain, consent, against, for$/m)
 })

@@ -444,6 +444,13 @@ its public models and its api.**
   pending, a list that only shrinks: a slice on it whose calls are
   plural is refused there ([plural
   calls](_corpus/doc/architecture.md#plural-calls)).
+- *enforced* (`feat-check`, `tools/forms.mjs`): **A command's form reads
+  only the fields it declares.** Each action declares its form's fields
+  as data beside its reader, each by its kind, which the description
+  names and the cli lists as flags; the check refuses an action of any
+  slice declaring none and a form read of a name none declares, a new
+  slice from its first commit
+  ([rest](_corpus/doc/architecture.md#rest)).
 - *enforced* (`ui-check`): **Nothing blocks while a write waits.**
   Every slice's write goes through the kit's write path, `WriteState`,
   and is `aria-busy` only past 100 ms and moves only past 400 ms, never

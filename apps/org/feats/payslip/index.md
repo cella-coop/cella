@@ -1,6 +1,6 @@
 +++
 title = "Payslip"
-updated = 2026-12-17
+updated = 2026-12-19
 +++
 
 Pay: each worker's salary, member or not, and a pay run each month, one
@@ -289,6 +289,16 @@ Its query by id, `payslip(db, ids)`, takes the ids it reads, each
 `<month>~<member>`, and returns their payslips in the order asked, one
 the reader cannot read or that is not there left out; `payslips(db)`
 returns every one.
+
+A run's form declares its one field beside its reader, `run`, in
+`server/api/index.ts`: `ran`, its `month`, `YYYY-MM`, left out on a
+payslip's page, whose run is its own, by which payslip-timesheet's
+generate and payslip-transaction's approve and pay declare it; a body's
+save declares core body's `saved`, in `server/api/body.ts`. A command's
+flags, and its body in the description, are those fields
+([rest](../../../../_corpus/doc/architecture.md#rest)). So `cella
+payslip generate --help` lists them, and a flag or a field none declares
+is refused before anything is signed.
 
 ## Shell
 

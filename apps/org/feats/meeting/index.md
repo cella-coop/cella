@@ -1,6 +1,6 @@
 +++
 title = "Meeting"
-updated = 2026-12-18
+updated = 2026-12-19
 +++
 
 Circles meeting: when and where, what is on the agenda, and whether the
@@ -85,6 +85,19 @@ them all. Its read of meetings by id, `meeting`, takes the ids it reads
 and answers each meeting found, in their order, with its agenda, every
 agenda read in one query; `agenda` takes the meetings and answers each
 one's items, in their order.
+
+Its forms declare their fields beside their readers, in
+`server/api/forms.ts` and `body.ts`, and a command's flags, and its
+body in the description, are those fields ([rest](../../../../_corpus/doc/architecture.md#rest)): a meeting's
+`circle`, `title`, `day` (a date) and `time`, each required, `place`
+and `link`; an agenda item's `title`, required, `presenter` and
+`minutes` (a number), which meeting-motion's tabling reads by
+`forms.added` beside its motion; a move's `item` and `to`, the index
+it lands at, each a number and required; a removal's `item`, required;
+a body's save, core body's `saved`; and holding, cancelling and
+minuting none, their record the meeting. So `cella meeting schedule
+--help` lists them, and a flag or a field none declares is refused
+before anything is signed.
 
 ## Public
 

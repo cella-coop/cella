@@ -3,10 +3,10 @@
 // the Fields port's pg driver, so a caller never sees the port
 // (architecture.md, "Ports and drivers"); and its one read, served only
 // behind the read of the record the fields are on.
-import type { Deps, Form, Slice } from '@cella/org-db'
+import type { Deps, Form, FormFields, Slice } from '@cella/org-db'
 import * as handlers from '../handlers/field.ts'
 import { postgres } from '../drivers/pg/fields.ts'
-import { parsed, type Define, type Fill } from '../../shared/models/field.ts'
+import { parsed, types, type Define, type Fill } from '../../shared/models/field.ts'
 
 export { fields } from '../drivers/pg/fields.ts'
 export { against } from '../drivers/pg/replay.ts'
@@ -24,7 +24,14 @@ export const fill = fillValue
 // What a field's property on a record's page posts: the field, its type
 // and the value typed, read as that type, empty clearing it, on
 // `record`, the record's Ref. What does not read as its type is sent as
-// typed, for field's guard to refuse in its words.
+// typed, for field's guard to refuse in its words. Its fields are
+// `filling`, which a host feat's fill action declares.
+export const filling = {
+  field: { kind: 'text', required: true },
+  type: { kind: 'text', required: true, values: types },
+  value: { kind: 'text' },
+} as const satisfies FormFields
+
 export const filled = (form: Form, record: string): Fill => ({ field: form.get('field'), record, value: parsed(form.get('type'), form.get('value')) })
 
 // Its ops others run: task offers a define and a fill on its pages, and

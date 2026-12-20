@@ -32,9 +32,9 @@ export const slice: Slice = {
       body: bodyMount,
       actions: {
         ...bodyActions,
-        record: plural('bill:bill:record', (form) => forms.record(form), record),
-        approve: plural('bill:bill:approve', (_, id) => forms.act(id ?? ''), approve),
-        pay: plural('bill:bill:pay', (_, id) => forms.act(id ?? ''), pay),
+        record: plural('bill:bill:record', (form) => forms.record(form), record, forms.recorded),
+        approve: plural('bill:bill:approve', (_, id) => forms.act(id ?? ''), approve, forms.acted),
+        pay: plural('bill:bill:pay', (_, id) => forms.act(id ?? ''), pay, forms.acted),
       },
     },
   },

@@ -1,7 +1,7 @@
 // The feat's public writes, POST /api/payslip/<op> once the server exists,
 // the write specs a graft composes, its reads, and its slice, which the
 // shell mounts.
-import type { Form, Slice } from '@cella/org-db'
+import type { Form, FormFields, Slice } from '@cella/org-db'
 import { listing, next, payslip, payslips } from '../drivers/pg/payslip.ts'
 import type { Run } from '../../shared/models/payslip.ts'
 import { contract } from './contract.ts'
@@ -13,6 +13,11 @@ export { next, payslip, payslips } from '../drivers/pg/payslip.ts'
 export { against } from '../drivers/pg/replay.ts'
 
 // The run a form names, `YYYY-MM`, or the run of the payslip a page shows.
+// A run's field, its `month`, left out on a payslip's page, whose run is
+// its own; the grafts' actions that generate, approve and pay a run
+// declare it by `ran`.
+export const ran = { month: { kind: 'text' } } as const satisfies FormFields
+
 export function run(form: Form, id: string | undefined): Run {
   const month = form.get('month') || (id ?? '').split('~')[0]
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {

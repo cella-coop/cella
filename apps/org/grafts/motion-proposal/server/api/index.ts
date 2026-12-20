@@ -4,7 +4,7 @@
 // adopt; on the proposals, each one's stage and the motion weighing it,
 // and on a proposal's page the motions that weighed it; and, once a
 // passing motion closes, the proposal it adopts adopted.
-import { action, type Form, type Slice } from '@cella/org-db'
+import { action, type Form, type FormFields, type Slice } from '@cella/org-db'
 import { adopted, carried, cast, consider, stanced } from './writes.ts'
 import { methods } from '../drivers/pg/choice.ts'
 import { offered, onMotion, onProposal, stages } from '../drivers/pg/considered.ts'
@@ -16,6 +16,8 @@ export { offered, onMotion, onProposal, weighed } from '../drivers/pg/considered
 
 // A proposal for a motion to weigh, by its revision, `p-3@2`, as the
 // motion page's picker sends it.
+const considered = { revision: { kind: 'text', required: true } } as const satisfies FormFields
+
 export function considering(form: Form, motion: string): Consider {
   const revision = form.get('revision')
   const m = revision.match(/^(p-\d+)@(\d+)$/)
@@ -28,6 +30,8 @@ export function considering(form: Form, motion: string): Consider {
 // A ballot as the Ballot panel sends it, as the acting member: the one
 // option chosen, those approved, or each option by name beside its mark,
 // an option left blank left out.
+const balloted = { option: { kind: 'texts' }, mark: { kind: 'texts' }, choose: { kind: 'text' }, approve: { kind: 'texts' } } as const satisfies FormFields
+
 export function balloting(form: Form, motion: string, member: string): Ballot {
   const options = form.all('option')
   const given = form.all('mark')
@@ -57,8 +61,8 @@ export const slice: Slice = {
       about: async (db) => ({ proposals: await offered(db), methods: await methods(db) }),
       item: (db, motion) => onMotion(db, motion),
       actions: {
-        consider: action('motion-proposal:proposal:consider', (form, id) => considering(form, id ?? ''), consider),
-        cast: action('motion-proposal:ballot:cast', (form, id, deps) => balloting(form, id ?? '', deps.actor), cast),
+        consider: action('motion-proposal:proposal:consider', (form, id) => considering(form, id ?? ''), consider, considered),
+        cast: action('motion-proposal:ballot:cast', (form, id, deps) => balloting(form, id ?? '', deps.actor), cast, balloted),
       },
     },
     proposals: {

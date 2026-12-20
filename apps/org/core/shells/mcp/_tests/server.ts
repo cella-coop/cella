@@ -93,6 +93,30 @@ export async function fake(): Promise<Fake> {
               requestBody: { content: { 'application/json': { schema: { oneOf: [{ properties: { fields: {}, form: { enum: ['account.profile', 'people.profile'] } } }, { properties: { items: {}, form: { enum: ['account.profile', 'people.profile'] } } }] } } } },
             },
           },
+          '/api/expense/capture': {
+            post: {
+              summary: 'the command expense:expense:capture',
+              requestBody: {
+                content: {
+                  'application/json': {
+                    schema: {
+                      oneOf: [
+                        {
+                          properties: {
+                            fields: {
+                              properties: { day: { 'x-cella-kind': 'date' }, category: { 'x-cella-kind': 'text', enum: ['travel', 'food'] }, vat: { 'x-cella-kind': 'money' } },
+                              required: ['day', 'category'],
+                              additionalProperties: false,
+                            },
+                          },
+                        },
+                      ],
+                    },
+                  },
+                },
+              },
+            },
+          },
           '/api/circle-person/mandates': { get: { operationId: 'ask_circle_person_mandates', parameters: [{ name: 'agent', required: true }] } },
           '/api/tasks': { get: { operationId: 'list_tasks' } },
         },

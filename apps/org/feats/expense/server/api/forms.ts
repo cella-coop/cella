@@ -1,10 +1,19 @@
-import { minor, type Form } from '@cella/org-db'
+import { minor, type Form, type FormFields } from '@cella/org-db'
 import { categories, type Capture } from '../../shared/models/expense.ts'
 
-// What the shell's forms send, read into the handlers' inputs. Amounts are
-// typed in the base currency, a comma or a point, and read by string into
-// its minor units, never through a float; an expense
-// is always the acting member's own.
+// What the shell's forms send, read into the handlers' inputs, each
+// reader's fields declared beside it. Amounts are typed in the base
+// currency, a comma or a point, and read by string into its minor units,
+// never through a float; an expense is always the acting member's own.
+
+export const captured = {
+  day: { kind: 'date', required: true },
+  label: { kind: 'text', required: true },
+  category: { kind: 'text', required: true, values: categories.map((c) => c.code) },
+  net: { kind: 'money', required: true, currency: 'base' },
+  vat: { kind: 'money', currency: 'base' },
+  receipt: { kind: 'text' },
+} as const satisfies FormFields
 
 export function capture(form: Form, member: string): Capture {
   const category = form.get('category')
@@ -22,3 +31,6 @@ export function capture(form: Form, member: string): Capture {
     receipt: form.get('receipt').trim() || null,
   }
 }
+
+// A submit or a refusal reads no field: its record is the expense.
+export const recorded = {} as const satisfies FormFields

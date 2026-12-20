@@ -1,6 +1,6 @@
 +++
 title = "Returns"
-updated = 2026-12-17
+updated = 2026-12-19
 +++
 
 The year-end cycle of a worker coop's surplus: the statutes' terms for
@@ -496,6 +496,17 @@ its periods to its distribution with no fixture SQL.
 ## Reads
 
 A worker's parts of a work share, and so their statement, read for the worker and for whoever holds `distribute-surplus` (`server/drivers/pg/004-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)); distributions and their shares stay everyone's. `returns.statement` reads as its reader. A write's transaction reads every part.
+
+Each form declares its fields beside its reader, in
+`server/api/forms.ts`, a body's save in its `server/api/body-*.ts`, and
+a command's flags, and its body in the description, are those fields
+([rest](../../../../_corpus/doc/architecture.md#rest)): a draft its
+`year`, a number, and its `surplus`, money in the base currency, each
+required, and the percents `work`, `legal`, `development` and
+`interest`, each a number, `drafted`; an approval its `motion`,
+required, `approved`; and a body's save, a distribution's or the terms',
+core body's `saved`. So `cella returns draft --help` lists them, and a
+flag or a field none declares is refused before anything is signed.
 
 ## Shell
 

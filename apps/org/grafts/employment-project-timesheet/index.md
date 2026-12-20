@@ -1,6 +1,6 @@
 +++
 title = "employment-project-timesheet"
-updated = 2026-12-17
+updated = 2026-12-19
 +++
 
 A worker's week of time on projects, and the time they import, by their
@@ -29,6 +29,16 @@ rest and the cells before it stand, as the form says. Its reads of the
 acting worker's weeks take the worker as their scope. It is held by
 `tools/calls.mjs` ([plural
 calls](../../../../_corpus/doc/architecture.md#plural-calls)).
+
+The week's form declares its fields beside its reader, in
+`server/api/index.ts`, and the week's flags, and its body in the
+description, are those fields
+([rest](../../../../_corpus/doc/architecture.md#rest)): its `row`s,
+each a project or `_` for the coop's own time, and its `day`s, each a
+list of texts and required; each cell's hours, a family,
+`cell.<row>.<day>`; and each row's circle, a family, `circle.<row>`.
+So `cella employment-project-timesheet week --help` lists them, and a
+flag or a field none declares is refused before anything is signed.
 
 ## Shell
 

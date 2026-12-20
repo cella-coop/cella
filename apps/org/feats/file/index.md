@@ -1,6 +1,6 @@
 +++
 title = "File"
-updated = 2026-12-17
+updated = 2026-12-19
 +++
 
 The files the coop keeps: its own papers, members' receipts and members'
@@ -43,6 +43,16 @@ logged the call. Its label in `shared/models/actions.ts` declares
 stores each one its guards let stand; a body's save is one body at a
 time, so a call of several saves all or none. A call of several is one
 entry, signed once; a call of one is the entry it always was.
+
+Each form declares its fields beside its reader, an upload's in
+`server/api/index.ts` and a body's save's in `server/api/body.ts`, and a
+command's flags, and its body in the description, are those fields
+([rest](../../../../_corpus/doc/architecture.md#rest)): an upload's
+`file`, required, a file, which a page uploads and a body posted as
+JSON does not carry; and a body's save core body's fields, `saved`: its
+`snapshot`, required, the `base` it was edited from and each
+`contributor`. So `cella file upload --help` lists them, and a flag or
+a field none declares is refused before anything is signed.
 
 A personal file comes in through the graft that attaches it, in that
 graft's write: a receipt with `expense-file`. It stores it with this

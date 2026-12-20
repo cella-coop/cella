@@ -1,6 +1,6 @@
 +++
 title = "Body"
-updated = 2026-12-14
+updated = 2026-12-19
 +++
 
 Core's body: free-form content as a Loro tree of blocks, its
@@ -25,6 +25,11 @@ holds the one `BodyState` for the body mounted, over the live session
 and schema (`BodySave`, `BodySaved`, its save action, its guard) in its
 own `models/`, `handlers/` and `drivers/`, read through `Bodied`; it
 never holds a `Body` block, a `BodyState` or a `useBody` of its own.
+Its save action declares the fields its form reads by body's own
+declaration, `saved` (`./models`): the `snapshot`, required, the
+`base` it was edited from and each `contributor`, as the editor's
+browser posts them
+([rest](../../../../../_corpus/doc/architecture.md#rest)).
 
 A page loads the body only where it draws one: `Body` is fetched as
 the page first draws it (`lazy`, [loading](../ui/index.md#loading)),

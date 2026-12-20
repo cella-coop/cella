@@ -35,9 +35,9 @@ export const slice: Slice = {
       body: bodyMount,
       actions: {
         ...bodyActions,
-        capture: plural('expense:expense:capture', (form, _, deps) => forms.capture(form, deps.actor), capture),
-        submit: plural('expense:expense:submit', (_, id) => ({ expense: id ?? '' }), submit),
-        refuse: plural('expense:expense:refuse', (_, id) => ({ expense: id ?? '' }), refuse),
+        capture: plural('expense:expense:capture', (form, _, deps) => forms.capture(form, deps.actor), capture, forms.captured),
+        submit: plural('expense:expense:submit', (_, id) => ({ expense: id ?? '' }), submit, forms.recorded),
+        refuse: plural('expense:expense:refuse', (_, id) => ({ expense: id ?? '' }), refuse, forms.recorded),
       },
     },
   },

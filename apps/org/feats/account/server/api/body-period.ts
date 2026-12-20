@@ -1,12 +1,13 @@
 import { plural, type Body, type Db, type Form } from '@cella/org-db'
-import { b64 } from '@cella/org-body/models'
+import { b64, saved } from '@cella/org-body/models'
 import type { BodySavePeriod } from '../../shared/models/body-period.ts'
 import { saveBodyPeriod } from './writes.ts'
 import { bodiedPeriod, bodyCirclePeriod, savedBodyPeriod } from '../drivers/pg/body-period.ts'
 
 // A record's body: the save its page's editor posts, the mount handing
 // core body's session the record's bodies and that save, and its page's
-// item with its body.
+// item with its body. A save's fields are core body's, `saved`: its
+// snapshot, the version it was edited from and who wrote it.
 
 export function savingPeriod(form: Form, id: string): BodySavePeriod {
   const snapshot = form.get('snapshot')
@@ -17,7 +18,7 @@ export function savingPeriod(form: Form, id: string): BodySavePeriod {
 }
 
 export const bodyActionsPeriod = {
-  save: plural('account:body:save-period', (form, id) => savingPeriod(form, id ?? ''), saveBodyPeriod),
+  save: plural('account:body:save-period', (form, id) => savingPeriod(form, id ?? ''), saveBodyPeriod, saved),
 }
 
 export const bodyMountPeriod: Body = { circle: bodyCirclePeriod, saved: savedBodyPeriod, save: 'save' }

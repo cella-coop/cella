@@ -1,6 +1,6 @@
 +++
 title = "Invoice"
-updated = 2026-12-17
+updated = 2026-12-19
 +++
 
 What the coop bills: issue an invoice, send it, record what is paid
@@ -407,6 +407,20 @@ its folders are its layers. Its package sits at its own folder, its
 
 Its migrations kept their names and order as they moved from `core/sql/`,
 and so their ids, `org:invoice/001-invoice.sql` and on.
+
+Each form declares its fields beside its reader, in
+`server/api/forms.ts`, a body's save in `server/api/body.ts`, and a
+command's flags, and its body in the description, are those fields
+([rest](../../../../_corpus/doc/architecture.md#rest)): an invoice
+issued its `bill_to`, `bill_address` and `label`, each required,
+`series`, `due`, a date, and its lines, the VAT core library's `lined`,
+each a list of texts, one per line, `issued`; a payment its `at`, a
+date, its `amount`, money in the base currency, and the bank's
+`reference`, each required, and `method`, `paid`; a void its `reason`,
+required, `voided`; sending none, `sent`; and a body's save core body's
+`saved`. invoice-transaction's issue, payment and void declare theirs by
+the same declarations. So `cella invoice issue --help` lists them, and a
+flag or a field none declares is refused before anything is signed.
 
 ## Shell
 

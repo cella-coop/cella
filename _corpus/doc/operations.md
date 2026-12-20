@@ -1,6 +1,6 @@
 +++
 title = "Operations"
-updated = 2026-12-19
+updated = 2026-12-20
 +++
 
 # Operations
@@ -288,6 +288,16 @@ the browser on it, the host the operator's config names (`preview =
 the command does, so only one who reaches the host by SSH reaches the
 preview, and only while they hold it open ([the
 CLI](../../apps/org/core/shells/cli/index.md#commands)).
+
+Main itself is seen in the preview alone, and the preview is private
+(the operator, 19 Nov). On bacillus it follows cella's main: each time
+main's tree moves outside `_corpus/` and `apps/site/`, the host runs
+`cella preview build` on it and restarts `cella preview serve`, which
+serves the build on a fresh Lanterne. No proxy, gate or name of the
+host's publishes it, so a page of main is never in public and the
+operator opens it by `cella preview open` alone. Its sign-in offers
+Lanterne's fixture members, whose keys are TEST-ONLY, which is why it
+never leaves the host's loopback.
 
 Lanterne's demo at demo.cella.coop is released this way from the
 workshop's flake, whose lock a commit moves (the operator, 19 Nov).

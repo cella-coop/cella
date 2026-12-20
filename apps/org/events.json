@@ -1059,6 +1059,13 @@
       "n": "12886f9d00055adf"
     }
   },
+  "person:disclosed": {
+    "1": {
+      "address": "473287f8298dba71",
+      "discloses": "de0ccd64d1e92e22",
+      "n": "12886f9d00055adf"
+    }
+  },
   "person:enrolled": {
     "1": {
       "device": "deb1155a26e67c05",

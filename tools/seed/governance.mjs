@@ -18,8 +18,8 @@ export async function actions(db, d) {
 // each kept in the register as `policy.adopt` keeps it, protected by the
 // procedure it names, if any, taking the default it names, if any,
 // adopted the day the motion closed and applying from then, or from the
-// day it names; a
-// procedure policy's values copied into the procedure they make, a
+// day it names; the motion's electorate kept with the circles as the
+// policy's; a procedure policy's values copied into the procedure they make, a
 // mandate policy's into the mandate it grants and a right policy's into
 // its right, as the motion feat's
 // `adopt` does, and a rule of the capital's or the work share's terms
@@ -40,6 +40,7 @@ export async function adopted(db, d) {
     ])
     await db.query('UPDATE policy.policy SET adopted = $2 WHERE id = $1', [rows[0].id, closed])
     await db.query('SELECT motion.procedure_from($1)', [rows[0].id])
+    await db.query('SELECT motion.elect($1)', [rows[0].id])
     await db.query('SELECT circle_policy.mandate_from($1)', [rows[0].id])
     await db.query('SELECT account.terms_from($1)', [rows[0].id])
     await db.query('SELECT returns.terms_from($1)', [rows[0].id])

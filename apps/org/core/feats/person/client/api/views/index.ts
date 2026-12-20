@@ -84,13 +84,14 @@ const devices = collection('devices', {
 export const views: ViewHandle[] = [inbox, people, personPage, devices]
 
 // The acting person's own settings, first under Personal: their name,
-// contact details and theme, and their devices. No spec holds a settings
-// page, so it stays beside its views, which the shell mounts with them.
+// contact details, whether open books binds their own figures, and theme,
+// and their devices. No spec holds a settings page, so it stays beside
+// its views, which the shell mounts with them.
 export const settings: Record<string, SettingsPage> = {
   account: {
     subgroup: 'Personal',
     title: 'Account',
-    caption: 'Your name, how to reach you, your theme and the devices that sign your writes.',
+    caption: 'Your name, how to reach you, whether open books shows your own figures, your theme and the devices that sign your writes.',
     icon: icons.UserCircle,
     block: Account,
     // The address a person signs with, which nothing changes.

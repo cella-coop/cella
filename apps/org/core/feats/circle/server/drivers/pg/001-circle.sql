@@ -199,6 +199,17 @@ CREATE TABLE circle.disclosure_view (
   CHECK (largest <= two)
 );
 
+-- Who counted on the motion that adopted a policy, its electorate, by
+-- the policy's id and each person's address, kept as the motion feat
+-- adopts it (`circle.elect`): open books' disclosure rule binds the
+-- figures of these people alone, and the rest keep each feat's floor
+-- until they opt in (`circle_person.floored`).
+CREATE TABLE circle.electorate (
+  policy text NOT NULL,
+  person text NOT NULL,
+  PRIMARY KEY (policy, person)
+);
+
 -- What of the structure the coop publishes to every person signed in,
 -- member or not: the parts its assembly's publication rule names,
 -- copied as it is adopted (`circle.publish`), on its policy's

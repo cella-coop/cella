@@ -501,6 +501,99 @@ test('a counted view withholds a cell one person dominates on any measure it sum
   }
 })
 
+test("a non-voter's pay stays withheld at its floor under a rule that removes every floor, and reads once they opt in", async () => {
+  // Open books' rule loosened past every floor, at one person, 100 % and
+  // 100 %, and a month of payroll three people put equal pay into: set
+  // beside the fixture's past their triggers and the log, and taken back
+  // after, so the scenario's log still folds to it. Inès, an employee who
+  // is no member, did not count on the motion that adopted the rule.
+  const month = '2030-02'
+  const disclose = single(personApi.disclose)
+  const [rule] = await rows<{ policy: string }>(`SELECT policy FROM circle.disclosed(cella.verdict_date())`)
+  const electorate = (await rows<{ person: string }>(`SELECT person FROM circle.electorate WHERE policy = '${rule.policy}' ORDER BY person`)).map((r) => r.person)
+  assert.ok(!electorate.includes(ines) && electorate.includes(hugo), 'Inès had no vote on the rule, Hugo did')
+  const floored = async () => (await rows<{ f: string }>(`SELECT f FROM circle_person.floored(cella.verdict_date()) f`)).map((r) => r.f)
+  assert.ok((await floored()).includes(ines), 'so her figures keep each floor')
+  const replica = async (work: () => Promise<void>) => {
+    await su.query('BEGIN')
+    await su.query('SET LOCAL cella.unbound = on')
+    await su.query('SET LOCAL session_replication_role = replica')
+    await work()
+    await su.query('COMMIT')
+  }
+  const [values] = await rows<{ contributors: number; largest: string; two: string }>(
+    `SELECT contributors, largest::text, two::text FROM circle.disclosure WHERE policy = '${rule.policy}'`,
+  )
+  const views = await rows<{ view: string; contributors: number; largest: string; two: string }>(
+    `SELECT v.view, v.contributors, v.largest::text, v.two::text FROM circle.disclosure_view v JOIN circle.disclosure d ON d.id = v.disclosure WHERE d.policy = '${rule.policy}'`,
+  )
+  const stage = (people: string[]) =>
+    replica(async () => {
+      await su.query('DELETE FROM payslip.payslip WHERE month = $1', [month])
+      await su.query('DELETE FROM payslip.run WHERE month = $1', [month])
+      if (people.length) {
+        await su.query(`INSERT INTO payslip.run (month, generated) VALUES ($1, '2030-02-25')`, [month])
+        for (const p of people) {
+          await su.query(
+            `INSERT INTO payslip.payslip (month, member, minutes, gross, employee, employer, net) VALUES ($1, $2, 9000, cella.amount(250000), cella.amount(55000), cella.amount(100000), cella.amount(195000))`,
+            [month, p],
+          )
+        }
+      }
+    })
+  const read = async (actor: string) =>
+    (
+      await scoped(analytics, reader(app, actor)).run({
+        from: { m: 'payslip.months' },
+        fields: ['m.month', 'm.gross'],
+        where: [{ field: 'm.month', op: '=', value: month }],
+      })
+    ).rows.map((r) => [r['m.month'], Number(r['m.gross'])])
+  assert.deepEqual(await rows(`SELECT month FROM payslip.run WHERE month = '${month}'`), [], `Lanterne holds no pay run for ${month}`)
+  try {
+    await replica(async () => {
+      await su.query(`UPDATE circle.disclosure SET contributors = 1, largest = 100, two = 100 WHERE policy = $1`, [rule.policy])
+      await su.query(`UPDATE circle.disclosure_view v SET contributors = 1, largest = 100, two = 100 FROM circle.disclosure d WHERE d.id = v.disclosure AND d.policy = $1`, [rule.policy])
+    })
+    // Three voters' pay follows the rule, though it is below every floor.
+    const voters = ['yusuf', 'julien', 'lea'].map((n) => `${n}@lanterne.example`)
+    await stage(voters)
+    assert.deepEqual(await read(hugo), [[month, 750000]], "three voters' month reads under a rule that removes every floor")
+    // Two voters and Inès: her part keeps payslip's floor of five, so the
+    // month is withheld from Hugo, who reads no pay by his powers.
+    await stage([...voters.slice(0, 2), ines])
+    assert.deepEqual(await read(hugo), [], "the month holding a non-voter's pay stays withheld at its floor")
+    // No one opts in for her: Hugo's write is refused with the rule's words.
+    const refused = await disclose({ person: ines, discloses: true }, as(hugo))
+    assert.equal(refused.state, 'refused', 'no one opts in for another')
+    assert.match(refused.state === 'refused' ? refused.reason : '', /their own figures in or out of open books/)
+    assert.deepEqual(await read(hugo), [], 'still withheld')
+    // She opts in herself: her figures follow the rule, and the month reads.
+    const opted = await disclose({ person: ines, discloses: true }, as(ines))
+    assert.equal(opted.state, 'settled', JSON.stringify(opted))
+    assert.ok(!(await floored()).includes(ines))
+    assert.deepEqual(await read(hugo), [[month, 750000]], 'once she opts in, the month reads')
+    // And out again: the floor binds her pay once more.
+    const out = await disclose({ person: ines, discloses: false }, as(ines))
+    assert.equal(out.state, 'settled', JSON.stringify(out))
+    assert.deepEqual(await read(hugo), [], 'withheld again once she opts out')
+  } finally {
+    await stage([])
+    await replica(async () => {
+      await su.query(`UPDATE circle.disclosure SET contributors = $2, largest = $3, two = $4 WHERE policy = $1`, [rule.policy, values.contributors, values.largest, values.two])
+      for (const v of views) {
+        await su.query(`UPDATE circle.disclosure_view x SET contributors = $3, largest = $4, two = $5 FROM circle.disclosure d WHERE d.id = x.disclosure AND d.policy = $1 AND x.view = $2`, [
+          rule.policy,
+          v.view,
+          v.contributors,
+          v.largest,
+          v.two,
+        ])
+      }
+    })
+  }
+})
+
 test('a line on a member\'s capital account that names no one is withheld from a reader outside the books, and read by whoever keeps them', async () => {
   // An entry crediting a member's capital account, its lines naming no
   // person, as a fixture may post one: set beside the fixture's past their

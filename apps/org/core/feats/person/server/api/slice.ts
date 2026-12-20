@@ -1,18 +1,20 @@
 import { plural, type Form, type FormFields, type Slice } from '@cella/org-db'
-import { enrolDevice, forget, profile, revokeDevice } from './writes.ts'
+import { disclose, enrolDevice, forget, profile, revokeDevice } from './writes.ts'
 import { devices, listing as listed } from '../drivers/pg/device.ts'
-import { listing, people, person } from '../drivers/pg/person.ts'
+import { account, listing, people, person } from '../drivers/pg/person.ts'
 import type { Profile } from '../../shared/models/person.ts'
 import { contract } from './contract.ts'
 
 // What each form reads: a person's page renames them, their Account
-// settings save the name, email and phone they changed, a device's
-// enrolment its key and label and its revocation its key, and a
-// forgetting reads none, its record the person.
+// settings save the name, email and phone they changed, a disclosure
+// whether the person's own figures follow open books' disclosure rule,
+// `yes` or `no`, a device's enrolment its key and label and its
+// revocation its key, and a forgetting reads none, its record the person.
 const named = { name: { kind: 'text' } } as const satisfies FormFields
 const profiled = { name: { kind: 'text' }, email: { kind: 'text' }, phone: { kind: 'text' } } as const satisfies FormFields
 const enrolled = { key: { kind: 'text', required: true }, label: { kind: 'text' } } as const satisfies FormFields
 const keyed = { key: { kind: 'text', required: true } } as const satisfies FormFields
+const disclosed = { discloses: { kind: 'text', required: true, values: ['yes', 'no'] } } as const satisfies FormFields
 const recorded = {} as const satisfies FormFields
 
 // Core's people as the shell mounts them: the people collection, read
@@ -38,6 +40,7 @@ export const slice: Slice = {
       index: async (db) => (await people(db)).map((p) => ({ id: p.id, title: p.name, sub: p.address })),
       actions: {
         profile: plural('person:person:profile', (form, id) => ({ person: id ?? '', name: form.get('name') || undefined }), profile, named),
+        disclose: plural('person:person:disclose', (form, id, deps) => ({ person: id ?? deps.actor, discloses: form.get('discloses') === 'yes' }), disclose, disclosed),
         forget: plural('person:person:forget', (_, id) => ({ person: id ?? '' }), forget, recorded),
         revoke: plural('person:device:revoke', (form) => ({ key: form.get('key') }), revokeDevice, keyed),
       },
@@ -46,16 +49,20 @@ export const slice: Slice = {
     devices: { list: listed },
   },
   // The acting person's own Account settings: their name and contact
-  // details, saved by `profile` as their own, and their devices, each
-  // other current one revoked from this one.
+  // details, saved by `profile` as their own, whether their own figures
+  // follow open books' disclosure rule, saved by `disclose`, and their
+  // devices, each other current one revoked from this one. A disclosure
+  // on the people collection, for the cli, names the person its record
+  // names, or the actor where it names none.
   settings: {
     account: {
       read: async (db, actor) => {
-        const found = await person(db, actor)
+        const found = await account(db, actor)
         return found && { ...found, devices: await devices(db, actor) }
       },
       actions: {
         profile: plural('person:person:profile', (form, _, deps) => ({ person: deps.actor, ...given(form) }), profile, profiled),
+        disclose: plural('person:person:disclose', (form, _, deps) => ({ person: deps.actor, discloses: form.get('discloses') === 'yes' }), disclose, disclosed),
         enrol: plural('person:device:enrol', (form, _, deps) => ({ address: deps.actor, key: form.get('key').trim(), label: form.get('label').trim() || 'new browser' }), enrolDevice, enrolled),
         revoke: plural('person:device:revoke', (form) => ({ key: form.get('key') }), revokeDevice, keyed),
       },

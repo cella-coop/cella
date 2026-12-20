@@ -19,12 +19,12 @@ export const postgres = (tx: Db): People => ({
   async load(only) {
     const people = new Map<string, PersonRow>()
     if (only.person !== undefined) {
-      const { rows: found } = await tx.query<{ address: string; name: string | null; email: string | null; phone: string | null }>(
-        'SELECT address, name, email, phone FROM person.person WHERE address = $1',
+      const { rows: found } = await tx.query<{ address: string; name: string | null; email: string | null; phone: string | null; discloses: boolean }>(
+        'SELECT address, name, email, phone, discloses FROM person.person WHERE address = $1',
         [only.person],
       )
       for (const p of found) {
-        people.set(p.address, { address: p.address, name: held(p.name)!, email: held(p.email), phone: held(p.phone) })
+        people.set(p.address, { address: p.address, name: held(p.name)!, email: held(p.email), phone: held(p.phone), discloses: p.discloses })
       }
     }
     const devices = new Map<string, DeviceRow>()
@@ -54,6 +54,11 @@ export const postgres = (tx: Db): People => ({
     }
     const sets = fields.map((c, i) => `${c} = $${i + 2}`).join(', ')
     const { rowCount } = await tx.query(`UPDATE person.person SET ${sets} WHERE address = $1`, [next.address, ...fields.map((c) => given[c])])
+    return rowCount === 1
+  },
+
+  async disclose(next) {
+    const { rowCount } = await tx.query('UPDATE person.person SET discloses = $2 WHERE address = $1', [next.address, next.discloses])
     return rowCount === 1
   },
 

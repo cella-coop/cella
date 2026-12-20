@@ -141,7 +141,13 @@ date, those for every view, `circle.disclosed`, null where the rule marks
 none, and each view's, `circle.disclosed_views`, or none where no rule stands or the reader
 reads none, as a person who is no member reads none of the structure
 ([circle](../circle/index.md#who-reads-the-structure)), so they read
-only their own cells of a counted view (`disclosure`).
+only their own cells of a counted view (`disclosure`); and, where a
+rule stands, the people whose own figures keep each feat's floor under
+it, `circle_person.floored`, those who stood outside the electorate of
+the motion that adopted it and have not opted in
+([open books](../circle/index.md#open-books)), none where no rule
+stands (`floored`). The names stay in the server: `compile` writes them
+into the run's statement, and no row a run returns names them.
 
 ## What is withheld
 
@@ -175,7 +181,12 @@ own contributors, those its view's contributions count, never on each
 input apart. A measure its contributions mark `special` is tested, in
 a cell anything is put into it, at the stricter of those values and
 the floor of each contributions view drawn on, so a rule that removes
-every floor still withholds a special part below its floor. Where a
+every floor still withholds a special part below its floor. A cell
+holding a part of someone `floored` names, who stood outside the
+electorate of the motion that adopted the rule and has not opted in, is
+tested on every measure at the stricter of those values and those
+floors, so a rule that removes every floor withholds an employee's pay
+below its floor, as a voting member's follows the rule. Where a
 view draws on contributions the catalog lacks, the port refuses the
 report, saying which.
 
@@ -191,7 +202,8 @@ cell's contributors are all among the other's, the difference is tested
 as a cell, on each measure both views sum, its contributors those whose
 part differs and each one's part what they put into the larger less what
 they put into the smaller. It is tested by the stricter values of the
-two cells, and a special measure at their floors too. Where it fails,
+two cells, and a special measure at their floors too, as every measure
+is where either cell holds a part of someone floored. Where it fails,
 the smaller cell, the one fewer people put into, or, as many, the one of
 the view first by name, is withheld too; but where the smaller is the
 reader's own, which they read whole whatever is withheld, the larger is.
@@ -264,7 +276,9 @@ graft's counted view drawing on a feat's contributions is withheld at
 the stricter floor, counted on its own contributors, until the rule
 loosens both views; a special part stays withheld at its floor under a
 rule that removes every floor, and a cell putting nothing into it
-reads; two cells of related views whose difference is one person's hour
+reads; a cell holding a floored person's part stays withheld at its
+floor under the same rule, while a cell of voters alone reads, and
+reads once the person is no longer floored; two cells of related views whose difference is one person's hour
 are not both released, the smaller withheld whether a report reads one
 view or both, and the larger where the smaller is the reader's own; a
 smaller shared cell differing by one person from a larger one the
@@ -292,7 +306,11 @@ circle; and withholds a counted view's cells below open books' values
 from a reader outside them, reads them to a reader whose powers read
 their rows, and leaves no withheld cell between a total and the same
 total less a cell, and a month of payroll five people put into from a
-reader outside it, at Lanterne's eight for `payslip.months`. The e2e scenario `reading` runs a saved custom report over a scoped
+reader outside it, at Lanterne's eight for `payslip.months`; and, under
+a rule that removes every floor, reads three voters' month of pay,
+withholds a month holding Inès's at payslip's floor, since she had no
+vote on the rule, refuses Hugo's write opting her in, and reads the
+month once she opts in herself, until she opts out. The e2e scenario `reading` runs a saved custom report over a scoped
 view as Lanterne's readers: Inès, in Web and no member, reads Web's and
 the assembly's rows and no other circle's, and a person whose mandate
 to read went reads none of them. The e2e scenario `report-reader` runs

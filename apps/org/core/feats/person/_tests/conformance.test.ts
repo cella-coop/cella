@@ -14,7 +14,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
 import { caseWhens, disagreeing, judging, seedOf, unheld, unlisted, unsaid, vary } from '@cella/org-db'
 import { day, replays, type Written } from '@cella/org-models'
-import { evolve, rules, upcasters, versions, type Enrolling, type Event, type Evolved, type Forgetting, type Profiling, type Revoking } from '../shared/models/index.ts'
+import { evolve, rules, upcasters, versions, type Disclosing, type Enrolling, type Event, type Evolved, type Forgetting, type Profiling, type Revoking } from '../shared/models/index.ts'
 import { guards } from '../server/drivers/pg/rules.ts'
 
 const dir = new URL('../server/drivers/pg/', import.meta.url)
@@ -69,7 +69,7 @@ test('what an erasure erases and restricts, the guard compares as jsonb', async 
   }
 })
 
-const [camille, hugo] = ['camille@lanterne.example', 'hugo@lanterne.example']
+const [camille, hugo, scribe] = ['camille@lanterne.example', 'hugo@lanterne.example', 'scribe@lanterne.example']
 const [laptop, phone] = ['aa'.repeat(32), 'bb'.repeat(32)]
 const today = day('2026-10-24')
 const yesterday = day('2026-10-23')
@@ -81,6 +81,10 @@ const near = {
     fitting: { person: camille, actor: camille } satisfies Profiling,
     others: { actor: [hugo] },
     absent: { person: null },
+  },
+  'person:person:disclose': {
+    fitting: { person: camille, actor: camille } satisfies Disclosing,
+    others: { person: [null, hugo], actor: [hugo, scribe] },
   },
   'person:person:forget': {
     fitting: { subject: camille, actor: camille } satisfies Forgetting,
@@ -107,13 +111,15 @@ test('over generated states, the compiled SQL refuses and allows as decide does,
 })
 
 // Each domain event at every version, v1 for each today: Camille entered
-// by a feat's write with her first device, her phone enrolled from her
+// by a feat's write with her first device, opting her own figures into
+// open books' disclosure rule, her phone enrolled from her
 // laptop, her email set, her phone revoked, and her contact details
 // erased.
 const name = { commitment: 'a'.repeat(64), n: 1 }
 const email = { commitment: 'b'.repeat(64), n: 4 }
 const log: Written<Event>[] = [
   { v: 1, event: { type: 'entered', n: 1, person: { address: camille, name, email: null, phone: null }, values: [] } },
+  { v: 1, event: { type: 'disclosed', n: 3, address: camille, discloses: true } },
   { v: 1, event: { type: 'enrolled', n: 1, device: { key: laptop, address: camille, label: name, enrolled: '2026-10-23', enrolled_by: null, revoked: null }, values: [] } },
   { v: 1, event: { type: 'enrolled', n: 2, device: { key: phone, address: camille, label: name, enrolled: '2026-10-23', enrolled_by: laptop, revoked: null }, values: [] } },
   { v: 1, event: { type: 'profiled', n: 4, address: camille, fields: { email }, values: [] } },
@@ -124,6 +130,24 @@ const log: Written<Event>[] = [
 test('its fixture log replays through every upcaster chain into evolve', () => {
   const fold = (events: readonly Event[]) => events.reduce<Evolved>((s, e) => evolve(s, e), { people: new Map(), devices: new Map(), commitments: new Map() })
   const state = replays({ versions, upcasters, fold }, log)
-  assert.deepEqual(state.people.get(camille), { address: camille, name, email: { commitment: null, n: 4 }, phone: null })
+  assert.deepEqual(state.people.get(camille), { address: camille, name, email: { commitment: null, n: 4 }, phone: null, discloses: true })
   assert.deepEqual([state.devices.get(laptop)?.revoked, state.devices.get(phone)?.revoked], [null, '2026-10-24'])
+})
+
+// Only the person opts their own figures in or out of open books'
+// disclosure rule: another person, and an agent acting for them under
+// its own address, whatever mandate it holds, are refused in the rule's
+// words, and the person themself stands.
+test('a disclosure stands from the person it concerns alone, in its rule\'s words for anyone else', async () => {
+  const words = 'a person opts their own figures in or out of open books\' disclosure rule alone. Sign in as the person whose figures they are: no mandate, motion or role opts in for them.'
+  await db.query('BEGIN')
+  try {
+    assert.equal(await judging(db, 'person.own_disclosure', camille, { person: camille, discloses: true }), null)
+    assert.equal(await judging(db, 'person.own_disclosure', camille, { person: camille, discloses: false }), null)
+    assert.equal(await judging(db, 'person.own_disclosure', hugo, { person: camille, discloses: true }), words)
+    assert.equal(await judging(db, 'person.own_disclosure', scribe, { person: camille, discloses: true }), words)
+    assert.equal(await judging(db, 'person.own_disclosure', camille, { discloses: true }), words)
+  } finally {
+    await db.query('ROLLBACK')
+  }
 })

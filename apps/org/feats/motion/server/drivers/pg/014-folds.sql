@@ -86,7 +86,8 @@ $$;
 
 -- motion:policy:adopt: the policy the motion's action adopts, from the
 -- day its entry says it applies, by `policy.adopt` on the action's terms
--- as the folded motion holds them, and the procedure it makes; one the
+-- as the folded motion holds them, the procedure it makes and the
+-- electorate it keeps (`motion.elect`); one the
 -- entry adopted none by adopts none, and a policy or a hash other than
 -- the entry's refuses, naming both.
 CREATE FUNCTION motion.fold_adopt(entry jsonb) RETURNS void
@@ -106,6 +107,7 @@ BEGIN
   made := policy.adopt(c, a ->> 'kind', a ->> 'wording', a ->> 'friendly', p ->> 'motion', (p ->> 'n')::integer,
                        (p ->> 'applies')::date, (a ->> 'until')::date, a ->> 'replaces', a ->> 'protected', nullif(a ->> 'takes', ''));
   PERFORM motion.procedure_from(made);
+  PERFORM motion.elect(made);
   SELECT encode(x.hash, 'hex') INTO hashed FROM policy.policy x WHERE x.id = made;
   IF made IS DISTINCT FROM p ->> 'policy' OR hashed IS DISTINCT FROM p ->> 'hash' THEN
     RAISE EXCEPTION 'motion: entry % adopts % hashed %, where the fold adopts % hashed %',

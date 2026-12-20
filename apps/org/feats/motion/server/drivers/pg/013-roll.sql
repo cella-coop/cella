@@ -307,3 +307,16 @@ BEGIN ATOMIC
 END;
 
 SELECT motion.register_cite_guard('motion.carried(jsonb)', 'motion');
+
+-- Keeps who counted on the motion that adopted the policy `ref`, its
+-- electorate (`motion.electorate`), with core's circles as that policy's
+-- (`circle.elect`), in the write that adopts it, as its fold does again:
+-- open books' disclosure rule binds those people's figures alone.
+-- Returns how many it kept.
+CREATE FUNCTION motion.elect(ref text) RETURNS integer
+LANGUAGE sql
+BEGIN ATOMIC
+  SELECT circle.elect(p.id, ARRAY(SELECT e FROM motion.electorate(p.motion) e ORDER BY e))
+  FROM policy.policy p
+  WHERE p.id = elect.ref;
+END;

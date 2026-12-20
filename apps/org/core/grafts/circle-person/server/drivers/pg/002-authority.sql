@@ -1045,3 +1045,26 @@ $$;
 
 CREATE TRIGGER attach_human AFTER INSERT ON cella.fold
   FOR EACH ROW EXECUTE FUNCTION circle_person.attach_human();
+
+-- The people whose own figures keep each feat's floor under open books'
+-- disclosure rule standing on a day: every person the coop knows who did
+-- not count on the motion that adopted it (`circle.electorate`), as an
+-- employee or a trial member without a vote, a volunteer, a contractor
+-- or a member who joined since, and has not opted in
+-- (`person.person.discloses`); none where no rule stands. It runs as its
+-- owner, past the row-level policies on the people and the electorate,
+-- for the analytics port's reader, which writes the names into a run's
+-- statement and returns none of them.
+CREATE FUNCTION circle_person.floored(day date) RETURNS SETOF text
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = pg_catalog, pg_temp
+BEGIN ATOMIC
+  SELECT p.address
+  FROM circle.disclosed(floored.day) d
+  JOIN person.person p ON NOT p.discloses
+  WHERE NOT EXISTS (SELECT FROM circle.electorate e WHERE e.policy = d.policy AND e.person = p.address)
+  ORDER BY p.address;
+END;
+COMMENT ON FUNCTION circle_person.floored(date) IS 'audience: shared: who keeps each floor on their own figures, which the analytics port''s reader asks for every reader, writes into a run and never returns';
+REVOKE EXECUTE ON FUNCTION circle_person.floored(date) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION circle_person.floored(date) TO cella_app;

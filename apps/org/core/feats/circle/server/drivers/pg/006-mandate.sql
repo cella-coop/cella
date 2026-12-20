@@ -364,6 +364,20 @@ BEGIN ATOMIC
   SELECT id FROM made;
 END;
 
+-- Keeps who counted on the motion that adopted the policy `ref`, its
+-- electorate, `people`, each by their address, in the write that adopts
+-- it. Returns how many it kept.
+CREATE FUNCTION circle.elect(ref text, people text[]) RETURNS integer
+LANGUAGE sql
+BEGIN ATOMIC
+  WITH kept AS (
+    INSERT INTO circle.electorate (policy, person)
+    SELECT DISTINCT elect.ref, p FROM unnest(elect.people) p WHERE p IS NOT NULL
+    RETURNING 1
+  )
+  SELECT count(*)::integer FROM kept;
+END;
+
 -- Publishes the parts of the structure the rule `ref` names, on its
 -- days. Returns the row it made.
 CREATE FUNCTION circle.publish(ref text, parts text[], "from" date, until date) RETURNS bigint

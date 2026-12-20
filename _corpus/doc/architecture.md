@@ -5605,7 +5605,11 @@ a wage garnishment, is marked on its contributions' column, commented
 putting anything into it is released at the stricter of the rule's
 values and the floor, never looser, so a motion loosens or removes every
 floor but a special part's (the operator, 18 December). The other
-exception, a person outside the motion's electorate, is not yet built.
+exception binds by person: someone outside the electorate of the motion
+that adopted the rule keeps each floor on their own figures until they
+opt in themselves, so a cell holding a part of theirs is released at
+the stricter of the rule's values and its floor
+([open books](../../apps/org/core/feats/circle/index.md#open-books)).
 
 One privacy unit holds whichever feats a total draws on: the core
 person, each contribution's `person`. A graft's counted view whose

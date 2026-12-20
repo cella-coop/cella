@@ -16,3 +16,11 @@ export async function person(db: Db, address: string): Promise<Person | null> {
   const { rows } = await db.query<Person>(`SELECT ${columns} FROM person.person WHERE address = $1`, [address])
   return rows[0] ?? null
 }
+
+// The acting person as their Account settings read them: their name and
+// contact details, and whether they opted their own figures into open
+// books' disclosure rule.
+export async function account(db: Db, address: string): Promise<(Person & { discloses: boolean }) | null> {
+  const { rows } = await db.query<Person & { discloses: boolean }>(`SELECT ${columns}, discloses FROM person.person WHERE address = $1`, [address])
+  return rows[0] ?? null
+}

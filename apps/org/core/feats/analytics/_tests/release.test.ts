@@ -3,7 +3,9 @@
 // written there as tables. A cell drawing on two feats' contributions is
 // withheld at the stricter feat's floor, counted on its own
 // contributors; a special part stays withheld at its floor under a rule
-// that removes every floor; two cells of related views whose difference
+// that removes every floor, and so does a cell holding a part of someone
+// outside the electorate of the motion that adopted it, until they opt
+// in; two cells of related views whose difference
 // is one person are not both released; and contributions declaring no
 // floor, or drawing on a view the catalog lacks, are refused. Run by
 // `cella test slice analytics`.
@@ -118,14 +120,15 @@ after(() => {
   instance?.closeSync()
 })
 
-// The months of `view` a reader in no cell reads under `rule`, and how
+// The months of `view` a reader in no cell reads under `rule`, those
+// `floored` keeping each floor on their own figures, and how
 // many it withheld.
-async function months(view: string, rule: Rule | null): Promise<{ months: string[]; withheld: number }> {
+async function months(view: string, rule: Rule | null, floored?: string[]): Promise<{ months: string[]; withheld: number }> {
   const report: Report = {
     from: { m: view },
     fields: ['m.month'],
     order: ['m.month'],
-    reader: { person: 'eve', circles: {}, opens: { a: [], b: [] }, disclosure: rule },
+    reader: { person: 'eve', circles: {}, opens: { a: [], b: [] }, disclosure: rule, floored },
   }
   const { sql, withheld } = compile(report, catalog)
   const rows = (await c.runAndReadAll(sql)).getRowObjectsJson() as { 'm.month': string }[]
@@ -164,15 +167,40 @@ test('a special part stays withheld at its floor under a rule that removes every
   assert.deepEqual((await months('b.months', { every: none, views: {} })).months, ['2030-01', '2030-02', '2030-03'], 'a view with no special part is released whole')
 })
 
+test("a cell holding a part of someone outside the rule's electorate stays at its floor until they opt in", async () => {
+  // Cas, who had no vote on the rule, is in January's four alone: under
+  // a rule that removes every floor, January is held at b's five, and
+  // February's and March's two voters follow the rule.
+  const removed: Rule = { every: none, views: {} }
+  const floored = await months('b.months', removed, ['cas'])
+  assert.deepEqual(floored.months, ['2030-02', '2030-03'], "the month holding cas's part stays withheld at its floor")
+  assert.equal(floored.withheld, 1)
+  assert.deepEqual((await months('b.months', removed, ['eli'])).months, ['2030-01', '2030-02', '2030-03'], 'someone floored in no cell withholds none')
+  assert.deepEqual((await months('b.months', removed, [])).months, ['2030-01', '2030-02', '2030-03'], 'once cas opts in, it reads')
+  // Each measure is held, so is a's minutes in January beside its sick
+  // leave, at the stricter of the rule's values and the floor: four pass
+  // a's three.
+  assert.deepEqual((await months('a.totals', removed, ['cas'])).months, ['2030-01', '2030-03'], "four people pass a's own floor of three")
+  // The difference of two related cells is held at the floors where
+  // either holds a part of someone floored: January less x's January is
+  // fay's hour, so x's January is withheld once fay is floored.
+  assert.deepEqual((await cells('d_p.months', {}, removed)).cells, ['x 2030-01', 'x 2030-02', 'y 2030-02'], 'under the rule, every cell reads')
+  const fays = await cells('d_p.months', {}, removed, ['fay'])
+  assert.deepEqual(fays.cells, ['x 2030-02', 'y 2030-02'], "x's January, the month less fay's hour, is withheld")
+  assert.equal(fays.withheld, 1)
+})
+
 // The cells of a feat's or its graft's months a reader reads, those of
-// `opens` their own, under the floors, and how many it withheld.
-async function cells(view: string, opens: Record<string, string[]> = {}): Promise<{ cells: string[]; withheld: number }> {
+// `opens` their own, under `rule`, the floors where none is given, those
+// `floored` keeping each floor on their own figures, and how many it
+// withheld.
+async function cells(view: string, opens: Record<string, string[]> = {}, rule: Rule | null = floors, floored?: string[]): Promise<{ cells: string[]; withheld: number }> {
   const project = view.includes('_')
   const report: Report = {
     from: { m: view },
     fields: project ? ['m.project', 'm.month'] : ['m.month'],
     order: project ? ['m.project', 'm.month'] : ['m.month'],
-    reader: { person: 'eve', circles: {}, opens, disclosure: floors },
+    reader: { person: 'eve', circles: {}, opens, disclosure: rule, floored },
   }
   const { sql, withheld } = compile(report, catalog)
   const rows = (await c.runAndReadAll(sql)).getRowObjectsJson() as Record<string, string>[]

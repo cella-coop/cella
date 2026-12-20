@@ -1,6 +1,6 @@
 +++
 title = "UI"
-updated = 2026-12-17
+updated = 2026-12-20
 +++
 
 The shell's design system (`@cella/org-ui`): the tokens, the one shell,
@@ -371,7 +371,19 @@ draws.
   it; nothing wraps under the content, and the header stays its one
   row, its tabs scrolling in their strip. The toggle, or `]` anywhere, shows and
   hides the drawer on every page at once; a cookie keeps the viewer's
-  choice, so the server renders it. One tab per panel, the open one
+  choice, so the server renders it. What decides whether the drawer is
+  open on a visit, at any width, is that cookie alone, `cella-drawer`:
+  the toggle, `]` and Escape write it as they show or hide the drawer
+  (`ShellState.show`), the shell's query reads it on the server, and
+  the drawer is open unless it says `closed`. A narrow width never
+  shuts the drawer by itself: a visit at 760px with the cookie open
+  draws it over the content, and only Escape or the toggle shuts it
+  there. The page writes the cookie through `document.cookie`, which
+  WebKit stores in its cookie store a moment later than it returns, so a
+  test that sets the cookie from outside the page after an Escape first
+  waits for the page's own `closed` to be stored, or the page's write
+  can land after the test's and the next visit draws no drawer
+  (narrow.test.ts). One tab per panel, the open one
   marked even when alone: a collection's View, an item's Details.
   While a navigation runs (SvelteKit's `navigating`), its content stays,
   dimmed and `aria-busy`, until the next page's queries answer. A

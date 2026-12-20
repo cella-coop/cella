@@ -4,7 +4,8 @@
 // drawer cannot sit side by side, a collection with its View panel open
 // and an item with its Details open each draw the header as one row, and
 // the drawer lies over the content's right edge rather than under it;
-// Escape shuts it. At 1440px the drawer sits beside the content. A
+// Escape shuts it and keeps it shut in its cookie, which the next visit,
+// once the page's write is stored, sets open again. At 1440px the drawer sits beside the content. A
 // person's chip wears the people's icon, one person, and the sidebar's
 // People and Circles wear their own, one person and a group. `SHOTS` names
 // where its screenshots go. Nothing is written. Run by
@@ -45,6 +46,19 @@ eachBrowser((name, launch) => {
         const page = await context.newPage()
         const errors: string[] = []
         page.on('pageerror', (e) => errors.push(e.message))
+        // The drawer's cookie as the browser's store holds it, once it says
+        // `value`. The page writes it through `document.cookie`, which
+        // WebKit stores a moment after it returns, so where the next visit
+        // sets it from outside the page first, a page's write still on its
+        // way could land after it and shut the drawer that visit opens.
+        const kept = async (value: string, why: string) => {
+          const until = Date.now() + 5_000
+          let now: string | undefined
+          while ((now = (await context.cookies(base)).find((c) => c.name === 'cella-drawer')?.value) !== value && Date.now() < until) {
+            await page.waitForTimeout(25)
+          }
+          assert.equal(now, value, why)
+        }
         const visit = async (path: string) => {
           await context.addCookies([{ name: 'cella-drawer', value: 'open', url: base }])
           await page.goto(`${base}${path}`)
@@ -87,6 +101,7 @@ eachBrowser((name, launch) => {
             await page.keyboard.press('Escape')
             await page.locator('.frame > .drawer').waitFor({ state: 'detached' })
             assert.equal(page.url(), `${base}${path}`, `${at}: Escape shuts the drawer and stays on the page`)
+            await kept('closed', `${at}: Escape keeps the drawer shut in its cookie`)
           }
         }
 

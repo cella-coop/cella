@@ -1,6 +1,6 @@
 +++
 title = "Project"
-updated = 2026-12-19
+updated = 2026-12-20
 +++
 
 The coop's initiatives: a piece of work a client commissioned, or one of
@@ -172,7 +172,9 @@ registers, its four with the columns their rules read and its body's
 two `sqlOnly`, and
 `_tests/conformance.test.ts` (`cella test conformance project`)
 holds each guard's `WHEN`s equal to its rules compiled, and refusing and
-allowing as `decide` does over generated states.
+allowing as `decide` does over generated states; and the readers it
+names, whom a mention of a project may name, `readers`, equal to those row-level
+security lets read it (`unread`).
 
 ## What it does not know
 

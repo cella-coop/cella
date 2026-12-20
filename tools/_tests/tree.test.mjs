@@ -1162,6 +1162,27 @@ test('a ruled slice\'s conformance test holds its guards\' words, or it is unsai
   }
 })
 
+test('a slice whose collection names its records\' readers holds them equal to row-level security\'s, calling unread', () => {
+  const repo = mkdtempSync(join(tmpdir(), 'cella-unread-'))
+  const sql = 'apps/org/feats/party/server/drivers/pg'
+  const test = 'apps/org/feats/party/_tests/conformance.test.ts'
+  mkdirSync(join(repo, sql), { recursive: true })
+  mkdirSync(join(repo, dirname(test)), { recursive: true })
+  mkdirSync(join(repo, 'apps/org/feats/party/server/api'), { recursive: true })
+  writeFileSync(join(repo, sql, '001-party.sql'), "INSERT INTO cella.guard (op, fn, owner) VALUES ('party:party:hold', 'party.holds(jsonb)', 'party');\n")
+  writeFileSync(join(repo, test), 'assert.deepEqual(unsaid(sql, rules, guards), [])\n')
+  writeFileSync(join(repo, 'apps/org/feats/party/server/api/index.ts'), 'export const slice = {\n  collection: {\n    readers,\n  },\n}\n')
+  try {
+    assert.deepEqual(unruled(repo, [sql], new Set(), new Set()).errors, [
+      `apps/org/feats/party: party's collection names its records' readers, and its _tests/conformance.test.ts holds them not; call unread, so the preview names as readers those row-level security lets read (architecture.md, "Conformance")`,
+    ])
+    writeFileSync(join(repo, test), 'assert.deepEqual(unsaid(sql, rules, guards), [])\nassert.deepEqual(await unread(db, { table, make, readers }), [])\n')
+    assert.deepEqual(unruled(repo, [sql], new Set(), new Set()).errors, [])
+  } finally {
+    rmSync(repo, { recursive: true, force: true })
+  }
+})
+
 test('a pending slice registers its guards without a conformance test, and one that holds one leaves the list', () => {
   // The repository's list is empty; this one names motion pending, as the list did while it shrank,
   // and unsaid, so its empty conformance test is held to nothing but leaving pending.

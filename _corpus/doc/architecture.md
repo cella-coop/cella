@@ -972,7 +972,27 @@ read as a row and `decide` interprets the rules over it, and both name
 the same first refusal, or none, each rule the first to refuse some
 state and some state passing. Where several guards of one slice judge
 one command, each names its own rules, and is held to those alone. A
-new driver passes the same suite.
+new driver passes the same suite. The preview's first refusal is so the
+notary's: the guard the notary runs is the compiled `WHEN`s, token for
+token (`unheld`), and over every generated state those `WHEN`s, run by
+Postgres, refuse first by the rule `decide` names first, in the words
+`said` writes (`disagreeing`).
+
+The suite holds the preview's readers too, so whom the shell offers as
+a reader of a record is whom row-level security lets read it. A slice
+whose collection names its records' readers, whom a mention of one may
+name, as task, project and proposal do, holds them by `unread`: over
+generated seats, two circles beside the assembly and, for every power
+the database grants or reads by, `read` and `discuss` among them, a
+person holding it by a role seated in each circle and another holding
+it over each circle from the assembly, with a person seated holding
+nothing and one with no seat, and over a record in each circle, the
+readers the preview names are exactly the people who, reading as
+themselves, row-level security shows the record, some reading it and
+some not. The test writes those seats and records, since a core library
+writes no feat's table, in a transaction rolled back. A slice whose
+server api names `readers` and whose conformance test does not call
+`unread` is refused by `cella check feats` (`tools/guards.mjs`).
 
 The suite holds the words too, so a refusal reads the same in the
 preview and from the notary: each guard's `THEN`s, on each command it
@@ -2686,7 +2706,15 @@ amount, each held by its slice test, a reader of each end alone and
 of both. `circle.linked` reads a link to a
 reader of any end, and only a link (`cella test slice project-task`;
 `cella test e2e denial`, which reads every link through it as a reader
-in no circle and finds no row). No tool yet refuses a graft's query
+in no circle and finds no row). Every link table has a generated denial
+case, which no graft opts into or out of (`cella test e2e denial`): on
+a row of it, a reader of exactly one end reads no row of the table, sees
+the link through `circle.linked` and its other end, which shows them
+no row, only as Restricted, and a reader of every end reads it whole
+([tests](#tests)). Whom the shell offers as a record's
+reader, whom a mention of it may name, is whom row-level security lets
+read it, held by conformance's `unread` over generated seats
+([conformance](#conformance)). No tool yet refuses a graft's query
 over a link that reads its table; each graft's slice test holds its
 own. A move is *enforced*: no command moves a record a link names to
 another circle, each record's circle set as it is made, and a link
@@ -2696,8 +2724,11 @@ slice project-task`: a task moved to another circle, written as a fold
 would write it, stays filed under its project, Restricted to a reader
 of its old circle alone and whole to a reader of its new one, and
 `circle.linked` reads its filing to the new circle's reader and no
-longer to the old's). A command that comes to move such a record moves
-only the record, and its links stand.
+longer to the old's). Each link table's generated denial case moves the
+records it names as a fold would write them, and the link stands, the
+table and `circle.linked` read again against the circle each record
+holds now (`cella test e2e denial`). A command that comes to move such
+a record moves only the record, and its links stand.
 A command's binding is *enforced*, by `cella check flows`. A command is
 *enforced* for every op that registers the ends it binds
 (`circle_person.empowered` at run time; `cella test slice
@@ -5786,6 +5817,29 @@ scope, core's show every row
 ([circle](../../apps/org/core/feats/circle/index.md#who-reads-the-structure)). A table or a view Lanterne leaves
 empty denies nothing, and the test names it unproven rather than
 passing it.
+
+Every link table a graft declares has its own denial case, generated
+from the graft's SQL, which no graft opts into or out of, and the test
+fails a link table the database holds that no slice's SQL declares. On
+a row of it Lanterne seeds, each record it names is placed in each
+circle in turn, past the triggers as a fold writes a row, in a
+transaction rolled back, to find where each person Lanterne seats reads
+it; wherever the records lie, a person reads the table's row only where
+they read every end, and `circle.linked` shows them the link where they
+read any, so a reader of exactly one end, which some person must be,
+sees the link from that end and its other end, which shows them no row,
+only as Restricted. A link stands
+when a record it names moves to another circle, and each read of it is
+judged again against the circle the record holds now: each end whose
+record some person reads in one circle and not in another is placed
+where they read it, the other ends where they read them not and then
+where they do, and moved where they read it no longer, and the table and
+`circle.linked` are read as them before the move and after it. A record
+that reads alike wherever it lies, as a pay run does by its own
+policies, no move judges, and the case names its link so. A link table
+Lanterne leaves empty, today `bill_transaction.posting`,
+`membership_motion.replaced` and `returns_transaction.distribution`,
+is named unproven.
 
 Two scenarios prove that a write waiting on its signer keeps no one
 else waiting ([the shell](#the-shell)), through the built shell as

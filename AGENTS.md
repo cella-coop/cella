@@ -145,6 +145,12 @@ Only a slice's own commands write its data, each through the notary.**
   test, but those `tools/guards.mjs` lists pending, a list that only
   shrinks; a rule or guard marked `sqlOnly` or `tsOnly` is listed
   ([conformance](_corpus/doc/architecture.md#conformance)).
+- *enforced* (`cella test conformance`; `feat-check`, `tools/guards.mjs`):
+  **the preview's readers are row-level security's.** A slice whose
+  collection names its records' readers, whom a mention may name, holds
+  them in its conformance test, by core db's `unread`, equal over
+  generated seats to those row-level security lets read each record
+  ([conformance](_corpus/doc/architecture.md#conformance)).
 - *enforced* (`writes`, `sql-check`): **only `transaction` writes
   journal lines.** Writes stay home refuses any other slice's write of
   its tables; a slice posts by calling transaction's published write.

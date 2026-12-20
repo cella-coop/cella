@@ -378,3 +378,108 @@ export async function judging(db: Db, fn: string, actor: string, payload: unknow
   const judged = await db.query<{ verdict: string | null }>(`SELECT pg_temp.${name}($1) AS verdict`, [payload])
   return judged.rows[0].verdict
 }
+
+// A person the readers' states seat: in `circle`, by a role holding
+// `power` over `scope`, or nothing where `power` is null; or, where
+// `circle` is null, nowhere.
+export interface Seat {
+  person: string
+  name: string
+  role: string
+  circle: string | null
+  power: string | null
+  scope: string
+  policy: string
+}
+
+// The states the readers are judged over: two circles beside the
+// assembly, `root`; for each of `powers`, a person seated in each circle
+// by a role holding it there, and another seated in the assembly by a
+// role holding it over that circle; a person seated by a role holding
+// nothing, and one with no seat.
+export function seats(root: string, powers: readonly string[]): { circles: string[]; seats: Seat[] } {
+  const circles = [root, 'unread-a', 'unread-b']
+  const out: Seat[] = []
+  const add = (circle: string | null, power: string | null, scope: string) => {
+    const n = out.length + 1
+    out.push({ person: `unread-${n}@unread.example`, name: `Unread ${n}`, role: `unread-${n}`, circle, power, scope, policy: `m-unread/${n}` })
+  }
+  for (const power of powers) {
+    for (const circle of circles) {
+      add(circle, power, circle)
+      if (circle !== root) {
+        add(root, power, circle)
+      }
+    }
+  }
+  add('unread-a', null, 'unread-a')
+  add(null, null, root)
+  return { circles, seats: out }
+}
+
+const seated = (s: Seat): string =>
+  s.circle === null ? 'with no seat' : s.power === null ? `seated in ${s.circle} with no power` : s.circle === s.scope ? `holding ${s.power} in ${s.circle}` : `holding ${s.power} over ${s.scope} from ${s.circle}`
+
+// What is wrong between the readers a slice's preview names for a record,
+// whom a mention of it may name (its collection's `readers`), and those
+// row-level security lets read it, over the states `seats` generates for
+// every power the database grants or reads by, `read` and `discuss`
+// among them, and a record in each circle: for each record, each person
+// is one the preview names exactly where, reading as them, row-level
+// security shows them the record, and some person reads it and some
+// does not. The slice's test writes the state, `stage`, its circles but
+// the assembly and its seats, and each record, `make`, since a core
+// library writes no feat's table; all of it in a transaction rolled
+// back, so nothing stays.
+export async function unread(
+  db: Db,
+  slice: {
+    // The record's table, `<schema>.<table>`, keyed by `id` and owned by
+    // its `circle`.
+    table: string
+    // Writes the circles, but the assembly, and the seats.
+    stage: (db: Db, state: { circles: readonly string[]; seats: readonly Seat[] }) => Promise<void>
+    // Makes a record `id` in `circle`.
+    make: (db: Db, circle: string, id: string) => Promise<void>
+    // Whom the preview names a reader of record `id`.
+    readers: (db: Db, id: string) => Promise<readonly { person: string }[]>
+  },
+): Promise<string[]> {
+  const problems: string[] = []
+  await db.query('BEGIN')
+  try {
+    await db.query(`SET LOCAL cella.clock = '2026-10-24'`)
+    const root = (await db.query<{ id: string }>(`SELECT circle.assembly() AS id`)).rows[0].id
+    const powers = (
+      await db.query<{ power: string }>(`SELECT power FROM cella.power UNION SELECT power FROM cella.reading UNION SELECT unnest(ARRAY['read', 'discuss']) ORDER BY power`)
+    ).rows.map((r) => r.power)
+    const state = seats(root, powers)
+    await slice.stage(db, { circles: state.circles.filter((c) => c !== root), seats: state.seats })
+    for (const circle of state.circles) {
+      const id = `unread-${circle}`
+      await slice.make(db, circle, id)
+      const named = new Set((await slice.readers(db, id)).map((r) => r.person))
+      const read = new Set<boolean>()
+      for (const s of state.seats) {
+        await db.query('SAVEPOINT reading')
+        await db.query(`SELECT set_config('role', 'cella_app', true), set_config('cella.actor', $1, true)`, [s.person])
+        const { rows } = await db.query<{ reads: boolean }>(`SELECT EXISTS (SELECT FROM ${slice.table} WHERE id = $1) AS reads`, [id])
+        await db.query('ROLLBACK TO SAVEPOINT reading')
+        const reads = rows[0].reads
+        read.add(reads)
+        if (reads && !named.has(s.person)) {
+          problems.push(`${slice.table} ${id} in ${circle}: a person ${seated(s)} reads it by row-level security, and the preview names them no reader`)
+        } else if (!reads && named.has(s.person)) {
+          problems.push(`${slice.table} ${id} in ${circle}: the preview names a person ${seated(s)} a reader, and row-level security shows them no such record`)
+        }
+      }
+      // Both ways are reached, or the states prove nothing.
+      if (!read.has(true) || !read.has(false)) {
+        problems.push(`${slice.table} ${id} in ${circle}: row-level security shows it to ${read.has(true) ? 'every' : 'no'} person generated`)
+      }
+    }
+  } finally {
+    await db.query('ROLLBACK')
+  }
+  return problems
+}

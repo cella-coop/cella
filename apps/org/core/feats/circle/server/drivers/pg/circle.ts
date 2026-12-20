@@ -34,7 +34,10 @@ export async function sitting(db: Db, person: string, from: string, until: strin
 
 // The circles a person may lens the coop on: every circle they read,
 // the assembly first, then those they sit in on `day`, then the rest,
-// each in the circles' order, with the features each enabled.
+// each in the circles' order, with the features each enabled. A person
+// who reads no circle, as one who is no member reads none, has the
+// assembly alone, as `circle.applied()` names it to whoever may apply:
+// the circle every read of theirs narrows to.
 export async function lenses(db: Db, person: string, day: string): Promise<Lens[]> {
   const { rows } = await db.query<Lens>(
     `SELECT c.id, c.name, c.assembly, c.icon, circle.features(c.id) AS features, EXISTS (
@@ -45,7 +48,13 @@ export async function lenses(db: Db, person: string, day: string): Promise<Lens[
      ORDER BY c.assembly DESC, sits DESC, ${order}`,
     [person, day],
   )
-  return rows
+  if (rows.length) {
+    return rows
+  }
+  const root = await db.query<Lens>(
+    `SELECT a.id, a.name, true AS assembly, NULL::text AS icon, circle.features(a.id) AS features, false AS sits FROM circle.applied() a`,
+  )
+  return root.rows
 }
 
 // A circle, its roles, those every circle but the assembly has among

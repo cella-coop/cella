@@ -1230,7 +1230,11 @@ membership ([who may act](../../grafts/circle-person/index.md#who-may-act)).
 - `lenses(db, person, day)` (`./api`): every circle the person reads,
   those they sit in on the day first, then the rest, each marked
   `sits`, which the coop selector offers as the circle the member is in
-  ([the circle you are in](../../../../../_corpus/doc/architecture.md#the-circle-you-are-in)).
+  ([the circle you are in](../../../../../_corpus/doc/architecture.md#the-circle-you-are-in));
+  for a person who reads no circle, as one who is no member reads none
+  ([who reads it](#who-reads-the-structure)), the assembly alone, its
+  id and name as `circle.applied()` gives them to whoever may apply,
+  and the features it shows.
 
 The app role and the guards role may select, the app role what [the
 structure's reading](#who-reads-the-structure) lets it; the app role may insert a

@@ -1,6 +1,6 @@
 +++
 title = "Architecture"
-updated = 2026-12-19
+updated = 2026-12-20
 +++
 
 # Architecture
@@ -6723,7 +6723,13 @@ member's view and never a write: a cookie of the scope's, which `/lens`
 writes, a sign-in clears and the root layout reads, as `/theme` and the
 drawer's are, naming one circle the member reads; where it names none,
 a circle the member no longer reads, or one of another scope, the
-member is in the assembly. Nothing of it enters the log and no
+member is in the assembly. A person signed in who is no member reads
+no circle of the structure, not even one they sit in ([who reads
+it](../../apps/org/core/feats/circle/index.md#who-reads-the-structure)),
+so the selector offers them the assembly alone, named as it is to
+whoever may apply, and they are always in it, whatever their cookie
+names; a view across circles still reads the records of each circle
+their seats let them read. Nothing of it enters the log and no
 row-level policy reads it, so it narrows what a reader reads and never
 widens it.
 

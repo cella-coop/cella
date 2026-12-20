@@ -1,6 +1,6 @@
 +++
 title = "circle-policy"
-updated = 2026-12-17
+updated = 2026-12-19
 +++
 
 Core's graft joining the circles to the policy register, two of org's
@@ -168,7 +168,10 @@ The motion feat judges a grant's values before its policy exists, as
 its form asks, by the same SQL: `circle_policy.mandate_flaw`,
 `circle_policy.right_flaw`, `circle_policy.disclosure_flaw` and the
 circles' `circle.publication_flaw` and `circle.particulars_flaw`
-([motion](../../../feats/motion/index.md)).
+([motion](../../../feats/motion/index.md)). A mandate's scope is a circle it has, `own`, the
+circle its holder holds the role in, or `held`, the record their tenure
+is held for ([mandates](../../feats/circle/index.md#mandates)); any other
+is refused, naming the three.
 
 ## Folds
 

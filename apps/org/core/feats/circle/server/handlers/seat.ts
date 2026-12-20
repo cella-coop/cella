@@ -1,6 +1,6 @@
 import type { Called, Db, Deps, Write } from '@cella/org-db'
 import type { actions } from '../../shared/models/actions.ts'
-import type { Add, Added, Remove, Removed, RoleSeat } from '../../shared/models/seat.ts'
+import type { Add, Added, HeldSeat, Remove, Removed, RoleSeat } from '../../shared/models/seat.ts'
 import type { Named, Open } from '../ports/index.ts'
 import { calling } from './circle.ts'
 import { appending } from './evolving.ts'
@@ -14,21 +14,25 @@ type Asked = { atomic?: boolean }
 // running one ended on it. A role's cap is its guard's alone
 // (`circle.capped`), which judges a tenure as the append inserts it.
 
+// What a seat's entry carries of the record its tenure is held for and
+// the motion it cites: each where it names one.
+const cited = (named: Named, motion: string | null) => ({ ...(named.held ? { held: named.held } : {}), ...(motion === null ? {} : { motion }) })
+
 // Adds a seat from the verdict date, by the id its load reserved, its
 // entry's payload the command's with that id.
-async function added(tx: Db, open: Open, op: Action, named: Named, motion: string): Promise<Added> {
+async function added(tx: Db, open: Open, op: Action, named: Named, motion: string | null): Promise<Added> {
   const port = open(tx)
   const { held, seat, by } = await port.seats(named, true)
   const payload = named.member === null
-    ? { seat, circle: named.circle, role: named.role, motion }
-    : { seat, circle: named.circle, member: named.member, role: named.role, motion }
+    ? { seat, circle: named.circle, role: named.role, ...cited(named, motion) }
+    : { seat, circle: named.circle, member: named.member, role: named.role, ...cited(named, motion) }
   await appending(port, op, payload, held, by, `seat ${seat}`)
   return { seat: Number(seat), since: by.today }
 }
 
 // Ends the oldest seat running under the names given on the verdict
 // date, a seat of none where none runs, which ends nothing.
-async function ended(tx: Db, open: Open, op: Action, named: Named, motion: string): Promise<Removed> {
+async function ended(tx: Db, open: Open, op: Action, named: Named, motion: string | null): Promise<Removed> {
   const port = open(tx)
   const { held, by } = await port.seats(named, false)
   const seat = [...held.members.keys(), ...held.tenures.keys()].sort((a, b) => a - b)[0] ?? 0
@@ -36,8 +40,8 @@ async function ended(tx: Db, open: Open, op: Action, named: Named, motion: strin
     return { seat: 0, until: '' }
   }
   const payload = named.member === null
-    ? { seat, circle: named.circle, role: named.role, motion }
-    : { seat, circle: named.circle, member: named.member, role: named.role, motion }
+    ? { seat, circle: named.circle, role: named.role, ...cited(named, motion) }
+    : { seat, circle: named.circle, member: named.member, role: named.role, ...cited(named, motion) }
   await appending(port, op, payload, held, by, `seat ${seat}`)
   return { seat, until: by.today }
 }
@@ -49,6 +53,19 @@ async function ended(tx: Db, open: Open, op: Action, named: Named, motion: strin
 // graft's.
 export async function seating(tx: Db, input: Add, open: Open): Promise<Added> {
   return added(tx, open, 'circle:seat:add', { circle: input.circle, member: input.member, role: input.role || null }, input.motion)
+}
+
+// Core's published tenure write: seats a person in a role for the record
+// it is held for, from the verdict date, inside the write of the slice
+// whose role it is, its entry that slice's and judged under its command's
+// power; and ends the tenure so held, on the verdict date. No motion is
+// cited, so no command of circle's carries it.
+export async function seatingHeld(tx: Db, input: HeldSeat, open: Open): Promise<Added> {
+  return added(tx, open, 'circle:seat:add', { circle: input.circle, member: input.member, role: input.role, held: input.held }, null)
+}
+
+export async function unseatingHeld(tx: Db, input: HeldSeat, open: Open): Promise<Removed> {
+  return ended(tx, open, 'circle:seat:remove', { circle: input.circle, member: input.member, role: input.role, held: input.held }, null)
 }
 
 // The seat as a write of its own, ordered and decided: the guards on the

@@ -11,8 +11,28 @@ members, its lead and the rest; and which projects a power covers
 
 A project member is a coop member placed on a project: being a member of
 the coop is membership's, and being one of a project's project members is
-this graft's, so the two are never one role. A write that sets a
-project's members is a placing.
+a tenure naming the project, so the two are never one role. A write that
+sets a project's members is a placing.
+
+## Roles
+
+A project's lead and its members hold two role templates the graft
+registers in its migration, `004-place.sql`, by core's
+`circle.register_role` ([seats](../../core/feats/circle/index.md#seats)):
+`project-lead`, Project lead, held by one at most for a project, and
+`project-member`, Project member, uncapped. Each is a `*` role, held in
+the project's owning circle, and each placement a tenure of it naming the
+project it is held for, `projects/<id>`, never a role per project. Its cap
+counts the tenures held for one project, so one lead a project. Circle
+membership is unchanged: being placed seats no one in the project's
+circle, counts on none of its motions and holds none of its participant's
+mandates; the placed hold the project's role alone, and what a coop
+grants that role by motion, a mandate scoped `held` covering that one
+project ([permission
+propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+No motion amends either role, and the graft keeps no state of who is
+placed: a project's members are read from core's tenures, `circle.seat`,
+those of the two roles held for the project that run.
 
 ## Schema
 
@@ -28,19 +48,17 @@ project's members is a placing.
   set meanwhile waits for them.
 - `membership_project.pot`: each project's budget, what was shared from it
   and what remains, in cents. It reads as its reader.
-- `membership_project.lead` and `membership_project.member` (`server/drivers/pg/004-place.sql`):
-  a project's project members, its lead and the rest, independent of who wrote
-  its log: at most one lead, any number of members. A trigger refuses a
-  project that is missing or archived, and a person who is not an active
-  member (SQLSTATE `09000`). A placing or a share of a project that does
-  not exist, or of one its actor cannot read, is refused as its handler
-  loads the project as its reader, before the write's transaction, in
-  the words of its guard
-  ([handlers](../../../../_corpus/doc/architecture.md#handlers)), `membership_project.places`: `no project <id>`; the guard
-  refuses one archived in the trigger's words, so one of no lead and no
-  members, where no row is written for the trigger to judge, is refused
-  too. A placing
-  replaces all of a project's members.
+- A project's project members, its lead and the rest, are no table of
+  the graft's: they are core's tenures of `project-lead` and
+  `project-member` held for the project ([roles](#roles)). A placing or
+  a share of a project that does not exist, or of one its actor cannot
+  read, is refused as its handler loads the project as its reader,
+  before the write's transaction, in the words of its guard
+  ([handlers](../../../../_corpus/doc/architecture.md#handlers)),
+  `membership_project.places` (`server/drivers/pg/004-place.sql`): `no
+  project <id>`; the guard refuses one archived, and one naming a person
+  who is not an active member, so a project's members are active
+  members. A placing replaces all of a project's members.
 
 The app role may select and insert, and take a share's id from its
 sequence, which its handler claims before it appends; the guards role
@@ -49,27 +67,17 @@ may select.
 A share is a record of its own, commented `'record: …'`: it names its
 owning circle, `circle`, a foreign key into core's circles ([owning
 circle](../../../../_corpus/doc/architecture.md#sql)), the root's, the
-assembly's, unless the write that makes it names another. `lead` and
-`member` are link tables ([link
-tables](../../../../_corpus/doc/architecture.md#link-tables)): their rows link a
-member to a project as one of its project members and are no records of their own, so they keep
-no circle of their own and declare their ends, `project =
-project.project.id, member = membership.member.address`. They take
-core's policy `ends`, so a project's members read where the project and the member
-both read, each under its own feat's row-level policies, in its own
-circle. A placing names the project's circle, the one its power is
-asked over. Its reads read them through core's `circle.linked` instead,
-the leads and members either of whose ends their reader reads
-([reading](../../core/feats/circle/index.md#reading)), so a project's
-members show to a reader of either end, the other as Restricted
-([permission
-propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+assembly's, unless the write that makes it names another. A tenure
+reads as core's structure reads ([who reads the
+structure](../../core/feats/circle/index.md#who-reads-the-structure)). A
+placing names the project's circle, the one its power is asked over and
+the one its tenures are held in.
 
 ## Reads
 
-membership-project reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): project's `project.portfolio` and membership's `membership.roster`, each reading as its reader, with a member's name from core's `person.person`, and `membership.active`, whether a person is an active member on a day. `membership_project.pot` reads as its reader too, so a project's pot shows only to whoever reads the project.
+membership-project reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): project's `project.portfolio` and membership's `membership.roster`, each reading as its reader, with a member's name from core's `person.person`, and `membership.active`, whether a person is an active member on a day. It reads the tenures by core's `circle.seat`. `membership_project.pot` reads as its reader too, so a project's pot shows only to whoever reads the project.
 
-Its reads of a project's members read `lead` and `member` through `circle.linked`, so its project members show to a reader of either end, a member its reader cannot read, by `membership.roster` and `person.person`, as Restricted, by its role's words alone, never their address or their name: a project's lead, on the project's page, shows such a member as Restricted, their address and name null, and its project members show each such member as a Restricted row after those they read, each drawn in the page's Related as Restricted, a lead or a member. It reads only the project members of a project its reader reads, so a reader of the members alone sees no project member of a project they do not read. `_tests/reads.test.ts` (`cella test slice membership-project`) holds each as a reader of the project alone, of the members alone and of both. A share is a record of its own, not a link, and shows as its own row's policies say.
+Its reads of a project's members read its tenures by `circle.seat`, each of a project its reader reads by `project.portfolio`, so its project members show to a reader of either end, a member its reader cannot read, by `membership.roster` and `person.person`, as Restricted, by its role's words alone, never their address or their name: a project's lead, on the project's page, shows such a member as Restricted, their address and name null, and its project members show each such member as a Restricted row after those they read, each drawn in the page's Related as Restricted, a lead or a member. It reads only the project members of a project its reader reads, so a reader of the members alone sees no project member of a project they do not read. `_tests/reads.test.ts` (`cella test slice membership-project`) holds each as a reader of the project alone, of the members alone and of both. A share is a record of its own, not a link, and shows as its own row's policies say.
 
 Its share's trigger reads the project by project's `project.pinned`, which locks its row FOR UPDATE as its reader. Its guards read them as `cella_guards`, whom the feats' row-level policies let read the whole, so a guard judging past what its reader reads needs no feat's guard query.
 
@@ -119,6 +127,10 @@ membership-project`) holds each guard's `WHEN`s equal to its rules
 compiled, and refusing and allowing as `decide` does over generated
 states.
 
+A placing's guard reads, past the project, whether each person it names
+is an active member on the verdict date, by `membership.active`: one
+who is not is refused, the lead first, then the members in their order.
+
 `002-powers.sql` registers the power in `cella.power`, and the
 membership feat checks it. A placing and a share bind no record past their
 project but a member, which is no end, as a person is, so neither
@@ -130,7 +142,9 @@ propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 ## Invariants
 
-- a project's lead and members are active members, of a live project;
+- a project's lead and members are active members, of a live project,
+  each holding the project's role by a tenure naming it, at most one
+  lead a project;
 - a share goes to an active member (`membership.active` on the verdict
   date), from a live project with a budget;
 - shares never exceed the budget (`membership_project.within`), and the
@@ -151,18 +165,22 @@ its amount, to its member from its project, granted on the day its
 entry names, which its entry carries; the graft's trigger judges it
 against the member and what is left of the budget again, as it did.
 
-A placing folds by `membership_project.fold_place` (`server/drivers/pg/005-folds.sql`): its
-entry's lead and members replace the project's members, as the write did,
-and the trigger judges them again. The op was named
+A placing folds by `membership_project.fold_place`
+(`server/drivers/pg/005-folds.sql`), which calls core's
+`circle.fold_tenures`: its entry carries the tenures it seated and
+ended, `tenures`, as core's published tenure write made them, and core
+seats and ends each so again, by the seat ids it names, on the entry's
+day.
+ The op was named
 `membership-project:project:crew` before it was renamed `place`, and
 changed by expand and contract ([V.
 Evolution](../../../../_corpus/doc/architecture.md#v-evolution)): no
 handler writes the old op, which registers no power, and the entries
-the log already holds of it fold by `fold_place` too.
+the log already holds of it carry no tenures, so they fold to nothing.
 
 Its evolve, `shared/models/evolve.ts`, makes the same shares and project
 members from its own domain events, `shared` and `placed`, from the
-shares and project members the founding carried: a share under the id
+shares and the running tenures of its two roles the founding carried: a share under the id
 its entry names, in the currency it names, the coop's base where it
 names none, and a placing written whole replacing the one before it,
 one of no lead and no members leaving none. `crewed` is the old op's
@@ -179,14 +197,19 @@ equality](../../../../_corpus/doc/architecture.md#replay-equality)).
 
 `place` and `share` load, decide, evolve and append, as expense's grafts
 do ([handlers](../../../../_corpus/doc/architecture.md#handlers)), in
-`server/handlers/`. `place` loads the project and its project members,
-with the verdict date, a project not there refused there in its guard's
+`server/handlers/`. `place` loads the project, the running tenures of its two roles held
+for it, its project members as they make them, and the first person it
+names who is not an active member, with the verdict date, a project not there refused there in its guard's
 words, "no project p-404"; reads the command as its domain event,
 `placed`, by the actor on the verdict date, and evolves the project
-members loaded by it; judges the project by membership-project's rules,
-so one archived is refused though an empty placing writes no row; and
-appends the project members evolve leaves, its lead and members
-replaced whole, or none. A placing is confluent, the last one winning,
+members loaded by it; judges the project and the people it names by membership-project's
+rules, so one archived is refused though an empty placing seats no one;
+and seats the project members evolve leaves, its lead and members
+replaced whole, or none, by core's published tenure write: each running
+tenure evolve no longer holds ends on the verdict date
+(`unseatingHeld`), each it holds that none runs for is seated from it
+(`seatingHeld`) in the project's circle, and one still held runs on.
+Its entry carries the tenures it seated and ended, `tenures`. A placing is confluent, the last one winning,
 so the append checks no version. `share` loads the
 project, claiming the id the share takes, a project not there refused
 in its trigger's words; reads the command as `shared`, in the project's
@@ -202,14 +225,18 @@ authority.
 add up within the budget, one beyond it, to a member not active or from
 a project with no budget is refused, and `covers` refuses a budget below
 its shares or in another currency. `_tests/place.test.ts`: the
-placing's guard refuses a project missing or archived.
+placing's guard refuses a project missing or archived, and a person who
+is not an active member.
 `_tests/folds.test.ts`: a share and a placing fold as their entries name
-them. `_tests/evolve.test.ts`: a fixture log folded by its folds and
+them, the placing's tenures by their seat ids. `_tests/evolve.test.ts`: a fixture log folded by its folds and
 replayed by its evolve gives the same shares and project members, row
 for row, from what the founding carried. `_tests/writes.test.ts`: a
 share is granted under the id it claims and one beyond the budget
-refused, a placing replaces the project's members whole and empties
-them, and a project not there or archived is refused.
+refused; a placing seats a lead and two members as tenures naming the
+project, read back so, a second replaces them whole, ending those it
+drops and keeping one it names again, and one of none empties them; a
+project not there or archived, and a person who is no active member,
+are refused.
 `_tests/conformance.test.ts` holds its guards equal to its rules and
 replays a fixture log holding `shared`, `placed` and the old op's
 `crewed` at every version through its upcaster chain into its evolve,
@@ -251,9 +278,10 @@ layer, and no `src/`.
 | Folder | Layer | Holds |
 |---|---|---|
 | `shared/models/` | models | a project's pot, its shares and a member's, its actions, its rules and its evolve; `./models` |
-| `server/ports/` | interfaces | `Places`, what its handlers need of storage |
+| `server/ports/` | interfaces | `Places`, what its handlers need of storage and of core's tenures |
 | `server/handlers/` | handlers | `place` and `share`, each taking a list and handed its port, and `placing` and `sharing`, one item's write each |
-| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Places` port, the project and its project members loaded, a share's id claimed, and the placing and the share appended over `membership_project.lead`, `.member` and `.share`; its reads of each project's pot and each member's shares; its rules compiled to its guards' SQL; and its replay equality, `against` |
+| `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Places` port, the project and its project members loaded, a share's id claimed, and the placing seated through core's published tenure write and the share appended over `membership_project.share`;
+ its reads of each project's pot and each member's shares; its rules compiled to its guards' SQL; and its replay equality, `against` |
 | `server/api/` | api | its slice on projects and people, its writes bound to the pg driver, its analytical contract and `against`; `./api` |
 | `client/components/` | components | `ProjectMembers`, `Shares` and `Held` |
 | `client/api/views/` | app | what it adds to projects and people; `./app` |

@@ -18,28 +18,24 @@ END;
 
 SELECT cella.lets_fold('membership-project:project:share', 1, 'membership_project.fold_share(jsonb)', 'membership-project');
 
--- membership-project:project:place: who leads the project, under the
--- member the entry names, or no one where it names none, and who else
--- is on it, replaced whole by the members it lists; the graft's trigger
--- refuses one not an active member on the entry's day, as it did.
+-- membership-project:project:place: who leads the project and who else
+-- is on it, as core's tenures held for it: the tenures its entry carries,
+-- `tenures`, ended and seated again by their seat ids on the entry's day
+-- by core's `circle.fold_tenures`, as core's published tenure write made
+-- them.
 CREATE FUNCTION membership_project.fold_place(entry jsonb) RETURNS void
 LANGUAGE sql
 BEGIN ATOMIC
-  DELETE FROM membership_project.lead WHERE project = fold_place.entry -> 'payload' ->> 'project';
-  INSERT INTO membership_project.lead (project, member)
-  SELECT fold_place.entry -> 'payload' ->> 'project', fold_place.entry -> 'payload' ->> 'lead'
-  WHERE fold_place.entry -> 'payload' ->> 'lead' IS NOT NULL;
-  DELETE FROM membership_project.member WHERE project = fold_place.entry -> 'payload' ->> 'project';
-  INSERT INTO membership_project.member (project, member)
-  SELECT fold_place.entry -> 'payload' ->> 'project', m
-  FROM jsonb_array_elements_text(coalesce(fold_place.entry -> 'payload' -> 'members', '[]')) m;
+  SELECT circle.fold_tenures(fold_place.entry);
 END;
 
 SELECT cella.lets_fold('membership-project:project:place', 1, 'membership_project.fold_place(jsonb)', 'membership-project');
 
 -- membership-project:project:crew, the same op before its rename to
 -- place, which writes nothing now: the entries the log already holds of
--- it fold as place's do (architecture.md, "V. Evolution").
+-- it fold as place's do, carrying no tenures (architecture.md, "V.
+-- Evolution").
+
 SELECT cella.lets_fold('membership-project:project:crew', 1, 'membership_project.fold_place(jsonb)', 'membership-project');
 
 -- The version of each of its own domain events its folds make of an

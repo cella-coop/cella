@@ -1,8 +1,12 @@
 import { whole, type Db } from '@cella/org-db'
 import type { Evolved, Shared } from '../../../shared/models/evolve.ts'
+import { heldFor, roles } from '../../../shared/models/actions.ts'
 
 // Replay equality (architecture.md, "Replay equality"): each way the
 // shares and project members `db`, a folded scope, holds differ from `state`,
+// the project members read from core's running tenures of the project
+// lead and project member roles held for each project,
+
 // evolved from its log: a share or a project's members on one side alone, a share of
 // another project, member, currency, amount or day, or a project's
 // members of another lead or others, on its other. Every column but a share's
@@ -14,11 +18,16 @@ export async function against(db: Db, state: Evolved, only?: string[]): Promise<
     [only ?? null],
   )
   const { rows: members } = await db.query<{ project: string; lead: string | null; members: string[] }>(
-    `SELECT c.project, l.member AS lead, coalesce((SELECT array_agg(m.member ORDER BY m.member) FROM membership_project.member m WHERE m.project = c.project), '{}') AS members
-     FROM (SELECT project FROM membership_project.lead UNION SELECT project FROM membership_project.member) c
-     LEFT JOIN membership_project.lead l ON l.project = c.project
+    `SELECT c.project, c.lead, c.members
+     FROM (
+       SELECT substr(s.held, length($2) + 1) AS project, max(s.member) FILTER (WHERE s.role = $3) AS lead,
+         coalesce(array_agg(s.member ORDER BY s.member) FILTER (WHERE s.role = $4), '{}') AS members
+       FROM circle.seat s
+       WHERE starts_with(s.held, $2) AND s.role IN ($3, $4) AND s.until IS NULL
+       GROUP BY s.held
+     ) c
      WHERE $1::text[] IS NULL OR c.project = ANY($1) ORDER BY c.project`,
-    [only ?? null],
+    [only ?? null, heldFor(''), roles.lead, roles.member],
   )
   const ours = (project: string) => !only || only.includes(project)
   const differ: string[] = []

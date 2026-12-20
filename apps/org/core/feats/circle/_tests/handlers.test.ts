@@ -126,7 +126,7 @@ test('a role made and amended and seats added and ended write what evolve leaves
     [...s.members.values()].sort((a, b) => a.id - b.id),
   )
   assert.deepEqual(
-    await seated(`SELECT id::float8 AS id, holder, role, circle, to_char(since, 'YYYY-MM-DD') AS since, to_char(until, 'YYYY-MM-DD') AS until FROM circle.tenure WHERE true`),
+    await seated(`SELECT id::float8 AS id, holder, role, circle, held, to_char(since, 'YYYY-MM-DD') AS since, to_char(until, 'YYYY-MM-DD') AS until FROM circle.tenure WHERE true`),
     [s.tenures.get(tenure.seat)],
   )
 })

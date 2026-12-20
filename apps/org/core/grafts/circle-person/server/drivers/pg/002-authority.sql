@@ -130,17 +130,22 @@ COMMENT ON POLICY own ON circle_person.support_mandate IS 'shared: a support per
 -- the participant's: it is no seat. Each is clamped to that circle,
 -- `within`, so it reaches that circle's records alone, whatever its scope
 -- (`reaches`): one scoped over every circle reaches that circle's, and
--- one scoped over another circle reaches none. It is the one place the
+-- one scoped over another circle reaches none. `record` is the record
+-- the seat's tenure is held for, null for any other seat, which a mandate
+-- scoped `held` covers alone (`held_for`); such a tenure holds its role's
+-- mandates alone, never the participant's, since it is no seat in its
+-- circle. It is the one place the
+
 -- seats and the mandates are joined: `may` and `covered` ask it,
 -- `why_not` reads the same seats and mandates, and a person's page lists
 -- it.
-CREATE FUNCTION circle_person.holds(person text, day date) RETURNS TABLE (mandate bigint, circle text, within text)
+CREATE FUNCTION circle_person.holds(person text, day date) RETURNS TABLE (mandate bigint, circle text, within text, record text)
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT DISTINCT m.id, p.circle, NULL::text
+  SELECT DISTINCT m.id, p.circle, NULL::text, p.held
   FROM circle.seat p
-  JOIN circle.mandate m ON m.grantee = p.role OR m.grantee = 'participant'
-    OR m.grantee = circle.circle_role(p.circle, p.role) OR m.grantee = circle.circle_role(p.circle, 'participant')
+  JOIN circle.mandate m ON m.grantee = p.role OR m.grantee = circle.circle_role(p.circle, p.role)
+    OR (p.held IS NULL AND (m.grantee = 'participant' OR m.grantee = circle.circle_role(p.circle, 'participant')))
   WHERE p.member = holds.person
     AND NOT circle.templated(m.grantee, m.scope)
     AND circle_person.counts(p.member, p.circle, holds.day)
@@ -150,7 +155,7 @@ BEGIN ATOMIC
     AND (m.until IS NULL OR m.until > holds.day)
     AND (m.revoked IS NULL OR m.revoked > holds.day)
   UNION
-  SELECT m.id, s.circle, s.circle
+  SELECT m.id, s.circle, s.circle, NULL::text
   FROM circle_person.support_mandate s
   JOIN circle.mandate m ON m.grantee = s.role OR m.grantee = circle.circle_role(s.circle, s.role)
   WHERE s.person = holds.person
@@ -173,6 +178,24 @@ CREATE FUNCTION circle_person.reaches(scope text, held text, within text, about 
 LANGUAGE sql IMMUTABLE
 RETURN circle.covers(reaches.scope, reaches.held, reaches.about)
   AND (reaches.within IS NULL OR reaches.about IS NULL OR reaches.about = reaches.within);
+
+-- Whether a person may use a power over the record `record`, a Ref, of the
+-- circle `about`, on a day, by a mandate scoped `held`: one they hold
+-- (`holds`) by a tenure held for that record in that circle, which covers
+-- it and no other record, within its limit for `cents` where the write
+-- carries an amount. Only an end a write binds is judged by it
+-- (`unbound`), so it opens no rows and allows no write of its own.
+CREATE FUNCTION circle_person.held_for(actor text, power text, cents bigint, record text, about text, day date) RETURNS boolean
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT EXISTS (
+    SELECT FROM circle_person.holds(held_for.actor, held_for.day) h
+    JOIN circle.mandate m ON m.id = h.mandate
+    WHERE m.power = held_for.power AND m.scope = 'held'
+      AND h.record = held_for.record AND h.circle = held_for.about
+      AND (m."limit" IS NULL OR held_for.cents IS NULL OR held_for.cents <= cella.minor(m."limit"))
+  );
+END;
 
 -- Whether a person may use a power over a record of the circle `about`
 -- on a day: a mandate they hold (`holds`) grants it, whose scope covers
@@ -296,7 +319,7 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   WITH held AS (
     SELECT m.id, p.role AS grantee, m.issuer, m.currency, m."limit", m.budget, m.per, m.scope, m."from", m.until, m.revoked,
-      p.circle AS seated, p.until AS ended,
+      p.circle AS seated, p.until AS ended, p.held AS record,
       (p.since IS NULL OR p.since <= why_not.day) AND (p.until IS NULL OR p.until > why_not.day) AS sitting,
       (m."from" IS NULL OR m."from" <= why_not.day) AND (m.until IS NULL OR m.until > why_not.day)
         AND (m.revoked IS NULL OR m.revoked > why_not.day) AS standing,
@@ -347,8 +370,11 @@ BEGIN ATOMIC
     WHEN EXISTS (SELECT FROM held h WHERE h.sitting AND h.standing) THEN (
       SELECT 'the actor holds ' || why_not.power || ' by no mandate covering ' || w.about || '''s records'
         || ': mandate ' || h.id || ' grants it to ' || h.grantee || ' in ' || h.seated
-        || ' over ' || CASE h.scope WHEN 'own' THEN h.seated ELSE h.scope END || '''s records, issued by ' || h.issuer
+        || ' over ' || CASE h.scope WHEN 'own' THEN h.seated || '''s records'
+             WHEN 'held' THEN coalesce(h.record, 'no record') || ' alone, the record its tenure is held for'
+             ELSE h.scope || '''s records' END || ', issued by ' || h.issuer
         || '; ' || coalesce('a tenure of a role holding it there, ' || o.said || ', or ', '')
+        || CASE h.scope WHEN 'held' THEN 'a tenure of ' || h.grantee || ' held for the record the write binds, or ' ELSE '' END
         || 'a motion of ' || h.issuer || ' granting it over ' || w.about || '''s records would allow it'
       FROM held h, holders o, wanted w
       WHERE h.sitting AND h.standing
@@ -421,15 +447,19 @@ REVOKE EXECUTE ON FUNCTION circle_person.register_owning(text, regprocedure, tex
 -- the record it writes: `member`, the payload's member naming that
 -- record's id, which a payload binding no record at that end leaves out
 -- or null; `fn`, `(id) → text`, the owning circle of the record at that
--- end by its id, or null where there is none; and `power`, the power
--- that end's feat names over its records. A graft's migration registers
--- each by `register_binding`, and never inserts the row itself.
+-- end by its id, or null where there is none; `power`, the power that
+-- end's feat names over its records; and `kind`, where it names one, the
+-- kind of record at that end, as its Ref `<kind>/<id>` is written, so a
+-- mandate scoped `held` on a tenure held for that record covers it
+-- (`held_for`). A graft's migration registers each by
+-- `register_binding`, and never inserts the row itself.
 CREATE TABLE circle_person.binding (
   op text NOT NULL,
   member text NOT NULL,
   fn regprocedure NOT NULL,
   power text NOT NULL,
   owner text NOT NULL,
+  kind text CHECK (kind ~ '^[a-z][a-z0-9-]*$'),
   PRIMARY KEY (op, member)
 );
 
@@ -437,14 +467,14 @@ COMMENT ON TABLE circle_person.binding IS 'registry: how an op reads the owning 
 
 GRANT SELECT ON circle_person.binding TO cella_app, cella_guards;
 
-CREATE FUNCTION circle_person.register_binding(op text, member text, fn regprocedure, power text, owner text) RETURNS void
+CREATE FUNCTION circle_person.register_binding(op text, member text, fn regprocedure, power text, owner text, kind text DEFAULT NULL) RETURNS void
 LANGUAGE sql
 BEGIN ATOMIC
-  INSERT INTO circle_person.binding (op, member, fn, power, owner)
-  VALUES (register_binding.op, register_binding.member, register_binding.fn, register_binding.power, register_binding.owner);
+  INSERT INTO circle_person.binding (op, member, fn, power, owner, kind)
+  VALUES (register_binding.op, register_binding.member, register_binding.fn, register_binding.power, register_binding.owner, register_binding.kind);
 END;
 
-REVOKE EXECUTE ON FUNCTION circle_person.register_binding(text, text, regprocedure, text, text) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION circle_person.register_binding(text, text, regprocedure, text, text, text) FROM PUBLIC;
 
 -- Each payload member of an op naming a member of the coop, which is no
 -- end, as a person is: the op is judged over its own record's circle
@@ -548,9 +578,11 @@ END;
 -- Why an actor may not bind the records a write of `op` binds past its
 -- own, on a day: the first end, in `owning_of`'s order, whose record is
 -- not there, or over whose circle they lack the power its feat names, as
--- `refused` says it, with no amount; null where they may bind them all,
--- or where the op binds nothing. Its reason names the op and the end's
--- circle first, and never a person.
+-- `refused` says it, with no amount, and over which no mandate scoped
+-- `held` they hold by a tenure held for that very record, its Ref the
+-- end's `kind` and id, gives it (`held_for`); null where they may bind
+-- them all, or where the op binds nothing. Its reason names the op and
+-- the end's circle first, and never a person.
 CREATE FUNCTION circle_person.unbound(actor text, op text, payload jsonb, day date) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -559,8 +591,16 @@ BEGIN ATOMIC
     ELSE unbound.op || ' binds a record of ' || e.circle || ': ' || e.why
   END
   FROM circle_person.owning_of(unbound.op, unbound.payload) WITH ORDINALITY o(circle, power, n)
+  LEFT JOIN (
+    SELECT 1 + row_number() OVER (ORDER BY x.member) AS n, x.kind || '/' || (unbound.payload ->> x.member) AS record
+    FROM circle_person.binding x
+    WHERE x.op = unbound.op AND unbound.payload ->> x.member IS NOT NULL
+  ) r ON r.n = o.n
   CROSS JOIN LATERAL (
-    SELECT o.circle, o.n, CASE WHEN o.circle IS NOT NULL THEN circle_person.refused(unbound.actor, o.power, NULL, o.circle, unbound.day) END AS why
+    SELECT o.circle, o.n, CASE
+      WHEN o.circle IS NOT NULL AND NOT coalesce(circle_person.held_for(unbound.actor, o.power, NULL, r.record, o.circle, unbound.day), false)
+        THEN circle_person.refused(unbound.actor, o.power, NULL, o.circle, unbound.day)
+    END AS why
   ) e
   WHERE e.n > 1 AND (e.circle IS NULL OR e.why IS NOT NULL)
   ORDER BY e.n

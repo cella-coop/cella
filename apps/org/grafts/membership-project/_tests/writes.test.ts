@@ -2,10 +2,13 @@
 // the membership and project feats and this graft: a share is granted
 // under the id it claims, in its project's currency on the verdict date,
 // and one beyond what is left of the budget refused by the graft's
-// trigger; a placing written whole replaces the one before it, one of no
-// lead and no members leaving none; a project not there is refused before
-// anything is written, and one archived by the placing's rules. Run by
-// `cella test slice membership-project`.
+// trigger; a placing seats its lead and members as tenures of the project
+// lead and project member roles naming the project, one written whole
+// replacing the one before it, ending the tenures it drops and keeping
+// one it names again, and one of no lead and no members leaving none; a
+// project not there is refused before anything is written, and one
+// archived, or naming a person who is no active member, by the placing's
+// rules. Run by `cella test slice membership-project`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -22,12 +25,20 @@ const db = new pg.Client()
 const scope = 'test.example'
 const actor = 'camille@test.example'
 const hugo = 'hugo@test.example'
+const yusuf = 'yusuf@test.example'
+const ines = 'ines@test.example'
 const as: Deps = { db, actor, sign: signer(scope, actor, fixture(actor, 'laptop')) }
 const reason = (out: { state: string; reason?: string }) => (out.state === 'refused' ? (out.reason ?? '') : `not refused: ${out.state}`)
-const membersOf = async (project: string) => ({
-  lead: (await db.query<{ member: string }>('SELECT member FROM membership_project.lead WHERE project = $1', [project])).rows.map((r) => r.member),
-  members: (await db.query<{ member: string }>('SELECT member FROM membership_project.member WHERE project = $1 ORDER BY member', [project])).rows.map((r) => r.member),
-})
+// The tenures held for a project, running or ended, by seat, each its
+// holder, its role, the circle it is held in, and its days.
+const tenuresOf = async (project: string) =>
+  (await db.query<{ seat: number; holder: string; role: string; circle: string; since: string; until: string | null }>(
+    `SELECT id::float8 AS seat, holder, role, circle, to_char(since, 'YYYY-MM-DD') AS since, to_char(until, 'YYYY-MM-DD') AS until
+     FROM circle.tenure WHERE held = 'projects/' || $1 ORDER BY id`,
+    [project],
+  )).rows
+const running = async (project: string) =>
+  (await tenuresOf(project)).filter((t) => t.until === null).map((t) => `${t.role} ${t.holder}`).sort()
 
 before(async () => {
   await db.connect()
@@ -42,7 +53,7 @@ before(async () => {
   await db.query(`CREATE FUNCTION public.anyone(actor text, device bytea) RETURNS text LANGUAGE sql STABLE RETURN NULL`)
   await db.query('DELETE FROM cella.keyring')
   await db.query(`INSERT INTO cella.keyring (fn, owner) VALUES ('public.anyone(text, bytea)', 'test')`)
-  for (const [address, name] of [[actor, 'Camille Martin'], [hugo, 'Hugo Lefèvre']]) {
+  for (const [address, name] of [[actor, 'Camille Martin'], [hugo, 'Hugo Lefèvre'], [yusuf, 'Yusuf Kaya']]) {
     await db.query(
       `WITH person AS (INSERT INTO person.person (address, name) VALUES ($1, $2) ON CONFLICT DO NOTHING) INSERT INTO membership.member (address, status, since, shares) VALUES ($1, 'active', '2021-03-01', 1)`,
       [address, name],
@@ -70,19 +81,47 @@ test('a share is granted under the id it claims, in its project\'s currency on t
   assert.equal(reason(await share({ project: 'p-404', member: hugo, amount: 100 }, as)), 'no project p-404')
 })
 
-test('a placing written whole replaces the one before it, and one of no lead and no members leaves none', async () => {
-  const out = await place({ project: 'ferrand', lead: hugo, members: [hugo, actor] }, as)
+test('a placing seats a lead and two members as tenures naming the project, in its circle, read back so', async () => {
+  const out = await place({ project: 'ferrand', lead: hugo, members: [actor, yusuf] }, as)
   assert.equal(out.state, 'settled', reason(out))
-  assert.deepEqual(await membersOf('ferrand'), { lead: [hugo], members: [actor, hugo] })
-  const again = await place({ project: 'ferrand', lead: null, members: [actor] }, as)
+  const { circle } = (await db.query<{ circle: string }>(`SELECT circle FROM project.project WHERE id = 'ferrand'`)).rows[0]
+  const held = await tenuresOf('ferrand')
+  assert.deepEqual(held.map(({ seat: _, ...t }) => t), [
+    { holder: hugo, role: 'project-lead', circle, since: '2026-10-24', until: null },
+    { holder: actor, role: 'project-member', circle, since: '2026-10-24', until: null },
+    { holder: yusuf, role: 'project-member', circle, since: '2026-10-24', until: null },
+  ])
+  assert.deepEqual(out.state === 'settled' && out.value.tenures, {
+    ended: [],
+    seated: held.map((t) => ({ seat: t.seat, circle, member: t.holder, role: t.role, held: 'projects/ferrand' })),
+  })
+  const { rows } = await db.query<{ member: string }>(`SELECT member FROM circle.seated($1, '2026-10-24') AS s(member) WHERE member = ANY($2)`, [circle, [hugo, actor, yusuf]])
+  assert.deepEqual(rows, [], 'being placed seats no one in the project\'s circle')
+})
+
+test('a second placing replaces the first whole, ending the tenures it drops and keeping one it names again, and one of none leaves none', async () => {
+  const kept = (await tenuresOf('ferrand')).find((t) => t.holder === actor)!
+  const again = await place({ project: 'ferrand', lead: actor, members: [actor] }, as)
   assert.equal(again.state, 'settled', reason(again))
-  assert.deepEqual(await membersOf('ferrand'), { lead: [], members: [actor] })
+  assert.deepEqual(await running('ferrand'), [`project-lead ${actor}`, `project-member ${actor}`])
+  assert.equal((await tenuresOf('ferrand')).find((t) => t.seat === kept.seat)?.until, null, 'the member named again keeps the tenure she held')
+  assert.deepEqual(
+    (await tenuresOf('ferrand')).filter((t) => t.until !== null).map((t) => `${t.role} ${t.holder} ${t.since}–${t.until}`),
+    [`project-lead ${hugo} 2026-10-24–2026-10-24`, `project-member ${yusuf} 2026-10-24–2026-10-24`],
+    'a tenure seated and ended on one day held its role on no day',
+  )
   const emptied = await place({ project: 'ferrand', lead: null, members: [] }, as)
   assert.equal(emptied.state, 'settled', reason(emptied))
-  assert.deepEqual(await membersOf('ferrand'), { lead: [], members: [] })
+  assert.deepEqual(await running('ferrand'), [])
 })
 
 test('a placing of a project not there is refused before anything is written, and of one archived by its rules', async () => {
   assert.equal(reason(await place({ project: 'p-404', lead: null, members: [] }, as)), 'no project p-404')
   assert.match(reason(await place({ project: 'labels', lead: null, members: [] }, as)), /the project was archived/)
 })
+
+test('a placing naming a person who is no active member is refused, and seats no one', async () => {
+  assert.match(reason(await place({ project: 'ferrand', lead: hugo, members: [ines] }, as)), /a project member named is no active member/)
+  assert.deepEqual(await running('ferrand'), [])
+})
+

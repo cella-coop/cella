@@ -5,7 +5,7 @@
 // same shares and project members, row for row, a placing written whole replacing the
 // one before it and one of no lead and no members leaving none, and
 // another slice's entry changing nothing; replay starts from the shares
-// and project members the founding carried. Run by `cella test slice
+// and the running tenures of its two roles the founding carried. Run by `cella test slice
 // membership-project`.
 
 import { after, before, test } from 'node:test'
@@ -18,6 +18,7 @@ const db = new pg.Client()
 const sacha = 'sacha@evolved.example'
 const camille = 'camille@evolved.example'
 let base = ''
+let circle = ''
 
 const entry = (n: number, op: string, payload: Record<string, unknown>): Entry => ({ n, op, actor: camille, date: '2041-02-03', payload, v: versions })
 
@@ -47,6 +48,7 @@ before(async () => {
     `INSERT INTO project.project (id, title, started, budget) VALUES ('evolved-site', 'Evolved, site', '2041-01-02', cella.amount(100000)), ('evolved-book', 'Evolved, book', '2041-01-02', cella.amount(50000))`,
   )
   base = (await db.query<{ base: string }>('SELECT cella.base() AS base')).rows[0].base
+  circle = (await db.query<{ circle: string }>('SELECT circle.assembly() AS circle')).rows[0].circle
 })
 
 after(async () => {
@@ -54,14 +56,20 @@ after(async () => {
   await db.end()
 })
 
+// A tenure a placing seated, by core's keys, held for the project named.
+const seat = (n: number, member: string, role: string, project: string) => ({ seat: n, circle, member, role: `project-${role}`, held: `projects/${project}` })
+
 test('a log folded by the SQL folds and replayed by evolve gives the same shares and project members, row for row', async () => {
   const log = [
-    entry(1, 'membership-project:project:share', { project: 'evolved-site', member: sacha, amount: 60000, currency: base, circle: 'assembly', share: 9301, granted: '2041-02-03' }),
-    entry(2, 'membership-project:project:share', { project: 'evolved-site', member: camille, amount: 20000, circle: 'assembly', share: 9302, granted: '2041-02-04' }),
-    entry(3, 'membership-project:project:place', { project: 'evolved-site', lead: sacha, members: [sacha, camille], circle: 'assembly' }),
-    entry(4, 'membership-project:project:place', { project: 'evolved-book', lead: camille, members: [], circle: 'assembly' }),
-    entry(5, 'membership-project:project:place', { project: 'evolved-site', lead: null, members: [camille], circle: 'assembly' }),
-    entry(6, 'membership-project:project:place', { project: 'evolved-book', lead: null, members: [], circle: 'assembly' }),
+    entry(1, 'membership-project:project:share', { project: 'evolved-site', member: sacha, amount: 60000, currency: base, circle, share: 9301, granted: '2041-02-03' }),
+    entry(2, 'membership-project:project:share', { project: 'evolved-site', member: camille, amount: 20000, circle, share: 9302, granted: '2041-02-04' }),
+    entry(3, 'membership-project:project:place', {
+      project: 'evolved-site', lead: sacha, members: [sacha, camille], circle,
+      tenures: { ended: [], seated: [seat(9401, sacha, 'lead', 'evolved-site'), seat(9402, sacha, 'member', 'evolved-site'), seat(9403, camille, 'member', 'evolved-site')] },
+    }),
+    entry(4, 'membership-project:project:place', { project: 'evolved-book', lead: camille, members: [], circle, tenures: { ended: [], seated: [seat(9404, camille, 'lead', 'evolved-book')] } }),
+    entry(5, 'membership-project:project:place', { project: 'evolved-site', lead: null, members: [camille], circle, tenures: { ended: [9401, 9402], seated: [] } }),
+    entry(6, 'membership-project:project:place', { project: 'evolved-book', lead: null, members: [], circle, tenures: { ended: [9404], seated: [] } }),
     entry(7, 'contact:contact:update', { contact: 'evolved-mill', fields: ['tags'], values: { tags: [] } }),
   ]
   await db.query('SAVEPOINT logged')
@@ -76,20 +84,27 @@ test('a log folded by the SQL folds and replayed by evolve gives the same shares
   await db.query('ROLLBACK TO SAVEPOINT logged')
 })
 
-test('replay starts from the shares and project members the founding carried', async () => {
-  const { circle } = (await db.query<{ circle: string }>('SELECT circle.assembly() AS circle')).rows[0]
+test('replay starts from the shares and the running tenures of its two roles the founding carried', async () => {
+  const tenure = (id: number, holder: string, role: string, project: string, until: string | null = null) =>
+    ({ id, holder, role: `project-${role}`, circle, held: `projects/${project}`, since: null, until })
   const carried = {
     tables: [
       { table: 'membership_project.share', rows: [{ circle, id: 9311, project: 'evolved-book', member: sacha, currency: base, amount: '30000', granted: '2041-01-20' }] },
-      { table: 'membership_project.lead', rows: [{ project: 'evolved-book', member: sacha }] },
-      { table: 'membership_project.member', rows: [{ project: 'evolved-book', member: sacha }, { project: 'evolved-site', member: camille }] },
+      {
+        table: 'circle.tenure',
+        rows: [
+          tenure(9411, sacha, 'lead', 'evolved-book'), tenure(9412, sacha, 'member', 'evolved-book'), tenure(9413, camille, 'member', 'evolved-site'),
+          tenure(9414, camille, 'lead', 'evolved-book', '2041-01-10'),
+        ],
+      },
     ],
   }
   const founding = entry(1, 'membership-motion:scope:found', { carried })
   const logged = [
     founding,
     entry(2, 'membership-project:project:share', { project: 'evolved-book', member: camille, amount: 10000, currency: base, circle, share: 9312, granted: '2041-02-03' }),
-    entry(3, 'membership-project:project:place', { project: 'evolved-site', lead: camille, members: [], circle }),
+    entry(3, 'membership-project:project:place', { project: 'evolved-site', lead: camille, members: [], circle, tenures: { ended: [9413], seated: [seat(9415, camille, 'lead', 'evolved-site')] } }),
+
   ]
   const state = replay(logged, base)
   assert.deepEqual([...state.shares.keys()], [9311, 9312])

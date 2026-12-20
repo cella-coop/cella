@@ -57,12 +57,14 @@ export interface EvolvedMember {
   until: string | null
 }
 
-// A tenure of a role as `circle.tenure` holds it.
+// A tenure of a role as `circle.tenure` holds it, `held` the record it
+// is held for, a Ref, or null.
 export interface EvolvedTenure {
   id: number
   holder: string
   role: string
   circle: string
+  held: string | null
   since: string | null
   until: string | null
 }
@@ -147,6 +149,7 @@ export type Event =
   | { type: 'made'; n: number; role: string; circle: string; name: string; duty: string; holders: number | null }
   | { type: 'remade'; n: number; role: string; was: Record<string, unknown>; name: string | null; duty: string | null; holders?: number | null }
   | { type: 'seated'; n: number; seat: number; circle: string; member: string; role: string | null; day: string }
+  | { type: 'tenured'; n: number; seat: number; circle: string; member: string; role: string; record: string; day: string }
   | { type: 'unseated'; n: number; seat: number; role: string | null; day: string }
   | { type: 'joined'; n: number; seat: number; circle: string; role: string; day: string }
   | { type: 'left'; n: number; seat: number; day: string }
@@ -161,7 +164,7 @@ export type Event =
 // Each domain event's version, frozen once written (architecture.md,
 // "Domain events over time").
 export const versions = {
-  created: 1, amended: 1, arranged: 1, made: 1, remade: 1, seated: 1, unseated: 1, joined: 1, left: 1,
+  created: 1, amended: 1, arranged: 1, made: 1, remade: 1, seated: 1, tenured: 1, unseated: 1, joined: 1, left: 1,
   shown: 1, hidden: 1, enabled: 1, iconed: 1, viewed: 1, installed: 1, retired: 1,
 } as const satisfies Versions<Event>
 
@@ -187,6 +190,29 @@ const written = (entry: Entry, type: Event['type']): number => {
 // `circle.fold_admitting` reads it. The shell names the op, since a
 // feat names no other feat's.
 export type Admits = (entry: Entry) => Record<string, unknown> | null
+
+// What another slice's write carries of the tenures it seated and ended
+// for a record by core's published tenure write, under `tenures`, by
+// circle's own keys, or null for an entry that seats no one, as
+// `circle.fold_tenures` reads it. The shell names the op, as it names an
+// admission's.
+export type Holds = (entry: Entry) => { ended?: unknown[]; seated?: Record<string, unknown>[] } | null
+
+// The events an entry's tenures are, in the order `circle.fold_tenures`
+// applies them: each it ended, then each it seated, by its seat id.
+function tenured(entry: Entry, holds: Holds): Event[] {
+  const t = holds(entry)
+  if (!t) {
+    return []
+  }
+  const at = { n: entry.n }
+  return [
+    ...(t.ended ?? []).map((seat): Event => ({ type: 'unseated', ...at, seat: Number(seat), role: 'held', day: entry.date })),
+    ...(t.seated ?? []).map((s): Event => ({
+      type: 'tenured', ...at, seat: Number(s.seat), circle: String(s.circle), member: String(s.member), role: String(s.role), record: String(s.held), day: entry.date,
+    })),
+  ]
+}
 
 const text = (v: unknown): string | null => (v === null || v === undefined ? null : String(v))
 const list = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : [])
@@ -222,6 +248,12 @@ export function event(entry: Entry, admits: Admits = () => null): Event | null {
         ...('holders' in p ? { holders: p.holders === null ? null : Number(p.holders) } : {}),
       }
     case 'circle:seat:add':
+      if (text(p.held) && text(p.role)) {
+        return {
+          type: 'tenured', ...at, seat: Number(p.seat), circle: String(p.circle), member: String(p.member), role: String(p.role),
+          record: String(p.held), day: entry.date,
+        }
+      }
       return { type: 'seated', ...at, seat: Number(p.seat), circle: String(p.circle), member: String(p.member), role: text(p.role) || null, day: entry.date }
     case 'circle:seat:remove':
       return { type: 'unseated', ...at, seat: Number(p.seat), role: text(p.role) || null, day: entry.date }
@@ -378,7 +410,12 @@ export function evolve(s: Evolved, e: Event): Evolved {
       if (e.role === null) {
         return { ...s, members: new Map(s.members).set(e.seat, { id: e.seat, circle: e.circle, person: e.member, role: null, since: e.day, until: null }) }
       }
-      return { ...s, tenures: new Map(s.tenures).set(e.seat, { id: e.seat, holder: e.member, role: e.role, circle: e.circle, since: e.day, until: null }) }
+      return { ...s, tenures: new Map(s.tenures).set(e.seat, { id: e.seat, holder: e.member, role: e.role, circle: e.circle, held: null, since: e.day, until: null }) }
+    case 'tenured':
+      return {
+        ...s,
+        tenures: new Map(s.tenures).set(e.seat, { id: e.seat, holder: e.member, role: e.role, circle: e.circle, held: e.record, since: e.day, until: null }),
+      }
     case 'joined':
       return { ...s, members: new Map(s.members).set(e.seat, { id: e.seat, circle: e.circle, person: null, role: e.role, since: e.day, until: null }) }
     case 'unseated':
@@ -492,7 +529,7 @@ export function carried(entry: Entry): Evolved | null {
       id: Number(r.id), circle: String(r.circle), person: text(r.person), role: text(r.role), since: text(r.since), until: text(r.until),
     }])),
     tenures: new Map(rows('circle.tenure').map((r) => [Number(r.id), {
-      id: Number(r.id), holder: String(r.holder), role: String(r.role), circle: String(r.circle), since: text(r.since), until: text(r.until),
+      id: Number(r.id), holder: String(r.holder), role: String(r.role), circle: String(r.circle), held: text(r.held), since: text(r.since), until: text(r.until),
     }])),
     groups: new Map(rows('circle.feature_group').map((r) => [String(r.id), { id: String(r.id), name: String(r.name), position: Number(r.position) }])),
     features: new Map(rows('circle.feature').map((r) => [String(r.feat), { feat: String(r.feat), group: String(r.group), position: Number(r.position) }])),
@@ -517,12 +554,13 @@ export const none = (): Evolved => ({
 // The state a log's settled entries make, in order: from the state its
 // founding carried, each event upcast from the version its entry was
 // written at to the latest and evolved on the state before it, the
-// members an admission seats among them (`admits`). An admission's entry
+// members an admission seats among them (`admits`), and the tenures
+// another slice's write seated and ended for a record (`holds`). An admission's entry
 // is another slice's, stamped with that slice's versions alone, since a
 // feat registers versions for its own ops only: the seat circle reads
 // from it by its own keys is made at its latest, as an `erased` a
 // replay makes from an erasure is.
-export function replay(entries: Iterable<Entry>, admits: Admits = () => null): Evolved {
+export function replay(entries: Iterable<Entry>, admits: Admits = () => null, holds: Holds = () => null): Evolved {
   let state = none()
   for (const entry of entries) {
     state = carried(entry) ?? state
@@ -531,6 +569,12 @@ export function replay(entries: Iterable<Entry>, admits: Admits = () => null): E
       const from = entry.op.startsWith('circle:') ? written(entry, was.type) : versions[was.type]
       state = evolve(state, upcast<Event>(versions, upcasters, was, from))
     }
+    if (!entry.op.startsWith('circle:')) {
+      for (const e of tenured(entry, holds)) {
+        state = evolve(state, e)
+      }
+    }
   }
   return state
 }
+

@@ -169,19 +169,19 @@ export const postgres = (tx: Db): Circles => ({
   // role's, its membership. The oldest running first, the one a seat ends.
   async seats(named, fresh) {
     const where = named.member === null
-      ? `FROM circle.member s WHERE s.circle = $1::text AND s.role = $3::text AND s.person IS NULL AND $2::text IS NULL`
+      ? `FROM circle.member s WHERE s.circle = $1::text AND s.role = $3::text AND s.person IS NULL AND $2::text IS NULL AND $5::text IS NULL`
       : named.role === null
-        ? `FROM circle.member s WHERE s.circle = $1::text AND s.person = $2::text AND s.role IS NULL AND $3::text IS NULL`
-        : `FROM circle.tenure s WHERE s.circle = $1::text AND s.holder = $2::text AND s.role = $3::text`
+        ? `FROM circle.member s WHERE s.circle = $1::text AND s.person = $2::text AND s.role IS NULL AND $3::text IS NULL AND $5::text IS NULL`
+        : `FROM circle.tenure s WHERE s.circle = $1::text AND s.holder = $2::text AND s.role = $3::text AND s.held IS NOT DISTINCT FROM $5::text`
     const columns = named.member !== null && named.role !== null
-      ? `s.id::float8 AS id, s.holder, s.role, s.circle`
+      ? `s.id::float8 AS id, s.holder, s.role, s.circle, s.held`
       : `s.id::float8 AS id, s.circle, s.person, s.role`
     const { rows } = await tx.query<{ running: Record<string, unknown>[]; seat: number | null } & By>(
       `SELECT coalesce((SELECT json_agg(r ORDER BY r.id) FROM (
            SELECT ${columns}, to_char(s.since, 'YYYY-MM-DD') AS since, to_char(s.until, 'YYYY-MM-DD') AS until
            ${where} AND s.until IS NULL) r), '[]') AS running,
          CASE WHEN $4::boolean THEN nextval('circle.seat_id')::float8 END AS seat, ${by}`,
-      [named.circle, named.member, named.role, fresh],
+      [named.circle, named.member, named.role, fresh, named.held ?? null],
     )
     const { running, seat, actor, today } = rows[0]
     const held = none()
@@ -252,7 +252,7 @@ export const postgres = (tx: Db): Circles => ({
     for (const [id, t] of next.tenures) {
       const was = from.tenures.get(id)
       if (!was) {
-        await tx.query(`INSERT INTO circle.tenure (id, holder, role, circle, since) VALUES ($1, $2, $3, $4, $5)`, [id, t.holder, t.role, t.circle, t.since])
+        await tx.query(`INSERT INTO circle.tenure (id, holder, role, circle, held, since) VALUES ($1, $2, $3, $4, $5, $6)`, [id, t.holder, t.role, t.circle, t.held, t.since])
       } else if (t.until !== was.until && !(await ended(tx, 'circle.tenure', id, t.until))) {
         return false
       }

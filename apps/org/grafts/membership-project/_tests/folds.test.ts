@@ -2,8 +2,10 @@
 // the app's core, the member and project feats and this graft, in a
 // transaction rolled back after: a share granted under the id, the
 // amount and the day its entry names, and one beyond what is left of the
-// budget refused as its handler's was; a placing replacing a project's
-// members whole; and the op before its rename folding by the same fold.
+// budget refused as its handler's was; a placing's tenures, seated and
+// ended by the seat ids its entry names, on its day, by core's
+// `circle.fold_tenures`; and the op before its rename folding by the same
+// fold.
 // Run by `cella test slice membership-project`.
 
 import { after, before, test } from 'node:test'
@@ -42,17 +44,25 @@ test('a share folds under the id, the amount and the day its entry names, and on
   await db.query('ROLLBACK TO SAVEPOINT refused')
 })
 
-test('a placing folds whole, its lead replaced and its members replaced, and one not an active member is refused', async () => {
+test('a placing folds its tenures, seated and ended by the seat ids its entry names, on its day', async () => {
   await db.query('SAVEPOINT place')
-  await foldPlace(3, { project: 'folded-site', lead: sacha, members: [sacha] })
-  assert.deepEqual((await db.query(`SELECT member FROM membership_project.lead WHERE project = 'folded-site'`)).rows, [{ member: sacha }])
-  assert.deepEqual((await db.query(`SELECT member FROM membership_project.member WHERE project = 'folded-site'`)).rows, [{ member: sacha }])
-  await foldPlace(4, { project: 'folded-site', lead: null, members: [] })
-  assert.deepEqual((await db.query(`SELECT member FROM membership_project.lead WHERE project = 'folded-site'`)).rows, [])
-  assert.deepEqual((await db.query(`SELECT member FROM membership_project.member WHERE project = 'folded-site'`)).rows, [])
-  await assert.rejects(foldPlace(5, { project: 'folded-site', lead: 'nobody@folded.example', members: [] }), /a project member named is no active member/)
+  const { circle } = (await db.query<{ circle: string }>('SELECT circle.assembly() AS circle')).rows[0]
+  const held = 'projects/folded-site'
+  const tenures = async () =>
+    (await db.query(`SELECT id::text AS id, holder, role, circle, to_char(since, 'YYYY-MM-DD') AS since, to_char(until, 'YYYY-MM-DD') AS until FROM circle.tenure WHERE held = $1 ORDER BY id`, [held])).rows
+  await foldPlace(3, {
+    project: 'folded-site', lead: sacha, members: [sacha], circle,
+    tenures: { ended: [], seated: [{ seat: 9101, circle, member: sacha, role: 'project-lead', held }, { seat: 9102, circle, member: sacha, role: 'project-member', held }] },
+  })
+  assert.deepEqual(await tenures(), [
+    { id: '9101', holder: sacha, role: 'project-lead', circle, since: '2041-02-03', until: null },
+    { id: '9102', holder: sacha, role: 'project-member', circle, since: '2041-02-03', until: null },
+  ])
+  await foldPlace(4, { project: 'folded-site', lead: null, members: [], circle, tenures: { ended: [9101, 9102], seated: [] } })
+  assert.deepEqual((await tenures()).map((t) => t.until), ['2041-02-03', '2041-02-03'])
   await db.query('ROLLBACK TO SAVEPOINT place')
 })
+
 
 test('the op before its rename, membership-project:project:crew, folds as place does, and no power lets it be written', async () => {
   const fold = async (op: string) => (await db.query(`SELECT fn::text AS fn FROM cella.fold WHERE op = $1 AND owner = 'membership-project'`, [op])).rows

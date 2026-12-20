@@ -1,4 +1,5 @@
 import { whole, type Db } from '@cella/org-db'
+import { heldFor, roles } from '../../../shared/models/actions.ts'
 import type { Placed, Granted, Held, Pot } from '../../../shared/models/share.ts'
 
 // What each project has shared out, by project, nothing where it has
@@ -23,24 +24,21 @@ export async function pot(db: Db, projects: readonly string[]): Promise<Pot[]> {
   const { rows: members } = await db.query<{ address: string; name: string }>(
     `SELECT m.address, p.name FROM membership.roster m JOIN person.person p ON p.address = m.address WHERE membership.active(m.address, cella.verdict_date()) ORDER BY p.name`,
   )
-  // Its lead and its project members read through core's `circle.linked`,
-  // each of a project its reader reads, so a member they cannot read is
+  // Its lead and members, the running tenures of the project lead and
+  // project member roles held for it, read by core's `circle.seat`, each
+  // of a project its reader reads, so a member they cannot read is
   // Restricted: their address and name null, a project member after those
   // they read.
-  const { rows: leads } = await db.query<Placed & { project: string }>(
-    `SELECT l.project, m.address, p.name FROM circle.linked(NULL::membership_project.lead) l
-     JOIN project.portfolio pr ON pr.id = l.project
-     LEFT JOIN (membership.roster m JOIN person.person p ON p.address = m.address) ON m.address = l.member
-     WHERE l.project = ANY($1::text[])`,
-    [projects],
+  const tenured = (role: string) => db.query<Placed & { project: string }>(
+    `SELECT pr.id AS project, m.address, p.name
+     FROM circle.seat s JOIN project.portfolio pr ON s.held = $2 || pr.id
+     LEFT JOIN (membership.roster m JOIN person.person p ON p.address = m.address) ON m.address = s.member
+     WHERE s.held = ANY($1::text[]) AND s.role = $3 AND s.until IS NULL ORDER BY m.address IS NULL, p.name, m.address`,
+    [projects.map(heldFor), heldFor(''), role],
   )
-  const { rows: placed } = await db.query<Placed & { project: string }>(
-    `SELECT c.project, m.address, p.name FROM circle.linked(NULL::membership_project.member) c
-     JOIN project.portfolio pr ON pr.id = c.project
-     LEFT JOIN (membership.roster m JOIN person.person p ON p.address = m.address) ON m.address = c.member
-     WHERE c.project = ANY($1::text[]) ORDER BY m.address IS NULL, p.name, m.address`,
-    [projects],
-  )
+  const { rows: leads } = await tenured(roles.lead)
+  const { rows: placed } = await tenured(roles.member)
+
   const n = (x: string | null | undefined) => whole(x, true)
   const of = <T extends { project: string }>(all: T[], p: string) => all.filter((r) => r.project === p).map(({ project: _, ...r }) => r)
   return projects.map((p) => {

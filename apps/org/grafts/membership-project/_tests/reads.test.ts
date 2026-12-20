@@ -6,7 +6,10 @@
 // reader of Desk alone, shows its lead and its Yard project member as
 // Restricted, their address and name never, after the project members they read; as
 // a reader of Yard alone shows none, the project being none they
-// read; and as a reader of both shows each whole. A member reads their
+// read; and as a reader of both shows each whole. The lead and the
+// project members are tenures of the project lead and project member
+// roles held for the project, which a member of the scope reads, so each
+// reader is one, seated in the assembly. A member reads their
 // own membership whatever they hold, so no reader here is a project member. The
 // slice's other tests share the database, so this one keeps to circles,
 // people, members and a project of its own. Run by `cella test slice
@@ -71,8 +74,18 @@ before(async () => {
     await db.query(`INSERT INTO membership.member (circle, address, status, since, shares) VALUES ($1, $2, 'active', '2022-01-10', 1)`, [circle, address])
   }
   await db.query(`INSERT INTO project.project (circle, id, title, started) VALUES ('reads-desk', 'reads-desk-site', 'Desk, site', '2026-09-01')`)
-  await db.query(`INSERT INTO membership_project.lead (project, member) VALUES ('reads-desk-site', $1)`, [lena])
-  await db.query(`INSERT INTO membership_project.member (project, member) VALUES ('reads-desk-site', $1), ('reads-desk-site', $2)`, [ada, omar])
+  await db.query(
+    `INSERT INTO circle.tenure (circle, holder, role, held, since) VALUES
+       ('reads-desk', $1, 'project-lead', 'projects/reads-desk-site', '2026-09-01'),
+       ('reads-desk', $2, 'project-member', 'projects/reads-desk-site', '2026-09-01'),
+       ('reads-desk', $3, 'project-member', 'projects/reads-desk-site', '2026-09-01')`,
+    [lena, ada, omar],
+  )
+  await db.query(`INSERT INTO circle.role (id, circle, name) VALUES ('member', circle.assembly(), 'Member') ON CONFLICT DO NOTHING`)
+  await db.query(
+    `INSERT INTO circle.tenure (circle, holder, role) SELECT circle.assembly(), a, 'member' FROM unnest($1::text[]) a`,
+    [[desk, yard, both]],
+  )
 })
 
 after(async () => {

@@ -16,8 +16,8 @@ CREATE SCHEMA circle_policy;
 -- every circle has (`*`) marked with a circle, that role as it is held in
 -- that circle, never a person nor a right, a power in lower case, at
 -- most a limit or a budget, each an amount, a budget with its period,
--- perhaps a procedure by name, perhaps a scope, a circle it has or `own`,
--- and nothing else.
+-- perhaps a procedure by name, perhaps a scope, a circle it has, `own` or
+-- `held`, and nothing else.
 CREATE FUNCTION circle_policy.mandate_flaw(marked jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -46,9 +46,9 @@ BEGIN ATOMIC
     WHEN (v.budget IS NULL) <> (v.per IS NULL) OR v.per NOT IN ('month', 'year') THEN 'a budget runs per month or per year'
     WHEN v.procedure IS NOT NULL AND btrim(v.procedure) !~ '^[a-z][a-z-]*$'
       THEN 'a mandate names its procedure in lower case, as {procedure: ordinary}, not ' || v.procedure
-    WHEN v.scope IS NOT NULL AND btrim(v.scope) <> 'own'
+    WHEN v.scope IS NOT NULL AND btrim(v.scope) NOT IN ('own', 'held')
       AND NOT EXISTS (SELECT FROM circle.circle c WHERE c.id = btrim(v.scope))
-      THEN 'a mandate''s scope is a circle, as {scope: web}, or its holder''s own, as {scope: own}, not ' || v.scope
+      THEN 'a mandate''s scope is a circle, as {scope: web}, or its holder''s own, as {scope: own}, or the record they hold the role for, as {scope: held}, not ' || v.scope
   END
   FROM (
     SELECT marked ->> 'role' AS role, marked ->> 'circle' AS circle, marked ->> 'power' AS power,

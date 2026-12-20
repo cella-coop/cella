@@ -70,8 +70,9 @@ test('a mandate marks one grantee, a role or a circle, a power in lower case and
     assert.match((await flaw({ role: 'finance', power: 'pay-supplier', budget: '1 000 €' })) ?? '', /per month or per year/)
     assert.match((await flaw({ role: 'finance', power: 'pay-supplier', rate: '20 %' })) ?? '', /not rate/)
     assert.equal(await flaw({ role: 'lead', power: 'manage-project', scope: 'own' }), null)
+    assert.equal(await flaw({ role: 'lead', power: 'manage-project', scope: 'held' }), null, 'a scope may be the record its holder holds the role for')
     assert.equal(await flaw({ role: 'finance', power: 'pay-supplier', scope: 'operations' }), null)
-    assert.match((await flaw({ role: 'lead', power: 'manage-project', scope: 'print' })) ?? '', /scope is a circle, as \{scope: web\}, or its holder's own/)
+    assert.match((await flaw({ role: 'lead', power: 'manage-project', scope: 'print' })) ?? '', /scope is a circle, as \{scope: web\}, or its holder's own, as \{scope: own\}, or the record they hold the role for, as \{scope: held\}/)
     // A collective mandate marks a circle instead: one grantee, whose kind
     // is the one it is marked as.
     assert.equal(await flaw({ circle: 'operations', power: 'admit-member' }), null)

@@ -45,9 +45,9 @@ test('each guard\'s WHENs are its rules, compiled, in order', () => {
 // States near one each command's guard lets stand.
 const near = {
   'membership-project:project:place': {
-    fitting: { project: 'pr-0001', archived: null } satisfies Placing,
-    others: { archived: [day('2026-10-24')] },
-    absent: { project: null, archived: null },
+    fitting: { project: 'pr-0001', archived: null, inactive: null } satisfies Placing,
+    others: { archived: [day('2026-10-24')], inactive: ['lea@test.example'] },
+    absent: { project: null, archived: null, inactive: null },
   },
 } as const
 

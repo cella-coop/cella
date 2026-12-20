@@ -98,7 +98,8 @@ test('over generated states, the compiled SQL refuses and allows as decide does,
 
 // Each domain event at every version, v1 for each today: a circle made,
 // amended and its layout arranged; a role made in it and amended; a
-// person seated in the role and unseated; the role seated as a
+// person seated in the role and unseated, and another in it for a
+// project; the role seated as a
 // member of the circle and unseated; a group shown in it, an item hidden
 // and a feature enabled, its icon set and a view saved to it; and a feat
 // installed and retired.
@@ -110,6 +111,7 @@ const log: Written<Event>[] = [
   { v: 1, event: { type: 'remade', n: 5, role: 'steward', was: { holders: 2 }, name: null, duty: null, holders: null } },
   { v: 1, event: { type: 'seated', n: 6, seat: 1, circle: 'ops', member: 'sofia@lanterne.example', role: 'steward', day: '2041-02-03' } },
   { v: 1, event: { type: 'unseated', n: 7, seat: 1, role: 'steward', day: '2041-02-04' } },
+  { v: 1, event: { type: 'tenured', n: 7, seat: 3, circle: 'ops', member: 'ines@lanterne.example', role: 'steward', record: 'wards/w-1', day: '2041-02-04' } },
   { v: 1, event: { type: 'joined', n: 8, seat: 2, circle: 'ops', role: 'steward', day: '2041-02-04' } },
   { v: 1, event: { type: 'left', n: 9, seat: 2, day: '2041-02-05' } },
   { v: 1, event: { type: 'shown', n: 10, circle: 'ops', group: 'books', shown: true, was: false } },
@@ -126,6 +128,7 @@ test('its fixture log replays through every upcaster chain into evolve', () => {
   assert.equal(state.circles.get('ops')?.name, 'Operations')
   assert.equal(state.roles.get('steward')?.holders, null)
   assert.equal(state.tenures.get(1)?.until, '2041-02-04')
+  assert.equal(state.tenures.get(3)?.held, 'wards/w-1')
   assert.equal(state.members.get(2)?.until, '2041-02-05')
   assert.equal(state.features.get('circle.circles')?.group, 'books')
   assert.deepEqual([state.shown.size, state.hidden.size, state.enabled.size], [1, 1, 1])

@@ -341,6 +341,9 @@
     ]
   },
   "membership-project:project:place": {
+    "membership": [
+      "membership_project.places(jsonb)"
+    ],
     "project": [
       "membership_project.places(jsonb)"
     ]

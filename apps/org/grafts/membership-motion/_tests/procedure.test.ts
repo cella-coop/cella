@@ -7,7 +7,8 @@
 // that did not fix its roll, and `counted_roll`, a close that did not count it;
 // and a secret ballot's tally, sealed to the app until its close and to
 // whoever reads no motion of its circle; and an amendment giving a circle
-// a procedure whose policy carries an until, refused. Run by
+// a procedure whose policy carries an until, refused; and an amendment
+// of a role a slice registered, refused. Run by
 // `cella test slice membership-motion`.
 
 import { after, before, test } from 'node:test'
@@ -201,6 +202,19 @@ test('an amendment gives a circle no procedure whose policy carries an until, so
       'interim lapses on 2027-01-01, the until of m-2026-108/1: give ag a procedure whose policy carries no until, so it never decides by a lapsed one',
     )
     assert.equal(await amend('ordinary'), null)
+  } finally {
+    await db.query('ROLLBACK')
+  }
+})
+
+test('an amendment of a role a slice registered is refused, as one of participant is', async () => {
+  await db.query('BEGIN')
+  try {
+    await db.query(`SELECT circle.register_role('warden-of', 'Warden', 'keeps one record', 1, 'held-test')`)
+    const terms = async (role: string) =>
+      (await db.query<{ why: string | null }>(`SELECT membership_motion.remake_terms($1, $2, membership_motion.duties($1)) AS why`, [role, { role, holders: 3 }])).rows[0].why
+    assert.equal(await terms('warden-of'), 'the warden-of role is registered by held-test, its name, duty and cap its own, and never changed by motion: amend another role, or grant it mandates by motion')
+    assert.match(await terms('participant') ?? '', /^the participant role is built in/)
   } finally {
     await db.query('ROLLBACK')
   }

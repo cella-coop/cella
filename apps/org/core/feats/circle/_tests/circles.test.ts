@@ -9,7 +9,9 @@
 // ids, and a circle's rows of it, each folding as its entry says; and
 // a circle reads a setting as its own rule set it, else the assembly's,
 // else its default; and the first slice to register a setting owns it,
-// two sessions registering one at once the later refused in words.
+// two sessions registering one at once the later refused in words; and
+// the first slice to register a role template owns it, as a setting, a
+// tenure of it held for a record and capped for that record alone.
 // Run by `cella test slice circle`.
 
 import { after, before, test } from 'node:test'
@@ -586,5 +588,87 @@ test('a retire never names core, a builtin feat, one not installed or one an ins
     assert.deepEqual(await set('SELECT f FROM circle.retired() f'), ['task'])
   } finally {
     await db.query('ROLLBACK')
+  }
+})
+
+test('the first slice to register a role template owns it: it may change its duty and cap, another slice is refused, and a tenure of it is held for a record', async () => {
+  const held = async () =>
+    (await db.query(`SELECT circle, name, duty, holders, owner FROM circle.role WHERE id = 'warden-of'`)).rows[0]
+  const taken = async (sql: string, says: RegExp) => {
+    await db.query('SAVEPOINT taken')
+    await assert.rejects(db.query(sql), (e: Error & { code?: string }) => {
+      assert.equal(e.code, '23505', e.message)
+      assert.match(e.message, says)
+      return true
+    })
+    await db.query('ROLLBACK TO SAVEPOINT taken')
+  }
+  await db.query('BEGIN')
+  try {
+    await db.query(`SELECT circle.register_role('warden-of', 'Warden', 'keeps one record', 1, 'held-test')`)
+    assert.deepEqual(await held(), { circle: '*', name: 'Warden', duty: 'keeps one record', holders: 1, owner: 'held-test' })
+    // Every working circle holds it as a grantee of its own, as any `*` role.
+    assert.equal((await db.query(`SELECT count(*)::int AS n FROM circle.grantee WHERE role = 'warden-of' AND circle = 'brand'`)).rows[0].n, 1)
+    await db.query(`SELECT circle.register_role('warden-of', 'Warden', 'keeps one record, two at once', 2, 'held-test')`)
+    assert.deepEqual(await held(), { circle: '*', name: 'Warden', duty: 'keeps one record, two at once', holders: 2, owner: 'held-test' })
+    await taken(`SELECT circle.register_role('warden-of', 'Warden', 'another', NULL, 'comment')`,
+      /^role warden-of is registered by held-test: comment cannot register it, and registers its own role by another id$/)
+    await taken(`SELECT circle.register_role('participant', 'Participant', 'another', NULL, 'comment')`,
+      /^role participant is registered by circle: comment cannot register it/)
+    await db.query(`INSERT INTO circle.role (id, circle, name) VALUES ('crafted', 'brand', 'Crafted')`)
+    await taken(`SELECT circle.register_role('crafted', 'Crafted', '', NULL, 'held-test')`,
+      /^role crafted is the coop's, made by motion: held-test cannot register it, and registers its own role by another id$/)
+    assert.deepEqual(await held(), { circle: '*', name: 'Warden', duty: 'keeps one record, two at once', holders: 2, owner: 'held-test' })
+    // A tenure of it is held in a working circle for a record of a kind a
+    // slice keeps, its cap counted for that record alone.
+    await db.query(`INSERT INTO cella.ref_kind (kind, owner) VALUES ('wards', 'held-test') ON CONFLICT DO NOTHING`)
+    const tenure = `INSERT INTO circle.tenure (holder, role, circle, held, since) VALUES ($1, 'warden-of', 'brand', $2, '2026-01-01')`
+    await db.query(tenure, ['ana@example.org', 'wards/w-1'])
+    await db.query(tenure, ['ben@example.org', 'wards/w-1'])
+    await db.query(tenure, ['cleo@example.org', 'wards/w-2'])
+    await db.query('SAVEPOINT past')
+    await assert.rejects(db.query(tenure, ['dan@example.org', 'wards/w-1']), /the warden-of role is held by 2 at most in brand for wards\/w-1/)
+    await db.query('ROLLBACK TO SAVEPOINT past')
+    assert.deepEqual(
+      (await db.query(`SELECT holder, held FROM circle.tenure WHERE role = 'warden-of' ORDER BY holder`)).rows,
+      [{ holder: 'ana@example.org', held: 'wards/w-1' }, { holder: 'ben@example.org', held: 'wards/w-1' }, { holder: 'cleo@example.org', held: 'wards/w-2' }],
+    )
+  } finally {
+    await db.query('ROLLBACK')
+  }
+})
+
+test('two slices registering one new role at once: the later is refused in words, never a bare unique violation', async () => {
+  const other = new pg.Client()
+  let later: Promise<(Error & { code?: string }) | null> | undefined
+  try {
+    await other.connect()
+    const { pid } = (await other.query<{ pid: number }>('SELECT pg_backend_pid() AS pid')).rows[0]
+    await db.query('BEGIN')
+    await db.query(`SELECT circle.register_role('keeper-of', 'Keeper', '', NULL, 'held-test')`)
+    // The other session's insert waits on this one's, held open until it is.
+    later = other.query(`SELECT circle.register_role('keeper-of', 'Keeper', '', NULL, 'comment')`).then(
+      () => null,
+      (e: Error & { code?: string }) => e,
+    )
+    for (let i = 0; ; i++) {
+      const { rows } = await db.query(`SELECT wait_event_type FROM pg_stat_activity WHERE pid = $1`, [pid])
+      if (rows[0]?.wait_event_type === 'Lock') break
+      if (i === 200) throw new Error(`the other registration on backend ${pid} never waited on a lock`)
+      await new Promise((done) => setTimeout(done, 10))
+    }
+    await db.query('COMMIT')
+    const e = await later
+    assert.ok(e, 'the later registration was not refused')
+    assert.equal(e.code, '23505', e.message)
+    assert.match(e.message, /^role keeper-of is registered by held-test: comment cannot register it, and registers its own role by another id$/)
+    assert.deepEqual((await db.query(`SELECT owner FROM circle.role WHERE id = 'keeper-of'`)).rows, [{ owner: 'held-test' }])
+  } finally {
+    await db.query('ROLLBACK')
+    // A failure before the commit frees the other session: let it settle first.
+    await later
+    await db.query(`DELETE FROM circle.role WHERE id = 'keeper-of'`)
+    await db.query(`DELETE FROM circle.grantee WHERE id = 'keeper-of' OR role = 'keeper-of'`)
+    await other.end()
   }
 })

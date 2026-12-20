@@ -2636,7 +2636,7 @@ over a circle, by a mandate on a role seated in it ([actions](#actions)).
 | | |
 |---|---|
 | A query | Needs read access on every end it shows. A link reads where every end reads; it shows to whoever reads one of its ends, an end they cannot read as Restricted, by its role alone, as a Ref resolves ([references](#references)). A graft's query reads its link through core's `circle.linked`, the link's rows any end of which its reader reads, and each end through its feat's published query, as its reader; a count over a link counts what its list shows ([reading](../../apps/org/core/feats/circle/index.md#reading)). |
-| A command | Needs power over every circle it changes or binds: the circle of each record it writes and of each record its link binds, each by the power its feat names. A graft registers each end its command binds with the power that end's feat names (`circle_person.register_binding`); core's guard on every command judges the actor's power over each circle in turn and refuses at the first they lack, naming it and what would fix it ([who may act](../../apps/org/core/grafts/circle-person/index.md#who-may-act)). It loads what it decides on as its reader, outside the write's transaction, and a record its reader cannot read is refused as a missing one is, in the same words, so a refusal never tells that a record exists ([handlers](#handlers)). |
+| A command | Needs power over every circle it changes or binds: the circle of each record it writes and of each record its link binds, each by the power its feat names. A graft registers each end its command binds with the power that end's feat names, and the kind of record there (`circle_person.register_binding`); core's guard on every command judges the actor's power over each circle in turn and refuses at the first they lack, naming it and what would fix it ([who may act](../../apps/org/core/grafts/circle-person/index.md#who-may-act)). It loads what it decides on as its reader, outside the write's transaction, and a record its reader cannot read is refused as a missing one is, in the same words, so a refusal never tells that a record exists ([handlers](#handlers)). An end is bound too under a mandate scoped `held`, on a role whose tenure is held for that very record: the project member role's mandate lets a member held for project A file onto A, and onto no other project of A's circle ([seats](../../apps/org/core/feats/circle/index.md#seats)). |
 | A move | A link binding a record that moves to another circle stands. Nothing is copied or moved with it: each read of it is judged again as its reader, against the circle the record holds now. |
 | Its reads | A graft's SQL reads a feat it joins only through that feat's published queries, the views the feat declares among its calls, each reading as its reader ([queries in SQL](#queries-in-sql)), never its tables, so a graft's query reads each end as its reader does. |
 | Its guards | A guard that must judge the whole, past what any reader reads, reads the feat's guard query: an unfiltered view the feat publishes beside its published queries, which its migration grants to `cella_guards` alone. |
@@ -3986,9 +3986,11 @@ invoices contact-invoice billed to a contact, comparing each with
 contact each is for, comparing each with `contact_project.commission`;
 the invoices invoice-project charged to a project, comparing each with
 `invoice_project.charge`; and the budget shares and project
-members membership-project granted and wrote, comparing them with
-`membership_project.share`, `.lead` and `.member`; every column but each
-one's circle. It replays membership-motion too,
+members membership-project granted and placed, comparing them with
+`membership_project.share` and the running tenures of its project lead
+and project member roles held for each project; every column but each
+share's circle.
+ It replays membership-motion too,
 from the rows the founding carried: what
 the first change of a motion's to each circle's or role's group, item
 or feature replaced, comparing each with `membership_motion.replaced`,

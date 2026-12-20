@@ -8,7 +8,7 @@ import { icon, saveView } from './writes.ts'
 import { circle, circles, listing, mandate, mandating } from '../drivers/pg/circle.ts'
 import * as forms from './forms.ts'
 
-export { addSeat, amend, amendRole, amending, arrange, arrangeFeature, arranging, create, enable, enableFeature, enabling, hideItem, hiding, hold, icon, install, makeRole, remaking, removeSeat, retire, saveView, seatRole, seating, show, showGroup, showing, unseatRole } from './writes.ts'
+export { addSeat, amend, amendRole, amending, arrange, arrangeFeature, arranging, create, enable, enableFeature, enabling, hideItem, hiding, hold, icon, install, makeRole, remaking, removeSeat, retire, saveView, seatRole, seating, seatingHeld, show, showGroup, showing, unseatRole, unseatingHeld } from './writes.ts'
 export { assembly, circle, circles, kept, lenses, mandate, retired, sitting } from '../drivers/pg/circle.ts'
 export { against } from '../drivers/pg/replay.ts'
 

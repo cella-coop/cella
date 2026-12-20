@@ -5,7 +5,9 @@
 // checks the write set the budget it names; and its handlers write what
 // evolve leaves, refusing a write over a project or a milestone not
 // there and over an archived project before the append, and an append
-// over a project archived since its load. Run by `cella test slice project`.
+// over a project archived since its load; and project keeps the
+// projects kind, so a tenure is held for a project. Run by `cella test
+// slice project`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -72,6 +74,20 @@ test('a project is owned by the circle it names, the root where it names none, a
     /project_circle_fkey/,
   )
   await assert.rejects(db.query(`INSERT INTO project.project (id, title, circle, started) VALUES ('none', 'None', NULL, '2026-09-01')`), /null value in column "circle"/)
+})
+
+test('project keeps the projects kind, so a tenure held for a project is taken', async () => {
+  assert.deepEqual((await db.query(`SELECT owner FROM cella.ref_kind WHERE kind = 'projects'`)).rows, [{ owner: 'project' }])
+  await db.query('BEGIN')
+  try {
+    await db.query(`INSERT INTO circle.role (id, circle, name) VALUES ('steward', '*', 'Steward')`)
+    const { rows } = await db.query(
+      `INSERT INTO circle.tenure (holder, role, circle, held, since) VALUES ('ana@example.org', 'steward', 'brand', 'projects/ferrand-packaging', '2026-09-01') RETURNING held`,
+    )
+    assert.deepEqual(rows, [{ held: 'projects/ferrand-packaging' }])
+  } finally {
+    await db.query('ROLLBACK')
+  }
 })
 
 test('milestones number in the order they were added; the progress counts the complete ones and names the next', async () => {

@@ -715,11 +715,118 @@ pub enum Release {
         /// Say the green commit and the scenarios the diff reaches, then stop, running and recording nothing
         #[arg(long)]
         plan: bool,
+
+        /// Once the verdict is a pass, run cella release follow for this host, with the --deploy and --url given
+        #[arg(long, value_name = "NAME", requires_all = ["deploy", "urls"])]
+        follow: Option<String>,
+
+        /// The deployment's flake the followed host is built from
+        #[arg(long, value_name = "PATH", requires = "follow")]
+        deploy: Option<PathBuf>,
+
+        /// Each URL the followed host serves an app at
+        #[arg(long = "url", value_name = "URL", requires = "follow")]
+        urls: Vec<String>,
+
+        /// The followed host's URLs serve scopes, no demo
+        #[arg(long, requires = "follow")]
+        scope: bool,
+
+        /// Run this command by sh -c once the followed host is switched and proven live, as cella release deploy --after does
+        #[arg(long, value_name = "COMMAND", requires = "follow")]
+        after: Option<String>,
     },
     /// Print the verdict recorded against a commit; exits 0 on a pass
     Verdict {
         /// The commit, HEAD unset
         rev: Option<String>,
+    },
+    /// Switch a host to a qualified commit and prove it live, switching it back a generation where the proof fails; nothing records what runs
+    Deploy {
+        /// The release, a commit whose verdict is a pass
+        rev: String,
+
+        /// The deployment's flake, a checkout with no changes, such as the workshop's
+        #[arg(long, value_name = "PATH")]
+        deploy: PathBuf,
+
+        /// The host: its nixosConfiguration in the deployment, and the ssh name that reaches it as root
+        #[arg(long, value_name = "NAME")]
+        host: String,
+
+        /// Each URL the host serves an app at, proven live by its /_cella/release and cella smoke
+        #[arg(long = "url", value_name = "URL", required = true)]
+        urls: Vec<String>,
+
+        /// The URLs serve scopes, no demo, as cella smoke --scope checks them
+        #[arg(long)]
+        scope: bool,
+
+        /// Run this command by sh -c once a switch is proven live, never after a switch back, a wait or nothing to do; CELLA_RELEASE, CELLA_RELEASE_HOST and CELLA_RELEASE_URLS in its environment, its failure said and the switch left standing
+        #[arg(long, value_name = "COMMAND")]
+        after: Option<String>,
+    },
+    /// Deploy the newest commit of main whose verdict is a pass where the host runs another, in one idempotent pass; it stores nothing
+    Follow {
+        /// The deployment's flake, a checkout with no changes, such as the workshop's
+        #[arg(long, value_name = "PATH")]
+        deploy: PathBuf,
+
+        /// The host: its nixosConfiguration in the deployment, and the ssh name that reaches it as root
+        #[arg(long, value_name = "NAME")]
+        host: String,
+
+        /// Each URL the host serves an app at, read for what runs and proven live after a switch
+        #[arg(long = "url", value_name = "URL", required = true)]
+        urls: Vec<String>,
+
+        /// The URLs serve scopes, no demo, as cella smoke --scope checks them
+        #[arg(long)]
+        scope: bool,
+
+        /// Read main and the verdicts as this remote holds them, fetched first
+        #[arg(long, value_name = "NAME")]
+        remote: Option<String>,
+
+        /// Run this command by sh -c once a switch is proven live, as cella release deploy --after does
+        #[arg(long, value_name = "COMMAND")]
+        after: Option<String>,
+    },
+    /// Switch a host back a generation, to the newest system before the current one it neither runs nor was switched back from, and prove it live; it builds nothing and writes no commit or tag
+    Rollback {
+        /// The host: the ssh name that reaches it as root
+        #[arg(long, value_name = "NAME")]
+        host: String,
+
+        /// Each URL the host serves an app at, proven live by its /_cella/release and cella smoke
+        #[arg(long = "url", value_name = "URL", required = true)]
+        urls: Vec<String>,
+
+        /// The URLs serve scopes, no demo, as cella smoke --scope checks them
+        #[arg(long)]
+        scope: bool,
+    },
+    /// Say what a host runs and what main has qualified; with --lag, one line only where the host has been behind main's newest release for HOURS or more, and why follow has not moved it
+    Status {
+        /// The deployment's flake the host is built from, a checkout with no changes, such as the workshop's
+        #[arg(long, value_name = "PATH")]
+        deploy: PathBuf,
+
+        /// The host: its nixosConfiguration in the deployment, and the ssh name that reaches it as root
+        #[arg(long, value_name = "NAME")]
+        host: String,
+
+        /// Each URL the host serves an app at, read for what runs
+        #[arg(long = "url", value_name = "URL", required = true)]
+        urls: Vec<String>,
+
+        /// Read main and the verdicts as this remote holds them, fetched first
+        #[arg(long, value_name = "NAME")]
+        remote: Option<String>,
+
+        /// Print nothing unless the host has been behind main's newest release for this many hours, and then one line; exit 0 either way
+        #[arg(long, value_name = "HOURS")]
+        lag: Option<u64>,
     },
 }
 

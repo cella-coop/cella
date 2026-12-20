@@ -54,6 +54,11 @@ export const variables = defineEnvVars({
     description: 'How many writes the server lets wait on a signature at once, across everyone; a person has at most three of them. Unset, 64.',
     schema: (v) => (v ? whole(v, 'CELLA_PENDING') : 64),
   },
+  CELLA_RELEASE: {
+    description:
+      'The commit of cella this server runs, which `/_cella/release` answers to anyone, so `cella release deploy` reads what a host runs from what runs. The NixOS module sets it; unset, `unknown`.',
+    schema: (v) => v || 'unknown',
+  },
   DATABASE_URL: {
     description: 'The database, when not found by the PG* variables.',
     schema: (v) => v || undefined,

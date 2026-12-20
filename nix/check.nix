@@ -10,8 +10,8 @@
 { self, pkgs }:
 let
   inherit (pkgs) lib;
-  host = scopes: (pkgs.nixos {
-    imports = [ self.nixosModules.cella ];
+  host = scopes: extra: (pkgs.nixos {
+    imports = [ self.nixosModules.cella extra ];
     boot.isContainer = true;
     system.stateVersion = "25.11";
     services.cella = {
@@ -22,15 +22,17 @@ let
     };
   }).config;
 
-  scope = host { scope = { port = 3000; analyticsPort = 54343; timezone = "Europe/Paris"; }; };
-  demo = host { demo = { port = 3000; analyticsPort = 54343; demo = { enable = true; shared = true; }; }; };
+  scope = host { scope = { port = 3000; analyticsPort = 54343; timezone = "Europe/Paris"; }; } {
+    services.caddy = { enable = true; virtualHosts."scope.example.coop".serverAliases = [ "www.scope.example.coop" ]; };
+  };
+  demo = host { demo = { port = 3000; analyticsPort = 54343; demo = { enable = true; shared = true; }; }; } { };
   visitors = host {
     demo = {
       port = 3000;
       analyticsPort = 54343;
       demo = { enable = true; visitors = 2; memory = 512; perAddress = 1; idle = 90; lifetime = 150; };
     };
-  };
+  } { };
 
   # What a value says, its store paths' builds not needed to compare it.
   plain = v: builtins.unsafeDiscardStringContext (toString v);
@@ -136,6 +138,9 @@ let
       { ok = !shadowedByList; says = "an earlier rule naming `demo_front` in a list of users is not caught as shadowing it"; }
       { ok = !shadowedByQuoted; says = "an earlier rule naming `demo_front` in quotes is not caught as shadowing it"; }
       { ok = has visitors.services.postgresql.identMap "cellavisitors cella-visitors demo_front"; says = "the front's user does not map to its role"; }
+      { ok = scope.systemd.services.cella-scope.environment.CELLA_RELEASE == scope.services.cella.release && front.environment.CELLA_RELEASE == visitors.services.cella.release && scope.environment.etc."cella/release".text == "${scope.services.cella.release}\n"; says = "a server or a front says no release, or the system's /etc/cella/release differs"; }
+      { ok = scope.environment.etc."cella/names".text == "scope.example.coop\nwww.scope.example.coop\n" && demo.environment.etc."cella/names".text == ""; says = "the system's /etc/cella/names is not each name its Caddy serves, or names one where Caddy is off"; }
+      { ok = lib.all (has visitors.environment.etc."cella/dump".text) [ "--exclude-database=demo " "--exclude-database=demo_template " "--exclude-database='demo_v_*'" "pg_dumpall" "zstd -q -o \"$1\"" ] && !(has scope.environment.etc."cella/dump".text "--exclude-database"); says = "the dump before a deploy keeps a demo's databases, or leaves out a scope's"; }
       { ok = lib.elem "cella" (lib.toList scope.services.postgresql.settings.shared_preload_libraries) && scope.services.postgresql.settings."cella.key_file" == "/var/lib/cella-keys/notary.key"; says = "Postgres does not preload the notary with its key"; }
     ];
   failed = map (f: f.says) (lib.filter (f: !f.ok) facts);

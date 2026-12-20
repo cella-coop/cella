@@ -13,6 +13,8 @@ mod config;
 mod data;
 mod db;
 mod demo;
+#[cfg(feature = "dev")]
+mod deploy;
 mod device;
 pub mod fold;
 mod key;

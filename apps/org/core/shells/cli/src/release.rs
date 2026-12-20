@@ -11,6 +11,7 @@ use std::time::Duration;
 
 use crate::check;
 use crate::cli::Release;
+use crate::deploy::Follow;
 use crate::repo::Repo;
 use crate::run::{Fail, Result, Steps, quiet};
 use crate::test;
@@ -32,6 +33,11 @@ pub fn run(repo: &Repo, steps: &Steps, command: Release) -> Result {
             preview,
             remote,
             plan,
+            follow,
+            deploy,
+            urls,
+            scope,
+            after,
         } => qualify(
             repo,
             steps,
@@ -40,6 +46,16 @@ pub fn run(repo: &Repo, steps: &Steps, command: Release) -> Result {
                 preview: preview.as_deref(),
                 remote: remote.as_deref(),
                 plan,
+                follow: follow
+                    .as_deref()
+                    .zip(deploy.as_deref())
+                    .map(|(host, deploy)| Follow {
+                        deploy,
+                        host,
+                        urls: &urls,
+                        scope,
+                        after: after.as_deref(),
+                    }),
             },
         ),
         Release::Verdict { rev } => {
@@ -60,6 +76,53 @@ pub fn run(repo: &Repo, steps: &Steps, command: Release) -> Result {
                 None => Err(Fail::new(format!("no verdict is recorded against {sha}"))),
             }
         }
+        Release::Deploy {
+            rev,
+            deploy,
+            host,
+            urls,
+            scope,
+            after,
+        } => crate::deploy::run(repo, &rev, &deploy, &host, &urls, scope, after.as_deref()),
+        Release::Follow {
+            deploy,
+            host,
+            urls,
+            scope,
+            remote,
+            after,
+        } => crate::deploy::follow(
+            repo,
+            &Follow {
+                deploy: &deploy,
+                host: &host,
+                urls: &urls,
+                scope,
+                after: after.as_deref(),
+            },
+            remote.as_deref(),
+        ),
+        Release::Rollback { host, urls, scope } => {
+            crate::deploy::roll_back(repo, &host, &urls, scope)
+        }
+        Release::Status {
+            deploy,
+            host,
+            urls,
+            remote,
+            lag,
+        } => crate::deploy::status(
+            repo,
+            &Follow {
+                deploy: &deploy,
+                host: &host,
+                urls: &urls,
+                scope: false,
+                after: None,
+            },
+            remote.as_deref(),
+            lag,
+        ),
     }
 }
 
@@ -68,6 +131,7 @@ struct Qualify<'a> {
     preview: Option<&'a str>,
     remote: Option<&'a str>,
     plan: bool,
+    follow: Option<Follow<'a>>,
 }
 
 fn qualify(repo: &Repo, steps: &Steps, q: &Qualify) -> Result {
@@ -118,7 +182,19 @@ fn qualify(repo: &Repo, steps: &Steps, q: &Qualify) -> Result {
         push(root, remote, &head, &text)?;
     }
     print!("{text}");
-    judged.map_err(|(_, fail)| fail)
+    settle(
+        judged.map_err(|(_, fail)| fail),
+        q.follow
+            .as_ref()
+            .map(|f| || crate::deploy::follow(repo, f, q.remote)),
+    )
+}
+
+/// What a qualification answers: its judgement, and after a pass alone the
+/// follow it was given, whose answer is then its own.
+fn settle(judged: Result, follow: Option<impl FnOnce() -> Result>) -> Result {
+    judged?;
+    follow.map_or(Ok(()), |f| f())
 }
 
 /// Runs the heavy suite's parts in order, the first to fail stopping it
@@ -200,22 +276,67 @@ pub fn note(root: &Path, sha: &str) -> Result<Option<String>> {
 
 /// The nearest proper ancestor of `HEAD` whose verdict is a pass.
 pub fn last_green(root: &Path) -> Result<Option<String>> {
+    newest_passed(root, "HEAD", 1)
+}
+
+/// The newest commit of `rev`'s history whose verdict is a pass, in
+/// `rev`'s order, the first `skip` passed over.
+pub fn newest_passed(root: &Path, rev: &str, skip: usize) -> Result<Option<String>> {
+    Ok(verdicts(root, rev, skip)?
+        .into_iter()
+        .find_map(|(sha, text)| passed(&text).then_some(sha)))
+}
+
+/// Every commit of `rev`'s history with its verdict's text, empty where it
+/// has none, in `rev`'s order, the first `skip` passed over.
+pub fn verdicts(root: &Path, rev: &str, skip: usize) -> Result<Vec<(String, String)>> {
     let log = git(
         root,
         &[
             "log",
             "--topo-order",
-            "--skip=1",
+            &format!("--skip={skip}"),
             "--no-notes",
             &format!("--notes={NOTES}"),
             "--format=%H%x1f%N%x1e",
-            "HEAD",
+            rev,
         ],
     )?;
-    Ok(log.split('\x1e').find_map(|entry| {
-        let (sha, text) = entry.trim_start().split_once('\x1f')?;
-        passed(text).then(|| sha.to_owned())
-    }))
+    Ok(log
+        .split('\x1e')
+        .filter_map(|entry| {
+            let (sha, text) = entry.trim_start().split_once('\x1f')?;
+            Some((sha.to_owned(), text.to_owned()))
+        })
+        .collect())
+}
+
+/// When a verdict was recorded, its `at:`, in seconds since the epoch.
+pub fn recorded(text: &str) -> Option<i64> {
+    text.lines()
+        .find_map(|l| l.trim().strip_prefix("at: "))
+        .and_then(epoch)
+}
+
+/// `YYYY-MM-DDTHH:MM:SSZ`, as `stamp` writes it, in seconds since the
+/// epoch.
+pub fn epoch(at: &str) -> Option<i64> {
+    let (date, time) = at.trim().strip_suffix('Z')?.split_once('T')?;
+    let mut d = date.splitn(3, '-').map(|n| n.parse::<i64>().ok());
+    let (y, m, day) = (d.next()??, d.next()??, d.next()??);
+    let mut t = time.splitn(3, ':').map(|n| n.parse::<i64>().ok());
+    let (h, min, sec) = (t.next()??, t.next()??, t.next()??);
+    if !(1..=12).contains(&m) || !(1..=31).contains(&day) || h > 23 || min > 59 || sec > 60 {
+        return None;
+    }
+    // The days since the epoch of a date of the proleptic Gregorian
+    // calendar, its years counted from March so a leap day ends one.
+    let y = if m <= 2 { y - 1 } else { y };
+    let era = y.div_euclid(400);
+    let yoe = y - era * 400;
+    let doy = (153 * ((m + 9) % 12) + 2) / 5 + day - 1;
+    let days = era * 146_097 + yoe * 365 + yoe / 4 - yoe / 100 + doy - 719_468;
+    Some(days * 86_400 + h * 3_600 + min * 60 + sec)
 }
 
 fn write_note(root: &Path, sha: &str, text: &str) -> Result {
@@ -227,7 +348,7 @@ fn write_note(root: &Path, sha: &str, text: &str) -> Result {
 }
 
 /// Takes the remote's verdicts in place of the checkout's, where it has any.
-fn fetch(root: &Path, remote: &str) -> Result {
+pub fn fetch(root: &Path, remote: &str) -> Result {
     if git(root, &["ls-remote", remote, NOTES])?.is_empty() {
         return Ok(());
     }
@@ -316,7 +437,9 @@ fn git(root: &Path, args: &[&str]) -> Result<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{NOTES, Record, git, last_green, note, passed, write_note};
+    use super::{NOTES, Record, git, last_green, note, passed, settle, write_note};
+    use crate::run::Fail;
+    use std::cell::Cell;
     use std::fs;
     use std::path::{Path, PathBuf};
 
@@ -430,6 +553,37 @@ mod tests {
         );
         assert!(git(&root, &["show-ref", NOTES]).is_ok());
         let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_pass_runs_the_follow_and_a_failure_does_not() {
+        let ran = Cell::new(0);
+        let follow = || {
+            ran.set(ran.get() + 1);
+            Ok(())
+        };
+        settle(Ok(()), Some(follow)).unwrap();
+        assert_eq!(ran.get(), 1, "a pass runs the follow once");
+        let failed = settle(Err(Fail::new("vm demo")), Some(follow)).unwrap_err();
+        assert_eq!(failed.msg.as_deref(), Some("vm demo"));
+        assert_eq!(ran.get(), 1, "a failure runs no follow");
+        let fell = settle(Ok(()), Some(|| Err(Fail { code: 1, msg: None }))).unwrap_err();
+        assert_eq!(fell.code, 1, "a pass answers as its follow does");
+        settle(Ok(()), None::<fn() -> crate::run::Result>).unwrap();
+    }
+
+    #[test]
+    fn a_verdict_says_when_it_was_recorded() {
+        assert_eq!(super::epoch("1970-01-01T00:00:00Z"), Some(0));
+        assert_eq!(super::epoch("2000-03-01T00:00:00Z"), Some(951_868_800));
+        assert_eq!(super::epoch("2026-12-20T01:02:03Z"), Some(1_797_728_523));
+        assert_eq!(
+            super::recorded(&verdict(None)),
+            super::epoch("2026-11-22T00:00:00Z")
+        );
+        for bad in ["2026-12-20", "2026-13-01T00:00:00Z", "2026-12-20T00:00:00"] {
+            assert_eq!(super::epoch(bad), None, "{bad}");
+        }
     }
 
     #[test]

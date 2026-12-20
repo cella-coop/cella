@@ -239,11 +239,15 @@ and both keys rotated.
 ## Releases
 
 Cella is built on one trunk, and a host runs a release of it, never its
-main: a deployment's flake locks the `cella` input at one commit, and a
-release moves that lock by a commit of its own, so what production ran
-on any day is the deployment's history, and rolling back is reverting
-that commit. Main moves freely between releases; a host follows nothing
-until its lock moves.
+main: a release is a commit of main whose recorded verdict is a pass,
+and a host switches to one by `cella release deploy`, which builds the
+deployment's flake with its `cella` input overridden to that commit.
+Nothing records what a host runs: it is read from what runs, and undone
+by the host's own NixOS generations, `cella release rollback` (the
+operator, 16 Dec: nothing stored that can be derived). No release writes
+a commit or a tag, to cella or to the deployment. Main moves freely
+between releases; a host follows nothing until a release is deployed to
+it.
 
 A release is judged before it deploys, not when it merges. A merge waits
 on the org's check, the e2e scenarios its change reaches in Chromium and
@@ -254,7 +258,7 @@ release's commit before it deploys where it has not judged that tree, with cella
 with it; then staging, a host of its own running production's
 configuration, is switched to it and proven live by `cella smoke
 https://staging.cella.coop/`. A release that fails any of them never
-deploys and is never tried again, and a promotion only switches
+deploys and is never tried again, and a deploy only switches
 production to one that passed them all. Exposure is the graft architecture's: a feat a
 scope has not installed, or a circle has not enabled, is in the release
 and not in front of anyone ([flags](architecture.md#flags)).
@@ -299,8 +303,137 @@ operator opens it by `cella preview open` alone. Its sign-in offers
 Lanterne's fixture members, whose keys are TEST-ONLY, which is why it
 never leaves the host's loopback.
 
-Lanterne's demo at demo.cella.coop is released this way from the
-workshop's flake, whose lock a commit moves (the operator, 19 Nov).
+`cella release deploy REV --deploy PATH --host NAME --url URL` puts a
+release on a host. It refuses a commit with no passing verdict before it
+builds anything, and a deployment checkout with changes, since what it
+builds is a commit of each. It says what the host runs, read from what
+runs: the commit the running app reports at `/_cella/release`, which a
+scope's server and a demo's front answer from `CELLA_RELEASE`, or, where
+the app does not answer, the `/etc/cella/release` of the host's
+`/run/current-system`; the module writes both from the commit of cella
+it was built from ([the module](#the-module)). It builds the host `NAME`
+of the deployment's flake at `PATH`, its `cella` input overridden to the
+release, and where that system is the one the host runs it does
+nothing. Where it is a generation the host was switched back from, it is
+not tried again, which it reads from the host's generations alone: a
+generation was switched back from where the one after it is the one
+before it again, or where it stands above the profile's current one, as
+`--rollback` leaves it. So a pair of cella's commit and the deployment's
+that failed is not tried again while the host keeps its generation, and
+a new commit of either is a new system, and tried.
+
+It switches only once every name the new system's Caddy serves resolves
+to the host. It reads those names from the system as built, its
+`/etc/cella/names`, which the module writes ([the module](#the-module)),
+and the host's own addresses from the host, its global ones, and a name
+resolves to the host where it resolves to an address, A or AAAA, and to
+none but the host's. While a name the running system does not serve yet
+does not, as a name new to a DNS record that has not answered does not,
+it says the name, what it resolved to and the host's addresses, and
+exits 0 having copied, dumped and switched nothing, so the pair is
+neither run nor switched back from, and its next run switches the first
+time the record answers, with no one asked and nothing kept between the
+runs (the operator, 15 Dec: the deploy waits on DNS, and is never asked
+about by date). A name the running system serves already that does not
+resolve to the host is said the same way, and holds nothing back.
+
+Otherwise it copies the system to the host and dumps the host's cluster
+before the switch by the new system's own `/etc/cella/dump`, to
+`/root/pre-deploy-<UTC time>.sql.zst`, every database but a demo's own,
+its template and its visitors' copies, keeping the newest three, and
+refusing a system that has no such dump, whose cella predates the
+command; then it makes the system the profile's next generation,
+switches to it and proves it live: each `--url`'s `/_cella/release` answering the
+release, asked again for up to two minutes while its servers start, then
+`cella smoke` on each URL once (`--scope` passed on for a scope's), which
+makes one visitor copy at most. Where the proof fails it makes the
+generation it switched from the profile's next one again and switches to
+it, so the host runs what it ran and the failed system is one switched
+back from. It keeps no state directory and writes nothing to the
+deployment's repository; it prints one line for each step, exits 0 on a
+switch proven live or on nothing to do and 1 on a refusal or a switch
+back, and holds no credential: it reaches the host by the ssh name
+`NAME`, whose login is root's, as the caller's ssh config gives it.
+
+`--after COMMAND` runs `COMMAND` once a switch is proven live, by `sh
+-c` where the deploy runs, with the release's commit, the host and each
+URL, a space between them, in its environment as `CELLA_RELEASE`,
+`CELLA_RELEASE_HOST` and `CELLA_RELEASE_URLS` (the operator, 15 Dec: "If
+deploy succeeds, have an agent on the box also QA it"). The agent, its
+brief and its unit are the box's, declared in the workshop's host
+config; cella only starts it, and what it finds is a fix, never a switch
+back of a release its proof passed. It runs never after a switch back, a
+wait or nothing to do, and since follow switches only where what runs
+differs, a release is checked once, with nothing stored to say so. Its
+failure is said in the deploy's output and leaves the switch standing,
+the deploy exiting 0 all the same.
+
+`cella release follow --deploy PATH --host NAME --url URL` keeps a host
+on the newest release, in one idempotent pass (the operator, 16 Dec):
+it reads what the host should run, the newest commit of main whose
+verdict is a pass, derived from the verdicts and ordered by main; reads
+what the host runs as a deploy reads it; and where the two differ it
+deploys the first as `cella release deploy` does, its `--after` passed
+on, and where they match
+it does nothing and says so. It compares the two commits only for
+equality, never by ancestry: what the host runs need not be on main, so
+one a rewrite of main's history took off it is replaced as any other is,
+and no history rewrite strands a host. Where no commit of main has
+passed it does nothing and says so. With `--remote` it reads main and
+the verdicts as that remote holds them, fetched first. It stores
+nothing, so a second run does nothing. It runs on an event and on a
+timer: `cella release qualify --follow NAME`, given the same `--deploy`,
+`--url` and `--after`, runs it for the host once it records a pass, and never on
+a failure, so a qualified commit reaches the host as it is judged; the
+box's hourly timer, declared in the workshop's host config, calls it as
+a backstop.
+
+`cella release status --deploy PATH --host NAME --url URL` says what a
+host runs against main's newest release, and where they differ how long
+the host has been behind and why follow has not moved it (the operator,
+15 Dec: a host a day behind what main has qualified is a stall raised to
+the planner). Both are derived, never kept: it is behind since the
+earliest pass of main recorded after the verdict of what it runs, read
+from the verdicts' times, so a host that sat on one release while main
+qualified commit after commit shows every day of it, and one whose
+commit a rewrite took off main is measured from its own verdict all the
+same; and why is what a deploy would find, the release's system failing
+to build, the host switched back from it, or a name new to it that does
+not resolve to the host, else nothing derived, follow having not run or
+failed before it switched. With `--lag HOURS` it prints nothing until
+the host has been behind for that long and then one line, for the
+box's health probe to call and the doctor to read; it exits 0 either way and
+copies, switches and stores nothing.
+
+`cella release rollback --host NAME --url URL` switches a host back a
+generation, building nothing and needing no deployment: it switches to
+the system of the newest generation before the profile's current one
+that the host does not run and was not switched back from, which it
+reads from the host's generations alone. It refuses, switching nothing,
+where the profile's current generation is itself a switch back, its system
+the one two generations before it with another between, as a deploy's
+switch back and a rollback leave it: the host runs the last system proven
+live already, and its generations cannot tell a deploy's switch back from
+a rollback's, so a second rollback is a switch by hand. It refuses too
+where there is no such generation. It says what the host runs and
+the generation it goes back to, dumps the cluster by the running
+system's `/etc/cella/dump` as a deploy does by the new one's, makes that
+system the profile's next generation, switches to it and proves it live
+as a deploy does: each `--url`'s `/_cella/release` answering the commit
+the system names in its `/etc/cella/release`, then `cella smoke`, or
+`cella smoke` alone where it names none, its cella predating the
+command. So the system it left is one switched back from, which neither
+a deploy nor follow tries again, and the host stays on the generation it
+went back to until a new commit of cella or of the deployment is
+deployed. Where the proof fails it switches to what it ran, as a deploy
+does. It writes no commit and no tag, keeps no state, waits on no DNS,
+since every name the older system serves it served before, and exits 0
+on a switch proven live, 1 on a refusal or a switch back.
+
+Lanterne's demo at demo.cella.coop runs from the workshop's flake,
+which `cella release deploy` builds with its `cella` input overridden to
+the release; the workshop's lock is only the pin a hand deploy builds
+(the operator, 16 Dec).
 app.cella.coop, the demo's first name, redirects permanently to
 demo.cella.coop, so old links keep working (the operator, 15 Dec).
 
@@ -384,6 +517,7 @@ No check boots a VM: a host is proven by `cella smoke`
 | `scopes.<name>.address`, `.timezone` | `cella.scope` and `cella.timezone`, set on its database; unset, left to its founding |
 | `scopes.<name>.port`, `.analyticsPort` | its server's port on 127.0.0.1 and its analytics shell's on localhost, each the host's own |
 | `scopes.<name>.environment` | more of its server's settings, such as `CELLA_PATIENCE` |
+| `release` | the commit of cella the host runs, the flake's own unset (`self.rev`, else `self.dirtyRev`, else `unknown`): each server's and front's `CELLA_RELEASE`, which `/_cella/release` answers, and the system's `/etc/cella/release`, beside `/etc/cella/names`, each name its Caddy serves, a virtual host's and its aliases, on a line, none where Caddy is off, and `/etc/cella/dump`, root's dump of the cluster into the file it is given, compressed by zstd, every database but a demo's own, its template and its visitors' copies, which a deploy takes before it switches ([releases](#releases)) |
 | `scopes.<name>.demo.enable`, `.scenario` | a demo's scope ([the demo](#the-demo)), its template played with `authority-walk` unset |
 
 Each scope is three units. `cella-<name>-setup`, a oneshot as

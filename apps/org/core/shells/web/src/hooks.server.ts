@@ -1,4 +1,5 @@
 import type { Handle } from '@sveltejs/kit/hooks'
+import { CELLA_RELEASE } from '$app/env/private'
 import { reading } from '#lib/server/db.ts'
 import { copy } from '#lib/server/device.ts'
 import { ends, holds, renew, touch } from '#lib/server/leases.ts'
@@ -33,6 +34,12 @@ const beating = /^\/_app\/remote\/[0-9a-z]+\/(here|point|caret)$/
 // runs. Every other route needs a session: a page asked for without one
 // goes to the sign-in page, and anything else is refused.
 export const handle: Handle = async ({ event, resolve }) => {
+  // The commit this server runs, to anyone and before any session is
+  // read, so a deploy proves what runs by asking it (operations.md,
+  // Releases).
+  if (event.url.pathname === '/_cella/release') {
+    return new Response(`${CELLA_RELEASE}\n`, { headers: { 'content-type': 'text/plain', 'cache-control': 'no-store' } })
+  }
   // In a demo's room, keeps this browser's member lease alive while it
   // is seen; one idle 15 minutes is forgotten and its member freed. A
   // record page's presence, its beat (`here`), its pointer (`point`) or

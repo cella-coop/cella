@@ -130,15 +130,26 @@ BEGIN ATOMIC
   WHERE p.id = parent_of.ref;
 END;
 
+-- A disclosure value's mark, by its name: the counted view it is for,
+-- `<schema>.<view>`, '' where it is for every view, and the value,
+-- `contributors`, `largest` or `two`; null for a name that is none.
+-- A view's is its schema and name joined by two underscores between
+-- `disclosure_` and the value: `disclosure_payslip__months_two`.
+CREATE FUNCTION circle_policy.disclosure_mark(name text) RETURNS text[]
+LANGUAGE sql IMMUTABLE
+RETURN (SELECT CASE WHEN m IS NOT NULL THEN ARRAY[coalesce(m[1] || '.' || m[2], ''), m[3]] END
+        FROM regexp_match(name, '^disclosure_(?:([a-z][a-z0-9_]*)__([a-z][a-z0-9_]*)_)?(contributors|largest|two)$') m);
+
 -- What is wrong with open books' disclosure rule, by its marks as
 -- written, each name with its literal and the way it says is stricter
 -- (`{"disclosure_contributors": {"literal": "5", "stricter": "more"}}`),
--- and the circle adopting it, or null: null too for a rule marking none
--- of the three. It is the assembly's, and marks the fewest people a
--- total may count, a whole number from 2 to 200, more stricter; the most
--- one may put in, a share from 20 % to 100 %, and the most two may, from
--- 40 % to 100 % and no less than one's, each less stricter; and nothing
--- else.
+-- and the circle adopting it, or null: null too for a rule marking no
+-- disclosure value. It is the assembly's, and marks one set of values or
+-- more (`circle_policy.disclosure_mark`), those for every counted view
+-- or one view's, all three of each: the fewest people a total may count,
+-- a whole number from 1 to 200, more stricter; the most one may put in,
+-- a share from 20 % to 100 %, and the most two may, from 40 % to 100 %
+-- and no less than one's, each less stricter; and nothing else.
 CREATE FUNCTION circle_policy.disclosure_flaw(marks jsonb, issuer text) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -146,35 +157,47 @@ BEGIN ATOMIC
     WHEN NOT EXISTS (SELECT FROM jsonb_object_keys(coalesce(marks, '{}')) k WHERE k LIKE 'disclosure\_%') THEN NULL
     WHEN issuer IS DISTINCT FROM circle.assembly()
       THEN 'open books'' disclosure rule is the assembly''s: only a motion of the assembly adopts it'
-    WHEN x.other IS NOT NULL
-      THEN 'a disclosure rule marks disclosure_contributors, disclosure_largest and disclosure_two, and nothing else, not ' || x.other
-    WHEN NOT (marks ? 'disclosure_contributors' AND marks ? 'disclosure_largest' AND marks ? 'disclosure_two')
-      THEN 'a disclosure rule marks all three of disclosure_contributors, disclosure_largest and disclosure_two'
-    WHEN v.contributors IS NULL OR v.contributors <> trunc(v.contributors) OR v.contributors NOT BETWEEN 2 AND 200
-      THEN 'disclosure_contributors is the fewest people a total may count, a whole number from 2 to 200, as 5, not ' || (marks #>> '{disclosure_contributors,literal}')
-    WHEN marks #>> '{disclosure_contributors,stricter}' IS DISTINCT FROM 'more'
-      THEN 'more people is stricter: {disclosure_contributors: ' || (marks #>> '{disclosure_contributors,literal}') || ' | more is stricter}'
-    WHEN v.largest IS NULL OR v.largest NOT BETWEEN 20 AND 100
-      THEN 'disclosure_largest is the most of a total one person may put in, a share from 20 % to 100 %, as 50 %, not ' || (marks #>> '{disclosure_largest,literal}')
-    WHEN marks #>> '{disclosure_largest,stricter}' IS DISTINCT FROM 'less'
-      THEN 'a smaller share is stricter: {disclosure_largest: ' || (marks #>> '{disclosure_largest,literal}') || ' | less is stricter}'
-    WHEN v.two IS NULL OR v.two NOT BETWEEN 40 AND 100
-      THEN 'disclosure_two is the most of a total two people may put in, a share from 40 % to 100 %, as 80 %, not ' || (marks #>> '{disclosure_two,literal}')
-    WHEN marks #>> '{disclosure_two,stricter}' IS DISTINCT FROM 'less'
-      THEN 'a smaller share is stricter: {disclosure_two: ' || (marks #>> '{disclosure_two,literal}') || ' | less is stricter}'
-    WHEN v.two < v.largest
-      THEN 'two people put in at least what one does: disclosure_two, ' || (marks #>> '{disclosure_two,literal}')
-        || ', is no less than disclosure_largest, ' || (marks #>> '{disclosure_largest,literal}')
-  END
-  FROM (
-    SELECT (SELECT (t.value #>> '{}')::numeric FROM policy.typed('disclosure_contributors', marks #>> '{disclosure_contributors,literal}') t WHERE t.type = 'number') AS contributors,
-           (SELECT (t.value #>> '{}')::numeric FROM policy.typed('disclosure_largest', marks #>> '{disclosure_largest,literal}') t WHERE t.type = 'share') AS largest,
-           (SELECT (t.value #>> '{}')::numeric FROM policy.typed('disclosure_two', marks #>> '{disclosure_two,literal}') t WHERE t.type = 'share') AS two
-  ) v,
-  LATERAL (
-    SELECT (SELECT k FROM jsonb_object_keys(coalesce(marks, '{}')) k
-            WHERE k NOT IN ('disclosure_contributors', 'disclosure_largest', 'disclosure_two') ORDER BY k LIMIT 1) AS other
-  ) x;
+    ELSE (
+      SELECT x.f FROM (
+        SELECT 0 AS o, k AS at,
+               'a disclosure rule marks disclosure_contributors, disclosure_largest and disclosure_two, or the same of one counted view, as disclosure_payslip__months_contributors, and nothing else, not ' || k AS f
+        FROM jsonb_object_keys(marks) k
+        WHERE circle_policy.disclosure_mark(k) IS NULL
+        UNION ALL
+        SELECT 1, g.view, CASE
+          WHEN NOT (marks ? n.c AND marks ? n.l AND marks ? n.t)
+            THEN 'a disclosure rule marks all three of ' || n.c || ', ' || n.l || ' and ' || n.t
+          WHEN v.contributors IS NULL OR v.contributors <> trunc(v.contributors) OR v.contributors NOT BETWEEN 1 AND 200
+            THEN n.c || ' is the fewest people a total may count, a whole number from 1 to 200, as 5, not ' || (marks -> n.c ->> 'literal')
+          WHEN marks -> n.c ->> 'stricter' IS DISTINCT FROM 'more'
+            THEN 'more people is stricter: {' || n.c || ': ' || (marks -> n.c ->> 'literal') || ' | more is stricter}'
+          WHEN v.largest IS NULL OR v.largest NOT BETWEEN 20 AND 100
+            THEN n.l || ' is the most of a total one person may put in, a share from 20 % to 100 %, as 50 %, not ' || (marks -> n.l ->> 'literal')
+          WHEN marks -> n.l ->> 'stricter' IS DISTINCT FROM 'less'
+            THEN 'a smaller share is stricter: {' || n.l || ': ' || (marks -> n.l ->> 'literal') || ' | less is stricter}'
+          WHEN v.two IS NULL OR v.two NOT BETWEEN 40 AND 100
+            THEN n.t || ' is the most of a total two people may put in, a share from 40 % to 100 %, as 80 %, not ' || (marks -> n.t ->> 'literal')
+          WHEN marks -> n.t ->> 'stricter' IS DISTINCT FROM 'less'
+            THEN 'a smaller share is stricter: {' || n.t || ': ' || (marks -> n.t ->> 'literal') || ' | less is stricter}'
+          WHEN v.two < v.largest
+            THEN 'two people put in at least what one does: ' || n.t || ', ' || (marks -> n.t ->> 'literal')
+              || ', is no less than ' || n.l || ', ' || (marks -> n.l ->> 'literal')
+        END
+        FROM (SELECT DISTINCT (circle_policy.disclosure_mark(k))[1] AS view FROM jsonb_object_keys(marks) k
+              WHERE circle_policy.disclosure_mark(k) IS NOT NULL) g
+        CROSS JOIN LATERAL (SELECT 'disclosure_' || CASE g.view WHEN '' THEN '' ELSE replace(g.view, '.', '__') || '_' END AS pre) p
+        CROSS JOIN LATERAL (SELECT p.pre || 'contributors' AS c, p.pre || 'largest' AS l, p.pre || 'two' AS t) n
+        CROSS JOIN LATERAL (
+          SELECT (SELECT (y.value #>> '{}')::numeric FROM policy.typed(n.c, marks -> n.c ->> 'literal') y WHERE y.type = 'number') AS contributors,
+                 (SELECT (y.value #>> '{}')::numeric FROM policy.typed(n.l, marks -> n.l ->> 'literal') y WHERE y.type = 'share') AS largest,
+                 (SELECT (y.value #>> '{}')::numeric FROM policy.typed(n.t, marks -> n.t ->> 'literal') y WHERE y.type = 'share') AS two
+        ) v
+      ) x
+      WHERE x.f IS NOT NULL
+      ORDER BY x.o, x.at
+      LIMIT 1
+    )
+  END;
 END;
 
 -- A policy's marks as `circle_policy.disclosure_flaw` reads them, from the
@@ -184,24 +207,33 @@ LANGUAGE sql STABLE
 RETURN (SELECT jsonb_object_agg(v.name, jsonb_build_object('literal', v.literal, 'stricter', v.stricter))
         FROM policy.value v WHERE v.policy = ref);
 
--- A disclosure rule's values as the register types them, and its days;
--- no row for a policy that marks none of them.
-CREATE FUNCTION circle_policy.disclosure_of(ref text) RETURNS TABLE (contributors integer, largest numeric, two numeric, "from" date, until date)
+-- A disclosure rule's values as the register types them, and its days:
+-- those for every view, null where it marks none, and each view's,
+-- `views`, by `<schema>.<view>`; no row for a policy that marks none.
+CREATE FUNCTION circle_policy.disclosure_of(ref text) RETURNS TABLE (contributors integer, largest numeric, two numeric, views jsonb, "from" date, until date)
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT max((v.value #>> '{}')::numeric) FILTER (WHERE v.name = 'disclosure_contributors')::integer,
-         max((v.value #>> '{}')::numeric) FILTER (WHERE v.name = 'disclosure_largest'),
-         max((v.value #>> '{}')::numeric) FILTER (WHERE v.name = 'disclosure_two'),
+  SELECT (w.every ->> 'contributors')::integer, (w.every ->> 'largest')::numeric, (w.every ->> 'two')::numeric, w.views,
          p.applies, p.ends
   FROM policy.policy p
-  JOIN policy.value v ON v.policy = p.id
-  WHERE p.id = disclosure_of.ref AND p.kind = 'rule' AND v.type IN ('number', 'share')
-  GROUP BY p.id, p.applies, p.ends
-  HAVING bool_or(v.name LIKE 'disclosure\_%');
+  CROSS JOIN LATERAL (
+    SELECT (array_agg(g.values) FILTER (WHERE g.view = ''))[1] AS every,
+           coalesce(jsonb_object_agg(g.view, g.values) FILTER (WHERE g.view <> ''), '{}') AS views,
+           count(*) AS sets
+    FROM (
+      SELECT k.m[1] AS view, jsonb_object_agg(k.m[2], (v.value #>> '{}')::numeric) AS values
+      FROM policy.value v
+      CROSS JOIN LATERAL (SELECT circle_policy.disclosure_mark(v.name) AS m) k
+      WHERE v.policy = p.id AND v.type IN ('number', 'share') AND k.m IS NOT NULL
+      GROUP BY k.m[1]
+    ) g
+  ) w
+  WHERE p.id = disclosure_of.ref AND p.kind = 'rule' AND w.sets > 0;
 END;
 
--- Copies open books' disclosure rule into `circle.disclosure` in the
--- write that adopts it (`circle.disclose`). Returns the row it made, or
+-- Copies open books' disclosure rule into `circle.disclosure` and
+-- `circle.disclosure_view` in the write that adopts it
+-- (`circle.disclose`). Returns the row it made, or
 -- null for a policy that marks no disclosure value; a rule whose values
 -- are unsound, or whose days meet another's it does not replace
 -- (`circle.overlap_flaw`), is refused (SQLSTATE 09000).
@@ -221,7 +253,7 @@ BEGIN
   IF wrong IS NOT NULL THEN
     RAISE EXCEPTION '%', wrong USING ERRCODE = 'triggered_action_exception';
   END IF;
-  SELECT circle.disclose(ref, d.contributors, d.largest, d.two, d."from", d.until) INTO made
+  SELECT circle.disclose(ref, d.contributors, d.largest, d.two, d.views, d."from", d.until) INTO made
   FROM circle_policy.disclosure_of(ref) d;
   RETURN made;
 END
@@ -574,6 +606,8 @@ BEGIN ATOMIC
       SELECT FROM circle_policy.disclosure_of(r.id) v
       JOIN circle.disclosure s ON s.policy = r.id
       WHERE (s.contributors, s.largest, s.two, s."from", s.until) IS NOT DISTINCT FROM (v.contributors, v.largest, v.two, v."from", v.until)
+        AND (SELECT coalesce(jsonb_object_agg(x.view, jsonb_build_object('contributors', x.contributors, 'largest', x.largest, 'two', x.two)), '{}')
+             FROM circle.disclosure_view x WHERE x.disclosure = s.id) = v.views
     ) THEN r.id || ' sets no disclosure values open books reads: its values are copied as it is adopted'
     WHEN EXISTS (SELECT FROM circle.disclosure s WHERE s.policy = r.id) AND NOT EXISTS (SELECT FROM circle_policy.disclosure_of(r.id))
       THEN r.id || ' marks no disclosure value, and sets some'

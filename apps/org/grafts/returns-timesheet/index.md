@@ -1,6 +1,6 @@
 +++
 title = "returns-timesheet"
-updated = 2026-12-18
+updated = 2026-12-19
 +++
 
 How a surplus's work share divides among the workers by time worked,
@@ -25,7 +25,8 @@ BOI-BIC-PTP-10-30, § 280). Declared by `returns`.
   itself; the graft writes no part and puts no trigger on
   `returns.distribution`.
 - `time_share`, a view: each worker's share by time worked of each
-  distribution, as the division gives it.
+  distribution, as the division gives it, reading as its reader what
+  `time_shares` releases.
 
 ## Guards
 
@@ -55,9 +56,9 @@ counts once it is approved.
 
 ## Reads
 
-`division` runs as its owner over everyone's approved time, so each share it gives is the one the approval makes, whoever reads it, and keeps of them only the parts its reader reads, by the personal row's test, so called alone it shows no more than `time_share`, and is declared `audience: shared` ([reading](../../../../_corpus/doc/architecture.md#reading)); `time_share` shows each worker's to the worker and to whoever holds `distribute-surplus` (`server/drivers/pg/002-reads.sql`). `time_share` reads as its owner and filters its rows by the same test, declared `audience: shared`, which `cella check feats` holds it to.
+`division` runs as its owner over everyone's approved time, so each share it gives is the one the approval makes, whoever reads it, and keeps of them only the parts its reader reads, by the personal row's test, so called alone it shows no more than `time_share`, and is declared `audience: shared` ([reading](../../../../_corpus/doc/architecture.md#reading)); `time_share` shows each worker's to the worker and to whoever reads the distribution, Lanterne's holders of `distribute-surplus` (`server/drivers/pg/002-reads.sql`). A share before an approval is a release by right ([one release path](../../../../_corpus/doc/26-12-18-one-release-path.md)): `time_shares`, a `SECURITY DEFINER` function declared `audience: shared`, reads as its owner, since a worker reads their share whoever reads the distribution, and filters its rows by its own test, the distribution's readers, the worker, a graft's reach and a write, as [reading](../../../../_corpus/doc/architecture.md#reading)'s second way says and `cella check feats` holds it to; `time_share` is a view of it that reads as its reader. It is no total and carries no floor.
 
-returns-timesheet reads the feats it joins only through their published queries, never their tables, but for the share it shows before an approval ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): timesheet's `timesheet.logged` and `timesheet.periods` and returns' `returns.drafted` and `returns.allotted`. Its guard reads them as `cella_guards`, whom the feats' row-level policies let read the whole, so it needs no feat's guard query; `division` reads them as its owner, everyone's approved time. `time_share`, which reads as its owner, reads the distribution's table, `returns.distribution`, listed in `tools/joined.mjs`: Postgres reads a reader's query nested in an owner's view as the view's reader, and a worker reads their share whoever reads the distribution.
+returns-timesheet reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): timesheet's `timesheet.logged` and `timesheet.periods` and returns' `returns.drafted` and `returns.allotted`. Its guard reads them as `cella_guards`, whom the feats' row-level policies let read the whole, so it needs no feat's guard query; `division` and `time_shares` read them as their owner, everyone's approved time and every distribution, since Postgres reads a reader's query nested in an owner's view as the view's reader, but in a definer function as its owner.
 
 ## Calls
 

@@ -47,7 +47,7 @@ FROM (
   FROM account_membership_transaction.repayment r JOIN entries e ON e.entry = r.entry
 ) x
 GROUP BY x.month, x.person, x.circle;
-COMMENT ON VIEW account_membership_transaction.capital_months_contributions IS 'audience: contributions to account_membership_transaction.capital_months, read by account';
+COMMENT ON VIEW account_membership_transaction.capital_months_contributions IS 'audience: contributions to account_membership_transaction.capital_months, read by account; floor 5 contributors, largest 50%, two 80%; drawing on transaction.postings_contributions';
 COMMENT ON COLUMN account_membership_transaction.capital_months_contributions.person IS 'personal: whose capital it is, which only the port reads';
 
 -- Amounts held to the coop's base until foreign exchange is built, which

@@ -42,7 +42,8 @@ const CATALOG = `
   SELECT n.nspname || '.' || c.relname AS view, coalesce(obj_description(c.oid, 'pg_class'), '') AS audience,
          a.attname AS name, format_type(a.atttypid, NULL) AS type,
          coalesce(col_description(c.oid, a.attnum) ~ '^personal:', false) AS personal,
-         substring(col_description(c.oid, a.attnum) from '^money: ([a-z_]+)') AS money
+         substring(col_description(c.oid, a.attnum) from '^money: ([a-z_]+)') AS money,
+         coalesce(col_description(c.oid, a.attnum) ~ '^special:', false) AS special
   FROM pg_class c
   JOIN pg_namespace n ON n.oid = c.relnamespace
   JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
@@ -55,16 +56,28 @@ const quote = (s: string) => `'${s.replaceAll("'", "''")}'`
 // A view's audience from its comment's first words: `audience: scoped by
 // <column>`, with `and <column>` where a row is a person's, `audience:
 // shared by <column>, …`, or `audience: contributions to <view>, read by
-// <feat>`; null where it declares none.
+// <feat>; floor <n> contributors, largest <p>%, two <q>%`, with
+// `; drawing on <view>, …` where its cells draw on other contributions;
+// null where it declares none. Contributions that declare no floor are
+// still contributions, with none, which the port refuses to read past.
 const NAMES = '[a-z_][a-z0-9_]*'
+const SHARE = '([0-9]+(?:\\.[0-9]+)?) ?%'
 const SCOPED = new RegExp(`^audience: scoped by (${NAMES})(?: and (${NAMES}))?\\b`)
 const SHARED = new RegExp(`^audience: shared(?: by (${NAMES}(?:, ${NAMES})*))?\\b`)
 const CONTRIBUTIONS = new RegExp(`^audience: contributions to (${NAMES}\\.${NAMES}), read by ([a-z][a-z0-9-]*)\\b`)
+const FLOOR = new RegExp(`^audience: contributions to [^;]*; floor ([0-9]+) contributors, largest ${SHARE}, two ${SHARE}(?:; drawing on (${NAMES}\\.${NAMES}(?:, ${NAMES}\\.${NAMES})*))?(?=$|[.;:] )`)
 
 export function audience(comment: string): Audience | null {
   const contributions = CONTRIBUTIONS.exec(comment)
   if (contributions) {
-    return { kind: 'contributions', of: contributions[1], feat: contributions[2] }
+    const floor = FLOOR.exec(comment)
+    return {
+      kind: 'contributions',
+      of: contributions[1],
+      feat: contributions[2],
+      floor: floor ? { contributors: Number(floor[1]), largest: Number(floor[2]), two: Number(floor[3]) } : null,
+      drawing: floor?.[4]?.split(', ') ?? [],
+    }
   }
   const scoped = SCOPED.exec(comment)
   if (scoped) {
@@ -125,13 +138,14 @@ export async function shell(options: Options): Promise<Analytics & { close: () =
       type: Type
       personal: boolean
       money: string | null
+      special: boolean
     }[]
     const catalog: Catalog = {}
     for (const r of rows) {
       const declared = audience(r.audience)
       if (declared) {
         catalog[r.view] ??= { audience: declared, columns: {} }
-        catalog[r.view].columns[r.name] = { type: r.type, personal: r.personal, money: r.money }
+        catalog[r.view].columns[r.name] = { type: r.type, personal: r.personal, money: r.money, ...(r.special ? { special: true } : {}) }
       }
     }
     return catalog

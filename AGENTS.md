@@ -53,13 +53,15 @@ Only a slice's own commands write its data, each through the notary.**
   core's blobs, `blob.*`, and core's fields, `field.*`; a graft's, its
   own, those of the feats it joins, those of its lower-order grafts,
   `circle.*`, `person.*`, `blob.*` and `field.*`.
-- *enforced* (`sql-check`, `tools/joined.mjs`): **A graft reads a feat
+- *enforced* (`sql-check`): **A graft reads a feat
   it joins only through its published queries**, the views the feat
   declares among its calls, never its tables; a guard that must judge
   the whole reads the feat's guard query, a view commented `guard
   query: …`, in a guard the graft registers, which its migration grants
-  to `cella_guards` alone. A graft `tools/joined.mjs` lists still reads
-  the tables listed beside it, a list that only shrinks.
+  to `cella_guards` alone; and a graft's contributions read the feat's
+  contributions, which only the port reads. The check refuses every
+  other read of a joined feat's table, naming the queries, the guard
+  query and the contract views the feat publishes, with no exception.
 - *enforced* (`circle.linked`, `circle_person.empowered`, `sql-check`):
   **A graft's permissions come from the records it links**: a query
   needs read access on every end it shows, an end its reader cannot

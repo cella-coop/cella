@@ -33,4 +33,11 @@ export const contract: Record<string, Query> = {
     columns: ['project', 'day', 'budget', 'spent', 'cost', 'burn', 'elapsed', 'forecast'],
     order: ['project'],
   },
+  burn: {
+    view: 'project_timesheet.burn',
+    published: true,
+    by: [],
+    columns: ['project', 'hours', 'billable_hours', 'spent', 'cost'],
+    order: ['project'],
+  },
 }

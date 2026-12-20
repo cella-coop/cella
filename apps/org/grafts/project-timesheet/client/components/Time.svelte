@@ -3,9 +3,10 @@
   import type { Time } from '../../shared/models/booking.ts'
 
   // The project's time: its hours and what its billable hours spent of the
-  // budget, who worked them, the latest entries, one its reader cannot
-  // read Restricted, and logging time
-  // against it as the acting member, for the circle they name.
+  // budget, or that they are withheld from the reader or why they could
+  // not be read, who worked them, the latest entries, one its reader
+  // cannot read Restricted, and logging time against it as the acting
+  // member, for the circle they name.
   let { data }: { data: Time; id: string } = $props()
 
   type Who = Time['members'][number]
@@ -30,7 +31,7 @@
   ]
 </script>
 
-<Section title="Time">
+<Section title="Time" meta={data.failed ? `Totals not read: ${data.failed}` : data.withheld ? 'Totals withheld: too few people logged time on it for open books to share them' : null}>
   <Stats
     items={[
       { label: 'Hours', value: exact(data.hours), kind: 'number' },

@@ -5,8 +5,8 @@
 // reader of Desk alone, the expense's project, on its page and in the
 // Project column, is Restricted, never the coop's own; read as a reader
 // of Yard alone, the project's expenses show the expense as a Restricted
-// row, its amount never, while its totals stay the sums it shares with
-// every reader; read as a reader of both, each whole. Each read is
+// row, its amount never, its totals the port's, which this test stubs
+// as releasing nothing; read as a reader of both, each whole. Each read is
 // limited to the record whose page or row it is: a reader of Yard alone
 // reads no project of an expense they do not read, a reader of Desk alone
 // no expense of a project they do not read. Its fixtures are made in each
@@ -16,6 +16,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
+import type { Analytics } from '@cella/org-analytics'
 import { filed, projects, spent } from '../server/drivers/pg/rebill.ts'
 
 const db = new pg.Client()
@@ -24,6 +25,12 @@ const desk = 'desk-reader@test.example'
 const yard = 'yard-reader@test.example'
 const both = 'both-reader@test.example'
 const live = [{ id: 'reads-yard', title: 'Yard fit-out' }]
+// The port, releasing no cell: the totals it releases are the e2e's
+// (`analytics-shell`), and these reads are the filings'.
+const none: Analytics = {
+  catalog: async () => ({}),
+  run: async () => ({ head: { n: 0, hash: null }, columns: [], rows: [], more: false, withheld: 0 }),
+}
 
 // Desk's expense filed under Yard's project, and a reader of each circle
 // and of both.
@@ -69,7 +76,7 @@ async function reading<T>(actor: string, read: () => Promise<T>): Promise<T> {
 
 const project = (actor: string) => reading(actor, async () => (await filed(db, ['ex-8001']))[0])
 const column = (actor: string) => reading(actor, async () => (await db.query(`SELECT id, project FROM (${projects}) x WHERE id = 'ex-8001'`)).rows)
-const spending = (actor: string) => reading(actor, async () => (await spent(db, ['reads-yard']))[0])
+const spending = (actor: string) => reading(actor, async () => (await spent(none, db, ['reads-yard']))[0])
 // Whether `actor` reads each end: the expense, and the project.
 const ends = (actor: string) =>
   reading(actor, async () => ({
@@ -102,7 +109,7 @@ test('a reader of the project alone reads its expense as a Restricted row, its a
   assert.deepEqual(await column(yard), [], 'nor shows them its row')
   const read = await spending(yard)
   assert.deepEqual(read.expenses, [{ id: null, label: null, day: null, currency: null, total: null, status: null }], "the project's expense is Restricted: no id, label, day, currency, amount or status")
-  assert.deepEqual(read.pending, [{ currency: base, amount: 4000 }], 'its totals are the sums it shares with every reader')
+  assert.equal(read.withheld, true, "its totals are the port's, withheld where it releases none")
 })
 
 test('a reader of both ends reads the filing whole', async () => {

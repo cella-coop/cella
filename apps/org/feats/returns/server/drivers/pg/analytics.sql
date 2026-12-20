@@ -44,5 +44,5 @@ SELECT p.distribution, p.basis, p.paid_in::text AS paid_in, d.currency::text AS 
 FROM returns.part p
 JOIN returns.distribution d ON d.id = p.distribution
 GROUP BY p.distribution, p.basis, p.paid_in::text, d.currency::text, p.worker, p.circle;
-COMMENT ON VIEW returns.parts_contributions IS 'audience: contributions to returns.parts, read by returns';
+COMMENT ON VIEW returns.parts_contributions IS 'audience: contributions to returns.parts, read by returns; floor 5 contributors, largest 50%, two 80%';
 COMMENT ON COLUMN returns.parts_contributions.person IS 'personal: whose part it is, which only the port reads';

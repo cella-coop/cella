@@ -1,4 +1,4 @@
-import type { Analytics, Reader } from '../../../shared/models/report.ts'
+import type { Analytics, Disclosure, Reader } from '../../../shared/models/report.ts'
 
 // What the port asks of the reader's connection: the server's, which
 // reads as the signed-in person.
@@ -10,23 +10,33 @@ export interface Asked {
 // open its rows in: those `circle.reads` names for the feats its schema is
 // of, the row-level policies' own test; for each feat that names powers
 // reading its rows, the circles those of the reader's cover, which open a
-// counted view's contributions; and open books' disclosure values on the
-// verdict date, null where no rule stands.
+// counted view's contributions; and open books' disclosure rule on the
+// verdict date, its values for every view and each view's, null where no
+// rule stands.
 const READER = `
   SELECT cella.reader() AS person,
          (SELECT coalesce(jsonb_object_agg(v, to_jsonb(circle.reads(string_to_array(split_part(v, '.', 1), '_')))), '{}')
           FROM unnest($1::text[]) v) AS circles,
          (SELECT coalesce(jsonb_object_agg(g.what, to_jsonb(cella.circles(g.what))), '{}')
           FROM (SELECT DISTINCT r.what FROM cella.reading r WHERE r.key IS NULL) g) AS opens,
-         (SELECT jsonb_build_object('contributors', d.contributors, 'largest', d.largest, 'two', d.two)
+         (SELECT jsonb_build_object(
+                   'every', CASE WHEN d.contributors IS NOT NULL THEN jsonb_build_object('contributors', d.contributors, 'largest', d.largest, 'two', d.two) END,
+                   'views', (SELECT coalesce(jsonb_object_agg(v.view, jsonb_build_object('contributors', v.contributors, 'largest', v.largest, 'two', v.two)), '{}')
+                             FROM circle.disclosed_views(cella.verdict_date()) v))
           FROM circle.disclosed(cella.verdict_date()) d) AS disclosure`
 
+type Said = { contributors: number | string; largest: number | string; two: number | string }
+
+const values = (d: Said): Disclosure => ({ contributors: Number(d.contributors), largest: Number(d.largest), two: Number(d.two) })
+
 export async function reader(db: Asked, views: string[]): Promise<Reader> {
-  const { rows } = await db.query<Reader>(READER, [[...new Set(views)]])
+  const { rows } = await db.query<Omit<Reader, 'disclosure'> & { disclosure: { every: Said | null; views: Record<string, Said> } | null }>(READER, [[...new Set(views)]])
   const r = rows[0]
   return {
     ...r,
-    disclosure: r.disclosure ? { contributors: Number(r.disclosure.contributors), largest: Number(r.disclosure.largest), two: Number(r.disclosure.two) } : null,
+    disclosure: r.disclosure
+      ? { every: r.disclosure.every ? values(r.disclosure.every) : null, views: Object.fromEntries(Object.entries(r.disclosure.views).map(([v, d]) => [v, values(d)])) }
+      : null,
   }
 }
 

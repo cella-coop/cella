@@ -135,11 +135,24 @@ INSERT INTO cella.guard (op, fn, owner) VALUES ('returns:distribution:approve', 
 -- now: before the approval, what it would give; once approved, its parts
 -- are the returns feat's. What each was paid is in `paid_in`, the year's
 -- salaries' currency; their part in `currency`, the distribution's.
-CREATE VIEW payslip_returns.work_share AS
-SELECT d.id AS distribution, v.worker AS member, v.quantity AS basis, v.cents AS amount, v.paid_in, d.currency::text AS currency
-FROM returns.distribution d
-CROSS JOIN LATERAL payslip_returns.division(d.id) v
-WHERE v.basis = 'salary';
+-- It reads each distribution through returns' published query,
+-- `returns.drafted`, and keeps each part for whoever reads it: its worker,
+-- a reader of the distribution, a graft's reach and a write. `work_share`
+-- reads it as its reader.
+CREATE FUNCTION payslip_returns.work_shares()
+RETURNS TABLE (distribution text, member text, basis bigint, amount bigint, paid_in text, currency text)
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT d.id, v.worker, v.quantity, v.cents, v.paid_in, d.currency::text
+  FROM returns.drafted d
+  CROSS JOIN LATERAL payslip_returns.division(d.id) v
+  WHERE v.basis = 'salary'
+    AND ((SELECT circle.whole()) OR d.circle = ANY ((SELECT cella.circles('returns'))::text[]) OR v.worker = cella.reader() OR cella.reaches('returns', v.worker));
+END;
+
+CREATE VIEW payslip_returns.work_share WITH (security_invoker = true) AS
+SELECT s.distribution, s.member, s.basis, s.amount, s.paid_in, s.currency
+FROM payslip_returns.work_shares() s;
 
 GRANT USAGE ON SCHEMA payslip_returns TO cella_app, cella_guards;
 GRANT SELECT ON payslip_returns.work_share TO cella_app, cella_guards;

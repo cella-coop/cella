@@ -50,7 +50,7 @@ SELECT l.entry, e.date AS day, l.account, l.person, l.circle,
 FROM transaction.line l
 JOIN transaction.entry e ON e.id = l.entry
 GROUP BY l.entry, e.date, l.account, l.person, l.circle;
-COMMENT ON VIEW transaction.postings_contributions IS 'audience: contributions to transaction.postings, read by transaction';
+COMMENT ON VIEW transaction.postings_contributions IS 'audience: contributions to transaction.postings, read by transaction; floor 5 contributors, largest 50%, two 80%';
 COMMENT ON COLUMN transaction.postings_contributions.account IS 'not personal: an account''s code, as the posting it counts shows it';
 COMMENT ON COLUMN transaction.postings_contributions.person IS 'personal: whose own figure the lines are, null where they name no one, which only the port reads';
 

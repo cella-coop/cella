@@ -552,31 +552,52 @@ invoices issued before it and after.
 ## Open books
 
 What a coop shares with every member of the totals of members' own
-figures is its choice by motion: a rule of the assembly marking three
-disclosure values, by name, each with the way it is stricter, as
-Lanterne's reads:
+figures is its choice by motion: a rule of the assembly marking
+disclosure values, by name, each with the way it is stricter, for every
+counted view or for one, as Lanterne's reads:
 
 ```text
-Open books shares a total of members' own figures with every member where at least {disclosure_contributors: 5 | more is stricter} people put into it, none of them more than {disclosure_largest: 50 % | less is stricter} of it and no two more than {disclosure_two: 80 % | less is stricter}
+Open books shares a total of members' own figures with every member where at least {disclosure_contributors: 5 | more is stricter} people put into it, none of them more than {disclosure_largest: 50 % | less is stricter} of it and no two more than {disclosure_two: 80 % | less is stricter}; and a month's payroll where at least {disclosure_payslip__months_contributors: 8 | more is stricter} people put into it, none of them more than {disclosure_payslip__months_largest: 50 % | less is stricter} of it and no two more than {disclosure_payslip__months_two: 80 % | less is stricter}
 ```
 
-- `disclosure_contributors`, a number from 2 to 200: the fewest
-  distinct people a total may count. At two, each of the two works out
-  the other's exact amount; five is a precaution, not a promise.
+- `disclosure_contributors`, a number from 1 to 200: the fewest
+  distinct people a total may count. At one, a total may be one
+  person's own figure; at two, each of the two works out the other's
+  exact amount; five is a precaution, not a promise.
 - `disclosure_largest`, a share from 20 % to 100 %: the most of a total
   one person may put in. 100 % turns the check off.
 - `disclosure_two`, a share from 40 % to 100 %, never below
   `disclosure_largest`: the most two people may put in together. At
   80 % it holds every total the p% rule holds at p = 10 %.
 
-The defaults are those [the disclosure study](../../../../../_corpus/doc/disclosure.md)
-recommends; the contract fixes none. Circle-policy copies them into
-`circle.disclosure` in the write that adopts the rule, as it copies a
-mandate's values, and ends them with it: `circle_policy.disclosure_from`,
+Each value is marked for every counted view, by the names above, or for
+one, its schema and its name joined by two underscores between
+`disclosure_` and the value's name: `disclosure_payslip__months_two` is
+`payslip.months`' two largest. A view's own values replace its
+**floor**, the default its slice's contract declares beside its
+contributions
+([analytical contracts](../../../../../_corpus/doc/architecture.md#analytical-contracts)),
+and the values for every view replace the floor of each view the rule
+names none of its own for. A standing rule that names neither for a
+view releases it at its floor, so a rule naming only `payslip.months`
+releases every other counted view at its slice's floor. A rule may
+loosen a floor or remove it, at one person, 100 % and 100 %, but for a
+measure its slice marks special, a legally special category such as
+health or a wage garnishment, whose floor binds whatever the rule says
+(the operator, 18 December). A value for a view no slice counts binds
+nothing, and that view stays at its floor. The disclosure study's
+defaults are every floor's today
+([the disclosure study](../../../../../_corpus/doc/disclosure.md)).
+
+Circle-policy copies the values for every view into `circle.disclosure`,
+and each view's into `circle.disclosure_view`, a row a view, in the
+write that adopts the rule, as it copies a mandate's values, and ends
+them with it: `circle_policy.disclosure_from`,
 which `circle_policy.mandate_from` calls, and `circle.withdraw`, which
 `circle_policy.mandate_ended` calls, so `granting` and `revoking` carry
-them ([handlers](#handlers)). A rule marking any of the three is the
-disclosure rule: it marks all three and nothing else, only the
+them ([handlers](#handlers)). A rule marking any of them is the
+disclosure rule: it marks at least one set, the values for every view
+or a view's, all three of each set it marks, and nothing else, only the
 assembly adopts it, and one that does not is refused as its motion is
 proposed and again as it is adopted, saying what is wrong
 (`circle_policy.disclosure_flaw`). One disclosure rule stands at a time, as
@@ -585,26 +606,33 @@ rule not revoked is refused unless it replaces that one, saying which
 (`circle.overlap_flaw`). A later rule replaces it the day it applies,
 and ending it by motion
 leaves none standing, so values an earlier rule set are never read
-again. `circle.disclosed(day)` reads the values in force on a day,
-none where no rule stands.
+again. `circle.disclosed(day)` reads the rule in force on a day and its
+values for every view, null where it marks none, and
+`circle.disclosed_views(day)` its values for each view it names; both
+read none where no rule stands.
 
 The analytics port reads them for each run that reads a counted view, a
 shared total of members' figures
 ([analytical contracts](../../../../../_corpus/doc/architecture.md#analytical-contracts)),
 and withholds from its reader each cell they could not read every row
-of, where fewer people than the first value are in it, or one or two of
-them put in more than the others allow, or it sums to nothing
+of, where fewer people than the values ask are in it, or one or two of
+them put in more than the values allow, or it sums to nothing, each
+value the strictest of those of the views the cell draws on
 ([what is withheld](../analytics/index.md#what-is-withheld)). A reader
 always reads the cells whose every row is theirs or is in a circle a
 power of theirs over the feat's rows covers. Where no disclosure rule
-stands, every other cell is withheld: a coop that adopts none shares
-no such total beyond its readers' own rights.
+stands, every other cell is withheld, whatever its floor: a coop that
+adopts none shares no such total beyond its readers' own rights.
 
 The assembly's page configures them: Open books, the motion feat's,
-shows the values in force, proposes new ones or the rule's end as a
-motion of the assembly, and says beside each value, as it is typed,
-whether it exposes personal data and why, in the disclosure study's
-words ([the circles in the shell](../../../feats/motion/index.md#the-circles-in-the-shell)).
+shows the values for every view in force, proposes new ones or the
+rule's end as a motion of the assembly, and says beside each value, as
+it is typed, whether it exposes personal data and why, in the
+disclosure study's words
+([the circles in the shell](../../../feats/motion/index.md#the-circles-in-the-shell)).
+A view's own values are proposed by a rule's wording, as any policy's
+are; a rule the page proposes replaces the standing one whole, so it
+names none.
 
 ## Installing
 

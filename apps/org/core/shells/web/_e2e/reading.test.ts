@@ -184,19 +184,22 @@ test('what sums the whole is the same whoever reads it: the statements, an entry
   const amount = `SELECT transaction.amount('je-0001') AS a`
   assert.deepEqual(await reading(chloe, amount), await reading(julien, amount), 'the opening entry\'s amount counts the lines she may not read')
 
-  // What each project burnt, spent and invoiced sums every entry, expense
-  // and invoice on it, whoever reads it: Chloé's time on a project is a
-  // part of it, never the whole.
-  for (const sql of [
-    'SELECT project, hours, billable, spent, cost FROM project_timesheet.burn ORDER BY project',
-    'SELECT project, expenses, approved, pending FROM expense_project.spent ORDER BY project',
-    'SELECT project, net FROM invoice_project.invoiced ORDER BY project',
-  ]) {
-    const whole = await reading(julien, sql)
-    assert.ok(whole.length > 0, sql)
-    for (const member of [chloe, ines]) {
-      assert.deepEqual(await reading(member, sql), whole, `${member} reads the same as Julien: ${sql}`)
-    }
+  // What each project invoiced sums every invoice on it, read through the
+  // port whole by whoever reads it, since an invoice's net is no person's;
+  // its burn and its spending are read through the port too, each cell
+  // whole to whoever reads every row in it.
+  const invoiced = async (actor: string) =>
+    (
+      await scoped(analytics.analytics, reader(app, actor)).run({
+        from: { i: 'invoice_project.invoiced' },
+        fields: ['i.project', 'i.currency', 'i.net'],
+        order: ['i.project', 'i.currency'],
+      })
+    ).rows
+  const whole = await invoiced(julien)
+  assert.ok(whole.length > 0, 'Julien reads what each project invoiced')
+  for (const member of [chloe, ines]) {
+    assert.deepEqual(await invoiced(member), whole, `${member} reads what each project invoiced as Julien does`)
   }
 
   // The 2025 surplus, not yet approved: what its work share would give
@@ -287,7 +290,7 @@ test('a view the app reads reads as its reader: Inès, in Web and no member, and
   await app.query(`SELECT set_config('cella.actor', '', false)`)
 })
 
-test('every view the app role may read reads as its reader, or is declared shared: the seven that sum the whole or keep their rows by their reader\'s test', async () => {
+test('every view the app role may read reads as its reader, or is declared shared: the five that sum the whole or keep their rows by their reader\'s test', async () => {
   // Read from the database the migrations made, whatever made or granted
   // a view: a core's, a slice's, a grant on all a schema's tables.
   const { rows } = await su.query<{ view: string; comment: string | null }>(
@@ -304,10 +307,9 @@ test('every view the app role may read reads as its reader, or is declared share
   assert.deepEqual(
     rows.map((r) => r.view),
     [
-      'account.report', 'account_membership.capital', 'expense_project.spent', 'invoice_project.invoiced',
-      'payslip_returns.work_share', 'project_timesheet.burn', 'returns_timesheet.time_share',
+      'account.report', 'account_membership.capital',
     ],
-    'the statements\' spans, a project\'s spend, invoicing and burn, a member\'s capital and a worker\'s two shares of the surplus',
+    'the statements\' spans and a member\'s capital: a worker\'s two shares of the surplus read as their reader, through functions that read as their owner and keep each share to its readers, and a project\'s invoicing is its contract\'s, read through the port',
   )
 })
 

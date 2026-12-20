@@ -1,5 +1,7 @@
 // The graft's reads, its write, which is the timesheet feat's log with
 // the entry booked to a project, and its slice, which the shell mounts.
+import type { Analytics } from '@cella/org-analytics'
+import { scoped } from '@cella/org-analytics/api'
 import { plural, type Deps, type Slice, type Write } from '@cella/org-db'
 import { forms } from '@cella/org-timesheet/api'
 import type { Log, Logged } from '@cella/org-timesheet/models'
@@ -24,20 +26,24 @@ export const logEntry = (items: (Log & { project: string })[], deps: Deps, o: { 
 // Each entry's project; each project's time, what it spent of the
 // budget, and logging time against it from its page, its form reading
 // the timesheet feat's entry's fields, `forms.logged`, the project its
-// page's.
-export const slice: Slice = {
-  name: 'project-timesheet',
-  queries: contract,
-  extends: {
-    timesheets: {
-      list: projectOf,
-    },
-    projects: {
-      list: burns,
-      item: async (db, project, actor) => (await time(db, [project], actor))[0],
-      actions: {
-        log: plural('timesheet:entry:log', (form, id, deps) => ({ ...forms.log(form, deps.actor), project: id ?? '' }), logEntry, forms.logged),
+// page's. Its slice is a function of the shell's analytics port, which
+// the registry calls with it: a project's burn is read through the port,
+// as its page's reader reads it there.
+export function slice(port: Analytics): Slice {
+  return {
+    name: 'project-timesheet',
+    queries: contract,
+    extends: {
+      timesheets: {
+        list: projectOf,
+      },
+      projects: {
+        list: burns,
+        item: async (db, project, actor) => (await time(scoped(port, db), db, [project], actor))[0],
+        actions: {
+          log: plural('timesheet:entry:log', (form, id, deps) => ({ ...forms.log(form, deps.actor), project: id ?? '' }), logEntry, forms.logged),
+        },
       },
     },
-  },
+  }
 }

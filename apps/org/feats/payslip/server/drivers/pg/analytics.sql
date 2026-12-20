@@ -33,5 +33,5 @@ SELECT p.month, p.currency::text AS currency, p.member AS person, p.circle,
        coalesce(sum(cella.minor(p.net)), 0)::bigint AS net
 FROM payslip.payslip p
 GROUP BY p.month, p.currency::text, p.member, p.circle;
-COMMENT ON VIEW payslip.months_contributions IS 'audience: contributions to payslip.months, read by payslip';
+COMMENT ON VIEW payslip.months_contributions IS 'audience: contributions to payslip.months, read by payslip; floor 5 contributors, largest 50%, two 80%';
 COMMENT ON COLUMN payslip.months_contributions.person IS 'personal: whose pay it is, which only the port reads';

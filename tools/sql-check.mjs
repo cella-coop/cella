@@ -83,8 +83,7 @@
 //   - a graft's, reads a feat it joins only through the queries the feat
 //     declares, and in a guard it registers through the feat's guard
 //     query, a view commented 'guard query: …' granted to cella_guards
-//     alone, which it must be, but the tables tools/joined.mjs lists
-//     (`joined`).
+//     alone, which it must be, with no exception (`joined`).
 //   - never disables nor unforces row-level security, which core's
 //     circles put every table under as it is made; reads a table that
 //     drops core's policy `circle` by a policy of its own; and makes no
@@ -128,7 +127,8 @@
 //     columns it names, at its top level or in a view it shows the rows
 //     of, or the rows of tables no circle owns. It shows no row of a
 //     record a circle owns;
-//   - 'audience: contributions to <view>, read by <feat>': each person's
+//   - 'audience: contributions to <view>, read by <feat>; floor <n>
+//     contributors, largest <p>%, two <q>%[; drawing on <view>, …]': each person's
 //     part of each cell of a shared view of the same contract, summed by
 //     the columns it is shared by, person, commented personal, and
 //     circle, with a column of each measure the view sums, by its name,
@@ -2369,14 +2369,15 @@ function queried(repo, o) {
 // or none at a migration's top level, a view's or a policy's.
 function joinedIn(tree, bodies, fns, o, s, found) {
   const feats = new Set(s.feats)
-  const add = (t, fn) =>
+  const add = (t, fn, view = null) =>
     walk(t, (key, n) => {
       if (key === 'RangeVar' && feats.has(n.schemaname)) {
-        found.joined.push({ graft: o.name, table: `${n.schemaname}.${n.relname}`, fn, path: found.at })
+        found.joined.push({ graft: o.name, table: `${n.schemaname}.${n.relname}`, fn, view, path: found.at })
       }
     })
   for (const { stmt } of tree.stmts ?? []) {
-    add(stmt, stmt.CreateFunctionStmt ? strings(stmt.CreateFunctionStmt.funcname).join('.') : null)
+    const view = stmt.ViewStmt?.view?.schemaname ? `${stmt.ViewStmt.view.schemaname}.${stmt.ViewStmt.view.relname}` : null
+    add(stmt, stmt.CreateFunctionStmt ? strings(stmt.CreateFunctionStmt.funcname).join('.') : null, view)
   }
   bodies.forEach((b, i) => add(b, fns[i]))
 }
@@ -2432,23 +2433,29 @@ function readsIn(tree, bodies, sigs, o, found) {
 // through the feat's guard query, a view commented 'guard query: <what it
 // reads>', read in the body of a guard the graft registers and granted to
 // cella_guards alone, by name or by a schema's all made after it
-// (architecture.md, "Permissions"). A graft `pending` lists may still read
-// the tables listed beside it, a list that only shrinks: one it no longer
-// reads is refused there. A core graft, which puts the core feats it
+// (architecture.md, "Permissions"); and a graft's contributions view, a
+// feat's contributions view, which the feat's contract publishes for the
+// port alone, with no exception. A core graft, which puts the core feats it
 // joins under the circles' row-level policies, names their tables, and
 // the rule is a graft's of feats.
 const GUARD_QUERY = /^guard query: \S/
-export function joined(found, pending = new Map()) {
+export function joined(found) {
   const out = []
   const said = new Set()
   const say = (msg) => !said.has(msg) && said.add(msg) && out.push(msg)
   const guardQueries = new Map([...(found.views?.values() ?? [])].filter((v) => GUARD_QUERY.test(v.comment ?? '')).map((v) => [v.name, v]))
   const guards = new Set((found.guards ?? []).filter((g) => g.fn).map((g) => `${schemaOf(g.owner)}:${g.fn.split('(')[0]}`))
-  const held = new Set()
+  const guardOf = (feat) => [...guardQueries.keys()].filter((v) => v.startsWith(`${feat}.`)).join(', ')
   for (const r of found.joined ?? []) {
     const feat = r.table.split('.')[0]
     const queries = [...(found.queries?.get(feat) ?? [])]
     if (queries.includes(r.table)) {
+      continue
+    }
+    // A graft's contributions read the feat's contributions, each
+    // person's part of what it lets out, which only the port reads, as
+    // the graft's do.
+    if (r.view && found.contributing?.has(r.view) && found.contributing.has(r.table)) {
       continue
     }
     if (guardQueries.has(r.table)) {
@@ -2457,16 +2464,7 @@ export function joined(found, pending = new Map()) {
       }
       continue
     }
-    if (pending.get(r.graft)?.includes(r.table)) {
-      held.add(`${r.graft} ${r.table}`)
-      continue
-    }
-    say(`${r.path}: ${r.graft} reads ${r.table}, a table of ${feat}, which it joins: a graft reads a feat only through its published queries, ${queries.length ? queries.join(', ') : `none of which ${feat} declares yet`}, and in a guard through its guard query (architecture.md, "Permissions")`)
-  }
-  for (const [graft, tables] of pending) {
-    for (const t of tables.filter((t) => !held.has(`${graft} ${t}`))) {
-      say(`tools/joined.mjs: ${graft} reads ${t} no longer, or is no graft that joins its feat; take it out of pending, a list that only shrinks`)
-    }
+    say(`${r.path}: ${r.graft} reads ${r.table}, a table of ${feat}, which it joins: a graft reads a feat only through its published queries, ${queries.length ? queries.join(', ') : `none of which ${feat} declares yet`}, and in a guard through its guard query${guardOf(feat) ? `, ${guardOf(feat)}` : ''} (architecture.md, "Permissions")`)
   }
   // Each guard query reads as its owner, and is read by cella_guards,
   // granted SELECT and not revoked since, and by no one else.
@@ -2720,13 +2718,24 @@ function summing(n) {
 // A view's audience, from its comment: scoped by its circle column and
 // the column that says whose a row is, or shared by the columns it sums by;
 // or the contributions to a shared view of its contract, each person's
-// part of each of its cells, read by a feat's powers.
+// part of each of its cells, read by a feat's powers, with the floor they
+// declare, `; floor <n> contributors, largest <p>%, two <q>%`, null where
+// they declare none, and the contributions they draw on,
+// `; drawing on <view>, …`.
 const CONTRIBUTIONS = /^audience: contributions to ([a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*), read by ([a-z][a-z0-9-]*)(?=$|[.;:] )/
+const FLOOR = /^audience: contributions to [^;]*; floor ([0-9]+) contributors, largest ([0-9]+(?:\.[0-9]+)?) ?%, two ([0-9]+(?:\.[0-9]+)?) ?%(?:; drawing on ([a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*(?:, [a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*)*))?(?=$|[.;:] )/
 const AUDIENCE = /^audience: (scoped|shared)(?: by ([a-z_][a-z0-9_]*(?:(?:, | and )[a-z_][a-z0-9_]*)*))?(?=$|[.;:] )/
 function audience(comment) {
   const c = CONTRIBUTIONS.exec(comment ?? '')
   if (c) {
-    return { contributions: c[1], feat: c[2], by: [] }
+    const f = FLOOR.exec(comment)
+    return {
+      contributions: c[1],
+      feat: c[2],
+      by: [],
+      floor: f ? { contributors: Number(f[1]), largest: Number(f[2]), two: Number(f[3]) } : null,
+      drawing: f?.[4]?.split(', ') ?? [],
+    }
   }
   const m = AUDIENCE.exec(comment ?? '')
   if (!m) {
@@ -2753,6 +2762,7 @@ function contract(tree, o, fail, found, queries) {
   // view's audience.
   const declared = new Set()
   const personalColumns = new Set()
+  const special = new Set()
   const audiences = new Map()
   for (const { stmt } of tree.stmts ?? []) {
     const [type, b] = Object.entries(stmt)[0]
@@ -2763,8 +2773,14 @@ function contract(tree, o, fail, found, queries) {
           personalColumns.add(strings(b.object?.List?.items).join('.'))
         }
       }
+      if (b.objtype === 'OBJECT_COLUMN' && /^special: ./.test(b.comment ?? '')) {
+        special.add(strings(b.object?.List?.items).join('.'))
+      }
       if (b.objtype === 'OBJECT_VIEW') {
         audiences.set(strings(b.object?.List?.items).join('.'), audience(b.comment))
+        if (CONTRIBUTIONS.test(b.comment ?? '')) {
+          ;(found.contributing ??= new Set()).add(strings(b.object?.List?.items).join('.'))
+        }
       }
     } else if (type !== 'ViewStmt') {
       fail(`holds ${type.replace(/Stmt$/, '')}: an analytical contract holds only views and comments on them`)
@@ -2777,6 +2793,13 @@ function contract(tree, o, fail, found, queries) {
     if (stmt.ViewStmt) {
       const { view, names, selects } = shape(stmt.ViewStmt)
       sums.set(view, measures(selects, names))
+    }
+  }
+  for (const c of special) {
+    const view = c.split('.').slice(0, 2).join('.')
+    const of = audiences.get(view)?.contributions
+    if (!of || !(sums.get(of) ?? []).includes(c.split('.')[2])) {
+      fail(`${c} is marked special, and is no measure of a contributions view: mark special only a contributions column of a measure its counted view sums`)
     }
   }
   for (const { stmt } of tree.stmts ?? []) {
@@ -2800,6 +2823,7 @@ function contract(tree, o, fail, found, queries) {
       }
       if (aud.contributions) {
         contributions(view, aud, audiences.get(aud.contributions), sums.get(aud.contributions) ?? [], names, selects, personalColumns, fail)
+        floor(view, aud, o, fail)
       } else if (aud.scoped) {
         scoped(view, aud, names, selects, resolve, fail, found)
       } else {
@@ -2903,6 +2927,34 @@ function contributions(view, aud, of, sums, names, selects, declared, fail) {
     }
     for (const k of keys.filter((k) => names.includes(k) && !g.keys.includes(k))) {
       fail(`${view} does not group by ${k}: contributions group by ${keys.join(', ')}`)
+    }
+  }
+}
+
+// The contributions to a counted view declare its floor, the values its
+// cells are released at where the coop's rule names none: the fewest
+// contributors, a whole number from 1 to 200, and the largest share and
+// the two largest's, in percent, the two's no less than one's; and draw
+// only on other contributions of the feats a graft joins, or of its
+// lower grafts, a feat's only on its own.
+function floor(view, aud, o, fail) {
+  const f = aud.floor
+  if (!f) {
+    fail(`${view} declares no floor: comment it 'audience: contributions to ${aud.contributions}, read by ${aud.feat}; floor <n> contributors, largest <p>%, two <q>%', the values its cells are released at where the coop's rule names none (architecture.md, "Analytical contracts")`)
+    return
+  }
+  if (!Number.isInteger(f.contributors) || f.contributors < 1 || f.contributors > 200) {
+    fail(`${view}'s floor counts ${f.contributors} contributors: a whole number from 1 to 200`)
+  }
+  if (f.largest > 100 || f.two > 100 || f.two < f.largest) {
+    fail(`${view}'s floor, largest ${f.largest}% and two ${f.two}%: each share from 0 to 100, and two people put in at least what one does`)
+  }
+  const mine = o.kind === 'graft' ? o.name.split('-').concat(o.grafts.filter((g) => g.split('-').length < o.name.split('-').length && g.split('-').every((p) => o.name.split('-').includes(p)))).map(schemaOf) : [view.split('.')[0]]
+  for (const d of aud.drawing) {
+    if (d === view) {
+      fail(`${view} draws on itself: it draws on the contributions of the feats its cells' figures are`)
+    } else if (!mine.includes(d.split('.')[0]) || !d.endsWith('_contributions')) {
+      fail(`${view} draws on ${d}, which is no contributions view of ${o.kind === 'graft' ? 'a feat its graft joins' : 'its own'}`)
     }
   }
 }

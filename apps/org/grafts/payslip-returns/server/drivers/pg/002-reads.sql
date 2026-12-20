@@ -10,14 +10,14 @@ COMMENT ON FUNCTION payslip_returns.division(text) IS 'audience: shared: a share
 REVOKE EXECUTE ON FUNCTION payslip_returns.division(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION payslip_returns.division(text) TO cella_app, cella_guards;
 
--- It reads the distribution's table as its owner, never `returns.drafted`:
--- Postgres reads a reader's query nested in an owner's view as the view's
--- reader, and a worker reads their share whoever reads the distribution
--- (tools/joined.mjs).
-CREATE OR REPLACE VIEW payslip_returns.work_share AS
-SELECT d.id AS distribution, v.worker AS member, v.quantity AS basis, v.cents AS amount, v.paid_in, d.currency::text AS currency
-FROM returns.distribution d
-CROSS JOIN LATERAL payslip_returns.division(d.id) v
-WHERE v.basis = 'salary'
-  AND ((SELECT cella.sees('returns')) OR d.circle = ANY ((SELECT cella.circles('returns'))::text[]) OR v.worker = cella.reader() OR cella.reaches('returns', v.worker));
-COMMENT ON VIEW payslip_returns.work_share IS 'audience: shared: a share that needs every salary to divide, it keeps each worker''s for the readers their personal row opens it to';
+-- Each worker's share before an approval is a release by right: it reads
+-- as its owner, since a worker reads their share whoever reads the
+-- distribution, and keeps each for the readers its own test opens it to,
+-- reading the distribution through returns' published query as its
+-- owner, never returns' table: Postgres reads a reader's query nested in
+-- an owner's view as the view's reader, and in a definer function as its
+-- owner.
+ALTER FUNCTION payslip_returns.work_shares() SECURITY DEFINER SET search_path = pg_catalog, pg_temp;
+COMMENT ON FUNCTION payslip_returns.work_shares() IS 'audience: shared: a share that needs every salary to divide, it keeps each worker''s for the readers of the distribution, the worker and a graft''s reach';
+REVOKE EXECUTE ON FUNCTION payslip_returns.work_shares() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION payslip_returns.work_shares() TO cella_app, cella_guards;

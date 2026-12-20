@@ -24,6 +24,8 @@ CREATE TRIGGER stays_granted BEFORE UPDATE ON circle.particulars
   FOR EACH ROW EXECUTE FUNCTION circle.stays_granted('particulars', 'policy');
 
 GRANT INSERT, UPDATE (revoked) ON circle.mandate, circle.right, circle.disclosure, circle.publication, circle.particulars TO cella_app;
+-- A disclosure rule's values for a view end with its rule's row, and never change.
+GRANT INSERT ON circle.disclosure_view TO cella_app;
 
 -- A circle's value of a setting keeps what its rule set, and stays revoked.
 CREATE TRIGGER stays_granted BEFORE UPDATE ON circle.setting_value

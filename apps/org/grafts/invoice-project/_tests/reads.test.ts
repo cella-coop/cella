@@ -4,14 +4,16 @@
 // own. The project an invoice bills and the Project column, read as a
 // reader of Desk alone, show Yard's project as Restricted; a project's
 // invoices, read as a reader of Yard alone, show Desk's invoice as a
-// Restricted row after Yard's, none of what its nets sum; a reader of
-// both reads each whole. The slice's other tests share the database, so
+// Restricted row after Yard's, none of what its nets sum where the port
+// cannot answer, and the port's whole where it does; a reader of both
+// reads each whole. The slice's other tests share the database, so
 // this one keeps to circles, people, a series, invoices and a project of
 // its own. Run by `cella test slice invoice-project`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
+import type { Analytics, Value } from '@cella/org-analytics'
 import { charged, invoiced, projectOf } from '../server/drivers/pg/charge.ts'
 
 const db = new pg.Client()
@@ -36,7 +38,21 @@ async function reading<T>(actor: string, read: () => Promise<T>): Promise<T> {
 const project = (actor: string) => reading(actor, async () => (await charged(db, ['R-2027-0002']))[0].project)
 const column = (actor: string) =>
   reading(actor, async () => (await db.query(`SELECT id, project FROM (${projectOf}) x WHERE id LIKE 'R-2027-%' ORDER BY id`)).rows)
-const invoices = (actor: string) => reading(actor, async () => (await invoiced(db, ['reads-yard']))[0])
+// The port, as a server with no analytics shell has it: what a project
+// invoiced is then the sum of the invoices its reader reads. What the
+// port releases is the e2e's (`analytics-shell`); `answering` releases
+// what it is handed.
+const none: Analytics = {
+  catalog: async () => ({}),
+  run: async () => {
+    throw new Error('no analytics shell')
+  },
+}
+const answering = (rows: Record<string, Value>[]): Analytics => ({
+  catalog: async () => ({}),
+  run: async () => ({ head: { n: 0, hash: null }, columns: [], rows, more: false, withheld: 0 }),
+})
+const invoices = (actor: string, port: Analytics = none) => reading(actor, async () => (await invoiced(port, db, ['reads-yard']))[0])
 
 // An invoice of one line, its net its line's, made in one transaction
 // since its lines balancing it is checked at commit.
@@ -105,6 +121,9 @@ test("a reader of the project alone reads another circle's invoice as a Restrict
     },
     "Desk's invoice is Restricted: no id, label, day, currency or net, though it is the later",
   )
+  const whole = await invoices(yard, answering([{ 'i.project': 'reads-yard', 'i.currency': base, 'i.net': 80000 }]))
+  assert.deepEqual(whole.nets, [{ currency: base, amount: 80000 }], "what it invoiced is the port's, every invoice charged to it, whoever reads it")
+  assert.equal(whole.invoices[1].id, null, 'the invoice they do not read stays Restricted')
 })
 
 test('a reader of both ends reads every charge whole', async () => {

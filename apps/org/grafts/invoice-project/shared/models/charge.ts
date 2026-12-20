@@ -18,7 +18,8 @@ export interface Billed {
 }
 
 // A project's invoices, and what they invoiced net of voids, per
-// currency, of the invoices its reader reads.
+// currency: the port's, every invoice charged to it, or, where the port
+// cannot answer, of the invoices its reader reads.
 export interface Invoiced {
   invoices: Billed[]
   nets: { currency: string; amount: number }[]

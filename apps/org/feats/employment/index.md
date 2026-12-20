@@ -1,6 +1,6 @@
 +++
 title = "Employment"
-updated = 2026-12-19
+updated = 2026-12-20
 +++
 
 A person's employment, member or not: the job, the contract, the days it
@@ -346,7 +346,7 @@ Camille as manager.
 
 ## Queries
 
-Its published queries ([queries in SQL](../../../../_corpus/doc/architecture.md#queries-in-sql)), `server/drivers/pg/008-queries.sql`, read as their reader reads them, under the worker's row-level policies: `employment.staff`, each worker's job, contract, days and weekly minutes by address, their name core person's, and `employment.contracts`, each worker's contract, the day it starts and the day it ends, if it does. A graft joining the employment feat reads it only through them, never its table ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): employment-membership, employment-payslip and employment-timesheet, their guards as `cella_guards`, who reads the whole, so employment publishes no guard query. Whether a worker is employed on a day, or in a month, is `employment.employed` and `employment.employed_in`, which a graft calls. They are declared among its calls, in `server/api/queries.ts`, and the web shell serves each as any query. The grafts listed in `tools/joined.mjs` read its table still.
+Its published queries ([queries in SQL](../../../../_corpus/doc/architecture.md#queries-in-sql)), `server/drivers/pg/008-queries.sql`, read as their reader reads them, under the worker's row-level policies: `employment.staff`, each worker's job, contract, days and weekly minutes by address, their name core person's, and `employment.contracts`, each worker's contract, the day it starts and the day it ends, if it does. A graft joining the employment feat reads it only through them, never its table ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): employment-membership, employment-payslip and employment-timesheet, their guards as `cella_guards`, who reads the whole, so employment publishes no guard query. Whether a worker is employed on a day, or in a month, is `employment.employed` and `employment.employed_in`, which a graft calls. They are declared among its calls, in `server/api/queries.ts`, and the web shell serves each as any query.
 
 ## Analytics
 

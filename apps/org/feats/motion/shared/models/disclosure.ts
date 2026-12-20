@@ -55,7 +55,7 @@ export type Setting = 'share' | keyof Values
 // range as the study gives them and `circle_policy.disclosure_flaw` holds them.
 export const settings: { setting: Setting; label: string; range: string }[] = [
   { setting: 'share', label: 'Share totals of members’ own figures', range: 'off by default' },
-  { setting: 'contributors', label: 'Fewest people in a total', range: '5 by default, from 2 to 200' },
+  { setting: 'contributors', label: 'Fewest people in a total', range: '5 by default, from 1 to 200' },
   { setting: 'largest', label: 'Most of a total one person may put in', range: '50 % by default, from 20 % to 100 %' },
   { setting: 'two', label: 'Most of a total two people may put in', range: '80 % by default, from 40 % to 100 %' },
 ]
@@ -75,6 +75,9 @@ export function exposure(setting: Setting, value: number | boolean | null): { le
   }
   const n = typeof value === 'number' ? value : value ? 1 : 0
   if (setting === 'contributors') {
+    if (n <= 1) {
+      return { level: 'exposes', words: 'At one, a total may be one person’s own figure, shown to every member.' }
+    }
     if (n <= 2) {
       return { level: 'exposes', words: 'At two, each of the two can work out the other’s exact amount.' }
     }

@@ -207,7 +207,7 @@ test('a contributions view shows each measure its counted view sums, by its name
 FROM claim.claim c GROUP BY c.kind;${as('claim.totals', 'shared by kind')}`
   const parts = (measures) => `
 CREATE VIEW claim.totals_contributions AS SELECT c.kind, c.member AS person, c.circle${measures} FROM claim.claim c GROUP BY c.kind, c.member, c.circle;
-COMMENT ON COLUMN claim.totals_contributions.person IS 'personal: whose claim it is';${as('claim.totals_contributions', 'contributions to claim.totals, read by claim')}`
+COMMENT ON COLUMN claim.totals_contributions.person IS 'personal: whose claim it is';${as('claim.totals_contributions', 'contributions to claim.totals, read by claim; floor 5 contributors, largest 50%, two 80%')}`
   const one = await check({ claim: totals + parts(', sum(c.amount)::bigint AS amount') })
   assert.match(one, /claim.totals_contributions does not show web: contributions show the columns claim.totals is shared by, person, circle and each measure it sums, by its name \(amount, web\)/)
   assert.doesNotMatch(one, /does not show (claims|share)/, 'a count and a figure computed from a sum are no measures')
@@ -216,6 +216,23 @@ COMMENT ON COLUMN claim.totals_contributions.person IS 'personal: whose claim it
   const each = await check({ claim: totals + parts(`, sum(c.amount)::bigint AS amount, sum(c.amount) FILTER (WHERE c.circle = 'web')::bigint AS web`) })
   assert.equal(each, '')
 })
+
+test('a contributions view declares its floor, draws only on its own feats\' contributions, and marks special only a measure', async () => {
+  const totals = `CREATE VIEW claim.totals AS SELECT c.kind, sum(c.amount)::bigint AS amount FROM claim.claim c GROUP BY c.kind;${as('claim.totals', 'shared by kind')}`
+  const parts = (audience, special = '') => `
+CREATE VIEW claim.totals_contributions AS SELECT c.kind, c.member AS person, c.circle, sum(c.amount)::bigint AS amount FROM claim.claim c GROUP BY c.kind, c.member, c.circle;
+COMMENT ON COLUMN claim.totals_contributions.person IS 'personal: whose claim it is';${special}${as('claim.totals_contributions', `contributions to claim.totals, read by claim${audience}`)}`
+  assert.match(await check({ claim: totals + parts('') }), /claim.totals_contributions declares no floor: comment it 'audience: contributions to claim.totals, read by claim; floor <n> contributors, largest <p>%, two <q>%'/)
+  assert.match(await check({ claim: totals + parts('; floor 0 contributors, largest 50%, two 80%') }), /floor counts 0 contributors: a whole number from 1 to 200/)
+  assert.match(await check({ claim: totals + parts('; floor 5 contributors, largest 80%, two 50%') }), /largest 80% and two 50%: each share from 0 to 100, and two people put in at least what one does/)
+  assert.match(await check({ claim: totals + parts('; floor 5 contributors, largest 50%, two 80%; drawing on ledger.days_contributions') }), /draws on ledger.days_contributions, which is no contributions view of its own/)
+  assert.match(await check({ claim: totals + parts('; floor 5 contributors, largest 50%, two 80%; drawing on claim.totals_contributions') }), /claim.totals_contributions draws on itself/)
+  const floored = '; floor 5 contributors, largest 50%, two 80%'
+  assert.match(await check({ claim: totals + parts(floored, "\nCOMMENT ON COLUMN claim.totals_contributions.kind IS 'special: a kind';") }), /claim.totals_contributions.kind is marked special, and is no measure of a contributions view/)
+  assert.equal(await check({ claim: totals + parts(floored, "\nCOMMENT ON COLUMN claim.totals_contributions.amount IS 'special: a health claim, GDPR art. 9';") }), '')
+  assert.equal(await check({ claim: totals + parts('; floor 1 contributors, largest 100 %, two 100 %') }), '', 'a floor may be none')
+})
+
 
 test('nothing grants the analytics role anything but cella migrate', async () => {
   const granted = await check({}, { person: `${migrations.person}\nGRANT SELECT ON person.person TO cella_analytics;` })

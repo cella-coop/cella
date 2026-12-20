@@ -2,7 +2,7 @@
 title = "When a coop's shared totals expose a member"
 name = "disclosure"
 type = "doc"
-updated = 2026-11-25
+updated = 2026-12-19
 reviewed = 2026-11-05
 +++
 
@@ -29,7 +29,7 @@ rows from the claim that a published total protects them.
 |---|---|---|
 | Minimum cell size (the threshold, or minimum-frequency, rule; loosely likened to k-anonymity) | A direct singleton or tiny group. A threshold of 5 means at least five distinct contributors to each released cell, **not** that five people are anonymous. | Small coops may have no publishable breakdown at all; at 5, even the coop total barely qualifies. Repeated values and known contributions still expose individuals. Classical k-anonymity applies to indistinguishable *records* under quasi-identifiers; a cell-size rule alone is not k-anonymity or a DP guarantee [1, 2]. |
 | Primary suppression and complementary (secondary) suppression | Hide a risky cell **and** at least one other cell (or its margin) so subtracting the published cells from a published total does not reconstruct it. | Other safe cells or totals must be withheld. Suppression must consider the whole published table, its margins and every related breakdown, not just each cell independently; often nothing useful remains for five members [2, 3]. |
-| Differencing controls | Fixed grouping and no filters below the declared grain prevent a reader from querying the same total once with and once without one member. | They do **not** prevent subtraction between two allowed groupings, a margin and its cells, overlapping periods, repeated reports or successive releases after a member joins/leaves or a correction posts. A threshold must be checked on the *difference* of any publicly reconstructible totals. Either publish a reviewed, non-overlapping release set with secondary suppression across it, or withhold the conflicting totals. A fresh query's local threshold check cannot guarantee this [2, 3]. |
+| Differencing controls | Fixed grouping and no filters below the declared grain prevent a reader from querying the same total once with and once without one member. | They do **not** prevent subtraction between two allowed groupings, a margin and its cells, overlapping periods, repeated reports or successive releases after a member joins/leaves or a correction posts. A threshold must be checked on the *difference* of any publicly reconstructible totals. Either publish a reviewed, non-overlapping release set with secondary suppression across it, or withhold the conflicting totals. A fresh query's local threshold check cannot guarantee this [2, 3]. The org app's port checks the difference of every two cells of related shared totals whose contributors nest, withholding the smaller where it fails, whichever views a report reads ([what is withheld](../../apps/org/core/feats/analytics/index.md#what-is-withheld)); a difference across releases, and one of three or more totals, it does not check. |
 | Dominance (largest contributor's share, optionally top two) | A large cell in which one person's value almost equals the sum, even though many contributors exist. | Suppresses a large project whose revenue or compensation is concentrated; count is insufficient. Test on sensitive nonnegative contributions (and on both positive and negative parts of signed figures); zero or cancelling sums are not a meaningful denominator. Do not apply a percent to a zero, signed or netted denominator. These are risk heuristics, not anonymity proofs [2, 3]. The handbooks prefer the p% rule, which marks a cell where the second-largest contributor, subtracting their own amount, learns the largest to within p% (total − largest − second < p% of largest); a two-largest maximum of 80% marks every cell the p% rule marks at p = 10% [2, 3]. |
 | Rounding or ad-hoc noise | Coarse rounding hides exact cents in *one* observation. | A known rounded value still narrows an amount to an interval; differences and repeated overlapping sums narrow it further. Random noise that changes each run can be averaged away. Neither method alone is a safe toggle for small coops. Rounding makes books fail to reconcile unless shown explicitly as approximate, never as a journal balance [2, 4]. |
 | Differential privacy (DP) with a bounded contribution and an epsilon/delta budget | A formally bounded change in output distribution when one person's bounded contribution changes, **if** the entire public release, repeated queries included, spends one enforced budget. | Requires a definition of a person, clipping bounds, accounting across all releases, and noise; a smaller epsilon protects more but gives less accurate figures. A fixed published noisy snapshot spends once, but every fresh release consumes more budget. At 5–200 people a useful small budget can swamp a small cell, and independent noisy cells need not add to their published margin. No DP budget can keep the books' exact cents and at the same time protect an arbitrary member's contribution: exact outputs with an observable change have unbounded privacy loss. DP suits separately labelled approximate exploration, **not** reconciling statements [4, 5]. |
@@ -80,7 +80,7 @@ Each view a contract declares `audience: shared` is one of three kinds,
 and the settings above bind only the first.
 
 - **A person's measure, summed**: `payslip.months` (pay, by month);
-  `timesheet.months` and `project_timesheet.months`, `.burn` and
+  `timesheet.months` and `.entries`, and `project_timesheet.months`, `.burn` and
   `.forecasts` (members' time, and its cost at one rate);
   `returns.parts` and `account_membership_returns_transaction.credits`
   (workers' parts); `account_membership_transaction.capital_months`
@@ -91,7 +91,12 @@ and the settings above bind only the first.
   moved is that member's row. In a small coop each is often a cell of one
   or a few contributors, and a month's or a day's grain is differenced at
   every join, leave or correction. These are the totals the minimum, the
-  dominance maxima and the release rule govern.
+  dominance maxima and the release rule govern. Each is counted, and its
+  contract declares its floor beside its contributions, the values its
+  cells are released at where the coop's rule names none for it, today
+  this study's defaults for every one
+  ([analytical contracts](architecture.md#analytical-contracts),
+  [open books](../../apps/org/core/feats/circle/index.md#open-books)).
 - **The books' statements**: `account.totals`, `account.report`,
   `account.spans`, `account_transaction.statement` and
   `transaction.months`, sums over the whole journal at a sheet's or a
@@ -100,13 +105,21 @@ and the settings above bind only the first.
   threshold's.
 - **Figures that are no one's**: `circle.*`, `motion.procedures`,
   `file.classes`, `analytics.head`, `invoice_project.*` (what clients are
-  charged) and `membership_motion.tally` (a motion's counts, for whoever
+  charged: `invoice_project.invoiced`, what each project was invoiced,
+  reads invoice's contract, `invoice.invoices`, and a project's page
+  reads it through the port, counted by no one and with no floor) and `membership_motion.tally` (a motion's counts, for whoever
   reads the motion). No setting here applies to them.
 
-The views that keep each part for the reader its personal row opens it to
-(`payslip_returns.work_share`, `returns_timesheet.time_share`,
-`account_membership.capital` and their functions) show a reader only their
-own part, and are not shared totals in this sense.
+A worker's two shares of the surplus before an approval
+(`payslip_returns.work_share`, `returns_timesheet.time_share`) are
+releases by right: each reads as its reader a function that reads as its
+owner and keeps each part for the distribution's readers and the worker
+(`payslip_returns.work_shares`, `returns_timesheet.time_shares`), never
+through the port, and so does a member's capital
+(`account_membership.capital` and its function), kept for the reader its
+personal row opens it to. Each shows a reader only their own part or
+every part by their right to the record, and none is a shared total in
+this sense ([one release path](26-12-18-one-release-path.md)).
 
 ## Sources
 

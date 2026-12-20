@@ -326,11 +326,11 @@ feats.**
   circle it changes or binds; a link binding a record that moves
   circle stands, each read judged again as its reader
   ([permission propagation](#permission-propagation)).
-- *enforced* (`sql-check`, `tools/joined.mjs`): a graft's SQL reads a
-  feat it joins only through that feat's published queries, never its
-  tables, and a guard that must judge the whole through the feat's
-  guard query, which only `cella_guards` may read, but the tables
-  `tools/joined.mjs` lists, a list that only shrinks
+- *enforced* (`sql-check`): a graft's SQL reads a feat it joins only
+  through what that feat publishes, its published queries and its
+  contract's views, never its tables, and a guard that must judge the
+  whole through the feat's guard query, which only `cella_guards` may
+  read, with no exception
   ([permission propagation](#permission-propagation)).
 - *enforced* (`feat-check`): core grafts join core feats ([core
   grafts](#core-grafts)).
@@ -2759,7 +2759,9 @@ A graft's reads and its guards' are *enforced*: `sql-check`
 (`joined`) refuses every relation a graft's SQL names of a feat it
 joins, in a view, a policy or a function's body, that is neither a
 query the feat declares in its server api (`view: '<feat>.<view>'`) nor
-its guard query, naming the queries the feat declares. A guard query is
+its guard query, naming the queries the feat declares, its contract's
+views among them, and its guard query where it has one, with no
+exception. A guard query is
 a view in the feat's own schema commented `'guard query: <what it
 reads>'`; it reads as its owner, past every row-level policy, one
 made `WITH (security_invoker = true)` refused, so a graft reads it only
@@ -2786,12 +2788,20 @@ are among the queries the feat declares and `cella_analytics` reads,
 and never its tables, which `joined` refuses there as anywhere: as
 account-transaction's `movements` sums `transaction.postings` by
 `account.held` ([analytical contracts](#analytical-contracts)). A
-graft that reads a feat's tables today is listed in `tools/joined.mjs`
-with the tables it reads, a list that only shrinks as the read path
-moves it ([layers and state](#layers-and-state)): a listed table it no
-longer reads is refused there. Until it leaves the list, a graft reads
-those tables as [I. Sealing](#i-sealing) allows, under their row-level
-policies. A core graft names the tables of the core feats it joins to
+graft's contributions read the feat's contributions, each person's part
+of what it lets out, which only the port reads, as project-timesheet's
+read `timesheet.entries_contributions`. A page shows a graft's total of
+members' figures through the port as its reader, as a project's page
+shows `expense_project.spent` and `project_timesheet.burn`, never through
+a view that reads as its owner, and so does a total of no one's figures,
+as `invoice_project.invoiced`, which every reader reads whole. What a
+reader reads by right, not as a total, as a worker's share of the
+surplus before an approval, a graft releases through a `SECURITY
+DEFINER` function declared shared that filters ([reading](#reading)),
+reading the feat's published query as its owner, as payslip-returns'
+`work_shares` reads `returns.drafted`. No graft reads a table of a feat
+it joins, and no list excepts one ([layers and state](#layers-and-state)).
+A core graft names the tables of the core feats it joins to
 put them under the circles' row-level policies ([core
 grafts](#core-grafts)), and the rule is a graft's of feats.
 
@@ -3926,7 +3936,7 @@ timesheet, membership, payslip, contact, account, document, employment,
 import, file, project, motion, report, returns, transaction and meeting
 too, each held the same way: every feat's code sits in its layers at its
 own folder, its SQL in its pg driver. L7 is held by
-`sql-check` and done for thirty-four grafts, employment-project-timesheet,
+`sql-check` and done for every graft, employment-project-timesheet,
 membership-payslip, motion's six, account-motion, document-motion,
 employment-membership-motion, membership-motion, motion-proposal and
 motion-returns, the document and meeting grafts, document-meeting,
@@ -3943,14 +3953,15 @@ employment-membership, account-transaction, the capital triples
 account-membership-transaction and
 account-membership-returns-transaction, whose analytical contracts read
 the journal and the chart through transaction's and account's, and the
-capital quad account-membership-payslip-transaction, which read no
-table of a feat they join, only its published queries; expense-project,
-invoice-project, payslip-returns, project-timesheet and returns-timesheet
-read one table each, for the sums and shares they show every reader who
-may see them, since Postgres reads a reader's query nested in an owner's
-view as the view's reader. No other graft reads a table of a feat it
-joins; each that does is listed beside its tables in
-`tools/joined.mjs`, a list that only shrinks
+capital quad account-membership-payslip-transaction, and expense-project
+and project-timesheet, whose shared totals are counted views of their
+contracts read through the port, which read no table of a feat they
+join, only what it publishes; invoice-project, whose `invoiced` is a
+view of its contract reading invoice's; and payslip-returns and
+returns-timesheet, whose shares before an approval are releases by
+right, functions that read returns' published query as their owner and
+filter. No graft reads a table of a feat it joins, and `sql-check`
+refuses one that does, with no list of exceptions
 ([permission propagation](#permission-propagation)).
 
 #### Replay equality
@@ -5065,7 +5076,7 @@ the reader ([trust](trust.md#current-limits)).
 A graft reads the feats it joins only through their published queries,
 which read as their reader, never their tables, and a guard that must
 judge the whole reads a feat's guard query, which only `cella_guards`
-may read (*enforced*, but the tables `tools/joined.mjs` lists,
+may read (*enforced*, with no exception,
 [permission propagation](#permission-propagation)), so a graft's query shows each end only
 to whoever reads it.
 
@@ -5290,7 +5301,7 @@ shared in its comment, `'audience: shared by <columns>: why'` or
 `'audience: shared: why'`, as a definer function is, and keeps the
 same rules: what it shows is a sum every member reads, by the columns
 it names and none that says whose a row is, as the statements' spans
-and a project's burn are, or a share that needs the whole to divide,
+are, or a share that needs the whole to divide,
 which filters its rows by the same test instead, as a worker's share of
 the surplus does. `cella check feats` refuses a view in a slice's or
 core's migrations that reads as its owner and is not declared shared, so a
@@ -5298,14 +5309,16 @@ view that joins a record another circle owns, such as an expense's
 claim or a document's adoption, reads as its reader and shows of that
 record what the reader may read; and so does a sum kept per record, a
 bill's VAT or an invoice's standing, which the check cannot tell from a
-shared total. Of the views the app role reads, seven read as their
-owner, each declared shared: the statements' spans (`account.report`);
-a project's spend, invoicing and burn, summed by project
-(`expense_project.spent`, `invoice_project.invoiced`,
-`project_timesheet.burn`); and a member's capital and a worker's two
-shares of the surplus, kept by their reader's test
-(`account_membership.capital`, `payslip_returns.work_share`,
-`returns_timesheet.time_share`). Every other reads as its reader.
+shared total. Of the views the app role reads, two read as their
+owner, each declared shared: the statements' spans (`account.report`)
+and a member's capital, kept by their reader's test
+(`account_membership.capital`). Every other reads as its reader: a
+worker's two shares of the surplus before an approval
+(`payslip_returns.work_share`, `returns_timesheet.time_share`) read
+functions that read as their owner and filter, releases by right
+(`payslip_returns.work_shares`, `returns_timesheet.time_shares`), and a
+project's invoicing (`invoice_project.invoiced`) is its graft's
+analytical contract's, read through the port.
 The e2e scenario `reading` proves it on the database the migrations
 make, whatever made or granted a view: it fails a view the app role
 may read that reads as its owner and is not declared shared. It reads
@@ -5556,8 +5569,7 @@ comment, one of two:
   below that grain. It sums at its own top level, each key of its
   `GROUP BY` a column it shows and names, as `payslip.months` sums by
   `month`; or it shows the rows of a view that sums so, each key of that
-  view's grouping shown and named, as `expense_project.totals` shows
-  `expense_project.spent` by `project`; or the rows of a table no circle
+  view's grouping shown and named; or the rows of a table no circle
   owns, a registry's, by the columns that key them,
   as `account.rubrics` shows the rubrics by `id`. The log's head, one
   row, names none: `audience: shared`.
@@ -5577,6 +5589,39 @@ shows `minutes`, `gross`, `employee`, `employer` and `net`, as
 `payslip.months` sums them. A column the view computes from its own
 sums, as `project_timesheet.forecasts`' `burn` is from `spent`, has no
 contribution of its own and is withheld with its row.
+
+Beside its contributions a counted view's contract declares its
+**floor**, in the same comment: `; floor <n> contributors, largest
+<p>%, two <q>%`, the fewest contributors a cell of it may count, the most
+of any one measure one of them may put in, and two of them, in percent.
+It is the slice's default, the values its cells are released at where
+the coop's disclosure rule names none for the view
+([open books](../../apps/org/core/feats/circle/index.md#open-books)); the
+disclosure study's defaults, 5, 50 % and 80 %, are every floor's today.
+A measure that is a legally special category of a person's data, as
+health under GDPR article 9 (a sick leave, a disability adjustment) or
+a wage garnishment, is marked on its contributions' column, commented
+`special: why`, and keeps its floor whatever the rule says: a cell
+putting anything into it is released at the stricter of the rule's
+values and the floor, never looser, so a motion loosens or removes every
+floor but a special part's (the operator, 18 December). The other
+exception, a person outside the motion's electorate, is not yet built.
+
+One privacy unit holds whichever feats a total draws on: the core
+person, each contribution's `person`. A graft's counted view whose
+figures are a feat's own, as `project_timesheet.months` sums
+timesheet's minutes, says which contributions its cells draw on,
+`; drawing on <contributions view>, …`, each of a feat it joins, and a
+cell of it is released at the **strictest of their values** and its own:
+the most contributors any of them asks, the smallest share, each value
+read as the rule names it for that view or, where it names none, as
+that view's floor. The values are tested once, on the released cell's
+own contributors, those of the graft's contributions to it, never on each
+input apart, so a person's minutes are held by timesheet's values
+wherever they are summed. Only core's release check, the analytics port,
+reads the contributions, their floors and their marks
+([what is withheld](../../apps/org/core/feats/analytics/index.md#what-is-withheld));
+no report, page or graft does.
 No report reads a contributions view: the port reads it to withhold a
 cell of the view it counts from a reader who could not read every row in
 it, where too few people are in the cell or one or two of them make most
@@ -5585,11 +5630,21 @@ of any one of its measures, by the disclosure values open books holds
 withheld cell is left out before any report sums it, so a total over
 the view is the sum of the cells it shows, and no difference between
 two reports is a withheld cell ([the port](../../apps/org/core/feats/analytics/index.md#what-is-withheld)).
-`payslip.months`, `timesheet.months`, `project_timesheet.months` and
-`.forecasts`, `returns.parts`,
+Two cells the port would release are checked on their difference as on
+a cell: for each measure, where a cell of a counted view and one of a
+related view, whose contributions are the same or draw on the same,
+agree on every key they share and one's contributors are all among the
+other's, the larger less the smaller is tested at the stricter of the
+two's values, and the smaller is withheld where it fails, the larger
+the reader's own or not, or the larger where the smaller is the
+reader's own. So a month of
+`project_timesheet.months` is never had from `timesheet.months` less
+the other projects' (the operator, 18 December).
+`payslip.months`, `timesheet.months` and `.entries`,
+`project_timesheet.months`, `.forecasts` and `.burn`, `returns.parts`,
 `account_membership_returns_transaction.credits`,
 `account_membership_transaction.capital_months`, `expense_project.totals`
-and `transaction.postings` are counted. A line on a member's capital
+and `.spent` and `transaction.postings` are counted. A line on a member's capital
 account is their own figure whether or not it names them, and only a
 graft knows which accounts are held, so `transaction.postings` is
 counted by every line, each by the person it names or by no one: a cell
@@ -5611,7 +5666,11 @@ shows the rows of a record a circle owns or groups by a column it does
 not name, a contributions view that counts no shared view of its
 contract, or does not show and group by that view's columns, `person`
 and `circle`, and show a column, by its name, for each measure that
-view sums, an undeclared personal column, a
+view sums, a contributions view that declares no floor or one out of
+its ranges (contributors a whole number from 1 to 200, each share from 0
+to 100 and the two's no less than one's), that draws on itself or on a
+view of no feat its graft joins, or marks `special` a column that is
+no measure, an undeclared personal column, a
 secured table's rows beyond
 those above, a sum by whose a row is undeclared, a contract in
 a core but the port's, and any grant to `cella_analytics` anywhere in the

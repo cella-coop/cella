@@ -1,6 +1,6 @@
 +++
 title = "Motion"
-updated = 2026-12-19
+updated = 2026-12-20
 +++
 
 How a circle acts as a whole: motions, proposed, voted on and closed, each carrying the actions it decides beyond its text, or none. A passed motion is a decision in plain speech; the code keeps no row and no name called decision. An outcome is computed from the signed votes, never claimed; each member's latest vote counts once. Each action a passed motion carries is an effect in the close's transaction, citing it, its actor whoever closed it, judged by its own guards, and what follows it, such as the capital a departure moves, is the reaction of the graft that knows it ([trust](../../../../_corpus/doc/trust.md#three-kinds-of-action)). A motion may adopt a policy, a sentence its circle binds itself by, which the register in org's core keeps ([policies](../../../../_corpus/doc/architecture.md#policies)). A motion of a circle holding `install-feats` may install feats, or a whole category, in the coop, an `install-feat` action carried out by core's `circle:circle:install`, and retire one, a `retire-feat` action carried out by core's `circle:circle:retire`; a coop installs or retires a feat no other way ([installing](../../core/feats/circle/index.md#installing)).
@@ -765,7 +765,7 @@ disclosure rule stands, since when and by which motion, linked, and
 shows one row per setting the
 [disclosure study](../../../../_corpus/doc/disclosure.md)
 recommends: whether such totals are shared at all, off unless a rule
-stands; the fewest people a total may count, 5 by default, from 2 to
+stands; the fewest people a total may count, 5 by default, from 1 to
 200; the most of a total one person may put in, 50 % by default, from
 20 % to 100 %; and the most two may, 80 % by default, from 40 % to
 100 %. Each row gives the value in force and the value proposed, and
@@ -773,7 +773,7 @@ beside the value proposed the study's plain words on whether it
 exposes personal data and why, marked as it is typed, before anything
 is proposed (`exposure`, in the feat's `shared/models/disclosure.ts`):
 **Exposes personal data** where a member can work out another's figure
-from the totals alone (sharing on, two people, a check turned off at
+from the totals alone (sharing on, one or two people, a check turned off at
 100 %), **Weaker than the default** where it hides fewer totals than
 the study recommends (three or four people, a share above the
 default), and **A precaution, not a promise** for the default or
@@ -789,7 +789,11 @@ ending it, `withhold`, which ends that rule and nothing else. A
 refusal, a value outside its range among them, or a withholding that
 names another policy, is put on another circle's page or finds no rule
 standing, is the SQL's, saying what would fix it. No other circle's
-page shows Open books.
+page shows Open books. The values it shows and proposes are those for
+every counted view; a view's own, which a rule's wording marks
+([open books](../../core/feats/circle/index.md#open-books)), it neither
+shows nor proposes, and a rule it proposes replaces the standing one
+whole.
 
 ## Grafts
 
@@ -949,7 +953,7 @@ Ported from seedling's `specs/feat/06-motions.md` under this repo's labels and g
 
 ## Queries
 
-The grafts joining motion read it only through the queries its server api declares, `server/api/queries.ts`, never its tables: views in `server/drivers/pg/018-queries.sql`, each reading as its reader under the tables' own row-level policies, so a graft's read shows a motion only to whoever reads it ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)). `motion.docket` holds each motion, its procedure and its days; `motion.actions` what each decides, an action a row; `motion.messages` each message posted on one; `motion.followed` each procedure a motion follows; `motion.votes` each stance received; and `motion.rolls` each motion's roll. A graft's guard reads them as `cella_guards`, whom every one of those policies lets read the whole, so motion publishes no guard query. The grafts listed in `tools/joined.mjs` read its tables still.
+The grafts joining motion read it only through the queries its server api declares, `server/api/queries.ts`, never its tables: views in `server/drivers/pg/018-queries.sql`, each reading as its reader under the tables' own row-level policies, so a graft's read shows a motion only to whoever reads it ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)). `motion.docket` holds each motion, its procedure and its days; `motion.actions` what each decides, an action a row; `motion.messages` each message posted on one; `motion.followed` each procedure a motion follows; `motion.votes` each stance received; and `motion.rolls` each motion's roll. A graft's guard reads them as `cella_guards`, whom every one of those policies lets read the whole, so motion publishes no guard query.
 
 ## Analytics
 

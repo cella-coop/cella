@@ -14,11 +14,6 @@ is not invalid; it still says what it bills in its label. Declared by
 - `invoice_project.charge`: an invoice and its project, by id, with no
   foreign key into either feat. A trigger refuses an invoice or a project
   that does not exist (SQLSTATE `09000`).
-- `invoice_project.invoiced`: what each project invoiced, net of VAT, its
-  voided invoices left out, per currency, in its minor units, never one
-  sum of unlike currencies; `invoice_project.totals`, the reports', reads
-  the base's alone until foreign exchange is built. It sums every invoice charged to a project for every reader, declared `audience: shared by project`.
-
 The app role may select, insert and update; the guards role may select.
 
 `charge` is a link table ([link
@@ -37,15 +32,15 @@ shows to a reader of either end, the other as Restricted
 
 ## Reads
 
-invoice-project reads the feats it joins only through their published queries, never their tables, but for the sums it shares ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): invoice's `invoice.billing` and project's `project.portfolio`, each reading as its reader; its trigger reads them too. Its analytical contract reads invoice's, `invoice.invoices`, as its owner. `invoiced`, which shares a project's sums with every reader, as its audience declares, reads invoice's table as its owner, listed in `tools/joined.mjs`: Postgres reads a reader's query nested in an owner's view as the view's reader.
+invoice-project reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): invoice's `invoice.billing` and project's `project.portfolio`, each reading as its reader; its trigger reads them too. Its analytical contract reads invoice's, `invoice.invoices`, as its owner, `invoiced` among it ([analytics](#analytics)).
 
 Its reads of a charge read it through `circle.linked`, so a charge shows to a reader of either end, the end they cannot read as Restricted, by its role's words alone, never its id or its title:
 
 - the project an invoice bills, on the invoice's page, shows a project its reader cannot read as Restricted, a project, linking nowhere, its id and title null;
 - the invoices' Project column names such a project Restricted;
-- the invoices of a project, on the project's page, show an invoice its reader cannot read as a Restricted row after those they read, its id, label, day, currency, net and voiding null, drawn in its Budget tab as a Restricted row linking nowhere and in its Related as Restricted, an invoice; its Invoiced figure, and the tab's Net, sum only the invoices its reader reads.
+- the invoices of a project, on the project's page, show an invoice its reader cannot read as a Restricted row after those they read, its id, label, day, currency, net and voiding null, drawn in its Budget tab as a Restricted row linking nowhere and in its Related as Restricted, an invoice; the tab's Net sums only the invoices its reader reads; its Invoiced figure is `invoiced`, read through the port as its reader, every invoice charged to the project whoever reads it, or, where the port cannot answer, as a server with no analytics shell, the sum of the invoices its reader reads.
 
-Each reads only a charge whose own record its reader reads: an invoice's project only of an invoice they read, a project's invoices only of a project they read. The projects' Invoiced column reads `invoiced`, the sum it shares, every invoice charged to a project whoever reads it. `_tests/reads.test.ts` (`cella test slice invoice-project`) holds each read of a charge as a reader of the invoice alone, of the project alone and of both.
+Each reads only a charge whose own record its reader reads: an invoice's project only of an invoice they read, a project's invoices only of a project they read. The projects' Invoiced column, a select the shell joins to the list's rows, sums the invoices of each project its reader reads, through `circle.linked`: a project's whole is read through the port, on its page. `_tests/reads.test.ts` (`cella test slice invoice-project`) holds each read of a charge as a reader of the invoice alone, of the project alone and of both, and a project's Invoiced figure as the port's where it answers.
 
 ## Actions
 
@@ -176,4 +171,4 @@ Solidaire's voided invoice and its reissue at the solidarity rate.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `invoice_project.charges` to the analytics shell: which project each invoice charges; and `invoice_project.totals`, what each project invoiced, net of VAT and of its voided invoices. `invoice_project.charges` shows each end's circle, `circle`, the invoice's, and `project_circle`, the project's, and is scoped by `circle`, so a charge shows in its invoice's circle, never always the assembly's; and `invoice_project.totals` is shared by `project`. Each of its views is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `invoice_project.charges` to the analytics shell: which project each invoice charges; `invoice_project.totals`, what each project invoiced, net of VAT and of its voided invoices, in the base alone until foreign exchange is built; and `invoice_project.invoiced`, what each project invoiced, net of VAT and of its voided invoices, per currency, in its minor units, never one sum of unlike currencies, which a project's page reads through the port. `invoiced` reads invoice's contract, `invoice.invoices`, never its table, and is shared by `project` and `currency`: an invoice's net is no person's figure, so the sum is counted by no one, carries no floor and every reader reads it whole ([one release path](../../../../_corpus/doc/26-12-18-one-release-path.md)). `invoice_project.charges` shows each end's circle, `circle`, the invoice's, and `project_circle`, the project's, and is scoped by `circle`, so a charge shows in its invoice's circle, never always the assembly's; and `invoice_project.totals` is shared by `project`. Each of its views is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

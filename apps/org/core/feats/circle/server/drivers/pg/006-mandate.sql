@@ -65,8 +65,9 @@ BEGIN ATOMIC
   LIMIT 1;
 END;
 
--- Open books' disclosure values in force on a day: those of the one
--- rule standing then (`circle.overlap_flaw`), none where no rule stands.
+-- Open books' disclosure values in force on a day: the one rule standing
+-- then (`circle.overlap_flaw`) and its values for every view, null where
+-- it marks none; none where no rule stands.
 CREATE FUNCTION circle.disclosed(day date) RETURNS TABLE (policy text, contributors integer, largest numeric, two numeric)
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -77,6 +78,18 @@ BEGIN ATOMIC
     AND (d.revoked IS NULL OR d.revoked > disclosed.day)
   ORDER BY d."from" DESC, d.id DESC
   LIMIT 1;
+END;
+
+-- The values the rule standing on a day names for each counted view,
+-- `<schema>.<view>`; none where no rule stands or it names none.
+CREATE FUNCTION circle.disclosed_views(day date) RETURNS TABLE (view text, contributors integer, largest numeric, two numeric)
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT v.view, v.contributors, v.largest, v.two
+  FROM circle.disclosed(disclosed_views.day) s
+  JOIN circle.disclosure d ON d.policy = s.policy
+  JOIN circle.disclosure_view v ON v.disclosure = d.id
+  ORDER BY v.view;
 END;
 
 -- The parts a publication's literal names, in its order: a list by
@@ -332,14 +345,23 @@ BEGIN ATOMIC
   RETURNING id;
 END;
 
--- Sets open books' disclosure values the rule `ref` marks, on its days.
--- Returns the row it made.
-CREATE FUNCTION circle.disclose(ref text, contributors integer, largest numeric, two numeric, "from" date, until date) RETURNS bigint
+-- Sets open books' disclosure values the rule `ref` marks, on its days:
+-- those for every view, null where it marks none, and each view's,
+-- `views`, by `<schema>.<view>`, each its `contributors`, `largest` and
+-- `two`. Returns the row it made.
+CREATE FUNCTION circle.disclose(ref text, contributors integer, largest numeric, two numeric, views jsonb, "from" date, until date) RETURNS bigint
 LANGUAGE sql
 BEGIN ATOMIC
-  INSERT INTO circle.disclosure (policy, contributors, largest, two, "from", until)
-  VALUES (disclose.ref, disclose.contributors, disclose.largest, disclose.two, disclose."from", disclose.until)
-  RETURNING id;
+  WITH made AS (
+    INSERT INTO circle.disclosure (policy, contributors, largest, two, "from", until)
+    VALUES (disclose.ref, disclose.contributors, disclose.largest, disclose.two, disclose."from", disclose.until)
+    RETURNING id
+  ), viewed AS (
+    INSERT INTO circle.disclosure_view (disclosure, view, contributors, largest, two)
+    SELECT made.id, v.key, (v.value ->> 'contributors')::integer, (v.value ->> 'largest')::numeric, (v.value ->> 'two')::numeric
+    FROM made, jsonb_each(coalesce(disclose.views, '{}')) v
+  )
+  SELECT id FROM made;
 END;
 
 -- Publishes the parts of the structure the rule `ref` names, on its

@@ -38,7 +38,7 @@ const flaw = async (wording: string) =>
 test('the rule a disclose proposes is worded as core reads it: the defaults are sound, and a value out of range is core\'s to refuse', async () => {
   assert.equal(await flaw(disclosed({ ...defaults })), null)
   assert.equal(await flaw(disclosed({ contributors: 7, largest: 40, two: 70 })), null)
-  assert.match((await flaw(disclosed({ contributors: 1, largest: 50, two: 80 }))) ?? '', /from 2 to 200, as 5, not 1/)
+  assert.match((await flaw(disclosed({ contributors: 0, largest: 50, two: 80 }))) ?? '', /from 1 to 200, as 5, not 0/)
   assert.match((await flaw(disclosed({ contributors: 5, largest: 60, two: 50 }))) ?? '', /is no less than disclosure_largest/)
   assert.throws(() => disclosed({ contributors: 5, largest: 50 }), /say the most two people may put in/)
 })
@@ -51,6 +51,7 @@ test('each value is marked by what it exposes before it is proposed, and none is
   assert.deepEqual([20, 50, 51, 99, 100].map((n) => level('largest', n)), ['precaution', 'precaution', 'weaker', 'weaker', 'exposes'])
   assert.deepEqual([40, 80, 81, 100].map((n) => level('two', n)), ['precaution', 'precaution', 'weaker', 'exposes'])
   assert.match(exposure('contributors', 2).words, /each of the two can work out the other’s exact amount/)
+  assert.match(exposure('contributors', 1).words, /one person’s own figure/)
   assert.match(exposure('largest', 100).words, /turns this check off/)
   for (const s of ['share', 'contributors', 'largest', 'two'] as const) {
     for (const v of [true, false, 2, 5, 50, 80, 100]) {

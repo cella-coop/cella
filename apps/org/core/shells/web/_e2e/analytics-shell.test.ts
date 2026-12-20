@@ -140,6 +140,13 @@ test('the catalog is the queries the slices publish, each declared once with its
   const declared = slices.flatMap((s) => Object.values(s.queries ?? {})).filter((q) => q.published)
   const counted = Object.entries(catalog).filter(([, v]) => v.audience.kind === 'contributions')
   assert.ok(counted.length > 0)
+  for (const [name, v] of counted) {
+    const { floor, drawing } = v.audience as { floor: unknown; drawing: string[] }
+    assert.ok(floor, `${name} declares its floor`)
+    for (const d of drawing) {
+      assert.equal(catalog[d]?.audience.kind, 'contributions', `${name} draws on ${d}, contributions the catalog holds`)
+    }
+  }
   assert.deepEqual(
     declared.map((q) => q.view).sort(),
     Object.keys(catalog).filter((v) => catalog[v].audience.kind !== 'contributions').sort(),
@@ -422,13 +429,13 @@ test('a counted view withholds a cell below open books\' values from a reader ou
 })
 
 test('a counted view withholds a cell one person dominates on any measure it sums, though its others pass', async () => {
-  // A month of payroll five people put equal gross into, which passes
-  // open books' values on gross, and whose employer's contributions or net
-  // one of them makes most of: its rows set beside the fixture's, past
-  // their triggers and the log, and taken back after, so the scenario's
-  // log still folds to it.
+  // A month of payroll eight people put equal gross into, which passes
+  // open books' values for a month's payroll on gross, and whose
+  // employer's contributions or net one of them makes most of: its rows
+  // set beside the fixture's, past their triggers and the log, and taken
+  // back after, so the scenario's log still folds to it.
   const month = '2030-01'
-  const five = ['yusuf', 'julien', 'lea', 'thomas', 'sofia'].map((n) => `${n}@lanterne.example`)
+  const eight = ['yusuf', 'julien', 'lea', 'thomas', 'sofia', 'malik', 'chloe', 'camille'].map((n) => `${n}@lanterne.example`)
   assert.deepEqual(await rows(`SELECT month FROM payslip.run WHERE month = '${month}'`), [], `Lanterne holds no pay run for ${month}`)
   // Each person's employee's contributions, employer's and net, on a gross
   // of 2,500 € each.
@@ -443,7 +450,7 @@ test('a counted view withholds a cell one person dominates on any measure it sum
       for (const [i, [employee, employer, net]] of slips.entries()) {
         await su.query(
           `INSERT INTO payslip.payslip (month, member, minutes, gross, employee, employer, net) VALUES ($1, $2, 9000, cella.amount(250000), cella.amount($3::bigint), cella.amount($4::bigint), cella.amount($5::bigint))`,
-          [month, five[i], employee, employer, net],
+          [month, eight[i], employee, employer, net],
         )
       }
     }
@@ -459,14 +466,23 @@ test('a counted view withholds a cell one person dominates on any measure it sum
     ).rows
   const even: [number, number, number] = [55000, 100000, 195000]
   try {
+    // Lanterne's rule holds a month's payroll at eight people, past the
+    // five it asks of every other total, and a project's spending at three:
+    // five even payslips are withheld.
+    assert.deepEqual(await rows(`SELECT view, contributors FROM circle.disclosed_views(cella.verdict_date()) ORDER BY view`), [
+      { view: 'expense_project.spent', contributors: 3 },
+      { view: 'payslip.months', contributors: 8 },
+    ])
+    await stage(eight.slice(0, 5).map(() => even))
+    assert.deepEqual(await read(hugo), [], 'five people are too few for a month of payroll')
     // Every measure even: Hugo, in no part of it, reads it.
-    await stage(five.map(() => even))
+    await stage(eight.map(() => even))
     const passes = (await read(hugo)).map((r) => [r['m.month'], Number(r['m.gross']), Number(r['m.employer']), Number(r['m.net'])])
-    assert.deepEqual(passes, [[month, 1250000, 500000, 975000]], 'a month that passes on every measure reads')
+    assert.deepEqual(passes, [[month, 2000000, 800000, 1560000]], 'a month that passes on every measure reads')
 
     // Gross even, and one person's employer's contributions most of the
     // month's: withheld from Hugo, though gross alone would pass.
-    await stage([[55000, 900000, 195000], ...five.slice(1).map(() => even)])
+    await stage([[55000, 900000, 195000], ...eight.slice(1).map(() => even)])
     const [cell] = await rows<{ largest: number; total: number }>(
       `SELECT max(employer)::int AS largest, sum(employer)::int AS total FROM payslip.months_contributions WHERE month = '${month}'`,
     )
@@ -475,10 +491,10 @@ test('a counted view withholds a cell one person dominates on any measure it sum
     // Camille approves the coop's payroll, so its pay is hers to read.
     const camilles = await read(camille)
     assert.equal(camilles.length, 1, 'read whole by its circle\'s reader')
-    assert.equal(Number(camilles[0]['m.employer']), 1300000)
+    assert.equal(Number(camilles[0]['m.employer']), 1600000)
 
     // Gross even, and two people's net most of the month's.
-    await stage([[5000, 100000, 245000], [5000, 100000, 245000], ...five.slice(2).map((): [number, number, number] => [240000, 100000, 10000])])
+    await stage([[5000, 100000, 245000], [5000, 100000, 245000], ...eight.slice(2).map((): [number, number, number] => [240000, 100000, 10000])])
     assert.deepEqual(await read(hugo), [], 'withheld where two make most of the net')
   } finally {
     await stage(null)

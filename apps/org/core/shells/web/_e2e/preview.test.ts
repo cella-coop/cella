@@ -1,4 +1,4 @@
-// The preview of main, as a host serves it behind a gate of its own: this
+// The preview of main, as a host serves it on its loopback alone: this
 // cella's `preview build` into a directory of its own, then its `preview
 // serve` from it on a port of its own, with an analytics shell on a port
 // of its own. Its sign-in offers Lanterne's fixture members, and one

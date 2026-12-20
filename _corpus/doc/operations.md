@@ -257,7 +257,7 @@ https://staging.cella.coop/`. A release that fails any of them never
 deploys and is never tried again, and a promotion only switches
 production to one that passed them all. Exposure is the graft architecture's: a feat a
 scope has not installed, or a circle has not enabled, is in the release
-and not in front of anyone.
+and not in front of anyone ([flags](architecture.md#flags)).
 
 `cella release qualify`, at a candidate's commit ([the
 CLI](../../apps/org/core/shells/cli/index.md#commands)), records the
@@ -278,6 +278,16 @@ verdict, pass or fail, is a git note on the candidate's commit under
 `refs/notes/qualify`, naming the green commit it was judged against,
 and pushed to the forge with `--remote`, where `cella release` reads
 it. A failure on main is fixed first, as a red main is.
+
+A preview of main is reached through an SSH tunnel, never published:
+`cella preview serve` listens on its host's `127.0.0.1` alone, and
+`cella preview open`, run on the operator's own machine, forwards a
+port of that machine's loopback to the preview's on the host and opens
+the browser on it, the host the operator's config names (`preview =
+"<host>"`) unless `--host` names another. The tunnel lasts as long as
+the command does, so only one who reaches the host by SSH reaches the
+preview, and only while they hold it open ([the
+CLI](../../apps/org/core/shells/cli/index.md#commands)).
 
 Lanterne's demo at demo.cella.coop is released this way from the
 workshop's flake, whose lock a commit moves (the operator, 19 Nov).

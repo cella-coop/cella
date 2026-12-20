@@ -1,6 +1,6 @@
-//! A preview of main for a host to serve behind a gate of its own: its
-//! build apart, served in dev mode on a fresh Lanterne. A developer
-//! command, so a host's build leaves it out.
+//! A preview of main a host serves on its loopback alone: its build
+//! apart, served in dev mode on a fresh Lanterne, and reached through an
+//! SSH tunnel. A developer command, so a host's build leaves it out.
 
 use std::fs;
 use std::os::unix::fs::symlink;
@@ -13,14 +13,28 @@ use crate::key;
 use crate::repo::Repo;
 use crate::run::{Fail, Result, Steps, last_line};
 use crate::shell::build;
+use crate::tunnel;
 
 /// The database a preview serves, a fresh Lanterne at each start.
 const PREVIEW: &str = "cella_preview";
 
-pub fn run(repo: &Repo, steps: &Steps, command: Preview) -> Result {
+/// A preview's build and serve run in a checkout; its open runs anywhere.
+pub fn run(steps: &Steps, command: Preview) -> Result {
     match command {
-        Preview::Build { out } => preview_build(repo, steps, &preview_dir(repo, out)),
-        Preview::Serve { port, from } => preview_serve(repo, steps, port, &preview_dir(repo, from)),
+        Preview::Build { out } => {
+            let repo = Repo::find()?;
+            preview_build(&repo, steps, &preview_dir(&repo, out))
+        }
+        Preview::Serve { port, from } => {
+            let repo = Repo::find()?;
+            preview_serve(&repo, steps, port, &preview_dir(&repo, from))
+        }
+        Preview::Open {
+            host,
+            port,
+            local,
+            no_browser,
+        } => tunnel::open(host, port, local, !no_browser),
     }
 }
 
@@ -79,8 +93,8 @@ fn preview_build(repo: &Repo, steps: &Steps, out: &Path) -> Result {
 /// cluster started or restarted on the extension built, `cella_preview`
 /// reset and seeded, the analytics shell on it, and the build served on it
 /// in dev mode, whose sign-in offers the fixture members, until stopped.
-/// Its keys being the fixture's, a host serves it behind a gate, never in
-/// public.
+/// Its keys being the fixture's, it is never published: `preview open`
+/// reaches it through an SSH tunnel.
 fn preview_serve(repo: &Repo, steps: &Steps, port: u16, from: &Path) -> Result {
     let unbuilt = |what: &Path| {
         Fail::new(format!(
@@ -109,7 +123,7 @@ fn preview_serve(repo: &Repo, steps: &Steps, port: u16, from: &Path) -> Result {
     let session = repo.data().join("session.key");
     key::session(&session)?;
     println!(
-        "preview on http://127.0.0.1:{port}, dev mode, database {PREVIEW}: its sign-in offers the fixture members, so serve it behind a gate, never in public"
+        "preview on http://127.0.0.1:{port}, dev mode, database {PREVIEW}: its sign-in offers the fixture members, so it is never in public: reach it by `cella preview open`"
     );
     let mut node = dev.on(PREVIEW, "node");
     node.arg(entry)

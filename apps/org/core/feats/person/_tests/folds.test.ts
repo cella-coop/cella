@@ -69,3 +69,11 @@ test('a value the log keeps plain refuses to fold, naming its field', async () =
     /entry 8 keeps the person.person.phone of camille@lanterne.example as .*, not as its commitment/,
   )
 })
+
+test('an agent brought in by core\'s graft is entered of kind agent, by its name\'s commitment, in the circle its entry names', async () => {
+  const crier = 'crier@lanterne.example'
+  const circle = await one<{ id: string }>('SELECT circle.assembly() AS id')
+  await fold('fold_agent', 12, 'circle-person:agent:add', { agent: crier, circle: circle.id, operated: `person:${camille}`, name: commit('c') }, '2026-10-29')
+  assert.deepEqual(await one('SELECT circle, kind, name FROM person.person WHERE address = $1', [crier]), { circle: circle.id, kind: 'agent', name: 'redacted' })
+  assert.deepEqual(await one(`SELECT cella.committed('person.person.name', $1, 'redacted') AS c`, [crier]), { c: 'c'.repeat(64) })
+})

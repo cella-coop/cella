@@ -1,5 +1,5 @@
 import type { Db } from '@cella/org-db'
-import { supportKey, type AgentMandate, type SupportMandate } from '../../../shared/models/evolve.ts'
+import { supportKey, type AgentMandate, type Operator, type SupportMandate } from '../../../shared/models/evolve.ts'
 
 // Replay equality (architecture.md, "Replay equality"): each way the
 // agents' mandates `db`, a folded scope, holds differ from `state`,
@@ -61,6 +61,36 @@ export async function supported(db: Db, state: Map<string, SupportMandate>, only
   for (const key of held.keys()) {
     if (!state.has(key)) {
       differ.push(`support mandate ${key}: folded, and evolved from no entry`)
+    }
+  }
+  return differ
+}
+
+// The same for the agents' operators `db` holds, by agent, against
+// `state`, evolved from its log. Where `only` names agents, theirs alone.
+export async function operated(db: Db, state: Map<string, Operator>, only?: string[]): Promise<string[]> {
+  const { rows } = await db.query<Operator>(
+    `SELECT agent, circle, person, grantee, to_char(added, 'YYYY-MM-DD') AS added
+     FROM circle_person.operator WHERE $1::text[] IS NULL OR agent = ANY($1) ORDER BY agent`,
+    [only ?? null],
+  )
+  const held = new Map(rows.map((r) => [r.agent, r]))
+  const differ: string[] = []
+  for (const e of [...state.values()].filter((e) => !only || only.includes(e.agent))) {
+    const f = held.get(e.agent)
+    if (!f) {
+      differ.push(`operator of ${e.agent}: evolved, and not folded`)
+      continue
+    }
+    for (const col of Object.keys(e) as (keyof Operator)[]) {
+      if (e[col] !== f[col]) {
+        differ.push(`operator of ${e.agent}: ${col} evolved ${e[col]}, folded ${f[col]}`)
+      }
+    }
+  }
+  for (const agent of held.keys()) {
+    if (!state.has(agent)) {
+      differ.push(`operator of ${agent}: folded, and evolved from no entry`)
     }
   }
   return differ

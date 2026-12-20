@@ -1,17 +1,22 @@
 import type { Deps } from '@cella/org-db'
 import * as handlers from '../handlers/mandate.ts'
 import { enrol, unenrol } from '../handlers/device.ts'
+import { add } from '../handlers/agent.ts'
 import * as support from '../handlers/support.ts'
 import { postgres } from '../drivers/pg/mandates.ts'
 import { postgres as supports } from '../drivers/pg/supports.ts'
-import type { Enrol, Grant, Kept, Support, Unenrol, Unsupport } from '../../shared/models/actions.ts'
+import { postgres as operators } from '../drivers/pg/operators.ts'
+import type { Add, Enrol, Grant, Kept, Support, Unenrol, Unsupport } from '../../shared/models/actions.ts'
 
-// The graft's writes, each handler bound to the Mandates port's pg
+// The graft's writes, each handler bound to its port's pg
 // driver, so the shell and a test call them by name and never see the
 // port (architecture.md, "Ports and drivers"). Each takes a list of items
 // and answers what applied and what was refused (architecture.md,
 // "Plural calls"), each item alone, as its label declares.
 type Asked = { atomic?: boolean }
+
+// An agent brought in by whoever would answer for its operator.
+export const addAgent = (items: Add[], deps: Deps, o: Asked = {}) => add(items, deps, operators, o)
 
 export const grantMandate = (items: Grant[], deps: Deps, o: Asked = {}) => handlers.grant(items, deps, postgres, o)
 export const renewMandate = (items: Kept[], deps: Deps, o: Asked = {}) => handlers.renew(items, deps, postgres, o)

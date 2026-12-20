@@ -147,6 +147,9 @@ importers:
       '@cella/org-person':
         specifier: workspace:*
         version: link:../../feats/person
+      '@cella/org-ui':
+        specifier: workspace:*
+        version: link:../../libs/ui/ts
     devDependencies:
       '@cella/org-sign':
         specifier: workspace:*

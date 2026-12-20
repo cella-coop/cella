@@ -632,13 +632,15 @@ INSERT INTO cella.authority (fn, covered, owning, owner) VALUES
 -- Every agent's operator, who answers for it and bounds it: a person of
 -- kind `person`, or a grantee, a role or a circle, exactly one. An agent is a person
 -- of kind `agent` (person.person.kind); a role and a circle are the
--- circles', so its operator is kept here. No write brings an agent in
--- yet, so none writes this table.
+-- circles', so its operator is kept here. Only the write that brings an
+-- agent in writes it (`006-agent.sql`), `added` the day it was made,
+-- null for an agent a test stages around the notary.
 CREATE TABLE circle_person.operator (
   circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
   agent text PRIMARY KEY REFERENCES person.person,
   person text REFERENCES person.person,
   grantee text REFERENCES circle.grantee,
+  added date,
   CHECK (num_nonnulls(person, grantee) = 1)
 );
 
@@ -664,7 +666,8 @@ $$;
 CREATE TRIGGER operates BEFORE INSERT OR UPDATE ON circle_person.operator
   FOR EACH ROW EXECUTE FUNCTION circle_person.operates();
 
-GRANT SELECT ON circle_person.operator TO cella_app, cella_guards;
+GRANT SELECT, INSERT ON circle_person.operator TO cella_app;
+GRANT SELECT ON circle_person.operator TO cella_guards;
 
 -- An agent reads its own operator, beside core's row-level policy, so
 -- the shell its session writes through names it in each of its writes.
@@ -687,27 +690,38 @@ CREATE FUNCTION circle_person.agent(actor text) RETURNS boolean
 LANGUAGE sql STABLE
 RETURN EXISTS (SELECT FROM person.person p WHERE p.address = agent.actor AND p.kind = 'agent');
 
--- Whether an actor answers for an agent's operator on a day: the person
--- operating it; a holder of the operating role, by a seat in it that
--- counts; a seat of the operating circle that counts. An agent never
--- answers for another.
-CREATE FUNCTION circle_person.answers(actor text, agent text, day date) RETURNS boolean
+-- Whether an actor answers for an operator on a day, the operator as a
+-- write names it, `person:<address>`, `role:<id>` or `circle:<id>`: the
+-- person it names; a holder of the role, by a seat in it that counts; a
+-- seat of the circle that counts. An agent never answers for another.
+-- What bringing an agent in asks before the agent has its operator.
+CREATE FUNCTION circle_person.answers_for(actor text, operated text, day date) RETURNS boolean
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT EXISTS (
-    SELECT FROM circle_person.operator o
-    LEFT JOIN circle.grantee g ON g.id = o.grantee
-    WHERE o.agent = answers.agent
-      AND NOT circle_person.agent(answers.actor)
-      AND (o.person = answers.actor
-        OR (g.kind = 'role' AND EXISTS (
-          SELECT FROM circle.seat s
-          WHERE s.member = answers.actor AND s.role = g.id
-            AND (s.since IS NULL OR s.since <= answers.day) AND (s.until IS NULL OR s.until > answers.day)
-            AND circle_person.counts(s.member, s.circle, answers.day)))
-        OR (g.kind = 'circle' AND circle_person.sits_in(answers.actor, g.id, answers.day)))
-  );
+  SELECT NOT circle_person.agent(answers_for.actor) AND CASE split_part(answers_for.operated, ':', 1)
+    WHEN 'person' THEN substr(answers_for.operated, 8) = answers_for.actor
+    WHEN 'role' THEN EXISTS (
+      SELECT FROM circle.grantee g
+      JOIN circle.seat s ON s.role = g.id
+      WHERE g.kind = 'role' AND g.id = substr(answers_for.operated, 6) AND s.member = answers_for.actor
+        AND (s.since IS NULL OR s.since <= answers_for.day) AND (s.until IS NULL OR s.until > answers_for.day)
+        AND circle_person.counts(s.member, s.circle, answers_for.day))
+    WHEN 'circle' THEN EXISTS (
+      SELECT FROM circle.grantee g
+      WHERE g.kind = 'circle' AND g.id = substr(answers_for.operated, 8)
+        AND circle_person.sits_in(answers_for.actor, g.id, answers_for.day))
+    ELSE false
+  END IS TRUE;
 END;
+
+-- Whether an actor answers for an agent's operator on a day
+-- (`answers_for`): the person operating it; a holder of the operating
+-- role, by a seat in it that counts; a seat of the operating circle that
+-- counts. An agent never answers for another, and an agent with no
+-- operator is answered for by no one.
+CREATE FUNCTION circle_person.answers(actor text, agent text, day date) RETURNS boolean
+LANGUAGE sql STABLE
+RETURN coalesce(circle_person.answers_for(answers.actor, circle_person.operator_of(answers.agent), answers.day), false);
 
 -- Each agent's mandate, one row per agent: its operator's grant of
 -- authority to act at all, short-lived, renewed by the agent itself and

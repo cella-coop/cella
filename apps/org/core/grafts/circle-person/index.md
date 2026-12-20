@@ -50,6 +50,8 @@ is:
   folds and versions, and its published query,
   `circle_person.support_mandates` ([support
   mandates](#support-mandates)).
+- `006-agent.sql`: bringing an agent in, its command's power, guard,
+  fold and version ([bringing an agent in](#bringing-an-agent-in)).
 
 It binds the column and secures the tables, and alters nothing else of
 the feats it joins: `cella check feats` lets a core graft joining the
@@ -66,11 +68,14 @@ a person, a role or a circle, which are the people's and the circles',
 so it is kept here.
 
 - `circle_person.operator`, one row per agent: the agent, its owning
-  circle, and its operator, exactly one of `person`, a person of kind
+  circle, its operator, exactly one of `person`, a person of kind
   `person`, and `grantee`, a role or a circle, each a foreign key, the
-  keys a slice may hold. Its trigger (`circle_person.operates`) refuses a row whose agent
-  is no agent, or whose person is an agent, saying so, SQLSTATE `09000`.
-  No write brings an agent in yet, and so none writes this table. Beside
+  keys a slice may hold, and `added`, the day the write that brought it
+  in was made, null for an agent a test stages around the notary. Its
+  trigger (`circle_person.operates`) refuses a row whose agent is no
+  agent, or whose person is an agent, saying so, SQLSTATE `09000`. Only
+  the write that brings an agent in writes it ([bringing an agent
+  in](#bringing-an-agent-in)). Beside
   core's row-level policy, its `own` policy lets an agent read its own
   row, so the shell its session writes through names its operator.
 - `circle_person.operator_of(agent)`: the agent's operator as a write
@@ -95,6 +100,10 @@ so it is kept here.
   for the agent's operator on the day: the person operating it; a holder
   of the operating role, by a seat in it that counts; a seat of the
   operating circle that counts. An agent never answers for another.
+  `circle_person.answers_for(actor, operated, day)` asks the same of an
+  operator as a write names it, `person:<address>`, `role:<id>` or
+  `circle:<id>`, before any agent has it; `answers` asks it of the
+  agent's own.
 - `circle_person.acting(actor, power, cents, about, day)`: `refused`,
   then `unoperated`: what `empowered` and `judged` answer, so an agent
   previews what the notary will say.
@@ -120,6 +129,64 @@ The operator's own powers are read on the verdict date, as the agent's
 are: a role's tenure ending changes who answers for its agent, not what
 the agent may do, and a mandate revoked from the role is revoked from
 its agent the same day.
+
+## Bringing an agent in
+
+Whoever would answer for an operator brings its agent in, by one
+command, `circle-person:agent:add`: a person of kind `agent`, at an
+address no one holds, with its name and its operator, exactly one of a
+person of kind `person`, a role or a circle, named as `operator_of`
+names one, `person:<address>`, `role:<id>` or `circle:<id>`, in the
+request's and the payload's `operated`, never `operator`, which core's
+db keeps for the operator of an agent writing
+([db](../../libs/db/index.md)). The payload names the agent's owning
+circle, `circle`, as every record's does, the assembly's where the
+request names none, and its operator is the actor where the request
+names none, the request restated so, so the actor signs what the
+payload carries. Its row and its operator's are then what its mandate
+and its device are kept by, by the same people.
+
+| Command | Who | What it does |
+|---|---|---|
+| `circle-person:agent:add` | whoever answers for the operator it names on the verdict date, as `answers` reads it of an agent that exists (`answers_for`): the person it names being the actor, a holder of the role by a seat that counts, a seat of the circle that counts; never an agent (`circle_person.adds`) | enters the agent by person's published write (`entering`), its kind `agent` and its owning circle the payload's, never person's table, and writes its `circle_person.operator`, `added` the day; an address taken already, by a person or an agent, is refused |
+
+It needs `keep-agents`, the right that keeps an agent's mandate and
+device. It is ordered: an agent's address is unique in the scope, and
+who answers for its operator is read on the verdict date
+([conflicts](../../../../../_corpus/doc/conflicts.md#the-verdicts)). It
+is plural and not atomic, each agent its own. The agent's name is
+personal data, kept as every person's is, in the vault, its entry
+committing to it (`person.person.name`), so it never enters the log
+([trust](../../../../../_corpus/doc/trust.md)).
+
+Its guard comes from its rules, `shared/models/rules.ts`, compiled to
+its `WHEN`s and its refusals' words, which its conformance test holds
+equal to them and judging alike over generated states. In the order
+it tries them, it refuses an agent's write, an add naming no operator,
+an add after which the address holds no agent operated as it names
+and added that day, which a taken address leaves, and an actor who does
+not answer for the operator, naming who does as the mandate's refusals
+do (`answerer`), "the person operating it", "a holder of" a role, "a
+seat of" a circle, never a person. Its entry, `{ agent, circle,
+operated, name }`, the name as its commitment, folds by its slice's
+fold, `circle_person.fold_add`, which enters the agent by person's
+`person.fold_agent` and writes its operator, `added` the entry's day,
+and makes two domain events at version 1: its own, `added`, which
+`shared/models/evolve.ts` evolves into the same operators, and person's
+`entered`, which person's evolve makes from what the entry carries. Its handler,
+`server/handlers/agent.ts`, loads who holds the address, the operator
+named and whether the actor answers for it through its port,
+`server/ports/`, its driver `server/drivers/pg/operators.ts`; decides
+by its rules over the state the write would leave, refusing in their
+words before anything is written; evolves the operator from none; and
+appends, entering the agent through `entering` and putting its operator.
+
+The web shell serves it at `POST /api/circle-person/add`, and the
+people collection offers it from New, a create form, `Agent`, beside
+an invitation and a hire, as any person sees it, since `keep-agents`
+is every person's right: the agent's name, its address, its operator,
+the viewer where it names none, and its owning circle
+(`client/components/Add.svelte`).
 
 ## The agent's mandate
 
@@ -596,27 +663,40 @@ and removing one changes no other slice's authorization.
   so refused unavailable, with the reason ([the UI
   core](../../libs/ui/index.md)).
 
-Its eight guards, who may act, who may act on a socket's command, core's
-agent check, who grants, renews and revokes an agent's mandate, and
-what grants and ends a support mandate, are
-the authority the notary reads, so they come from no rule: its package,
-`@cella/org-graft-circle-person`, at its own folder, is laid out as every
-feat's is, and holds its rules, none, in `shared/models/rules.ts`, and
-its pg driver, `server/drivers/pg/rules.ts`, lists
-`circle_person.empowered`, `circle_person.hosted`, `circle_person.human`,
-`circle_person.grants`, `circle_person.renews`,
-`circle_person.revokes`, `circle_person.supports` and
+Its ten guards, who may act, who may act on a socket's command, core's
+agent check, who grants, renews and revokes an agent's mandate, who
+enrols and revokes its device, and what grants and ends a support
+mandate, are the authority the notary reads, so they come from no
+rule; its eleventh, who brings an agent in, comes from its rules. Its
+package, `@cella/org-graft-circle-person`, at its own folder, is laid
+out as every feat's is, and holds its rules, those of
+`circle-person:agent:add`, in `shared/models/rules.ts`, and its pg
+driver, `server/drivers/pg/rules.ts`, lists `circle_person.adds` from
+them, with the columns each field is read from, and
+`circle_person.empowered`, `circle_person.hosted`,
+`circle_person.human`, `circle_person.grants`, `circle_person.renews`,
+`circle_person.revokes`, `circle_person.enrols`,
+`circle_person.unenrols`, `circle_person.supports` and
 `circle_person.unsupports` `sqlOnly`, with why ([guards from
 rules](../../../../../_corpus/doc/architecture.md#guards-from-rules)).
 `_tests/conformance.test.ts` (`cella test conformance
-circle-person`) holds every guard it registers listed so, and replays a
+circle-person`) holds every guard it registers listed so, the WHENs of
+`circle_person.adds` its rules compiled, in order, and judging as
+`decide` does over generated states, by the same rule; and it replays a
 fixture log holding each of its domain events at every version through
 its upcaster chain into its evolve.
 
 Its tests are the membership feat's (`counts.test.ts`, `may.test.ts`,
 `holds.test.ts`, `rights.test.ts`, `why-not.test.ts`, `agents.test.ts`), which run it with
 membership's standing registered; its own, run by `cella test slice
-circle-person`, among them `_tests/mandate.test.ts`: an agent holding no
+circle-person`, among them `_tests/agent.test.ts`: an agent brought in
+operated by a person, by a role and by a circle, each signed by one who
+answers for its operator, its person of kind `agent`, its name in the
+vault and its operator's row as the write named it; one brought in by
+someone who does not answer for the operator it names, by an agent, and
+at an address a person or an agent holds already, each refused, naming
+no person; and the log its adds wrote folds and replays to the same
+operators, row for row; `_tests/mandate.test.ts`: an agent holding no
 mandate writes nothing, and its operator's grant lets it; a grant or a
 revocation by someone who does not answer for its operator is refused,
 naming no person, while a holder of its operating role answers; a term
@@ -642,20 +722,26 @@ shell](../../shells/mcp/index.md#tests)).
 
 ## Calls
 
-Circle-person declares six commands, each plural: the agent's
-mandate's grant, renewal and revocation and the agent's device's
-enrolment, each label naming `atomic: false`, and the support mandate's
-grant and end, each naming `atomic: true`, as what a motion carries is.
-It exports `./api` beside `./models`: its writes, `grantMandate`,
-`renewMandate`, `revokeMandate`, `enrolDevice`, `grantSupport` and
-`endSupport`, each taking a list and answering `Called`; its queries,
-`mandates` and `supports`; `operating`, an agent's operator as its
-writes name it; `against` and `supported`, its replay equality; and its
+Circle-person declares eight commands, each plural: an agent brought
+in, the agent's mandate's grant, renewal and revocation and the agent's
+device's enrolment and revocation, each label naming `atomic: false`,
+and the support mandate's grant and end, each naming `atomic: true`, as
+what a motion carries is. It exports `./api` beside `./models`: its
+writes, `addAgent`, `grantMandate`, `renewMandate`, `revokeMandate`,
+`enrolDevice`, `unenrolDevice`, `grantSupport` and `endSupport`, each
+taking a list and answering `Called`; its queries, `mandates` and
+`supports`; `operating`, an agent's operator as its writes name it;
+`against`, `supported` and `operated`, its replay equality; and its
 slice, which the web shell mounts ([plural calls](../../../../../_corpus/doc/architecture.md#plural-calls)).
+It exports `./app` too, its client side, which the web shell mounts:
+the people collection's New form that brings an agent in.
 
-Each form on an agent's page declares its fields beside its reader, and
-a command's flags, and its body in the description, are those fields
-([rest](../../../../../_corpus/doc/architecture.md#rest)): a grant's
+Each form declares its fields beside its reader, and a command's flags,
+and its body in the description, are those fields
+([rest](../../../../../_corpus/doc/architecture.md#rest)): the New
+form's `address` and `name`, each required, `operated` (a person's
+address, `role:<id>` or `circle:<id>`, none for whoever brings it in)
+and `circle` (none for the assembly); on an agent's page, a grant's
 `scope` (a circle's id, none for the whole coop's) and `term` (a
 number of whole days); an enrolment's `key`, required, and `label`; an
 unenrolment's `key`, required; and a renewal and a recall none, their

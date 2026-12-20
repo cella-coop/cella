@@ -3,9 +3,13 @@ import { ordered, type Actions } from '@cella/org-actions'
 // Each command's label, and whether a call of several items stands or
 // falls together (architecture.md, "Plural calls"): each agent's mandate
 // is its own, so one refused keeps none of the others from standing, and
-// so is each device enrolled; what a motion carries, a support mandate's
-// grant or end, stands or falls whole.
+// so is each device enrolled and each agent brought in; what a motion
+// carries, a support mandate's grant or end, stands or falls whole.
 export const actions = {
+  // ordered: an agent's address is unique in the scope, and who answers
+  // for its operator is read on the verdict date; whoever would answer
+  // for its operator's
+  'circle-person:agent:add': ordered({ power: 'keep-agents', atomic: false }),
   // ordered against revoke: a grant made before a revocation must not
   // survive it; the agent's operator's
   'circle-person:mandate:grant': ordered({ power: 'keep-agents', atomic: false }),
@@ -78,4 +82,16 @@ export interface Unsupport {
   person: string
   role: string
   motion: string
+}
+
+// An agent brought in: its address, which no one holds yet, its name,
+// its operator, `person:<address>`, `role:<id>` or `circle:<id>`, as
+// `circle_person.operator_of` names one, the actor where it names none,
+// and its owning circle, the assembly's where it names none. Never
+// `operator`, which core's db keeps for the operator of an agent writing.
+export interface Add {
+  agent: string
+  name: string
+  operated?: string | null
+  circle?: string | null
 }

@@ -58,9 +58,13 @@ export const postgres = (tx: Db): People => ({
   },
 
   async enter(next, given) {
+    // The owning circle the write names, or the column's default, which
+    // core's graft joining the circles sets.
     const { rowCount } = await tx.query(
-      'INSERT INTO person.person (address, name, email, phone) VALUES ($1, $2, $3, $4) ON CONFLICT (address) DO NOTHING',
-      [next.address, given.name, given.email ?? null, given.phone ?? null],
+      given.circle
+        ? 'INSERT INTO person.person (circle, address, kind, name, email, phone) VALUES ($6, $1, $5, $2, $3, $4) ON CONFLICT (address) DO NOTHING'
+        : 'INSERT INTO person.person (address, kind, name, email, phone) VALUES ($1, $5, $2, $3, $4) ON CONFLICT (address) DO NOTHING',
+      [next.address, given.name, given.email ?? null, given.phone ?? null, given.kind ?? 'person', ...(given.circle ? [given.circle] : [])],
     )
     return rowCount === 1
   },

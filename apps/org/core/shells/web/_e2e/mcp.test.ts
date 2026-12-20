@@ -2,11 +2,11 @@
 // through the built shell: `cella mcp`'s entry spawned with node as an
 // agent's harness spawns it, its JSON-RPC on stdio, pointed at the shell
 // through a recording proxy, so every body it sends is read, its key kept
-// in gnome-keyring's Secret Service as the operating system's keystore. The agent,
-// scribe, operated by Thomas, is staged with its operator: no write
-// brings an agent in yet. On the first day the shell makes the agent's
-// key in the keystore and names its device on stderr, and Thomas enrols
-// it by his own write; the agent's write, its own profile, is refused
+// in gnome-keyring's Secret Service as the operating system's keystore. On
+// the first day Thomas brings the agent, scribe, in by his own signed
+// write, circle-person:agent:add, operating it himself; the shell makes
+// the agent's key in the keystore and names its device on stderr, and
+// Thomas enrols it by his own write; the agent's write, its own profile, is refused
 // with no mandate in force; Thomas grants it one for a day, and its write
 // settles, its entry's receipt naming the shell's device. The next day,
 // the machine and its keystore restarted, a fresh shell finds the same
@@ -17,10 +17,10 @@
 // again and the write settles; he revokes, and the next is refused. He
 // grants again and revokes the agent's device, and the next write is
 // refused all the same. No body the shell sent holds a key but the
-// device's public half. Run by
+// device's public half. Nothing is staged around the notary, so its log
+// folds into a fresh database that matches it row for row. Run by
 // `cella test e2e mcp`.
 // covers: core
-// unfolded: it stages an agent and its operator around the notary, since no write brings an agent in yet
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -229,11 +229,6 @@ const renewals = async () => (await one<{ n: number }>(`SELECT count(*)::int AS 
 
 before(async () => {
   await su.connect()
-  // The host stages the agent and its operator around the notary, as
-  // only a superuser may: no write brings an agent in yet.
-  await su.query('SET cella.unbound = on')
-  await su.query(`INSERT INTO person.person (circle, address, kind, name) VALUES (circle.assembly(), $1, 'agent', 'Scribe')`, [scribe])
-  await su.query(`INSERT INTO circle_person.operator (agent, person) VALUES ($1, $2)`, [scribe, thomas])
   await listen()
   await keystore()
 })
@@ -250,11 +245,20 @@ after(async () => {
 // The device the first day's shell named, which Thomas enrols.
 let device = ''
 
-test('Thomas enrols the device the shell names; with no mandate the agent’s write is refused, and granted one, it settles, signed by that device', async () => {
+test('Thomas brings the agent in and enrols the device the shell names; with no mandate the agent’s write is refused, and granted one, it settles, signed by that device', async () => {
   await shell.start(D[0]!)
+  const before0 = await head()
+  const added = await shell.api('circle-person', 'add', { items: [{ fields: { address: scribe, name: 'Scribe' } }] }, thomas)
+  assert.equal(added.done.state, 'settled', added.done.reason)
+  const addition = (await since(before0)).find((e) => e.op === 'circle-person:agent:add')
+  assert.equal(addition?.actor, thomas, 'brought in by his own write, through the notary')
+  assert.deepEqual(
+    await one(`SELECT kind, circle_person.operator_of(address) AS operator FROM person.person WHERE address = $1`, [scribe]),
+    { kind: 'agent', operator: `person:${thomas}` },
+    'an agent, Thomas its operator',
+  )
   const m = await mcp()
   device = m.device
-  const before0 = await head()
   const enrolled = await shell.api('circle-person', 'enrol', { items: [{ id: scribe, fields: { key: m.device, label: 'cella mcp' } }] }, thomas)
   assert.equal(enrolled.done.state, 'settled', enrolled.done.reason)
   const enrolment = (await since(before0)).find((e) => e.op === 'circle-person:device:enrol')

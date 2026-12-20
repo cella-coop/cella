@@ -1,5 +1,5 @@
 import type { Db } from '@cella/org-db'
-import type { AgentMandate, SupportMandate } from '../../shared/models/evolve.ts'
+import type { AgentMandate, Operator, SupportMandate } from '../../shared/models/evolve.ts'
 
 // What circle-person's handlers need of storage to keep an agent's
 // mandate, said by what the graft does (architecture.md, "Ports and
@@ -34,3 +34,27 @@ export interface Supports {
 }
 
 export type OpenSupports = (tx: Db) => Supports
+
+// What its handler needs to bring an agent in. Its pg driver,
+// `drivers/pg/operators.ts`, implements it.
+export interface Operators {
+  // Who holds the address `agent` the actor reads, by kind, null where no
+  // one does; what the operator `operated` names, as `operator_of` names
+  // one, is, `person`, `agent`, `role` or `circle`, null where the coop
+  // holds none such; whether the actor is an agent, and answers for that
+  // operator on the verdict date (`answers_for`); the assembly, the owning
+  // circle where a write names none; and the verdict date.
+  load(agent: string, operated: string): Promise<{
+    taken: string | null
+    operator: string | null
+    agentActor: boolean
+    answers: boolean
+    assembly: string
+    today: string
+  }>
+  // Writes the operator evolve made; false where the agent has one
+  // already, which it leaves as it was.
+  put(next: Operator): Promise<boolean>
+}
+
+export type OpenOperators = (tx: Db) => Operators

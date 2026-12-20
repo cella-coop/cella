@@ -11,12 +11,16 @@ export interface Person {
 
 // Someone a feat's write brings in, by the address they sign with: an
 // invitation, a hire or a person contact, which may give their email
-// and phone. A person already known keeps their name and details.
+// and phone. A person already known keeps their name and details. Core's
+// graft bringing an agent in names its kind, `agent`, and its owning
+// circle; anyone else is a person of the column's default circle.
 export interface Enter {
   address: string
   name: string
   email?: string | null
   phone?: string | null
+  kind?: 'person' | 'agent'
+  circle?: string | null
 }
 
 // A person's own fields; only those given change. Email and phone are

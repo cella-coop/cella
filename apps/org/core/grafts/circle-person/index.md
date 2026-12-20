@@ -403,7 +403,6 @@ and removing one changes no other slice's authorization.
   circle the person sits in; a tenure held for a record holds its
   role's alone, never the participant's, since it is no seat in its
   circle ([seats](../../feats/circle/index.md#seats)); a mandate on a circle's role, a `*` role as
-
   held in one circle ([circle](../../feats/circle/index.md#schema)), is
   held by a seat in that role, or any seat for the participant's, in
   that circle alone. A mandate of the default bundle's template, on a
@@ -418,7 +417,11 @@ and removing one changes no other slice's authorization.
   null for a seat's; and `record`, the record the seat's tenure is held
   for, a Ref, null for any other seat or a support mandate;
   `circle_person.reaches(scope, held, within, about)` says whether a
-  mandate so held reaches a record of `about`. It is the one
+  mandate so held reaches a record of `about`. Whether a seat counts
+  is judged once for each circle among the seats that hold a mandate,
+  never for a seat holding none, as a tenure held for a record of a
+  role no mandate names, so the project tenures a person holds, however
+  many, add nothing to the authority every read asks. It is the one
   place the seats and mandates are joined: `may` and `covered` ask it,
   `why_not` and expense-membership's `allows` read the same mandates,
   and a person's page lists it,

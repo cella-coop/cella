@@ -187,7 +187,12 @@ function rows(st: Statement, s: Source, owned: boolean[], every = false, o = 'o'
   // `ends` policy, an EXISTS per end for each of its rows, makes every
   // reading cost the whole table's.
   const extensions = s.fields.map((f, i) => `${r}e${i} AS MATERIALIZED (\n  ${f}\n), `).join('')
-  return `WITH ${extensions}${o} AS (\n  ${from}\n), ${r} AS MATERIALIZED (\n  ${scoped}\n)`
+  // The owner's rows are built once too, each as its JSON: an extension
+  // joined by the id that JSON holds then reads it, where Postgres
+  // inlining them builds a row's JSON again for every extension row a
+  // nested loop tries it against, as a link table read through
+  // `circle.linked`, which it guesses at a thousand rows, makes it try.
+  return `WITH ${extensions}${o} AS MATERIALIZED (\n  ${from}\n), ${r} AS MATERIALIZED (\n  ${scoped}\n)`
 }
 
 // The SQL test of one condition; a field's value is as the row holds it

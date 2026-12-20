@@ -56,10 +56,11 @@ BEGIN ATOMIC
     WHEN NOT EXISTS (SELECT FROM held h WHERE h.unlike IS NULL)
       THEN 'the approver''s approvals this ' || (SELECT min(h.per) FROM held h)
         || ' include expenses in ' || (SELECT max(h.unlike) FROM held h) || ', and an approve-expense budget is in the coop''s base, '
-        || cella.base() || ', and foreign exchange is not yet supported, so it cannot sum them: have it approved by someone whose mandate for approve-expense has no budget'
+        || cella.base() || ', and foreign exchange is not yet supported, so it cannot sum them. Have it approved by someone whose mandate for approve-expense has no budget.'
     ELSE 'the approver''s approvals this ' || (SELECT min(h.per) FROM held h WHERE h.unlike IS NULL)
         || ' come to ' || (SELECT min(h.spent) FROM held h WHERE h.unlike IS NULL)
-        || ' cents, beyond their approve-expense budget of ' || (SELECT max(h.budget) FROM held h WHERE h.unlike IS NULL) || ' cents'
+        || ' in minor units of ' || cella.base() || ', beyond their approve-expense budget of ' || (SELECT max(h.budget) FROM held h WHERE h.unlike IS NULL)
+        || '. Have it approved by someone whose approve-expense budget allows it.'
   END;
 END;
 

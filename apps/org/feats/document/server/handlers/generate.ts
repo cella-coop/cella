@@ -61,6 +61,9 @@ export const generating = (input: Generate, author: string, open: Open): Write<G
       const n = await documents.next(input.document)
       const version = `${input.document}@${n}`
       judged(op, {
+        document: input.document,
+        motion: input.motion,
+        asked: version,
         generated: generated(loaded.state, input.document),
         // Whether another version cites the motion is the guard's, whose
         // refusal names that version.

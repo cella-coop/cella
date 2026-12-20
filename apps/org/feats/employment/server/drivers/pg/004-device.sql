@@ -11,11 +11,11 @@ CREATE FUNCTION employment.carries(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN p.key IS NULL THEN 'the worker is hired with no first device'
+    WHEN p.key IS NULL THEN 'the worker is hired with no first device. Hire them with the key of their first device.'
     WHEN NOT EXISTS (
       SELECT FROM person.device d
       WHERE encode(d.key, 'hex') = p.key AND d.address = p.worker AND d.enrolled = cella.verdict_date() AND d.enrolled_by IS NULL
-    ) THEN 'the worker''s first device, ' || left(p.key, 16) || ', was not enrolled by this hire'
+    ) THEN 'the worker''s first device, ' || coalesce(left(p.key, 16)::text, 'none') || ', was not enrolled by this hire. Enrol the device in the hire''s own write.'
   END
   FROM (SELECT payload ->> 'worker' AS worker, payload ->> 'key' AS key) p;
 END;

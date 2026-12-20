@@ -1,5 +1,5 @@
 import { atomic, call, done, refusal, single, type Called, type Db, type Deps, type Done, type Write } from '@cella/org-db'
-import { day, decide } from '@cella/org-models'
+import { day, decide, words } from '@cella/org-models'
 import { actions } from '../../shared/models/actions.ts'
 import { event, evolve, versions } from '../../shared/models/evolve.ts'
 import type { Open, Opened } from '../../shared/models/path.ts'
@@ -56,7 +56,7 @@ export const opening = (input: Open, reach: OpenCandidacies): Write<Opened & { c
     const payload = { worker: input.worker, from: w.start, to: by.eve, shares: input.shares }
     const e = event({ n: 0, op, actor: by.actor, date: by.today, payload, v: versions })!
     const next = evolve(new Map(), e).get(input.worker)!
-    const refused = decide(rules, op, {
+    const state = {
       worker: input.worker,
       employee: w.address,
       start: day(w.start),
@@ -73,9 +73,11 @@ export const opening = (input: Open, reach: OpenCandidacies): Write<Opened & { c
       actor: by.actor,
       today: day(by.today),
       eve: day(by.eve),
-    })
+    }
+    const refused = decide(rules, op, state)
     if (refused) {
-      throw refusal(refused.refuse.reason, refused.refuse.fix)
+      const { reason, fix } = words(refused, state)
+      throw refusal(reason, fix)
     }
     await candidacies.append(next)
     return { ...next, circle: w.circle }

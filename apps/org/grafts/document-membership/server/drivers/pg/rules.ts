@@ -7,6 +7,7 @@ import type { Reading } from '../../../shared/models/rules.ts'
 // verdict date.
 const columns: Columns<Reading> = {
   member: { sql: 'p.member' },
+  named: { sql: 'p.version' },
   version: { sql: 'v.id' },
   read: { sql: 'r.read' },
   actor: { sql: 'cella.actor()' },

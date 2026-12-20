@@ -197,9 +197,9 @@ test('m-2026-012 admits Inès, and the subscription that follows, an effect of t
 
 test('she spreads it over the statutes\' ten instalments from her pay; more is refused, and no one spreads it but her', async () => {
   const more = await spread({ member: ines, instalments: 12 }, as(ines))
-  assert.match(reason(more), /spreads their subscription over 12 instalments: "A share is worth 50 €. .*may pay them in at most 10 monthly instalments./)
+  assert.match(reason(more), /spreads their subscription over 12 instalments, 0 already withheld from their pay, more than the capital's terms allow: "A share is worth 50 €\. .*may pay them in at most 10 monthly instalments\..*"\. Spread it over fewer instalments\.$/)
   const forHer = await spread({ member: ines, instalments: 10 }, as(camille))
-  assert.match(reason(forHer), /the actor may spread only their own subscription/)
+  assert.match(reason(forHer), /an associate spreads only their own subscription\. Spread your own\./)
   const p = settled(await spread({ member: ines, instalments: 10 }, as(ines)))
   assert.equal(p.each, 100_00)
   const mine = (await plan(await reading(ines), [ines], ines))[0]
@@ -210,7 +210,7 @@ test('a payment in beyond what she owes is refused, as is one on no subscription
   const beyond = await pay({ member: ines, cents: 1_200_00 }, as(julien))
   assert.match(reason(beyond), /a payment of 120000 cents exceeds what the member owes on their subscription, 100000 cents/)
   const none = await pay({ member: hugo, cents: 100_00 }, as(julien))
-  assert.match(reason(none), /^the member has no subscription to pay$/)
+  assert.match(reason(none), /^the member has no subscription to pay\. Pay in on a member's subscription\.$/)
 })
 
 test('Paul\'s first repayment is refused the day before it falls due and by the manager, then paid on its day, once', async () => {
@@ -303,7 +303,7 @@ async function decided(kind: 'admit' | 'exclude', args: Record<string, string | 
 }
 
 // What an excluded member's own freeze and own withdrawal are refused.
-const own = /^the (holder|member) left by exclusion, not by their own withdrawal: their capital is (frozen by account:account:freeze|withdrawn by account:capital:withdraw), citing the motion that excluded them$/
+const own = /^(the holder left by exclusion, not by their own withdrawal\. Freeze it by account:account:freeze, citing the motion that excluded them\.|the member left by exclusion, not by their own withdrawal\. Withdraw their capital by account:capital:withdraw, citing the motion that excluded them\.)$/
 
 test('an exclusion the assembly carries is followed by the freeze and the withdrawal of the capital, each an effect citing it, its actor Camille; the excluded member\'s own are refused', async () => {
   const before = await balance('101308')
@@ -328,7 +328,7 @@ test('an exclusion the assembly carries is followed by the freeze and the withdr
     ],
   })
   // After them, nothing of his is left to freeze or withdraw as his own.
-  assert.match(reason(await freezeOwn({ holder: malik }, as(malik))), /the freeze names other accounts than the holder's: name every account they hold/)
+  assert.match(reason(await freezeOwn({ holder: malik }, as(malik))), /the freeze names other accounts than those the holder holds\. Name every account they hold, and no other\./)
   await assert.rejects(withdrawOwn({ member: malik }, as(malik)), /the member holds and owes no capital to withdraw/)
   await balanced()
 })
@@ -498,7 +498,7 @@ test('no hand edits the statutes, saves a version of them or adopts one', async 
   assert.ok(last)
   edits.after(draft, last.id, 'paragraph', {}, [{ text: 'The manager may sign alone.' }])
   draft.commit()
-  const generated = /^a generated document changes only as its circle's policies do\. Change the policies, by a motion\.$/
+  const generated = /^statutes is generated, and changes only as its circle's policies do\. Change the policies, by a motion\.$/
   assert.match(reason(await edit({ document: 'statutes', update: draft.export({ mode: 'update', from }) }, as(camille))), generated)
   assert.match(reason(await version({ document: 'statutes' }, as(camille))), generated)
   const adopting = await adopt({ document: 'statutes', version: 'statutes@3', base: 'statutes@4', motion: termsMotion }, as(camille))
@@ -556,7 +556,7 @@ test('the close judges the terms again: Nadia, put sound with 10 shares while th
   const [refused] = admission.then
   assert.deepEqual([refused.op, refused.state, refused.forgone], ['account:capital:subscribe', 'refused', true])
   const sentence = (await one<{ s: string }>('SELECT circle_policy.says($1) AS s', [raised])).s
-  assert.equal(refused.reason, `10 shares are fewer than the 12 the capital's terms ask, by ${raised} ("${sentence}"): ask at least 12 shares`)
+  assert.equal(refused.reason, `the shares are not sound on the terms of the day: 10 shares are fewer than the 12 the capital's terms ask, by ${raised} ("${sentence}"): ask at least 12 shares. Subscribe at least the minimum, its month open.`)
   assert.equal(admission.reason, `membership:member:admit is forgone with account:capital:subscribe, which it requires: ${refused.reason}`)
   // The close, then the admission and the subscription, each forgone
   // with its reason in the log, citing what it follows.

@@ -1,6 +1,6 @@
 +++
 title = "account-transaction"
-updated = 2026-12-18
+updated = 2026-12-19
 +++
 
 A transaction's lines post to accounts. The graft resolves each line's
@@ -89,11 +89,19 @@ carry's entry is there, on the date the payload names. Whether its lines
 are those the payload names, and whether each account it opened is in
 the chart of its kind, read several records and are `sqlOnly`, as are
 `cashless` and `restores` whole, which read an entry's lines. The
-driver, `server/drivers/pg/rules.ts`, lists each guard the graft
-registers, and `_tests/conformance.test.ts` (`cella test conformance
+carry's guard stays hand-written SQL, the authority, and each `THEN`
+says its rule's words, its reason and its fix with the values it read,
+a `sqlOnly` rule's among them: the entry the payload names, the entry
+by its id and the date it is on against the date carried, and the
+accounts not opened as the write names, by code, so a refusal reads the
+same in the preview and from the notary; the carry's handler refuses in
+the same words, filled from what it loaded. The driver,
+`server/drivers/pg/rules.ts`, lists each guard the graft registers, and
+`_tests/conformance.test.ts` (`cella test conformance
 account-transaction`) holds each guard's `WHEN`s equal to its rules
-compiled, and refusing and allowing as `decide` does over generated
-states.
+compiled and its `THEN`s to their words, refusing and allowing as
+`decide` does over generated states, by the same rule and in the same
+words ([conformance](../../../../_corpus/doc/architecture.md#conformance)).
 
 Every command takes a list of items and answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):

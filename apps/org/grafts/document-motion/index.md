@@ -1,6 +1,6 @@
 +++
 title = "document-motion"
-updated = 2026-12-17
+updated = 2026-12-20
 +++
 
 Adoption by motion: what content of which document a motion asks to
@@ -55,8 +55,13 @@ a message gives, read several records, so both are `sqlOnly` whole. The
 driver, `server/drivers/pg/rules.ts`, lists each guard document-motion
 registers, and `_tests/conformance.test.ts` (`cella test conformance
 document-motion`) holds each guard's `WHEN`s equal to its rules
-compiled, and refusing and allowing as `decide` does over generated
-states.
+compiled and the `THEN`s of `adopts` to their words, and refusing and
+allowing as `decide` does, in the same words, over generated states.
+`adopts` says its rules' words, their reasons and their fixes with the
+motion, the document and the version the payload names, so a refusal
+reads the same in the preview and from the notary: `rate-card-2027@2
+does not hash as mo-1 names it. Adopt a version holding the content the
+members voted on.` ([conformance](../../../../_corpus/doc/architecture.md#conformance)).
 
 An adoption cites its motion: this graft registers
 `document:document:adopt` by `motion.register_cite`, with its power, `adopt-document`, a collective mandate of the motion's circle, and the motion feat,

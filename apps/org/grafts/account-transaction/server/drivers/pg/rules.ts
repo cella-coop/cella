@@ -3,11 +3,14 @@ import type { Carrying } from '../../../shared/models/rules.ts'
 
 // Where each field a rule reads sits in account-transaction's carry
 // guard (`server/drivers/pg/004-carry.sql`): the payload as `x`, the entry it names as
-// `e`.
+// `e`, and the accounts it opened that the chart lacks or holds of
+// another kind as `u`.
 const carried: Columns<Carrying> = {
+  named: { sql: 'x.entry' },
   entry: { sql: 'e.id' },
   dated: { sql: 'e.date' },
   date: { sql: 'x.date' },
+  unopened: { sql: 'u.unopened' },
 }
 
 // Every guard account-transaction registers: the carry's from rules, and

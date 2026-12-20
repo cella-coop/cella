@@ -27,14 +27,14 @@ CREATE FUNCTION contact.erases(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN c.id IS NULL THEN 'the write names no contact the coop holds'
-    WHEN c.kind <> 'person' THEN c.id || ' is a company: its data is not personal'
-    WHEN p.subject IS DISTINCT FROM c.id THEN 'the erasure is not of the contact''s data: erase the contact''s own contact data'
-    WHEN p.erased IS DISTINCT FROM '["contact"]'::jsonb THEN 'the erasure is not of the contact''s data: erase the contact''s own contact data'
+    WHEN c.id IS NULL THEN 'no contact ' || coalesce(p.contact::text, 'none') || '. Name a contact the coop holds.'
+    WHEN c.kind <> 'person' THEN coalesce(c.id::text, 'none') || ' is a company, and its data is not personal. Erase a person''s contact data alone.'
+    WHEN p.subject IS DISTINCT FROM c.id THEN 'the erasure is not of the contact''s data. Erase the contact''s own contact data.'
+    WHEN p.erased IS DISTINCT FROM '["contact"]'::jsonb THEN 'the erasure is not of the contact''s data. Erase the contact''s own contact data.'
     WHEN p.details IS DISTINCT FROM c.person
-      THEN 'the erasure is not of its core person''s contact details: erase them with it'
+      THEN 'the erasure is not of its core person''s contact details. Erase its core person''s contact details with it.'
     WHEN p.forgot IS DISTINCT FROM '["contact"]'::jsonb
-      THEN 'the erasure is not of its core person''s contact details: erase them with it'
+      THEN 'the erasure is not of its core person''s contact details. Erase its core person''s contact details with it.'
   END
   FROM (
     SELECT payload ->> 'contact' AS contact,

@@ -1677,21 +1677,36 @@ Each guard's conditions are circle's rules, declared once as data in
 rules](../../../../../_corpus/doc/architecture.md#guards-from-rules)): a
 row's write, a group shown, a menu item hidden or a feature enabled,
 says its value and what it was, each a boolean, that differ, and leaves
-the circle's row as it says; a view's save names a circle there is, its
+the circle's row as it says; one whose two are the same changes
+nothing, and is refused by one of two rules, by the value it says, so
+its words say the row as it stands, "the circle ops shows the group
+books so already" where it says true and "the circle ops does not show
+the group books so already" where it says false; a view's save names a circle there is, its
 spec an object, and says whether it is published; an install gives its
-feats and what was installed, each a list. A flaw a motion's proposal
-judges too (`row_flaw`, `item_flaw`, `enable_flaw`, `install_flaw`), an
-install's feats against the catalogue and the coop's installs, and a
-view's collection and name, each a pattern, are rules `sqlOnly`, written
-by hand at their place, so the proposal and the write are judged by one
-SQL. The driver, `server/drivers/pg/rules.ts`, lists each guard circle
+feats and what was installed, each a list, and a retire those and the
+grafts retiring with them. A flaw a motion's proposal judges too
+(`row_flaw`, `item_flaw`, `enable_flaw`, `install_flaw`,
+`retire_flaw`), an install's or a retire's feats against the catalogue
+and the coop's installs, a retire's grafts against those joining its
+feats, and a view's collection and name, each a pattern, are rules
+`sqlOnly`, written by hand at their place, so the proposal and the
+write are judged by one SQL. The guards stay hand-written SQL, the
+authority, and each says its rule's words, its reason and its fix with
+the values it read: the circle by its id, the group, the menu item or
+the feature by its name, the names an install or a retire carries, and
+what a flaw function found, in brackets after its rule's reason, so a
+refusal reads the same in the preview and from the notary, and a
+handler's refusal by a rule fills the same words from its state. The
+driver, `server/drivers/pg/rules.ts`, lists each guard circle
 registers, `circle.showed`, `circle.hid`, `circle.enabled_as`,
-`circle.viewed` and `circle.installs` with the columns their rules read,
-and `circle.arranged` and `circle.enabling` `sqlOnly`, each over several
-records and no `SELECT CASE`. `_tests/conformance.test.ts` (`cella
-test conformance circle`) holds each guard's `WHEN`s equal to its rules
-compiled, and refusing and allowing as `decide` does over generated
-states. `circle.narrows` is the motion feat's to attach.
+`circle.viewed`, `circle.installs` and `circle.retires` with the
+columns their rules read, and `circle.arranged` and `circle.enabling`
+`sqlOnly`, each over several records and no `SELECT CASE`.
+`_tests/conformance.test.ts` (`cella test conformance circle`) holds
+each guard's `WHEN`s equal to its rules compiled and its `THEN`s to
+their words, and refusing and allowing as `decide` does over generated
+states, by the same rule and in the same words. `circle.narrows` is
+the motion feat's to attach.
 
 ## Handlers
 

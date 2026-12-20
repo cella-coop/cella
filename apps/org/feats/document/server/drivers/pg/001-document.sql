@@ -157,11 +157,11 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN a.receipt IS NULL
-      THEN 'no adoption of ' || coalesce(p.version, 'a version') || ' at receipt ' || coalesce(p.receipt::text, 'none')
-    WHEN v.id IS NULL THEN a.document || ' has no version ' || a.version
+      THEN 'the write adopts no version at its receipt. Adopt the version the write names.'
+    WHEN v.id IS NULL THEN coalesce(p.document::text, 'none') || ' has no version ' || coalesce(p.version::text, 'none') || ' to adopt. Adopt a version the document holds.'
     WHEN latest.version IS DISTINCT FROM a.base
-      THEN a.document || ' moved: its adopted version is ' || coalesce(latest.version, 'none') || ', not ' || coalesce(a.base, 'none')
-    WHEN v.n <= latest.n THEN a.version || ' is not later than ' || latest.version
+      THEN coalesce(p.document::text, 'none') || ' moved: its adopted version is not the base. Adopt again from the version now binding.'
+    WHEN v.n <= latest.n THEN coalesce(p.version::text, 'none') || ' is not later than the version adopted. Adopt a later version.'
   END
   FROM (SELECT (payload ->> 'receipt')::bigint AS receipt, payload ->> 'document' AS document, payload ->> 'version' AS version) p
   LEFT JOIN LATERAL (

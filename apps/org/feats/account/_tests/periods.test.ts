@@ -42,9 +42,9 @@ test('the first month opens alone, and each next one after the latest', async ()
 
 test('a month that leaves a gap is refused, and one that names no period', async () => {
   await open('2027-03')
-  assert.equal(await opens('2027-03'), '2027-03 leaves a gap in the periods, which follow one another from 2026-11 to 2027-03')
+  assert.equal(await opens('2027-03'), '2027-03 leaves a gap: the books would hold 4 periods over 5 months, and they follow one another with no gap. Open the month after the latest, or before the first.')
   await db.query(`DELETE FROM account.period WHERE month = '2027-03'`)
-  assert.equal(await opens('2027-04'), 'no period 2027-04')
+  assert.equal(await opens('2027-04'), 'no period 2027-04. Name a month the books hold.')
 })
 
 test('an append closing a period another write closed since its load changes no row', async () => {

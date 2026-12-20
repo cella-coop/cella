@@ -674,26 +674,47 @@ and removing one changes no other slice's authorization.
 
 Its ten guards, who may act, who may act on a socket's command, core's
 agent check, who grants, renews and revokes an agent's mandate, who
-enrols and revokes its device, and what grants and ends a support
-mandate, are the authority the notary reads, so they come from no
-rule; its eleventh, who brings an agent in, comes from its rules. Its
-package, `@cella/org-graft-circle-person`, at its own folder, is laid
-out as every feat's is, and holds its rules, those of
-`circle-person:agent:add`, in `shared/models/rules.ts`, and its pg
-driver, `server/drivers/pg/rules.ts`, lists `circle_person.adds` from
-them, with the columns each field is read from, and
-`circle_person.empowered`, `circle_person.hosted`,
-`circle_person.human`, `circle_person.grants`, `circle_person.renews`,
-`circle_person.revokes`, `circle_person.enrols`,
-`circle_person.unenrols`, `circle_person.supports` and
-`circle_person.unsupports` `sqlOnly`, with why ([guards from
-rules](../../../../../_corpus/doc/architecture.md#guards-from-rules)).
+enrols and revokes its devices, and what grants and ends a support
+mandate, are the authority the notary reads, so every condition of
+theirs is SQL's alone; its eleventh, who brings an agent in, comes from
+its rules. Its package, `@cella/org-graft-circle-person`, at its own
+folder, is laid out as every feat's is, and holds its rules in
+`shared/models/rules.ts`: those of `circle-person:agent:add`, which
+its pg driver, `server/drivers/pg/rules.ts`, lists `circle_person.adds`
+from, compiled, with the columns each field is read from, and the
+rest. Of the ten, three attach to
+commands as they are registered, `circle_person.empowered` on every op
+with a power, `circle_person.hosted` on every socket's command and
+`circle_person.human` on every command, and the driver lists them
+`sqlOnly`, with why ([guards
+from rules](../../../../../_corpus/doc/architecture.md#guards-from-rules)):
+their words are `refused`'s, `acting`'s and `reserved`'s, which
+`circle_person.judged` says to the reader too, so the preview and the
+notary read one SQL. The other seven guard their own commands, and
+their conditions are its rules, each `sqlOnly`, declared once as data in
+`shared/models/rules.ts`, in the order the guards try them: an agent
+named, and the actor answering for its operator, by
+`circle_person.unanswered`, for a grant, a revocation, an enrolment and
+an unenrolment; a term of 1 to 7 days; the agent renewing its own; a
+mandate there is to revoke; a support mandate's terms, by
+`circle_person.support_flaw`, and one there is to end; and each write
+leaving what it says. The driver lists `circle_person.grants`,
+`renews`, `revokes`, `enrols`, `unenrols`, `supports` and `unsupports`
+on their commands, with the columns their words read, and each `THEN`
+says its rule's words, its reason and its fix with the values it read:
+the term, the device by the first 16 characters of its key, the role
+and the circle, and what a flaw function found, in brackets after its
+rule's reason, never a person. A handler's refusal before anything is
+written, of a write naming no agent, a term past 7, a renewal by
+another, a revocation of no mandate, unsound support terms or an end of
+none, says the same rule's words, filled from what it loaded.
 `_tests/conformance.test.ts` (`cella test conformance
-circle-person`) holds every guard it registers listed so, the WHENs of
+circle-person`) holds every guard it registers listed, the `WHEN`s of
 `circle_person.adds` its rules compiled, in order, and judging as
-`decide` does over generated states, by the same rule; and it replays a
-fixture log holding each of its domain events at every version through
-its upcaster chain into its evolve.
+`decide` does over generated states, by the same rule, each of the
+seven's `WHEN`s at its rules' places, every guard's `THEN`s its rules'
+words, and replays a fixture log holding each of its domain events at every
+version through its upcaster chain into its evolve.
 
 Its tests are the membership feat's (`counts.test.ts`, `may.test.ts`,
 `holds.test.ts`, `rights.test.ts`, `why-not.test.ts`, `agents.test.ts`), which run it with

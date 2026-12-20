@@ -130,7 +130,7 @@ test('Inès, seated in Web, Care and Tools and no member, logs her own time and 
   const booked = settled(await book({ member: ines, day: '2026-10-24', minutes: 60, billable: true, project: 'halles-shop' }, as(ines)))
   assert.equal((await one<{ circle: string }>('SELECT p.circle FROM project_timesheet.booking b JOIN project.project p ON p.id = b.project WHERE b.entry = $1', [booked.entry])).circle, 'web')
   const early = await log({ member: ines, day: '2025-08-29', minutes: 420, billable: false }, as(ines))
-  assert.match(reason(early), /the member is not employed on 2025-08-29/)
+  assert.match(reason(early), /the worker is not employed on 2025-08-29/)
   const forHer = await log({ member: ines, day: '2026-10-24', minutes: 60, billable: false }, as(thomas))
   assert.match(reason(forHer), /the actor may not log time for another member\. Sign in as the worker who worked it\./)
   const assembly = await put({ kind: 'seat', args: { circle: 'ag', member: ines }, deadline: '2026-11-07', body: '' }, as(camille))

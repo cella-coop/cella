@@ -1,6 +1,6 @@
 +++
 title = "account-membership-transaction"
-updated = 2026-12-19
+updated = 2026-12-20
 +++
 
 Members' capital in the books: what a member subscribes on joining and
@@ -118,10 +118,12 @@ subscription opened, else the first they hold by code; a repayment,
 those its withdrawal emptied, of one circle all. A withdrawal empties
 every capital account the member holds, so it names their one circle,
 which `withdraws` holds. Where the record is not there the write is
-refused before any payload, in the graft's guards' words: a payment in with no
-subscription (`has no subscription to pay`), a repayment not drawn up
-(`has no repayment`), a draw, a repayment or a withdrawal by a member
-who holds no capital account (`holds no capital account`).
+refused before any payload, in the words of the guard's rule, its
+reason and its fix: a payment in with no subscription (`has no subscription to pay`),
+a repayment not drawn up (`has no repayment`, naming its number), and a draw by a
+member who holds no capital account (`holds no capital account`); a repayment or a
+withdrawal by such a member is refused with that reason alone, which no
+guard of theirs says.
 
 ## Reactions
 
@@ -182,7 +184,7 @@ trigger on `membership.member` does it.
   settles. Their capital accounts are of one circle, the circle the
   payload names: a withdrawal changes accounts of one circle, so the
   circle it names covers them all, and one whose accounts span several
-  is refused, naming the member and the circles. That nothing posts into a closed month is
+  is refused, naming the circles. That nothing posts into a closed month is
   `account-transaction`'s guard on every entry.
 
 Each guard's conditions are account-membership-transaction's rules,
@@ -196,12 +198,22 @@ posts, that a repayment before it is paid, that the capital accounts
 hold nothing after a withdrawal, are of one circle, the circle it
 names, and its repayments add up to what it owes, and, another feat's
 record, that the subscription's account is
-the member's under `1013`. The driver, `server/drivers/pg/rules.ts`, lists
-each guard the graft registers with the columns its rules read, and
-`_tests/conformance.test.ts` (`cella test conformance
-account-membership-transaction`) holds each guard's `WHEN`s equal to its
-rules compiled, and refusing and allowing as `decide` does over
-generated states.
+the member's under `1013`. The guards stay hand-written SQL, the
+authority, and each `THEN` says its rule's words, its reason and its
+fix with the values it read, a `sqlOnly` rule's among them: the
+member's status, their capital account, the entry, the amounts drawn,
+paid and owed, the repayment's number, day and entry, the shares and
+the share's value, what `subscribe_flaw` finds, the day they exited, the
+repayments the terms say, the circles, and the codes of the accounts
+each entry posts, the jurisdiction's chart's, never the member, so a
+refusal reads the same in the preview and from the notary. The driver,
+`server/drivers/pg/rules.ts`, lists each guard the graft registers with
+the columns its rules read, and `_tests/conformance.test.ts` (`cella test
+conformance account-membership-transaction`) holds each guard's
+`WHEN`s equal to its rules compiled and its `THEN`s to their words,
+refusing and allowing as `decide` does over generated states, by the
+same rule and in the same words
+([conformance](../../../../_corpus/doc/architecture.md#conformance)).
 
 At rung 1 the guard runs under the log's head lock, so two draws of one
 member are judged one after the other. At rung 2 a device holds the limit

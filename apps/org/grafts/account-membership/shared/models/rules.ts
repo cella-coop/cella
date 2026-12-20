@@ -19,7 +19,9 @@ export interface Freezing {
 const freeze = 'account:account:freeze'
 const own = 'account:own:freeze'
 
-// In the order each guard tries them: the first that refuses says why.
+// In the order each guard tries them: the first that refuses says why,
+// in the words its guard says, its reason and its fix, a `{field}` in
+// them the value read (architecture.md, "Conformance").
 export const rules = [
   rule<Freezing>({
     on: [freeze, own],
@@ -29,7 +31,7 @@ export const rules = [
   rule<Freezing>({
     on: [freeze, own],
     when: (s) => s.status.eq('exited'),
-    refuse: { reason: 'only the capital of a member who left is frozen', fix: 'Freeze it once the member has left.' },
+    refuse: { reason: 'the holder is {status}, and only the capital of a member who left is frozen', fix: 'Freeze it once the member has left.' },
   }),
   rule<Freezing>({
     on: own,

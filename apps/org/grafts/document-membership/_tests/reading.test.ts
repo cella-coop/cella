@@ -67,7 +67,7 @@ test('a later adoption asks everyone to read the new version', async () => {
 })
 
 test('outside a write the guard judges no reading anyone\'s own', async () => {
-  assert.match((await reads({ member: ines, version: 'internal-rules@2' })) ?? '', /the actor may mark only their own reading/)
+  assert.match((await reads({ member: ines, version: 'internal-rules@2' })) ?? '', /a member may mark only their own reading/)
 })
 
 test('the texts read as their reader: one who reads no member and no document reads no text', async () => {

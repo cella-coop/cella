@@ -230,7 +230,7 @@ test('a suspended member\'s device and a non-member\'s are refused: nothing is a
     const suspended = await update({ id: 'nuvola', fields: { tags: ['suspended'] } }, as(thomas))
     // A suspended member reads no contact and no document, so an update of
     // one and a comment on the other are refused as of a record not there.
-    assert.equal(reason(suspended), 'no contact nuvola')
+    assert.equal(reason(suspended), 'no contact nuvola. Name a contact the coop holds.')
     const silenced = await comment({ version: 'rate-card-2027@2', quote: 'from 4 800 €', text: 'Suspended.' }, as(thomas))
     assert.equal(reason(silenced), 'no version rate-card-2027@2')
   } finally {

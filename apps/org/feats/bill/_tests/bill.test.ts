@@ -124,22 +124,22 @@ test('a bill moves only along its lifecycle, and its figures and lines never cha
 test('the guards refuse a write that did not do what it says, and an approval by the bill\'s recorder', async () => {
   // Outside a write there is no actor, so no record is this write's; a
   // merge names a bill recorded before.
-  assert.equal(await guard('records', { bill: 'bi-0001', merged: false }), 'bi-0001 was not recorded by this write')
+  assert.equal(await guard('records', { bill: 'bi-0001', merged: false }), 'the write did not record bi-0001, by its actor on its day. Record a new bill, or merge into one recorded before.')
   assert.equal(await guard('records', { bill: 'bi-0001', merged: true }), null)
-  assert.equal(await guard('records', { bill: 'bi-0099' }), 'no bill bi-0099')
-  assert.equal(await guard('approves', { bill: 'bi-0001', amount: 147287 }), 'bi-0001 was not approved by this write')
+  assert.equal(await guard('records', { bill: 'bi-0099' }), 'no bill bi-0099. Name a bill the coop holds.')
+  assert.equal(await guard('approves', { bill: 'bi-0001', amount: 147287 }), 'the write did not approve the bill on its day. Approve a recorded bill.')
 
   await db.query('BEGIN')
   await db.query(`UPDATE bill.bill SET status = 'approved', approved = '2026-10-24', approver = $1 WHERE id = 'bi-0001'`, [julien])
-  assert.equal(await guard('approves', { bill: 'bi-0001', amount: 147287 }), 'the recorder of bi-0001 may not approve it too: someone else approves it')
+  assert.equal(await guard('approves', { bill: 'bi-0001', amount: 147287 }), 'who recorded bi-0001 may not approve it too. Ask another approver.')
   await db.query('ROLLBACK')
 
   await db.query(`UPDATE bill.bill SET status = 'approved', approved = '2026-10-24', approver = $1 WHERE id = 'bi-0001'`, [camille])
-  assert.equal(await guard('approves', { bill: 'bi-0001', amount: 147287 }), 'bi-0001 was not approved by this write')
-  assert.equal(await guard('pays', { bill: 'bi-0001', amount: 147287 }), 'bi-0001 was not paid by this write')
+  assert.equal(await guard('approves', { bill: 'bi-0001', amount: 147287 }), 'the write did not approve bi-0001 by its actor. Approve it as yourself.')
+  assert.equal(await guard('pays', { bill: 'bi-0001', amount: 147287 }), 'the write did not pay the bill on its day. Pay an approved bill.')
   await db.query(`UPDATE bill.bill SET status = 'paid', paid = '2026-10-24' WHERE id = 'bi-0001'`)
   assert.equal(await guard('pays', { bill: 'bi-0001', amount: 147287 }), null)
-  assert.equal(await guard('pays', { bill: 'bi-0001', amount: 147000 }), 'bi-0001 comes to 147287 cents, not 147000')
+  assert.equal(await guard('pays', { bill: 'bi-0001', amount: 147000 }), 'bi-0001 comes to 147287 in minor units, not 147000. Name its whole amount.')
   await refused(() => db.query(`UPDATE bill.bill SET status = 'paid', paid = '2026-10-25' WHERE id = 'bi-0001'`), /bi-0001 is paid already/)
 })
 
@@ -298,8 +298,8 @@ test('a move its lifecycle does not make, and a write its rules refuse, are refu
   const made = settledOf<Recorded>(await once(recordBill, incoming('HD-2'), as(recorder), open))
   seen.appends = 0
   assert.equal(reason(await once(pay, { bill: made.bill }, as(approver), open)), `${made.bill} is recorded, and cannot become paid`)
-  assert.match(reason(await once(approve, { bill: made.bill }, as(recorder), open)), /^who recorded a bill may not approve it too\. Ask another approver\.$/)
-  assert.equal(reason(await once(approve, { bill: 'bi-9999' }, as(approver), open)), 'no bill bi-9999')
+  assert.equal(reason(await once(approve, { bill: made.bill }, as(recorder), open)), `who recorded ${made.bill} may not approve it too. Ask another approver.`)
+  assert.equal(reason(await once(approve, { bill: 'bi-9999' }, as(approver), open)), 'no bill bi-9999. Name a bill the coop holds.')
   settledOf(await once(approve, { bill: made.bill }, as(approver), open))
   seen.appends = 0
   assert.equal(reason(await once(approve, { bill: made.bill }, as(approver), open)), `${made.bill} is approved already`)
@@ -318,11 +318,11 @@ test('a command on a bill its actor cannot read is refused as one on a bill not 
   const made = settledOf<Recorded>(await once(recordBill, incoming('HD-4'), as(recorder), open))
   seen.appends = 0
   const before = Number((await db.query<{ n: string }>('SELECT count(*) AS n FROM cella.log')).rows[0].n)
-  assert.equal(reason(await once(approve, { bill: made.bill }, as(stranger), open)), `no bill ${made.bill}`)
-  assert.equal(reason(await once(approve, { bill: 'bi-9999' }, as(stranger), open)), 'no bill bi-9999', 'the same words as a bill not there')
-  assert.equal(reason(await once(pay, { bill: made.bill }, as(stranger), open)), `no bill ${made.bill}`)
+  assert.equal(reason(await once(approve, { bill: made.bill }, as(stranger), open)), `no bill ${made.bill}. Name a bill the coop holds.`)
+  assert.equal(reason(await once(approve, { bill: 'bi-9999' }, as(stranger), open)), 'no bill bi-9999. Name a bill the coop holds.', 'the same words as a bill not there')
+  assert.equal(reason(await once(pay, { bill: made.bill }, as(stranger), open)), `no bill ${made.bill}. Name a bill the coop holds.`)
   const saved = await saveBody([{ bill: made.bill, snapshot: new Uint8Array(), base: '', contributors: [stranger] }], as(stranger), open)
-  assert.deepEqual(saved.refused, [{ item: 0, reason: `no bill ${made.bill}`, fix: null }])
+  assert.deepEqual(saved.refused, [{ item: 0, reason: `no bill ${made.bill}`, fix: 'Name a bill the coop holds.' }])
   assert.equal(seen.appends, 0, 'no refused write reached the append')
   assert.equal(Number((await db.query<{ n: string }>('SELECT count(*) AS n FROM cella.log')).rows[0].n), before, 'nothing is logged')
   settledOf(await once(approve, { bill: made.bill }, as(approver), open))
@@ -360,7 +360,7 @@ test('an approval of several with any item refused applies none, refuses every i
     applied: [],
     refused: [
       { item: 0, reason: 'the call is atomic and item 1 was refused', fix: 'Fix item 1, or call without it.' },
-      { item: 1, reason: 'who recorded a bill may not approve it too', fix: 'Ask another approver.' },
+      { item: 1, reason: `who recorded ${mine.bill} may not approve it too`, fix: 'Ask another approver.' },
     ],
     entry: null,
   }, 'the item rolled back with the call is refused by the call\'s reason, the one that rolled it back by its rule\'s reason and fix')

@@ -63,31 +63,30 @@ CREATE FUNCTION document.generates(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN g.document IS NULL THEN coalesce(p.document, 'the document') || ' is not generated from policies'
+    WHEN g.document IS NULL THEN coalesce(p.document::text, 'none') || ' is not generated from policies. Generate a document its circle''s policies make.'
     WHEN cited.version IS NOT NULL
-      THEN cited.version || ' cites ' || p.motion || ', and ' || coalesce(p.base, 'a later version') || ' is adopted since: a generation cites a motion that changed the policies after it'
+      THEN coalesce(cited.version::text, 'none') || ' cites ' || coalesce(p.motion::text, 'none') || ', and a later version is adopted since. Generate from the motion that changed the policies after it.'
     WHEN NOT EXISTS (
       SELECT FROM policy.policy c
       WHERE c.circle = g.circle
         AND ((c.motion = p.motion AND c.applies = p.day) OR (split_part(c.ended_by, '/', 1) = p.motion AND c.ends = p.day))
-    ) THEN coalesce(p.motion, 'no motion') || ' adopts or ends no policy of ' || g.circle || ' on ' || coalesce(p.day::text, 'no day')
-    WHEN v.id IS NULL THEN p.document || ' has no version ' || coalesce(p.version, 'named')
-    WHEN r.day IS NULL THEN v.id || ' cites no motion: a generated version cites ' || p.motion || ' and the day it reads'
+    ) THEN coalesce(p.motion::text, 'none') || ' adopts or ends no policy of the document''s circle on the day. Name the motion that changed its policies that day.'
+    WHEN v.id IS NULL THEN coalesce(p.document::text, 'none') || ' has no version ' || coalesce(p.version::text, 'none') || '. Name the version the write saved.'
+    WHEN r.day IS NULL THEN coalesce(v.id::text, 'none') || ' cites no motion. Cite the motion and the day the version reads.'
     WHEN r.day < d.reads
-      THEN v.id || ' reads ' || r.day || ', earlier than ' || d.reads || ', the day ' || p.base || ' reads: a generation never goes back'
+      THEN coalesce(v.id::text, 'none') || ' reads ' || coalesce(r.day::text, 'none') || ', earlier than ' || coalesce(d.reads::text, 'none') || ': a generation never goes back. Read the day the version it replaces reads, or later.'
     WHEN r.day > d.reads
-      THEN v.id || ' reads ' || r.day || ', not ' || d.reads || ', the later of ' || p.day || ' and the day ' || coalesce(p.base, 'no version') || ' reads'
-    ELSE coalesce(
-      (SELECT v.id || ' does not read ' || f.id FROM policy.in_force(g.circle, d.reads) f
-       WHERE NOT circle_policy.says(f.id) = ANY (string_to_array(v.plain, E'\n'))
-       ORDER BY f.id LIMIT 1),
-      (SELECT v.id || ' reads ' || c.id || ', not in force on ' || d.reads FROM policy.policy c
-       WHERE c.circle = g.circle
-         AND c.id NOT IN (SELECT f.id FROM policy.in_force(g.circle, d.reads) f)
-         AND circle_policy.says(c.id) = ANY (string_to_array(v.plain, E'\n'))
-         AND circle_policy.says(c.id) NOT IN (SELECT circle_policy.says(f.id) FROM policy.in_force(g.circle, d.reads) f)
-       ORDER BY c.id LIMIT 1)
-    )
+      THEN coalesce(v.id::text, 'none') || ' reads ' || coalesce(r.day::text, 'none') || ', a later day than ' || coalesce(d.reads::text, 'none') || '. Read the later of the motion''s day and the one the version it replaces reads.'
+    WHEN EXISTS (
+      SELECT FROM policy.in_force(g.circle, d.reads) f
+      WHERE NOT circle_policy.says(f.id) = ANY (string_to_array(v.plain, E'\n'))
+    ) OR EXISTS (
+      SELECT FROM policy.policy c
+      WHERE c.circle = g.circle
+        AND c.id NOT IN (SELECT f.id FROM policy.in_force(g.circle, d.reads) f)
+        AND circle_policy.says(c.id) = ANY (string_to_array(v.plain, E'\n'))
+        AND circle_policy.says(c.id) NOT IN (SELECT circle_policy.says(f.id) FROM policy.in_force(g.circle, d.reads) f)
+    ) THEN coalesce(v.id::text, 'none') || ' does not read the policies in force. Generate it again from the policies in force.'
   END
   FROM (SELECT payload ->> 'document' AS document, payload ->> 'version' AS version, payload ->> 'base' AS base,
                payload ->> 'motion' AS motion, (payload ->> 'day')::date AS day) p
@@ -110,7 +109,7 @@ CREATE FUNCTION document.handmade(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN g.document IS NOT NULL THEN g.document || ' is generated from the policies of ' || g.circle || ': it changes only as they do'
+    WHEN g.document IS NOT NULL THEN coalesce(g.document::text, 'none') || ' is generated, and changes only as its circle''s policies do. Change the policies, by a motion.'
   END
   FROM (SELECT payload ->> 'document' AS document) p
   LEFT JOIN document.generated g ON g.document = p.document;

@@ -19,9 +19,10 @@ const columns: Columns<Hiring> = {
 }
 
 // Where `employment.carries` (`server/drivers/pg/004-device.sql`) reads the key:
-// the payload, `p`.
+// the payload, `p`, and the device it names by the key's first 16 digits.
 const carrying: Columns<Carrying> = {
   key: { sql: 'p.key' },
+  device: { sql: 'left(p.key, 16)' },
 }
 
 // Every guard employment registers, each from rules: `hires` and

@@ -3,7 +3,8 @@
 // rules, compiled, token for token and in order, but those SQL alone
 // writes; and over generated states, the compiled SQL, run by Postgres,
 // refuses and allows as `decide` does in TypeScript, by the same rule
-// (core db's suite); and a fixture log holding each of its domain events
+// and in the same words, each guard's THENs its rules' words (core db's
+// suite); and a fixture log holding each of its domain events
 // at every version replays through its upcaster chain into its evolve
 // (core models' `replays`). Run by `cella test conformance
 // account-membership-transaction`.
@@ -13,7 +14,7 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
 import { day, replays, type Written } from '@cella/org-models'
-import { disagreeing, seedOf, unheld, unlisted, vary } from '@cella/org-db'
+import { disagreeing, seedOf, unheld, unlisted, unsaid, vary } from '@cella/org-db'
 import { rules, type Drawer, type Leaver, type Payer, type Repayee, type Subscriber } from '../shared/models/index.ts'
 import { empty, evolve, upcasters, versions, type Event } from '../shared/models/evolve.ts'
 import { guards } from '../server/drivers/pg/rules.ts'
@@ -44,6 +45,10 @@ test('each guard\'s WHENs are its rules, compiled, in order', () => {
   assert.deepEqual(unheld(sql, rules, guards), [])
 })
 
+test('each guard\'s THENs are its rules\' words, so a refusal reads the same in the preview and from the notary', () => {
+  assert.deepEqual(unsaid(sql, rules, guards), [])
+})
+
 const [ines, hugo] = ['ines@lanterne.example', 'hugo@lanterne.example']
 const today = day('2026-10-24')
 const days = [day('2026-10-23'), today, day('2026-10-25')]
@@ -53,7 +58,7 @@ type Near<S extends object> = Record<string, Parameters<typeof vary<S>>[0]>
 
 const drawing: Near<Drawer> = {
   'account:account:draw': {
-    fitting: { member: ines, actor: ines, status: 'active', account: '1013001', frozen: false, allowance: 50000, drawn: 20000, amount: 5000 },
+    fitting: { member: ines, actor: ines, status: 'active', account: '1013001', frozen: false, allowance: 50000, drawn: 20000, amount: 5000, entry: 'en-0001', currentAccount: '455', bankAccount: '512' },
     others: { actor: [null, hugo], status: [null, 'suspended', 'exited'], account: [null], frozen: [true], allowance: [null, 20000, 10000], drawn: [50000, 60000], amount: [null] },
     absent: { status: null, account: null, frozen: null, allowance: null, drawn: null },
   },
@@ -61,17 +66,17 @@ const drawing: Near<Drawer> = {
 
 const paying: Near<Payer> = {
   'account:capital:pay': {
-    fitting: { subscription: ines, amount: 10000, unpaid: 0 },
-    others: { amount: [null], unpaid: [-1, -10000, 5000] },
+    fitting: { subscription: ines, amount: 10000, unpaid: 0, owed: 10000, entry: 'en-0001', bankAccount: '512', calledAccount: '4562', unpaidAccount: '1012', capitalAccount: '1013001' },
+    others: { amount: [null], unpaid: [-1, -10000, 5000], owed: [null, 9999] },
     absent: { subscription: null, unpaid: null },
   },
 }
 
 const repaying: Near<Repayee> = {
   'account:capital:repay': {
-    fitting: { repayment: ines, paidBy: 'en-0001', entry: 'en-0001', due: days[0], today },
-    others: { paidBy: [null, 'en-0002'], entry: [null], due: days },
-    absent: { repayment: null, paidBy: null, due: null },
+    fitting: { repayment: ines, paidBy: 'en-0001', entry: 'en-0001', due: days[0], today, nth: 1, paid: today, amount: 20000, first: 1, repayableAccount: '4567', bankAccount: '512' },
+    others: { paidBy: [null, 'en-0002'], entry: [null], due: days, nth: [null, 2], paid: [null, days[0]] },
+    absent: { repayment: null, paidBy: null, due: null, paid: null, amount: null },
   },
 }
 
@@ -80,12 +85,13 @@ const subscribing: Near<Subscriber> = {
     fitting: {
       member: ines, status: 'active', shares: 4, flaw: null,
       subscription: ines, subscribed: 'en-0001', entry: 'en-0001', held: '1013001', account: '1013001',
-      bought: 4, cost: 10000, due: 10000,
+      bought: 4, cost: 10000, due: 10000, share: 2500,
+      paidCapital: '1013', calledAccount: '4562', unpaidAccount: '1012',
     },
     others: {
       status: ['invited', 'exited'], shares: [0], flaw: ['fewer shares than the terms ask'],
       subscription: [null], subscribed: ['en-0002'], entry: [null], held: ['1013002'], account: [null],
-      bought: [3], cost: [null, 7500], due: [null],
+      bought: [3], cost: [null, 7500], due: [null], share: [null, 2000],
     },
     absent: { member: null, status: null, shares: null },
   },
@@ -93,13 +99,15 @@ const subscribing: Near<Subscriber> = {
 
 const leaving = (action: string, exit: string): Leaver => ({
   member: ines, status: 'exited', exit, action, terms: 'capital-2026', withdrawal: ines, withdrawn: 'en-0001', entry: 'en-0001', unpaid: 0,
+  exited: today, repayments: 4, owed: 80000, circles: 'web', circle: 'web', named: 'web',
+  repayableAccount: '4567', unpaidAccount: '1012', calledAccount: '4562',
 })
 const left = {
   others: {
     status: ['active', 'suspended'], exit: [null, 'withdrew', 'excluded'], action: ['account:capital:withdraw', 'account:own:withdraw'],
-    terms: [null], withdrawal: [null], withdrawn: ['en-0002'], entry: [null], unpaid: [null, 2500, -2500],
+    terms: [null], withdrawal: [null], withdrawn: ['en-0002'], entry: [null], unpaid: [null, 2500, -2500], exited: [null, days[0]],
   },
-  absent: { member: null, status: null, exit: null, terms: null, unpaid: null },
+  absent: { member: null, status: null, exit: null, terms: null, unpaid: null, exited: null },
 }
 const withdrawing: Near<Leaver> = {
   'account:capital:withdraw': { fitting: leaving('account:capital:withdraw', 'excluded'), ...left },
@@ -110,7 +118,7 @@ const near: Record<string, Parameters<typeof vary<object>>[0]> = { ...drawing, .
 
 const states = (op: string) => vary(near[op], 400, seedOf(op))
 
-test('over generated states, the compiled SQL refuses and allows as decide does, by the same rule', async () => {
+test('over generated states, the compiled SQL refuses and allows as decide does, by the same rule and in the same words', async () => {
   for (const g of guards) {
     assert.deepEqual(await disagreeing<object>(db, rules, g, states), [], g.fn)
   }

@@ -57,8 +57,8 @@ test('the capital\'s clauses are copied from the rule, and govern from the day i
       { policy: 'm-2026-020/3', from: '2032-06-01', share: 2500, minimum: 10, instalments: 10, delay: 12, repayments: 3 },
     )
     assert.equal(await guard('account.adopts', { policy: 'm-2026-020/2', terms: 'm-2026-020-2' }), null)
-    assert.equal(await guard('account.adopts', { policy: 'm-2026-020/2', terms: 'm-2026-020-3' }), 'm-2026-020-2 were not adopted by this write')
-    assert.equal(await guard('account.adopts', { policy: 'm-2026-020/9' }), 'no terms copy m-2026-020/9')
+    assert.equal(await guard('account.adopts', { policy: 'm-2026-020/2', terms: 'm-2026-020-3' }), 'm-2026-020-2 were not adopted by this write. Adopt the terms the payload names.')
+    assert.equal(await guard('account.adopts', { policy: 'm-2026-020/9' }), 'no terms copy the rule m-2026-020/9. Name a capital rule the members adopted.')
     assert.equal((await one<{ t: string }>(`SELECT account.capital_for('2031-06-01') AS t`)).t, 'm-2026-020-2')
     assert.equal((await one<{ t: string }>(`SELECT account.capital_for('2032-05-31') AS t`)).t, 'm-2026-020-2')
     assert.equal((await one<{ t: string }>(`SELECT account.capital_for('2032-06-01') AS t`)).t, 'm-2026-020-3')

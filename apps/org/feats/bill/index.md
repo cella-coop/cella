@@ -1,6 +1,6 @@
 +++
 title = "Bill"
-updated = 2026-12-19
+updated = 2026-12-20
 +++
 
 What the coop is billed: a supplier's bill recorded as it came, with its
@@ -166,7 +166,8 @@ A bill keeps a body, its free-form discussion, a Loro snapshot of core body's bl
   date, for the total the payload names.
 
 An approval or a payment of a bill not there is refused by its handler
-before its payload is built, in its guard's words: `no bill <id>`.
+before its payload is built, in its guard's words: `no bill <id>. Name
+a bill the coop holds.`
 
 Each guard's conditions are bill's rules, declared once as data in
 `shared/models/rules.ts` ([guards from
@@ -177,8 +178,14 @@ lets the write stand. The driver, `server/drivers/pg/rules.ts`, lists
 each guard bill registers, its three with the columns their rules read
 and its body's three `sqlOnly`, and `_tests/conformance.test.ts`
 (`cella test conformance bill`) holds each guard's `WHEN`s equal to its
-rules compiled, and refusing and allowing as `decide` does over
-generated states.
+rules compiled and its `THEN`s to their words, and refusing and
+allowing as `decide` does, in the same words, over generated states.
+Each guard says its rule's words, its reason and its fix with the
+values it read, the bill by its id and its total and the amount named
+in minor units, a move's lifecycle rule in its lifecycle's words, so a
+refusal reads the same in the preview and from the notary: `bi-0001
+comes to 147287 in minor units, not 147000. Name its whole amount.`
+([conformance](../../../../_corpus/doc/architecture.md#conformance)).
 
 That approving and paying post their entries is the `bill-transaction`
 graft's guard on the same ops.
@@ -224,7 +231,8 @@ transaction `write` opens:
   actor reads it, before the write's transaction, under every row-level
   policy they read by; an approval, a payment or a body's save of a bill
   not there, or of one the actor cannot read, is refused here, before
-  its payload is built, in its guard's words, `no bill <id>`, so a
+  its payload is built, in its guard's words, `no bill <id>. Name a
+  bill the coop holds.`, so a
   refusal never tells that a bill exists. Inside the transaction a move
   reads the write's verdict date. A record has no state to load: inside
   the transaction it prices its lines

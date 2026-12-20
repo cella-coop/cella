@@ -1,14 +1,21 @@
 import { atomic, call, erasure, personal, refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
-import { decide } from '@cella/org-models'
+import { decide, words, type Declared } from '@cella/org-models'
 import { entering } from '@cella/org-person/api'
 import { actions } from '../../shared/models/actions.ts'
 import type { Add, Archive, Changed, Erase, Erased, Fields, Update } from '../../shared/models/contact.ts'
 import { breaks, event, step, versions, type Evolved, type Personal } from '../../shared/models/evolve.ts'
-import { rules } from '../../shared/models/rules.ts'
+import { known, rules } from '../../shared/models/rules.ts'
 import type { By, Contacts, Held, Open } from '../ports/index.ts'
 
 type Action = keyof typeof actions
 type Asked = { atomic?: boolean }
+
+// A refusal in a rule's words, its reason and its fix, each `{field}`
+// the value `state` holds, as its guard says them.
+export const refusing = (rule: Declared, state: Parameters<typeof words>[1]): Error => {
+  const { reason, fix } = words(rule, state)
+  return refusal(reason, fix)
+}
 
 // Each handler reaches the database only through the Contacts port, which
 // `open` opens on the reader's connection for its load and on the write's
@@ -72,9 +79,10 @@ const decided = (op: Action, s: Evolved): Evolved => {
   if (broken) {
     throw refusal(broken)
   }
-  const refused = decide(rules, op, { id: s.id, kind: s.kind, person: s.person, subject: s.id, details: s.person })
+  const state = { named: s.id, id: s.id, kind: s.kind, person: s.person, subject: s.id, details: s.person }
+  const refused = decide(rules, op, state)
   if (refused) {
-    throw refusal(`${refused.refuse.reason}. ${refused.refuse.fix}`)
+    throw refusing(refused, state)
   }
   return s
 }
@@ -103,7 +111,7 @@ async function evolving(port: Contacts, op: Action, id: string, fields: Fields, 
 export const loading = (id: string, open: Open) => async (db: Db): Promise<Held> => {
   const held = await open(db).load(id)
   if (!held) {
-    throw refusal(`no contact ${id}`)
+    throw refusing(known, { named: id })
   }
   return held
 }
@@ -152,7 +160,7 @@ const adding = (input: Add, open: Open): Write<Changed> => {
       await port.append(next, null, own(fields))
       const circle = await port.circle(id)
       if (!circle) {
-        throw refusal(`no contact ${id}`)
+        throw refusing(known, { named: id })
       }
       return { contact: id, fields: names, circle }
     },

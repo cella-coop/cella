@@ -48,7 +48,7 @@ CREATE TRIGGER stays_closed BEFORE UPDATE OF circle, month, closed ON account.pe
 
 -- Each guard's WHENs are account's rules, shared/models/rules.ts,
 -- compiled by its driver; _tests/conformance.test.ts holds them
--- equal.
+-- equal, and each THEN its rule's words.
 
 -- account:period:close — the write closed the period on the verdict date,
 -- after it ended, and after the period before it.
@@ -56,11 +56,12 @@ CREATE FUNCTION account.closes(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN p.month IS NULL THEN 'no period ' || coalesce(x.month, 'is named')
-    WHEN p.closed IS DISTINCT FROM cella.verdict_date() THEN p.month || ' was not closed by this write'
-    WHEN p.closed < account.period_end(p.month) THEN p.month || ' runs until ' || to_char(account.period_end(p.month) - 1, 'YYYY-MM-DD')
+    WHEN p.month IS NULL THEN 'no period ' || coalesce(x.month::text, 'none') || '. Name a month the books hold.'
+    WHEN p.closed IS DISTINCT FROM cella.verdict_date() THEN coalesce(p.month::text, 'none') || ' was not closed by this write. Close an open period.'
+    WHEN p.closed < account.period_end(p.month)
+      THEN coalesce(p.month::text, 'none') || ' is not over until ' || coalesce(account.period_end(p.month)::text, 'none') || '. Close it on ' || coalesce(account.period_end(p.month)::text, 'none') || ' or later.'
     WHEN (SELECT count(*) FROM account.period q WHERE q.month < p.month AND q.closed IS NULL) <> 0
-      THEN p.month || ' closes after ' || (SELECT min(q.month) FROM account.period q WHERE q.month < p.month AND q.closed IS NULL)
+      THEN coalesce(p.month::text, 'none') || ' closes after the periods before it, and ' || coalesce(((SELECT count(*) FROM account.period q WHERE q.month < p.month AND q.closed IS NULL))::text, 'none') || ' of them are open. Close the earliest open period first.'
   END
   FROM (SELECT payload ->> 'month' AS month) x
   LEFT JOIN account.period p ON p.month = x.month;

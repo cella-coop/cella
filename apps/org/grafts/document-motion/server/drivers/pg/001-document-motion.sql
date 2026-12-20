@@ -31,12 +31,11 @@ CREATE FUNCTION document_motion.adopts(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion, 'is cited')
-    WHEN a.motion IS NULL THEN d.id || ' does not adopt ' || coalesce(p.document, 'a document')
-    WHEN v.id IS NULL THEN p.document || ' has no version ' || coalesce(p.version, 'named')
+    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion::text, 'none') || '. Cite a motion the coop holds.'
+    WHEN a.motion IS NULL THEN coalesce(d.id::text, 'none') || ' does not adopt ' || coalesce(p.document::text, 'none') || '. Cite the motion that asks to adopt it.'
+    WHEN v.id IS NULL THEN coalesce(p.document::text, 'none') || ' has no version ' || coalesce(p.version::text, 'none') || '. Name a version of the document.'
     WHEN v.hash <> a.hash
-      THEN d.id || ' adopts ' || a.document || ' as ' || left(encode(a.hash, 'hex'), 12) || ', not '
-        || v.id || ', which hashes ' || left(encode(v.hash, 'hex'), 12)
+      THEN coalesce(v.id::text, 'none') || ' does not hash as ' || coalesce(d.id::text, 'none') || ' names it. Adopt a version holding the content the members voted on.'
   END
   FROM (SELECT payload ->> 'motion' AS motion, payload ->> 'document' AS document, payload ->> 'version' AS version) p
   LEFT JOIN motion.docket d ON d.id = p.motion

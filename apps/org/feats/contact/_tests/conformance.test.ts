@@ -1,8 +1,9 @@
 // Contact's conformance: every guard it registers is one its pg driver
 // lists, from its rules or SQL's alone; each guard's WHENs are its rules,
-// compiled, token for token and in order; and over generated states, the
-// compiled SQL, run by Postgres, refuses and allows as `decide` does in
-// TypeScript, by the same rule (core db's suite); and a fixture log
+// compiled, token for token and in order, and each THEN its rule's
+// words; and over generated states, the compiled SQL, run by Postgres,
+// refuses and allows as `decide` does in TypeScript, by the same rule
+// and in the same words (core db's suite); and a fixture log
 // holding each of its domain events at every version replays through its
 // upcaster chain into its evolve (core models' `replays`). Run by `cella
 // test conformance contact`.
@@ -11,7 +12,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
-import { caseWhens, disagreeing, seedOf, unheld, unlisted, vary } from '@cella/org-db'
+import { caseWhens, disagreeing, seedOf, unheld, unlisted, unsaid, vary } from '@cella/org-db'
 import { replays, type Written } from '@cella/org-models'
 import { evolve, rules, upcasters, versions, type Erasing, type Event, type Evolved } from '../shared/models/index.ts'
 import { guards } from '../server/drivers/pg/rules.ts'
@@ -42,6 +43,10 @@ test('each guard\'s WHENs are its rules, compiled, in order', () => {
   assert.deepEqual(unheld(sql, rules, guards), [])
 })
 
+test('each guard\'s THENs are its rules\' words, so a refusal reads the same in the preview and from the notary', () => {
+  assert.deepEqual(unsaid(sql, rules, guards), [])
+})
+
 // What an erasure erased is JSON, which its guard compares as jsonb by
 // sqlOnly rules: one JSON has many texts, `[ "contact" ]` as `["contact"]`.
 // The guard lets an erasure of the contact's data stand, however its JSON
@@ -63,8 +68,8 @@ test('what an erasure erased, the guard compares as jsonb', async () => {
       ).rows[0].verdict
     assert.equal(await erases('[ "contact" ]', '[ "contact" ]'), null)
     assert.equal(await erases('["contact"]', '["contact"]'), null)
-    assert.equal(await erases('["profile"]', '["contact"]'), 'the erasure is not of the contact\'s data: erase the contact\'s own contact data')
-    assert.equal(await erases('["contact"]', '["contact", "profile"]'), 'the erasure is not of its core person\'s contact details: erase them with it')
+    assert.equal(await erases('["profile"]', '["contact"]'), 'the erasure is not of the contact\'s data. Erase the contact\'s own contact data.')
+    assert.equal(await erases('["contact"]', '["contact", "profile"]'), 'the erasure is not of its core person\'s contact details. Erase its core person\'s contact details with it.')
   } finally {
     await db.query('ROLLBACK')
   }
@@ -73,6 +78,7 @@ test('what an erasure erased, the guard compares as jsonb', async () => {
 // States near one each command's guard lets stand: a person's contact,
 // erased with their core person's contact details.
 const fitting: Erasing = {
+  named: 'ada-lovelace',
   id: 'ada-lovelace',
   kind: 'person',
   person: 'ada@lanterne.example',
@@ -94,7 +100,7 @@ const near: Record<string, Parameters<typeof vary<Erasing>>[0]> = {
 
 const states = (op: string) => vary(near[op], 400, seedOf(op))
 
-test('over generated states, the compiled SQL refuses and allows as decide does, by the same rule', async () => {
+test('over generated states, the compiled SQL refuses and allows as decide does, by the same rule and in the same words', async () => {
   for (const g of guards) {
     assert.deepEqual(await disagreeing(db, rules, g, states), [], g.fn)
   }

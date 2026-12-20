@@ -63,10 +63,12 @@ CREATE FUNCTION bill_transaction.charged(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN b.id IS NULL THEN 'no bill ' || coalesce(x.bill, 'is named')
-    WHEN p.entry IS NULL THEN x.bill || ' posted no charge'
-    WHEN t.date IS DISTINCT FROM b.approved THEN p.entry || ' is not dated on ' || x.bill || '''s charge'
-    WHEN NOT bill_transaction.posts(p.entry, x.bill, 'charge') THEN p.entry || ' does not post ' || x.bill || '''s charge'
+    WHEN b.id IS NULL THEN 'no bill ' || coalesce(x.bill::text, 'none') || '. Name a bill the coop holds.'
+    WHEN p.entry IS NULL THEN coalesce(b.id::text, 'none') || ' posted no entry for the event. Post the event''s entry with it.'
+    WHEN t.date IS DISTINCT FROM b.approved
+      THEN coalesce(p.entry::text, 'none') || ' is dated ' || coalesce(t.date::text, 'none') || ', not ' || coalesce(b.approved::text, 'none') || ', the event''s day. Date the entry on the day of the event.'
+    WHEN NOT bill_transaction.posts(p.entry, x.bill, 'charge')
+      THEN coalesce(p.entry::text, 'none') || ' does not post ' || coalesce(b.id::text, 'none') || '''s event. Post exactly the event''s lines.'
   END
   FROM (SELECT payload ->> 'bill' AS bill) x
   LEFT JOIN bill.booked b ON b.id = x.bill
@@ -79,10 +81,12 @@ CREATE FUNCTION bill_transaction.paid(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN b.id IS NULL THEN 'no bill ' || coalesce(x.bill, 'is named')
-    WHEN p.entry IS NULL THEN x.bill || ' posted no payment'
-    WHEN t.date IS DISTINCT FROM b.paid THEN p.entry || ' is not dated on ' || x.bill || '''s payment'
-    WHEN NOT bill_transaction.posts(p.entry, x.bill, 'payment') THEN p.entry || ' does not post ' || x.bill || '''s payment'
+    WHEN b.id IS NULL THEN 'no bill ' || coalesce(x.bill::text, 'none') || '. Name a bill the coop holds.'
+    WHEN p.entry IS NULL THEN coalesce(b.id::text, 'none') || ' posted no entry for the event. Post the event''s entry with it.'
+    WHEN t.date IS DISTINCT FROM b.paid
+      THEN coalesce(p.entry::text, 'none') || ' is dated ' || coalesce(t.date::text, 'none') || ', not ' || coalesce(b.paid::text, 'none') || ', the event''s day. Date the entry on the day of the event.'
+    WHEN NOT bill_transaction.posts(p.entry, x.bill, 'payment')
+      THEN coalesce(p.entry::text, 'none') || ' does not post ' || coalesce(b.id::text, 'none') || '''s event. Post exactly the event''s lines.'
   END
   FROM (SELECT payload ->> 'bill' AS bill) x
   LEFT JOIN bill.booked b ON b.id = x.bill

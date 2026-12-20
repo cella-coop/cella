@@ -144,8 +144,14 @@ record, a rule marked `sqlOnly`, its `WHEN` SQL's alone. The driver,
 `server/drivers/pg/rules.ts`, lists each guard employment registers
 with the columns its rules read. `_tests/conformance.test.ts`
 (`cella test conformance employment`) holds each guard's `WHEN`s equal to
-its rules compiled, and refusing and allowing as `decide` does over
-generated states.
+its rules compiled and its `THEN`s to their words, the `sqlOnly`
+rule's among them, and refusing and allowing as `decide` does, in the
+same words, over generated states. Each guard says its rule's words,
+its reason and its fix, the device by its key's first 16 digits, and
+never the worker, whose address is a person's, so a refusal reads the
+same in the preview and from the notary: `the worker is hired with no
+first device. Hire them with the key of their first device.`
+([conformance](../../../../_corpus/doc/architecture.md#conformance)).
 
 ## Schema
 

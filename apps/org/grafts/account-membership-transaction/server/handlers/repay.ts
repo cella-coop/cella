@@ -2,8 +2,10 @@ import { atomic, call, refusal, whole, type Called, type Deps, type Write } from
 import { actions } from '@cella/org-account/models'
 import { codes, logged, record } from '@cella/org-transaction/api'
 import type { Entry } from '@cella/org-transaction/models'
+import { words } from '@cella/org-models'
 import type { Repaid, Repay } from '../../shared/models/capital.ts'
 import { event, evolve, versions } from '../../shared/models/evolve.ts'
+import { undrawn } from '../../shared/models/rules.ts'
 import type { Open } from '../ports/index.ts'
 
 const op = 'account:capital:repay' satisfies keyof typeof actions
@@ -32,7 +34,8 @@ export function repaying(input: Repay, open: Open): Write<Repaid> {
       const holdings = open(tx)
       const { day, cents, currency, drawn, circle } = await holdings.loadRepay(input.member, input.n)
       if (!drawn) {
-        throw refusal(`the member has no repayment ${input.n}`)
+        const { reason, fix } = words(undrawn, { nth: input.n })
+        throw refusal(reason, fix)
       }
       if (!circle) {
         throw refusal('the member holds no capital account')

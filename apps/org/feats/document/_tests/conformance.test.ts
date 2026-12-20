@@ -1,8 +1,10 @@
 // Document's conformance: every guard it registers is one its pg driver
 // lists, from its rules or SQL's alone; each guard's WHENs are its rules,
-// compiled, token for token and in order; and over generated states, the
+// compiled, token for token and in order, and each
+// THEN its rule's words; and over generated states, the
 // compiled SQL, run by Postgres, refuses and allows as `decide` does in
-// TypeScript, by the same rule (core db's suite); and a fixture log
+// TypeScript, by the same rule and in the same words
+// (core db's suite); and a fixture log
 // holding each of its domain events at every version replays through its
 // upcaster chain into its evolve (core models' `replays`). Run by `cella
 // test conformance document`.
@@ -12,7 +14,7 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
 import { day, replays, type Written } from '@cella/org-models'
-import { disagreeing, seedOf, unheld, unlisted, vary } from '@cella/org-db'
+import { disagreeing, seedOf, unheld, unlisted, unsaid, vary } from '@cella/org-db'
 import { empty, evolve, rules, upcasters, versions, type Adopting, type Event, type Evolved, type Generating, type Handmade } from '../shared/models/index.ts'
 import { guards } from '../server/drivers/pg/rules.ts'
 
@@ -42,6 +44,10 @@ test('each guard\'s WHENs are its rules, compiled, in order', () => {
   assert.deepEqual(unheld(sql, rules, guards), [])
 })
 
+test('each guard\'s THENs are its rules\' words, so a refusal reads the same in the preview and from the notary', () => {
+  assert.deepEqual(unsaid(sql, rules, guards), [])
+})
+
 const days = [day('2026-12-20'), day('2027-01-01'), day('2027-02-01')]
 const handmade = { fitting: { generated: null } satisfies Handmade, others: { generated: ['statutes'] } }
 
@@ -50,7 +56,7 @@ const handmade = { fitting: { generated: null } satisfies Handmade, others: { ge
 // document no policy generates.
 const near = {
   'document:document:generate': {
-    fitting: { generated: 'statutes', cited: null, version: 'statutes-v3', day: days[1], reads: days[1] } satisfies Generating,
+    fitting: { document: 'statutes', motion: 'mo-0004', asked: 'statutes-v3', generated: 'statutes', cited: null, version: 'statutes-v3', day: days[1], reads: days[1] } satisfies Generating,
     others: { generated: [null], cited: ['statutes-v2'], version: [null], day: [null, days[0], days[2]], reads: [null, days[0], days[2]] },
     absent: { generated: null, cited: null, version: null, day: null },
   },
@@ -62,7 +68,7 @@ const near = {
 // `adopts` judges adopt and generate by the write's adoption alone: one
 // of a version the document holds.
 const adopting = {
-  fitting: { receipt: 7, version: 'statutes-v3' } satisfies Adopting,
+  fitting: { document: 'statutes', asked: 'statutes-v3', receipt: 7, version: 'statutes-v3' } satisfies Adopting,
   others: { receipt: [null], version: [null] },
   absent: { receipt: null, version: null },
 }
@@ -70,7 +76,7 @@ const adopting = {
 const states = (fn: string) => (op: string) =>
   vary((fn === 'document.adopts' ? adopting : near[op as keyof typeof near]) as Parameters<typeof vary>[0], 400, seedOf(op))
 
-test('over generated states, the compiled SQL refuses and allows as decide does, by the same rule', async () => {
+test('over generated states, the compiled SQL refuses and allows as decide does, by the same rule and in the same words', async () => {
   for (const g of guards) {
     assert.deepEqual(await disagreeing(db, rules, g, states(g.fn)), [], g.fn)
   }

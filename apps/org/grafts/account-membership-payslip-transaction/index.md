@@ -1,6 +1,6 @@
 +++
 title = "account-membership-payslip-transaction"
-updated = 2026-12-19
+updated = 2026-12-20
 +++
 
 An associate's subscription paid in monthly instalments withheld from
@@ -100,11 +100,20 @@ rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), the
 four above in that order; a plan's instalments and each are compared to
 the payload's where it names its instalments. `deducted` reads every
 instalment of the month and its payment's lines, several records, and is
-`sqlOnly`. The driver, `server/drivers/pg/rules.ts`, lists both guards, and
-`_tests/conformance.test.ts` (`cella test conformance
-account-membership-payslip-transaction`) holds the spread guard's
-`WHEN`s equal to its rules compiled, and refusing and allowing as
-`decide` does over generated states.
+`sqlOnly`. The spread guard stays hand-written SQL, the authority, and
+each `THEN` says its rule's words, its reason and its fix with the
+values it read: the instalments asked, those already withheld, and what
+the terms in force allow, quoting the rule they copy
+(`circle_policy.says`), or their id and limit where the reader may not
+read the register, never the member, so a refusal reads the same in the
+preview and from the notary; the spread's handler refuses a member who
+owes nothing in the same words. The driver, `server/drivers/pg/rules.ts`,
+lists both guards, and `_tests/conformance.test.ts` (`cella test
+conformance account-membership-payslip-transaction`) holds the spread
+guard's `WHEN`s equal to its rules compiled and its `THEN`s to their
+words, refusing and allowing as `decide` does over generated states, by
+the same rule and in the same words
+([conformance](../../../../_corpus/doc/architecture.md#conformance)).
 
 ## Folds
 

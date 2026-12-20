@@ -3,7 +3,7 @@ import { creating } from '@cella/org-document/api'
 import type { Fragment } from '@cella/org-body/models'
 import { meeting as read, minuting as begin } from '@cella/org-meeting/api'
 import { actions } from '@cella/org-meeting/models'
-import { decide } from '@cella/org-models'
+import { decide, words } from '@cella/org-models'
 import { event, evolve, versions } from '../../shared/models/evolve.ts'
 import type { Minute, Minuted } from '../../shared/models/minutes.ts'
 import { rules } from '../../shared/models/rules.ts'
@@ -66,9 +66,11 @@ const minuting = (input: Minute, actor: string, open: Open): Write<Minuted> => {
       created = c.payload(started)
       const e = event({ n: 0, op, actor: by.actor, date: by.today, payload: { meeting: m.id, created: { document: started.document } }, v: versions })!
       const next = evolve(new Map(), e).get(m.id)!
-      const refused = decide(rules, op, { named: started.document, minutes: next.document })
+      const state = { meeting: input.meeting, named: started.document, minutes: next.document }
+      const refused = decide(rules, op, state)
       if (refused) {
-        throw refusal(refused.refuse.reason, refused.refuse.fix)
+        const { reason, fix } = words(refused, state)
+        throw refusal(reason, fix)
       }
       await port.append(next)
       return { ...minuted, document: next.document, digest: started.digest }

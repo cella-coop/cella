@@ -1,6 +1,6 @@
 +++
 title = "document-meeting"
-updated = 2026-12-19
+updated = 2026-12-20
 +++
 
 A meeting's minutes, written as a document in the block editor.
@@ -78,8 +78,13 @@ in `shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)). The
 driver, `server/drivers/pg/rules.ts`, lists the guard with the columns its
 rule reads, and `_tests/conformance.test.ts` (`cella test conformance
-document-meeting`) holds its `WHEN` equal to the rule compiled, and
-refusing and allowing as `decide` does over generated states.
+document-meeting`) holds its `WHEN` equal to the rule compiled and its
+`THEN` to its words, and refusing and allowing as `decide` does, in
+the same words, over generated states. The guard says its rule's
+words, its reason and its fix with the document and the meeting the
+payload names, so a refusal reads the same in the preview and from the
+notary: `rate-card-2027 is not the minutes of ag-2026-06-20. Name the
+meeting's own minutes.` ([conformance](../../../../_corpus/doc/architecture.md#conformance)).
 
 Minutes bind as written unless their circle adopts them by motion
 (the meeting feat's setting); then they are adopted as any document is,

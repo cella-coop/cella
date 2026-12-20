@@ -221,9 +221,14 @@ revoked as it ends, and the guards over them. `_tests/evolve.test.ts`:
 a fixture log of adoptions and ends folded by the SQL folds and
 replayed by evolve gives the same mandates and copies, row for row,
 from those the founding carried; evolve refuses a policy granted twice.
-`_tests/conformance.test.ts` replays a fixture log holding `granted`
-and `revoked` at every version through its upcaster chain into its
-evolve. Replay equality holds circle-policy's mandates and copies equal
+`_tests/conformance.test.ts` (`cella test conformance circle-policy`)
+holds its guards' words to its rules' by core db's `unsaid`, over none:
+circle-policy registers no guard and declares no rule, since
+`circle_policy.grants`, `revokes` and `sovereign` are the motion feat's
+to attach, which its pg driver lists `sqlOnly`
+([conformance](../../../../../_corpus/doc/architecture.md#conformance));
+and it replays a fixture log holding `granted` and `revoked` at every
+version through its upcaster chain into its evolve. Replay equality holds circle-policy's mandates and copies equal
 to their folds in every e2e scenario folded ([replay
 equality](../../../../../_corpus/doc/architecture.md#replay-equality)).
 

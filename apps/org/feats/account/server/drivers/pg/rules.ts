@@ -8,6 +8,7 @@ import { owns, rules, type Adopting, type Freezing, type Owning, type Perioded }
 // there, which a rule before it holds, compares with `=`.
 
 const perioded: Columns<Perioded> = {
+  named: { sql: 'x.month' },
   month: { sql: 'p.month' },
   closed: { sql: 'p.closed', type: 'date' },
   end: { sql: 'account.period_end(p.month)', notNull: true, type: 'date' },
@@ -20,6 +21,8 @@ const perioded: Columns<Perioded> = {
 const freezing: Columns<Freezing> = {
   holder: { sql: 'p.holder' },
   unfrozen: { sql: '(SELECT count(*) FROM account.account a WHERE a.holder = p.holder AND NOT a.frozen)', notNull: true, type: 'number' },
+  circles: { sql: "(SELECT string_agg(DISTINCT a.circle, ', ' ORDER BY a.circle) FROM account.account a WHERE a.holder = p.holder)" },
+  circle: { sql: "payload ->> 'circle'" },
 }
 
 const owning: Columns<Owning> = {
@@ -28,6 +31,7 @@ const owning: Columns<Owning> = {
 }
 
 const adopting: Columns<Adopting> = {
+  policy: { sql: 'x.policy' },
   id: { sql: 't.id' },
   terms: { sql: 'x.terms' },
   adopted: { sql: 't.adopted' },

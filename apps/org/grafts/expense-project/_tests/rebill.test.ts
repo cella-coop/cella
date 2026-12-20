@@ -66,13 +66,13 @@ test('a member files their own expense under a live project, and a second filing
 })
 
 test('a filing is refused in its rule\'s words: another member\'s expense, no project, an archived one, and no expense', async () => {
-  assert.equal(reason(await rebill({ expense: 'ex-9002', project: 'shop' }, as(sofia))), 'a member files only their own expense. File an expense of your own.')
-  assert.equal(reason(await rebill({ expense: 'ex-9001', project: 'nowhere' }, as(sofia))), 'no such project. Name a project the coop holds.')
-  assert.equal(reason(await rebill({ expense: 'ex-9001', project: 'catalogue' }, as(sofia))), 'the project is archived. File it under a live project.')
-  assert.equal(reason(await rebill({ expense: 'ex-9999', project: 'shop' }, as(sofia))), 'no expense ex-9999')
+  assert.equal(reason(await rebill({ expense: 'ex-9002', project: 'shop' }, as(sofia))), 'ex-9002 is another member\'s expense, and a member files only their own. File an expense of your own.')
+  assert.equal(reason(await rebill({ expense: 'ex-9001', project: 'nowhere' }, as(sofia))), 'no project nowhere. Name a project the coop holds.')
+  assert.match(reason(await rebill({ expense: 'ex-9001', project: 'catalogue' }, as(sofia))), /^catalogue was archived on \d{4}-\d{2}-\d{2}\. File it under a live project\.$/)
+  assert.equal(reason(await rebill({ expense: 'ex-9999', project: 'shop' }, as(sofia))), 'no expense ex-9999. Name an expense the coop holds.')
   await db.query(`UPDATE expense.expense SET status = 'submitted', submitted = '2026-10-21' WHERE id = 'ex-9002'`)
   await db.query(`UPDATE expense.expense SET status = 'refused', decided = '2026-10-22', decider = $1 WHERE id = 'ex-9002'`, [sofia])
-  assert.equal(reason(await rebill({ expense: 'ex-9002', project: 'shop' }, as(thomas))), 'the expense is refused or reimbursed. File an expense still open.')
+  assert.equal(reason(await rebill({ expense: 'ex-9002', project: 'shop' }, as(thomas))), 'ex-9002 is refused. File an expense still open.')
   // Nothing of a refused filing stays.
   assert.deepEqual(await filed(), [{ expense: 'ex-9001', project: 'fair' }])
 })

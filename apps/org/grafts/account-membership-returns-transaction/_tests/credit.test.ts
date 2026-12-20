@@ -129,10 +129,10 @@ test('the credit that follows employs half of Hugo\'s part in whole shares, in a
   await db.query('BEGIN')
   await assert.rejects(employing({ distribution: '2025', member: 'zoe@x', motion: 'm-1' }).state(db, {} as never), /the member's part of 2025 buys no shares/)
   await db.query('ROLLBACK')
-  assert.equal(await guard('account_membership_returns_transaction.employs', { distribution: '2025', member: 'zoe@x', entry: credited.entry }), 'the member\'s part of 2025 buys no shares')
+  assert.equal(await guard('account_membership_returns_transaction.employs', { distribution: '2025', member: 'zoe@x', entry: credited.entry }), 'the member\'s part of 2025 buys no shares. Employ a part that buys shares.')
   assert.equal(
     await guard('account_membership_returns_transaction.employs', { distribution: '2025', member: hugo, entry: 'je-9999' }),
-    'this write credited the member no shares of 2025',
+    'this write credited the member no shares of 2025. Credit the shares in the write that employs the part.',
   )
 })
 
@@ -147,7 +147,7 @@ test('a credit whose entry posts anything beside 424 and the capital account is 
   await db.query(`UPDATE account_membership_returns_transaction.credit SET entry = $1 WHERE member = $2`, [forged, hugo])
   assert.equal(
     await guard('account_membership_returns_transaction.employs', { distribution: '2025', member: hugo, entry: forged }),
-    `${forged} does not post exactly the shares the member's part buys: 424 debited and their capital account credited`,
+    `${forged} does not post exactly the shares the member's part buys. Post 424, the work share owed, debited and their capital account credited, and no other line.`,
   )
   await db.query('ROLLBACK')
 })

@@ -1,6 +1,8 @@
 import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
+import { words } from '@cella/org-models'
 import { actions, type Support, type Unsupport } from '../../shared/models/actions.ts'
 import { evolve, event, holds, none, supportKey, versions, type SupportMandate } from '../../shared/models/evolve.ts'
+import { held as unheld, sound } from '../../shared/models/rules.ts'
 import type { OpenSupports } from '../ports/index.ts'
 
 // What each write logs: the circle the role is held in, which the
@@ -45,13 +47,16 @@ const granting = (input: Support, open: OpenSupports): Write<Logged> => ({
     const { support, today } = await port.load(terms.person, terms.circle, terms.role)
     const flaw = await port.flaw(terms.circle, terms.person, terms.role, terms.until)
     if (flaw) {
-      throw refusal(flaw)
+      const { reason, fix } = words(sound, { flaw })
+      throw refusal(reason, fix)
     }
     if (!terms.organisation) {
       throw refusal('support is held for a support organisation: name it')
     }
     if (!(await port.put(evolved(support, 'circle-person:support:grant', today, terms)))) {
-      throw refusal((await port.flaw(terms.circle, terms.person, terms.role, terms.until)) ?? 'a person holds one support mandate at a time, and the one named holds one in another circle or role: a motion ending it, or its day passing, would allow this one')
+      const found = (await port.flaw(terms.circle, terms.person, terms.role, terms.until)) ?? 'a person holds one support mandate at a time, and the one named holds one in another circle or role: a motion ending it, or its day passing, would allow this one'
+      const { reason, fix } = words(sound, { flaw: found })
+      throw refusal(reason, fix)
     }
     return terms
   },
@@ -66,7 +71,8 @@ const ending = (input: Unsupport, open: OpenSupports): Write<Logged> => ({
     const ends = held(input)
     const { support, today } = await port.load(ends.person, ends.circle, ends.role)
     if (!holds(support, today)) {
-      throw refusal(`the person named holds no support mandate as ${ends.role} in ${ends.circle} on ${today}: there is none to end`)
+      const { reason, fix } = words(unheld, { ...ends, day: today })
+      throw refusal(reason, fix)
     }
     await port.put(evolved(support, 'circle-person:support:end', today, ends))
     return ends

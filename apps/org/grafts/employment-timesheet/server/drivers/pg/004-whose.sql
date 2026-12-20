@@ -17,7 +17,7 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN w.start > p.day OR w.until IS NOT NULL AND w.until < p.day
-      THEN 'the member is not employed on ' || p.day::text || ': a worker logs time while employed'
+      THEN 'the worker is not employed on ' || coalesce(p.day::text, 'none') || '. Log a day of your employment.'
   END
   FROM (SELECT payload ->> 'member' AS member, (payload ->> 'day')::date AS day) p
   LEFT JOIN employment.staff w ON w.address = p.member;

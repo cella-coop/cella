@@ -1,6 +1,6 @@
 +++
 title = "expense-file"
-updated = 2026-12-19
+updated = 2026-12-20
 +++
 
 The receipts on an expense: files of class `expense-receipt` about its
@@ -63,8 +63,8 @@ in their order.
   about the actor, of class `expense-receipt`, and is attached to their
   own expense, neither refused nor reimbursed.
   A receipt for an expense not there is refused by the handler before
-  anything is stored, in the guard's words, `no expense <id>`, with its
-  fix, to name an expense the coop holds.
+  anything is stored, in the guard's words, `no expense <id>. Name an
+  expense the coop holds.`
 
 The guard's conditions are expense-file's rules, declared once as data
 in `shared/models/rules.ts` ([guards from
@@ -72,14 +72,20 @@ rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), in
 that order: the expense is there, the actor's own, neither refused nor
 reimbursed, and the file attached to it. A capture that carries no
 receipt attaches nothing, which is each rule's other way to hold, so the
-guard has no `WHEN` that lets the write stand. Its `ELSE`, the file
+guard has no `WHEN` that lets the write stand. Its last, the file
 feat's `file.stored`, the check that the file was uploaded by this
 write, of its class, about the member, is the file feat's own, so that
-rule is `sqlOnly`. The driver, `server/drivers/pg/rules.ts`, lists the
+rule is `sqlOnly`, and it says what that check said. The driver,
+`server/drivers/pg/rules.ts`, lists the
 guard on both commands with the columns its rules read, and
 `_tests/conformance.test.ts` (`cella test conformance expense-file`)
-holds its `WHEN`s equal to its rules compiled, and refusing and allowing
-as `decide` does over generated states.
+holds its `WHEN`s equal to its rules compiled and its `THEN`s to their
+words, and refusing and allowing as `decide` does, in the same words,
+over generated states. Each says its rule's words, its reason and its
+fix with the values it read, the expense by its id, its status and the
+file, so a refusal reads the same in the preview and from the notary:
+`ex-0001 is reimbursed. Attach it to an expense still open.`
+([conformance](../../../../_corpus/doc/architecture.md#conformance)).
 
 ## Who opens a receipt
 

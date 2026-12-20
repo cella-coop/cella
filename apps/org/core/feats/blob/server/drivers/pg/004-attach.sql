@@ -40,8 +40,9 @@ $$;
 REVOKE EXECUTE ON FUNCTION blob.lets_attach(text, text, text, regprocedure, text) FROM PUBLIC;
 
 -- Its WHENs are blob's rules, shared/models/rules.ts, compiled by its
--- driver, but its ELSE, `blob.stored`, which it marks sqlOnly;
--- _tests/conformance.test.ts holds them equal.
+-- driver, but its last, by `blob.stored`, which it marks sqlOnly;
+-- _tests/conformance.test.ts holds them equal, and each THEN its rule's
+-- words.
 
 -- blob:attachment:attach — whoever holds the power the record's feat
 -- names over its circle attaches a blob to it, one they uploaded by this
@@ -52,9 +53,12 @@ CREATE FUNCTION blob.attaches(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN s.kind IS NULL THEN 'the record takes no attachments: attach to a record whose feat plugs the attachments socket'
-    WHEN a.id IS NULL THEN coalesce(x.blob, 'no blob') || ' is not attached to the record in its circle: attach it with this write'
-    ELSE blob.stored(x.blob, s.class, CASE WHEN s.class = 'none' THEN NULL ELSE x.h ->> 'subject' END)
+    WHEN s.kind IS NULL
+      THEN 'the record takes no attachments, or there is no such record of kind ' || coalesce(split_part(x.record, '/', 1)::text, 'none') || '. Attach to a record there is whose feat plugs the attachments socket.'
+    WHEN a.id IS NULL
+      THEN 'the blob ' || coalesce(x.blob::text, 'none') || ' is not attached to the record in its circle. Attach it with this write.'
+    WHEN blob.stored(x.blob, s.class, CASE WHEN s.class = 'none' THEN NULL ELSE x.h ->> 'subject' END) IS NOT NULL
+      THEN 'the blob ' || coalesce(x.blob::text, 'none') || ' was not uploaded by this write as the record''s (' || coalesce(blob.stored(x.blob, s.class, CASE WHEN s.class = 'none' THEN NULL ELSE x.h ->> 'subject' END)::text, 'none') || '). Upload it with this write, of the class its kind takes, about the person it concerns.'
   END
   FROM (SELECT payload ->> 'record' AS record, payload ->> 'blob' AS blob, payload ->> 'attachment' AS attachment,
                cella.host('blob:attachment:attach', payload ->> 'record') AS h) x

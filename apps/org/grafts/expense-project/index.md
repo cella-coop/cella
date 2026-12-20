@@ -1,6 +1,6 @@
 +++
 title = "expense-project"
-updated = 2026-12-19
+updated = 2026-12-20
 +++
 
 The project an expense was spent for, to bill on to its client; an
@@ -71,7 +71,8 @@ anything is signed.
   neither refused nor reimbursed, and the project exists and is not
   archived.
   A filing of an expense not there is refused by the handler before
-  anything is written, in the guard's words: `no expense <id>`.
+  anything is written, in the guard's words: `no expense <id>. Name an
+  expense the coop holds.`
 
 The guard's conditions are expense-project's rules, declared once as
 data in `shared/models/rules.ts` ([guards from
@@ -79,8 +80,16 @@ rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), the
 list above in that order. The driver, `server/drivers/pg/rules.ts`, lists
 the guard with the columns its rules read, and
 `_tests/conformance.test.ts` (`cella test conformance
-expense-project`) holds its `WHEN`s equal to its rules compiled, and
-refusing and allowing as `decide` does over generated states.
+expense-project`) holds its `WHEN`s equal to its rules compiled and its
+`THEN`s to their words, and refusing and allowing as `decide` does, in
+the same words, over generated states. Each says its rule's words, its
+reason and its fix with the values it read, the expense by its id and
+its status, the project by its id and the day it was archived, so a
+refusal reads the same in the preview and from the notary: `catalogue
+was archived on 2026-09-30. File it under a live project.` A project
+its reader cannot read is refused as one not there, `no project <id>.
+Name a project the coop holds.`
+([conformance](../../../../_corpus/doc/architecture.md#conformance)).
 
 ## Folds
 

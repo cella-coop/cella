@@ -1,6 +1,6 @@
 +++
 title = "expense-membership"
-updated = 2026-12-17
+updated = 2026-12-20
 +++
 
 Whose an expense is, by name. The expense feat holds the claimant's
@@ -49,7 +49,16 @@ CASE`, so its conditions are no rule's: its driver,
 `shared/models/rules.ts`, are none ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)).
 `_tests/conformance.test.ts` (`cella test conformance
-expense-membership`) holds every guard it registers listed.
+expense-membership`) holds every guard it registers listed, and no
+`THEN` of a guard from rules saying words of its own, there being none
+([conformance](../../../../_corpus/doc/architecture.md#conformance)).
+Still, `within` says its reason and its fix as a rule would, with the
+values it read, the period, the currencies, what the approvals come to
+in minor units of the base and the budget, never the approver: `the
+approver's approvals this month come to 42 in minor units of EUR,
+beyond their approve-expense budget of 30. Have it approved by someone
+whose approve-expense budget allows it.` `_tests/claim.test.ts`
+holds those words.
 
 A budget is spent per holder of the mandate: each lead has their own
 1 000 € a month. The guard runs under the log's head lock, so two

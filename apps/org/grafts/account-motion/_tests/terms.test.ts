@@ -95,8 +95,8 @@ test('while later terms wait, a capital rule replaces those, from their day or l
 
 test('copying terms cites the motion that adopted the rule, never another', async () => {
   assert.equal(await guard('account_motion.adopts', { policy: 'm-1/1', motion: 'm-1' }), null)
-  assert.equal(await guard('account_motion.adopts', { policy: 'm-1/1', motion: 'm-2' }), 'm-2 adopted no rule m-1/1')
-  assert.equal(await guard('account_motion.adopts', { policy: 'm-1/1', motion: 'm-9' }), 'no motion m-9')
+  assert.equal(await guard('account_motion.adopts', { policy: 'm-1/1', motion: 'm-2' }), 'the motion m-2 adopted no such rule. Cite the motion that adopted the rule the terms copy.')
+  assert.equal(await guard('account_motion.adopts', { policy: 'm-1/1', motion: 'm-9' }), 'no motion m-9. Cite a motion the coop holds.')
 })
 
 test('the op cites a motion, so the roll\'s guard attaches to it', async () => {
@@ -113,15 +113,15 @@ test('a subscription, a withdrawal or a freeze cites a motion that admitted or e
   await move('m-7', 1, { member: 'bo@lanterne.coop' }, 'exclude')
 
   assert.equal(await guard('account_motion.admits', { motion: 'm-6', member: 'ada@lanterne.coop' }), null)
-  assert.equal(await guard('account_motion.admits', { motion: 'm-6', member: 'cy@lanterne.coop' }), 'm-6 does not admit the member the payload names')
-  assert.equal(await guard('account_motion.admits', { motion: 'm-7', member: 'bo@lanterne.coop' }), 'm-7 does not admit the member the payload names', 'an exclusion admits no one')
-  assert.equal(await guard('account_motion.admits', { motion: 'm-9', member: 'ada@lanterne.coop' }), 'no motion m-9')
+  assert.equal(await guard('account_motion.admits', { motion: 'm-6', member: 'cy@lanterne.coop' }), 'the motion m-6 does not admit the member. Cite the motion that admitted them.')
+  assert.equal(await guard('account_motion.admits', { motion: 'm-7', member: 'bo@lanterne.coop' }), 'the motion m-7 does not admit the member. Cite the motion that admitted them.', 'an exclusion admits no one')
+  assert.equal(await guard('account_motion.admits', { motion: 'm-9', member: 'ada@lanterne.coop' }), 'no motion m-9. Cite a motion the coop holds.')
 
   assert.equal(await guard('account_motion.excludes', { motion: 'm-7', member: 'bo@lanterne.coop' }), null)
   assert.equal(await guard('account_motion.excludes', { motion: 'm-7', holder: 'bo@lanterne.coop' }), null)
-  assert.equal(await guard('account_motion.excludes', { motion: 'm-7', member: 'cy@lanterne.coop' }), 'm-7 does not exclude the member the payload names')
-  assert.equal(await guard('account_motion.excludes', { motion: 'm-7', holder: 'cy@lanterne.coop' }), 'm-7 does not exclude the member the payload names')
-  assert.equal(await guard('account_motion.excludes', { motion: 'm-6', holder: 'ada@lanterne.coop' }), 'm-6 does not exclude the member the payload names', 'an admission excludes no one')
+  assert.equal(await guard('account_motion.excludes', { motion: 'm-7', member: 'cy@lanterne.coop' }), 'the motion m-7 does not exclude the member. Cite the motion that excluded them.')
+  assert.equal(await guard('account_motion.excludes', { motion: 'm-7', holder: 'cy@lanterne.coop' }), 'the motion m-7 does not exclude the member. Cite the motion that excluded them.')
+  assert.equal(await guard('account_motion.excludes', { motion: 'm-6', holder: 'ada@lanterne.coop' }), 'the motion m-6 does not exclude the member. Cite the motion that excluded them.', 'an admission excludes no one')
 
   const guards = (await db.query<{ op: string; fn: string }>(
     `SELECT op, fn::text FROM cella.guard WHERE owner = 'account-motion' AND op IN ('account:capital:subscribe', 'account:capital:withdraw', 'account:account:freeze') ORDER BY op`,

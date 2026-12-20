@@ -3,7 +3,8 @@ CREATE SCHEMA account_motion;
 -- Each guard's WHENs are account-motion's rules, shared/models/rules.ts,
 -- compiled by its driver, but those it marks sqlOnly, and `asks` and
 -- `subscribes`, no SELECT CASE over what a motion asks, SQL's alone;
--- _tests/conformance.test.ts holds them equal.
+-- _tests/conformance.test.ts holds them equal, and each THEN its
+-- rule's words.
 
 -- motion:motion:propose — each rule the motion would adopt that marks a
 -- value of the account feat's is sound capital terms
@@ -45,11 +46,11 @@ CREATE FUNCTION account_motion.adopts(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion, 'is cited')
+    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion::text, 'none') || '. Cite a motion the coop holds.'
     WHEN NOT EXISTS (
       SELECT FROM policy.policy r JOIN motion.actions m ON m.motion = r.motion AND m.n = r.n
       WHERE r.id = p.policy AND r.motion = d.id AND r.kind = 'rule' AND m.kind = 'policy'
-    ) THEN d.id || ' adopted no rule ' || coalesce(p.policy, '')
+    ) THEN 'the motion ' || coalesce(d.id::text, 'none') || ' adopted no such rule. Cite the motion that adopted the rule the terms copy.'
   END
   FROM (SELECT payload ->> 'motion' AS motion, payload ->> 'policy' AS policy) p
   LEFT JOIN motion.docket d ON d.id = p.motion;

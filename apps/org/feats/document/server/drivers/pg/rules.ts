@@ -6,9 +6,12 @@ import { adopts, generates, handmade, type Adopting, type Generating, type Handm
 // document as `g`, the version as `v`, its generation of the motion as
 // `r`, a version citing the motion as `cited`, and the day the version
 // must read as `d`; in `adopts`, the write's adoption as `a` and the
-// version it adopts as `v`.
+// version it adopts as `v`; in both, the payload as `p`.
 
 const generated: Columns<Generating> = {
+  document: { sql: 'p.document' },
+  motion: { sql: 'p.motion' },
+  asked: { sql: 'p.version' },
   generated: { sql: 'g.document' },
   cited: { sql: 'cited.version' },
   version: { sql: 'v.id' },
@@ -21,6 +24,8 @@ const made: Columns<Handmade> = {
 }
 
 const adopted: Columns<Adopting> = {
+  document: { sql: 'p.document' },
+  asked: { sql: 'p.version' },
   receipt: { sql: 'a.receipt' },
   version: { sql: 'v.id' },
 }

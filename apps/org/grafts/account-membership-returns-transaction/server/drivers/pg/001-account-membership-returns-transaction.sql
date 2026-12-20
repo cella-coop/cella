@@ -44,7 +44,8 @@ COMMENT ON FUNCTION account_membership_returns_transaction.employable(text) IS '
 
 -- Its WHENs are account-membership-returns-transaction's rules,
 -- shared/models/rules.ts, compiled by its driver, but those it marks
--- sqlOnly; _tests/conformance.test.ts holds them equal.
+-- sqlOnly; _tests/conformance.test.ts holds them equal, and each THEN
+-- its rule's words.
 
 -- returns:part:employ — the member's part of the distribution buys
 -- shares, as account_membership_returns.split gives on the verdict date;
@@ -59,12 +60,14 @@ CREATE FUNCTION account_membership_returns_transaction.employs(payload jsonb) RE
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN s.worker IS NULL THEN 'the member''s part of ' || coalesce(x.distribution, 'no distribution') || ' buys no shares'
-    WHEN c.member IS NULL OR c.entry IS DISTINCT FROM x.entry THEN 'this write credited the member no shares of ' || x.distribution
+    WHEN s.worker IS NULL
+      THEN 'the member''s part of ' || coalesce(x.distribution::text, 'none') || ' buys no shares. Employ a part that buys shares.'
+    WHEN c.member IS NULL OR c.entry IS DISTINCT FROM x.entry
+      THEN 'this write credited the member no shares of ' || coalesce(x.distribution::text, 'none') || '. Credit the shares in the write that employs the part.'
     WHEN c.shares IS DISTINCT FROM s.shares OR cella.minor(c.amount)::numeric IS DISTINCT FROM s.capital::numeric OR c.until IS DISTINCT FROM s.until
-      THEN x.distribution || ' does not employ in shares what its terms give the member'
+      THEN 'the credit of ' || coalesce(x.distribution::text, 'none') || ' is not the shares its terms give, at their value, blocked until the day the law sets. Credit what the split gives.'
     WHEN a.code IS NULL OR a.holder IS DISTINCT FROM x.member OR a.parent IS DISTINCT FROM account.code('paid-capital') OR a.frozen IS DISTINCT FROM FALSE
-      THEN c.account || ' is no open capital account of the member''s'
+      THEN coalesce(c.account::text, 'none') || ' is no open capital account of the member''s. Credit their capital account under the members'' paid capital, not frozen.'
     WHEN EXISTS (
       (SELECT transaction.code('work-share') AS account, 'debit'::text AS side, cella.minor(c.amount) AS cents
        UNION ALL SELECT c.account, 'credit', cella.minor(c.amount))
@@ -75,7 +78,7 @@ BEGIN ATOMIC
       EXCEPT ALL
       (SELECT transaction.code('work-share'), 'debit'::text, cella.minor(c.amount)
        UNION ALL SELECT c.account, 'credit', cella.minor(c.amount))
-    ) THEN x.entry || ' does not post exactly the shares the member''s part buys: ' || transaction.code('work-share') || ' debited and their capital account credited'
+    ) THEN coalesce(x.entry::text, 'none') || ' does not post exactly the shares the member''s part buys. Post ' || coalesce(transaction.code('work-share')::text, 'none') || ', the work share owed, debited and their capital account credited, and no other line.'
   END
   FROM (SELECT payload ->> 'distribution' AS distribution, payload ->> 'member' AS member, payload ->> 'entry' AS entry) x
   LEFT JOIN account_membership_returns.split s ON s.distribution = x.distribution AND s.worker = x.member AND s.shares > 0

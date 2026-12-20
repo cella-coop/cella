@@ -92,7 +92,7 @@ test('within allows an approval only where one mandate is both clear of other cu
     )
     // Now the month's is clear of krónur but over its budget, and the
     // year's within its budget but holding krónur: neither allows it.
-    assert.equal(await within(), 'the approver\'s approvals this month come to 42 cents, beyond their approve-expense budget of 30 cents')
+    assert.equal(await within(), 'the approver\'s approvals this month come to 42 in minor units of EUR, beyond their approve-expense budget of 30. Have it approved by someone whose approve-expense budget allows it.')
     // A third, a month's of a euro, is both, so it allows it.
     await db.query(
       `INSERT INTO circle.mandate (grantee, issuer, power, policy, "from", budget, per) VALUES ('approver', $1, 'approve-expense', 'm-test/euro', '2026-01-01', cella.amount(100), 'month')`,

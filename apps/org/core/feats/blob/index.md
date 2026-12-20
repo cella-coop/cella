@@ -1,6 +1,6 @@
 +++
 title = "Blob"
-updated = 2026-12-17
+updated = 2026-12-19
 +++
 
 Core's store of uploaded bytes, and every record's attachments. A blob
@@ -113,11 +113,20 @@ outcome.
   person the record concerns.
 
 Its conditions are blob's rules, declared once as data in
-`shared/models/rules.ts`, in that order; its `ELSE`, `blob.stored`, is
-`sqlOnly`. The driver, `server/drivers/pg/rules.ts`, lists the guard with
-the columns its rules read, and `_tests/conformance.test.ts` (`cella
-test conformance blob`) holds its `WHEN`s equal to its rules compiled,
-refusing and allowing as `decide` does over generated states.
+`shared/models/rules.ts`, in that order; its last, what `blob.stored`
+finds, is `sqlOnly`. The guard stays hand-written SQL, the authority,
+and each `THEN` says its rule's words, its reason and its fix with the
+values it read: the kind of the record the payload names, the blob by
+its id, and what `blob.stored` found, in brackets after its rule's
+reason, so a refusal reads the same in the preview and from the
+notary; the handler's refusal before anything is stored, of a record
+that takes no attachments or is none there is, says the first rule's
+words, filled from the record it names. The driver,
+`server/drivers/pg/rules.ts`, lists the guard with the columns its
+rules read, and `_tests/conformance.test.ts` (`cella test conformance
+blob`) holds its `WHEN`s equal to its rules compiled and its `THEN`s to
+their words, refusing and allowing as `decide` does over generated
+states, by the same rule and in the same words.
 
 ## Handlers
 
@@ -295,7 +304,8 @@ attachments and commitments, a host's stores and an erasure among them;
 it holds that evolve refuses what the table's checks and keys refuse,
 that a blob breaking them is refused before it is stored, and that
 replay starts from what the founding carried. `_tests/conformance.test.ts` (`cella
-test conformance blob`): its guard's `WHEN`s are its rules, and a
+test conformance blob`): its guard's `WHEN`s are its rules and its
+`THEN`s their words, and a
 fixture log holding each of its domain events at every version replays
 through its upcaster chain into evolve. The e2e
 attachments scenario (`cella test e2e attachments`): whoever hires

@@ -336,6 +336,10 @@ A period, capital terms and an account each keep a body, its free-form discussio
   the holder, or the member, the payload names is the actor. That they
   left by their own withdrawal is the grafts' guards'.
 
+A close or an open of a month the books do not hold is refused by its
+handler before its payload is built, in its guards' words: `no period
+<month>. Name a month the books hold.`
+
 Each guard's conditions are account's rules, declared once as data in
 `shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules));
@@ -347,12 +351,22 @@ books hold against the months they span. That a freeze names exactly
 the accounts its holder holds, that they are of one circle and that it
 is the circle the payload names read them all, and that terms are what
 their rule marks reads the policy register: these are `sqlOnly`. The
-driver, `server/drivers/pg/rules.ts`, lists each guard account
-registers, its five with the columns their rules read and its three
-bodies' three each `sqlOnly`, and `_tests/conformance.test.ts`
-(`cella test conformance account`) holds each guard's `WHEN`s equal
-to its rules compiled, and refusing and allowing as `decide` does over
-generated states.
+guards stay hand-written SQL, the authority, and each `THEN` says its
+rule's words, its reason and its fix with the values it read, a
+`sqlOnly` rule's among them: the month the payload names, the period by
+its month, the day after it ends and the periods still open before it,
+the periods the books would hold over the months they span, the
+holder's accounts left unfrozen and the circles they are in, never the
+holder, the circle the payload names, the rule and the terms by their
+ids, and the months the terms repay an exit over, so a refusal reads the
+same in the preview and from the notary. The driver,
+`server/drivers/pg/rules.ts`, lists each guard account registers, its
+five with the columns their rules read and its three bodies' three each
+`sqlOnly`, and `_tests/conformance.test.ts` (`cella test conformance
+account`) holds each guard's `WHEN`s equal to its rules compiled and its
+`THEN`s to their words, refusing and allowing as `decide` does over
+generated states, by the same rule and in the same words
+([conformance](../../../../_corpus/doc/architecture.md#conformance)).
 
 ## Folds
 
@@ -430,7 +444,7 @@ event its entry will be, by the actor on the verdict date; account's own
 evolve (`shared/models/evolve.ts`) makes the state it leaves,
 and account's rules (`shared/models/rules.ts`) judge that state,
 so a write they refuse is refused before anything is written, in the
-rule's words; the append writes what evolve left, its version what the
+rule's words filled with the values read, as its guard says them; the append writes what evolve left, its version what the
 load read, so an append over a period or an account another write moved
 since changes no row and is refused. The guards still judge the write as
 the notary settles it, the authority, and the rules marked `sqlOnly` are
@@ -450,7 +464,8 @@ own, all or nothing as its label declares.
   append sets its `closed` only where it is still open, else `<month>
   moved on since it was read`. A month the books do not hold, or one its
   closer cannot read, is refused as they load it, before the
-  transaction, `no period <month>`, as `account.closes` says it, and one
+  transaction, `no period <month>. Name a month the books hold.`, as
+  `account.closes` says it, and one
   closed already, `<month> closed on <day>`, in the trigger's words,
   before evolve would refuse it. The payload names the period's circle,
   read from it. The update takes the period's row, which the graft's

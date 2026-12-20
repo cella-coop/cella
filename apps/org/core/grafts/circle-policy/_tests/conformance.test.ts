@@ -1,13 +1,28 @@
-// Circle-policy's conformance: it writes no rule, its guards the motion
-// feat attaches being SQL's alone, so it holds only that a fixture log
-// holding each of its domain events at every version replays through its
-// upcaster chain into its evolve (core models' `replays`). Run by `cella
-// test conformance circle-policy`.
+// Circle-policy's conformance: it writes no rule and registers no guard,
+// its guards the motion feat attaches and lists SQL's alone, so its
+// guards' words are its rules', over none (core db's `unsaid`); and a
+// fixture log holding each of its domain events at every version replays
+// through its upcaster chain into its evolve (core models' `replays`).
+// Run by `cella test conformance circle-policy`.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { readdirSync, readFileSync } from 'node:fs'
+import { unsaid } from '@cella/org-db'
 import { replays, type Written } from '@cella/org-models'
 import { evolve, none, upcasters, versions, type Event, type Terms } from '../shared/models/index.ts'
+
+const dir = new URL('../server/drivers/pg/', import.meta.url)
+const sql = readdirSync(dir)
+  .filter((f) => f.endsWith('.sql'))
+  .sort()
+  .map((f) => readFileSync(new URL(f, dir), 'utf8'))
+  .join('\n')
+
+test('it registers no guard, so no THEN says words of its own', () => {
+  assert.doesNotMatch(sql, /INSERT INTO cella\.guard\b|\bregister_ask_guard\(/)
+  assert.deepEqual(unsaid(sql, [], []), [])
+})
 
 const pays: Terms = { circle: 'ag', kind: 'mandate', marks: { role: 'finance', power: 'pay-supplier', limit: '3 000 €' }, until: null, replaces: null }
 const publishes: Terms = { circle: 'ag', kind: 'rule', marks: { publish: 'circles, roles' }, until: null, replaces: null }

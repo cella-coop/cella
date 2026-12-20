@@ -9,6 +9,7 @@ const served: Columns<Serving> = {
   worker: { sql: 'w.address' },
   start: { sql: 'w.start', type: 'date' },
   until: { sql: 'w.until', type: 'date' },
+  joins: { sql: '(w.start + interval \'1 year\')::date', type: 'date' },
   yearAgo: { sql: 'cella.verdict_date() - interval \'1 year\'', notNull: true, type: 'date' },
   today: { sql: 'cella.verdict_date()', notNull: true, type: 'date' },
 }

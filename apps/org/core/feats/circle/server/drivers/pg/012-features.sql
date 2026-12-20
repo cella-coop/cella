@@ -486,7 +486,8 @@ END;
 
 -- Each guard's WHENs are circle's rules, shared/models/rules.ts,
 -- compiled by its driver, a flaw a motion's proposal judges too written
--- by hand at its place; _tests/conformance.test.ts holds them equal.
+-- by hand at its place; _tests/conformance.test.ts holds them equal,
+-- and each THEN its rule's words.
 -- `circle.arranged` is SQL's alone: what it reads is several records.
 
 -- circle:feature:arrange and circle:circle:arrange — the layout a holder
@@ -528,17 +529,18 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN jsonb_typeof(payload -> 'shown') IS DISTINCT FROM 'boolean'
-      THEN 'a group is shown or not: say which, shown true or false'
+      THEN 'a group is shown or not. Say which, shown true or false.'
     WHEN jsonb_typeof(payload -> 'was') IS DISTINCT FROM 'boolean'
-      THEN 'a group''s write says whether it was shown before: was true or false'
+      THEN 'a group''s write says whether it was shown before. Say which, was true or false.'
     WHEN circle.row_flaw(payload ->> 'circle', payload ->> 'group') IS NOT NULL
-      THEN circle.row_flaw(payload ->> 'circle', payload ->> 'group')
-    WHEN (payload ->> 'was')::boolean = (payload ->> 'shown')::boolean
-      THEN (payload ->> 'circle') || CASE WHEN (payload ->> 'shown')::boolean THEN ' shows ' ELSE ' does not show ' END
-        || (payload ->> 'group') || ' already: show or hide another group'
+      THEN 'the circle ' || coalesce((payload ->> 'circle')::text, 'none') || ' or the group ' || coalesce((payload ->> 'group')::text, 'none') || ' is none there is to show (' || coalesce(circle.row_flaw(payload ->> 'circle', payload ->> 'group')::text, 'none') || '). Show a group of the coop''s layout in a circle there is, no root.'
+    WHEN (payload ->> 'was')::boolean = (payload ->> 'shown')::boolean AND (payload ->> 'shown')::boolean = TRUE
+      THEN 'the circle ' || coalesce((payload ->> 'circle')::text, 'none') || ' shows the group ' || coalesce((payload ->> 'group')::text, 'none') || ' so already. Show or hide another group.'
+    WHEN (payload ->> 'was')::boolean = (payload ->> 'shown')::boolean AND (payload ->> 'shown')::boolean = FALSE
+      THEN 'the circle ' || coalesce((payload ->> 'circle')::text, 'none') || ' does not show the group ' || coalesce((payload ->> 'group')::text, 'none') || ' so already. Show or hide another group.'
     WHEN EXISTS (SELECT FROM circle.shown s WHERE s.circle = payload ->> 'circle' AND s."group" = payload ->> 'group')
         <> (payload ->> 'shown')::boolean
-      THEN (payload ->> 'circle') || ' does not show ' || (payload ->> 'group') || ' as its entry says'
+      THEN 'the circle ' || coalesce((payload ->> 'circle')::text, 'none') || ' does not show the group ' || coalesce((payload ->> 'group')::text, 'none') || ' as its entry says. Show it as the entry says.'
   END;
 END;
 
@@ -551,17 +553,18 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN jsonb_typeof(payload -> 'hidden') IS DISTINCT FROM 'boolean'
-      THEN 'a menu item is hidden or not: say which, hidden true or false'
+      THEN 'a menu item is hidden or not. Say which, hidden true or false.'
     WHEN jsonb_typeof(payload -> 'was') IS DISTINCT FROM 'boolean'
-      THEN 'a menu item''s write says whether it was hidden before: was true or false'
+      THEN 'a menu item''s write says whether it was hidden before. Say which, was true or false.'
     WHEN circle.item_flaw(payload ->> 'circle', coalesce(payload ->> 'item', '')) IS NOT NULL
-      THEN circle.item_flaw(payload ->> 'circle', coalesce(payload ->> 'item', ''))
-    WHEN (payload ->> 'was')::boolean = (payload ->> 'hidden')::boolean
-      THEN (payload ->> 'circle') || CASE WHEN (payload ->> 'hidden')::boolean THEN ' hides ' ELSE ' does not hide ' END
-        || (payload ->> 'item') || ' already: hide or show another menu item'
+      THEN 'the circle ' || coalesce((payload ->> 'circle')::text, 'none') || ' or the menu item ' || coalesce((payload ->> 'item')::text, 'none') || ' is none there is to hide (' || coalesce((circle.item_flaw(payload ->> 'circle', coalesce(payload ->> 'item', '')))::text, 'none') || '). Hide a menu item of the coop''s layout in a circle there is, no root.'
+    WHEN (payload ->> 'was')::boolean = (payload ->> 'hidden')::boolean AND (payload ->> 'hidden')::boolean = TRUE
+      THEN 'the circle ' || coalesce((payload ->> 'circle')::text, 'none') || ' hides the menu item ' || coalesce((payload ->> 'item')::text, 'none') || ' so already. Hide or show another menu item.'
+    WHEN (payload ->> 'was')::boolean = (payload ->> 'hidden')::boolean AND (payload ->> 'hidden')::boolean = FALSE
+      THEN 'the circle ' || coalesce((payload ->> 'circle')::text, 'none') || ' does not hide the menu item ' || coalesce((payload ->> 'item')::text, 'none') || ' so already. Hide or show another menu item.'
     WHEN EXISTS (SELECT FROM circle.hidden h WHERE h.circle = payload ->> 'circle' AND h.feat = payload ->> 'item')
         <> (payload ->> 'hidden')::boolean
-      THEN (payload ->> 'circle') || ' does not hide ' || (payload ->> 'item') || ' as its entry says'
+      THEN 'the circle ' || coalesce((payload ->> 'circle')::text, 'none') || ' does not hide the menu item ' || coalesce((payload ->> 'item')::text, 'none') || ' as its entry says. Hide it as the entry says.'
   END;
 END;
 

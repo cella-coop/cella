@@ -1,12 +1,19 @@
 import { atomic, call, refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
-import { day, decide } from '@cella/org-models'
+import { day, decide, words, type Declared } from '@cella/org-models'
 import { actions } from '../../shared/models/actions.ts'
 import { event, evolve, versions } from '../../shared/models/evolve.ts'
 import type { Rebill } from '../../shared/models/rebill.ts'
-import { rules } from '../../shared/models/rules.ts'
+import { known, rules } from '../../shared/models/rules.ts'
 import type { Claimed, Open, Project } from '../ports/index.ts'
 
 const op = 'expense-project:expense:rebill' satisfies keyof typeof actions
+
+// A refusal in a rule's words, its reason and its fix, each `{field}`
+// the value `state` holds, as its guard says them.
+const refusing = (rule: Declared, state: Parameters<typeof words>[1]): Error => {
+  const { reason, fix } = words(rule, state)
+  return refusal(reason, fix)
+}
 
 // The expense and the project a rebill names, as its reader loads them,
 // before the write's transaction: an expense not there, or one they
@@ -16,7 +23,7 @@ const op = 'expense-project:expense:rebill' satisfies keyof typeof actions
 const loading = (input: Rebill, open: Open) => async (db: Db): Promise<{ expense: Claimed; project: Project | null }> => {
   const { expense, project } = await open(db).load(input.expense, input.project)
   if (!expense) {
-    throw refusal(`no expense ${input.expense}`)
+    throw refusing(known, { named: input.expense })
   }
   return { expense, project }
 }
@@ -41,16 +48,19 @@ export const rebilling = (input: Rebill, open: Open): Write<Rebill & { circle: s
     const e = event({ n: 0, op, actor: by.actor, date: by.today, payload: { ...input }, v: versions })!
     const next = evolve(new Map(filed ? [[filed.expense, filed]] : []), e).get(x.id)!
     const project = p?.id === next.project ? p : null
-    const refused = decide(rules, op, {
+    const state = {
+      named: x.id,
       id: x.id,
       member: x.member,
       status: x.status,
+      under: input.project,
       project: project?.id ?? null,
       archived: project?.archived ? day(project.archived) : null,
       actor: by.actor,
-    })
+    }
+    const refused = decide(rules, op, state)
     if (refused) {
-      throw refusal(refused.refuse.reason, refused.refuse.fix)
+      throw refusing(refused, state)
     }
     await rebills.append(next)
     return { ...next, circle: x.circle }

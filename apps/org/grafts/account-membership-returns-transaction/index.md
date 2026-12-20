@@ -1,6 +1,6 @@
 +++
 title = "account-membership-returns-transaction"
-updated = 2026-12-18
+updated = 2026-12-20
 +++
 
 The work share employed in the associates' capital: once a year's
@@ -103,11 +103,20 @@ the order above: the part buys shares, the write credited them, as the
 split gives, to an open capital account of the member's. Whether the
 entry posts exactly those lines reads its lines, several records, and is
 `sqlOnly`, as is `interest` whole, which reads the distribution's
-portions and the journal's capital. The driver, `server/drivers/pg/rules.ts`,
-lists both guards, and `_tests/conformance.test.ts` (`cella test
-conformance account-membership-returns-transaction`) holds the employ
-guard's `WHEN`s equal to its rules compiled, and refusing and allowing as
-`decide` does over generated states.
+portions and the journal's capital. The employ guard stays hand-written
+SQL, the authority, and each `THEN` says its rule's words, its reason
+and its fix with the values it read, a `sqlOnly` rule's among them: the
+distribution, the account the credit names, the entry, and the code of
+the work share owed, the jurisdiction's chart's, never the member, so a
+refusal reads the same in the preview and from the notary; the employ's
+handler refuses a part that buys no shares in the same words. The
+driver, `server/drivers/pg/rules.ts`, lists both guards, and
+`_tests/conformance.test.ts` (`cella test conformance
+account-membership-returns-transaction`) holds the employ guard's `WHEN`s
+equal to its rules compiled and its `THEN`s to their words, refusing and
+allowing as `decide` does over generated states, by the same rule and
+in the same words
+([conformance](../../../../_corpus/doc/architecture.md#conformance)).
 
 ## Folds
 

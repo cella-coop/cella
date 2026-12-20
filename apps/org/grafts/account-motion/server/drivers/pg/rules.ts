@@ -2,8 +2,9 @@ import type { Columns, Guard } from '@cella/org-db'
 import type { Citing } from '../../../shared/models/rules.ts'
 
 // Where each field a rule reads sits in account-motion's guards
-// (`server/drivers/pg/`): the motion the payload cites as `d`.
+// (`server/drivers/pg/`): the payload as `p`, the motion it cites as `d`.
 const cited: Columns<Citing> = {
+  cited: { sql: 'p.motion' },
   motion: { sql: 'd.id' },
 }
 

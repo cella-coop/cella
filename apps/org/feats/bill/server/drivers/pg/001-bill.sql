@@ -154,9 +154,9 @@ CREATE FUNCTION bill.records(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN b.id IS NULL THEN 'no bill ' || coalesce(x.bill, 'is named')
+    WHEN b.id IS NULL THEN 'no bill ' || coalesce(x.bill::text, 'none') || '. Name a bill the coop holds.'
     WHEN x.merged <> TRUE AND (b.recorded IS DISTINCT FROM cella.verdict_date() OR b.recorder IS DISTINCT FROM cella.actor())
-      THEN b.id || ' was not recorded by this write'
+      THEN 'the write did not record ' || coalesce(b.id::text, 'none') || ', by its actor on its day. Record a new bill, or merge into one recorded before.'
   END
   FROM (SELECT payload ->> 'bill' AS bill, coalesce((payload ->> 'merged')::boolean, false) AS merged) x
   LEFT JOIN bill.bill b ON b.id = x.bill;
@@ -169,12 +169,12 @@ CREATE FUNCTION bill.approves(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN b.id IS NULL THEN 'no bill ' || coalesce(x.bill, 'is named')
-    WHEN b.status <> 'approved' OR b.approved IS DISTINCT FROM cella.verdict_date() THEN b.id || ' was not approved by this write'
-    WHEN b.approver = b.recorder THEN 'the recorder of ' || b.id || ' may not approve it too: someone else approves it'
-    WHEN b.approver IS DISTINCT FROM cella.actor() THEN b.id || ' was not approved by this write'
+    WHEN b.id IS NULL THEN 'no bill ' || coalesce(x.bill::text, 'none') || '. Name a bill the coop holds.'
+    WHEN b.status <> 'approved' OR b.approved IS DISTINCT FROM cella.verdict_date() THEN 'the write did not approve the bill on its day. Approve a recorded bill.'
+    WHEN b.approver = b.recorder THEN 'who recorded ' || coalesce(b.id::text, 'none') || ' may not approve it too. Ask another approver.'
+    WHEN b.approver IS DISTINCT FROM cella.actor() THEN 'the write did not approve ' || coalesce(b.id::text, 'none') || ' by its actor. Approve it as yourself.'
     WHEN x.amount IS DISTINCT FROM cella.minor(b.total)
-      THEN b.id || ' comes to ' || cella.minor(b.total) || ' cents, not ' || coalesce(x.amount::text, 'no amount')
+      THEN coalesce(b.id::text, 'none') || ' comes to ' || coalesce(cella.minor(b.total)::text, 'none') || ' in minor units, not ' || coalesce(x.amount::text, 'none') || '. Name its whole amount.'
   END
   FROM (SELECT payload ->> 'bill' AS bill, (payload ->> 'amount')::bigint AS amount) x
   LEFT JOIN bill.bill b ON b.id = x.bill;
@@ -186,10 +186,10 @@ CREATE FUNCTION bill.pays(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN b.id IS NULL THEN 'no bill ' || coalesce(x.bill, 'is named')
-    WHEN b.status <> 'paid' OR b.paid IS DISTINCT FROM cella.verdict_date() THEN b.id || ' was not paid by this write'
+    WHEN b.id IS NULL THEN 'no bill ' || coalesce(x.bill::text, 'none') || '. Name a bill the coop holds.'
+    WHEN b.status <> 'paid' OR b.paid IS DISTINCT FROM cella.verdict_date() THEN 'the write did not pay the bill on its day. Pay an approved bill.'
     WHEN x.amount IS DISTINCT FROM cella.minor(b.total)
-      THEN b.id || ' comes to ' || cella.minor(b.total) || ' cents, not ' || coalesce(x.amount::text, 'no amount')
+      THEN coalesce(b.id::text, 'none') || ' comes to ' || coalesce(cella.minor(b.total)::text, 'none') || ' in minor units, not ' || coalesce(x.amount::text, 'none') || '. Name its whole amount.'
   END
   FROM (SELECT payload ->> 'bill' AS bill, (payload ->> 'amount')::bigint AS amount) x
   LEFT JOIN bill.bill b ON b.id = x.bill;

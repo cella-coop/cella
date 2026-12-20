@@ -149,7 +149,7 @@ test('whoever answers for the operator enrols the agent’s device, and the agen
   const mcp = (await fixture(scribe, 'mcp')).key
   assert.match(refusedAt(await enrolDevice([{ agent: scribe, key: mcp }], as(lea))), /the actor does not answer for the agent's operator: the person operating it keeps its mandate/)
   assert.match(refusedAt(await enrolDevice([{ agent: scribe, key: mcp }], as(scribe))), /does not answer for the agent's operator/, 'an agent enrols no key of its own, so a taken key enrols no other')
-  assert.match(refusedAt(await enrolDevice([{ agent: ana, key: mcp }], as(ana))), /the write names no agent: its operator enrols an agent's device, and a person enrols their own/)
+  assert.match(refusedAt(await enrolDevice([{ agent: ana, key: mcp }], as(ana))), /the write names no agent/)
   assert.match(refusedAt(await enrolDevice([{ agent: scribe, key: 'c0ffee' }], as(ana))), /a device key is 32 bytes in hex/)
   const enrolled = await enrolDevice([{ agent: scribe, key: mcp.toUpperCase(), label: 'cella mcp on the laptop' }], as(ana))
   assert.equal(refusedAt(enrolled), '')

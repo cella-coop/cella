@@ -37,7 +37,7 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN w.document IS NOT NULL AND n.document IS DISTINCT FROM w.document
-      THEN coalesce(w.meeting, 'no meeting') || '''s minutes are not ' || w.document
+      THEN coalesce(w.document::text, 'none') || ' is not the minutes of ' || coalesce(w.meeting::text, 'none') || '. Name the meeting''s own minutes.'
   END
   FROM (SELECT payload ->> 'meeting' AS meeting, payload ->> 'document' AS document) w
   LEFT JOIN document_meeting.minutes n ON n.meeting = w.meeting;

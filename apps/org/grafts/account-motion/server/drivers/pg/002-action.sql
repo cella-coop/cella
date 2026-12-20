@@ -7,7 +7,8 @@ SELECT motion.register_cite('account:account:freeze', 'exclude-member', 'account
 
 -- Each guard's WHENs are account-motion's rules, shared/models/rules.ts,
 -- compiled by its driver, but those it marks sqlOnly;
--- _tests/conformance.test.ts holds them equal.
+-- _tests/conformance.test.ts holds them equal, and each THEN its
+-- rule's words.
 
 -- account:capital:subscribe — the cited motion carries an action
 -- admitting the member who subscribes, as the motion feat records it.
@@ -15,10 +16,10 @@ CREATE FUNCTION account_motion.admits(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion, 'is cited')
+    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion::text, 'none') || '. Cite a motion the coop holds.'
     WHEN NOT EXISTS (
       SELECT FROM motion.actions m WHERE m.motion = d.id AND m.kind = 'admit' AND m.args ->> 'member' = p.member
-    ) THEN d.id || ' does not admit the member the payload names'
+    ) THEN 'the motion ' || coalesce(d.id::text, 'none') || ' does not admit the member. Cite the motion that admitted them.'
   END
   FROM (SELECT payload ->> 'motion' AS motion, payload ->> 'member' AS member) p
   LEFT JOIN motion.docket d ON d.id = p.motion;
@@ -31,10 +32,10 @@ CREATE FUNCTION account_motion.excludes(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion, 'is cited')
+    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion::text, 'none') || '. Cite a motion the coop holds.'
     WHEN NOT EXISTS (
       SELECT FROM motion.actions m WHERE m.motion = d.id AND m.kind = 'exclude' AND m.args ->> 'member' = p.member
-    ) THEN d.id || ' does not exclude the member the payload names'
+    ) THEN 'the motion ' || coalesce(d.id::text, 'none') || ' does not exclude the member. Cite the motion that excluded them.'
   END
   FROM (SELECT payload ->> 'motion' AS motion, coalesce(payload ->> 'member', payload ->> 'holder') AS member) p
   LEFT JOIN motion.docket d ON d.id = p.motion;

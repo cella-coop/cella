@@ -1,6 +1,6 @@
 +++
 title = "account-membership"
-updated = 2026-12-17
+updated = 2026-12-19
 +++
 
 Members' capital accounts: who holds each, the value of a share, what each
@@ -81,11 +81,16 @@ as data in `shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), the
 list above in that order; each command has its guard, so a rule judges
 the commands it names and no guard reads which one it judges. The
-driver, `server/drivers/pg/rules.ts`, lists both with the columns their
-rules read, and `_tests/conformance.test.ts` (`cella test conformance
+guards stay hand-written SQL, the authority, and each `THEN` says its
+rule's words, its reason and its fix with the value it read, the
+holder's status, never the holder, so a refusal reads the same in the
+preview and from the notary. The driver, `server/drivers/pg/rules.ts`,
+lists both with the columns their rules read, and
+`_tests/conformance.test.ts` (`cella test conformance
 account-membership`) holds each guard's `WHEN`s equal to its rules
-compiled, and refusing and allowing as `decide` does over generated
-states.
+compiled and its `THEN`s to their words, refusing and allowing as
+`decide` does over generated states, by the same rule and in the same
+words ([conformance](../../../../_corpus/doc/architecture.md#conformance)).
 
 ## Tests
 

@@ -3,17 +3,24 @@ import { capturing } from '@cella/org-expense/api'
 import { actions as claims, type Captured } from '@cella/org-expense/models'
 import { committed, request, storing } from '@cella/org-file/api'
 import type { Stored } from '@cella/org-file/models'
-import { decide } from '@cella/org-models'
+import { decide, words, type Declared } from '@cella/org-models'
 import { actions } from '../../shared/models/actions.ts'
 import { event, evolve, versions } from '../../shared/models/evolve.ts'
 import type { Attach, Attached, Claim } from '../../shared/models/receipt.ts'
-import { rules } from '../../shared/models/rules.ts'
+import { known, rules } from '../../shared/models/rules.ts'
 import type { Claimed, Open, Receipts } from '../ports/index.ts'
 
 type Op = 'expense:expense:capture' | 'expense-file:expense:attach'
 
+// A refusal in a rule's words, its reason and its fix, each `{field}`
+// the value `state` holds, as its guard says them.
+const refusing = (rule: Declared, state: Parameters<typeof words>[1]): Error => {
+  const { reason, fix } = words(rule, state)
+  return refusal(reason, fix)
+}
+
 // An expense not there, refused in the guard's words.
-const none = (expense: string) => refusal(`no expense ${expense}`, 'name an expense the coop holds')
+const none = (expense: string) => refusing(known, { named: expense })
 
 // The expense an attachment names, as its reader loads it, before the
 // write's transaction: one not there, or one they cannot read, refused in
@@ -41,17 +48,20 @@ async function keeping(tx: Db, receipts: Receipts, op: Op, x: Claimed, input: At
   const stored = await storing(tx, { ...input, class: 'expense-receipt', subject: actor }, actor)
   const e = event({ n: 0, op, actor: by.actor, date: by.today, payload: { expense: x.id, file: stored.file }, v: versions })!
   const next = evolve(linked, e).get(stored.file)!
-  const refused = decide(rules, op, {
+  const state = {
     action: op,
     file: stored.file,
+    named: x.id,
     id: x.id,
     member: x.member,
     status: x.status,
     attached: next.expense === x.id ? next.file : null,
+    stored: null,
     actor: by.actor,
-  })
+  }
+  const refused = decide(rules, op, state)
   if (refused) {
-    throw refusal(refused.refuse.reason, refused.refuse.fix)
+    throw refusing(refused, state)
   }
   await receipts.append(next)
   return { circle: x.circle, stored }

@@ -131,6 +131,6 @@ test('erasure wins: a later value for the person is refused; a company is never 
   assert.match(refusal(late), /the subject's contact data was erased at receipt \d+: erasure wins/)
   assert.equal(Number((await db.query('SELECT n FROM cella.head')).rows[0].n), head)
   settled(await add({ id: 'lumen', kind: 'company', name: 'Lumen SARL' }, as))
-  assert.match(refusal(await erase({ id: 'lumen' }, as)), /a company's data is not personal/)
+  assert.match(refusal(await erase({ id: 'lumen' }, as)), /^lumen is a company, and its data is not personal\. Erase a person's contact data alone\.$/)
   assert.equal((await db.query(`SELECT name FROM contact.contact WHERE id = 'lumen'`)).rows[0].name, 'Lumen SARL')
 })

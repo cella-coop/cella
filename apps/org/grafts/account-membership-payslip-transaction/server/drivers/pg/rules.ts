@@ -25,6 +25,7 @@ const spread: Columns<Planning> = {
   withheld: { sql: 'k.n', notNull: true },
   actor: { sql: 'cella.actor()' },
   today: { sql: 'cella.verdict_date()', notNull: true, type: 'date' },
+  allows: { sql: `coalesce('"' || circle_policy.says(t.policy) || '"', t.id || ' allow at most ' || t.instalments)` },
 }
 
 // Every guard account-membership-payslip-transaction registers: the

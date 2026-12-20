@@ -16,25 +16,26 @@ COMMENT ON TABLE expense_file.receipt IS 'link: expense = expense.expense.id, fi
 -- the receipt is a file the actor uploaded by this write, about
 -- themselves and of class expense-receipt, attached to their own expense
 -- while it is neither refused nor reimbursed. A capture without one
--- attaches nothing: that is each rule's other way to hold, and its ELSE's.
+-- attaches nothing: that is each rule's other way to hold.
 -- Its WHENs are expense-file's rules, shared/models/rules.ts, compiled by
--- its driver, but its ELSE, the file feat's check, which it marks
--- sqlOnly; _tests/conformance.test.ts holds them equal. It reads the
--- expense through the expense feat's published `expense.claims`.
+-- its driver, but its last, the file feat's check, which it marks
+-- sqlOnly, and each THEN its rule's words; _tests/conformance.test.ts
+-- holds them equal. It reads the expense through the expense feat's
+-- published `expense.claims`.
 CREATE FUNCTION expense_file.attaches(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN (x.file IS NOT NULL OR cella.action() IS DISTINCT FROM 'expense:expense:capture') AND e.id IS NULL
-      THEN 'no expense ' || coalesce(x.expense, 'is named')
+      THEN 'no expense ' || coalesce(x.expense::text, 'none') || '. Name an expense the coop holds.'
     WHEN (x.file IS NOT NULL OR cella.action() IS DISTINCT FROM 'expense:expense:capture') AND e.member IS DISTINCT FROM cella.actor()
-      THEN 'the actor may not attach a receipt to ' || e.id || ': it is another member''s expense'
+      THEN coalesce(e.id::text, 'none') || ' is another member''s expense, and a receipt is attached only to one''s own. Attach it to an expense of your own.'
     WHEN (x.file IS NOT NULL OR cella.action() IS DISTINCT FROM 'expense:expense:capture') AND e.status IN ('refused', 'reimbursed')
-      THEN e.id || ' is ' || e.status
+      THEN coalesce(e.id::text, 'none') || ' is ' || coalesce(e.status::text, 'none') || '. Attach it to an expense still open.'
     WHEN (x.file IS NOT NULL OR cella.action() IS DISTINCT FROM 'expense:expense:capture') AND r.file IS NULL
-      THEN coalesce(x.file, 'no file') || ' is not attached to ' || e.id
-    ELSE CASE WHEN x.file IS NOT NULL OR cella.action() IS DISTINCT FROM 'expense:expense:capture'
-      THEN file.stored(x.file, 'expense-receipt', e.member) END
+      THEN coalesce(x.file::text, 'none') || ' is not attached to ' || coalesce(e.id::text, 'none') || '. Attach it with this write.'
+    WHEN (x.file IS NOT NULL OR cella.action() IS DISTINCT FROM 'expense:expense:capture') AND file.stored(x.file, 'expense-receipt', e.member) IS NOT NULL
+      THEN 'the file is not the member''s receipt: ' || coalesce(file.stored(x.file, 'expense-receipt', e.member)::text, 'none') || '. Upload the receipt with this write, about yourself.'
   END
   FROM (SELECT payload ->> 'expense' AS expense, payload ->> 'file' AS file) x
   LEFT JOIN expense.claims e ON e.id = x.expense

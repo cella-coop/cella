@@ -23,7 +23,8 @@ CREATE INDEX ON circle.view (collection, circle);
 
 -- Its WHENs are circle's rules, shared/models/rules.ts, compiled by its
 -- driver, a pattern written by hand at its place;
--- _tests/conformance.test.ts holds them equal.
+-- _tests/conformance.test.ts holds them equal, and each THEN its rule's
+-- words.
 
 -- What is wrong with a view a save names: a circle there is, a
 -- collection, a name and a spec.
@@ -32,15 +33,15 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN c.id IS NULL
-      THEN 'no circle ' || coalesce(p.circle, 'is named') || ': save a view to a circle there is'
+      THEN 'no circle ' || coalesce(p.circle::text, 'none') || '. Save a view to a circle there is.'
     WHEN coalesce(payload ->> 'collection', '') !~ '^[a-z][a-z0-9-]{0,39}$'
-      THEN 'a view is of a collection: name one, as its address does'
+      THEN 'a view is of a collection. Name one, as its address does.'
     WHEN coalesce(payload ->> 'name', '') !~ '\S' OR length(payload ->> 'name') > 80
-      THEN 'a view has a name of at most 80 characters: give it one'
+      THEN 'a view has a name of at most 80 characters. Give it one.'
     WHEN jsonb_typeof(payload -> 'spec') IS DISTINCT FROM 'object'
-      THEN 'a view holds its spec, what its address says: save the view as it is open'
+      THEN 'a view holds its spec, what its address says. Save the view as it is open.'
     WHEN jsonb_typeof(payload -> 'published') IS DISTINCT FROM 'boolean'
-      THEN 'a view is published to the coop or not: say which, published true or false'
+      THEN 'a view is published to the coop or not. Say which, published true or false.'
   END
   FROM (SELECT payload ->> 'circle' AS circle) p
   LEFT JOIN circle.circle c ON c.id = p.circle;

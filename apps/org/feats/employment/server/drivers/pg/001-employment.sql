@@ -55,10 +55,10 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN w.address IS NULL OR w.hired IS DISTINCT FROM cella.verdict_date()
-      THEN 'the worker was not hired by this write'
+      THEN 'the write did not hire the worker. Hire them today, as a new worker.'
     WHEN w.contract IS DISTINCT FROM p.contract OR w.start IS DISTINCT FROM p.start OR w.until IS DISTINCT FROM p.until
       OR w.minutes IS DISTINCT FROM p.minutes
-      THEN 'the worker''s contract is not what the write names'
+      THEN 'the worker''s contract is not what the write names. Hire them on the contract the write names.'
   END
   FROM (
     SELECT payload ->> 'worker' AS worker, payload ->> 'contract' AS contract, (payload ->> 'start')::date AS start,

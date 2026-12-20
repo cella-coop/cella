@@ -33,6 +33,7 @@ const adopting = (input: Adopt, open: Open): Write<Adopted> => ({
     const next = evolved(loaded({}), op, { policy: input.policy, terms: made, adopted: rule?.adopted ?? '' }, by)
     const t = next.terms.get(made)
     judged<Adopting>(op, {
+      policy: input.policy,
       id: t?.id ?? null,
       terms: made || null,
       adopted: t ? day(t.adopted) : null,

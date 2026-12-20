@@ -14,8 +14,8 @@ COMMENT ON TABLE expense_project.rebill IS 'link: expense = expense.expense.id, 
 CREATE INDEX ON expense_project.rebill (project);
 
 -- Its guard's WHENs are expense-project's rules, shared/models/rules.ts,
--- compiled by its driver; _tests/conformance.test.ts holds them
--- equal.
+-- compiled by its driver, and each THEN its rule's words;
+-- _tests/conformance.test.ts holds them equal.
 
 -- expense-project:expense:rebill — the member files their own expense
 -- under a live project, while it is not yet reimbursed or refused.
@@ -23,11 +23,13 @@ CREATE FUNCTION expense_project.files(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN e.id IS NULL THEN 'no expense ' || coalesce(x.expense, 'is named')
-    WHEN e.member IS DISTINCT FROM cella.actor() THEN 'the actor may not file ' || e.id || ': it is another member''s expense'
-    WHEN e.status IN ('refused', 'reimbursed') THEN e.id || ' is ' || e.status
-    WHEN p.id IS NULL THEN 'no project ' || coalesce(x.project, 'is named')
-    WHEN p.archived IS NOT NULL THEN p.id || ' was archived on ' || p.archived::text
+    WHEN e.id IS NULL THEN 'no expense ' || coalesce(x.expense::text, 'none') || '. Name an expense the coop holds.'
+    WHEN e.member IS DISTINCT FROM cella.actor()
+      THEN coalesce(e.id::text, 'none') || ' is another member''s expense, and a member files only their own. File an expense of your own.'
+    WHEN e.status IN ('refused', 'reimbursed') THEN coalesce(e.id::text, 'none') || ' is ' || coalesce(e.status::text, 'none') || '. File an expense still open.'
+    WHEN p.id IS NULL THEN 'no project ' || coalesce(x.project::text, 'none') || '. Name a project the coop holds.'
+    WHEN p.archived IS NOT NULL
+      THEN coalesce(p.id::text, 'none') || ' was archived on ' || coalesce(p.archived::text, 'none') || '. File it under a live project.'
   END
   FROM (SELECT payload ->> 'expense' AS expense, payload ->> 'project' AS project) x
   LEFT JOIN expense.claims e ON e.id = x.expense

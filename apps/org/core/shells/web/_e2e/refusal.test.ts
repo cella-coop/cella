@@ -96,7 +96,7 @@ test('suspended: Thomas, suspended, marks a client he no longer reads, and the p
   await su.query(`UPDATE membership.member SET status = 'suspended', suspended = '2026-10-20' WHERE address = $1`, [thomas])
   try {
     const reason = refused(await shell.act('/contacts/halles-roux', 'client', { client: 'lead' }, thomas))
-    assert.equal(reason, 'no contact halles-roux')
+    assert.equal(reason, 'no contact halles-roux. Name a contact the coop holds.')
   } finally {
     await su.query(`UPDATE membership.member SET status = 'active', suspended = NULL WHERE address = $1`, [thomas])
     await su.query('SET cella.unbound = off')

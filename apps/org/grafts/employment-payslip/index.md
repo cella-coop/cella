@@ -1,6 +1,6 @@
 +++
 title = "employment-payslip"
-updated = 2026-12-17
+updated = 2026-12-20
 +++
 
 Whose pay is: a worker's, member or not. The payslip feat holds the
@@ -27,7 +27,9 @@ no rule's: its driver, `server/drivers/pg/rules.ts`, lists it `sqlOnly`
 with why, and its rules, `shared/models/rules.ts`, are none ([guards
 from rules](../../../../_corpus/doc/architecture.md#guards-from-rules)).
 `_tests/conformance.test.ts` (`cella test conformance
-employment-payslip`) holds every guard it registers listed.
+employment-payslip`) holds every guard it registers listed, and calls
+core db's `unsaid`, which a guard `sqlOnly` whole passes, its words
+its own ([conformance](../../../../_corpus/doc/architecture.md#conformance)).
 
 ## Tests
 

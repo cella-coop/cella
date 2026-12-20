@@ -301,7 +301,7 @@ test('a feature\'s write in a circle that has not enabled it is refused, naming 
   assert.equal((await one<{ n: number }>(`SELECT count(*)::int AS n FROM contact_project.commission WHERE project = $1`, [project])).n, 0, 'nothing was linked')
   settled(await enable({ circle: 'web', feature: 'contact', enabled: true }, as(yusuf)))
   settled(await link({ project, contact }, as(yusuf)))
-  assert.match(reason(await enable({ circle: 'web', feature: 'motion', enabled: true }, as(yusuf))), /^motion is no feature a circle enables: enable one of /)
+  assert.match(reason(await enable({ circle: 'web', feature: 'motion', enabled: true }, as(yusuf))), /^the circle web or the feature motion is none there is to enable \(motion is no feature a circle enables: enable one of /)
   assert.equal((await one<{ f: string }>(`SELECT circle.features('web') AS f`)).f, web)
   assert.equal((await one<{ e: string }>(`SELECT circle.enables('web') AS e`)).e, enables)
 })

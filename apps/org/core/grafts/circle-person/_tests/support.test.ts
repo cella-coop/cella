@@ -107,7 +107,7 @@ test('ended, support holds nothing from the day it ends, and one that holds no m
   assert.equal(await may('manage-project', 'web', '2026-10-27'), true)
   assert.equal(await may('manage-project', 'web', '2026-10-28'), false)
   assert.match(refusedAt(await endSupport([{ circle: 'web', person: aide, role: 'lead', motion: 'm-test-3' }], as(ana))),
-    /the person named holds no support mandate as lead in web on 2026-10-28: there is none to end/)
+    /the person named holds no support mandate as lead in web on 2026-10-28/)
   // Granted again, it holds again, until its new end.
   await on('2026-10-29')
   assert.equal(refusedAt(await grant({ until: '2026-11-28' })), '')

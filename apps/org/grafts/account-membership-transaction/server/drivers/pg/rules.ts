@@ -5,7 +5,8 @@ import type { Drawer, Leaver, Payer, Repayee, Subscriber } from '../../../shared
 // guards (`server/drivers/pg/002-capital.sql`, `server/drivers/pg/004-salted.sql`): the payload as
 // `x`, the member as `m`, and the notary's actor, command and verdict
 // date. A column never null once its record is there, which a rule before
-// it holds, compares with `=`.
+// it holds, compares with `=`. The codes a refusal names are the
+// jurisdiction's chart's, by `transaction.code` and `account.code`.
 
 const drawer: Columns<Drawer> = {
   member: { sql: 'x.member' },
@@ -16,12 +17,21 @@ const drawer: Columns<Drawer> = {
   allowance: { sql: 'w.allowance', type: 'number' },
   drawn: { sql: 'w.drawn', type: 'number' },
   amount: { sql: 'd.amount' },
+  entry: { sql: 'x.entry' },
+  currentAccount: { sql: "transaction.code('member-current')" },
+  bankAccount: { sql: "transaction.code('bank')" },
 }
 
 const payer: Columns<Payer> = {
   subscription: { sql: 'c.member' },
   amount: { sql: 'd.amount' },
   unpaid: { sql: 'c.unpaid', type: 'number' },
+  owed: { sql: 'c.unpaid + d.amount', type: 'number' },
+  entry: { sql: 'x.entry' },
+  bankAccount: { sql: "transaction.code('bank')" },
+  calledAccount: { sql: "transaction.code('capital-called')" },
+  unpaidAccount: { sql: "transaction.code('capital-unpaid')" },
+  capitalAccount: { sql: 'c.account' },
 }
 
 const repayee: Columns<Repayee> = {
@@ -30,6 +40,12 @@ const repayee: Columns<Repayee> = {
   entry: { sql: 'x.entry' },
   due: { sql: 'r.due', type: 'date' },
   today: { sql: 'cella.verdict_date()', notNull: true, type: 'date' },
+  nth: { sql: 'x.n', type: 'number' },
+  paid: { sql: 'r.paid', type: 'date' },
+  amount: { sql: 'cella.minor(r.amount)', type: 'number' },
+  first: { sql: 'f.first', type: 'number' },
+  repayableAccount: { sql: "transaction.code('capital-repayable')" },
+  bankAccount: { sql: "transaction.code('bank')" },
 }
 
 const subscriber: Columns<Subscriber> = {
@@ -45,6 +61,10 @@ const subscriber: Columns<Subscriber> = {
   bought: { sql: 's.shares', notNull: true },
   cost: { sql: 'cella.minor(s.amount)' },
   due: { sql: 'm.shares * cella.minor(t.share)' },
+  share: { sql: 'cella.minor(t.share)', type: 'number' },
+  paidCapital: { sql: "account.code('paid-capital')" },
+  calledAccount: { sql: "transaction.code('capital-called')" },
+  unpaidAccount: { sql: "transaction.code('capital-unpaid')" },
 }
 
 const leaver: Columns<Leaver> = {
@@ -57,6 +77,15 @@ const leaver: Columns<Leaver> = {
   withdrawn: { sql: 'w.entry' },
   entry: { sql: 'x.entry' },
   unpaid: { sql: 'c.unpaid' },
+  exited: { sql: 'm.exited', type: 'date' },
+  repayments: { sql: 't.repayments', type: 'number' },
+  owed: { sql: 'e.owed', type: 'number' },
+  circles: { sql: 'h.circles' },
+  circle: { sql: 'h.circle' },
+  named: { sql: 'x.circle' },
+  repayableAccount: { sql: "transaction.code('capital-repayable')" },
+  unpaidAccount: { sql: "transaction.code('capital-unpaid')" },
+  calledAccount: { sql: "transaction.code('capital-called')" },
 }
 
 // Every guard account-membership-transaction registers, each from rules.

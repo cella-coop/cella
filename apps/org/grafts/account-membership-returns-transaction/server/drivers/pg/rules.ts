@@ -5,7 +5,8 @@ import type { Employing } from '../../../shared/models/rules.ts'
 // (`server/drivers/pg/001-account-membership-returns-transaction.sql`): the payload as
 // `x`, the member's split as `s`, their credit as `c` and the account it
 // names as `a`. Each may be null where its record is not, so each
-// compares with `IS DISTINCT FROM`.
+// compares with `IS DISTINCT FROM`. The code a refusal names is the
+// jurisdiction's chart's.
 const employed: Columns<Employing> = {
   member: { sql: 'x.member' },
   entry: { sql: 'x.entry' },
@@ -23,6 +24,9 @@ const employed: Columns<Employing> = {
   parent: { sql: 'a.parent' },
   under: { sql: "account.code('paid-capital')" },
   frozen: { sql: 'a.frozen' },
+  distribution: { sql: 'x.distribution' },
+  credits: { sql: 'c.account' },
+  workShare: { sql: "transaction.code('work-share')" },
 }
 
 // Every guard account-membership-returns-transaction registers: the

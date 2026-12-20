@@ -171,9 +171,9 @@ END;
 -- shared/models/rules.ts, compiled by its driver; `deducted` above
 -- reads every instalment of the month and its payment's lines, several
 -- records, and is SQL's alone; _tests/conformance.test.ts holds them
--- equal. A plan's instalments and each are compared to the payload's
--- only where it names its instalments: where it names none, `<>` was
--- unknown and refused nothing, as now.
+-- equal, and each THEN its rule's words. A plan's instalments and each
+-- are compared to the payload's only where it names its instalments:
+-- where it names none, `<>` was unknown and refused nothing, as now.
 
 -- account:capital:spread — an associate spreads what they owe on their
 -- subscription over monthly instalments from their pay: their own, no
@@ -186,16 +186,16 @@ CREATE FUNCTION account_membership_payslip_transaction.spreads(payload jsonb) RE
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN c.member IS NULL OR c.unpaid <= 0 THEN 'the member owes nothing on a subscription'
+    WHEN c.member IS NULL OR c.unpaid <= 0
+      THEN 'the member owes nothing on a subscription. Spread only what a subscription still owes.'
     WHEN t.instalments IS NULL OR x.instalments > t.instalments - k.n
-      THEN 'the member spreads their subscription over ' || x.instalments || ' instalments'
-        || CASE WHEN k.n > 0 THEN ', ' || k.n || ' already withheld from their pay' ELSE '' END || ': '
-        || coalesce('"' || circle_policy.says(t.policy) || '"', t.id || ' allow at most ' || t.instalments, 'no adopted terms allow any')
+      THEN 'the member spreads their subscription over ' || coalesce(x.instalments::text, 'none') || ' instalments, ' || coalesce(k.n::text, 'none') || ' already withheld from their pay, more than the capital''s terms allow: ' || coalesce((coalesce('"' || circle_policy.says(t.policy) || '"', t.id || ' allow at most ' || t.instalments))::text, 'none') || '. Spread it over fewer instalments.'
     WHEN p.member IS NULL OR p.since IS DISTINCT FROM cella.verdict_date()
       OR x.instalments IS NOT NULL AND (p.instalments <> x.instalments OR cella.minor(p.each) <> (c.unpaid + x.instalments - 1) / x.instalments)
       OR p.prior <> k.n
-      THEN 'the member''s plan was not set by this write: ' || x.instalments || ' instalments of what they owe, rounded up to the cent'
-    WHEN x.member IS DISTINCT FROM cella.actor() THEN 'the actor may spread only their own subscription, not another member''s'
+      THEN 'the member''s plan of ' || coalesce(x.instalments::text, 'none') || ' instalments was not set by this write. Set the plan: the instalments asked, each what is owed divided by them, rounded up to the cent.'
+    WHEN x.member IS DISTINCT FROM cella.actor()
+      THEN 'an associate spreads only their own subscription. Spread your own.'
   END
   FROM (SELECT payload ->> 'member' AS member, (payload ->> 'instalments')::integer AS instalments) x
   LEFT JOIN account_membership_transaction.called c ON c.member = x.member

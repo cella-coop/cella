@@ -134,26 +134,39 @@ COMMENT ON POLICY own ON circle_person.support_mandate IS 'shared: a support per
 -- the seat's tenure is held for, null for any other seat, which a mandate
 -- scoped `held` covers alone (`held_for`); such a tenure holds its role's
 -- mandates alone, never the participant's, since it is no seat in its
--- circle. It is the one place the
-
+-- circle. Whether a seat counts is judged once for each circle among the
+-- seats that hold a mandate, `counted`, never for a seat holding none, as
+-- a tenure held for a record of a role no mandate names: it runs each
+-- registered standing's SQL, on every read, and a person may hold a
+-- tenure for each of many projects. It is the one place the
 -- seats and the mandates are joined: `may` and `covered` ask it,
 -- `why_not` reads the same seats and mandates, and a person's page lists
 -- it.
 CREATE FUNCTION circle_person.holds(person text, day date) RETURNS TABLE (mandate bigint, circle text, within text, record text)
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT DISTINCT m.id, p.circle, NULL::text, p.held
-  FROM circle.seat p
-  JOIN circle.mandate m ON m.grantee = p.role OR m.grantee = circle.circle_role(p.circle, p.role)
-    OR (p.held IS NULL AND (m.grantee = 'participant' OR m.grantee = circle.circle_role(p.circle, 'participant')))
-  WHERE p.member = holds.person
-    AND NOT circle.templated(m.grantee, m.scope)
-    AND circle_person.counts(p.member, p.circle, holds.day)
-    AND (p.since IS NULL OR p.since <= holds.day)
-    AND (p.until IS NULL OR p.until > holds.day)
-    AND (m."from" IS NULL OR m."from" <= holds.day)
-    AND (m.until IS NULL OR m.until > holds.day)
-    AND (m.revoked IS NULL OR m.revoked > holds.day)
+  WITH seated AS MATERIALIZED (
+    SELECT DISTINCT m.id, p.circle, p.held
+    FROM circle.seat p
+    JOIN circle.mandate m ON m.grantee = p.role OR m.grantee = circle.circle_role(p.circle, p.role)
+      OR (p.held IS NULL AND (m.grantee = 'participant' OR m.grantee = circle.circle_role(p.circle, 'participant')))
+    WHERE p.member = holds.person
+      AND NOT circle.templated(m.grantee, m.scope)
+      AND (p.since IS NULL OR p.since <= holds.day)
+      AND (p.until IS NULL OR p.until > holds.day)
+      AND (m."from" IS NULL OR m."from" <= holds.day)
+      AND (m.until IS NULL OR m.until > holds.day)
+      AND (m.revoked IS NULL OR m.revoked > holds.day)
+  ), circles AS MATERIALIZED (
+    SELECT DISTINCT s.circle FROM seated s
+  ), counted AS MATERIALIZED (
+    SELECT c.circle
+    FROM circles c
+    WHERE circle_person.counts(holds.person, c.circle, holds.day)
+  )
+  SELECT s.id, s.circle, NULL::text, s.held
+  FROM seated s
+  JOIN counted c ON c.circle = s.circle
   UNION
   SELECT m.id, s.circle, s.circle, NULL::text
   FROM circle_person.support_mandate s

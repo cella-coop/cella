@@ -1,14 +1,17 @@
 // The pinned scenario, in every browser, on a seeded Lanterne through
-// the dev server: Inès, in Web, Care and Tools and no member, reads the
-// tasks of those circles and of the assembly and of no other circle. In Web, the tasks are Web's
-// own; she chooses Every circle in the View panel and saves the view,
-// which reads the rows of both circles she reads and none of the
-// others', and counts them so on its tab. She pins it and the tasks'
-// All under Pinned, each from its chip's menu, and finds both in the
-// sidebar from every circle she reads and after a reload, the view
-// across circles opening on the rows of both from any of them; renamed
-// on its chip, its pin follows, and deleted from its menu, it goes. `SHOTS` names where its screenshots go. It
-// writes nothing to the log. Run by `cella test e2e pinned`.
+// the dev server: Léa, a member in Web, finds in Web the tasks Web's
+// own. Inès, in Web, Care and Tools and no member, reads the tasks of
+// those circles and of the assembly and of no other circle, and reads
+// no circle of the structure, so she is in the assembly though her
+// cookie names Web, and its tasks are the assembly's own; she chooses
+// Every circle in the View panel and saves the view, which reads the
+// rows of every circle she reads and none of the others', and counts
+// them so on its tab. She pins it and the tasks' All under Pinned, each
+// from its chip's menu, and finds both in the sidebar whatever her
+// cookie names and after a reload, the view across circles opening on
+// the rows of all of them; renamed on its chip, its pin follows, and
+// deleted from its menu, it goes. `SHOTS` names where its screenshots
+// go. It writes nothing to the log. Run by `cella test e2e pinned`.
 // covers: task
 
 import { after, before, test } from 'node:test'
@@ -22,6 +25,7 @@ const su = new pg.Client()
 
 const shots = process.env.SHOTS ?? '.data/shots/pinned'
 const ines = 'ines@lanterne.example'
+const lea = 'lea@lanterne.example'
 const name = 'Tasks across circles'
 
 // The circles of the tasks the page lists, by each task's owning circle,
@@ -58,7 +62,7 @@ after(async () => {
 })
 
 eachBrowser((engine, launch) => {
-  test(`${engine}: a view across circles reads every circle Inès reads, and Pinned holds it and All the same in every circle`, async () => {
+  test(`${engine}: in Web the tasks are Web's own, a view across circles reads every circle Inès reads, and Pinned holds it and All the same wherever she is`, async () => {
     mkdirSync(shots, { recursive: true })
     const owner = new Map((await su.query<{ id: string; circle: string }>(`SELECT id::text, circle FROM task.task`)).rows.map((r) => [r.id, r.circle]))
     const holding = [...new Set(owner.values())].sort()
@@ -68,20 +72,36 @@ eachBrowser((engine, launch) => {
     const browser = await launch()
     const dev = await serve()
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, extraHTTPHeaders: { 'x-forwarded-proto': 'http' } })
+    const member = await browser.newContext({ viewport: { width: 1280, height: 900 }, extraHTTPHeaders: { 'x-forwarded-proto': 'http' } })
     try {
+      // Léa, a member, reads every circle and sits in Web: there, the
+      // tasks are Web's own.
+      await signIn(member, dev.base, lea)
+      await member.addCookies([{ name: 'cella-lens', value: 'web', url: dev.base }])
+      const inWeb = await member.newPage()
+      await inWeb.goto(`${dev.base}/tasks`)
+      // Not `networkidle` alone: no browser promises a quiet network
+      // within the window a test can wait. A task row is what `listed`
+      // reads next.
+      await inWeb.locator('main a[href^="/tasks/"]').first().waitFor()
+      await inWeb.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+      assert.deepEqual(await listed(inWeb, owner), ['web'], `${engine}: in Web the tasks are Web's own`)
+      await inWeb.screenshot({ path: `${shots}/lens-web-${engine}.png` })
+      await member.close()
+
+      // Inès reads no circle of the structure, so her cookie naming Web
+      // leaves her in the assembly.
       await signIn(context, dev.base, ines)
       await context.addCookies([{ name: 'cella-lens', value: 'web', url: dev.base }])
       const page = await context.newPage()
       const errors: string[] = []
       page.on('pageerror', (e) => errors.push(`${page.url()}: ${e.message}`))
       await page.goto(`${dev.base}/tasks`)
-      // Not `networkidle` alone: no browser promises a quiet network
-      // within the window a test can wait. A task row is what `listed`
-      // reads next.
+      // Not `networkidle` alone, as above.
       await page.locator('main a[href^="/tasks/"]').first().waitFor()
       await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
       const nav = page.getByRole('navigation', { name: 'Main' })
-      assert.deepEqual(await listed(page, owner), ['web'], `${engine}: in Web the tasks are Web's own`)
+      assert.deepEqual(await listed(page, owner), [assembly], `${engine}: Inès, no member, is in the assembly, its tasks its own`)
       assert.deepEqual(await pins(page), [], `${engine}: nothing is pinned yet`)
       assert.equal(await nav.locator('.pinned .hint').count(), 1, `${engine}: Pinned says where a view is pinned from`)
 
@@ -99,7 +119,7 @@ eachBrowser((engine, launch) => {
       // lens's circle but the Filter menu.
       await chip.waitFor({ state: 'detached' })
       await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
-      assert.deepEqual(await listed(page, owner), reads, `${engine}: across circles, the tasks of both circles she reads and none of another's`)
+      assert.deepEqual(await listed(page, owner), reads, `${engine}: across circles, the tasks of every circle she reads and none of another's`)
       await page.getByRole('button', { name: 'Save', exact: true }).click()
       await page.getByLabel('Rename view Untitled view').fill(name)
       await page.getByLabel('Rename view Untitled view').press('Enter')
@@ -110,7 +130,7 @@ eachBrowser((engine, launch) => {
       await page.waitForFunction((n) => [...document.querySelectorAll('nav[aria-label="Views"] a')].some((a) => a.textContent?.trim() === n && /\d/.test(a.getAttribute('title') ?? '')), name)
       await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
       const across = [...owner.values()].filter((c) => reads.includes(c)).length
-      assert.equal(await tab.getAttribute('title'), `View ${name} tasks ${across}`, `${engine}: its tab counts the tasks of both circles`)
+      assert.equal(await tab.getAttribute('title'), `View ${name} tasks ${across}`, `${engine}: its tab counts the tasks of every circle she reads`)
       assert.deepEqual(await listed(page, owner), reads, `${engine}: the saved view reads across circles`)
 
       // Pinned from each chip's menu, her view, then the tasks' All.
@@ -121,7 +141,7 @@ eachBrowser((engine, launch) => {
       // reads next.
       await page.locator('main a[href^="/tasks/"]').first().waitFor()
       await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
-      assert.deepEqual(await listed(page, owner), ['web'], `${engine}: All reads Web's tasks`)
+      assert.deepEqual(await listed(page, owner), [assembly], `${engine}: All reads the assembly's tasks`)
       await chosen(page, 'All', 'Pin to sidebar')
       await page.waitForFunction(() => document.querySelectorAll('.pinned a').length === 2)
       const pinned = await pins(page)
@@ -130,9 +150,10 @@ eachBrowser((engine, launch) => {
       await viewChip(page, 'All').click({ button: 'right' })
       assert.equal(await page.getByRole('menu', { name: 'view All' }).getByRole('menuitem', { name: 'Unpin from sidebar' }).count(), 1, `${engine}: All reads as pinned`)
       await page.keyboard.press('Escape')
-      await page.screenshot({ path: `${shots}/pinned-web-${engine}.png` })
+      await page.screenshot({ path: `${shots}/pinned-${engine}.png` })
 
-      // The same in every circle she reads, and after a reload.
+      // The same whatever her cookie names, and after a reload: in the
+      // assembly, as she reads no other circle to be in.
       for (const lens of ['', 'web']) {
         await context.addCookies([{ name: 'cella-lens', value: lens, url: dev.base }])
         await page.goto(`${dev.base}/inbox`)
@@ -150,13 +171,13 @@ eachBrowser((engine, launch) => {
         await page.waitForURL(/[?&]v=c-/)
         await page.locator('main a[href^="/tasks/"]').first().waitFor()
         await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
-        assert.deepEqual(await listed(page, owner), reads, `${engine}: from ${lens || 'the assembly'}, the view across circles reads both circles' tasks`)
+        assert.deepEqual(await listed(page, owner), reads, `${engine}: from ${lens || 'the assembly'}, the view across circles reads the tasks of every circle she reads`)
         assert.equal(await nav.locator('.pinned a[aria-current="page"]').textContent().then((t) => t?.trim()), name, `${engine}: Pinned marks the view open`)
         await nav.locator('.pinned').getByRole('link', { name: 'Tasks', exact: true }).click()
         await page.waitForURL((u) => u.pathname === '/tasks' && !u.searchParams.has('v'))
         await page.locator('main a[href^="/tasks/"]').first().waitFor()
         await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
-        assert.deepEqual(await listed(page, owner), [lens || assembly], `${engine}: from ${lens || 'the assembly'}, All reads the circle she is in, its own tasks alone`)
+        assert.deepEqual(await listed(page, owner), [assembly], `${engine}: from ${lens || 'the assembly'}, All reads the circle she is in, the assembly, its own tasks alone`)
       }
       await page.screenshot({ path: `${shots}/pinned-assembly-${engine}.png` })
 
@@ -177,6 +198,7 @@ eachBrowser((engine, launch) => {
       assert.deepEqual((await pins(page)).map((f) => f.name), ['Tasks'], `${engine}: the deleted view's pin goes with it`)
       assert.deepEqual(errors, [], `${engine}: the pages threw nothing`)
     } finally {
+      await member.close()
       await context.close()
       await dev.stop()
       await browser.close()

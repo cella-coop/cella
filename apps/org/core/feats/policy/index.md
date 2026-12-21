@@ -1,6 +1,6 @@
 +++
 title = "Policy"
-updated = 2026-12-23
+updated = 2026-12-25
 +++
 
 The register of policies (`@cella/org-policy`): every binding sentence a
@@ -28,7 +28,16 @@ and graft reads it. What joins it to the circles is core's graft
   defaults, `server/drivers/pg/002-scop-sarl-fr.sql` the SCOP SARL's,
   `server/drivers/pg/004-cta-es.sql` the Spanish cooperativa de
   trabajo asociado's and `server/drivers/pg/005-worker-coop-ca.sql`
-  California's worker cooperative corporation's.
+  California's worker cooperative corporation's. *Proposed*: a form's
+  rights leave its defaults, each the law prescribes held as a legal
+  mandate of the pack, a dated row of `policy.legal` naming as its
+  grantee the members of the root circle, the members of every circle
+  or `person`, read live, a change in the law an appended row
+  superseding the old and no motion taking it; the rest are offered
+  as mandate policies with no grantee of their own, the founding motion
+  or a later one naming whom each is granted to, until an org template
+  carries them ([every power from a
+  mandate](../../../../../_corpus/doc/architecture.md#every-power-from-a-mandate)).
 - `policy.offering`: every wording each default was offered with, by the
   day it is in force from (`since`), with its kind, its hash and the
   procedure protecting it; the newest is the default as it reads. A

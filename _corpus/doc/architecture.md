@@ -7669,7 +7669,9 @@ same. A right lets each act on what is their own, and so is never the
 authority a read asks (`circle_person.may`): holding `keep-profile`
 opens no one else's profile, nor `log-time` another's time. A right is
 adopted with the statutes and reaches the whole coop: no mandate is
-issued under it.
+issued under it. *Proposed*: rights retire, every power coming from a
+mandate and the law's issued by the jurisdiction pack ([every power
+from a mandate](#every-power-from-a-mandate)).
 What was once the actor's own is a right's power, and the guard that it
 is their own stays the feat's: a person keeps their profile and devices
 (`keep-profile`, `keep-devices`), keeps the mandates of the agents they
@@ -7788,6 +7790,480 @@ begins, writes and submits, and a handler writes through it alone:
 `cella.follow` in the TypeScript of any package but `@cella/org-db`,
 and a write of `cella.*` in any but the notary's, the shell's among
 them ([writes stay home](#writes-stay-home)).
+
+### Every power from a mandate
+
+*proposed*, until the operator rules it; this is its version 12.
+Everything above this section on rights is what is built; this section
+is the design that would replace it, in the operator's words of 21 Dec:
+"should there be any rights? In my opinion everything should be mandate
+based. When the law prescribes something, the jurisdiction pack enforces
+a special legal mandate", and "defaults will be handled via our upcoming
+template systems". It reverses the ruling that rights come from the
+legal form and start protected by the extraordinary assembly's procedure
+([protected policies](#policies)). The operator chose its first two
+forks on 23 Dec ("for 1 and 2 its a") and its third with no classes, and
+on 25 Dec made membership the one way a person is in a circle ("So we
+speak of membership really. Intuitive"): a person is a member of a
+circle, a mandate names as its grantee the members of a circle, and the
+one grantee no circle holds, `person`, holds only what the law gives a
+person over their own. On 25 Dec, of who may claim expenses, they ruled
+every power no law prescribes the org's to grant: "its a userland config
+option, a seperate mandate that can be granted to an arbitrary role in
+an org. That means it can indeed be part of a template and also added
+post-hoc". Among the names this design coins, each said
+where it is first used, are the grantee **members**, the **holder**
+scope, `policy.legal` and the acceptance's check `link`.
+
+**A person is a member of a circle.** That is the one way a person is
+in a circle: core's membership of a circle (`circle.member`), from a day
+until a day, counted on a day by what each kind of person registers
+(`circle_person.counts`). A role, a treasurer's or a lead's, stays
+something a circle's member may hold, from a day until a day, its
+mandates each holder's alone; no role stands for being a member, and
+none is built in. Where today's code and pages put a person in a circle
+by another word, this design says they are its member, and the words the
+code keeps are its own.
+
+**Org membership is root-circle membership.** The org's members are the
+members of its root circle, counted by membership's standing
+(`membership.standing`, registered by `circle_person.register_standing`)
+as today: on a day a member is suspended, excluded or gone the root
+circle does not count them, and a power asked of a past day reads who
+was active then. The membership feat is how a person joins the root
+circle and holds the standing the law gives a member: its admission
+makes them a member of the root circle, and its lifecycle says on every
+day whether the root circle counts them. An employee is a member of
+their working circle while employed, counted by employment's standing,
+said below.
+
+**The root circle** is cella's privileged, built-in circle: every org
+has exactly one, made by its founding, and it holds the roots of the
+org's authority, the collective mandates the founding motion adopts
+from the legal form. In the operator's words: "I guess we need a
+priviledged, built in circle though. Often this would be called the
+assembly but it depends. I propose in Cella we refer to this as the root
+circle (but this is something we see in code or settings pages, not in
+the typical org config)". Cella names it the root circle in its code,
+its docs and its settings pages; what an org calls it, an assembly, a
+general meeting, an asamblea general, is its display name, set at its
+founding, and what its members see. Today the code says `assembly` for
+it (`circle.assembly()`, the column `circle.circle.assembly`, and about
+sixty literals in `apps/org`'s SQL and TypeScript); a stream of its own
+renames them once the operator approves this design, the last
+increment below.
+
+**Every power comes from a mandate.** No kind of policy `right` remains,
+no table `circle.right` and no second path in the guard:
+`circle_person.entitled` and `circle_person.rights` retire, and core's
+guard on every op with a power, `circle_person.empowered`, asks one
+question, whether a mandate the actor holds on the day grants the power
+over the record the write concerns (`circle_person.may`). What a right
+gives today, a mandate gives: its power, its limit and its days, as
+`circle.mandate` already holds them, granted to the members of a circle
+or to `person`, with a scope that reaches only what is the holder's
+own. An agent still uses only the mandate its operator grants it
+([agents](#agents)).
+
+**Who holds what a right gives today**, by two grantees and no class:
+
+- **The members of a circle, or of every circle**, a grantee this
+  design coins, `members`, one more kind of `circle.grantee` beside a
+  circle as a whole and a role. A mandate granted to the members of a
+  circle is held by each person the circle counts as its member on the
+  day, each alone, as a role's mandate is held by each of its holders;
+  one granted to the members of every circle (`*`) is held by each
+  person some circle counts. It is no collective mandate: a mandate on
+  a circle as a whole is used only by that circle's motion, one on its
+  members by each of them. Whom an org grants a power no law prescribes
+  is its own choice, a role, a circle's members or every circle's, and
+  cella grants none of them to anyone: what an org gives every member it
+  grants to the members of the root circle, so a member suspended,
+  excluded or gone holds nothing by it. What it gives the people it
+  employs over their own records it grants, scoped to the holder, to a
+  role they hold or to the members of the circles their hires make them
+  members of: Lanterne grants `log-time` and `claim-expense` to the
+  members of its four working circles, Web, Brand, Marketing and
+  Operations, each a member there by their hire, and Inès, employed and
+  no member, holds them as a member of Web since her hire, and only
+  while her employment runs. A person Lanterne made a member of Web by a
+  motion, and no employee, would hold them too, a choice that is
+  Lanterne's as every grant is. Whether the record
+  is one of their employment stays the feat's guard's, as
+  `employment_timesheet.whose` refuses a day before the hire or after
+  the leaving: the mandate gives the power, the guard judges the day. A
+  member is a member of the root circle, and so holds what is granted
+  to the members of every circle too, which is why a power everyone in
+  a circle needs is granted once, and why an org that grants
+  `claim-expense` to every circle's members lets every member claim,
+  since it chooses to. `circle_person.holds` reads it through
+  the memberships it reads already, those that count, with no new
+  source. The built-in participant role, which each member of every
+  circle holds today, gives way to it, its mandates granted to the
+  members of its circle; and the member role Lanterne makes in its root
+  circle gives way to it too, its mandates granted to the members of the
+  root circle and its holders that circle's members.
+- **A person holds only what the law gives them over their own where no
+  circle counts them**, by the one grantee no circle holds, `person`, a
+  built-in row of `circle.grantee` held on a day where core's person
+  says so (`person.known`): the GDPR's keeping and erasing of one's own
+  profile and data, for a former member, an employee gone, or an invitee
+  no circle counts yet; the legal `post-approved` over a departed
+  associate's own account until it is settled; and the withdrawal the
+  law gives a member, which a suspended member may make too and which
+  ends the membership on its own verdict date, a day the root circle no
+  longer counts them, so it is worded on every person, as main words it
+  today, and held to a member, active or suspended, withdrawing
+  themselves by membership's guard (`membership.withdraws`). The
+  withdrawal states `person`'s reach one step wider than the operator's
+  word of 23 Dec, which named one's own data beyond leaving; the approve
+  settles it. `circle_person.holds` takes `person`'s mandates as its one
+  source beside the memberships and the support mandates, with no circle
+  (`circle` null), so `reaches` judges them by their scope alone; they
+  are held by people only, never an agent or a service, and never vote.
+  Nothing an org chooses is granted to `person`: only the jurisdiction
+  pack's legal rows name it.
+
+**Who votes, and the roll.** A procedure that names Lanterne's member
+role among the roles that vote names the members of the root circle
+instead, the same people, as the roll counts each of a circle's members
+once however many roles they hold in it. A procedure naming another
+role, a gérante's, is unchanged.
+
+**Every member is a member of the root circle, verified on main** path
+by path, with the gaps this design closes:
+
+1. *The founding* (`membership-motion:scope:found`,
+   `grafts/membership-motion/server/drivers/pg/016-founding.sql`) is
+   refused leaving a founder outside the root circle, a founder being a
+   member whose membership began by the day the founding motion closed.
+   It asks a membership of the root circle or a role held there, and so
+   needs nothing new: Lanterne's founders hold its member role in `ag`
+   (`apps/org/fixtures/lanterne/circle.toml`, ten active members and
+   Paul until 30 November 2025), which becomes membership of `ag` as the
+   role goes, and Telar's three are plain members of its root
+   (`apps/org/fixtures/telar/circle.toml`), Telar having no member role.
+2. *An admission by motion* (`grafts/membership-motion/server/handlers/carried.ts`'s
+   `admit`, folded by `circle.fold_admitting`) gives the member the role
+   `member` in the motion's circle, in the transaction that admits them,
+   a refused write refusing the admission. That circle is the root
+   wherever the root alone holds `admit-member`, as in Lanterne and
+   Telar; a circle the root issued it to would give them the role in its
+   own circle, where the root's role is no role, so the write is
+   refused. And since a role is held in its own circle, Telar, with no
+   member role, can admit no one by motion. **Gap**: closed by the
+   admission making them a member of the root circle, a plain membership
+   by core's published membership write, whatever the motion's circle,
+   with no role.
+3. *An admission by no motion*, where the membership-motion graft is not
+   installed, makes them a member of no circle (`circle.fold_admitting`).
+   **Gap**: the member holds nothing granted to the root circle's
+   members; closed by the admission's own write making them one, motion
+   or none.
+4. *Leaving*: withdrawal, exclusion and suspension end no membership of
+   the root circle (`membership.fold_ending`); the standing keeps the
+   root circle from counting them on every day they are not active,
+   which is what the powers need. But `circle.inside()`, who reads the
+   structure, reads Lanterne's member role in the root alone and no
+   standing (`011-structure.sql`), so a member who has left reads the
+   structure until a motion ends their role. **Gap**: closed by `inside`
+   asking `circle_person.counts` of the root circle's members.
+
+**An employment registers a standing as a membership does.** Employment's
+SQL registers `employment.standing(person, circle, day)` by
+`circle_person.register_standing`, as membership registers
+`membership.standing` (`010-standing.sql`), so core judges an employee's
+membership as it judges every membership, on the verdict's day: outside
+the root circle, whose members are membership's to judge, the membership
+an employment gave does not count on a day its worker is not employed
+(`employment.employed`), before the contract's start or after its last
+day, where no other membership of that circle is theirs. Its reason
+names the circle's rule and never the person: "its membership from a
+hire counts while the employment runs". `circle_person.holds` reads only
+the memberships that count, so on that day every holder-scoped mandate
+granted to the circle's members holds nothing for them, a past day
+reading who was employed then; the mandate stays its members', held by
+every other. The hire makes the worker a member of the working circle
+its payload names, from the hire's day, written by core's published
+membership write in the hire's own transaction, its entry the hire's and
+judged under `hire-worker`, as membership-project makes a project's
+people its members; employment keeps the membership it gave
+(`employment.worker.membership`, a column this design coins), which the
+standing reads.
+
+**An employment's end ends the membership and the mandates it gave.** An
+employment ends on its contract's last day, `until`, fixed at the hire
+for a fixed term or set by a leaving (`employment:worker:end`, a command
+this design coins; "Ending a contract" is not built). From the next day
+the standing keeps the circle from counting them with no write and no
+motion, so a fixed term that lapses ends what its worker holds by it on
+its own; the leaving ends the membership it gave in its own transaction,
+`circle.member.until` the day after the last, by core's published
+membership write, so the roll and `circle.inside()` stop counting them
+with no motion, and the mandates held through it end with it. A role a
+motion gave them there, a lead's, stands until a motion ends it, as a
+member's does. **Gap**, verified on main: employment registers no
+standing, only the right `employee` (`person.register_right` in
+`001-employment.sql`), and its hire makes no one a member, Inès's
+membership of Web being a fixture's (`apps/org/fixtures/lanterne/circle.toml`),
+so a departed employee stays a member of their working circle, holding
+what is granted to its members, until a motion ends it, though the
+ruling judges employees' powers by standing as members' are; closed by
+the increment after the grantee's.
+
+**A legal mandate is the law's, issued by the jurisdiction pack.** Where
+the law prescribes a power, as the GDPR a person's keeping and erasing
+their own data, or the Code de commerce a member's withdrawal, the pack
+of the org's legal form holds it as a legal mandate: a grantee (the
+members of the root circle, the members of every circle or `person`), a
+power, a scope, perhaps a limit, the days the law is in force and the
+law it states, by its article. Its issuer is the law, no circle: it has
+no parent, it is a root beside the root circle's own, and no mandate is
+issued under it, since what it grants is the holder's own and there is
+nothing of it to hand down. No motion adopts, replaces or ends it: it
+stands for every org of its form while the law stands, from the
+founding that names the form, and `circle_policy.mandate_flaw` refuses a
+mandate policy that names the law as its issuer.
+
+**Where it lives, chosen (a) on 23 Dec: the pack's own dated rows, read
+live.** The pack's migration writes rows of `policy.legal`, a name this
+design coins, as `policy.offer` writes a default today, each with its
+form, grantee, power, scope, limit, `from`, `until` and source;
+`circle_person.holds` reads those of the org's form in force on the
+day, those granted to a circle's members through the memberships that
+count, `person`'s by `person.known`. The law changing is cella changing:
+a release appends a row naming the row it supersedes and the day it does
+(`supersedes`, `from`), never editing the old one, so a row's end is the
+`from` of the first row superseding it, or the `until` the law fixed
+when it was written, and a law repealed with no successor is a row
+superseding it that grants nothing. Every org of the form holds the new
+row that day, with no write and no vote, and a past day's law reads
+again as it stood. After launch a check fingerprints each row, as
+`apps/org/events.json` fingerprints an event's versions, and refuses one
+that changes or goes, a supersession being a new row and never a change.
+Values still bind where they are read: the guard reads the typed columns
+the migration wrote, never a wording.
+
+**The holder scope says "the holder's own"**, a name this design coins,
+beside the scopes a mandate carries today: none, the whole org; a circle
+(`{scope: web}`); `own`, the circle its holder is a member of or holds
+the role in; and `held`, the one record a role is held for. A mandate
+scoped `{scope: holder}` covers only a record whose person is its
+holder: a member's own account, an employee's own time, a person's own
+profile and devices. Its circle, its limit and its days bound it as any
+mandate's do.
+
+**Whose a record is, chosen (a) on 23 Dec: core judges it by each op's
+registered person.** Each slice registers, for an op a holder-scoped
+mandate may cover, the function that reads whose record its payload
+concerns (`circle.lets_own(op, fn)`, a name this design coins, a
+function declared IMMUTABLE over the payload, as `cella.lets_ref`'s
+readings are), and `circle_person.reaches` compares it with the actor.
+An end a write binds is judged as the record's own: the books grafts
+register whose account an approved entry posts to, so an associate's
+withdrawal carries `post-approved` under their legal mandate and a
+member's draw under the mandate their org grants, each holder-scoped, over their own
+account alone, and no approver gains anything by it. `decide` reads the
+same registration, and conformance generates the actor as owner and
+not. It costs a registration for each of about thirty ops, the hand
+guards of "their own" retiring into it.
+
+**What no law prescribes is a mandate an org grants, which a template may carry.**
+The powers an org gives its people and the law does not ask, keeping
+their devices and their agents' mandates, an upload, a text marked read,
+a claim for expenses, are mandates the org grants, which an org template
+may carry and the org may grant without one: a global base
+template with sane settings, and one per type of organization on top of
+it, adopted with the template in one motion ([the template's
+stream](https://corpus.pub/workshop/cella/stream/26-12-07-a-design-doc-says-how-a-coop-starts-from-a-template-it-adopts-in-one-motion)).
+Each is an ordinary mandate policy of the root circle, granted to the
+grantee the org chooses, a role, a circle's members or every circle's,
+and issued by the root circle's motion adopting it, with the template or
+later: the template is their source and never their issuer, so the root
+circle holds them as roots, may end any of them by motion, adopts one
+the template lacks by motion like any other mandate, and protects those
+the template marks protected; none is granted to `person`. Cella gives
+none of them a grantee of its own: a template proposes whom each is
+granted to, and which grantee it proposes is the template work's, as is
+which mandates the base template carries and which a type's, and their
+wording. An org template is the template work's, never the default
+bundle a new circle copies (`circle.mandate.template`); this design
+names only that seam. Until it lands, the pack keeps offering them as
+mandate policies of cella's practice, each with no grantee of its own
+and no source, and the founding motion, or a later one, names whom each
+is granted to: Lanterne's and Telar's founding motions grant each to
+whoever holds it today, so nothing an org holds lapses in between, and
+Lanterne's claimants and its timesheet loggers stay its employees and no
+one else, the hand guard that a claim is the claimant's own becoming
+the holder scope's.
+
+What becomes of each right Lanterne and the packs grant today. Only a
+legal mandate has a grantee the law names; every other row's is the
+org's choice, the template column a proposal of what a template may
+carry, decided by the template work, and the founding column whom
+Lanterne's and Telar's founding motions grant it to, keeping who holds
+it today of those a circle counts. Every circle's members include each member, a member of the
+root circle, and Telar's one circle is its root:
+
+| Right today | Power | Becomes | Grantee | The law, or the template proposing it | Founding | Scope |
+|---|---|---|---|---|---|---|
+| person | `withdraw-membership` | legal mandate: worded on every person, since a suspended member withdraws too and the withdrawal ends the membership on its own verdict date, and held to a member, active or suspended, withdrawing themselves by membership's guard | person | both packs: Code de commerce art. L231-6; Ley 27/1999 art. 17 | the law's, adopted by no motion | holder |
+| none: a mandate today, on the roles that approve | `post-approved` | legal mandate, new: the entry an associate's withdrawal posts, since the withdrawal the law gives is done only once their capital moves to what is owed them; so an associate who has left posts it until it is settled, and no motion ends it, while a member's draw is refused once an org ends `draw-account` | person | both packs, with `withdraw-membership`: Code de commerce art. L231-6; Ley 27/1999 art. 17 | the law's, adopted by no motion | holder: their own account |
+| person | `erase-own-data` | legal mandate | person | both packs: GDPR art. 17 | the law's, adopted by no motion | holder |
+| person | `keep-profile` | legal mandate | person | both packs: GDPR art. 16 | the law's, adopted by no motion | holder |
+| employee | `apply-membership` | legal mandate in `scop-sarl-fr`; in `cta-es` a mandate an org grants, a worker coop template's proposal, until a lawyer finds its article | in `scop-sarl-fr` every circle's members, by the membership the hire gives while the employment runs; in `cta-es` the org's choice | loi n° 78-763; the template | Lanterne: the law's; Telar: no one, employing no one, until a motion grants it | holder |
+| person | `keep-devices` | mandate an org grants | the org's choice | the base template | Lanterne: every circle's members; Telar: its root circle's | holder |
+| person | `keep-agents` | mandate an org grants | the org's choice | the base template | Lanterne: every circle's members; Telar: its root circle's | holder: the agents they answer for |
+| person | `upload-file` | mandate an org grants | the org's choice | the base template | Lanterne: every circle's members; Telar: its root circle's | none: an upload writes a new file of the org's, no one's record, as today |
+| person | `file-record` | mandate an org grants | the org's choice | the base template | Lanterne: every circle's members; Telar: its root circle's | holder |
+| person | `mark-read` | mandate an org grants | the org's choice | the base template | Lanterne: every circle's members; Telar: its root circle's | holder: their own reading |
+| person | `record-import` | mandate an org grants | the org's choice | the base template | Lanterne: every circle's members; Telar: its root circle's | holder |
+| member | `mark-attendance` | mandate an org grants | the org's choice | the base template | both: the root circle's members | holder |
+| member | `save-report` | mandate an org grants | the org's choice | the base template | both: the root circle's members | holder |
+| member | `draw-account` | mandate an org grants | the org's choice | a worker coop template | both: the root circle's members | holder |
+| member | `spread-capital` | mandate an org grants | the org's choice | a worker coop template | both: the root circle's members | holder |
+| employee | `log-time` | mandate an org grants | the org's choice | a template with employment | Lanterne: the members of Web, Brand, Marketing and Operations, by the membership each hire gives while the employment runs; Telar: no one, employing no one, until a motion grants it | holder |
+| employee | `claim-expense` | mandate an org grants | the org's choice | a template with employment | Lanterne: the members of Web, Brand, Marketing and Operations, by the membership each hire gives while the employment runs; Telar: no one, employing no one, until a motion grants it | holder |
+
+**An invitation's acceptance needs no mandate: its link is its
+authority.** The right `person` grants `accept-invitation` today, and
+becomes no mandate, which is why the table holds no row for it: an
+invitee takes up their invitation before any circle counts them as its
+member, so no mandate granted to a circle's members covers it, and
+`person` holds only what the law gives. The power `accept-invitation`
+retires, and `membership:member:accept` declares a check in place of a
+power, `link`, a name this design coins, beside `first` and `host`: its
+authority is the invitation that made the link, as a motion is of an op
+it carries out. Whoever invited held `invite-member` over the circle the
+invitation names, judged by core's guard on that write, and the link
+that write made (`membership:member:invite`), or a new one for the same
+invitee made under the same power (`membership:member:link`), carries
+that authority to the one person it names. Core's guard on the power
+never judges an op declaring `link`; membership's guard judges the whole
+acceptance, as it does today (`membership.accepts`): the actor is the
+invitee the link names, the link is one their invitation made and the
+invitation is still open, and the write enrols the device that signs it
+as their first. Only the link's holder can make it: the secret the
+inviter's browser drew lives in the link alone, the server keeps its
+digest, the shell takes an acceptance only from whoever opens the link
+(`/join/[secret]`), and the first acceptance ends every link of the
+invitation. It grants nothing past itself: it enrols a device and marks
+the invitation taken up, and whatever the person may do after comes
+from the circles they are a member of and the roles they hold, as
+today. So `person` keeps to the law alone, with no exception, and an org
+that wants no one invited ends `invite-member`, never the acceptance.
+`cella check feats`'s powers check holds `link` to membership's
+acceptance alone, as it holds `first` to the founding, and refuses it on
+any other op.
+
+**What changes in the guards.** `circle_person.empowered` and its
+`refused` lose the right's branch, and `why_not` says a holder-scoped
+mandate's refusal in its terms: "you hold draw-account over your own
+account alone; this account is Paul's". `circle_person.uncapped` loses
+its right's branch the same way. `circle_person.covered` and every read
+skip holder-scoped mandates, as they skip rights today: a holder's own
+rows stay each feat's row-level policy, so no holder-scoped mandate
+opens anyone else's. `circle_person.unoperated` keeps `person`'s
+mandates a person's alone. `person.register_right` and the `member` and
+`employee` it registers retire, `person.known` staying as what holds
+`person` and employment's standing what keeps an employee gone from
+counting; `circle_person.holds` gains `person`'s source, the `members`
+grantee and the `policy.legal` rows, those granted to a circle's members
+coming through the memberships it reads already. `circle_policy.right_flaw`
+retires, and `mandate_flaw` takes `{scope: holder}` and the `members`
+grantee, and refuses the law as issuer and `person` as an org's
+grantee. The motion feat's refusal to end a right (`motion/010-circle.sql`)
+retires with the kind. The hand guards that a record is the actor's own,
+as account's "a member freezes and withdraws their own capital alone",
+retire into each op's registered person, their words kept as the holder
+scope's refusal.
+
+**What changes in the tests and checks.** The TypeScript preview's
+`holds` reads the `members` grantee, `person` and the holder scope from
+the same rows, and every ruled slice's conformance test generates actors
+who are and are not the record's person, members active and not;
+membership's `rights.test.ts` becomes the test of what the root circle's
+members hold, holding a suspended and a departed member to nothing by
+it. `cella check feats`'s powers check refuses a power no mandate or
+collective mandate grants among Lanterne's policies, with no right
+beside them, and `check: 'self'` stays refused, saying it needs a
+holder-scoped mandate. `feat-check` refuses an op a holder-scoped
+mandate covers in a fixture with no registered person, the powers check
+refuses `link` on any op but membership's acceptance, and a new check
+holds the legal rows append-only once launched. `cella test e2e
+founding` holds an admission, by motion and by none, making the admitted
+a member of the root circle. An e2e scenario holds an employee whose
+fixed term has lapsed, and one who has left, to nothing granted to the
+members of their working circle, the leaving's entry ending the
+membership the hire gave.
+
+**What moves in cella's `AGENTS.md`.** The powers rule, "a mandate,
+collective mandate or right that Lanterne adopts grants it", loses the
+right, and its checks gain `link` beside `first` and `host`; the rule
+that every agent has an operator keeps its words, `person`'s mandates
+being a person's alone; the convention that circles, roles and mandates
+are core says a circle's members are core too; a rule is added under
+Sealing for the holder scope and one under Ownership for the legal rows;
+erasure "by the person's right" reads by the person's legal mandate;
+and, with the rename, "the assembly" reads "the root circle" wherever it
+names the built-in circle.
+
+**The increments that would build it**, each a lane's day, in order:
+
+1. An admission makes the admitted a member of the root circle, by
+   core's published membership write, motion or none and whatever the
+   motion's circle, so Telar admits by motion; and `circle.inside()`
+   asks `counts`. Rights and Lanterne's member role still work beside
+   it.
+2. Core's grantee `members`: a kind of `circle.grantee` naming a circle
+   or every circle, read by `circle_person.holds` through the
+   memberships that count, with the preview's mirror and core's
+   conformance; the participant role's mandates move to the members of
+   their circle, Lanterne's member role's to the members of `ag`, its
+   holders become members of `ag`, and both roles go, cella granting no
+   mandate to the new grantee itself: each is an org's, its founding
+   motion's or a later one's.
+3. An employment registers its standing (`employment.standing`, by
+   `circle_person.register_standing`), the hire makes the worker a member
+   of its working circle and keeps the membership it gave
+   (`employment.worker.membership`), and the leaving
+   (`employment:worker:end`) ends it; Inès's membership of Web becomes
+   her hire's, every Lanterne worker becoming a member of Web, Brand,
+   Marketing or Operations by their hire, the memberships Lanterne's
+   grant of `log-time` and `claim-expense` reads once the right goes, and
+   the right `employee` still works beside it.
+4. Core holds `person`'s mandates and judges the holder scope:
+   `person`'s grantee and source in `circle_person.holds`,
+   `circle.lets_own`, `reaches` and `why_not` on `holder`, `mandate_flaw`
+   on both, the preview's mirror and core's conformance.
+5. Every slice registers whose record each of its own ops concerns, and
+   its hand guard of "their own" retires; the books grafts register
+   whose account an approved entry posts to.
+6. The packs hold their legal mandates as `policy.legal` rows, and offer
+   the rest as mandate policies with no grantee of their own;
+   Lanterne's and Telar's founding motions take them, each naming the
+   grantee the table's founding column gives, so who holds each stays
+   who holds it today, Lanterne's claimants and timesheet loggers its
+   employees alone and Telar's no one until a motion grants them; and
+   `circle.right`, the kind `right`,
+   `person.register_right`, `circle_person.rights` and `entitled` retire,
+   membership's acceptance declaring `link` in place of
+   `accept-invitation`, with the glossary, this page's rights
+   paragraphs, circle's, person's, membership's and policy's pages, and
+   `AGENTS.md`.
+7. The checks: the powers check without rights, the registered person
+   for every holder-scoped op, the legal rows' fingerprint; the e2e
+   scenarios for withdrawal, erasure and a member's draw re-run under the
+   new mandates, among them an associate who has left posting their own
+   withdrawal with every mandate its org grants ended, a suspended member
+   holding nothing granted to the root circle's members, and a law
+   superseded by an appended row, a replay reading the old row before
+   the new one's day. The move of the non-legal defaults out of the
+   packs into the base template is the template work's, once it lands.
+8. The root circle's rename, its own stream once the operator approves
+   this design: `circle.assembly()`, the column and the literals become
+   the root circle's in code, docs and settings pages, the org's own
+   name for it staying its display name.
 
 ### Folds
 

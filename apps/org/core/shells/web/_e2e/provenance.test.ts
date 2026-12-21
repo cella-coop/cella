@@ -2,8 +2,10 @@
 // through the handlers: the assembly makes Web's lead role and seats
 // Amina in it by a motion; every mandate of the founding motion is a
 // root the assembly issued; the assembly grants coordination approve-expense
-// within 1 000 € a month until the end of 2027, and coordination, under
-// it, grants Web's lead the same; a grant of 2 000 € a month under it is
+// within 1 000 € a month until the end of 2027, and Web's lead
+// post-approved, so an expense it approves posts its entry; coordination,
+// under its mandate, grants Web's lead the same approve-expense; a grant
+// of 2 000 € a month under it is
 // refused, as is one outlasting its term; the chain of Web's lead's
 // mandate reads from the assembly down; handing Web's lead from Amina
 // to Léa revokes no mandate; and the assembly ending coordination's
@@ -118,7 +120,7 @@ test('every mandate of the founding motion is a root the assembly issued', async
       `SELECT count(*)::int AS mandates, count(*) FILTER (WHERE m.issuer = 'ag' AND m.parent IS NULL)::int AS roots
        FROM circle.mandate m JOIN policy.policy r ON r.id = m.policy WHERE r.motion = 'm-2021-001'`,
     ),
-    { mandates: 58, roots: 58 },
+    { mandates: 62, roots: 62 },
   )
 })
 
@@ -132,11 +134,23 @@ test('coordination, under the assembly\'s mandate, grants Web\'s lead approve-ex
   const granted = await decided(
     'ag',
     'Coordination approves the working circles\' expenses',
-    [mandate('coordination', '1 000 €', '2027-12-31')],
+    [
+      mandate('coordination', '1 000 €', '2027-12-31'),
+      {
+        kind: 'policy',
+        args: {
+          kind: 'mandate',
+          wording: 'The {role: web-lead} role holds {power: post-approved}, to post in the books the entries of the expenses it approves',
+        },
+      },
+    ],
     '2026-11-09',
     '2026-11-16',
   )
-  assert.deepEqual(granted.map((d) => [d.op, d.state]), [['motion:policy:adopt', 'settled']])
+  assert.deepEqual(granted.map((d) => [d.op, d.state]), [
+    ['motion:policy:adopt', 'settled'],
+    ['motion:policy:adopt', 'settled'],
+  ])
   const out = await decided(
     'coordination',
     'Web\'s lead approves its expenses',

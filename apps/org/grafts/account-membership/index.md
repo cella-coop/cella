@@ -1,6 +1,6 @@
 +++
 title = "account-membership"
-updated = 2026-12-19
+updated = 2026-12-21
 +++
 
 Members' capital accounts: who holds each, the value of a share, what each
@@ -75,6 +75,14 @@ feat's plural writes with one item each
   and the holder left by their own withdrawal (`exit` is `withdrew`), so
   an excluded member's capital is frozen only through the motion that
   excluded them.
+
+`freezes_own` reads the holder through membership's published query,
+and the holder is the member the op names, so the graft declares
+`account:own:freeze`'s `holder` a member
+(`circle_person.register_unbound`), a member being no end ([permission
+propagation](../../../../_corpus/doc/architecture.md#permission-propagation)):
+core's guard on the power judges `withdraw-membership` over the
+account's circle alone.
 
 Each guard's conditions are account-membership's rules, declared once
 as data in `shared/models/rules.ts` ([guards from

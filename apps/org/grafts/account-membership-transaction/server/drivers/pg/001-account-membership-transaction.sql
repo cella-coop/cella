@@ -62,6 +62,13 @@ END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES ('account:account:draw', 'account_membership_transaction.draws(jsonb)', 'account-membership-transaction');
 
+-- draws reads the member the payload names, who is the actor: a member is
+-- no end, as a person is (architecture.md, "Permission propagation"). It
+-- reads the entry the draw posted too, which it does not register: a draw
+-- is every member's right, and which power posting its entry asks is the
+-- operator's to rule, so tools/guarded.mjs lists it.
+SELECT circle_person.register_unbound('account:account:draw', 'member', 'account-membership-transaction');
+
 GRANT USAGE ON SCHEMA account_membership_transaction TO cella_app, cella_guards;
 GRANT SELECT ON account_membership_transaction.subscription, account_membership_transaction.draw, account_membership_transaction.drawn TO cella_app, cella_guards;
 GRANT INSERT ON account_membership_transaction.subscription, account_membership_transaction.draw TO cella_app;

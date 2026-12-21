@@ -1,6 +1,6 @@
 +++
 title = "account-transaction"
-updated = 2026-12-20
+updated = 2026-12-21
 +++
 
 A transaction's lines post to accounts. The graft resolves each line's
@@ -59,6 +59,20 @@ power or right and a guard that checks the entry is exactly what they say:
 - `account_transaction.restores`, on `transaction:transaction:adjust`: the
   entry credits no cash account by more than the entry it corrects
   debited it, so a correction returns cash and never pays it out.
+
+Each reads the accounts of the entry's lines through the chart's guard
+query, so `transaction:transaction:post` and
+`transaction:transaction:adjust` bind the account too ([permission
+propagation](../../../../_corpus/doc/architecture.md#permission-propagation)):
+the graft registers each op's `lines` end, each line its payload names,
+by `circle_person.register_binding`, the circle of the line's account
+read through account's published query, `account.accounts`, by
+`account_transaction.lined`, and asked `record-entry`, the power by
+which the chart reads to whoever keeps the books. Core's guard on the
+power judges `record-entry` over the entry's circle, then over each
+line's account's circle in the payload's order, and refuses at the
+first the actor lacks, naming that circle; a line naming an account the
+actor cannot read is refused as one not there.
 
 Money received posts through the writes that receive it, such as
 `invoice.payment`.
@@ -188,7 +202,11 @@ log holding `carried` at every version through its upcaster chain into
 its evolve. `_tests/reads.test.ts`: the trial balance reads each account
 and its lines as its reader, a member her own capital account and the
 line on it and not the coop's bank, which she reads in no circle, and
-one who reads neither no row of either.
+one who reads neither no row of either. `_tests/bound.test.ts`: a post and a
+correction each refuse an actor holding `record-entry` over one line's
+account's circle and not over another's, naming it, and let them once
+they hold it over both; a write naming no line binds none, and a line
+naming an account not there is refused as such.
 
 ## Reads
 

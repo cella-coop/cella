@@ -62,6 +62,13 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
   ('account:account:freeze', 'account_membership.freezes(jsonb)', 'account-membership'),
   ('account:own:freeze', 'account_membership.freezes_own(jsonb)', 'account-membership');
 
+-- freezes_own reads the holder through membership's published query, and
+-- the holder is the member the op names, so the op binds no end there
+-- (architecture.md, "Permission propagation"): a member is no end, as a
+-- person is, and core's guard on the power judges withdraw-membership
+-- over the account's circle alone.
+SELECT circle_person.register_unbound('account:own:freeze', 'holder', 'account-membership');
+
 -- Each member's capital: their shares at the share's value, the account
 -- that holds it, whether it is frozen, and what they may draw.
 CREATE VIEW account_membership.capital AS

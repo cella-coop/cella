@@ -1,6 +1,6 @@
 +++
 title = "Architecture"
-updated = 2026-12-20
+updated = 2026-12-21
 +++
 
 # Architecture
@@ -2752,7 +2752,10 @@ the end that matters unregistered by registering the other in its place,
 as an expense-project op registering the expense and not the project
 would. Only the membership feat may go unregistered, where its graft
 declares the op names a member (`circle_person.register_unbound`), a
-member being no end. Each refusal names the op and the end.
+member being no end: each graft whose guards on the op read the
+membership declares it, and one graft's declaration never stands for
+another's, so a graft naming no member cannot leave a membership another
+reads unjudged. Each refusal names the op and the end.
 
 A query is *enforced* where a graft's query reads its link through
 `circle.linked` (`cella test slice project-task`): project-task's

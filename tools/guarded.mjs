@@ -15,11 +15,8 @@
 export const pending = new Set([
   'account:account:draw',
   'account:account:freeze',
-  'account:capital:pay',
-  'account:capital:repay',
   'account:capital:subscribe',
   'account:capital:withdraw',
-  'account:own:freeze',
   'account:own:withdraw',
   'account:terms:adopt',
   'bill:bill:approve',
@@ -60,8 +57,6 @@ export const pending = new Set([
   'returns:part:employ',
   'returns:terms:adopt',
   'timesheet:entry:log',
-  'transaction:transaction:adjust',
-  'transaction:transaction:post',
 ])
 
 // unpowered: the grafts' own ops a graft guards that hold no power of

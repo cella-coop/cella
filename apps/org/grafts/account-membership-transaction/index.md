@@ -1,6 +1,6 @@
 +++
 title = "account-membership-transaction"
-updated = 2026-12-20
+updated = 2026-12-21
 +++
 
 Members' capital in the books: what a member subscribes on joining and
@@ -187,6 +187,27 @@ trigger on `membership.member` does it.
   is refused, naming the circles. That nothing posts into a closed month is
   `account-transaction`'s guard on every entry.
 
+`pays` and `repays` read the entry their write posted, so
+`account:capital:pay` and `account:capital:repay` bind the transaction
+too ([permission
+propagation](../../../../_corpus/doc/architecture.md#permission-propagation)):
+the graft registers each op's `entry` end, the entry its payload names,
+by `circle_person.register_binding`, its circle read through
+transaction's published query, `transaction.entries`, by
+`account_membership_transaction.bound`, and asked `record-entry`, the
+power transaction names over its entries. Core's guard on the power
+judges `record-receipt` or `repay-capital` over the record's circle,
+then `record-entry` over the entry's, and refuses at the first the actor
+lacks, naming that circle. `draws` and `withdraws` read the member the
+payload names, and the graft declares `account:account:draw`'s and
+`account:own:withdraw`'s `member` a member
+(`circle_person.register_unbound`), a member being no end. Each reads
+the entry its write posted too, and neither registers it: a draw is
+every member's right and an associate's own withdrawal every person's,
+and asking `record-entry` over the books of them refuses every member,
+so which power posting their entry asks is the operator's to rule, and
+both stay listed in `tools/guarded.mjs`.
+
 Each guard's conditions are account-membership-transaction's rules,
 declared once as data in `shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), the
@@ -351,7 +372,12 @@ into its evolve. `_tests/intended.test.ts`: paying the next repayment
 shows it repaid on the day at once, by its evolve, with what is repaid
 and left and the repayment that comes next, the read untouched for a
 refusal to return to; a capital repaid in full, a payment in and a draw
-predict none.
+predict none. `_tests/bound.test.ts`: a payment in and a repayment each
+refuse an actor holding `record-receipt` or `repay-capital` and no
+`record-entry` over the entry's circle, naming it, and let them once they
+hold it; a write naming no entry binds none, and an entry not there is
+refused as such; a draw and an associate's own withdrawal declare the
+member they name.
 
 ## Reads
 

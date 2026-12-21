@@ -404,6 +404,48 @@ SELECT circle_person.register_binding('membership-sale:sale:credit', 'sale', 'me
   }
 })
 
+// The review found (21 Dec, thread 1): any graft's declaration of a member
+// on an op left the membership unregistered, so a graft guarding a feat's
+// op and naming a member stood in for another that reads the membership
+// and declares none. Each graft reading it declares it, or it is an end.
+test("a member is declared by the graft reading its membership: another graft's declaration on the op stands for none", async () => {
+  const repo = mkdtempSync(join(tmpdir(), 'cella-flows-'))
+  const at = (p) => join(repo, 'apps/org', p)
+  try {
+    writeFileSync((mkdirSync(at(''), { recursive: true }), at('app.toml')), 'name = "org"\n')
+    for (const [name, text] of [
+      ['core/feats/circle', 'CREATE SCHEMA circle;\n'],
+      ['core/grafts/circle-person', 'CREATE SCHEMA circle_person;\n'],
+      ['feats/ledger', 'CREATE SCHEMA ledger;\nCREATE TABLE ledger.line (circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle, id text PRIMARY KEY);\n'],
+      ['feats/membership', 'CREATE SCHEMA membership;\nCREATE TABLE membership.member (circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle, id text PRIMARY KEY);\n'],
+      ['feats/sale', sale + `INSERT INTO cella.power (op, power, amount, owner) VALUES ('sale:sale:log', 'sell', NULL, 'sale');\n`],
+      ['grafts/ledger-sale', `CREATE SCHEMA ledger_sale;
+CREATE FUNCTION ledger_sale.logs(p jsonb) RETURNS text LANGUAGE sql STABLE AS $$ SELECT 'no sale' WHERE NOT EXISTS (SELECT 1 FROM sale.sale s WHERE s.id = p->>'sale') $$;
+INSERT INTO cella.guard (op, fn, owner) VALUES ('sale:sale:log', 'ledger_sale.logs(jsonb)', 'ledger-sale');
+SELECT circle_person.register_unbound('sale:sale:log', 'member', 'ledger-sale');
+`],
+      ['grafts/membership-sale', `CREATE SCHEMA membership_sale;
+CREATE FUNCTION membership_sale.whose(p jsonb) RETURNS text LANGUAGE sql STABLE AS $$ SELECT 'no member' WHERE NOT EXISTS (SELECT 1 FROM membership.member m WHERE m.id = p->>'member') $$;
+INSERT INTO cella.guard (op, fn, owner) VALUES ('sale:sale:log', 'membership_sale.whose(jsonb)', 'membership-sale');
+`],
+    ]) {
+      mkdirSync(at(`${name}/server/drivers/pg`), { recursive: true })
+      writeFileSync(at(`${name}/feat.toml`), `name = "${name.split('/').at(-1)}"\n`)
+      writeFileSync(at(`${name}/server/drivers/pg/001.sql`), text)
+    }
+    const refused = await read(repo)
+    assert.deepEqual(refused.errors, [])
+    assert.deepEqual(refused.registered, [`sale:sale:log binds membership, read by membership_sale.whose(jsonb), and registers no end: it registers each end it binds, its record's own among them, by circle_person.register_binding, with the power that end's feat names`])
+    writeFileSync(at('grafts/membership-sale/server/drivers/pg/002.sql'), `SELECT circle_person.register_unbound('sale:sale:log', 'member', 'membership-sale');\n`)
+    const { flows, errors, registered } = await read(repo)
+    assert.deepEqual(errors, [])
+    assert.deepEqual(registered, [])
+    assert.deepEqual(flows['sale:sale:log'], { membership: ['membership_sale.whose(jsonb)'] })
+  } finally {
+    rmSync(repo, { recursive: true, force: true })
+  }
+})
+
 // The bypass review found (20 Dec, thread 1): an expense-project op whose
 // guard reads the expense and the project, registering the expense, its
 // record's own, in place of the project, left the project unjudged and

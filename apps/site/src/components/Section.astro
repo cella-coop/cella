@@ -1,8 +1,9 @@
 ---
 // A section of a page (index.md, the layout): its eyebrow, its heading, its
 // body, a lede unless `prose` sets it as reading text, holding whatever the
-// page places in it, and its photo, engraved in the page's next ink beside
-// it. Down the page the sections trade sides; one that asks with `ghost`
+// page places in it, and beside it its photo, engraved in the page's next ink,
+// or the diagram of `@cella/diagrams` its `diagram` names, drawn on the
+// paper. Down the page the sections trade sides; one that asks with `ghost`
 // carries a ghost numeral. Its anchor is its heading's words, or `id`.
 import type { Status } from '../schemas'
 import { inkAt, seedOf } from '../lib/place'
@@ -13,6 +14,7 @@ interface Props {
   eyebrow?: string
   id?: string
   photo?: string
+  diagram?: string
   caption?: string
   alt?: string
   // the photo's ink, where the page's turn should not choose it
@@ -26,7 +28,7 @@ interface Props {
   numeral?: string
 }
 
-const { heading, eyebrow, id, photo, caption, alt, ink, prose, page = 'blog', place = '0', turn = '1', numeral } = Astro.props
+const { heading, eyebrow, id, photo, diagram, caption, alt, ink, prose, page = 'blog', place = '0', turn = '1', numeral } = Astro.props
 const at = Number(place)
 const own = await inkAt(page, Number(turn))
 const kind = 'section'
@@ -38,6 +40,7 @@ const kind = 'section'
   heading={heading}
   eyebrow={eyebrow}
   figure={photo ? { photo, caption, alt, ink } : undefined}
+  diagram={diagram}
   ink={own}
   prose={prose}
   flip={at % 2 === 0}

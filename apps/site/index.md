@@ -1,6 +1,6 @@
 +++
 title = "Site"
-updated = 2026-12-12
+updated = 2026-12-21
 +++
 
 `apps/site` (`@cella/site`) is cella's landing site: an
@@ -106,7 +106,7 @@ A one-member cooperative is sad! …
 | Component | What |
 |---|---|
 | `Hero` | the page's top: its `eyebrow`, its `heading`, the page's one `h1`, its body as a lede, and its `photo`, engraved in the page's first ink, overhanging the section after it |
-| `Section` | a section: its `eyebrow`, `heading` and body, a lede unless `prose` sets it as reading text, beside its `photo`, engraved in the page's next ink, with its `caption` and its `alt`; `ink` sets the photo's ink where the turn should not |
+| `Section` | a section: its `eyebrow`, `heading` and body, a lede unless `prose` sets it as reading text, beside its `photo`, engraved in the page's next ink, with its `caption` and its `alt`, or beside the diagram its `diagram` names, drawn on the paper in the status tones, never both; `ink` sets the photo's ink where the turn should not |
 | `Band` | a band of a strong ink, `ink` one of the five (`success` unset: deep sage; `error` the coral), its edges cut as a cell's, holding what a section may beside the diagram its `diagram` names, or over the engraved Phosphor icon its `icon` names, never a photo; with `quote` its body set large over its `cite`, or its heading where it names no cite, a quote needing neither |
 | `List`, `Item` | a list, laid out by its `layout` and counted where `numbered` ([the lists](#the-lists)) |
 | `Actions`, `Action` | a row of links as a row of cells, `primary` the solid one |

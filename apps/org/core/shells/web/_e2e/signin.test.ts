@@ -116,13 +116,17 @@ eachBrowser((name, launch) => {
       const profile = page.locator('form[data-write="profile"]')
       await profile.getByLabel('Name').fill('Sam Petit-Roux')
       await profile.getByRole('button', { name: 'Rename' }).click()
-      for (let i = 0; i < 50 && (await one<{ name: string }>('SELECT name FROM person.person WHERE address = $1', [sam])).name !== 'Sam Petit-Roux'; i++) {
-        await page.waitForTimeout(100)
-      }
+      // The account button names whom the shell read, which it reads
+      // again only once the write has settled; never a poll of the
+      // database, which a loaded box outruns.
+      const account = page.getByRole('button', { name: /^Sam Petit-Roux/ })
+      await account.waitFor()
       const renamed = await one<{ op: string; device: string }>(`SELECT op, encode(device, 'hex') AS device FROM cella.receipt WHERE actor = $1 ORDER BY n DESC LIMIT 1`, [sam])
       assert.deepEqual(renamed, { op: 'person:person:profile', device: device.key }, 'the write was signed in the browser by its device')
 
-      await page.getByRole('button', { name: /^Sam Petit-Roux/ }).click()
+      // Signed out right after the rename, the sign-in page still names
+      // Sam as renamed: the sign-out leaves once the shell has kept it.
+      await account.click()
       await page.getByRole('button', { name: 'Sign out' }).click()
       await page.waitForURL(`${base}/sign-in`)
       // Not `networkidle` alone, as above; the sign-in card's own select

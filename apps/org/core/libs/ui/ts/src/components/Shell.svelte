@@ -96,7 +96,18 @@
 
   const state = useShell(() => outcome, () => drawer, () => people, () => lens, () => circles, () => nav, () => kept)
   const pinned = usePinned()
-  useRemember(() => scope.address, () => actor, () => circles)
+  const remembered = useRemember(() => scope.address, () => actor, () => circles)
+
+  // Signs out once the actor's name and circles are kept, so the sign-in
+  // page it lands on names them as they are now, as after a rename.
+  // `submit()` fires no submit event, so it posts once.
+  async function signOut(e: SubmitEvent) {
+    e.preventDefault()
+    const form = e.currentTarget as HTMLFormElement
+    clearDrafts()
+    await remembered.written()
+    form.submit()
+  }
 
   function onkeydown(e: KeyboardEvent) {
     if (e.key !== ']' || e.metaKey || e.ctrlKey || e.altKey || typing(e) || document.querySelector('dialog[open]')) {
@@ -348,7 +359,7 @@
             <!-- Drops every draft this browser kept before it leaves as
                  this person: an earlier one's name answers to no one once
                  it has signed out. -->
-            <form method="post" action="/sign-out" class="list" onsubmit={clearDrafts}>
+            <form method="post" action="/sign-out" class="list" onsubmit={signOut}>
               <button class="item">Sign out</button>
             </form>
           </div>

@@ -203,7 +203,7 @@ test('a message mentions and links only what its text gives, whatever its reques
 test('a message names members and documents there are, is posted by the circle’s members, and not once it closes', async () => {
   const post = (body: string, actor = camille, page = '/motions/m-2026-011') => shell.act(page, 'post', { body, reply: '' }, actor)
   assert.match(reason(await post('Ask @nadia.')), /@nadia names no one member/)
-  assert.match(reason(await post('See [[the-moon]].')), /\[\[the-moon\]\] names no document/)
+  assert.match(reason(await post('See [[the-moon]].')), /motion:message:post binds a record that is not there/)
   assert.match(reason(await post('From the web circle.', thomas)), /the actor holds no seat in coordination, the circle of motion m-2026-011\. Take a seat in coordination first\./)
   assert.match(reason(await post('Too late.', camille, '/motions/m-2026-006')), /m-2026-006 is closed/)
 })

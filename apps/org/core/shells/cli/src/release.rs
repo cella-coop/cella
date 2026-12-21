@@ -10,7 +10,8 @@ use std::process::Command;
 use std::time::Duration;
 
 use crate::check;
-use crate::cli::Release;
+use crate::cli::{Db, Release};
+use crate::db::{self, Dev};
 use crate::deploy::Follow;
 use crate::repo::Repo;
 use crate::run::{Fail, Result, Steps, quiet};
@@ -172,7 +173,9 @@ fn qualify(repo: &Repo, steps: &Steps, q: &Qualify) -> Result {
         preview: q.preview.map(str::to_owned),
         failed: None,
     };
-    let judged = judge(repo, steps, against.as_deref(), q.preview);
+    let judged = clustered(repo, steps, || {
+        judge(repo, steps, against.as_deref(), q.preview)
+    });
     if let Err((part, _)) = &judged {
         record.failed = Some((*part).to_owned());
     }
@@ -197,14 +200,30 @@ fn settle(judged: Result, follow: Option<impl FnOnce() -> Result>) -> Result {
     follow.map_or(Ok(()), |f| f())
 }
 
+/// A judgement: the part that failed first, and how.
+type Judged = std::result::Result<(), (&'static str, Fail)>;
+
+/// Judges on the dev cluster at the run's ports (`CELLA_PGPORT`,
+/// `CELLA_ANALYTICS_PORT`), started on the candidate's own extension, or
+/// restarted on it where one runs, so a checkout with no cluster, as the
+/// box's release checkout is, judges as a lane's gates do. A cluster it
+/// found stopped it stops again after, pass or fail; one that will not
+/// start fails the part `db`.
+fn clustered(repo: &Repo, steps: &Steps, judge: impl FnOnce() -> Judged) -> Judged {
+    let ran = Dev::new(repo).running().map_err(|f| ("db", f))?;
+    let judged = db::run(repo, steps, Db::Start)
+        .map_err(|f| ("db", f))
+        .and_then(|()| judge());
+    if !ran {
+        // Its failure is said by its step, and judges nothing of the candidate.
+        let _ = db::run(repo, steps, Db::Stop);
+    }
+    judged
+}
+
 /// Runs the heavy suite's parts in order, the first to fail stopping it
 /// and named.
-fn judge(
-    repo: &Repo,
-    steps: &Steps,
-    against: Option<&str>,
-    preview: Option<&str>,
-) -> std::result::Result<(), (&'static str, Fail)> {
+fn judge(repo: &Repo, steps: &Steps, against: Option<&str>, preview: Option<&str>) -> Judged {
     check::run(repo, steps, None, false).map_err(|f| ("check", f))?;
     test::qualify(repo, steps, against).map_err(|f| ("test", f))?;
     let system = system();

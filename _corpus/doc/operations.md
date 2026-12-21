@@ -1,6 +1,6 @@
 +++
 title = "Operations"
-updated = 2026-12-20
+updated = 2026-12-21
 +++
 
 # Operations
@@ -268,8 +268,10 @@ CLI](../../apps/org/core/shells/cli/index.md#commands)), records the
 verdict of a release candidate, judged against the last green commit the
 candidate descends from (the operator, 20 Nov): it finds the nearest
 ancestor whose recorded verdict is a pass and judges the candidate
-against it. `cella check` and every part of `cella test` but its e2e
-always run; the e2e in Chromium, Firefox and WebKit runs only the
+against it. It runs on the dev cluster, started on the candidate's own
+extension at its ports and stopped after where it found none running,
+so it needs no cluster started beside it. `cella check` and every part
+of `cella test` but its e2e always run; the e2e in Chromium, Firefox and WebKit runs only the
 scenarios the diff from that commit reaches (`cella test e2e --since`),
 the rest carrying its verdict, and every scenario where the diff
 touches core, the fixtures, the CLI or the flake, never the smoke set

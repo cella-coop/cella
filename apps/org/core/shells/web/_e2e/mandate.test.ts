@@ -87,13 +87,13 @@ after(async () => {
   await su.end()
 })
 
-test('Lanterne\'s mandates are policies: the assembly\'s founding motion adopted 58, the bills\' chain four since, m-2026-005 two and m-2026-018 ten', async () => {
+test('Lanterne\'s mandates are policies: the assembly\'s founding motion adopted 62, the bills\' chain four since, m-2026-005 two and m-2026-018 ten', async () => {
   assert.deepEqual(
     await one(
       `SELECT count(*)::int AS mandates, count(*) FILTER (WHERE r.kind = 'mandate' AND r.circle = 'ag' AND r.motion = 'm-2021-001')::int AS adopted
        FROM circle.mandate m JOIN policy.policy r ON r.id = m.policy`,
     ),
-    { mandates: 74, adopted: 58 },
+    { mandates: 78, adopted: 62 },
   )
   assert.deepEqual(
     await one(

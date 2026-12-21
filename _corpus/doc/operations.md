@@ -275,8 +275,9 @@ of `cella test` but its e2e always run; the e2e in Chromium, Firefox and WebKit 
 scenarios the diff from that commit reaches (`cella test e2e --since`),
 the rest carrying its verdict, and every scenario where the diff
 touches core, the fixtures, the CLI or the flake, never the smoke set
-in their place; the module, demo and visitors VM tests run where the
-package changed; and the preview's sign-in is smoke-checked, by the
+in their place; the module check, the flake's one check of the host,
+which boots no VM, runs where the package changed; and the preview's
+sign-in is smoke-checked, by the
 `Test accounts` list it shows Lanterne's fixture members under. A
 nightly full run, `--full`, judges main's head by every scenario, so
 the timing and engine flakes a selection misses still show. Each

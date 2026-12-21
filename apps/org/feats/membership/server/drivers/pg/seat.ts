@@ -26,10 +26,11 @@ export async function seats(db: Db, by: { circle?: string; member?: string }): P
 // The mandates a member holds on the verdict date, as `circle_person.holds`
 // gives them: what `circle_person.may` grants them, before any limit is
 // spent, the participant's once for each circle they sit in, a circle's
-// copy of the default bundle by its role and its template's policy.
+// copy of the default bundle by its role and its template's policy; a
+// role held for a record holds it once for each record, its id naming it.
 export async function held(db: Db, member: string): Promise<Held[]> {
   const { rows } = await db.query<Omit<Held, 'sentence'>>(
-    `SELECT md.id || '@' || h.circle AS id, md.power, coalesce(md.policy, tm.policy) AS policy, cella.minor(md."limit") AS "limit",
+    `SELECT md.id || '@' || h.circle || coalesce('#' || h.record, '') AS id, md.power, coalesce(md.policy, tm.policy) AS policy, cella.minor(md."limit") AS "limit",
        coalesce(cg.role, md.grantee) AS role, h.circle, c.name AS "circleName"
      FROM circle_person.holds($1, cella.verdict_date()) h
      JOIN circle.mandate md ON md.id = h.mandate

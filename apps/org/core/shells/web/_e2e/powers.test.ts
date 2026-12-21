@@ -3,7 +3,10 @@
 // lists a line exactly where `circle_person.may` or `circle_person.entitled`
 // grants it on the verdict date, each read signed in as the person whose
 // page it is, but that a non-member, who reads none of the structure,
-// finds no mandate on their own tab, their rights alone. Camille's tab
+// finds no mandate on their own tab, their rights alone. Each line of the
+// tab and of its Powers held is its own row, its id named once, since the
+// kit's table keys rows by id: a role held for many records lists a line
+// for each record, never one per pair of them. Camille's tab
 // names the manager's tenure, 2024 to 2028, and its 20 000 € commit;
 // Hugo's, Brand's lead, the lead's approve-expense within 1 000 € a
 // month, its budget unchecked; and Inès's, read as herself, her rights as
@@ -60,7 +63,7 @@ after(async () => {
   await su.end()
 })
 
-test('for every person and every power, their own tab lists a line exactly where entitled grants it, or may for a member, who reads the structure', async () => {
+test('for every person and every power, their own tab lists a line exactly where entitled grants it, or may for a member, who reads the structure, each line its own row', async () => {
   const people = (await all<{ address: string }>('SELECT address FROM person.person ORDER BY address')).map((p) => p.address)
   const powers = (await all<{ power: string }>('SELECT power FROM circle.mandate UNION SELECT power FROM circle.right ORDER BY power')).map((p) => p.power)
   assert.ok(people.length >= 12 && powers.length > 30, `${people.length} people, ${powers.length} powers`)
@@ -69,6 +72,9 @@ test('for every person and every power, their own tab lists a line exactly where
     const listed = await seats.powers(reader(app, person), person)
     const member = (await reader(app, person).query<{ inside: boolean }>('SELECT circle.inside() AS inside')).rows[0].inside
     lines += listed.length
+    const ids = (rows: { id: string }[]) => rows.map((r) => r.id).filter((id, i, list) => list.indexOf(id) !== i)
+    assert.deepEqual(ids(listed), [], `${person}: each power's line is its own row`)
+    assert.deepEqual(ids(await seats.held(reader(app, person), person)), [], `${person}: each mandate held is its own row`)
     const by = new Set(listed.map((p) => p.power))
     for (const power of powers) {
       const granted = (await all<{ g: boolean }>(

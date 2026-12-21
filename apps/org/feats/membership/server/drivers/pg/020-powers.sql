@@ -1,7 +1,9 @@
 -- The powers a person holds on the verdict date, as their page's Powers
 -- tab lists them, written once: each mandate a seat gives them
 -- (`circle_person.holds`), in the circle of the seat that holds it, with
--- the tenure it is held by where it is a role's, and each right they hold
+-- the tenure it is held by where it is a role's, the one held for the
+-- record `holds` names, or for none, so a role held for many records
+-- lists a line for each and never one per pair, and each right they hold
 -- as one of the people it names (`circle_person.rights`). It reads as
 -- its caller, under the seats' and the mandates' row-level policies, so
 -- the tab shows another person only what its reader reads.
@@ -19,6 +21,7 @@ BEGIN ATOMIC
   JOIN circle.circle c ON c.id = h.circle
   LEFT JOIN circle.grantee cg ON cg.id = md.grantee AND cg.kind = 'circle_role'
   LEFT JOIN circle.tenure t ON t.holder = powers_of.person AND t.role = coalesce(cg.role, md.grantee) AND t.circle = h.circle
+    AND t.held IS NOT DISTINCT FROM h.record
     AND (t.since IS NULL OR t.since <= cella.verdict_date()) AND (t.until IS NULL OR t.until > cella.verdict_date())
   LEFT JOIN circle.role r ON r.id = t.role
   LEFT JOIN circle.circle sc ON sc.id = md.scope

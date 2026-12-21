@@ -1,6 +1,6 @@
 +++
 title = "Membership"
-updated = 2026-12-20
+updated = 2026-12-21
 +++
 
 A person's membership, from invited to exited, with the shares they hold.
@@ -564,14 +564,19 @@ is held in, the role, the tenure that holds the role, from and until,
 or the seat alone for the participant's, and the mandate, with its
 limit per write, or its budget and its period, said to be unchecked,
 since `may` checks no budget yet, and what it covers, the whole coop,
-a circle or the seat's own circle, each mandate linking to its page and
-its chain ([the shell](../../core/feats/circle/index.md#shell)). A power
-held twice, by two seats or two mandates, lists each. A power held by a
+a circle, the seat's own circle or the record its tenure is held for,
+each mandate linking to its page and its chain ([the
+shell](../../core/feats/circle/index.md#shell)). A power held twice, by
+two seats or two mandates, lists each, and a mandate of a role held for
+a record lists once for each record its holder holds the role for, each
+line the one tenure held for that record, so every line is its own
+row. A power held by a
 right names what the person is, person, member or employee, that gives
 it, and covers what is their own. It reads `circle_person.holds` and
 `circle_person.rights`, the two places a person's mandates and rights are
 read, and joins them only to the tenure, the circles and the mandate or
-right they name, so it lists exactly what the guard grants. Whoever
+right they name, a seat's tenure by the record `holds` names it held
+for, or none, so it lists exactly what the guard grants. Whoever
 reads the person's seats, a member, reads the mandates they hold by
 them, and a non-member reads none, not even on their own page; their
 rights the person reads on their own page, member or not, by

@@ -45,8 +45,9 @@ another, and nothing connects the two. Cella puts them together:
   motion grants a mandate, and the mandate is what lets someone act.
 - **Rules the system keeps.** Every write is checked against the coop's
   own adopted policies before it takes effect. If you hold no mandate to
-  pay a supplier, the payment is refused, and the refusal says what
-  would fix it.
+  pay a supplier, the payment is refused, and the refusal says the
+  rule's own words and what would fix it, the same in the page's
+  preview as from the notary.
 - **A signed log.** Each member signs their actions on their own
   device. A notary inside the coop's database runs the checks and
   appends every accepted action to a hash-chained, signed log. Fold the
@@ -67,8 +68,9 @@ any democratically governed organization eventually.
 
 The quickest way is the [live demo](https://demo.cella.coop). It runs
 Lanterne, a made-up creative agency run as a worker coop by its ten
-members. You get a copy of your own and can sign in as any member.
-Every name and number in it is invented.
+members. You get a copy of your own, which you can share by link to
+work in it together or reset to start over, and you can sign in as any
+member. Every name and number in it is invented.
 
 ## Run it locally
 
@@ -125,34 +127,41 @@ against.
 
 The code follows the **Graft Architecture**: an app is a tree of
 nodes, each a core that cannot be removed, the optional **feats** on it,
-and the **grafts** that own the relationships between feats. Six
-axioms hold it together, most of them enforced by checks:
+the **grafts** that own the relationships between feats, and the
+**plugins** that tie one feat to another and keep nothing of their own.
+Five axioms hold it together, most of them enforced by checks:
 
-1. **Nesting.** An app is a tree of nodes; a graft sits in the lowest
-   node holding all the feats it joins.
-2. **Ancestry.** A feat depends only on the cores above it, never on
-   another feat.
-3. **Grafting.** A relationship between feats lives in the graft that
-   joins them, which may build on smaller grafts.
-4. **Ownership.** A slice owns its Postgres schema, who may read it and
-   every write to it; every write goes through the notary.
-5. **Layering.** A slice's layers import inward only; other slices use
-   its contract, never its internals.
-6. **Modularity.** Each coop chooses the modules its tree is made of.
-   (Ruled, not built yet.)
+1. **Sealing.** A feat reaches only core, never another feat. Only
+   plugins and grafts name two feats, and only a slice's own commands
+   write its data, each through the notary.
+2. **Grafting.** A graft exists only when all its feats are installed,
+   and holds only what needs them all. A plugin holds no memory.
+3. **Layering.** A slice's layers import only the layers below them;
+   other slices use only its public models and its api.
+4. **Composition.** Only shells compose. Each coop's shell is built
+   from the feats it installs, and a coop installs a feat by motion.
+5. **Evolution.** A public contract expands, migrates or contracts,
+   never changes in place.
 
+Permissions follow the records. A link between two records reads only
+where both of them read, and making one needs power over every circle
+it binds, so a graft grants nothing of its own.
 [Architecture](_corpus/doc/architecture.md) states each axiom with the
-check that enforces it.
+check that enforces it, and [Enforcement](_corpus/doc/enforcement.md)
+lists every rule with its check.
 
 The tree:
 
 | Path | What |
 |---|---|
-| `apps/org/core/` | what every coop has: circles, people, policies, the notary, crypto, the log and the UI kit |
+| `apps/org/core/feats/` | what every coop has: circles, people, policies, files, custom fields and analytics |
+| `apps/org/core/grafts/` | the grafts joining core's feats, such as `circle-person` |
+| `apps/org/core/libs/` | core's libraries: the crypto, the log, the database, the guards and the UI kit |
+| `apps/org/core/notary/` | the notary, a Postgres extension written in Rust |
+| `apps/org/core/shells/` | the shells: `cli`, the `cella` CLI; `web`, a SvelteKit app that mounts every slice; `analytics`, DuckDB over the queries slices publish; and `mcp`, a coop's calls as tools for an agent |
 | `apps/org/feats/` | the optional feats: motions, membership, accounts, invoices, projects, documents and more |
 | `apps/org/grafts/` | the grafts joining them, named by their feats, such as `invoice-project` |
-| `apps/org/core/shells/cli/` | `cella`, the CLI |
-| `apps/org/core/shells/web/` | the web shell, a SvelteKit app that mounts every slice |
+| `apps/org/plugins/` | the plugins, named by their owner and host, such as `timesheet-employment` |
 | `apps/org/fixtures/lanterne/` | Lanterne, the mock coop |
 | `apps/site/` | the landing site at [cella.coop](https://cella.coop), built with Astro |
 | `packages/brand/` | the house style: tokens, fonts, mark and wordmark |
@@ -175,6 +184,12 @@ cella test    # Rust and tool tests, each slice's tests, then the end-to-end sce
 
 `cella test` needs the database running (`cella db start`).
 
+A host runs a release, never main itself. `cella release qualify` judges
+a commit of main and records its verdict; `cella release deploy` puts a
+qualified release on a host, proves it live and switches back by itself
+if the proof fails; and `cella release rollback` returns a host to the
+release it ran before ([releases](_corpus/doc/operations.md#releases)).
+
 ## Docs
 
 - [Vision](_corpus/doc/vision.md): what cella is for, and the few
@@ -183,10 +198,14 @@ cella test    # Rust and tool tests, each slice's tests, then the end-to-end sce
   grafts, guards and the shell.
 - [Trust](_corpus/doc/trust.md): the three kinds of command, the notary
   and the log, keys, personal data, current limits.
+- [Conflicts](_corpus/doc/conflicts.md): every command paired against
+  the writes it can contend with, to test its label.
+- [Enforcement](_corpus/doc/enforcement.md): every rule with the check
+  that refuses it.
 - [Ratchet](_corpus/doc/ratchet.md): the path from a hosted pilot to
   zero trust.
 - [Operations](_corpus/doc/operations.md): running a coop's server,
-  keys, backups and upgrades.
+  keys, backups, releases and upgrades.
 - [Users](_corpus/doc/users.md): who cella is for, starting with worker
   coops.
 - [Legal forms](_corpus/doc/forms.md): the legal forms cella models,

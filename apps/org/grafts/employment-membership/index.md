@@ -49,6 +49,17 @@ the assembly's, unless the write that makes it names another.
 |---|---|---|---|---|
 | `employment-membership:candidacy:open` | confluent | `apply-membership` | each item alone | a fact, once to a worker: two openings of one candidacy cannot both stand, whichever comes first |
 
+A candidacy is this graft's own record, in the circle of the contract
+it is of, judged there by `apply-membership`, and binds nothing past it
+but its worker, a person, which is no end. Its one end is the contract,
+its record's own: `001-employment-membership.sql` registers the
+payload's `worker`, read by `employment_membership.owning(id)`, the
+circle of their contract through employment's `employment.contracts`,
+by `apply-membership`, so the contract's circle is judged as the
+contract holds it, and declares the same `worker` a member by
+`circle_person.register_unbound`, which binds no membership ([permission
+propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+
 Every command takes a list of items and answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,

@@ -2,7 +2,8 @@
 // holding the app's core, the contact and invoice feats and this graft:
 // an invoice of Web's linked to its client is refused while Web enables
 // neither contact nor invoice, then while it enables contact alone, each
-// refusal naming the feature and Web, and settles once it enables both,
+// refusal naming the feature and Web, the contact's saying the link binds
+// a record of Web's, and settles once it enables both,
 // its entry naming the invoice's circle. Run by `cella test slice
 // contact-invoice`.
 
@@ -22,8 +23,8 @@ const actor = 'julien@test.example'
 const as: Deps = { db, actor, sign: signer(scope, actor, fixture(actor, 'laptop')) }
 const reason = (out: { state: string; reason?: string }) => (out.state === 'refused' ? (out.reason ?? '') : `not refused: ${out.state}`)
 const enable = (circle: string, feat: string) => db.query('INSERT INTO circle.enabled_feature (circle, feat) VALUES ($1, $2)', [circle, feat])
-const refusal = (feat: string, circle: string, enables: string) =>
-  new RegExp(`^${feat} is not enabled in ${circle}, which enables ${enables}: enabling ${feat} in ${circle} \\(enable-feature, arrange-features\\) would allow it$`)
+const refusal = (feat: string, circle: string, enables: string, bound = false) =>
+  new RegExp(`^${bound ? `contact-invoice:billing:link binds a record of ${circle}: ` : ''}${feat} is not enabled in ${circle}, which enables ${enables}: enabling ${feat} in ${circle} \\(enable-feature, arrange-features\\) would allow it$`)
 
 before(async () => {
   await db.connect()
@@ -38,7 +39,7 @@ before(async () => {
   await db.query('DELETE FROM cella.keyring')
   await db.query(`INSERT INTO cella.keyring (fn, owner) VALUES ('public.anyone(text, bytea)', 'test')`)
   await db.query(`INSERT INTO circle.circle (id, name) VALUES ('web', 'Web')`)
-  await db.query(`INSERT INTO contact.contact (id, name, client) VALUES ('halles', 'Les Halles Paysannes', 'active')`)
+  await db.query(`INSERT INTO contact.contact (circle, id, name, client) VALUES ('web', 'halles', 'Les Halles Paysannes', 'active')`)
   await db.query(`INSERT INTO invoice.series (name, next) VALUES ('F-2026', 2)`)
   // An invoice of one line, its net its line's, made in one transaction
   // since its lines balancing it is checked at commit.
@@ -60,7 +61,7 @@ after(async () => {
 
 test("an invoice of Web's is linked to its client only once Web enables contact and invoice", async () => {
   const c = 'web'
-  assert.match(reason(await link({ invoice: 'F-2026-0001', contact: 'halles' }, as)), refusal('contact', c, 'no feature'))
+  assert.match(reason(await link({ invoice: 'F-2026-0001', contact: 'halles' }, as)), refusal('contact', c, 'no feature', true))
   await enable(c, 'contact')
   assert.match(reason(await link({ invoice: 'F-2026-0001', contact: 'halles' }, as)), refusal('invoice', c, 'contact'))
   await enable(c, 'invoice')

@@ -158,6 +158,25 @@ so it only expands (`cella check public`): `project:project:budget`.
 | `manage-project` | the circle leads and the manager |
 | `set-budget` | the leads up to 15 000 €, the manager up to 50 000 € |
 | `discuss` | every seat, in every circle |
+| `charge-project` | each project member over the project they hold the role for, and finance over every project, by m-2026-005 |
+
+`charge-project` is the power to file a record onto a project: an
+expense rebilled to it (expense-project's `expense-project:expense:rebill`)
+or an invoice charged to it (invoice-project's
+`invoice-project:invoice:link`). No command of the project's own needs
+it: each graft registers the project its op binds with it
+(`circle_person.register_binding`, the end's kind `projects`), so core's
+guard on the power judges it over the project's circle beside the
+power over the record's own
+([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+Who holds it is the coop's, granted by motion: a mandate scoped `held`
+on the project member role covers the one project its holder holds the
+role for and no other of the same circle
+([mandates](../../core/feats/circle/index.md#mandates)), and one scoped
+to the coop every project. `003-reads.sql` names it among the powers
+that read projects, so its holder over a circle reads that circle's
+projects, as `manage-project`'s does; a mandate scoped `held` opens no
+rows.
 
 ## Invariants
 

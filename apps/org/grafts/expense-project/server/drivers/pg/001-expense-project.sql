@@ -43,9 +43,36 @@ INSERT INTO cella.guard (op, fn, owner) VALUES ('expense-project:expense:rebill'
 INSERT INTO cella.power (op, power, amount, owner) VALUES
   ('expense-project:expense:rebill', 'claim-expense', NULL, 'expense-project');
 
+-- A filing binds its project too, so it needs charge-project over the
+-- project's circle as well: the project's owning circle, read from the
+-- project by the id the payload's `project` names, null where there is
+-- none, its kind `projects`, so a project member's mandate scoped held
+-- covers the project they hold the role for. circle-person's guard
+-- judges the expense's circle first, then this one.
+CREATE FUNCTION expense_project.bound(project text) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT p.circle FROM project.portfolio p WHERE p.id = bound.project;
+END;
+
+SELECT circle_person.register_binding('expense-project:expense:rebill', 'project', 'expense_project.bound(text)', 'charge-project', 'expense-project', 'projects');
+
 -- What each project's members spent for it is its analytical contract's,
 -- `expense_project.spent`, read through the port (analytics.sql).
 
 GRANT USAGE ON SCHEMA expense_project TO cella_app, cella_guards;
 GRANT SELECT ON expense_project.rebill TO cella_app, cella_guards;
 GRANT INSERT, UPDATE ON expense_project.rebill TO cella_app;
+
+-- Its record's own feat is an end too (architecture.md, "Permission
+-- propagation"): the expense's circle, read from the expense by the id the payload's `expense`
+-- names through expense's published query, `expense.claims`, never its table, null
+-- where there is none, so circle-person's guard judges claim-expense over the
+-- circle the expense is in, and not only over the one the payload names.
+CREATE FUNCTION expense_project.owning(id text) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT r.circle FROM expense.claims r WHERE r.id = owning.id;
+END;
+
+SELECT circle_person.register_binding('expense-project:expense:rebill', 'expense', 'expense_project.owning(text)', 'claim-expense', 'expense-project');

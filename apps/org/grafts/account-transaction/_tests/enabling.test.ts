@@ -3,9 +3,11 @@
 // this graft: an entry carried over, the root's as every entry its write
 // names no circle for, is refused while the root enables neither account
 // nor transaction, then while it enables account alone, each refusal
-// naming the feature and the root, and settles once it enables both, its
-// entry naming the entry's circle. Run by `cella test slice
-// account-transaction`.
+// naming the feature and the root and saying the carry binds the account
+// it opens, a record of the root's, both features naming carry-books, the
+// power it binds that account by, and settles once it
+// enables both, its entry naming the entry's circle. Run by `cella test
+// slice account-transaction`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -23,8 +25,8 @@ const actor = 'julien@test.example'
 const as: Deps = { db, actor, sign: signer(scope, actor, fixture(actor, 'laptop')) }
 const reason = (out: { state: string; reason?: string }) => (out.state === 'refused' ? (out.reason ?? '') : `not refused: ${out.state}`)
 const enable = (circle: string, feat: string) => db.query('INSERT INTO circle.enabled_feature (circle, feat) VALUES ($1, $2)', [circle, feat])
-const refusal = (feat: string, circle: string, enables: string) =>
-  new RegExp(`^${feat} is not enabled in ${circle}, which enables ${enables}: enabling ${feat} in ${circle} \\(enable-feature, arrange-features\\) would allow it$`)
+const refusal = (feat: string, circle: string, enables: string, bound = false) =>
+  new RegExp(`^${bound ? `account-transaction:entry:carry binds a record of ${circle}: ` : ''}${feat} is not enabled in ${circle}, which enables ${enables}: enabling ${feat} in ${circle} \\(enable-feature, arrange-features\\) would allow it$`)
 
 before(async () => {
   await db.connect()
@@ -52,12 +54,12 @@ test("an entry carried over is the root's, carried only once the root enables ac
   assert.match(reason(await carry(
       { date: '2026-10-20', label: 'Carried over: paper', lines: [{ account: '6064', side: 'debit', cents: 45_00 }, { account: '401', side: 'credit', cents: 45_00 }], accounts: [{ code: '6064', label: 'Office supplies' }] },
       as,
-    )), refusal('account', c, 'no feature'))
+    )), refusal('account', c, 'no feature', true))
   await enable(c, 'account')
   assert.match(reason(await carry(
       { date: '2026-10-20', label: 'Carried over: paper', lines: [{ account: '6064', side: 'debit', cents: 45_00 }, { account: '401', side: 'credit', cents: 45_00 }], accounts: [{ code: '6064', label: 'Office supplies' }] },
       as,
-    )), refusal('transaction', c, 'account'))
+    )), refusal('transaction', c, 'account', true))
   await enable(c, 'transaction')
   const out = await carry(
       { date: '2026-10-20', label: 'Carried over: paper', lines: [{ account: '6064', side: 'debit', cents: 45_00 }, { account: '401', side: 'credit', cents: 45_00 }], accounts: [{ code: '6064', label: 'Office supplies' }] },

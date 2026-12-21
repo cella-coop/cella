@@ -160,7 +160,10 @@ print and paper bills up to 1 200 € a bill.
 Leads and the manager run projects and set their budgets, the leads up to
 15 000 € and Camille up to 50 000 €, and approve timesheets, a lead
 those of their own circle's members; Julien, seated in the assembly as
-treasurer, approves everyone's, as Camille does. Every member creates
+treasurer, approves everyone's, as Camille does. Each project member files
+their expenses onto the project they work on, and Julien charges
+invoices and expenses to any project, by `charge-project`, which
+m-2026-005 grants on 20 June 2026. Every member creates
 and moves tasks; every worker logs their own time and claims their
 expenses, by an employee's rights.
 Camille hires; a worker employed a year applies to join by their own

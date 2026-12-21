@@ -28,3 +28,16 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
 -- end, as a person is: it registers no end, and is judged over the
 -- task's circle alone (architecture.md, "Permission propagation").
 SELECT circle_person.register_unbound('membership-task:task:assign', 'member', 'membership-task');
+
+-- Its record's own feat is an end too (architecture.md, "Permission
+-- propagation"): the task's circle, read from the task by the id the payload's `task`
+-- names through task's published query, `task.worklist`, never its table, null
+-- where there is none, so circle-person's guard judges edit-task over the
+-- circle the task is in, and not only over the one the payload names.
+CREATE FUNCTION membership_task.owning(id text) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT r.circle FROM task.worklist r WHERE r.id = owning.id;
+END;
+
+SELECT circle_person.register_binding('membership-task:task:assign', 'task', 'membership_task.owning(text)', 'edit-task', 'membership-task');

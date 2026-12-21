@@ -6,27 +6,42 @@
 // views it reads, but the op's own slice, and the circles and the
 // people, which every guard reads to judge authority and no graft joins.
 // A guard motion's register functions attach binds on every op they
-// attach it to, as its literal row would. A bare name reaches only the catalog: a slice makes a function only in
+// attach it to, as its literal row would, and so does each function a
+// graft registers by circle_person.register_binding to read an end of
+// an op, which core's guard on every command reads. A bare name reaches only the catalog: a slice makes a function only in
 // its own schema and sets no search_path but the catalog's, which the
 // SQL check refuses, and its refusals are this tool's. They are written
 // to `apps/org/flows.json`, which is committed: each op a guard binds an
 // end of, each end and the guards that read it. With --check it refuses a
 // file that differs from what the guards read, naming the op and the end
 // gained or lost, or the guards that read it now; without, it writes the
-// file.
+// file. Either way it refuses an op whose registered ends differ from
+// those it binds (`registered`), every op a graft guards among them, a
+// feat's as its own, but the feats' ops `tools/guarded.mjs` lists, a list
+// that only shrinks, and the grafts' ops it lists apart as holding no
+// power of their own, each with why.
 //
 //   node tools/flows.mjs [--check] [<repo>]
 
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { checkSql } from './sql-check.mjs'
 
 export const FILE = 'apps/org/flows.json'
 
+// The feats' ops a graft guards that register no end yet, a list that
+// only shrinks, and apart the grafts' ops that hold no power of their own.
+export const GUARDED = 'tools/guarded.mjs'
+
 // What a guard reads to judge authority, never a record it binds: core's
 // circles and people, which feat-check refuses a graft joining.
 const AUTHORITY = new Set(['circle', 'person'])
+
+// The feat whose records are the coop's members: a member is no end, as
+// a person is, so an op its graft declares names one
+// (`circle_person.register_unbound`) binds no end there.
+const MEMBERS = 'membership'
 
 // The feats an end may be, by schema: the app's and its core's.
 function feats(repo) {
@@ -58,12 +73,13 @@ function guard(found, fn) {
   return found.bodies.has(sig) ? [sig] : [...found.bodies.keys()].filter((s) => s.split('(')[0] === sig.split('(')[0])
 }
 
-// Every guard on an op: each registered as a literal row, and each that
+// Every guard on an op: each registered as a literal row, each that
 // motion's register functions attach (motion/server/drivers/pg/
 // 005-action.sql, 003-cites.sql), whichever file came first: a guard on
 // what a motion asks to motion:motion:propose and every op listed as
 // putting a motion, and a guard covering cited writes to every op listed
-// as citing one.
+// as citing one; and each end's function a graft registers on an op,
+// which core's guard `circle_person.empowered` reads.
 function guards(found) {
   const puts = ['motion:motion:propose', ...(found.puts ?? []).map((p) => p.op)]
   const cites = (found.cites ?? []).map((c) => c.op)
@@ -71,29 +87,115 @@ function guards(found) {
     ...found.guards,
     ...(found.asks ?? []).flatMap((g) => puts.map((op) => ({ ...g, op }))),
     ...(found.covers ?? []).flatMap((g) => cites.map((op) => ({ ...g, op }))),
+    ...(found.bindings ?? []).map((b) => ({ op: b.op, fn: b.fn, owner: b.owner })),
   ]
+}
+
+// The feats a function reads, through what it calls and the views it
+// reads, but the op's own slice's and the circles' and the people's.
+function ends(found, fn, op, feats) {
+  const own = op.split(':')[0].replaceAll('-', '_')
+  const read = [...reached(found, guard(found, fn))].flatMap((f) => [...found.bodies.get(f).reads])
+  return [...new Set(read.map((r) => r.split('.')[0]))].filter((end) => feats.has(end) && end !== own && !AUTHORITY.has(end))
 }
 
 // Each op's ends from the guards the SQL check reads: op, end, then the
 // guards reading it, each sorted, so the file is the same on every run.
-export function derive(found, ends) {
+export function derive(found, feats) {
   const flows = {}
   for (const g of guards(found)) {
     if (!g.fn) {
       continue
     }
-    const own = g.op.split(':')[0].replaceAll('-', '_')
-    const read = [...reached(found, guard(found, g.fn))].flatMap((f) => [...found.bodies.get(f).reads])
-    for (const end of new Set(read.map((r) => r.split('.')[0]))) {
-      if (!ends.has(end) || end === own || AUTHORITY.has(end)) {
-        continue
-      }
+    for (const end of ends(found, g.fn, g.op, feats)) {
       const op = (flows[g.op] ??= {})
       op[end] = [...new Set([...(op[end] ?? []), g.fn])].sort()
     }
   }
   const sorted = (o) => Object.fromEntries(Object.keys(o).sort().map((k) => [k, o[k]]))
   return sorted(Object.fromEntries(Object.entries(flows).map(([op, e]) => [op, sorted(e)])))
+}
+
+// Where an op's registered ends differ from those it binds
+// (architecture.md, "Permission propagation"). A binding registers one
+// end alone: the feat its member names, where it names one its graft
+// joins, or else the one such feat its function reads; and it binds that
+// end only where its function reads a record of it. One reading no feat
+// its graft joins, one naming a feat it does not read, and one whose
+// member names no feat while it reads two are each refused, as
+// registering an end it does not bind. An op a graft guards, registers a
+// power for or registers an end of, its own or a feat's, binds an end it
+// does not register where its guards read any feat a graft guarding it
+// joins that no binding of it registers, its record's own among them, so
+// no graft leaves the end that matters unregistered by registering
+// another in its place, by a function reading both, or by guarding a
+// feat's op and registering nothing; only the members' may go
+// unregistered, where the graft declares the op names one, the ends of a
+// feat's op `tools/guarded.mjs` lists, until it registers one, and those
+// of a graft's own op it lists apart as holding no power of its own,
+// whose ends core's guard on the power would never judge. A graft's own
+// op on the feats' list is refused, so no graft command is exempted
+// silently, and so is one listed apart that holds a power.
+export function registered(found, flows, feats, pending = new Set(), unpowered = new Map()) {
+  const out = []
+  const grafted = (owner) => typeof owner === 'string' && owner.includes('-')
+  const joins = (graft) => new Set(graft.split('-'))
+  const read = (b) => ends(found, b.fn, b.op, feats).filter((end) => joins(b.owner).has(end))
+  const named = (b) => joins(b.owner).has(b.member)
+  const end = (b) => {
+    const r = read(b)
+    return named(b) ? (r.includes(b.member) ? b.member : null) : r.length === 1 ? r[0] : null
+  }
+  for (const b of found.bindings ?? []) {
+    const r = read(b)
+    const at = `${b.at ?? b.owner}: ${b.op} registers the end ${b.member} by ${b.fn}`
+    if (!r.length) {
+      out.push(`${at}, which reads no record of a feat ${b.owner} joins, so it binds none: read the end's circle through the published query of the feat whose record it binds`)
+    } else if (named(b) && !r.includes(b.member)) {
+      out.push(`${at}, which reads ${r.join(' and ')} and no record of ${b.member}, so it binds none there: read ${b.member}'s circle through ${b.member}'s published query`)
+    } else if (!named(b) && r.length > 1) {
+      out.push(`${at}, which reads ${r.join(' and ')}, so which end it binds is not one: read only the published query of the feat whose record it binds`)
+    }
+  }
+  const owners = new Map()
+  const own = (op, owner) => grafted(owner) && (owners.get(op) ?? owners.set(op, new Set()).get(op)).add(owner)
+  for (const p of (found.powers ?? []).filter((p) => p.graft)) own(p.op, p.owner)
+  for (const g of guards(found)) own(g.op, g.owner)
+  const registers = (op) => (found.bindings ?? []).some((b) => b.op === op) || (found.powers ?? []).some((p) => p.graft && p.op === op)
+  const guarded = (op) => guards(found).some((g) => g.op === op && grafted(g.owner))
+  const graftOwn = (op) => grafted(op.split(':')[0])
+  for (const op of pending) {
+    if (graftOwn(op)) {
+      out.push(`${op} is listed in ${GUARDED} with the feats' ops, and it is a graft's own: register each end it binds by circle_person.register_binding, or, where it holds no power of its own, list it in unpowered with why`)
+    } else if (!guarded(op)) {
+      out.push(`${op} is listed in ${GUARDED}, and no graft guards it: drop it from the list`)
+    } else if (registers(op)) {
+      out.push(`${op} is listed in ${GUARDED}, and a graft registers an end or a power for it, so it registers each end it binds: drop it from the list`)
+    }
+  }
+  for (const op of unpowered.keys()) {
+    if (!graftOwn(op)) {
+      out.push(`${op} is listed in ${GUARDED} as unpowered, and it is a feat's op, not a graft's own: list it with the feats' ops, or register each end it binds`)
+    } else if ((found.powers ?? []).some((p) => p.op === op)) {
+      out.push(`${op} is listed in ${GUARDED} as unpowered, and it holds a power, so core's guard judges each end it registers: register each end it binds and drop it from the list`)
+    } else if ((found.bindings ?? []).some((b) => b.op === op)) {
+      out.push(`${op} is listed in ${GUARDED} as unpowered, and a graft registers an end for it: drop it from the list`)
+    } else if (!guarded(op)) {
+      out.push(`${op} is listed in ${GUARDED} as unpowered, and no graft guards it: drop it from the list`)
+    }
+  }
+  const exempt = (op) => !registers(op) && ((pending.has(op) && !graftOwn(op)) || unpowered.has(op))
+  for (const [op, by] of owners) {
+    const joined = new Set([...by].flatMap((g) => [...joins(g)]))
+    const bound = new Set((found.bindings ?? []).filter((b) => b.op === op).map(end).filter(Boolean))
+    const member = (found.unbound ?? []).some((u) => u.op === op)
+    const left = Object.keys(flows[op] ?? {}).filter((end) => joined.has(end) && !bound.has(end) && !(member && end === MEMBERS))
+    if (left.length && !exempt(op)) {
+      const by = [...new Set(left.flatMap((end) => flows[op][end]))].join(', ')
+      out.push(`${op} binds ${left.join(' and ')}, read by ${by}, and registers ${bound.size ? [...bound].join(' and ') : 'no end'}: it registers each end it binds, its record's own among them, by circle_person.register_binding, with the power that end's feat names`)
+    }
+  }
+  return out.sort()
 }
 
 // What the guards read, from the tree's SQL. A tree the SQL check refuses
@@ -108,7 +210,17 @@ export async function read(repo) {
   }
   const found = { powers: [], guards: [], cites: [], stances: [], puts: [], personal: [], impersonal: [], columns: [], foreign: [], follows: [] }
   const errors = await checkSql(repo, ['apps/org'], known, found)
-  return { flows: derive(found, feats(repo)), errors }
+  const flows = derive(found, feats(repo))
+  return { flows, errors, registered: registered(found, flows, feats(repo), ...(await listed(repo))) }
+}
+
+// The ops the repository checked lists as guarded and registering no end
+// yet, the feats' and apart the grafts' that hold no power of their own
+// (`tools/guarded.mjs`), none where it holds no list.
+async function listed(repo) {
+  const file = join(repo, GUARDED)
+  const list = existsSync(file) ? await import(`${pathToFileURL(file).href}?${statSync(file).mtimeMs}`) : {}
+  return [list.pending ?? new Set(), list.unpowered ?? new Map()]
 }
 
 // Where a recorded file and what the guards read part: each op and end
@@ -136,10 +248,15 @@ async function main(argv) {
   const check = argv.includes('--check')
   const repo = argv.filter((a) => !a.startsWith('--'))[0] ?? join(fileURLToPath(import.meta.url), '../..')
   const file = join(repo, FILE)
-  const { flows, errors } = await read(repo)
+  const { flows, errors, registered } = await read(repo)
   if (errors.length) {
     console.error(errors.join('\n'))
     console.error(`flows: ${errors.length} refused by the SQL check`)
+    process.exit(1)
+  }
+  if (registered.length) {
+    console.error(registered.join('\n'))
+    console.error(`flows: ${registered.length} ops register ends other than those they bind (architecture.md, "Permission propagation")`)
     process.exit(1)
   }
   const count = `${Object.keys(flows).length} ops bind ${Object.values(flows).reduce((n, e) => n + Object.keys(e).length, 0)} ends`

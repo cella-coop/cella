@@ -44,6 +44,25 @@ Each reads only a filing whose own record its reader reads: an expense's project
 `expense-project:expense:rebill` (confluent, `claim-expense`, every employee's right, each item alone): files an expense
 under a project, replacing any it was under; the last filing wins.
 
+A filing binds its project too, so it also needs `charge-project` over
+the project's circle, the power the project feat names to file a record
+onto a project: `001-expense-project.sql` registers that end, the
+payload's `project` read by `expense_project.bound(project)`, the
+project's owning circle, its kind `projects`, with
+`circle_person.register_binding`, and core's guard on the power judges
+both, the expense's circle first. The expense is an end too, its
+record's own: the payload's `expense` read by
+`expense_project.owning(id)`, its circle through expense's
+`expense.claims`, by `claim-expense`, so the expense's circle is judged
+as the expense holds it. A mandate scoped `held` on the project
+member role covers the one project its holder holds the role for, so
+Sofia files her own expense under the Brand project she is a project
+member of, and filing it under another project of Brand's, which she is
+no project member of, or by an actor who neither is a project member of
+it nor holds the power over its circle, is refused, naming the project's
+circle and what would fix it
+([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+
 Every command takes a list of items and answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
@@ -147,6 +166,12 @@ project and the Project column, read as a reader of the expense alone,
 show its project as Restricted, never the coop; a project's expenses,
 read as a reader of the project alone, show the expense as a Restricted
 row, its totals the shared sums; and as a reader of both, each whole.
+`_tests/bound.test.ts`, core's guard of the power alone judging it: a
+project member of Brand's shop files their own expense under it, and
+under Brand's fair, which they are no project member of, is refused,
+naming Brand; one who is neither a project member of the shop nor holds
+`charge-project` over Brand is refused, naming Brand, and let once they
+hold it over the coop, as finance does.
 
 ## Code
 

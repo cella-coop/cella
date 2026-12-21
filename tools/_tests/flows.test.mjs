@@ -2,7 +2,8 @@
 // are the feats whose relations its guards read, through the functions
 // they call by name, but the op's own slice, the circles and the people;
 // `cella flows` writes them to apps/org/flows.json, and `cella check
-// flows` refuses one that differs (architecture.md, "Permission propagation").
+// flows` refuses one that differs, and an op whose registered ends differ
+// from those it binds (architecture.md, "Permission propagation").
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -10,7 +11,7 @@ import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { compare, FILE, read } from '../flows.mjs'
+import { compare, FILE, GUARDED, read } from '../flows.mjs'
 
 const tool = new URL('../flows.mjs', import.meta.url).pathname
 
@@ -49,8 +50,16 @@ const reads = `IF (SELECT sum(amount) FROM ledger.lines) < 0 THEN
     RETURN 'the ledger is short';
   END IF;`
 
+// A tree's list of the feats' ops a graft guards that register no end
+// yet, and apart the grafts' ops that hold no power of their own.
+function guarded(repo, ops, unpowered = []) {
+  mkdirSync(join(repo, 'tools'), { recursive: true })
+  writeFileSync(join(repo, GUARDED), `export const pending = new Set(${JSON.stringify(ops)})\nexport const unpowered = new Map(${JSON.stringify(unpowered.map((op) => [op, 'why']))})\n`)
+}
+
 // A throwaway tree: feats ledger and sale, the graft joining them, and
-// core's circles, which a guard reads to judge authority.
+// core's circles, which a guard reads to judge authority. Its graft's
+// guards on sale's ops read ledger and register no end, so it lists them.
 function tree(body = '', more = '') {
   const repo = mkdtempSync(join(tmpdir(), 'cella-flows-'))
   const at = (p) => join(repo, 'apps/org', p)
@@ -65,6 +74,7 @@ function tree(body = '', more = '') {
   sql('feats/ledger', ledger)
   sql('feats/sale', sale)
   sql('grafts/ledger-sale', graft(body, more))
+  guarded(repo, ['sale:sale:bill', 'sale:sale:void'])
   writeFileSync(at('feats/ledger/server/api/contract.ts'), `export const queries = { lines: { view: 'ledger.lines', by: [], columns: ['id'], order: [] } }\n`)
   return { repo, rewrite: (b, m = '') => writeFileSync(at('grafts/ledger-sale/server/drivers/pg/001.sql'), graft(b, m)) }
 }
@@ -172,7 +182,10 @@ function motioned(files) {
   writeFileSync(at('grafts/ledger-motion-sale/feat.toml'), 'name = "ledger-motion-sale"\n')
   return {
     repo,
-    write: () => files.forEach((text, i) => writeFileSync(join(graft, `00${i + 1}.sql`), text)),
+    write: () => {
+      files.forEach((text, i) => writeFileSync(join(graft, `00${i + 1}.sql`), text))
+      guarded(repo, ['motion:motion:propose', 'sale:sale:bill', 'sale:sale:cite', 'sale:sale:put', 'sale:sale:void'])
+    },
     // The ops listed, and no guard yet.
     empty: () => files.forEach((text, i) => writeFileSync(join(graft, `00${i + 1}.sql`), text === registered ? 'CREATE SCHEMA ledger_motion_sale;\n' : text)),
   }
@@ -277,4 +290,278 @@ test('compare names each op and end gained, lost or read by other guards', () =>
   assert.deepEqual(compare({ a: { x: ['g'] } }, { a: { x: ['g'] } }), [])
   assert.deepEqual(compare({}, { a: { x: ['g'] } }), [`a binds x, read by g, which ${FILE} does not name`])
   assert.deepEqual(compare({ a: { x: ['g'] } }, {}), [`a binds x in ${FILE}, which no guard on it reads now`])
+})
+
+// An op registers each end it binds, and no other: an end a graft
+// registers by circle_person.register_binding is its op's, read by the
+// function it registers, which core's guard reads; one read by a
+// function reading no feat its graft joins is refused, and so is an op
+// whose guards read any of its graft's feats it registers no end of, its
+// record's own among them.
+function bindable(more) {
+  const { repo, rewrite } = tree('', more)
+  const at = (p) => join(repo, 'apps/org', p)
+  mkdirSync(at('core/grafts/circle-person/server/drivers/pg'), { recursive: true })
+  writeFileSync(at('core/grafts/circle-person/feat.toml'), 'name = "circle-person"\n')
+  writeFileSync(at('core/grafts/circle-person/server/drivers/pg/001.sql'), 'CREATE SCHEMA circle_person;\n')
+  return { repo, rewrite }
+}
+
+const end = (body) => `CREATE FUNCTION ledger_sale.end_of(sale text) RETURNS text LANGUAGE sql STABLE BEGIN ATOMIC ${body} END;
+SELECT circle_person.register_binding('ledger:line:bill', 'sale', 'ledger_sale.end_of(text)', 'sell', 'ledger-sale');
+`
+
+test('an end a graft registers is its op\'s end, read by the function it registers', async () => {
+  const { repo } = bindable(end('SELECT s.circle FROM sale.sale s WHERE s.id = end_of.sale;'))
+  try {
+    const { flows, errors, registered } = await read(repo)
+    assert.deepEqual(errors, [])
+    assert.deepEqual(registered, [])
+    assert.deepEqual(flows['ledger:line:bill'], { sale: ['ledger_sale.end_of(text)'] })
+  } finally {
+    rmSync(repo, { recursive: true, force: true })
+  }
+})
+
+test('an op registering an end its guards do not read is refused, naming the op and the end', () => {
+  const { repo } = bindable(end('SELECT b.circle FROM ledger_sale.billed b WHERE b.sale = end_of.sale;'))
+  try {
+    const wrote = run(repo)
+    assert.equal(wrote.status, 1)
+    assert.match(wrote.stderr, /ledger:line:bill registers the end sale by ledger_sale\.end_of\(text\), which reads no record of a feat ledger-sale joins, so it binds none/)
+    assert.match(wrote.stderr, /flows: 1 ops register ends other than those they bind/)
+  } finally {
+    rmSync(repo, { recursive: true, force: true })
+  }
+})
+
+const posts = `INSERT INTO cella.power (op, power, amount, owner) VALUES ('ledger-sale:line:post', 'keep-books', NULL, 'ledger-sale');
+CREATE FUNCTION ledger_sale.posts(p jsonb) RETURNS text LANGUAGE sql STABLE AS $$ SELECT 'short' FROM ledger.lines l JOIN sale.sale s ON s.id = l.id WHERE l.amount < 0 $$;
+INSERT INTO cella.guard (op, fn, owner) VALUES ('ledger-sale:line:post', 'ledger_sale.posts(jsonb)', 'ledger-sale');
+`
+
+test('an op whose guards read ends it does not register is refused, naming the op and the ends, and passes once it registers both', () => {
+  const { repo, rewrite } = bindable(posts)
+  try {
+    const wrote = run(repo)
+    assert.equal(wrote.status, 1)
+    assert.match(wrote.stderr, /ledger-sale:line:post binds ledger and sale, read by ledger_sale\.posts\(jsonb\), and registers no end: it registers each end it binds, its record's own among them, by circle_person\.register_binding/)
+    rewrite('', posts + `CREATE FUNCTION ledger_sale.end_of(sale text) RETURNS text LANGUAGE sql STABLE BEGIN ATOMIC SELECT s.circle FROM sale.sale s WHERE s.id = end_of.sale; END;
+SELECT circle_person.register_binding('ledger-sale:line:post', 'sale', 'ledger_sale.end_of(text)', 'sell', 'ledger-sale');
+`)
+    const half = run(repo)
+    assert.equal(half.status, 1)
+    assert.match(half.stderr, /ledger-sale:line:post binds ledger, read by ledger_sale\.posts\(jsonb\), and registers sale/)
+    rewrite('', posts + `CREATE FUNCTION ledger_sale.end_of(sale text) RETURNS text LANGUAGE sql STABLE BEGIN ATOMIC SELECT s.circle FROM sale.sale s WHERE s.id = end_of.sale; END;
+SELECT circle_person.register_binding('ledger-sale:line:post', 'sale', 'ledger_sale.end_of(text)', 'sell', 'ledger-sale');
+CREATE FUNCTION ledger_sale.owning(line text) RETURNS text LANGUAGE sql STABLE BEGIN ATOMIC SELECT l.circle FROM ledger.lines l WHERE l.id = owning.line; END;
+SELECT circle_person.register_binding('ledger-sale:line:post', 'line', 'ledger_sale.owning(text)', 'keep-books', 'ledger-sale');
+`)
+    const again = run(repo)
+    assert.equal(again.status, 0, again.stderr)
+    assert.equal(run(repo, '--check').status, 0)
+  } finally {
+    rmSync(repo, { recursive: true, force: true })
+  }
+})
+
+test('a member is no end: the membership feat an op declares a member of goes unregistered, and its other ends do not', async () => {
+  const repo = mkdtempSync(join(tmpdir(), 'cella-flows-'))
+  const at = (p) => join(repo, 'apps/org', p)
+  try {
+    writeFileSync((mkdirSync(at(''), { recursive: true }), at('app.toml')), 'name = "org"\n')
+    for (const [name, text] of [
+      ['core/feats/circle', 'CREATE SCHEMA circle;\n'],
+      ['core/grafts/circle-person', 'CREATE SCHEMA circle_person;\n'],
+      ['feats/membership', 'CREATE SCHEMA membership;\nCREATE TABLE membership.member (circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle, id text PRIMARY KEY);\n'],
+      ['feats/sale', sale],
+      ['grafts/membership-sale', `CREATE SCHEMA membership_sale;
+INSERT INTO cella.power (op, power, amount, owner) VALUES ('membership-sale:sale:credit', 'sell', NULL, 'membership-sale');
+CREATE FUNCTION membership_sale.credits(p jsonb) RETURNS text LANGUAGE sql STABLE AS $$ SELECT 'no member' FROM sale.sale s JOIN membership.member m ON m.id = p->>'member' WHERE s.id = p->>'sale' $$;
+INSERT INTO cella.guard (op, fn, owner) VALUES ('membership-sale:sale:credit', 'membership_sale.credits(jsonb)', 'membership-sale');
+`],
+    ]) {
+      mkdirSync(at(`${name}/server/drivers/pg`), { recursive: true })
+      writeFileSync(at(`${name}/feat.toml`), `name = "${name.split('/').at(-1)}"\n`)
+      writeFileSync(at(`${name}/server/drivers/pg/001.sql`), text)
+    }
+    const refused = await read(repo)
+    assert.deepEqual(refused.errors, [])
+    assert.match(refused.registered.join('\n'), /membership-sale:sale:credit binds membership and sale/)
+    writeFileSync(at('grafts/membership-sale/server/drivers/pg/002.sql'), `SELECT circle_person.register_unbound('membership-sale:sale:credit', 'member', 'membership-sale');\n`)
+    const member = await read(repo)
+    assert.deepEqual(member.errors, [])
+    assert.deepEqual(member.registered, [`membership-sale:sale:credit binds sale, read by membership_sale.credits(jsonb), and registers no end: it registers each end it binds, its record's own among them, by circle_person.register_binding, with the power that end's feat names`])
+    writeFileSync(at('grafts/membership-sale/server/drivers/pg/003.sql'), `CREATE FUNCTION membership_sale.owning(sale text) RETURNS text LANGUAGE sql STABLE BEGIN ATOMIC SELECT s.circle FROM sale.sale s WHERE s.id = owning.sale; END;
+SELECT circle_person.register_binding('membership-sale:sale:credit', 'sale', 'membership_sale.owning(text)', 'sell', 'membership-sale');
+`)
+    const { flows, errors, registered } = await read(repo)
+    assert.deepEqual(errors, [])
+    assert.deepEqual(registered, [])
+    assert.deepEqual(flows['membership-sale:sale:credit'], { membership: ['membership_sale.credits(jsonb)'], sale: ['membership_sale.credits(jsonb)', 'membership_sale.owning(text)'] })
+  } finally {
+    rmSync(repo, { recursive: true, force: true })
+  }
+})
+
+// The bypass review found (20 Dec, thread 1): an expense-project op whose
+// guard reads the expense and the project, registering the expense, its
+// record's own, in place of the project, left the project unjudged and
+// passed while one feat its guards read could go unregistered.
+test('an op registering its record\'s own end in place of another it binds is refused, naming the other, and passes once it registers both', async () => {
+  const repo = mkdtempSync(join(tmpdir(), 'cella-flows-'))
+  const at = (p) => join(repo, 'apps/org', p)
+  const sql = (name, file, text) => {
+    mkdirSync(at(`${name}/server/drivers/pg`), { recursive: true })
+    writeFileSync(at(`${name}/feat.toml`), `name = "${name.split('/').at(-1)}"\n`)
+    writeFileSync(at(`${name}/server/drivers/pg/${file}`), text)
+  }
+  const expense = `CREATE FUNCTION expense_project.owning(id text) RETURNS text LANGUAGE sql STABLE BEGIN ATOMIC SELECT e.circle FROM expense.expense e WHERE e.id = owning.id; END;
+SELECT circle_person.register_binding('expense-project:expense:rebill', 'expense', 'expense_project.owning(text)', 'claim-expense', 'expense-project');
+`
+  try {
+    writeFileSync((mkdirSync(at(''), { recursive: true }), at('app.toml')), 'name = "org"\n')
+    sql('core/feats/circle', '001.sql', 'CREATE SCHEMA circle;\n')
+    sql('core/grafts/circle-person', '001.sql', 'CREATE SCHEMA circle_person;\n')
+    sql('feats/expense', '001.sql', 'CREATE SCHEMA expense;\nCREATE TABLE expense.expense (circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle, id text PRIMARY KEY);\n')
+    sql('feats/project', '001.sql', 'CREATE SCHEMA project;\nCREATE TABLE project.project (circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle, id text PRIMARY KEY, archived date);\n')
+    sql('grafts/expense-project', '001.sql', `CREATE SCHEMA expense_project;
+INSERT INTO cella.power (op, power, amount, owner) VALUES ('expense-project:expense:rebill', 'claim-expense', NULL, 'expense-project');
+CREATE FUNCTION expense_project.files(p jsonb) RETURNS text LANGUAGE sql STABLE AS $$ SELECT 'archived' FROM expense.expense e JOIN project.project j ON j.id = p->>'project' WHERE e.id = p->>'expense' AND j.archived IS NOT NULL $$;
+INSERT INTO cella.guard (op, fn, owner) VALUES ('expense-project:expense:rebill', 'expense_project.files(jsonb)', 'expense-project');
+`)
+    sql('grafts/expense-project', '002.sql', expense)
+    const refused = await read(repo)
+    assert.deepEqual(refused.errors, [])
+    assert.deepEqual(refused.registered, [`expense-project:expense:rebill binds project, read by expense_project.files(jsonb), and registers expense: it registers each end it binds, its record's own among them, by circle_person.register_binding, with the power that end's feat names`])
+    sql('grafts/expense-project', '002.sql', expense + `CREATE FUNCTION expense_project.bound(project text) RETURNS text LANGUAGE sql STABLE BEGIN ATOMIC SELECT p.circle FROM project.project p WHERE p.id = bound.project; END;
+SELECT circle_person.register_binding('expense-project:expense:rebill', 'project', 'expense_project.bound(text)', 'charge-project', 'expense-project');
+`)
+    const { errors, registered } = await read(repo)
+    assert.deepEqual(errors, [])
+    assert.deepEqual(registered, [])
+  } finally {
+    rmSync(repo, { recursive: true, force: true })
+  }
+})
+
+// A tree of the feats expense, file and project, core's circles and
+// people, and the graft `name` with its files, as `files` gives them.
+function joined(name, files) {
+  const repo = mkdtempSync(join(tmpdir(), 'cella-flows-'))
+  const at = (p) => join(repo, 'apps/org', p)
+  const sql = (dir, file, text) => {
+    mkdirSync(at(`${dir}/server/drivers/pg`), { recursive: true })
+    writeFileSync(at(`${dir}/feat.toml`), `name = "${dir.split('/').at(-1)}"\n`)
+    writeFileSync(at(`${dir}/server/drivers/pg/${file}`), text)
+  }
+  writeFileSync((mkdirSync(at(''), { recursive: true }), at('app.toml')), 'name = "org"\n')
+  sql('core/feats/circle', '001.sql', 'CREATE SCHEMA circle;\n')
+  sql('core/grafts/circle-person', '001.sql', 'CREATE SCHEMA circle_person;\n')
+  for (const feat of ['expense', 'file', 'project']) {
+    sql(`feats/${feat}`, '001.sql', `CREATE SCHEMA ${feat};\nCREATE TABLE ${feat}.${feat} (circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle, id text PRIMARY KEY, archived date);\n`)
+  }
+  const write = (more) => Object.entries({ ...files, ...more }).forEach(([file, text]) => sql(`grafts/${name}`, file, text))
+  write({})
+  return { repo, write }
+}
+
+// The bypass review found (20 Dec, thread 2): a binding counted for every
+// feat its function read, whatever end it named, so one registered for
+// the expense by a function reading the expense and the project passed
+// while the project went unjudged.
+test('a binding registers the end it names alone: one for the expense reading the project too leaves the project unregistered, and one for the project reading only the expense is refused', async () => {
+  const rebill = `CREATE SCHEMA expense_project;
+INSERT INTO cella.power (op, power, amount, owner) VALUES ('expense-project:expense:rebill', 'claim-expense', NULL, 'expense-project');
+CREATE FUNCTION expense_project.files(p jsonb) RETURNS text LANGUAGE sql STABLE AS $$ SELECT 'archived' FROM expense.expense e JOIN project.project j ON j.id = p->>'project' WHERE e.id = p->>'expense' AND j.archived IS NOT NULL $$;
+INSERT INTO cella.guard (op, fn, owner) VALUES ('expense-project:expense:rebill', 'expense_project.files(jsonb)', 'expense-project');
+`
+  const both = `CREATE FUNCTION expense_project.owning(id text) RETURNS text LANGUAGE sql STABLE BEGIN ATOMIC SELECT e.circle FROM expense.expense e JOIN project.project j ON j.circle = e.circle WHERE e.id = owning.id; END;
+SELECT circle_person.register_binding('expense-project:expense:rebill', 'expense', 'expense_project.owning(text)', 'claim-expense', 'expense-project');
+`
+  const { repo, write } = joined('expense-project', { '001.sql': rebill, '002.sql': both })
+  try {
+    const wide = await read(repo)
+    assert.deepEqual(wide.errors, [])
+    assert.deepEqual(wide.registered, [`expense-project:expense:rebill binds project, read by expense_project.files(jsonb), expense_project.owning(text), and registers expense: it registers each end it binds, its record's own among them, by circle_person.register_binding, with the power that end's feat names`])
+    write({ '002.sql': `CREATE FUNCTION expense_project.bound(id text) RETURNS text LANGUAGE sql STABLE BEGIN ATOMIC SELECT e.circle FROM expense.expense e WHERE e.id = bound.id; END;
+SELECT circle_person.register_binding('expense-project:expense:rebill', 'project', 'expense_project.bound(text)', 'charge-project', 'expense-project');
+` })
+    const wrong = await read(repo)
+    assert.deepEqual(wrong.errors, [])
+    assert.match(wrong.registered.join('\n'), /expense-project:expense:rebill registers the end project by expense_project\.bound\(text\), which reads expense and no record of project, so it binds none there/)
+    assert.match(wrong.registered.join('\n'), /expense-project:expense:rebill binds expense and project, read by expense_project\.bound\(text\), expense_project\.files\(jsonb\), and registers no end:/)
+  } finally {
+    rmSync(repo, { recursive: true, force: true })
+  }
+})
+
+// The gap review found (20 Dec, on a4a42b64): the check judged only a
+// graft's own ops and those it registered an end of, so expense-file's
+// guard on expense's capture read the receipt's file, and capture,
+// registering no end, never judged upload-file over the file's circle.
+test('a feat\'s op a graft guards is judged too: a capture carrying its receipt that registers no end for its file is refused, and passes once it registers it', async () => {
+  const capture = `CREATE SCHEMA expense_file;
+CREATE FUNCTION expense_file.attaches(p jsonb) RETURNS text LANGUAGE sql STABLE AS $$ SELECT 'no file' FROM expense.expense e LEFT JOIN file.file f ON f.id = p->>'file' WHERE e.id = p->>'expense' AND f.id IS NULL $$;
+INSERT INTO cella.guard (op, fn, owner) VALUES ('expense:expense:capture', 'expense_file.attaches(jsonb)', 'expense-file');
+`
+  const { repo, write } = joined('expense-file', { '001.sql': capture })
+  try {
+    const refused = await read(repo)
+    assert.deepEqual(refused.errors, [])
+    assert.deepEqual(refused.registered, [`expense:expense:capture binds file, read by expense_file.attaches(jsonb), and registers no end: it registers each end it binds, its record's own among them, by circle_person.register_binding, with the power that end's feat names`])
+    guarded(repo, ['expense:expense:capture'])
+    assert.deepEqual((await read(repo)).registered, [])
+    write({ '002.sql': `CREATE FUNCTION expense_file.bound(file text) RETURNS text LANGUAGE sql STABLE BEGIN ATOMIC SELECT f.circle FROM file.file f WHERE f.id = bound.file; END;
+SELECT circle_person.register_binding('expense:expense:capture', 'file', 'expense_file.bound(text)', 'upload-file', 'expense-file', 'files');
+` })
+    assert.deepEqual((await read(repo)).registered, [`expense:expense:capture is listed in ${GUARDED}, and a graft registers an end or a power for it, so it registers each end it binds: drop it from the list`])
+    guarded(repo, ['expense:expense:refuse'])
+    assert.deepEqual((await read(repo)).registered, [`expense:expense:refuse is listed in ${GUARDED}, and no graft guards it: drop it from the list`])
+    guarded(repo, [])
+    const { flows, errors, registered } = await read(repo)
+    assert.deepEqual(errors, [])
+    assert.deepEqual(registered, [])
+    assert.deepEqual(flows['expense:expense:capture'], { file: ['expense_file.attaches(jsonb)', 'expense_file.bound(text)'] })
+  } finally {
+    rmSync(repo, { recursive: true, force: true })
+  }
+})
+
+// The gap review found (20 Dec, on cdfd1df9): the feats' list exempted
+// five grafts' own ops too, and nothing refused a graft's op on it, so a
+// graft command could go unregistered silently.
+test('a graft\'s own op on the feats\' list is refused; listed apart as holding no power it passes, and is refused once it holds one', async () => {
+  const cast = `CREATE SCHEMA expense_project;
+CREATE FUNCTION expense_project.casts(p jsonb) RETURNS text LANGUAGE sql STABLE AS $$ SELECT 'archived' FROM project.project j WHERE j.id = p->>'project' AND j.archived IS NOT NULL $$;
+INSERT INTO cella.guard (op, fn, owner) VALUES ('expense-project:ballot:cast', 'expense_project.casts(jsonb)', 'expense-project');
+`
+  const { repo, write } = joined('expense-project', { '001.sql': cast })
+  try {
+    const unlisted = await read(repo)
+    assert.deepEqual(unlisted.errors, [])
+    assert.deepEqual(unlisted.registered, [`expense-project:ballot:cast binds project, read by expense_project.casts(jsonb), and registers no end: it registers each end it binds, its record's own among them, by circle_person.register_binding, with the power that end's feat names`])
+    guarded(repo, ['expense-project:ballot:cast'])
+    assert.deepEqual((await read(repo)).registered, [
+      `expense-project:ballot:cast binds project, read by expense_project.casts(jsonb), and registers no end: it registers each end it binds, its record's own among them, by circle_person.register_binding, with the power that end's feat names`,
+      `expense-project:ballot:cast is listed in ${GUARDED} with the feats' ops, and it is a graft's own: register each end it binds by circle_person.register_binding, or, where it holds no power of its own, list it in unpowered with why`,
+    ])
+    guarded(repo, [], ['expense-project:ballot:cast'])
+    assert.deepEqual((await read(repo)).registered, [])
+    write({ '002.sql': `INSERT INTO cella.power (op, power, amount, owner) VALUES ('expense-project:ballot:cast', 'vote', NULL, 'expense-project');\n` })
+    assert.deepEqual((await read(repo)).registered, [
+      `expense-project:ballot:cast binds project, read by expense_project.casts(jsonb), and registers no end: it registers each end it binds, its record's own among them, by circle_person.register_binding, with the power that end's feat names`,
+      `expense-project:ballot:cast is listed in ${GUARDED} as unpowered, and it holds a power, so core's guard judges each end it registers: register each end it binds and drop it from the list`,
+    ])
+    guarded(repo, [], ['expense:expense:capture'])
+    assert.match((await read(repo)).registered.join('\n'), /expense:expense:capture is listed in tools\/guarded\.mjs as unpowered, and it is a feat's op, not a graft's own/)
+  } finally {
+    rmSync(repo, { recursive: true, force: true })
+  }
+})
+
+test('the tree\'s own ops register each end they bind, and no other', async () => {
+  const { errors, registered } = await read(new URL('../..', import.meta.url).pathname)
+  assert.deepEqual(errors, [])
+  assert.deepEqual(registered, [])
 })

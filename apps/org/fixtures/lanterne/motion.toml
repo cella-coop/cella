@@ -1964,3 +1964,73 @@ at = 2026-10-12
 member = "chloe@lanterne.example"
 stance = "consent"
 at = 2026-10-12
+
+# Who files a record onto a project: each project member onto the
+# project they hold the role for, and finance onto any, as it issues
+# every invoice. A mandate scoped held covers the one project its
+# holder's tenure names, never another of the same circle.
+[[motion]]
+id = "m-2026-005"
+circle = "ag"
+proposer = "camille@lanterne.example"
+title = "Project members and finance charge a project"
+procedure = "consent"
+proposed = 2026-06-01
+deadline = 2026-06-20
+closed = 2026-06-20
+body = """
+Whoever works on a project files their expenses onto it, and Julien \
+charges our invoices to the project they bill.
+
+Until now anyone who could claim an expense could file it under any \
+project. Let a project's own members charge it, and finance, which \
+bills every project's work.
+"""
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {role: project-member} role holds {power: charge-project}, to file expenses onto the {scope: held} project its holder works on" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {role: finance} role holds {power: charge-project}, to charge invoices and expenses to any project" }
+
+[[motion.vote]]
+member = "camille@lanterne.example"
+stance = "consent"
+at = 2026-06-10
+
+[[motion.vote]]
+member = "yusuf@lanterne.example"
+stance = "consent"
+at = 2026-06-10
+
+[[motion.vote]]
+member = "hugo@lanterne.example"
+stance = "consent"
+at = 2026-06-10
+
+[[motion.vote]]
+member = "malik@lanterne.example"
+stance = "consent"
+at = 2026-06-10
+
+[[motion.vote]]
+member = "julien@lanterne.example"
+stance = "consent"
+at = 2026-06-10
+
+[[motion.vote]]
+member = "amina@lanterne.example"
+stance = "consent"
+at = 2026-06-10
+
+[[motion.vote]]
+member = "thomas@lanterne.example"
+stance = "consent"
+at = 2026-06-10
+
+[[motion.vote]]
+member = "lea@lanterne.example"
+stance = "consent"
+at = 2026-06-10

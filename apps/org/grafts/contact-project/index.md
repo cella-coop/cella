@@ -49,7 +49,14 @@ Each reads only a commission whose own record its reader reads: a project's clie
 | `contact-project:project:link` | confluent | `manage-project` | each item alone | the last writer wins; a project is for one client |
 
 `002-powers.sql` registers the power in `cella.power`, and the
-membership feat checks it.
+membership feat checks it. A link binds its contact too, so it also
+needs `edit-contact` over the contact's circle: `002-powers.sql`
+registers that end, the payload's `contact` read by
+`contact_project.bound(contact)`, the contact's owning circle, with
+`circle_person.register_binding`, and core's guard on the power judges
+both circles, the project's first, refusing an actor who lacks
+`edit-contact` over the contact's, naming its circle and what would fix
+it ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 Every command takes a list of items and answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):

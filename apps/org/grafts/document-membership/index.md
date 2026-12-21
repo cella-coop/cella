@@ -45,6 +45,16 @@ document-membership reads the feats it joins only through their published querie
 |---|---|---|---|---|
 | `document-membership:version:read` | confluent | `mark-read`, every person's right | each item alone | a fact a person states of themselves, the invitee's as a member's; marking a version read again changes nothing |
 
+A reading is this graft's own record, in the circle of the version it
+is of, judged there by `mark-read`, and binds nothing past it but its
+member, which is no end, as a person is. Its one end is the version,
+its record's own: `001-document-membership.sql` registers the payload's
+`version`, read by `document_membership.owning(id)`, its circle through
+document's `document.versions`, by `mark-read`, so the version's circle
+is judged as the version holds it, and declares its `member` by
+`circle_person.register_unbound` ([permission
+propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+
 Every command takes a list of items and answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,

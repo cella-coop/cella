@@ -2702,14 +2702,54 @@ literal row, or one motion's register functions attach to it: a guard
 registered by `motion.register_ask_guard` is on `motion:motion:propose`
 and every op `motion.register_put` lists, and one registered by
 `motion.register_cite_guard` on every op `motion.register_cite` lists,
-whichever came first. `cella flows` writes the ends to
-`apps/org/flows.json`: each op a guard binds an end of, each end it
+whichever came first. Core's guard on every command reads each end a
+graft registers its op binds through the function it registers
+(`circle_person.register_binding`), so that function is a guard on the
+op too, and what it reads the op binds. `cella flows` writes the ends
+to `apps/org/flows.json`: each op a guard binds an end of, each end it
 binds and the guards that read it.
 The ends a command binds, which the command row judges power over, are
 `flows.json`'s, so a guard that comes to read another end binds it.
 `cella check flows` (`tools/flows.mjs --check`), run by `cella check`,
 refuses a `flows.json` that differs from what the guards read, naming
 the op and the end it gained or lost, or the guards that read it now.
+It refuses too an op whose registered ends differ from those it binds.
+Each registration counts for its own end alone: the feat its payload
+member names, where it names one its graft joins, or else the one such
+feat its function reads. An end registered by a function that reads no
+record of a feat its graft joins, by one that reads no record of the
+feat its member names, or by one whose member names no feat while it
+reads two, is one the op registers and does not bind, so a function
+registered for the expense that reads the project too registers the
+expense and not the project. An op a graft guards, a feat's as the
+graft's own, registers a power for or registers an end of, whose guards
+read any feat a graft guarding it joins that it registers no end of,
+binds an end it does not register: expense-file's guard on expense's
+capture reads the receipt's file, so a capture carrying a receipt
+registers the file by `upload-file`, as an attach does. The feats' ops
+a graft guards that register no end yet are listed in
+`tools/guarded.mjs`, a list that only shrinks: the check refuses one
+listed that registers an end, that a graft registers a power for, or
+that no graft guards, and one that is a graft's own op, so no graft
+command goes unregistered silently. The grafts' ops that hold no power
+of their own are listed apart there, `unpowered`, each with why: core's
+guard on the power attaches only to an op with a power
+(`circle_person.empowered`), so an end one registered would never be
+judged, and its authority is the motion it carries out, the vote a
+motion's procedure gives, or the log's first entry, each judged by its
+own guards, the motion they read being that authority and no record it
+binds. They are the support mandate's grant and end and the adoption of
+a proposal's choices, which a motion carries out, a ballot cast, and the
+founding. The check refuses one listed apart that is no graft's own op,
+that holds a power, that registers an end, or that no graft guards. Its record's own feat is no exception: the op
+registers it as an end too, by the power the op asks over its record,
+read from the record and not only from its payload, so the check
+need not tell which feat is the record's own, and a graft cannot leave
+the end that matters unregistered by registering the other in its place,
+as an expense-project op registering the expense and not the project
+would. Only the membership feat may go unregistered, where its graft
+declares the op names a member (`circle_person.register_unbound`), a
+member being no end. Each refusal names the op and the end.
 
 A query is *enforced* where a graft's query reads its link through
 `circle.linked` (`cella test slice project-task`): project-task's
@@ -2759,13 +2799,37 @@ holds now (`cella test e2e denial`). A command that comes to move such
 a record moves only the record, and its links stand.
 A command's binding is *enforced*, by `cella check flows`. A command is
 *enforced* for every op that registers the ends it binds
-(`circle_person.empowered` at run time; `cella test slice
-project-task`): project-task's filing, and task's creation where it
-names a project, whose actor holds `edit-task` over its task's circle
-and not `manage-project` over its project's, are refused, naming the
-project's circle. The ends it judges are those each graft registers
-(`circle_person.register_binding`); that they are `flows.json`'s, and
-that an op registers every end it binds, no tool yet holds. A member is
+(`circle_person.empowered` at run time; `cella test slice` of each
+graft that registers one): project-task's filing, and task's creation
+where it names a project, whose actor holds `edit-task` over its task's
+circle and not `manage-project` over its project's, are refused, naming
+the project's circle; so is contact-project's link whose actor holds
+`manage-project` over its project's circle and not `edit-contact` over
+its contact's, naming the contact's circle; and so are expense-project's
+rebill and invoice-project's link whose actor holds `charge-project`
+neither over the project's circle nor by a mandate scoped `held` on a
+tenure held for that project, naming the project's circle, so a
+project member files onto their own project and no other of its circle,
+and finance, holding it over the coop, onto any; so is contact-invoice's
+link whose actor holds `issue-invoice` over its invoice's circle and not
+`edit-contact` over its contact's, naming the contact's circle, and
+motion-proposal's weighing of a proposal on a motion whose actor holds
+`propose` over the motion's circle and not `discuss` over the
+proposal's, naming the proposal's circle. expense-file's attach, and
+expense's capture carrying a receipt, bind the receipt they store by
+`upload-file`, every person's right, over the file's circle, and
+account-transaction's carry binds each account it
+opens in the chart by `carry-books`, the power the chart reads by, over
+the account's circle: a payload member naming a list binds each record
+it names, in its order, and an empty list binds none. The ends it
+judges are those each graft registers
+(`circle_person.register_binding`), and `cella check flows` holds them
+`flows.json`'s: an op that registers an end it does not bind, or binds
+one it does not register, its record's own among them, a feat's op a
+graft guards as a graft's own, is refused, naming the op and the end,
+but the feats' ops `tools/guarded.mjs` lists, a list that only
+shrinks, and the grafts' ops it lists apart as holding no power of their
+own, each with why. A member is
 no end, as a person is: a graft's op naming a member of the coop judges
 no power over the member's circle, only the power its own record's feat
 names, over the record's own circle. Placing members on a project and sharing
@@ -2774,14 +2838,20 @@ its budget, membership-project's `membership-project:project:place` and
 membership-task's `membership-task:task:assign`, bind no record past
 their own but a member, so each registers no end, and its graft
 declares so, each payload member naming a member
-(`circle_person.register_unbound`). `sql-check` (`bindings`) refuses a
-graft's op with a power that registers no end and is not declared to
-bind only a member, but those `tools/bindings.mjs` lists, which
-bind a record of a feat their graft joins and register no end for it
-yet, a list that only shrinks: a listed op that registers one, or is
-declared to bind only a member, is refused there. That a declared
-member names a member of the coop, and that the op binds nothing else,
-no tool sees. A command's load as its reader is built in core's write
+(`circle_person.register_unbound`). So do marking a text read,
+document-membership's `document-membership:version:read`, marking and
+recording attendance, meeting-membership's
+`meeting-membership:attendance:mark` and
+`meeting-membership:attendance:record`, and opening a candidacy,
+employment-membership's `employment-membership:candidacy:open`: each
+writes a record of its own, the reading, the mark or the candidacy, in
+the circle of the version, the meeting or the contract it is of, judged
+there by the op's own power, `mark-read`, `mark-attendance`,
+`keep-minutes` or `apply-membership`, and its other end is the member
+or the worker it is for. `sql-check` (`bindings`) refuses every graft's
+op with a power that registers no end and is not declared to bind only
+a member, with no exception. That a declared member names a member of
+the coop no tool sees. A command's load as its reader is built in core's write
 path and every slice's handlers, feats', core feats' and grafts' alike.
 A graft's reads and its guards' are *enforced*: `sql-check`
 (`joined`) refuses every relation a graft's SQL names of a feat it

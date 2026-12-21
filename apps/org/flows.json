@@ -1,10 +1,12 @@
 {
   "account-transaction:entry:carry": {
     "account": [
+      "account_transaction.bound(text)",
       "account_transaction.carries(jsonb)"
     ],
     "transaction": [
-      "account_transaction.carries(jsonb)"
+      "account_transaction.carries(jsonb)",
+      "account_transaction.owning(text)"
     ]
   },
   "account:account:draw": {
@@ -241,8 +243,19 @@
       "motion.operated(jsonb)"
     ]
   },
+  "contact-invoice:billing:link": {
+    "contact": [
+      "contact_invoice.bound(text)"
+    ]
+  },
+  "contact-project:project:link": {
+    "contact": [
+      "contact_project.bound(text)"
+    ]
+  },
   "document-membership:version:read": {
     "document": [
+      "document_membership.owning(text)",
       "document_membership.reads(jsonb)"
     ]
   },
@@ -266,7 +279,8 @@
   },
   "employment-membership:candidacy:open": {
     "employment": [
-      "employment_membership.opens(jsonb)"
+      "employment_membership.opens(jsonb)",
+      "employment_membership.owning(text)"
     ],
     "membership": [
       "employment_membership.opens(jsonb)"
@@ -277,17 +291,21 @@
       "expense_file.attaches(jsonb)"
     ],
     "expense": [
-      "expense_file.attaches(jsonb)"
+      "expense_file.attaches(jsonb)",
+      "expense_file.owning(text)"
     ],
     "file": [
-      "expense_file.attaches(jsonb)"
+      "expense_file.attaches(jsonb)",
+      "expense_file.bound(text)"
     ]
   },
   "expense-project:expense:rebill": {
     "expense": [
-      "expense_project.files(jsonb)"
+      "expense_project.files(jsonb)",
+      "expense_project.owning(text)"
     ],
     "project": [
+      "expense_project.bound(text)",
       "expense_project.files(jsonb)"
     ]
   },
@@ -301,7 +319,8 @@
       "expense_file.attaches(jsonb)"
     ],
     "file": [
-      "expense_file.attaches(jsonb)"
+      "expense_file.attaches(jsonb)",
+      "expense_file.bound(text)"
     ]
   },
   "expense:expense:reimburse": {
@@ -312,6 +331,11 @@
   "file:file:upload": {
     "blob": [
       "file.uploads(jsonb)"
+    ]
+  },
+  "invoice-project:invoice:link": {
+    "project": [
+      "invoice_project.bound(text)"
     ]
   },
   "invoice:invoice:issue": {
@@ -326,6 +350,7 @@
   },
   "meeting-membership:attendance:record": {
     "meeting": [
+      "meeting_membership.owning(text)",
       "meeting_membership.records(jsonb)"
     ]
   },
@@ -345,12 +370,14 @@
       "membership_project.places(jsonb)"
     ],
     "project": [
+      "membership_project.owning(text)",
       "membership_project.places(jsonb)"
     ]
   },
   "membership-task:task:assign": {
     "task": [
-      "membership_task.assigns(jsonb)"
+      "membership_task.assigns(jsonb)",
+      "membership_task.owning(text)"
     ]
   },
   "membership:member:admit": {
@@ -430,9 +457,11 @@
   },
   "motion-proposal:proposal:consider": {
     "motion": [
-      "motion_proposal.considers(jsonb)"
+      "motion_proposal.considers(jsonb)",
+      "motion_proposal.owning(text)"
     ],
     "proposal": [
+      "motion_proposal.bound(text)",
       "motion_proposal.considers(jsonb)"
     ]
   },
@@ -512,6 +541,11 @@
       "payslip_transaction.paid(jsonb)"
     ]
   },
+  "project-task:task:file": {
+    "project": [
+      "project_task.bound(text)"
+    ]
+  },
   "proposal:proposal:adopt": {
     "motion": [
       "motion.carried(jsonb)",
@@ -588,6 +622,11 @@
     "policy": [
       "motion_returns.adopts(jsonb)",
       "returns.copies(jsonb)"
+    ]
+  },
+  "task:task:create": {
+    "project": [
+      "project_task.bound(text)"
     ]
   },
   "timesheet:entry:log": {

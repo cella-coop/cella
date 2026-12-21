@@ -1,6 +1,6 @@
 +++
 title = "invoice-project"
-updated = 2026-12-19
+updated = 2026-12-20
 +++
 
 Which project an invoice bills work of. An invoice that names no project
@@ -50,7 +50,19 @@ Each reads only a charge whose own record its reader reads: an invoice's project
 
 On an invoice's page the write is the action `charge`, apart from
 `contact-invoice`'s `link` on the same page. `002-powers.sql` registers
-the power in `cella.power`, and the membership feat checks it.
+the power in `cella.power`, and the membership feat checks it. A charge
+binds its project too, so it also needs `charge-project` over the
+project's circle, the power the project feat names to file a record onto
+a project: `002-powers.sql` registers that end, the payload's `project`
+read by `invoice_project.bound(project)`, the project's owning circle,
+its kind `projects`, with `circle_person.register_binding`, and core's
+guard on the power judges both, the invoice's circle first. So Julien,
+in finance, who holds `charge-project` over the coop, charges an invoice
+to the Brand project; a project member holds it over the project they
+hold the role for alone, and one who neither is a project member of the
+project nor holds the power over its circle is refused, naming the
+project's circle and what would fix it
+([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 Every command takes a list of items and answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
@@ -120,6 +132,12 @@ project an invoice bills, the Project column and a project's invoices,
 read as a reader of the invoice alone, show its project as Restricted,
 as a reader of the project alone show its invoice as a Restricted row,
 none of what its nets sum, and as a reader of both show each whole.
+`_tests/bound.test.ts`, core's guard of the power alone judging it: a
+project member of Brand's shop charges an invoice to it, and to Brand's
+fair, which they are no project member of, is refused, naming Brand; one
+who is neither a project member of the shop nor holds `charge-project`
+over Brand is refused, naming Brand, and let once they hold it over the
+coop, as finance does.
 
 ## Invariants
 

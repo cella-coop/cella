@@ -1144,8 +1144,6 @@ for (const dir of [...byName.values()].filter((d) => place(d)?.kind === 'plugin'
 // How many actions there are, every one of which folds.
 let actionCount = 0
 let statusCount = 0
-// How many graft ops still register no end they bind.
-let bindingsCount = 0
 
 if (sql) {
   const known = new Set(['cella'])
@@ -1178,12 +1176,9 @@ if (sql) {
   // A graft's table is a link, a record of its own or a registry, with no
   // exception.
   errors.push(...links(found))
-  // A graft's op registers each end it binds, but the ops
-  // tools/bindings.mjs lists, a list that only shrinks.
-  const bindingsFile = join(repo, 'tools/bindings.mjs')
-  const binding = existsSync(bindingsFile) ? (await import(pathToFileURL(resolve(bindingsFile)).href)).pending : new Set()
-  errors.push(...bindings(found, binding))
-  bindingsCount = binding.size
+  // A graft's op registers each end it binds, or is declared to bind only
+  // a member, with no exception.
+  errors.push(...bindings(found))
   // A reason the log keeps names no person (architecture.md, "Guards").
   errors.push(...await personal(repo, apps))
   // What a feat's, a graft's, a core library's or the shell's TypeScript
@@ -1320,4 +1315,4 @@ if (errors.length) {
   process.exit(1)
 }
 const folded = sql ? `, all ${actionCount} actions fold, all ${statusCount} statuses match their CHECK` : ''
-console.log(`feat check: ${dirs.length} packages, ${edges.length} edges, ${nodes.length} nodes, all on the tree, ${shared.length + sites.length} outside it${folded}, ${guarded.ruled.length} slices' guards from rules with ${gapCount} gaps listed, ${guarded.pending.length} pending and ${guarded.unsaid.length} unsaid (node tools/guards.mjs)${sql ? `, ${called.held} slices' calls plural and ${called.pending} pending (tools/calls.mjs), ${formed.held} slices' forms declared (tools/forms.mjs), ${eventCount} domain events versioned, ${bindingsCount} graft ops binding no end pending (tools/bindings.mjs)` : ''}`)
+console.log(`feat check: ${dirs.length} packages, ${edges.length} edges, ${nodes.length} nodes, all on the tree, ${shared.length + sites.length} outside it${folded}, ${guarded.ruled.length} slices' guards from rules with ${gapCount} gaps listed, ${guarded.pending.length} pending and ${guarded.unsaid.length} unsaid (node tools/guards.mjs)${sql ? `, ${called.held} slices' calls plural and ${called.pending} pending (tools/calls.mjs), ${formed.held} slices' forms declared (tools/forms.mjs), ${eventCount} domain events versioned` : ''}`)

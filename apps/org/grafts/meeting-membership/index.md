@@ -1,6 +1,6 @@
 +++
 title = "meeting-membership"
-updated = 2026-12-19
+updated = 2026-12-20
 +++
 
 Who came to a meeting, who was expected, the circle's seats on its day,
@@ -58,6 +58,16 @@ Each reads only a mark whose own record its reader reads: a meeting's only of a 
   `keep-minutes` by a mandate covering the meeting's circle, which its
   payload names for core's guard on every power, and `meeting-membership`
   refuses it for a member not seated there.
+
+A mark is this graft's own record, in the circle of the meeting it is
+at, and binds nothing past it but its member, which is no end, as a
+person is: `001-meeting-membership.sql` declares each op's `member` by
+`circle_person.register_unbound`. A mark registers no end; a record
+registers the meeting, its record's own, the payload's `meeting` read
+by `meeting_membership.owning(id)`, its circle through meeting's
+`meeting.calendar`, by `keep-minutes`, so the keeper is judged over the
+circle the meeting is in, not only the one the payload names
+([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 Every command takes a list of items and answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):

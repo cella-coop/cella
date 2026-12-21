@@ -853,11 +853,14 @@ The same evolve serves every place that needs the next state:
 | the log's replay | rebuilding the state from the first entry |
 | an offline client | later |
 
-Expense's, task's, project's, timesheet's, bill's, invoice's, payslip's,
-account's, file's and import's evolves serve the browser and the live
-write, and meeting's the live write. The log's replay still runs their SQL folds, which replay
-equality holds equal to them, until `cella fold` calls a slice's evolve,
-a later change; no offline client is built.
+The live write runs every slice's evolve but proposal's, whose handlers
+still write by SQL, and motion-proposal has none; the browser runs those
+of the forms that predict their write ([immediate
+intent](#immediate-intent)). The log's replay still runs their SQL
+folds, which replay equality holds equal to them, until `cella fold`
+calls a slice's evolve, which [evolve as the replay's
+engine](#evolve-as-the-replays-engine) proposes how; no offline client
+is built.
 
 ### Rules, enforced twice
 
@@ -4013,11 +4016,12 @@ motion-returns' are held equal to the views they publish; and so do
 meeting's grafts', document-meeting's, meeting-membership's and
 meeting-motion's, the minutes, marks and tablings they make, so that
 every slice but proposal and motion-proposal makes its live write by
-evolve. L4 is done once
-`cella fold` calls a slice's evolve, a later change; until then the
-folds stay the replay's engine. L5 is done for it, as for every slice
-but proposal and motion-proposal, which `tools/calls.mjs` lists
-pending: its commands and queries take and return arrays, each command declaring `atomic`
+evolve. L4 is done once `cella fold` calls a slice's evolve, a later
+change whose design is *proposed* ([evolve as the replay's
+engine](#evolve-as-the-replays-engine)); until then the folds stay the
+replay's engine. L5 is done for it, as for every slice but proposal and
+motion-proposal, which `tools/calls.mjs` lists pending: its commands
+and queries take and return arrays, each command declaring `atomic`
 ([plural calls](#plural-calls)), which `cella check feats` holds. L6 is
 begun for it: the web shell serves its commands and queries from its
 api through the routes every slice's are served by, with no route of
@@ -4279,9 +4283,239 @@ invoices, projects and members: contact-invoice's, contact-project's and
 invoice-project's their links, and membership-project's its project
 members and budget shares; and membership-motion's what each change a motion
 carries out replaced, and its founding, and document-membership's its
-readings and employment-membership's its candidacies. Every other slice's
-handlers and folds still write by SQL alone, its evolve held equal to
-them.
+readings and employment-membership's its candidacies, and so do
+document's, membership's and meeting's, and meeting's grafts' the
+minutes, marks and tablings they make. Only proposal's handlers and
+motion-proposal's still write by SQL alone, proposal's evolve held equal
+to them.
+
+Once `cella fold` calls each slice's evolve, as [evolve as the replay's
+engine](#evolve-as-the-replays-engine) proposes, a slice's folds retire
+with its move, and replay equality is the compare every scenario
+already runs: the live database against its fold, both made by the
+slice's evolve, through the handler's append and the replay's put.
+
+#### Evolve as the replay's engine
+
+*proposed*: how `cella fold` applies each entry by its slices' evolves
+in place of their SQL folds, the part of L4 left once every live write
+evolves. It is not ruled, and nothing is built on it until the operator
+rules it; its build changes are planned then. Where it forks it lays
+out the ways and recommends one, and the operator picks.
+
+**What the folds do today.** `cella fold` of Lanterne's year, the `fold`
+scenario's log, measured on the box on 17 Dec 2026 under the other
+lanes' load, a load average of 14 to 28 on its sixteen cores: 371
+entries, the founding and the year's plural calls, making the 55 280
+records replay equality counts. Its fold loop, every write folded by
+`cella.fold_log` and every checkpoint hashed, took 3.2 seconds, the 115
+entries a second `cella fold` reports, each entry a call of many items,
+far heavier than the scale tier's, and a checkpoint 20.0 ms; the whole
+command took 5.4 seconds, the fold's database made and migrated, the log
+copied into it and verified once folded. The fold's sessions peaked at
+276.1 MB beside the shared buffers, the peak one write of many items
+reaches, and `cella fold` itself at 7.2 MB. The same log replayed by
+every slice's evolve in memory, read, evolved and compared with the fold
+row for row, took 2.6 seconds (`replayed.ts`), less than the fold loop's
+writes alone, so evolve itself costs little beside them. The bound the engine keeps is the scale tier's at
+about ten million entries ([tests](#tests)): at least 1 300 entries a
+second, its sessions' peak at the end within 64 MB of their peak a
+tenth of the way, the engine's own process held the same, and a
+re-fold from the latest checkpoint within thirty seconds.
+
+**What an evolve needs.** Every evolve is a pure function of the state
+before and one event, in one of two shapes: of a record, as expense's,
+bill's and task's, `evolve(s | null, e)`; or of the slice, as the
+journal's, circle's, file's and every graft's, `evolve(before, e)` over
+what the event touches. The live write already loads only that part
+through its slice's port, as transaction's load reads the entry a
+correction names and the journal's counter, evolves it and appends the
+difference ([handlers](#handlers)). The replay needs the same three, its
+event read from the entry (`event`, then `upcast`) rather than made by
+decide.
+
+**Where it runs.** Three ways:
+
+1. **A process beside the database**, recommended. A Node process that
+   `cella fold` starts once and keeps for the whole fold reads the
+   copied log a write at a time and applies each applied item, in
+   `cella.folds_of`'s order, by each owner's SQL fold where the owner
+   still has one, and otherwise by its evolve: it reads the event,
+   upcasts it, loads what it touches through the slice's replay port, a
+   name this design coins, evolves it and puts the difference back
+   through the same port. A slice's replay port is two calls in its pg
+   driver beside its live ones, exported by its `./api` as `against` is
+   today: `load`, the live load's query keyed by the events' records,
+   and `put`, the live append's write of evolve's difference, each
+   personal value written as its commitment by `cella.commits` rather
+   than by the vault. Both are plural, so a call's items load in one
+   round trip and write in one ([plural calls](#plural-calls)). The
+   process names every slice, so a shell composes it: the registry
+   writes its table of ops, owners and replay ports from `app.toml`, as
+   it writes the web shell's, and the hooks `evolved` wires by hand
+   today, a graft's `holding`, `posted` or `crediting`, are that
+   table's; a hook reading another slice's state, as the register reads
+   the action of the motion that adopted a policy, reads it from the
+   fold's database by that slice's published query, written by the
+   entries before. It costs a round trip for each owner's load and put
+   of a call, which today's fold, in the database, makes none of; one
+   process more whose memory is measured; and a replay port in each of
+   the 53 slices that evolve. It runs evolve as the live write and the
+   browser run it, the same code in the same runtime.
+2. **Evolve compiled to SQL**, as rules are ([guards from
+   rules](#guards-from-rules)). Each evolve is written as data in the
+   builder and compiled to a fold for each op, the TypeScript one
+   interpreted from the same data, and the fold stays in the database at
+   today's speed. It costs a builder that builds state, with maps, lists
+   and loops, which the builder was made never to have; the 53 evolves,
+   91 to 536 lines of TypeScript each and about 12 500 in all, rewritten
+   as data; and the SQL folds generated, so conformance holds the compiler
+   for them as it holds it for guards. Months, not days.
+3. **Evolve inside Postgres**, by PL/V8: each slice's `shared/models`,
+   which reads no database, clock or randomness, bundled into one
+   module loaded into the fold's database, and a fold for each slice,
+   registered by `cella.lets_fold` as any fold, that loads through SPI,
+   calls evolve and writes. `cella.fold_log`, its transactions,
+   checkpoints and versions stay as they are, at close to today's
+   speed. It costs PL/V8, which the nixpkgs cella pins has removed, as
+   it depended on an insecure NodeJS 20, so cella would build and keep
+   it itself, for the dev cluster and every host that folds; a V8 heap
+   in every fold session beside the shared buffers; each slice's load
+   and write written a second time, in SPI, beside its pg driver; and
+   bundled code run by the notary's superuser inside the database,
+   which [trust](trust.md) would then have to say.
+
+The first is recommended: it keeps one evolve in one runtime, as [one
+evolve, four places](#one-evolve-four-places) asks, its load and write
+the live write's own, and it costs a port a slice rather than a
+language or a runtime. Its risk is its speed, which its first two
+increments measure before any slice depends on it.
+
+**As which role, in which transaction.** As today: the process connects
+to the fold's database as the superuser, its session under
+`cella.unbound` and `synchronous_commit=off`, and folds one write per
+transaction. It opens it, sets `cella.clock` to the entry's date and
+`cella.folding` on, applies the founding's carried rows by
+`cella.fold_carried` and `cella.rehash` where the entry is the first,
+each applied item by its owners, then the entry's erasures by
+`cella.fold_erasures`, moves `cella.fold_head` and commits; a write that
+fails leaves the head at the last write folded whole. Every load and put
+runs on that one connection, never a pool's, since the kept hashes'
+terms are its session's: as it opens, before its first write, it calls
+`cella.kept_session()`, which makes the temporary table
+`pg_temp.cella_kept_delta` the triggers `cella.keep_hashes` made append
+each row's terms to, and at the end of each request the CLI sends, in
+the transaction of the request's last write and before it commits, it
+calls `cella.kept_flush()`, which adds those terms to `cella.table_hash`,
+as `cella.fold_log` calls the two at the start and end of each call
+today. A write committed before its request's last keeps its terms in
+the session, unflushed, until the request ends, as a `cella.fold_log`
+call's do. What is no
+slice's stays the notary's SQL: the carry, the erasures, `cella.commits`
+and the kept hashes. A slice's put writes its own schema, and another's
+only through that slice's put, as a fold calls another slice's published
+fold today. No guard runs: the guards judged each write as it was made,
+and the replay rebuilds what was signed.
+
+**What `cella fold` keeps.**
+
+- **Memory, bounded.** The process holds one write's items and the
+  records they touch, never the state, which stays in the database; its
+  peak is measured beside the sessions'.
+- **Checkpoints, `--every` and `--to`.** The CLI keeps its loop: it asks
+  the process, by a line on its standard input, to fold through each
+  write's end, in place of `CALL cella.fold_log(end)`, and the process
+  answers with its peak and its session's only once the request's last
+  write, its flush with it, has committed. A put fires the triggers
+  `cella.keep_hashes` made, as a fold's write does, and the request's
+  flush has added every term they kept to `cella.table_hash` by the time
+  the CLI hears the answer, so the checkpoint it writes then is read from
+  the kept hashes alone, as now, and is never stale.
+- **`--from`.** The CLI resumes only where the fold's head stands at a
+  checkpoint, and checks first, by `cella.keep_hashes` and the kept hash
+  alone, that the kept hashes hash to that checkpoint's state, as now;
+  the checkpoint was written after its request's flush, so they do. The
+  process it then starts is a new session: it calls
+  `cella.kept_session()` before its first write, as any start does, and
+  folds from the entry after `cella.fold_head`, as `cella.fold_log`
+  does. A request that fails, or a process that dies, drops with its
+  session the terms of the writes it committed since its last flush,
+  and the head stands past the last checkpoint, so `--from` refuses to
+  resume there, as it refuses a `cella.fold_log` call that failed
+  midway today, and the fold starts again from the first entry or the
+  checkpoint before it is folded into a fresh database.
+- **Fold versions by `since`.** For a slice that replays by evolve, an
+  entry's version is its own: `$v` names the version of each event its
+  op made, `upcast` brings it to the latest, and an engine whose
+  `versions` lack one an entry names refuses it, naming the entry and
+  the event, as a tree lacking a fold version does today. A change of
+  what an event does is a new version with its upcaster, never a
+  changed evolve under an old one, and conformance's `replays` holds it
+  over a fixture log at every version ([domain events over
+  time](#domain-events-over-time)). `cella.fold`'s `since` stays for
+  the SQL folds while any are left.
+- **`--compare`.** Unchanged: it reads the two databases, not the
+  engine, once the last request's flush has committed, so the kept hash
+  it reads is the folded state's.
+
+**What becomes of the folds.** Three ways:
+
+1. **They retire slice by slice**, recommended: a slice moved onto the
+   engine deletes its folds and their `cella.lets_fold` in the same
+   change. Replay equality becomes the compare every e2e scenario
+   already runs, the live database against its fold, both made by the
+   slice's evolve through two writes, the handler's append and the
+   replay's put; `evolved`'s comparison of a slice goes with its folds,
+   and its slice test still replays a fixture log by evolve.
+2. **They stay as replay equality's second side.** Every change to what
+   an event does is written twice, in TypeScript and in SQL, for as
+   long as cella lives, and the SQL is never what a replay runs.
+3. **They stay only for slices with no evolve.** This is the first way's
+   meanwhile, never its end: the engine runs both, so each slice moves
+   on its own day.
+
+The rule cella's `AGENTS.md` holds under Ownership, that every command
+has "a label, a permission, a power and a fold", which `powers`
+enforces, then reads "and an evolve" once the last fold goes: `powers`
+refuses an op writing a slice's schema that no owner of the replay table
+reads, as it refuses an action with no fold today. Until the operator
+rules this design, the rule stands as it is.
+
+**Meanwhile.** Proposal, whose evolve replay equality holds but whose
+handlers still write by SQL, and motion-proposal, which has no evolve,
+both of which the motion stream removes after the refactor, keep their
+SQL folds, and the engine runs them in their place in
+`cella.folds_of`'s order, as it would any slice still without an
+evolve. None is moved for the engine's sake.
+
+**The increments**, each a lane's day, in order:
+
+1. The engine with no slice on it: the process, its line on standard
+   input, `cella fold` driving it, every owner folded by its SQL fold
+   through it. The e2e and the scale tier pass unchanged, and the scale
+   tier says what the process costs over `cella.fold_log`.
+2. The replay port, and expense on it: expense's `load` and `put`, its
+   folds and their `cella.lets_fold` gone, the engine refusing an entry
+   at a version its build lacks. The `fold` scenario, expense's slice
+   test and the scale tier's floor hold; where the floor does not, the
+   lane says so and builds no further.
+3. The registry writes the replay table from `app.toml`, the hooks with
+   it, and `powers` reads it beside `cella.fold`.
+4. The feats evolving a record: bill, invoice, payslip, timesheet, task
+   and project.
+5. Membership, contact, employment, report, import, file and document.
+6. Transaction, account, returns and motion.
+7. Core's circle, person, blob, field and policy.
+8. The finance grafts, from expense-file to
+   account-membership-returns-transaction.
+9. The work grafts and those linking contacts, invoices, projects and
+   members.
+10. The governance grafts and core's circle-policy.
+11. Meeting and its grafts, document-meeting, meeting-membership and
+    meeting-motion.
+12. Once proposal and motion-proposal have gone, `cella.fold_log`,
+    `cella.fold` and `cella.lets_fold` retire, and the rule reads "an
+    evolve".
 
 ### Today to target
 

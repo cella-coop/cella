@@ -6,8 +6,9 @@
 // landing meanwhile does not move; and the port refuses every report
 // that reads past the catalog, before the shell sees it. The catalog is
 // the queries the slices publish, declared once, which the web shell
-// serves through the port as their reader reads them there. Run by
-// `cella test` on a fresh database.
+// serves through the port as their reader reads them there; a custom
+// field's value joins its record there, read only where its record is.
+// Run by `cella test` on a fresh database.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -20,6 +21,7 @@ import { DuckDBInstance } from '@duckdb/node-api'
 import { check, compile, Invalid, type Analytics, type Catalog, type Report } from '@cella/org-analytics'
 import { scoped, shell } from '@cella/org-analytics/api'
 import * as personApi from '@cella/org-person/api'
+import * as fieldApi from '@cella/org-field/api'
 import { ask, single, type Deps, type Query } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
 import { own } from './port.ts'
@@ -28,6 +30,9 @@ import { published } from '../src/lib/server/published.ts'
 
 // Person's commands, each called with one item, answering its write's outcome.
 const profile = single(personApi.profile)
+// Field's, a define and a fill, each called with one item.
+const define = single(fieldApi.define)
+const fill = single(fieldApi.fillValue)
 
 const repo = new URL('../../../../../../', import.meta.url).pathname
 const bin = process.env.CELLA_BIN ?? 'cella'
@@ -188,6 +193,45 @@ test('the web shell serves a published query through the port, as its reader rea
 
   // Its view reads as its owner, so no reader's connection reads it.
   await assert.rejects(ask(reader(app, ines), projects, {}), /project.projects is published .* read through the analytics port/)
+})
+
+// Web's estimate, which Yusuf defines and Léa fills on a task of Web's,
+// and Brand's print budget, which Hugo defines and Sofia fills on one of
+// Brand's: a report joins each value to its task by the record's id, and
+// reads it only where its reader reads that task, by task's own read,
+// as the web shell serves field's published query too.
+test('a report joins Web\'s estimate to its tasks, each value read only where its reader reads the task it is on', async () => {
+  const fieldOf = async (name: string, circle: string) =>
+    (await rows<{ id: string }>(`SELECT id FROM field.field WHERE name = '${name}' AND circle = '${circle}' ORDER BY length(id) DESC, id DESC LIMIT 1`))[0].id
+  const settled = (out: { state: string; reason?: string }) => assert.equal(out.state, 'settled', out.reason)
+  settled(await define({ circle: 'web', kind: 'tasks', name: 'Estimate', type: 'number' }, as('yusuf@lanterne.example')))
+  const estimate = await fieldOf('Estimate', 'web')
+  settled(await fill({ field: estimate, record: 'tasks/t-1', value: 3 }, as('lea@lanterne.example')))
+  settled(await define({ circle: 'brand', kind: 'tasks', name: 'Print budget', type: 'money' }, as(hugo)))
+  const budget = await fieldOf('Print budget', 'brand')
+  settled(await fill({ field: budget, record: 'tasks/t-1001', value: { amount: 120000, currency: 'EUR' } }, as('sofia@lanterne.example')))
+
+  assert.deepEqual(catalog['field.values'].audience, { kind: 'scoped', circle: 'circle', whose: null, read: 'feat' })
+  assert.equal(catalog['field.values'].columns.amount.money, 'currency')
+  const estimates = (actor: string) =>
+    scoped(analytics, reader(app, actor)).run({
+      from: { t: 'task.tasks', v: 'field.values' },
+      join: [['v.record', 't.id']],
+      fields: ['t.id', 'v.name', 'v.number', 'v.amount', 'v.currency'],
+      order: ['t.id', 'v.name'],
+    })
+  // A number reads as a number, or as its digits where DuckDB keeps it exact.
+  const seen = async (actor: string) =>
+    (await estimates(actor)).rows.map((r) => [r['t.id'], r['v.name'], r['v.number'] === null ? null : Number(r['v.number']), r['v.amount'], r['v.currency']])
+  assert.deepEqual(await seen(ines), [['t-1', 'Estimate', 3, null, null]], 'Inès, in Web, reads Web\'s estimate joined to its task, and nothing of Brand\'s budget')
+  assert.deepEqual(await seen(camille), [['t-1', 'Estimate', 3, null, null], ['t-1001', 'Print budget', null, 120000, 'EUR']], 'Camille reads both, by open books')
+
+  // The view alone, unjoined, is read by each value's own task: Inès reads
+  // Web's estimate and no value of a task of Brand's.
+  const values = queried('field', 'values') as Query
+  const through = (await published(scoped(analytics, reader(app, ines)), values, {})) as { ref: string; feat: string; circle: string }[]
+  assert.deepEqual(through.map((v) => [v.ref, v.feat, v.circle]), [['tasks/t-1', 'task', 'web']])
+  await assert.rejects(ask(reader(app, ines), values, {}), /field.values is published .* read through the analytics port/)
 })
 
 test('a report joins slices in the shell and reconciles with the books to the cent, stamped with the head', async () => {

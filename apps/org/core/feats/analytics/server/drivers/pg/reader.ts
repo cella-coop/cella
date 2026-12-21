@@ -10,7 +10,9 @@ export interface Asked {
 // open its rows in: those `circle.reads` names for the feats its schema is
 // of, the row-level policies' own test; for each feat that names powers
 // reading its rows, the circles those of the reader's cover, which open a
-// counted view's contributions; and open books' disclosure rule on the
+// counted view's contributions; for each feat that plugs a socket, the
+// circles they read its records in by the same test, which open a view
+// read by each row's feat; and open books' disclosure rule on the
 // verdict date, its values for every view and each view's, null where no
 // rule stands, and the people whose own figures keep each feat's floor
 // under it (`circle_person.floored`), which stay in the server.
@@ -20,6 +22,8 @@ const READER = `
           FROM unnest($1::text[]) v) AS circles,
          (SELECT coalesce(jsonb_object_agg(g.what, to_jsonb(cella.circles(g.what))), '{}')
           FROM (SELECT DISTINCT r.what FROM cella.reading r WHERE r.key IS NULL) g) AS opens,
+         (SELECT coalesce(jsonb_object_agg(g.owner, to_jsonb(circle.reads(ARRAY[g.owner]))), '{}')
+          FROM (SELECT DISTINCT p.owner FROM cella.plug p) g) AS reads,
          (SELECT jsonb_build_object(
                    'every', CASE WHEN d.contributors IS NOT NULL THEN jsonb_build_object('contributors', d.contributors, 'largest', d.largest, 'two', d.two) END,
                    'views', (SELECT coalesce(jsonb_object_agg(v.view, jsonb_build_object('contributors', v.contributors, 'largest', v.largest, 'two', v.two)), '{}')

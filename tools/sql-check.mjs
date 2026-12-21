@@ -122,7 +122,11 @@
 // Each view declares its audience in its comment:
 //   - 'audience: scoped by <circle>[ and <whose>]': one row per record,
 //     never a sum, its circle column a record's owning circle, and the
-//     column that says whose a row is named where it is shown;
+//     column that says whose a row is named where it is shown; core
+//     field's alone adds 'as read by <feat>', its rows hung on other
+//     feats' records, each read by the feat keeping its record, which
+//     plugged its kind's socket (`cella.plug.owner`), so it shows the
+//     rows of its own secured tables, each kept by the port;
 //   - 'audience: shared[ by <columns>]': sums grouped by exactly the
 //     columns it names, at its top level or in a view it shows the rows
 //     of, or the rows of tables no circle owns. It shows no row of a
@@ -142,7 +146,8 @@
 // published: true, … }` in its `ts/src/api/` (`undeclared`).
 // No core publishes a contract but the analytics port, org's core library
 // `analytics`, whose views stay in its schema: the log's head; and core's
-// circles, `circle`, and people, `person`, whose views stay in theirs.
+// circles, `circle`, people, `person`, and fields, `field`, whose views
+// stay in theirs.
 // PL/pgSQL bodies are parsed statement by statement; LANGUAGE sql bodies,
 // atomic or quoted, are parsed whole.
 
@@ -2724,7 +2729,7 @@ function summing(n) {
 // `; drawing on <view>, …`.
 const CONTRIBUTIONS = /^audience: contributions to ([a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*), read by ([a-z][a-z0-9-]*)(?=$|[.;:] )/
 const FLOOR = /^audience: contributions to [^;]*; floor ([0-9]+) contributors, largest ([0-9]+(?:\.[0-9]+)?) ?%, two ([0-9]+(?:\.[0-9]+)?) ?%(?:; drawing on ([a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*(?:, [a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*)*))?(?=$|[.;:] )/
-const AUDIENCE = /^audience: (scoped|shared)(?: by ([a-z_][a-z0-9_]*(?:(?:, | and )[a-z_][a-z0-9_]*)*))?(?=$|[.;:] )/
+const AUDIENCE = /^audience: (scoped|shared)(?: by ([a-z_][a-z0-9_]*(?:(?:, | and )[a-z_][a-z0-9_]*)*))?(?: as read by ([a-z_][a-z0-9_]*))?(?=$|[.;:] )/
 function audience(comment) {
   const c = CONTRIBUTIONS.exec(comment ?? '')
   if (c) {
@@ -2742,13 +2747,13 @@ function audience(comment) {
     return null
   }
   const by = m[2] ? m[2].split(/, | and /) : []
-  return m[1] === 'scoped' ? { scoped: true, by, circle: by[0], whose: by[1], extra: by.slice(2) } : { scoped: false, by }
+  return m[1] === 'scoped' ? { scoped: true, by, circle: by[0], whose: by[1], extra: by.slice(2), read: m[3] } : { scoped: false, by }
 }
 
 function contract(tree, o, fail, found, queries) {
   if (o.kind === 'core') {
-    if (!PORT.test(o.dir) && o.lib !== CIRCLES && o.lib !== PEOPLE) {
-      fail('an analytical contract is a feat\'s or a graft\'s, never a core\'s but the analytics port\'s, the circles\' and the people\'s')
+    if (!PORT.test(o.dir) && o.lib !== CIRCLES && o.lib !== PEOPLE && o.lib !== FIELDS) {
+      fail('an analytical contract is a feat\'s or a graft\'s, never a core\'s but the analytics port\'s, the circles\', the people\'s and the fields\'')
       return
     }
     const own = PORT.test(o.dir) ? 'analytics' : o.lib
@@ -2821,6 +2826,9 @@ function contract(tree, o, fail, found, queries) {
       for (const c of aud.by.filter((c) => !names.includes(c))) {
         fail(`${view} names ${c} in its audience, which it does not show`)
       }
+      if (aud.read && !(o.kind === 'core' && o.lib === FIELDS && aud.scoped)) {
+        fail(`${view} is read as read by ${aud.read}: only core field's values hang on other feats' records, each read by its record's feat; scope a view by the circle of the records it shows, 'audience: scoped by <circle column>'`)
+      }
       if (aud.contributions) {
         contributions(view, aud, audiences.get(aud.contributions), sums.get(aud.contributions) ?? [], names, selects, personalColumns, fail)
         floor(view, aud, o, fail)
@@ -2838,7 +2846,9 @@ function contract(tree, o, fail, found, queries) {
         }
       })
       const secured = read(q).filter((t) => found.secured.has(t))
-      if (!secured.length) {
+      // Core field's values, each kept by the port where its reader reads
+      // the record it is on, by the feat keeping it.
+      if (!secured.length || (aud?.read && o.kind === 'core' && o.lib === FIELDS)) {
         continue
       }
       const { sums } = grouping(q, names)
@@ -2881,7 +2891,15 @@ function scoped(view, aud, names, selects, resolve, fail, found) {
       fail(`${view} is scoped and sums: a scoped view shows one row per record, and a sum is shared`)
     }
     const circle = q.targetList?.[names.indexOf(aud.circle)]?.ResTarget.val?.ColumnRef
-    if (names.includes(aud.circle) && !(circle && resolve(circle).some((c) => found.circles.has(c)))) {
+    // Read by each row's feat: the column naming it is the feat that
+    // plugged the socket for its record's kind, and its circle is the
+    // record's, as that feat's holder gave it.
+    if (aud.read) {
+      const feat = q.targetList?.[names.indexOf(aud.read)]?.ResTarget.val?.ColumnRef
+      if (!(feat && resolve(feat).includes('cella.plug.owner'))) {
+        fail(`${view}.${aud.read} is no feat keeping a record: a view read by each row's feat shows, by that name, the owner of the socket its record's kind plugs, cella.plug.owner`)
+      }
+    } else if (names.includes(aud.circle) && !(circle && resolve(circle).some((c) => found.circles.has(c)))) {
       fail(`${view}.${aud.circle} is no record's owning circle: a scoped view shows the circle column of the records it shows`)
     }
     q.targetList?.forEach((t, i) => {

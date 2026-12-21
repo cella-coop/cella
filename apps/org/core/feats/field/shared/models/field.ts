@@ -1,5 +1,5 @@
 import { exponent, minor } from '@cella/org-db'
-import { decimalOf } from '@cella/org-ui/models'
+import { decimalOf, type Column } from '@cella/org-ui/models'
 
 // Core's field types, and no others, as `field.types()` says: what a
 // field socket names and a field is of.
@@ -36,6 +36,32 @@ export interface Defined {
   name: string
   type: Type
   value: Value
+}
+
+// A field defined on a kind in a circle, as a collection lists it, by
+// `field.defined`.
+export interface Listed {
+  id: string
+  name: string
+  type: Type
+  circle: string
+}
+
+// Core's field engine over a collection: each field defined on its kind
+// in the circles its reader reads its records in as a column of its own,
+// under the field's id, drawn by its type and kept to the table until a
+// view shows it, as `field.valued` gives each row its value under that
+// id.
+export function columns(listed: readonly Listed[]): Column[] {
+  const sum = (r: Record<string, unknown>, id: string) => {
+    const v = r[id]
+    return v !== null && typeof v === 'object' ? (v as Money) : null
+  }
+  return listed.map((f) =>
+    f.type === 'money'
+      ? { key: f.id, label: f.name, kind: 'money' as const, role: 'hidden' as const, value: (r) => sum(r, f.id)?.amount ?? null, currency: (r) => sum(r, f.id)?.currency }
+      : { key: f.id, label: f.name, kind: f.type === 'number' ? ('number' as const) : f.type === 'date' ? ('date' as const) : ('text' as const), role: 'hidden' as const, value: (r) => r[f.id] ?? null },
+  )
 }
 
 // A field to define: in a circle, on a kind of its records, by its name

@@ -17,7 +17,10 @@
 // opens to its writer and its power's holders alone, never to a person
 // signed in who reads none of its records, and a holder reads it only
 // where their mandate covers the owning circle of the record its write
-// concerns, even where the write names no circle. Under `cella test e2e
+// concerns, even where the write names no circle. A custom field and
+// its value read only where their record does, whoever calls field's
+// reads and whatever they name, and in the analytics shell too, a record
+// that moves circle taking its values with it. Under `cella test e2e
 // --since` it reads only the slices the diff reaches, and neither core's
 // structure nor the tree whole (`walk.ts`). Run by `cella test e2e
 // denial`.
@@ -32,16 +35,21 @@ import { join } from 'node:path'
 import pg from 'pg'
 import { schedule as scheduling } from '@cella/org-meeting/api'
 import { postComment } from '@cella/org-task/api'
-import { single, write } from '@cella/org-db'
+import { ask, single, write, type Query } from '@cella/org-db'
 import { addItem as tabling } from '@cella/org-graft-meeting-motion/api'
 import { saving } from '@cella/org-report/api'
+import { define as defining, fillValue as filling, slice as fields } from '@cella/org-field/api'
+import { scoped } from '@cella/org-analytics/api'
 import { reader as lanterne, sign } from './lanterne.ts'
+import { reading } from './port.ts'
 import * as walk from './walk.ts'
 
 // Task's comment, posted as a call of one, answering its write's outcome.
 const post = single(postComment)
 const schedule = single(scheduling)
 const table = single(tabling)
+const define = single(defining)
+const fill = single(filling)
 
 const root = join(import.meta.dirname, '../../../..')
 
@@ -643,6 +651,48 @@ const settled = <T>(out: { state: string; value?: T; reason?: string }): T => {
 }
 const head = async () => Number((await su.query('SELECT max(n) AS n FROM cella.log')).rows[0].n)
 
+// Field's reads judge each record's own read themselves, whatever their
+// caller names: Hugo defines a brief on Brand's tasks and Sofia fills it on
+// one. Inès, who reads Web's tasks and none of Brand's, connected as the
+// app, asks `field.fields`, `field.valued` and `field.defined` for that
+// task and for Brand's tasks by name, and reads no field and no value of
+// them, even with her connection set to say it writes, nor does a person
+// signed in with no mandate; Sofia reads them. No read takes a circle
+// from its caller.
+test('a reader who cannot read a task reads no custom field or value of it, calling field\'s reads directly', async () => {
+  const ines = 'ines@lanterne.example'
+  const sofia = 'sofia@lanterne.example'
+  const task = (await su.query(`SELECT id FROM task.task WHERE circle = 'brand' ORDER BY length(id) DESC, id DESC LIMIT 1`)).rows[0].id as string
+  const ref = `tasks/${task}`
+  const field = await writing(async (as) => {
+    settled(await define({ circle: 'brand', kind: 'tasks', name: 'Direct brief', type: 'text' }, as('hugo@lanterne.example')))
+    const field = (await su.query(`SELECT id FROM field.field WHERE name = 'Direct brief'`)).rows[0].id as string
+    settled(await fill({ field, record: ref, value: 'For print' }, as(sofia)))
+    return field
+  })
+  const asks = async (actor: string, writes = false) => {
+    await reader.query('BEGIN')
+    try {
+      await reader.query(`SELECT set_config('cella.actor', $1, true), set_config('cella.writing', $2, true)`, [actor, writes ? 'on' : 'off'])
+      const one = async <R>(sql: string, args: unknown[]) => (await reader.query(sql, args)).rows[0].r as R
+      return {
+        fields: (await one<{ id: string; value: unknown }[]>('SELECT field.fields($1) AS r', [ref])).filter((f) => f.id === field).map((f) => f.value),
+        valued: (await one<Record<string, Record<string, unknown>>>('SELECT field.valued($1::text[]) AS r', [[ref]]))[ref]?.[field] ?? null,
+        defined: (await one<{ id: string }[]>('SELECT field.defined($1) AS r', ['tasks'])).some((f) => f.id === field),
+      }
+    } finally {
+      await reader.query('ROLLBACK')
+    }
+  }
+  assert.deepEqual(await asks(sofia), { fields: ['For print'], valued: 'For print', defined: true }, 'Sofia, who reads Brand\'s tasks, reads its brief')
+  assert.deepEqual(await asks(ines), { fields: [], valued: null, defined: false }, 'Inès, who reads none of Brand\'s tasks, reads no field and no value of one')
+  assert.deepEqual(await asks(nobody), { fields: [], valued: null, defined: false }, `${nobody} reads none`)
+  assert.deepEqual(await asks(ines, true), { fields: [], valued: null, defined: false }, 'Inès reads none of it by setting her connection to say it writes')
+  await assert.rejects(reader.query(`SELECT field.fields($1, 'brand')`, [ref]), /does not exist/)
+  await assert.rejects(reader.query(`SELECT field.valued($1::text[], ARRAY['brand'])`, [[ref]]), /does not exist/)
+  await assert.rejects(reader.query(`SELECT field.defined('tasks', ARRAY['brand'])`), /does not exist/)
+})
+
 // An entry's payload opens through `cella.disclosed` to its writer, to a
 // holder of the power its action needs, and to the person every
 // commitment in it is about where it makes one. An entry that commits to
@@ -742,5 +792,92 @@ test('a holder of an entry\'s power reads it only where their mandate covers the
     assert.equal((await opened(brand.n, camille))?.text, "A note on brand's task", 'Camille reads her comment back')
   } finally {
     await su.query('ROLLBACK')
+  }
+})
+
+// A custom field's value is read only where its record is: Hugo defines a
+// print budget on Brand's tasks and Sofia fills it on one, and neither
+// Inès, who reads Web's tasks and none of Brand's, nor a person signed in
+// with no mandate reads that value, through field's view, which no app
+// connection reads, or in the analytics shell, through the port the web
+// shell serves its published query by, alone or joined to its task;
+// Sofia reads it there.
+test('a reader who cannot read a task reads no custom value of it, through the view or in the analytics shell', async () => {
+  const ines = 'ines@lanterne.example'
+  const sofia = 'sofia@lanterne.example'
+  const task = (await su.query(`SELECT id FROM task.task WHERE circle = 'brand' ORDER BY length(id), id LIMIT 1`)).rows[0].id as string
+  await writing(async (as) => {
+    settled(await define({ circle: 'brand', kind: 'tasks', name: 'Denied budget', type: 'money' }, as('hugo@lanterne.example')))
+    const field = (await su.query(`SELECT id FROM field.field WHERE name = 'Denied budget'`)).rows[0].id as string
+    settled(await fill({ field, record: `tasks/${task}`, value: { amount: 99000, currency: 'EUR' } }, as(sofia)))
+  })
+  const values = fields.queries?.values as Query
+  assert.equal(await as({ kind: 'view', name: 'field.values', comment: null, shared: false, invoker: false, granted: false }, ines), null, 'no app connection reads field\'s view')
+  await assert.rejects(ask(lanterne(reader, ines), values, {}), /field.values is published .* read through the analytics port/)
+
+  const shell = await reading(su, 53, '2026-10-24')
+  try {
+    const port = (actor: string) => scoped(shell.analytics, lanterne(reader, actor))
+    const budgets = async (actor: string) => {
+      const alone = await port(actor).run({ from: { v: values.view }, fields: ['v.ref'], where: [{ field: 'v.ref', op: '=', value: `tasks/${task}` }] })
+      const joined = await port(actor).run({ from: { t: 'task.tasks', v: values.view }, join: [['v.record', 't.id']], fields: ['t.id', 'v.amount'], where: [{ field: 'v.name', op: '=', value: 'Denied budget' }] })
+      return { alone: alone.rows.length, joined: joined.rows.length }
+    }
+    assert.deepEqual(await budgets(sofia), { alone: 1, joined: 1 }, 'Sofia, who reads Brand\'s tasks, reads its budget')
+    assert.deepEqual(await budgets(ines), { alone: 0, joined: 0 }, 'Inès, who reads none of Brand\'s tasks, reads no value of one')
+    assert.deepEqual(await budgets(nobody), { alone: 0, joined: 0 }, `${nobody} reads no value at all`)
+  } finally {
+    shell.stop()
+  }
+})
+
+// A custom field's value reads where its record reads now, never by the
+// circle kept at its fill: Yusuf defines a hand-off on Web's tasks and
+// Léa fills it on one, which Inès, who reads Web's tasks and none of
+// Brand's, reads in the analytics shell, alone and joined to its task;
+// then the task moves to Brand, and Sofia, who reads Brand's tasks, reads
+// its value there, and Inès no longer does. No command moves a task's
+// circle today, so the test moves it as its own setup writes state, past
+// its triggers and the log, and moves it back after, so the scenario's log
+// still folds to it. No app connection learns where the task lives by
+// the function the view reads its circle by.
+test('a filled task that moves circle takes its custom value with it: its new circle\'s reader reads it, and its old one\'s no longer does', async () => {
+  const ines = 'ines@lanterne.example'
+  const sofia = 'sofia@lanterne.example'
+  const task = (await su.query(`SELECT id FROM task.task WHERE circle = 'web' ORDER BY length(id), id LIMIT 1`)).rows[0].id as string
+  await writing(async (as) => {
+    settled(await define({ circle: 'web', kind: 'tasks', name: 'Moved hand-off', type: 'date' }, as('yusuf@lanterne.example')))
+    const field = (await su.query(`SELECT id FROM field.field WHERE name = 'Moved hand-off'`)).rows[0].id as string
+    settled(await fill({ field, record: `tasks/${task}`, value: '2026-11-02' }, as('lea@lanterne.example')))
+  })
+  const move = async (circle: string) => {
+    await su.query('BEGIN')
+    await su.query('SET LOCAL cella.unbound = on')
+    await su.query('SET LOCAL session_replication_role = replica')
+    await su.query('UPDATE task.task SET circle = $1 WHERE id = $2', [circle, task])
+    await su.query('COMMIT')
+  }
+  // Where a record lives is no app connection's to ask past its read:
+  // field.circled, which the view reads a value's circle by, is the
+  // analytics role's alone.
+  await assert.rejects(reader.query(`SELECT field.circled($1)`, [`tasks/${task}`]), /permission denied for function circled/)
+  assert.deepEqual((await su.query(`SELECT has_function_privilege('cella_analytics', 'field.circled(text)', 'EXECUTE') AS may`)).rows, [{ may: true }])
+  const values = fields.queries?.values as Query
+  const shell = await reading(su, 53, '2026-10-24')
+  try {
+    const port = (actor: string) => scoped(shell.analytics, lanterne(reader, actor))
+    const handoffs = async (actor: string) => {
+      const alone = await port(actor).run({ from: { v: values.view }, fields: ['v.circle'], where: [{ field: 'v.ref', op: '=', value: `tasks/${task}` }] })
+      const joined = await port(actor).run({ from: { t: 'task.tasks', v: values.view }, join: [['v.record', 't.id']], fields: ['t.id'], where: [{ field: 'v.name', op: '=', value: 'Moved hand-off' }] })
+      return { alone: alone.rows.map((r) => r['v.circle']), joined: joined.rows.length }
+    }
+    assert.deepEqual(await handoffs(ines), { alone: ['web'], joined: 1 }, 'Inès reads the hand-off on Web\'s task')
+    await move('brand')
+    assert.deepEqual(await handoffs(sofia), { alone: ['brand'], joined: 1 }, 'Sofia, who reads Brand\'s tasks, reads it once the task is Brand\'s')
+    assert.deepEqual(await handoffs(ines), { alone: [], joined: 0 }, 'Inès, who read it only in Web, no longer reads it')
+    assert.deepEqual(await handoffs(nobody), { alone: [], joined: 0 }, `${nobody} reads it nowhere`)
+  } finally {
+    shell.stop()
+    await move('web')
   }
 })

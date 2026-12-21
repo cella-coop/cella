@@ -26,9 +26,10 @@
 // whenever a migration ran or a contract changed. The views published
 // before are dropped first, so a migration never meets one, and each view
 // a contract makes is granted to `cella_analytics`, with USAGE on its
-// schema; the role reads nothing else. Each is then read as that role,
-// and a view it cannot read, or a column of a type that is not plain,
-// fails the run. The analytics port, a core feat, publishes one too,
+// schema and EXECUTE on each function of that schema its views call,
+// which Postgres runs as the view's reader; the role reads nothing else.
+// Each is then read as that role, and a view it cannot read, or a column
+// of a type that is not plain, fails the run. The analytics port, a core feat, publishes one too,
 // in its own schema: `analytics.head`, the log's head; and so do core's
 // circles and people, in theirs.
 //
@@ -460,6 +461,21 @@ async function publish() {
     if (views.length) {
       await db.query(`GRANT USAGE ON SCHEMA ${schema} TO ${ROLE}`)
       await db.query(`GRANT SELECT ON ${views.join(', ')} TO ${ROLE}`)
+      // Postgres runs a function a view calls as whoever reads the view,
+      // so the role may call each function of the contract's own schema
+      // its views call, as field's view calls `field.circled`, and no
+      // other.
+      const called = (await db.query(`
+        SELECT DISTINCT p.oid::regprocedure::text AS fn
+        FROM pg_rewrite r
+        JOIN pg_depend d ON d.classid = 'pg_rewrite'::regclass AND d.objid = r.oid AND d.refclassid = 'pg_proc'::regclass
+        JOIN pg_proc p ON p.oid = d.refobjid
+        JOIN pg_namespace n ON n.oid = p.pronamespace
+        WHERE r.ev_class = ANY($1::regclass[]) AND n.nspname = $2
+        ORDER BY 1`, [views, schema])).rows.map((r) => r.fn)
+      if (called.length) {
+        await db.query(`GRANT EXECUTE ON FUNCTION ${called.join(', ')} TO ${ROLE}`)
+      }
     }
   }
   const views = await granted()

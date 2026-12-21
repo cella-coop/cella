@@ -1,16 +1,21 @@
 // Field alone, on a database holding only the app's core: each type's
 // values, fitting and not; what `field.defines` and `field.fills`
 // refuse, in their rules' words, a define on a kind no socket plugs and
-// one of a type its kind's socket does not accept among them; a value set, replaced and cleared; the app role reads no field and no
-// value but through `field.fields`; and how a define and a fill fold. Run
-// by `cella test slice field`.
+// one of a type its kind's socket does not accept among them; a value
+// set, replaced and cleared; the app role reads no field and no value but
+// through `field.fields`, `field.defined` and `field.valued`, each finding
+// a record's circle by its holder and serving it only where its reader
+// reads it there, never in a circle its caller names; the columns they
+// make; that the app may not call `field.circled`; that `field.values`
+// reads each value in its record's circle now; and how a define and a
+// fill fold. Run by `cella test slice field`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import { filling as fills } from '../server/handlers/field.ts'
-import { fields, postgres } from '../server/drivers/pg/fields.ts'
-import { parsed, properties, typed } from '../shared/models/index.ts'
+import { defined, fields, postgres, valued } from '../server/drivers/pg/fields.ts'
+import { columns, parsed, properties, typed } from '../shared/models/index.ts'
 
 const db = new pg.Client()
 
@@ -19,6 +24,7 @@ const db = new pg.Client()
 const app = new pg.Client({ user: 'cella_app' })
 
 const camille = 'camille@test.example'
+const ines = 'ines@test.example'
 
 // A fill inside a write's transaction, on the Fields port's pg driver.
 const filling = (tx: pg.Client, input: Parameters<typeof fills>[1]) => fills(tx, input, postgres)
@@ -84,18 +90,28 @@ test('what field.defines refuses, in its words', async () => {
 })
 
 test('a value is set, replaced and cleared, the newest fill holding it, each judged by field.fills', async () => {
-  // Tasks and projects plug the field socket for this test alone, each
-  // record of theirs in Web; core alone plugs no kind, so the rows are the
-  // test's, rolled back after.
+  await plugged(judged)
+})
+
+// Tasks and projects plug the field socket while `run` runs alone, each
+// record of theirs in Web but t-1003, in Brand; core alone plugs no kind,
+// so the rows are the test's, rolled back after. An authority of the
+// test's own covers Brand and Web for `read` to Camille, who reads, and
+// Web alone to Inès, as the transaction's reader.
+const plugged = async (run: () => Promise<void>) => {
   await db.query('BEGIN')
   try {
-    await db.query(`CREATE FUNCTION field.held(id text) RETURNS jsonb LANGUAGE sql STABLE BEGIN ATOMIC SELECT jsonb_build_object('circle', 'web'); END`)
+    await db.query(`CREATE FUNCTION field.held(id text) RETURNS jsonb LANGUAGE sql STABLE BEGIN ATOMIC SELECT jsonb_build_object('circle', CASE id WHEN 't-1003' THEN 'brand' ELSE 'web' END); END`)
     await db.query(`INSERT INTO cella.plug (socket, kind, power, holder, owner) VALUES ('fields', 'tasks', 'tend', 'field.held(text)', 'task'), ('fields', 'projects', 'tend', 'field.held(text)', 'project')`)
-    await judged()
+    await db.query(`CREATE FUNCTION field.may_none(actor text, power text, cents bigint, about text, day date) RETURNS boolean LANGUAGE sql STABLE RETURN false`)
+    await db.query(`CREATE FUNCTION field.covering(actor text, power text, day date) RETURNS text[] LANGUAGE sql STABLE RETURN CASE WHEN power <> 'read' THEN '{}' WHEN actor = '${camille}' THEN ARRAY['brand', 'web'] WHEN actor = '${ines}' THEN ARRAY['web'] ELSE '{}' END`)
+    await db.query(`INSERT INTO cella.authority (fn, covered, owner) VALUES ('field.may_none(text, text, bigint, text, date)', 'field.covering(text, text, date)', 'field') ON CONFLICT (one) DO UPDATE SET covered = EXCLUDED.covered`)
+    await db.query(`SELECT set_config('cella.actor', $1, true)`, [camille])
+    await run()
   } finally {
     await db.query('ROLLBACK')
   }
-})
+}
 
 // What `field.fills` says of each fill the test makes, by its write, on
 // the record its payload names.
@@ -105,17 +121,17 @@ const judged = async () => {
   const set = await filling(db, { field: 'fd-0001', record: 'tasks/t-1001', circle: 'web', value: 3 })
   assert.match(set.filled, /^fv-\d{4,}$/)
   assert.equal(await unfit(set.filled), null)
-  assert.deepEqual((await fields(db, 'tasks/t-1001', 'web')).map((f) => [f.id, f.value]), [['fd-0001', 3], ['fd-0002', null]])
+  assert.deepEqual((await fields(db, 'tasks/t-1001')).map((f) => [f.id, f.value]), [['fd-0001', 3], ['fd-0002', null]])
   await filling(db, { field: 'fd-0001', record: 'tasks/t-1001', circle: 'web', value: 5 })
   const budget = await filling(db, { field: 'fd-0002', record: 'tasks/t-1001', circle: 'web', value: { amount: 120000, currency: 'EUR' } })
   assert.equal(await unfit(budget.filled), null)
-  assert.deepEqual((await fields(db, 'tasks/t-1001', 'web')).map((f) => f.value), [5, { amount: 120000, currency: 'EUR' }])
+  assert.deepEqual((await fields(db, 'tasks/t-1001')).map((f) => f.value), [5, { amount: 120000, currency: 'EUR' }])
   const cleared = await filling(db, { field: 'fd-0001', record: 'tasks/t-1001', circle: 'web', value: null })
   assert.equal(await unfit(cleared.filled), null)
-  assert.equal((await fields(db, 'tasks/t-1001', 'web'))[0].value, null)
+  assert.equal((await fields(db, 'tasks/t-1001'))[0].value, null)
   // Another task's fields are its own, and Brand's tasks show Brand's.
-  assert.deepEqual((await fields(db, 'tasks/t-1002', 'web')).map((f) => f.value), [null, null])
-  assert.deepEqual((await fields(db, 'tasks/t-1003', 'brand')).map((f) => f.name), ['Brief'])
+  assert.deepEqual((await fields(db, 'tasks/t-1002')).map((f) => f.value), [null, null])
+  assert.deepEqual((await fields(db, 'tasks/t-1003')).map((f) => f.name), ['Brief'])
   // Refused: a value not of its type, a field of another circle, of
   // another kind, and a fill on another record than the write names.
   assert.equal(await unfit((await filling(db, { field: 'fd-0001', record: 'tasks/t-1001', circle: 'web', value: 'three' })).filled), 'fd-0001 holds a number. Give it one.')
@@ -134,12 +150,96 @@ test('field.fills refuses a fill on a record of a kind that plugs no field socke
   assert.deepEqual(await one(`SELECT op FROM cella.socket WHERE socket = 'fields'`), { op: 'field:value:fill' })
 })
 
-test('the app reads no field and no value but through field.fields', async () => {
+test('the app reads no field and no value but through its functions, and those only where it reads the record', async () => {
+  // The app's role, signed in as no one, reads no record, so its reads
+  // serve nothing whatever it names; and none takes a circle from it.
   await app.connect()
   await assert.rejects(app.query('SELECT * FROM field.field'), /permission denied for table field/)
   await assert.rejects(app.query('SELECT * FROM field.value'), /permission denied for table value/)
-  const { rows } = await app.query<{ f: unknown[] }>(`SELECT field.fields('tasks/t-1001', 'web') AS f`)
-  assert.equal(rows[0].f.length, 2)
+  await assert.rejects(app.query('SELECT field.read_in($1)', ['tasks/t-1001']), /permission denied for function read_in/)
+  await assert.rejects(app.query('SELECT field.reads($1, $2)', ['task', 'web']), /permission denied for function reads/)
+  assert.deepEqual(await fields(app, 'tasks/t-1001'), [])
+  assert.deepEqual(await defined(app, 'tasks'), [])
+  assert.deepEqual(await valued(app, 'tasks', ['t-1001']), {})
+  await assert.rejects(app.query(`SELECT field.fields('tasks/t-1001', 'web')`), /does not exist/)
+  await assert.rejects(app.query(`SELECT field.valued(ARRAY['tasks/t-1001'], ARRAY['web'])`), /does not exist/)
+  await assert.rejects(app.query(`SELECT field.defined('tasks', ARRAY['web'])`), /does not exist/)
+  await assert.rejects(app.query(`SELECT field.circled('tasks/t-1001')`), /permission denied for function circled/)
+})
+
+test('a collection reads its fields in the circles its reader reads, and values only in the circle each record is in now', async () => {
+  // The fields of a kind, each with its circle, to Camille, who reads both;
+  // the values of the records named, each in the circle its holder finds
+  // it in, a value of another circle's field, a cleared one and a record
+  // holding none left out; a reader of Web alone reads none of Brand's,
+  // and one who reads no circle none, whatever their connection sets. The
+  // values are this test's, folded as their entries name them.
+  await plugged(async () => {
+    for (const [filled, field, record, circle, value] of [
+      ['fv-8001', 'fd-0001', 'tasks/t-1001', 'web', 5],
+      ['fv-8002', 'fd-0002', 'tasks/t-1001', 'web', { amount: 120000, currency: 'EUR' }],
+      ['fv-8003', 'fd-0003', 'tasks/t-1001', 'web', 'x'],
+      ['fv-8004', 'fd-0001', 'tasks/t-1001', 'web', null],
+      ['fv-8005', 'fd-0001', 'tasks/t-1003', 'web', 8],
+    ] as const) {
+      await db.query('SELECT field.fold_filling($1)', [{ filled, field, record, circle, value }])
+    }
+    assert.deepEqual(
+      (await defined(db, 'tasks')).map((f) => [f.id, f.name, f.type, f.circle]),
+      [['fd-0001', 'Estimate', 'number', 'web'], ['fd-0002', 'Budget', 'money', 'web'], ['fd-0003', 'Brief', 'text', 'brand']],
+    )
+    assert.deepEqual(await defined(db, 'projects'), [])
+    const vs = await valued(db, 'tasks', ['t-1001', 't-1002', 't-1003'])
+    assert.deepEqual(Object.keys(vs), ['t-1001'])
+    assert.deepEqual(vs['t-1001']['fd-0002'], { amount: 120000, currency: 'EUR' })
+    assert.deepEqual(Object.keys(vs['t-1001']), ['fd-0002'])
+    // Inès reads Web's tasks alone: no field of Brand's, no value of a
+    // task of Brand's, whoever names it.
+    await db.query(`SELECT set_config('cella.actor', $1, true)`, [ines])
+    assert.deepEqual((await defined(db, 'tasks')).map((f) => f.id), ['fd-0001', 'fd-0002'])
+    assert.deepEqual(Object.keys(await valued(db, 'tasks', ['t-1001', 't-1003'])), ['t-1001'])
+    assert.deepEqual(await fields(db, 'tasks/t-1003'), [])
+    // On the app's role, signed in as no one, saying it writes: still
+    // nothing, since a connection's own setting opens no read.
+    await db.query(`SET LOCAL ROLE cella_app; SET LOCAL cella.actor = ''; SET LOCAL cella.writing = on`)
+    assert.deepEqual(await defined(db, 'tasks'), [])
+    assert.deepEqual(await valued(db, 'tasks', ['t-1001']), {})
+    assert.deepEqual(await fields(db, 'tasks/t-1001'), [])
+    await db.query(`RESET ROLE; SET LOCAL cella.writing = off`)
+    await db.query(`SELECT set_config('cella.actor', $1, true)`, [camille])
+    // Each as a column of its own, under its id, drawn by its type, kept
+    // to the table, a sum's amount and currency read from its row.
+    const [estimate, budget] = columns(await defined(db, 'tasks'))
+    assert.deepEqual([estimate.key, estimate.label, estimate.kind, estimate.role], ['fd-0001', 'Estimate', 'number', 'hidden'])
+    assert.deepEqual([budget.kind, budget.value({ 'fd-0002': { amount: 120000, currency: 'EUR' } })], ['money', 120000])
+    assert.equal(typeof budget.currency === 'function' && budget.currency({ 'fd-0002': { amount: 1, currency: 'GBP' } }), 'GBP')
+    assert.equal(estimate.value({}), null)
+  })
+})
+
+test('field.values reads each value in its record\'s circle now, by its feat\'s holder, never the circle kept at its fill', async () => {
+  // Tasks plug the field socket for this test alone, a task's circle read
+  // from a setting the test moves it by, nothing when it is unset; core
+  // alone plugs no kind, so the rows are the test's, rolled back after.
+  await db.query('BEGIN')
+  try {
+    await db.query(`CREATE FUNCTION field.moving(id text) RETURNS jsonb LANGUAGE sql STABLE BEGIN ATOMIC SELECT jsonb_build_object('circle', nullif(current_setting('field.moving', true), '')) WHERE nullif(current_setting('field.moving', true), '') IS NOT NULL; END`)
+    await db.query(`INSERT INTO cella.plug (socket, kind, power, holder, owner) VALUES ('fields', 'tasks', 'tend', 'field.moving(text)', 'task')`)
+    await db.query('SELECT field.fold_filling($1)', [{ filled: 'fv-7001', field: 'fd-0001', record: 'tasks/t-1005', circle: 'web', value: 8 }])
+    const seen = async () => (await db.query(`SELECT ref, record, feat, circle, number::int AS number FROM field.values WHERE ref = 'tasks/t-1005'`)).rows
+    const at = (circle: string) => db.query(`SELECT set_config('field.moving', $1, true)`, [circle])
+    await at('web')
+    assert.deepEqual(await seen(), [{ ref: 'tasks/t-1005', record: 't-1005', feat: 'task', circle: 'web', number: 8 }])
+    await at('brand')
+    assert.deepEqual((await seen()).map((v) => v.circle), ['brand'], 'the task moved to Brand takes its value with it')
+    assert.deepEqual(await one(`SELECT circle FROM field.value WHERE id = 'fv-7001'`), { circle: 'web' }, 'the circle kept at the fill stays, and decides nothing')
+    await at('')
+    assert.deepEqual(await seen(), [], 'a record its feat no longer holds shows no value')
+    await at('web')
+    assert.deepEqual(await one(`SELECT field.circled('tasks/t-1006') AS c`), { c: null }, 'a record holding no value is given no circle')
+  } finally {
+    await db.query('ROLLBACK')
+  }
 })
 
 test('a define and a fill fold as their entries name them', async () => {

@@ -201,6 +201,12 @@ export interface Content extends Upload {
 // own.
 export interface Collection {
   list?: Read
+  // The kind its records are named by where a field socket plugs it, as
+  // a Ref names them, `tasks`: core's field engine gives its rows the
+  // custom fields defined on that kind in the circles their reader reads
+  // its records in, each a field of its own, each row's values served only
+  // where field finds the reader reads that row's record.
+  fields?: string
   // What the collection's header says about it as a whole, such as
   // whether the log verifies, and what its New form offers, which may be
   // the acting member's, as their week of time.

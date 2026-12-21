@@ -35,12 +35,14 @@ export const slice: Slice = {
   collections: {
     tasks: {
       list: listing,
-      // The task as its viewer reads it, and only then its custom fields,
-      // read behind that read, in the circle it read.
+      // Its rows' custom fields, core field's engine's, through its field
+      // socket.
+      fields: socket.kind,
+      // The task as its viewer reads it, and its custom fields, which field
+      // serves only where it finds the viewer reads the task.
       item: async (db, id) => {
         const t = await page(db, id)
-        const circle = t ? await circleOf(db, id) : null
-        return t ? { ...t, fields: circle ? await fields(db, `tasks/${id}`, circle) : [] } : null
+        return t ? { ...t, fields: await fields(db, `tasks/${id}`) } : null
       },
       readers,
       index: async (db) => (await tasks(db)).map((t) => ({ id: t.id, title: t.title, sub: `${t.id}, ${t.status}` })),

@@ -377,7 +377,15 @@ sequenceDiagram
   the whole for every reader, as functions running as their owner; the
   figures behind them read as their rows do. The server acts as
   `cella_app` whatever role it logs in as, so an owner's or a
-  superuser's login reads no further. What a collection's rows add from
+  superuser's login reads no further. A record's custom fields and
+  their values, which the app reads only through field's functions that
+  run as their owner, are served only where those functions find the
+  reader reads the record: each finds the record's circle by its feat's
+  holder and judges the reader's read there itself, never by a circle
+  or a row its caller names, so a connection asking for a record it does
+  not read is served nothing of it
+  ([field](../../apps/org/core/feats/field/index.md#reads)). What a
+  collection's rows add from
   the log, each row's Created, Updated, Created by and Updated by, the
   dates and actors of its first and latest entries
   ([db](../../apps/org/core/libs/db/index.md)), is read for the rows the
@@ -763,11 +771,14 @@ Analytics read the scope through `cella_analytics`, a role apart from the
 app's and the guards': it logs in, every transaction it opens is
 read-only (`default_transaction_read_only`), it owns nothing and runs
 past no row-level security. `cella migrate` grants it SELECT on each
-view a slice publishes in its analytical contract, and USAGE on that
-slice's schema, and nothing else
+view a slice publishes in its analytical contract, USAGE on that
+slice's schema and EXECUTE on each function of that schema its views
+call, which Postgres runs as whoever reads the view, as field's view
+calls `field.circled`, and nothing else
 ([analytical contracts](architecture.md#analytical-contracts)); no
 migration may grant it more, and the SQL check refuses one that tries.
-It may not use `cella` or a slice's schema beyond those views, so it
+It may not use `cella` or a slice's schema beyond those views and the
+functions they call, so it
 calls no write, opens no vault entry and reads no log but its head,
 which the analytics port publishes as a view of its own. What every
 role reads, the notary's `vault.erased`, it reads too.

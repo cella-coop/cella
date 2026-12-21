@@ -128,7 +128,13 @@ view to the rows whose circle column is one of those circles, or, where
 the view names whose a row is, whose person is the reader, in the join
 that meets it, so a view joined `outer` keeps the rows before it, and
 the report reads what the app shows them and no more; a reader whose
-mandates cover nothing reads no row. A
+mandates cover nothing reads no row. A scoped view whose rows hang on
+other feats' records, `as read by <column>`, as `field.values` does, is
+read by each row's feat in place of its own schema's: the same question
+names, for each feat that plugs a socket (`cella.plug`), the circles
+the reader reads its records in by the same test (`reads`), and
+`compile` keeps a row only where those of the feat its column names
+hold its circle, so a value reads only where its record does. A
 report with no `reader` that reads a scoped view is refused before the
 shell sees it, so no page and no feat runs one without a reader. A
 shared view is read whole by every reader, but for the cells of a

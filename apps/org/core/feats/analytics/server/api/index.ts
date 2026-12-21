@@ -54,7 +54,8 @@ const CATALOG = `
 const quote = (s: string) => `'${s.replaceAll("'", "''")}'`
 
 // A view's audience from its comment's first words: `audience: scoped by
-// <column>`, with `and <column>` where a row is a person's, `audience:
+// <column>`, with `and <column>` where a row is a person's and `as read by
+// <column>` where its rows hang on other feats' records, `audience:
 // shared by <column>, …`, or `audience: contributions to <view>, read by
 // <feat>; floor <n> contributors, largest <p>%, two <q>%`, with
 // `; drawing on <view>, …` where its cells draw on other contributions;
@@ -62,7 +63,7 @@ const quote = (s: string) => `'${s.replaceAll("'", "''")}'`
 // still contributions, with none, which the port refuses to read past.
 const NAMES = '[a-z_][a-z0-9_]*'
 const SHARE = '([0-9]+(?:\\.[0-9]+)?) ?%'
-const SCOPED = new RegExp(`^audience: scoped by (${NAMES})(?: and (${NAMES}))?\\b`)
+const SCOPED = new RegExp(`^audience: scoped by (${NAMES})(?: and (${NAMES}))?(?: as read by (${NAMES}))?\\b`)
 const SHARED = new RegExp(`^audience: shared(?: by (${NAMES}(?:, ${NAMES})*))?\\b`)
 const CONTRIBUTIONS = new RegExp(`^audience: contributions to (${NAMES}\\.${NAMES}), read by ([a-z][a-z0-9-]*)\\b`)
 const FLOOR = new RegExp(`^audience: contributions to [^;]*; floor ([0-9]+) contributors, largest ${SHARE}, two ${SHARE}(?:; drawing on (${NAMES}\\.${NAMES}(?:, ${NAMES}\\.${NAMES})*))?(?=$|[.;:] )`)
@@ -81,7 +82,7 @@ export function audience(comment: string): Audience | null {
   }
   const scoped = SCOPED.exec(comment)
   if (scoped) {
-    return { kind: 'scoped', circle: scoped[1], whose: scoped[2] ?? null }
+    return { kind: 'scoped', circle: scoped[1], whose: scoped[2] ?? null, ...(scoped[3] ? { read: scoped[3] } : {}) }
   }
   const shared = SHARED.exec(comment)
   return shared ? { kind: 'shared', by: shared[1]?.split(', ') ?? [] } : null

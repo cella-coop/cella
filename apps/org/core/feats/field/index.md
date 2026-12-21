@@ -1,6 +1,6 @@
 +++
 title = "Field"
-updated = 2026-12-19
+updated = 2026-12-20
 +++
 
 Core's field store and field engine: custom fields on every record that
@@ -31,7 +31,7 @@ as its type says (`field.fits`):
 | Entity | Fields | Notes |
 |---|---|---|
 | field | `id`, `circle`, `kind`, `name`, `type`, `definer`, `defined` | `id` is `fd-0001` and up; `kind` the kind of record it is on, as a Ref names it, `tasks`; `circle` the circle whose records of that kind show it, as text: field migrates before the circles and, a core feat, names none of them; its name is unique among its kind's in its circle |
-| value | `field`, `record`, `circle`, `value` | one per field and record; `record` the record's Ref, `tasks/t-1001`; `circle` the record's; `value` JSON of its field's type |
+| value | `field`, `record`, `circle`, `value` | one per field and record; `record` the record's Ref, `tasks/t-1001`; `circle` the record's at the fill, which decides no read of the value; `value` JSON of its field's type |
 
 A value is a register: a fill sets it, the last writer wins, and a fill
 of null clears it. A field's value is the coop's, never a person's
@@ -168,15 +168,37 @@ A field and its values are read behind the read of the record they are
 on, as a Ref and an attachment are (the operator, 7 Dec: "Behind the
 record's own read"): one rule, and no read power of their own.
 `field.field` and `field.value` grant the app no select; it reads them
-only through one function that runs as its owner, commented with its
-audience: `field.fields(record, circle)`, the fields defined on the
+only through functions that run as their owner, each commented with its
+audience, and every one judges the record's own read itself, whatever
+its caller names. Each takes Refs or a kind, never a circle: it finds a
+record's circle now by its kind's holder, the function its feat's plug
+names (`cella.host`, by `field.read_in`), and serves the record's fields
+and values only where the reader reads that feat's records in that
+circle (`field.reads`), by the test those records' own row-level policy
+takes: a mandate for `read` whose scope covers the circle, or a power
+the feat names as reading its records there (`cella.reading`,
+`cella.circles`), each asked of the reader, never of `cella.writing()`,
+a setting any connection may make. What the shell or a feat's page passes narrows what
+they read and never widens it, so a record the reader cannot read lends
+no field and no value, whoever calls and whatever they name.
+
+A record's page reads `field.fields(record)`, the fields defined on the
 record's kind in its circle, in the order they were defined, each with
-its value on that record or null. The feat's read of one record calls it
-only once that read has found the record as the viewer, with the circle
-it read, as task's page does; a record the viewer cannot read has no
-fields to them. `_e2e/custom-fields.test.ts` (`cella test e2e
+its value on that record or null; task's page calls it once its read
+has found the task. `_e2e/custom-fields.test.ts` (`cella test e2e
 custom-fields`) shows a viewer who cannot read a task reads neither the
 task nor its fields.
+
+A collection reads them the same way. `field.defined(kind)` gives the
+fields defined on a kind, in the order they were defined, each with its
+circle, each only in a circle where the reader reads the kind's records;
+and `field.valued(records)` the values on the records some Refs name, by
+record and then by field, a record holding none, or one the reader does
+not read, left out. The shell asks `defined` of the collection's kind
+and `valued` of the rows a page's read returned.
+`_e2e/denial.test.ts` (`cella test e2e denial`) holds a reader of Web's
+tasks alone, connected as the app, calling all three directly with a
+Brand task's Ref, and reading no field and no value of it.
 
 ## Engine
 
@@ -188,10 +210,81 @@ page's action named `write`, with the field it fills. A feat with a
 socket adds them to its page's properties; a field defined since shows there at once, with
 no value. Its form `Define`, which field offers in its `./bindings` as the plug
 `define` and a feat draws as its `offer`, defines a field on the
-page's kind, offering the types its socket accepts. *accepted*: list
-columns, filters, sorts and analytics over custom fields, and field
-plugs, a slice's own values keyed by the record's Ref, drawn the same
-way.
+page's kind, offering the types its socket accepts.
+
+Over a collection, the engine is `columns(listed)` in field's models:
+every collection whose kind a field socket plugs, its slice naming that
+kind as its collection's `fields`, as task's tasks do, takes the fields
+defined on that kind in the circles its reader reads its records in as fields of its own,
+each a column under the field's id, `fd-0001`, drawn by its type, text,
+a number, a sum in its currency or a day, after the collection's own.
+The View panel's Fields offers each, and a table draws it as a column
+once a view shows it: its table hides every custom field until then,
+and a saved view, or an address, keeps one shown by its id, as any
+field. Each row a page draws carries its values under their ids, read
+by `field.valued` only where the reader reads each row's record. A custom field
+filters, groups and orders as any field of its type: + Filter offers a
+date and one holding a handful of values, but a sum, whose amount and
+currency go together; Group by a text field of few values and a date by
+its month; and Order by any of them, a sum by its amount, a row with no
+value last either way. Each is kept, ordered and paged in SQL with the
+rows, its condition in the address as any field's, `where=[{"field":
+"fd-0001","is":["3"]}]`, and a row with no value in None. Where a read
+keeps, orders, groups or counts by one, `valuing(kind)` in field's api
+gives its source the SQL that merges each row's values over it,
+`field.valued` asked of that one row's record, run only on the rows the
+owner's select returned as the viewer; a read naming none reads the
+values of the rows a page draws alone. Analytics read
+them through field's analytical contract
+([below](#analytical-contract)). *accepted*: field plugs, a slice's own
+values keyed by the record's Ref, drawn the same way.
+
+## Analytical contract
+
+Field publishes one view of its values, `field.values`
+(`server/drivers/pg/analytics.sql`), declared once among its calls as a
+published query, `values` (`server/api/contract.ts`), which the
+analytics shell reads and the web shell serves through the port
+([analytical
+contracts](../../../../../_corpus/doc/architecture.md#analytical-contracts)).
+Each row is one field's value on one record, its newest fill's, a value
+cleared leaving no row:
+
+| Column | |
+|---|---|
+| `field`, `name`, `type` | the field's id, name and type |
+| `ref`, `kind`, `record` | the record's Ref, `tasks/t-1001`, its kind, `tasks`, and its id, `t-1001`, by which a report joins it to its feat's own views, as `task.tasks` by `id` |
+| `feat` | the feat keeping the record, which plugged its kind's field socket (`cella.plug`) |
+| `circle` | the record's circle now, as its feat's holder finds it (`field.circled`) |
+| `text`, `number`, `amount`, `currency`, `day` | the value, in the column of its type, the others null: a text, a number, a sum in minor units in its currency, `money: currency`, and a day |
+
+It shows a value only where its reader reads the record it is on, judged
+by the record's own read, never by the circle alone: its audience is
+`scoped by circle as read by feat`, so the port reads a row only where
+the circles its reader reads `feat`'s records in, by the test those
+records' row-level policy takes (`circle.reads`), hold the row's circle
+([the reader](../analytics/index.md#the-reader)). A reader who reads no
+task of Web's reads no value of one, whatever they read of field.
+
+A value reads wherever its record reads now. The circle kept with a
+value at its fill is never what decides who reads it: the view asks the
+record's own feat for its circle, `field.circled(ref)`, which calls the
+holder its kind's plug names (`cella.host`), so a record that moves
+circle takes its values with it, read by whoever reads it in its new
+circle and by no one who read it only in its old one, as a link binding
+a record that moves circle stands and each read is judged again as its
+reader ([permission
+propagation](../../../../../_corpus/doc/architecture.md#permission-propagation)).
+A value of a record its feat no longer holds shows no row. A value
+moves with its record whichever circle defined its field, though the
+record's page and its collection draw only the fields of the circle it
+is in. `field.circled` runs as its owner, since the analytics role reads
+no feat's table, and answers a circle alone, and only for a record
+holding a value. No app connection may call it: `cella migrate` grants
+it to the analytics role alone, as it grants the view that calls it, so
+no reader learns the circle of a record their read hides. The
+app reads no value through the view: only `cella_analytics` is granted
+it, and the web shell serves it as a report for the session's reader.
 
 Neither write needs a page's `intends` ([immediate
 intent](../../../../../_corpus/doc/architecture.md#immediate-intent)): a
@@ -235,8 +328,10 @@ equality](../../../../../_corpus/doc/architecture.md#replay-equality)).
 `field` (`server/drivers/pg/`): `field.field`, numbered from `field.number`;
 `field.value`; `field.socket`, a registry of the plugged kinds;
 `field.types()`, `field.fits`,
-`field.defines`, `field.lets_fields`, `field.fills`, `field.fields`,
-`field.fold_define`, `field.fold_filling`, `field.fold_fill`. A feat's
+`field.defines`, `field.lets_fields`, `field.circled`, `field.fills`,
+`field.fields`, `field.defined`, `field.valued`, `field.reads`, `field.read_in`,
+`field.fold_define`, `field.fold_filling`, `field.fold_fill`; and its
+analytical contract, `field.values`. A feat's
 and a graft's SQL may reference `field.*` as they reference `blob.*`
 ([SQL](../../../../../_corpus/doc/architecture.md#sql)), a feat to plug
 its socket; only field's own code writes its tables.
@@ -247,7 +342,14 @@ its socket; only field's own code writes its tables.
 values, fitting and not; what `field.defines` and `field.fills`
 refuse, in their rules' words, a define on a kind no socket plugs and
 one of a type its kind's socket does not accept among them; a value set, replaced and cleared; the app reads
-no field and no value but through `field.fields`; and how a define and
+no field and no value but through `field.fields`, `field.defined` and
+`field.valued`, each serving a record's only in the circle its holder
+finds it in now and only to a reader of it there, none to the app's role
+signed in as no one, and none taking a circle from its caller; the
+columns `columns` makes of them; that the app may not call
+`field.circled`; that `field.values` reads each value in
+its record's circle now, by its feat's holder, a record no longer held
+showing none; and how a define and
 a fill fold. `_tests/evolve.test.ts` folds a fixture log by the SQL
 folds and replays it by evolve, and finds the same rows, a value set,
 replaced and cleared; it holds that evolve refuses what the table's
@@ -258,6 +360,20 @@ carried. `_tests/conformance.test.ts` holds the WHENs of
 THENs to its rules' words, and
 replays a fixture log holding each of its domain events at every
 version through its upcaster chain into evolve.
+
+`_e2e/custom-fields.test.ts` in the web shell (`cella test e2e
+custom-fields`) defines and fills them from a task's page, draws them as
+the tasks table's columns, filters the tasks by Web's estimate, orders
+them by it both ways, a longer page continuing the order, groups them
+by a text field and by a day's month, and holds that a viewer who cannot
+read a task finds it in no group and no count.
+`_e2e/analytics-shell.test.ts` (`cella test e2e analytics-shell`) reads
+Web's estimate in the analytics shell joined to its tasks, and
+`_e2e/denial.test.ts` (`cella test e2e denial`) holds that a reader who
+cannot read a task reads no value of it, neither through the view nor
+in the analytics shell, and that once a filled task moves circle, the
+reader of its new circle reads its value there and the reader of its
+old one no longer does, and no app connection may call `field.circled`.
 
 ## Lanterne
 

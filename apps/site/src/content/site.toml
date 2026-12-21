@@ -1,5 +1,5 @@
 title = "Cella"
-description = "The cooperative workspace."
+description = "The workspace for self-governing organizations."
 titled = "{page} · {site}"
 nav = [
   { label = "About", href = "/about" },
@@ -25,7 +25,7 @@ toggle = "Switch theme"
 
 [footer]
 home = "Home"
-line = "The cooperative workspace"
+line = 'The workspace\nfor self-governing\norganizations.'
 disclaimer = "Cella is an early prototype. We don't have any commercial offering at the moment, and are not yet incorporated as a coop. Stay tuned!"
 links = [
   { label = "About", href = "/about" },
@@ -54,19 +54,19 @@ unsplash = "Unsplash"
 name = "Name"
 namePlaceholder = "Your name"
 email = "Email"
-emailPlaceholder = "you@your.coop"
+emailPlaceholder = "you@your.org"
 note = "Message"
 notePlaceholder = "Your message"
 list = "Sign up for the newsletter"
-pilot = "My coop might pilot Cella"
+pilot = "We might pilot Cella"
 submit = "Send"
 done = "Thank you. We read every message and will write back."
 failed = "That did not go through. Try again in a moment."
 
 [signup]
 label = "Email address"
-placeholder = "you@your.coop"
-pilot = "My coop might pilot Cella"
+placeholder = "you@your.org"
+pilot = "We might pilot Cella"
 submit = "Sign up"
 done = "Check your inbox for a link to confirm."
 failed = "That did not go through. Try again in a moment."

@@ -87,7 +87,7 @@ Only a slice's own commands write its data, each through the notary.**
   reading no record of it, and an op a graft guards, a feat's as its
   own, whose guards read any feat a graft guarding it joins that it
   registers no end of, its record's own among them, a declared member's
-  membership no end, but the feats' ops `tools/guarded.mjs` lists, a
+  membership and employment no end, but the feats' ops `tools/guarded.mjs` lists, a
   list that only shrinks, and the grafts' ops it lists apart as holding
   no power of their own, each with why, whose ends core's guard on the
   power never judges; it refuses a graft's own op on the feats' list,

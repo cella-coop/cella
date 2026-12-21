@@ -1,6 +1,6 @@
 +++
 title = "membership-timesheet"
-updated = 2026-12-18
+updated = 2026-12-21
 +++
 
 A member's time, as the members see it: none is a suspended or former
@@ -19,6 +19,14 @@ whose time a power covers ([circles](#circles)). Declared by `timesheet`.
 left. A worker who is no member, as Inès before her admission, is not
 this graft's to judge, and logs by the same write. The graft holds no table,
 no view and no write of its own.
+
+`whose` reads the member through membership's published query, and the
+member is the one the log names, so the graft declares
+`timesheet:entry:log`'s `member` a member
+(`circle_person.register_unbound`), a member being no end ([permission
+propagation](../../../../_corpus/doc/architecture.md#permission-propagation)):
+core's guard on the power judges `log-time` over the entry's circle
+alone.
 
 Its guard's condition is membership-timesheet's rule, declared once
 as data in `shared/models/rules.ts` ([guards from
@@ -67,7 +75,8 @@ scenarios.
 `_tests/whose.test.ts` (`cella test slice membership-timesheet`): a
 member suspended or gone is refused; an active member, one invited and a
 stranger are not this graft's to refuse; the guard is on the log and no
-trigger on the entries.
+trigger on the entries. A log binds nothing past its entry: its `member`
+declared, it is judged over the entry's circle alone.
 
 ## Reads
 

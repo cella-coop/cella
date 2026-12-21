@@ -54,3 +54,9 @@ test('a log meets the worker\'s days by a guard, and no trigger of this graft\'s
   assert.deepEqual(guards, [{ op: 'timesheet:entry:log' }])
   assert.deepEqual(await all(`SELECT tgname FROM pg_trigger WHERE tgrelid = 'timesheet.entry'::regclass AND tgname = 'worker'`), [])
 })
+
+test('a log binds nothing past its entry: the worker it names declared a member, it is judged over the entry\'s circle alone', async () => {
+  assert.deepEqual(await all(`SELECT member FROM circle_person.unbound WHERE op = 'timesheet:entry:log' AND owner = 'employment-timesheet'`), [{ member: 'member' }])
+  const payload = { member: ines, day: '2026-10-23', minutes: 420, circle: 'web' }
+  assert.deepEqual(await all(`SELECT circle, power FROM circle_person.owning_of('timesheet:entry:log', $1)`, [payload]), [{ circle: 'web', power: 'log-time' }])
+})

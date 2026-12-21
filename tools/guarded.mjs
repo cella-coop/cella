@@ -56,7 +56,6 @@ export const pending = new Set([
   'returns:distribution:distribute',
   'returns:part:employ',
   'returns:terms:adopt',
-  'timesheet:entry:log',
 ])
 
 // unpowered: the grafts' own ops a graft guards that hold no power of

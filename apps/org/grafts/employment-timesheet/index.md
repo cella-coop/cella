@@ -1,6 +1,6 @@
 +++
 title = "employment-timesheet"
-updated = 2026-12-20
+updated = 2026-12-21
 +++
 
 Whose time is, by one's employment. A worker logs, corrects and submits
@@ -23,6 +23,17 @@ draws nothing and serves no read.
   worker's entry falls on a day of their employment, never before their
   hire nor after they leave. An entry of no worker's, a member who is not
   employed, is membership-timesheet's to judge.
+
+`whose` reads the worker through employment's published query, and the
+worker is the member the log names, so the graft declares
+`timesheet:entry:log`'s `member` a member
+(`circle_person.register_unbound`): a worker is a person's standing, as a
+member is, and a person is no end ([permission
+propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+Core's guard on the power judges `log-time` over the entry's circle
+alone, never over the assembly, where every worker's employment is, so a
+worker logs their own time by their right and binds no record of
+employment's.
 
 The graft has no action of its own, no table and no view: logging,
 correcting, submitting and approving are the timesheet feat's.
@@ -47,7 +58,9 @@ is not employed on 2025-12-01. Log a day of your employment.`
 
 `_tests/works.test.ts` (`cella test slice employment-timesheet`): a
 worker's entries within their employment, one of no worker's left to the
-members, and the guard on the feat's log. Whose the actor is, the
+members, and the guard on the feat's log. A log of a worker's time binds
+nothing past its entry: its `member` declared, it is judged over the
+entry's circle alone. Whose the actor is, the
 `people` scenario; a correction from an entry's page, `participation`.
 
 ## Reads

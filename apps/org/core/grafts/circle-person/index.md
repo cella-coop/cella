@@ -586,7 +586,10 @@ and removing one changes no other slice's authorization.
   declares the member of a feat's op it guards the same way, as
   account-membership does of a member's own freeze, its `holder`, and
   account-membership-transaction of a draw's and an associate's own
-  withdrawal's `member`.
+  withdrawal's `member`, and employment-timesheet and
+  membership-timesheet of a time entry's `member`, a worker or a member
+  alike, each declaring it as its own: a declaration is keyed by its op,
+  its member and the graft declaring it.
   Core's guard reads none of it; it is the graft's word that the op
   binds nothing past its own record but a member, which `sql-check`
   reads, refusing a member declared of an op that is neither its graft's

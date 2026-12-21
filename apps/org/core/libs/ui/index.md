@@ -1,6 +1,6 @@
 +++
 title = "UI"
-updated = 2026-12-20
+updated = 2026-12-21
 +++
 
 The shell's design system (`@cella/org-ui`): the tokens, the one shell,
@@ -233,7 +233,12 @@ draws.
   accordions as they left them. The foot is the command menu,
   then the account menu, the signed-in member, whose menu holds their
   address, Settings and Sign out, beside one icon button for the theme,
-  which cycles system, light and dark and shows the current one. Settings is its own
+  which cycles system, light and dark and shows the current one. The
+  shell keeps the member's name and circles, as it last read them, on
+  each device of theirs this browser keeps (`RememberState`), one write
+  after another, so the sign-in page names them once they sign out;
+  Sign out leaves only once those writes have ended, so a sign-out just
+  after a rename shows the new name. Settings is its own
   sidebar, one for the member and the coop, in place of
   the top and the features while one of its pages is open: Back to app,
   which returns to the last page left, then Settings' own heading, the

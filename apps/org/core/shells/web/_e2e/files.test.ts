@@ -86,7 +86,7 @@ test('Léa attaches a receipt to her own expense, and not to Sofia\'s', async ()
   assert.equal(theirs.state, 'refused')
   // The handler judges the link by expense-file's rules before the
   // notary does, so the refusal is the rule's own words and its fix.
-  assert.match(theirs.reason ?? '', /^a receipt is attached only to one's own expense\. Attach it to an expense of your own\./)
+  assert.match(theirs.reason ?? '', /^ex-0001 is another member's expense, and a receipt is attached only to one's own\. Attach it to an expense of your own\.$/)
   assert.equal((await one<{ n: number }>(`SELECT count(*)::int AS n FROM expense_file.receipt WHERE expense = 'ex-0004'`)).n, 1)
 })
 

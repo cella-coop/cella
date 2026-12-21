@@ -24,6 +24,10 @@ let
 
   scope = host { scope = { port = 3000; analyticsPort = 54343; timezone = "Europe/Paris"; }; } {
     services.caddy = { enable = true; virtualHosts."scope.example.coop".serverAliases = [ "www.scope.example.coop" ]; };
+    networking.interfaces.eth0 = {
+      ipv4.addresses = [{ address = "203.0.113.7"; prefixLength = 24; }];
+      ipv6.addresses = [{ address = "2001:db8::7"; prefixLength = 64; }];
+    };
   };
   demo = host { demo = { port = 3000; analyticsPort = 54343; demo = { enable = true; shared = true; }; }; } { };
   visitors = host {
@@ -140,6 +144,7 @@ let
       { ok = has visitors.services.postgresql.identMap "cellavisitors cella-visitors demo_front"; says = "the front's user does not map to its role"; }
       { ok = scope.systemd.services.cella-scope.environment.CELLA_RELEASE == scope.services.cella.release && front.environment.CELLA_RELEASE == visitors.services.cella.release && scope.environment.etc."cella/release".text == "${scope.services.cella.release}\n"; says = "a server or a front says no release, or the system's /etc/cella/release differs"; }
       { ok = scope.environment.etc."cella/names".text == "scope.example.coop\nwww.scope.example.coop\n" && demo.environment.etc."cella/names".text == ""; says = "the system's /etc/cella/names is not each name its Caddy serves, or names one where Caddy is off"; }
+      { ok = scope.environment.etc."cella/addresses".text == "203.0.113.7\n2001:db8::7\n" && demo.environment.etc."cella/addresses".text == ""; says = "the system's /etc/cella/addresses is not each address it gives its interfaces statically, without its prefix length, or names one where it declares none"; }
       { ok = lib.all (has visitors.environment.etc."cella/dump".text) [ "--exclude-database=demo " "--exclude-database=demo_template " "--exclude-database='demo_v_*'" "pg_dumpall" "zstd -q -o \"$1\"" ] && !(has scope.environment.etc."cella/dump".text "--exclude-database"); says = "the dump before a deploy keeps a demo's databases, or leaves out a scope's"; }
       { ok = lib.elem "cella" (lib.toList scope.services.postgresql.settings.shared_preload_libraries) && scope.services.postgresql.settings."cella.key_file" == "/var/lib/cella-keys/notary.key"; says = "Postgres does not preload the notary with its key"; }
     ];

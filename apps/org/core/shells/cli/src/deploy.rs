@@ -136,6 +136,9 @@ pub trait Host {
     fn names(&self, system: &str) -> Result<BTreeSet<String>>;
     /// The host's own addresses, its global ones.
     fn addresses(&self) -> Result<BTreeSet<IpAddr>>;
+    /// The addresses `system` gives its interfaces statically, its
+    /// `/etc/cella/addresses`: none where it has no such file.
+    fn addresses_of(&self, system: &str) -> Result<BTreeSet<IpAddr>>;
     /// The addresses `name` resolves to, A and AAAA, none where it does not.
     fn resolve(&self, name: &str) -> BTreeSet<IpAddr>;
     /// Builds the host with cella at `rev`, saying its system's store path.
@@ -468,7 +471,10 @@ fn unresolved(host: &dyn Host, system: &str, running: &str) -> Result<Vec<Unreso
         return Ok(Vec::new());
     }
     let served: BTreeSet<String> = host.names(running)?.iter().filter_map(|n| dns(n)).collect();
-    let own = host.addresses()?;
+    // An address the switch gives the host counts as the host's before it
+    // holds it, so a name resolving to it does not wait on the switch.
+    let mut own = host.addresses()?;
+    own.extend(host.addresses_of(system)?);
     let list = |a: &BTreeSet<IpAddr>| {
         a.iter()
             .map(IpAddr::to_string)
@@ -772,6 +778,18 @@ impl<'a> Ssh<'a> {
         cmd.args(["-o", "BatchMode=yes", self.host, script]);
         cmd
     }
+
+    /// `system`'s `/etc/cella/<name>`, empty where it has none. A store path
+    /// holds the same wherever it is: the system built here is read here,
+    /// the one the host runs on the host.
+    fn etc(&self, system: &str, name: &str) -> Result<String> {
+        let file = format!("{system}/etc/cella/{name}");
+        if Path::new(system).exists() {
+            Ok(std::fs::read_to_string(&file).unwrap_or_default())
+        } else {
+            Steps::read(&mut self.ssh(&format!("cat {file} 2>/dev/null || true")))
+        }
+    }
 }
 
 impl Host for Ssh<'_> {
@@ -804,15 +822,11 @@ impl Host for Ssh<'_> {
     }
 
     fn names(&self, system: &str) -> Result<BTreeSet<String>> {
-        // A store path holds the same wherever it is: the system built here
-        // is read here, the one the host runs on the host.
-        let file = format!("{system}/etc/cella/names");
-        let text = if Path::new(system).exists() {
-            std::fs::read_to_string(&file).unwrap_or_default()
-        } else {
-            Steps::read(&mut self.ssh(&format!("cat {file} 2>/dev/null || true")))?
-        };
-        Ok(text.split_whitespace().map(str::to_owned).collect())
+        Ok(self
+            .etc(system, "names")?
+            .split_whitespace()
+            .map(str::to_owned)
+            .collect())
     }
 
     fn addresses(&self) -> Result<BTreeSet<IpAddr>> {
@@ -824,6 +838,14 @@ impl Host for Ssh<'_> {
                 words.find(|w| *w == "inet" || *w == "inet6")?;
                 words.next()?.split('/').next()?.parse().ok()
             })
+            .collect())
+    }
+
+    fn addresses_of(&self, system: &str) -> Result<BTreeSet<IpAddr>> {
+        Ok(self
+            .etc(system, "addresses")?
+            .split_whitespace()
+            .filter_map(|a| a.parse().ok())
             .collect())
     }
 
@@ -970,6 +992,9 @@ mod tests {
         steps: RefCell<Vec<String>>,
         /// The names each system serves, by its commit.
         serves: BTreeMap<String, Vec<String>>,
+        /// The addresses each system gives its interfaces statically, by
+        /// its commit.
+        declares: BTreeMap<String, Vec<String>>,
         /// What each name resolves to.
         records: RefCell<BTreeMap<String, BTreeSet<IpAddr>>>,
         /// Whether the command run after a proven switch fails.
@@ -991,6 +1016,7 @@ mod tests {
                 builds: Cell::new(0),
                 steps: RefCell::new(Vec::new()),
                 serves: BTreeMap::new(),
+                declares: BTreeMap::new(),
                 records: RefCell::new(BTreeMap::new()),
                 after_fails: false,
                 dead: None,
@@ -1043,6 +1069,16 @@ mod tests {
         fn addresses(&self) -> Result<BTreeSet<IpAddr>> {
             Ok(["203.0.113.7", "2001:db8::7"]
                 .iter()
+                .map(|a| a.parse().unwrap())
+                .collect())
+        }
+        fn addresses_of(&self, system: &str) -> Result<BTreeSet<IpAddr>> {
+            let rev = system.strip_prefix("/nix/store/").unwrap();
+            Ok(self
+                .declares
+                .get(rev)
+                .into_iter()
+                .flatten()
                 .map(|a| a.parse().unwrap())
                 .collect())
         }
@@ -1429,6 +1465,35 @@ mod tests {
         untouched(&root);
         // Once it resolves to the host, A and AAAA, the next run switches.
         host.record("demo.cella.coop", &["203.0.113.7", "2001:db8::7"]);
+        release(&root, &host, &deploy(&b, &urls)).unwrap();
+        assert_eq!(host.gens.borrow().running, system(&b));
+        untouched(&root);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn an_address_the_new_system_declares_counts_as_the_host_s_before_it_holds_it() {
+        let root = scratch("declared");
+        let a = commit_file(&root, "a");
+        let b = commit_file(&root, "b");
+        verdict(&root, &b, "pass");
+        let mut host = Fake::on(&a, true);
+        host.serves.insert(b.clone(), vec!["cella.coop".into()]);
+        // The host holds 203.0.113.7 and 2001:db8::7; cella.coop's AAAA
+        // names 2001:db8::8, which the running system does not give it.
+        host.record("cella.coop", &["203.0.113.7", "2001:db8::8"]);
+        let urls = urls();
+        let before = host.gens.borrow().clone();
+        // Only the running system declares it, whose addresses are read
+        // from the host alone: the deploy waits, switching nothing.
+        host.declares.insert(a.clone(), vec!["2001:db8::8".into()]);
+        release(&root, &host, &deploy(&b, &urls)).unwrap();
+        assert!(host.steps.borrow().is_empty());
+        assert_eq!(*host.gens.borrow(), before);
+        // The new system declares it: it counts as the host's, and the
+        // deploy switches to the system that gives it.
+        host.declares
+            .insert(b.clone(), vec!["203.0.113.7".into(), "2001:db8::8".into()]);
         release(&root, &host, &deploy(&b, &urls)).unwrap();
         assert_eq!(host.gens.borrow().running, system(&b));
         untouched(&root);

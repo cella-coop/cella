@@ -173,6 +173,22 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
   ('account:capital:pay', 'account_membership_transaction.pays(jsonb)', 'account-membership-transaction'),
   ('account:capital:repay', 'account_membership_transaction.repays(jsonb)', 'account-membership-transaction');
 
+-- pays and repays read the entry their write posted, so each op binds the
+-- transaction too (architecture.md, "Permission propagation"): the entry
+-- the payload's `entry` names, its circle read through transaction's
+-- published query, `transaction.entries`, never its table, null where
+-- there is none, asked record-entry, the power transaction names over its
+-- entries. circle-person's guard judges record-receipt or repay-capital
+-- over the record's circle first, then record-entry over the entry's.
+CREATE FUNCTION account_membership_transaction.bound(entry text) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT e.circle FROM transaction.entries e WHERE e.id = bound.entry;
+END;
+
+SELECT circle_person.register_binding('account:capital:pay', 'entry', 'account_membership_transaction.bound(text)', 'record-entry', 'account-membership-transaction');
+SELECT circle_person.register_binding('account:capital:repay', 'entry', 'account_membership_transaction.bound(text)', 'record-entry', 'account-membership-transaction');
+
 GRANT SELECT ON account_membership_transaction.paid, account_membership_transaction.called,
   account_membership_transaction.repayment, account_membership_transaction.owed TO cella_app, cella_guards;
 GRANT INSERT ON account_membership_transaction.paid, account_membership_transaction.repayment TO cella_app;
@@ -320,6 +336,14 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
   ('account:capital:subscribe', 'account_membership_transaction.subscribes(jsonb)', 'account-membership-transaction'),
   ('account:capital:withdraw', 'account_membership_transaction.withdraws(jsonb)', 'account-membership-transaction'),
   ('account:own:withdraw', 'account_membership_transaction.withdraws(jsonb)', 'account-membership-transaction');
+
+-- withdraws reads the member the payload names, on an associate's own
+-- withdrawal the actor: a member is no end, as a person is
+-- (architecture.md, "Permission propagation"). It reads the entry the
+-- withdrawal posted too, which it does not register: an associate's own
+-- withdrawal is every person's right, and which power posting its entry
+-- asks is the operator's to rule, so tools/guarded.mjs lists it.
+SELECT circle_person.register_unbound('account:own:withdraw', 'member', 'account-membership-transaction');
 
 GRANT SELECT ON account_membership_transaction.withdrawal TO cella_app, cella_guards;
 GRANT INSERT ON account_membership_transaction.withdrawal TO cella_app;

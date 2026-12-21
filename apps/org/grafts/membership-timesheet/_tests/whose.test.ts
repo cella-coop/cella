@@ -46,3 +46,9 @@ test('the guard runs on the log, and no trigger of this graft\'s is on the entri
   const triggers = await db.query(`SELECT tgname FROM pg_trigger WHERE tgrelid = 'timesheet.entry'::regclass AND tgname = 'whose'`)
   assert.deepEqual(triggers.rows, [])
 })
+
+test('a log binds nothing past its entry: the member it names declared, it is judged over the entry\'s circle alone', async () => {
+  assert.deepEqual((await db.query(`SELECT member FROM circle_person.unbound WHERE op = 'timesheet:entry:log' AND owner = 'membership-timesheet'`)).rows, [{ member: 'member' }])
+  const payload = { member: 'amina@x', day: '2026-10-23', minutes: 420, circle: 'web' }
+  assert.deepEqual((await db.query(`SELECT circle, power FROM circle_person.owning_of('timesheet:entry:log', $1)`, [payload])).rows, [{ circle: 'web', power: 'log-time' }])
+})

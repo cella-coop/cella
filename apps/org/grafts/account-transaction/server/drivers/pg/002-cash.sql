@@ -56,3 +56,21 @@ END;
 INSERT INTO cella.guard (op, fn, owner) VALUES
   ('transaction:transaction:post', 'account_transaction.cashless(jsonb)', 'account-transaction'),
   ('transaction:transaction:adjust', 'account_transaction.restores(jsonb)', 'account-transaction');
+
+-- Each guard reads the accounts of the entry's lines, so each op binds the
+-- account too (architecture.md, "Permission propagation"): each line the
+-- payload's `lines` names, the circle of its account read through
+-- account's published query, `account.accounts`, never its table, null
+-- where the actor reads none, asked record-entry, the power by which the
+-- chart reads to whoever keeps the books. A line comes as its JSON text,
+-- as circle-person's `bound` lists an element of a list. circle-person's
+-- guard judges record-entry over the entry's circle first, then over each
+-- line's account's in the payload's order.
+CREATE FUNCTION account_transaction.lined(line text) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT a.circle FROM account.accounts a WHERE a.code = (lined.line::jsonb ->> 'account');
+END;
+
+SELECT circle_person.register_binding('transaction:transaction:post', 'lines', 'account_transaction.lined(text)', 'record-entry', 'account-transaction');
+SELECT circle_person.register_binding('transaction:transaction:adjust', 'lines', 'account_transaction.lined(text)', 'record-entry', 'account-transaction');

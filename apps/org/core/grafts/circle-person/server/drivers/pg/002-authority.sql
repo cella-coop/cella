@@ -518,7 +518,7 @@ CREATE TABLE circle_person.unbound (
   op text NOT NULL,
   member text NOT NULL,
   owner text NOT NULL,
-  PRIMARY KEY (op, member)
+  PRIMARY KEY (op, member, owner)
 );
 
 COMMENT ON TABLE circle_person.unbound IS 'registry: each payload member of an op that names a member of the coop, no end, as each graft declares it';

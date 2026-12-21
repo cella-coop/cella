@@ -30,11 +30,13 @@
   },
   "account:capital:pay": {
     "transaction": [
+      "account_membership_transaction.bound(text)",
       "account_membership_transaction.pays(jsonb)"
     ]
   },
   "account:capital:repay": {
     "transaction": [
+      "account_membership_transaction.bound(text)",
       "account_membership_transaction.repays(jsonb)"
     ]
   },
@@ -473,6 +475,7 @@
   },
   "motion:message:post": {
     "document": [
+      "document_motion.bound(text)",
       "document_motion.links(jsonb)"
     ],
     "membership": [
@@ -647,12 +650,14 @@
   },
   "transaction:transaction:adjust": {
     "account": [
+      "account_transaction.lined(text)",
       "account_transaction.restores(jsonb)"
     ]
   },
   "transaction:transaction:post": {
     "account": [
-      "account_transaction.cashless(jsonb)"
+      "account_transaction.cashless(jsonb)",
+      "account_transaction.lined(text)"
     ]
   }
 }

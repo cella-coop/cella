@@ -815,7 +815,8 @@ export const ends = (said) => said.replace(/^link:/, '').split(',').map((e) => e
 // (`circle_person.register_binding`), unless its graft declares it binds
 // nothing past its record but a member, which is no end, as a person is
 // (`circle_person.register_unbound`), with no exception, and a member
-// declared of an op that is no graft's op with a power is refused
+// declared of an op that is neither its graft's op with a power nor a
+// feat's op with a power that a guard of its graft is on is refused
 // (architecture.md, "Permission propagation"). That an op registers
 // every end it binds, and no other, `cella check flows` holds
 // (tools/flows.mjs); that a declared member names a member, no tool sees.
@@ -828,8 +829,10 @@ export function bindings(found) {
     out.push(`${p.path ?? p.owner}: ${p.op} registers a power and no end it binds: register the circle of each record its link binds, by circle_person.register_binding, with the power that end's feat names, or, where it binds nothing past its record but a member, which is no end, declare each payload member naming one by circle_person.register_unbound (architecture.md, "Permission propagation")`)
   }
   const graftOps = new Set(ops.map((p) => p.op))
-  for (const u of (found.unbound ?? []).filter((u) => !graftOps.has(u.op))) {
-    out.push(`${u.at ?? u.owner}: declares the member ${u.member} of ${u.op}, which is no graft's op with a power: declare a member only of an op its graft registers a power for (architecture.md, "Permission propagation")`)
+  const powered = new Set((found.powers ?? []).map((p) => p.op))
+  const guarded = (u) => powered.has(u.op) && (found.guards ?? []).some((g) => g.op === u.op && g.owner === u.owner)
+  for (const u of (found.unbound ?? []).filter((u) => !graftOps.has(u.op) && !guarded(u))) {
+    out.push(`${u.at ?? u.owner}: declares the member ${u.member} of ${u.op}, which is no graft's op with a power, nor a feat's op with a power its graft guards: declare a member only of an op its graft registers a power for, or of a feat's op its graft guards (architecture.md, "Permission propagation")`)
   }
   return out
 }

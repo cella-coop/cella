@@ -38,10 +38,11 @@ export const GUARDED = 'tools/guarded.mjs'
 // circles and people, which feat-check refuses a graft joining.
 const AUTHORITY = new Set(['circle', 'person'])
 
-// The feat whose records are the coop's members: a member is no end, as
-// a person is, so an op its graft declares names one
+// The feats whose records are a person's standing in the coop, its
+// members' and its workers': a member and a worker are no end, as a person
+// is, so an op whose every graft reading one declares it names one
 // (`circle_person.register_unbound`) binds no end there.
-const MEMBERS = 'membership'
+const MEMBERS = new Set(['membership', 'employment'])
 
 // The feats an end may be, by schema: the app's and its core's.
 function feats(repo) {
@@ -129,8 +130,10 @@ export function derive(found, feats) {
 // joins that no binding of it registers, its record's own among them, so
 // no graft leaves the end that matters unregistered by registering
 // another in its place, by a function reading both, or by guarding a
-// feat's op and registering nothing; only the members' may go
-// unregistered, where the graft declares the op names one, the ends of a
+// feat's op and registering nothing; only the members' and the workers'
+// may go unregistered, where each graft whose guards on the op read them
+// declares it names one, never another graft's declaration in its
+// place, the ends of a
 // feat's op `tools/guarded.mjs` lists, until it registers one, and those
 // of a graft's own op it lists apart as holding no power of its own,
 // whose ends core's guard on the power would never judge. A graft's own
@@ -188,8 +191,10 @@ export function registered(found, flows, feats, pending = new Set(), unpowered =
   for (const [op, by] of owners) {
     const joined = new Set([...by].flatMap((g) => [...joins(g)]))
     const bound = new Set((found.bindings ?? []).filter((b) => b.op === op).map(end).filter(Boolean))
-    const member = (found.unbound ?? []).some((u) => u.op === op)
-    const left = Object.keys(flows[op] ?? {}).filter((end) => joined.has(end) && !bound.has(end) && !(member && end === MEMBERS))
+    const declared = new Set((found.unbound ?? []).filter((u) => u.op === op).map((u) => u.owner))
+    const readers = (end) => [...new Set(guards(found).filter((g) => g.op === op && g.fn && by.has(g.owner) && joins(g.owner).has(end) && ends(found, g.fn, op, feats).includes(end)).map((g) => g.owner))]
+    const member = (end) => MEMBERS.has(end) && readers(end).length > 0 && readers(end).every((g) => declared.has(g))
+    const left = Object.keys(flows[op] ?? {}).filter((end) => joined.has(end) && !bound.has(end) && !member(end))
     if (left.length && !exempt(op)) {
       const by = [...new Set(left.flatMap((end) => flows[op][end]))].join(', ')
       out.push(`${op} binds ${left.join(' and ')}, read by ${by}, and registers ${bound.size ? [...bound].join(' and ') : 'no end'}: it registers each end it binds, its record's own among them, by circle_person.register_binding, with the power that end's feat names`)

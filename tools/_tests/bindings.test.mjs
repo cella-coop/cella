@@ -84,3 +84,19 @@ test('a member declared as another, by a feat, or of no graft op with a power, i
   assert.match(await check(power + member, member.replace("'ledger-sale')", "'ledger')")), /declares the member member of ledger-sale:line:bill by circle_person.register_unbound: only a graft declares/)
   assert.match(await check(power + member.replace("'member',", "member,")), /calls circle_person.register_unbound with an argument that is no literal string/)
 })
+
+// A feat's op a graft guards, whose guard reads the member its payload
+// names: the graft declares that member, as of its own op.
+const posts = `CREATE SCHEMA ledger_sale;
+CREATE FUNCTION ledger_sale.posts(payload jsonb) RETURNS text LANGUAGE sql STABLE BEGIN ATOMIC SELECT NULL::text; END;
+INSERT INTO cella.guard (op, fn, owner) VALUES ('ledger:line:post', 'ledger_sale.posts(jsonb)', 'ledger-sale');
+SELECT circle_person.register_unbound('ledger:line:post', 'member', 'ledger-sale');
+`
+const posting = `INSERT INTO cella.power (op, power, amount, owner) VALUES ('ledger:line:post', 'keep-books', NULL, 'ledger');
+`
+
+test("a member declared of a feat's op with a power its graft guards passes, and of one it does not guard or with no power is refused", async () => {
+  assert.equal(await check(posts, posting), '')
+  assert.match(await check(posts), /declares the member member of ledger:line:post, which is no graft's op with a power, nor a feat's op with a power its graft guards/)
+  assert.match(await check(posts.replace(/INSERT INTO cella.guard[^\n]*\n/, ''), posting), /declares the member member of ledger:line:post, which is no graft's op with a power, nor a feat's op with a power its graft guards/)
+})

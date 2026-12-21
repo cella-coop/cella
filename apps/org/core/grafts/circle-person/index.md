@@ -1,6 +1,6 @@
 +++
 title = "circle-person"
-updated = 2026-12-20
+updated = 2026-12-21
 +++
 
 Core's graft joining the circles to the people, two of org's core feats
@@ -582,10 +582,19 @@ and removing one changes no other slice's authorization.
   document-membership's reading, meeting-membership's marking and
   recording of attendance, and employment-membership's candidacy its
   `member` or `worker`, each writing a record of its own in the circle
-  of the version, the meeting or the contract it is of.
+  of the version, the meeting or the contract it is of. A graft
+  declares the member of a feat's op it guards the same way, as
+  account-membership does of a member's own freeze, its `holder`, and
+  account-membership-transaction of a draw's and an associate's own
+  withdrawal's `member`, and employment-timesheet and
+  membership-timesheet of a time entry's `member`, a worker or a member
+  alike, each declaring it as its own: a declaration is keyed by its op,
+  its member and the graft declaring it.
   Core's guard reads none of it; it is the graft's word that the op
   binds nothing past its own record but a member, which `sql-check`
-  reads ([permission
+  reads, refusing a member declared of an op that is neither its graft's
+  op with a power nor a feat's op with a power one of its graft's guards
+  is on ([permission
   propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 - `circle_person.hosted`, on every socket's command (`server/drivers/pg/003-hosted.sql`),
   as blob's `blob:attachment:attach`, which names no power of its own:

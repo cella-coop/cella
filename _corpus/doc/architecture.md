@@ -1,6 +1,6 @@
 +++
 title = "Architecture"
-updated = 2026-12-20
+updated = 2026-12-21
 +++
 
 # Architecture
@@ -2750,9 +2750,15 @@ read from the record and not only from its payload, so the check
 need not tell which feat is the record's own, and a graft cannot leave
 the end that matters unregistered by registering the other in its place,
 as an expense-project op registering the expense and not the project
-would. Only the membership feat may go unregistered, where its graft
-declares the op names a member (`circle_person.register_unbound`), a
-member being no end. Each refusal names the op and the end.
+would. Only the membership and employment feats may go unregistered,
+where its graft declares the op names a member
+(`circle_person.register_unbound`): a member and a worker are a
+person's standing in the coop, and a person is no end, so a timesheet
+entry read against its member's roster row and its worker's employment
+binds neither. Each graft whose guards on the op read one declares it,
+and one graft's declaration never stands for another's, so a graft
+naming no member cannot leave a membership or an employment another
+reads unjudged. Each refusal names the op and the end.
 
 A query is *enforced* where a graft's query reads its link through
 `circle.linked` (`cella test slice project-task`): project-task's

@@ -25,3 +25,10 @@ END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES
   ('timesheet:entry:log', 'membership_timesheet.whose(jsonb)', 'membership-timesheet');
+
+-- whose reads the member through membership's published query, and the
+-- member is the one the log names, so the op binds no end there
+-- (architecture.md, "Permission propagation"): a member is no end, as a
+-- person is, and core's guard on the power judges log-time over the
+-- entry's circle alone.
+SELECT circle_person.register_unbound('timesheet:entry:log', 'member', 'membership-timesheet');

@@ -1,6 +1,6 @@
 +++
 title = "bill-transaction"
-updated = 2026-12-20
+updated = 2026-12-21
 +++
 
 A bill's approval and its payment post balanced entries, in the same
@@ -52,14 +52,14 @@ shows to a reader of either end, the other as Restricted
 ## Guards
 
 - `bill_transaction.charged`, on `bill:bill:approve`, and `.paid`, on
-  `bill:bill:pay`: the bill has a posting for the event, dated on it,
-  whose lines are exactly the event's.
+  `bill:bill:pay`: the bill has a posting for the event, the entry the
+  payload names, dated on it, whose lines are exactly the event's.
 
 Each guard's conditions are bill-transaction's rules, declared once as
 data in `shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), in
-that order: the bill is there, the event posted an entry, dated on the
-event's day; that its lines are exactly the event's reads several
+that order: the bill is there, the event posted an entry, the one the
+payload names, dated on the event's day; that its lines are exactly the event's reads several
 records, `bill_transaction.posts`, so that rule is `sqlOnly`, its `WHEN`
 written by hand. The driver, `server/drivers/pg/rules.ts`, lists both
 guards with the columns their rules read, and
@@ -75,6 +75,34 @@ preview and from the notary: `je-0007 is dated 2026-10-23, not
 ([conformance](../../../../_corpus/doc/architecture.md#conformance)).
 
 That the entry lands in an open period is `account-transaction`'s.
+
+Each guard reads the entry its event posted, so `bill:bill:approve` and `bill:bill:pay`
+bind the transaction too ([permission
+propagation](../../../../_corpus/doc/architecture.md#permission-propagation)):
+the graft registers each op's `entry` end, the entry its payload names,
+by `circle_person.register_binding`, asked `post-approved`, the power to
+post on the assembly's behalf the entry a write carries.
+`bill_transaction.bound` reads the entry through transaction's published
+query, `transaction.entries`, and answers the circle of the bill it
+posts, never the entry's own, the assembly's: the assembly grants
+`post-approved` by a mandate it adopts, scoped as any mandate is to the
+circles it names, so it reaches only the entries of records in those
+circles.
+Each guard holds the entry the payload names, `entry`, to its bill's
+own posting for the event, before anything else it judges of the entry:
+a write naming no entry, or another bill's or another event's, is
+refused, `the write names <named>, not <entry>, the entry <bill>'s event
+posted. Name the entry the event posted.`, so the entry an op binds is
+its own bill's and the circle it is judged over its own bill's too.
+Core's guard on the power judges `approve-bill` or `pay-supplier` over the bill's
+circle, then `post-approved` over the same circle, and refuses at the
+first the actor lacks, naming that circle; an event of no amount posts
+no entry and binds none. `post-approved` posts no free entry:
+`transaction:transaction:post` and `transaction:transaction:adjust` ask
+`record-entry`, and this graft's guard holds the entry to exactly the
+lines the event derives, on its day. It reads nothing: transaction's
+reading policies name `record-entry`, `carry-books` and
+`close-period`, never it.
 
 ## Folds
 
@@ -113,7 +141,7 @@ bill charged twice. `_tests/conformance.test.ts` replays a fixture log
 holding `charged` and `settled` at every version through its upcaster
 chain into its evolve. `_tests/reads.test.ts`: a bill's postings, read as a reader of the bill alone, show each entry
 as one Restricted row, its event alone; as a reader of the books alone,
-none; and as a reader of both, every line whole. From the entry's side, an entry's postings, read as a reader of the books alone, show the bill it posts as one Restricted row, its event alone; as a reader of both, the bill; and as a reader of the bill alone, nothing.
+none; and as a reader of both, every line whole. From the entry's side, an entry's postings, read as a reader of the books alone, show the bill it posts as one Restricted row, its event alone; as a reader of both, the bill; and as a reader of the bill alone, nothing. `_tests/bound.test.ts`: a bill's approval and its payment each refuse an actor holding `approve-bill` or `pay-supplier` and no `post-approved` over the bill's circle, naming it, and let them once they hold it there; one holding `post-approved` over another circle alone is refused, and one holding it and no reading power reads no journal line a member does not; an event posting no entry binds none, and an entry not there is refused as such; and the guards refuse a write naming another bill's entry, in another circle, or the bill's own entry of its other event, or none.
 
 ## Handlers
 

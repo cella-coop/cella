@@ -58,13 +58,16 @@ BEGIN ATOMIC
 END;
 
 -- Why an invoice's issue or void is not in the books as it should be, or
--- NULL: the posting exists, is dated the day of the event, and its lines
--- are exactly the event's.
-CREATE FUNCTION invoice_transaction.unposted(ref text, event text) RETURNS text
+-- NULL: the posting exists, is the entry the payload names, `named`, so
+-- the entry the op binds is its own event's and no other record's, is
+-- dated the day of the event, and its lines are exactly the event's.
+CREATE FUNCTION invoice_transaction.unposted(ref text, event text, named text) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN p.entry IS NULL THEN ref || ' posted no ' || unposted.event || ' entry. Post the event''s entry with it.'
+    WHEN named IS DISTINCT FROM p.entry
+      THEN 'the write names ' || coalesce(named, 'none') || ', not ' || p.entry || ', the entry ' || ref || '''s ' || unposted.event || ' posted. Name the entry the event posted.'
     WHEN e.date IS DISTINCT FROM CASE unposted.event WHEN 'void' THEN i.voided ELSE i.issued END
       THEN p.entry || ' is not dated on ' || ref || '''s ' || unposted.event || '. Date the entry on the day of the event.'
     WHEN EXISTS (
@@ -86,16 +89,43 @@ END;
 -- invoice:invoice:issue — the issue is in the books.
 CREATE FUNCTION invoice_transaction.issued(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
-RETURN invoice_transaction.unposted(payload ->> 'invoice', 'issue');
+RETURN invoice_transaction.unposted(payload ->> 'invoice', 'issue', payload ->> 'entry');
 
 -- invoice:invoice:void — the credit note is in the books.
 CREATE FUNCTION invoice_transaction.voided(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
-RETURN invoice_transaction.unposted(payload ->> 'invoice', 'void');
+RETURN invoice_transaction.unposted(payload ->> 'invoice', 'void', payload ->> 'entry');
 
 INSERT INTO cella.guard (op, fn, owner) VALUES
   ('invoice:invoice:issue', 'invoice_transaction.issued(jsonb)', 'invoice-transaction'),
   ('invoice:invoice:void', 'invoice_transaction.voided(jsonb)', 'invoice-transaction');
+
+-- Each guard reads the entry the invoice's issue or void posted, so each op binds the
+-- transaction too (architecture.md, "Permission propagation"): the entry
+-- the payload's `entry` names, asked post-approved, the power to post on
+-- the assembly's behalf the entry a write carries. Its circle is the
+-- invoice's it posts, never the entry's own, the assembly's: the entry
+-- read through transaction's published query, `transaction.entries`, the
+-- invoice through invoice's, `invoice.booked`, never their tables, null where
+-- there is none, so a mandate for post-approved reaches only the entries
+-- of records in the circles it covers. circle-person's guard judges
+-- issue-invoice over the invoice's circle first, then post-approved
+-- over the same; an event of no amount posts no entry, its payload's
+-- `entry` null, and binds none. post-approved is in none of
+-- transaction's reading policies, so it reads nothing, and no action of
+-- transaction's asks it, so it posts no free entry.
+CREATE FUNCTION invoice_transaction.bound(entry text) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT i.circle
+  FROM transaction.entries e
+  JOIN invoice_transaction.posting p ON p.entry = e.id
+  JOIN invoice.booked i ON i.id = p.invoice
+  WHERE e.id = bound.entry;
+END;
+
+SELECT circle_person.register_binding('invoice:invoice:issue', 'entry', 'invoice_transaction.bound(text)', 'post-approved', 'invoice-transaction');
+SELECT circle_person.register_binding('invoice:invoice:void', 'entry', 'invoice_transaction.bound(text)', 'post-approved', 'invoice-transaction');
 
 GRANT USAGE ON SCHEMA invoice_transaction TO cella_app, cella_guards;
 GRANT SELECT ON invoice_transaction.posting TO cella_app, cella_guards;

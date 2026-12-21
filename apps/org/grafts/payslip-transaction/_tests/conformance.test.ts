@@ -51,8 +51,8 @@ const days = [day('2026-10-30'), day('2026-10-31')]
 
 // States near one each command's guard lets stand.
 const posting = {
-  fitting: { month: '2026-10', event: 'accrual', run: '2026-10', entry: 'en-0001', dated: days[1], due: days[1] } satisfies Posting,
-  others: { month: [null, '2026-09'], event: ['payment'], entry: [null], dated: [null, days[0]], due: [null, days[0]] },
+  fitting: { month: '2026-10', event: 'accrual', run: '2026-10', claimed: 'en-0001', entry: 'en-0001', dated: days[1], due: days[1] } satisfies Posting,
+  others: { month: [null, '2026-09'], event: ['payment'], claimed: [null, 'en-0002'], entry: [null], dated: [null, days[0]], due: [null, days[0]] },
   absent: { run: null, entry: null, dated: null },
 }
 const near = { 'payslip:run:approve': posting, 'payslip:run:pay': posting } as const

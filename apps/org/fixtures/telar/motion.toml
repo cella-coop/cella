@@ -187,6 +187,12 @@ args = { kind = "mandate", wording = "The {role: participant} role holds {power:
 kind = "policy"
 args = { kind = "right", wording = "Every {right: person} holds {power: keep-agents}, to grant, renew and revoke the mandates of the agents they answer for", protected = "extraordinary", takes = "cta-es:keep-agents" }
 
+# Whoever pays a supplier posts the payment's entry in the books with it,
+# on the assembly's behalf, which post-approved lets them do and no more.
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {role: participant} role holds {power: post-approved}, to post in the books the entries of the bills it pays" }
+
 [[motion.vote]]
 member = "lucia@telar.example"
 stance = "consent"

@@ -1,6 +1,6 @@
 +++
 title = "Transaction"
-updated = 2026-12-19
+updated = 2026-12-21
 +++
 
 The journal: every movement of money in the coop, as balanced
@@ -146,7 +146,17 @@ and `006-adjust.sql` adjust's; the membership feat checks them.
 Payroll is not this feat's: a month's pay posts through the `payslip`
 feat's runs, by `payslip-transaction`.
 Keeping the books is a duty, so a VAT return or an accrual posts under
-`record-entry` whatever its size. Every member reads the books; reading
+`record-entry` whatever its size.
+An approval or a payment that posts its entry in another feat's write,
+through a books graft (`bill-transaction`, `expense-transaction`,
+`invoice-transaction`, `payslip-transaction`), asks `post-approved`
+instead, the power to post on the assembly's behalf the entry a write
+carries, over the circle of the record it posts: the assembly grants it
+by a mandate it adopts, and no action of this feat asks it, so it posts
+no free entry; it is in none of this feat's reading policies, so it
+reads nothing. Lanterne's assembly grants it to whoever approves or pays
+a bill, an expense, an invoice or a pay run, in the circles where they
+do. Every member reads the books; reading
 needs no power.
 
 ## Invariants

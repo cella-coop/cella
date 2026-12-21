@@ -101,11 +101,13 @@
   },
   "bill:bill:approve": {
     "transaction": [
+      "bill_transaction.bound(text)",
       "bill_transaction.charged(jsonb)"
     ]
   },
   "bill:bill:pay": {
     "transaction": [
+      "bill_transaction.bound(text)",
       "bill_transaction.paid(jsonb)"
     ]
   },
@@ -311,6 +313,7 @@
   },
   "expense:expense:approve": {
     "transaction": [
+      "expense_transaction.bound(text)",
       "expense_transaction.charged(jsonb)"
     ]
   },
@@ -325,6 +328,7 @@
   },
   "expense:expense:reimburse": {
     "transaction": [
+      "expense_transaction.bound(text)",
       "expense_transaction.paid(jsonb)"
     ]
   },
@@ -340,11 +344,13 @@
   },
   "invoice:invoice:issue": {
     "transaction": [
+      "invoice_transaction.bound(text)",
       "invoice_transaction.issued(jsonb)"
     ]
   },
   "invoice:invoice:void": {
     "transaction": [
+      "invoice_transaction.bound(text)",
       "invoice_transaction.voided(jsonb)"
     ]
   },
@@ -524,7 +530,8 @@
   },
   "payslip:run:approve": {
     "transaction": [
-      "payslip_transaction.accrued(jsonb)"
+      "payslip_transaction.accrued(jsonb)",
+      "payslip_transaction.bound(text)"
     ]
   },
   "payslip:run:generate": {
@@ -538,6 +545,7 @@
   "payslip:run:pay": {
     "transaction": [
       "account_membership_payslip_transaction.deducted(jsonb)",
+      "payslip_transaction.bound(text)",
       "payslip_transaction.paid(jsonb)"
     ]
   },

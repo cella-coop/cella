@@ -1,6 +1,6 @@
 +++
 title = "Telar"
-updated = 2026-12-15
+updated = 2026-12-21
 +++
 
 # Telar
@@ -47,8 +47,9 @@ Spain into the libraries, so a line left without a rate takes Spain's
   adopts every default of its legal form, `cta-es`
   ([legal forms](../../../../_corpus/doc/forms.md#cooperativa-de-trabajo-asociado-spain)),
   its particulars, a capital clause (a share is worth 100 €, each member
-  holds at least thirty) and a mandate letting any member pay a supplier
-  up to 2 000 € a write.
+  holds at least thirty), a mandate letting any member pay a supplier
+  up to 2 000 € a write, and one granting them `post-approved`, so the
+  payment's entry posts in the books with it.
 - **Its installs**: the finance category, and the assembly enables the
   books, `account` and `transaction`.
 - **Its books**: a part of the Plan General de Contabilidad, each code

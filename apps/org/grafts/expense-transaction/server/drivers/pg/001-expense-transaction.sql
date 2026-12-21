@@ -69,6 +69,9 @@ BEGIN ATOMIC
     WHEN e.id IS NULL THEN 'no expense ' || coalesce(x.expense::text, 'none') || '. Name an expense the coop holds.'
     WHEN p.entry IS NULL
       THEN coalesce(x.expense::text, 'none') || ' posted no ' || coalesce(('charge')::text, 'none') || '. Post the event''s entry with it.'
+    WHEN x.entry IS NULL OR x.entry IS DISTINCT FROM p.entry
+      THEN 'the write names ' || coalesce(x.entry::text, 'none') || ', not ' || coalesce(p.entry::text, 'none') || ', the entry ' || coalesce(x.expense::text, 'none')
+        || '''s ' || coalesce(('charge')::text, 'none') || ' posted. Name the entry the event posted.'
     WHEN t.date IS DISTINCT FROM e.decided
       THEN coalesce(p.entry::text, 'none') || ' is dated ' || coalesce(t.date::text, 'none') || ', not on ' || coalesce(x.expense::text, 'none')
         || '''s ' || coalesce(('charge')::text, 'none') || ', ' || coalesce(e.decided::text, 'none') || '. Date the entry on the day of the event.'
@@ -76,7 +79,7 @@ BEGIN ATOMIC
       THEN coalesce(p.entry::text, 'none') || ' does not post ' || coalesce(x.expense::text, 'none') || '''s '
         || coalesce(('charge')::text, 'none') || '. Post exactly the event''s lines.'
   END
-  FROM (SELECT payload ->> 'expense' AS expense) x
+  FROM (SELECT payload ->> 'expense' AS expense, payload ->> 'entry' AS entry) x
   LEFT JOIN expense.booked e ON e.id = x.expense
   LEFT JOIN expense_transaction.posting p ON p.expense = x.expense AND p.event = 'charge'
   LEFT JOIN transaction.journal_entries t ON t.id = p.entry;
@@ -90,6 +93,9 @@ BEGIN ATOMIC
     WHEN e.id IS NULL THEN 'no expense ' || coalesce(x.expense::text, 'none') || '. Name an expense the coop holds.'
     WHEN p.entry IS NULL
       THEN coalesce(x.expense::text, 'none') || ' posted no ' || coalesce(('payment')::text, 'none') || '. Post the event''s entry with it.'
+    WHEN x.entry IS NULL OR x.entry IS DISTINCT FROM p.entry
+      THEN 'the write names ' || coalesce(x.entry::text, 'none') || ', not ' || coalesce(p.entry::text, 'none') || ', the entry ' || coalesce(x.expense::text, 'none')
+        || '''s ' || coalesce(('payment')::text, 'none') || ' posted. Name the entry the event posted.'
     WHEN t.date IS DISTINCT FROM e.reimbursed
       THEN coalesce(p.entry::text, 'none') || ' is dated ' || coalesce(t.date::text, 'none') || ', not on ' || coalesce(x.expense::text, 'none')
         || '''s ' || coalesce(('payment')::text, 'none') || ', ' || coalesce(e.reimbursed::text, 'none') || '. Date the entry on the day of the event.'
@@ -97,7 +103,7 @@ BEGIN ATOMIC
       THEN coalesce(p.entry::text, 'none') || ' does not post ' || coalesce(x.expense::text, 'none') || '''s '
         || coalesce(('payment')::text, 'none') || '. Post exactly the event''s lines.'
   END
-  FROM (SELECT payload ->> 'expense' AS expense) x
+  FROM (SELECT payload ->> 'expense' AS expense, payload ->> 'entry' AS entry) x
   LEFT JOIN expense.booked e ON e.id = x.expense
   LEFT JOIN expense_transaction.posting p ON p.expense = x.expense AND p.event = 'payment'
   LEFT JOIN transaction.journal_entries t ON t.id = p.entry;
@@ -106,6 +112,33 @@ END;
 INSERT INTO cella.guard (op, fn, owner) VALUES
   ('expense:expense:approve', 'expense_transaction.charged(jsonb)', 'expense-transaction'),
   ('expense:expense:reimburse', 'expense_transaction.paid(jsonb)', 'expense-transaction');
+
+-- Each guard reads the entry the expense's approval or reimbursement posted, so each op binds the
+-- transaction too (architecture.md, "Permission propagation"): the entry
+-- the payload's `entry` names, asked post-approved, the power to post on
+-- the assembly's behalf the entry a write carries. Its circle is the
+-- expense's it posts, never the entry's own, the assembly's: the entry
+-- read through transaction's published query, `transaction.entries`, the
+-- expense through expense's, `expense.booked`, never their tables, null where
+-- there is none, so a mandate for post-approved reaches only the entries
+-- of records in the circles it covers. circle-person's guard judges
+-- approve-expense or reimburse-expense over the expense's circle first, then post-approved
+-- over the same; an event of no amount posts no entry, its payload's
+-- `entry` null, and binds none. post-approved is in none of
+-- transaction's reading policies, so it reads nothing, and no action of
+-- transaction's asks it, so it posts no free entry.
+CREATE FUNCTION expense_transaction.bound(entry text) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT x.circle
+  FROM transaction.entries e
+  JOIN expense_transaction.posting p ON p.entry = e.id
+  JOIN expense.booked x ON x.id = p.expense
+  WHERE e.id = bound.entry;
+END;
+
+SELECT circle_person.register_binding('expense:expense:approve', 'entry', 'expense_transaction.bound(text)', 'post-approved', 'expense-transaction');
+SELECT circle_person.register_binding('expense:expense:reimburse', 'entry', 'expense_transaction.bound(text)', 'post-approved', 'expense-transaction');
 
 GRANT USAGE ON SCHEMA expense_transaction TO cella_app, cella_guards;
 GRANT SELECT ON expense_transaction.posting TO cella_app, cella_guards;

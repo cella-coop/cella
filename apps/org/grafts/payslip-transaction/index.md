@@ -1,6 +1,6 @@
 +++
 title = "payslip-transaction"
-updated = 2026-12-19
+updated = 2026-12-21
 +++
 
 A pay run's approval and its payment post balanced entries, in the same
@@ -55,8 +55,9 @@ shows to a reader of either end, the other as Restricted
 ## Guards
 
 - `payslip_transaction.accrued`, on `payslip:run:approve`, and `.paid`, on
-  `payslip:run:pay`: the run has a posting for the event, dated as above,
-  whose entry posts every line of the event. A write posts one entry, so
+  `payslip:run:pay`: the run has a posting for the event, the entry the
+  payload names, dated as above, whose entry posts every line of the
+  event. A write posts one entry, so
   what a graft above posts in the same write, such as an instalment of
   capital withheld from an associate's pay
   (`account-membership-payslip-transaction`), is lines of that entry: they
@@ -69,7 +70,8 @@ shows to a reader of either end, the other as Restricted
 Each guard's conditions are payslip-transaction's rules, declared once
 as data in `shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)):
-the run is there, its event posted an entry, dated on its day. Two
+the run is there, its event posted an entry, the one the payload
+names, dated on its day. Two
 rules read the run's payslips and the entry's lines, several records,
 and are `sqlOnly`, each its own `WHEN` on what
 `payslip_transaction.unposted` answers, which tries the same three
@@ -92,6 +94,34 @@ payslip-transaction`) holds each guard's `WHEN`s equal to its rules
 compiled and its `THEN`s to their words, and refusing and allowing as
 `decide` does over generated states, by the same rule and in the same
 words ([conformance](../../../../_corpus/doc/architecture.md#conformance)).
+
+Each guard reads the entry its event posted, so `payslip:run:approve` and `payslip:run:pay`
+bind the transaction too ([permission
+propagation](../../../../_corpus/doc/architecture.md#permission-propagation)):
+the graft registers each op's `entry` end, the entry its payload names,
+by `circle_person.register_binding`, asked `post-approved`, the power to
+post on the assembly's behalf the entry a write carries.
+`payslip_transaction.bound` reads the entry through transaction's published
+query, `transaction.entries`, and answers the circle of the run it
+posts, never the entry's own, the assembly's: the assembly grants
+`post-approved` by a mandate it adopts, scoped as any mandate is to the
+circles it names, so it reaches only the entries of records in those
+circles.
+Each guard holds the entry the payload names, `entry`, to its run's
+own posting for the event, before anything else it judges of the entry:
+a write naming no entry, or another run's or another event's, is
+refused, `the write names <named>, not <entry>, the entry <month>'s accrual
+posted. Name the entry the event posted.`, so the entry an op binds is
+its own run's and the circle it is judged over its own run's too.
+Core's guard on the power judges `approve-payroll` or `pay-payroll` over the run's
+circle, then `post-approved` over the same circle, and refuses at the
+first the actor lacks, naming that circle; an event of no amount posts
+no entry and binds none. `post-approved` posts no free entry:
+`transaction:transaction:post` and `transaction:transaction:adjust` ask
+`record-entry`, and this graft's guard holds the entry to exactly the
+lines the event derives, on its day. It reads nothing: transaction's
+reading policies name `record-entry`, `carry-books` and
+`close-period`, never it.
 
 ## Folds
 
@@ -129,7 +159,7 @@ run accrued twice. `_tests/conformance.test.ts` replays a fixture log
 holding `accrued` and `disbursed` at every version through its upcaster
 chain into its evolve. `_tests/reads.test.ts`: a payslip's postings, read as the member it pays, who reads its run
 and not the books, show each entry as Restricted, its event alone; as a
-reader of the books alone, none; and as a reader of both, each whole. From the entry's side, an entry's postings, read as a reader of the books alone, show the run it posts as one Restricted row, its event alone; as a reader of both, the run; and as the member paid in it, nothing.
+reader of the books alone, none; and as a reader of both, each whole. From the entry's side, an entry's postings, read as a reader of the books alone, show the run it posts as one Restricted row, its event alone; as a reader of both, the run; and as the member paid in it, nothing. `_tests/bound.test.ts`: a pay run's approval and its payment each refuse an actor holding `approve-payroll` or `pay-payroll` and no `post-approved` over the run's circle, naming it, and let them once they hold it there; one holding `post-approved` over another circle alone is refused, and one holding it and no reading power reads no journal line a member does not; an event posting no entry binds none, and an entry not there is refused as such; and the guards refuse a write naming another run's entry, in another circle, or the run's own entry of its other event, or none.
 
 ## Handlers
 

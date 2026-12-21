@@ -33,7 +33,8 @@ async function run(month: string, generated: string, paid: string) {
   await db.query(`UPDATE payslip.run SET approved = $2, approver = 'camille@lanterne.example', paid = $2 WHERE month = $1`, [month, paid])
 }
 
-// Stands in for payslip-transaction's pay write, in an open transaction:
+// Stands in for payslip-transaction's pay write, in an open transaction,
+// answering the entry its payload names:
 // the payment's entry carries the run's own lines, those the grafts above
 // registered, `payslip_transaction.added`, but those of the owners it
 // leaves out, and any `extra`; it is linked in `posting`, and each graft
@@ -147,7 +148,7 @@ test('paying November\'s run withholds one instalment in its own entry: the bank
   assert.deepEqual(await one(`SELECT via, cella.minor(amount) AS cents FROM account_membership_transaction.paid WHERE entry = $1`, [entry]), { via: 'pay', cents: '10000' })
   assert.equal((await one<{ unpaid: string }>('SELECT unpaid FROM account_membership_transaction.called WHERE member = $1', [ines])).unpaid, '90000')
   assert.equal(await guard('account_membership_payslip_transaction.deducted', { month: '2026-11' }), null)
-  assert.equal(await guard('payslip_transaction.paid', { month: '2026-11' }), null)
+  assert.equal(await guard('payslip_transaction.paid', { month: '2026-11', entry }), null)
   const bank = await one<{ b: string }>(
     `SELECT sum(CASE side WHEN 'debit' THEN cella.minor(amount) ELSE -cella.minor(amount) END) AS b FROM transaction.line WHERE entry = $1 AND account = '512'`,
     [entry],
@@ -168,8 +169,8 @@ test('an instalment is never more than she still owes, and lines that credit the
 
   await db.query(`SET cella.clock = '2026-12-31'`)
   await db.query('BEGIN')
-  await paying('2026-12', '2026-12-31', [['512', 'credit', 100], ['641', 'debit', 100]])
-  assert.match((await guard('payslip_transaction.paid', { month: '2026-12' })) ?? '', /posts more than 2026-12's payment, and not in balance away from its own accounts and the bank/)
+  const over = await paying('2026-12', '2026-12-31', [['512', 'credit', 100], ['641', 'debit', 100]])
+  assert.match((await guard('payslip_transaction.paid', { month: '2026-12', entry: over })) ?? '', /posts more than 2026-12's payment, and not in balance away from its own accounts and the bank/)
   assert.match((await guard('account_membership_payslip_transaction.deducted', { month: '2026-12' })) ?? '', /does not post what 2026-12's pay withheld/)
   await db.query('ROLLBACK')
 })
@@ -320,9 +321,9 @@ test('with a second graft adding its own lines to the payment, a run that pays b
     const mine = [['512', 'debit', 10000], ['4562', 'credit', 10000], ['1012', 'debit', 10000], ['101301', 'credit', 10000]] as [string, string, number][]
 
     await db.query('SAVEPOINT paid')
-    await paying('2027-04', '2027-04-30')
+    const posted = await paying('2027-04', '2027-04-30')
     assert.equal(await guard('account_membership_payslip_transaction.deducted', { month: '2027-04' }), null)
-    assert.equal(await guard('payslip_transaction.paid', { month: '2027-04' }), null)
+    assert.equal(await guard('payslip_transaction.paid', { month: '2027-04', entry: posted }), null)
     await db.query('ROLLBACK TO SAVEPOINT paid')
 
     await paying('2027-04', '2027-04-30', [], ['account-membership-payslip-transaction'])

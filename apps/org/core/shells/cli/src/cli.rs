@@ -698,7 +698,7 @@ pub enum Preview {
 
 #[derive(Subcommand)]
 pub enum Release {
-    /// Qualify the commit checked out: cella check, then cella test with the e2e in all three browsers since the last green commit it descends from, then the module check, the flake's one check of the host, and the preview's sign-in; its verdict a git note on the commit
+    /// Qualify the commit checked out: cella check, then cella test with the e2e in all three browsers since the last green commit it descends from, then the module check, the flake's one check of the host, the release's package, and the preview's sign-in; its verdict a git note on the commit
     Qualify {
         /// Every scenario, whatever passed before, as the nightly run on main's head
         #[arg(long)]
@@ -712,7 +712,7 @@ pub enum Release {
         #[arg(long, value_name = "NAME")]
         remote: Option<String>,
 
-        /// Say the green commit and the scenarios the diff reaches, then stop, running and recording nothing
+        /// Say the green commit, the parts it would run and the scenarios the diff reaches, then stop, running and recording nothing
         #[arg(long)]
         plan: bool,
 

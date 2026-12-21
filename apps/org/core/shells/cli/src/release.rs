@@ -14,7 +14,7 @@ use crate::cli::{Db, Release};
 use crate::db::{self, Dev};
 use crate::deploy::Follow;
 use crate::repo::Repo;
-use crate::run::{Fail, Result, Steps, quiet};
+use crate::run::{Fail, Result, Steps, last_line, quiet};
 use crate::test;
 
 /// Where the verdicts live: one note on each commit qualified.
@@ -23,6 +23,10 @@ pub const NOTES: &str = "refs/notes/qualify";
 /// The flake's one check of the host a candidate passes, the module's,
 /// which boots no VM: the flake keeps no other (operations.md, Releases).
 const MODULE: &str = "module";
+
+/// The release's package, the closure the module deploys, which a candidate
+/// passes only where it builds (operations.md, Releases).
+const PACKAGE: &str = "cella-org";
 
 /// What the preview's sign-in must show: the heading it gives the fixture
 /// members under `CELLA_DEV`, as `cella preview serve` serves it.
@@ -164,34 +168,57 @@ fn qualify(repo: &Repo, steps: &Steps, q: &Qualify) -> Result {
         ),
     }
     if q.plan {
+        let names: Vec<_> = parts(repo, steps, against.as_deref(), q.preview)
+            .into_iter()
+            .map(|(name, _)| name)
+            .collect();
+        println!("{:<22} {}", "parts", names.join(", "));
         return match &against {
             Some(green) => test::reach(repo, green).map(|_| ()),
             None => Ok(()),
         };
     }
-    let mut record = Record {
+    let record = Record {
         against: against.clone(),
         preview: q.preview.map(str::to_owned),
         failed: None,
     };
     let judged = clustered(repo, steps, || {
-        judge(repo, steps, against.as_deref(), q.preview)
+        judge(parts(repo, steps, against.as_deref(), q.preview))
     });
-    if let Err((part, _)) = &judged {
-        record.failed = Some((*part).to_owned());
-    }
-    let text = record.text(&stamp()?);
-    write_note(root, &head, &text)?;
-    if let Some(remote) = q.remote {
-        push(root, remote, &head, &text)?;
-    }
-    print!("{text}");
-    settle(
-        judged.map_err(|(_, fail)| fail),
+    conclude(
+        root,
+        &head,
+        record,
+        q.remote,
+        judged,
         q.follow
             .as_ref()
             .map(|f| || crate::deploy::follow(repo, f, q.remote)),
     )
+}
+
+/// Records a judgement as the candidate's note, naming the part that
+/// failed, pushes it where a remote is named, and answers as `settle`
+/// does.
+fn conclude(
+    root: &Path,
+    head: &str,
+    mut record: Record,
+    remote: Option<&str>,
+    judged: Judged,
+    follow: Option<impl FnOnce() -> Result>,
+) -> Result {
+    if let Err((part, _)) = &judged {
+        record.failed = Some((*part).to_owned());
+    }
+    let text = record.text(&stamp()?);
+    write_note(root, head, &text)?;
+    if let Some(remote) = remote {
+        push(root, remote, head, &text)?;
+    }
+    print!("{text}");
+    settle(judged.map_err(|(_, fail)| fail), follow)
 }
 
 /// What a qualification answers: its judgement, and after a pass alone the
@@ -222,23 +249,64 @@ fn clustered(repo: &Repo, steps: &Steps, judge: impl FnOnce() -> Judged) -> Judg
     judged
 }
 
-/// Runs the heavy suite's parts in order, the first to fail stopping it
-/// and named.
-fn judge(repo: &Repo, steps: &Steps, against: Option<&str>, preview: Option<&str>) -> Judged {
-    check::run(repo, steps, None, false).map_err(|f| ("check", f))?;
-    test::qualify(repo, steps, against).map_err(|f| ("test", f))?;
-    let system = system();
-    let mut cmd = repo.cmd("nix");
-    cmd.args(["build", "--no-link", &format!(".#checks.{system}.{MODULE}")]);
-    steps
-        .run(MODULE, &mut [cmd], quiet)
-        .map_err(|f| (MODULE, f))?;
+/// A part of a qualification: its name, as a failure names it, and its run.
+type Part<'a> = (&'static str, Box<dyn FnOnce() -> Result + 'a>);
+
+/// The heavy suite's parts, in order: what `--plan` names and what `judge`
+/// runs are this one list.
+fn parts<'a>(
+    repo: &'a Repo,
+    steps: &'a Steps,
+    against: Option<&'a str>,
+    preview: Option<&'a str>,
+) -> Vec<Part<'a>> {
+    let mut parts: Vec<Part<'a>> = vec![
+        ("check", Box::new(|| check::run(repo, steps, None, false))),
+        (
+            "test",
+            Box::new(move || test::qualify(repo, steps, against)),
+        ),
+        (
+            MODULE,
+            Box::new(|| {
+                let mut cmd = repo.cmd("nix");
+                let check = format!(".#checks.{}.{MODULE}", system());
+                cmd.args(["build", "--no-link", &check]);
+                steps.run(MODULE, &mut [cmd], quiet)
+            }),
+        ),
+        // Every time: nix takes it from its store where nothing it holds
+        // changed, so a pass is a commit a host can be switched to.
+        (
+            "package",
+            Box::new(|| {
+                let mut cmd = repo.cmd("nix");
+                let package = format!(".#{PACKAGE}");
+                cmd.args(["build", "--no-link", "--print-out-paths", &package]);
+                steps.run("package", &mut [cmd], last_line)
+            }),
+        ),
+    ];
     if let Some(url) = preview {
-        smoke(url).map_err(|f| ("preview", f))?;
-        println!(
-            "{:<22} {url}/sign-in offers the fixture members",
-            "ok preview"
-        );
+        parts.push((
+            "preview",
+            Box::new(move || {
+                smoke(url)?;
+                println!(
+                    "{:<22} {url}/sign-in offers the fixture members",
+                    "ok preview"
+                );
+                Ok(())
+            }),
+        ));
+    }
+    parts
+}
+
+/// Runs the parts in order, the first to fail stopping it and named.
+fn judge(parts: Vec<Part>) -> Judged {
+    for (name, part) in parts {
+        part().map_err(|f| (name, f))?;
     }
     Ok(())
 }
@@ -263,7 +331,7 @@ impl Record {
             .unwrap_or("none, every scenario ran");
         let preview = self.preview.as_deref().unwrap_or("not checked");
         let mut text = format!(
-            "verdict: {verdict}\nagainst: {against}\nbrowsers: chromium, firefox, webkit\nhost check: {MODULE}\npreview: {preview}\n"
+            "verdict: {verdict}\nagainst: {against}\nbrowsers: chromium, firefox, webkit\nhost check: {MODULE}\npackage: {PACKAGE}\npreview: {preview}\n"
         );
         if let Some(part) = &self.failed {
             text.push_str(&format!("failed: {part}\n"));
@@ -454,8 +522,12 @@ fn git(root: &Path, args: &[&str]) -> Result<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{NOTES, Record, git, last_green, note, passed, settle, write_note};
-    use crate::run::Fail;
+    use super::{
+        NOTES, Part, Record, conclude, git, judge, last_green, note, parts, passed, settle,
+        write_note,
+    };
+    use crate::repo::Repo;
+    use crate::run::{Fail, Steps};
     use std::cell::Cell;
     use std::fs;
     use std::path::{Path, PathBuf};
@@ -616,5 +688,55 @@ mod tests {
         assert!(text.contains("preview: http://127.0.0.1:4173\n"));
         assert!(!passed(&verdict(Some("check"))));
         assert!(verdict(None).contains("against: none, every scenario ran\n"));
+        assert!(text.contains("package: cella-org\n"));
+    }
+
+    #[test]
+    fn a_candidate_passes_only_where_its_package_builds() {
+        // A candidate whose flake's package fails to build, as cella-org's
+        // did on 21 Dec: its builder exits 1.
+        let root = scratch("package");
+        let flake = format!(
+            "{{ outputs = {{ self }}: {{ packages.{system}.cella-org = derivation {{ \
+             name = \"cella-org\"; system = \"{system}\"; builder = \"/bin/sh\"; \
+             args = [ \"-c\" \"echo the package fails to build; exit 1\" ]; }}; }}; }}\n",
+            system = super::system()
+        );
+        fs::write(root.join("flake.nix"), flake).unwrap();
+        let head = commit(&root, "a");
+        let repo = Repo {
+            root: root.clone(),
+            packaged: false,
+        };
+        let steps = Steps { verbose: false };
+        let preview = Some("http://127.0.0.1:4173");
+        let names: Vec<_> = parts(&repo, &steps, None, preview)
+            .into_iter()
+            .map(|(name, _)| name)
+            .collect();
+        assert_eq!(names, ["check", "test", "module", "package", "preview"]);
+        // The heavy parts before it pass; the package's is the real build.
+        let mut judged: Vec<Part> = parts(&repo, &steps, None, None);
+        for part in &mut judged[..3] {
+            part.1 = Box::new(|| Ok(()));
+        }
+        let ran = Cell::new(0);
+        let record = Record {
+            against: None,
+            preview: None,
+            failed: None,
+        };
+        let follow = || {
+            ran.set(ran.get() + 1);
+            Ok(())
+        };
+        let answer = conclude(&root, &head, record, None, judge(judged), Some(follow));
+        assert!(answer.is_err(), "a package that fails to build fails it");
+        assert_eq!(ran.get(), 0, "a failed package runs no follow");
+        let text = note(&root, &head).unwrap().unwrap();
+        assert!(!passed(&text), "{text}");
+        assert!(text.contains("verdict: fail\n"), "{text}");
+        assert!(text.contains("failed: package\n"), "{text}");
+        let _ = fs::remove_dir_all(&root);
     }
 }

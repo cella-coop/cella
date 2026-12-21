@@ -276,7 +276,7 @@ scenarios the diff from that commit reaches (`cella test e2e --since`),
 the rest carrying its verdict, and every scenario where the diff
 touches core, the fixtures, the CLI or the flake, never the smoke set
 in their place; the module check, the flake's one check of the host,
-which boots no VM, runs where the package changed; and the preview's
+which boots no VM, runs where the package changed; the release's package itself, `nix build .#cella-org`, the closure the module deploys, is built every time, nix taking it from its store where nothing it holds changed, so a pass is a commit a host can be switched to; and the preview's
 sign-in is smoke-checked, by the
 `Test accounts` list it shows Lanterne's fixture members under. A
 nightly full run, `--full`, judges main's head by every scenario, so
@@ -486,7 +486,12 @@ every e2e scenario but the stories a seed plays, which
 `tools/seed/stories.json` names and a demo's template plays from it, and
 their helpers; so a change to those alone builds the same derivation,
 and neither the package nor a host rebuilds. Its `cella-server` runs
-the built server as `cella serve --prod` does. Its closure holds no key, no session key and no database: those
+the built server as `cella serve --prod` does. Its CLI's HTTPS,
+rustls on aws-lc-rs, links the AWS-LC the derivation gives it,
+nixpkgs' `aws-lc` found by `pkg-config`, never one it expects to find
+on the machine that builds it, so `nix build .#cella-org` builds on a
+host as on the box. Its closure holds no key, no session key and no
+database: those
 are the host's, and its state is in `CELLA_DATA`.
 
 ### The module

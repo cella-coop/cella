@@ -203,6 +203,11 @@
         # A host's build: the admin commands alone, never the developer ones
         # (`cella check rust` holds it).
         buildNoDefaultFeatures = true;
+        # rustls's aws-lc-sys links nixpkgs' AWS-LC, found by pkg-config:
+        # the cargo setup hook sets `AWS_LC_SYS_USE_SYSTEM`, so it never
+        # builds its own.
+        nativeBuildInputs = [ pkgs.pkg-config ];
+        buildInputs = [ pkgs.aws-lc ];
         # Its tests need the dev cluster: `cella test cli`.
         doCheck = false;
       };

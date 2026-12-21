@@ -2698,8 +2698,19 @@ relations its guards read, each guard's body followed through the
 functions it calls by a qualified name, every overload of each, and
 through the views it reads, but the op's own slice and the circles and
 the people, which every guard reads to judge authority and no graft
-joins. A bare name reaches only the catalog: a slice makes a function
-only in its own schema and sets no search path but the catalog's, as
+joins, and, of an op a motion carries out, the motion feat. An op
+`motion.register_cite` lists is one a motion carries out, and its
+guards read that motion, by `motion.carried`, `motion.mandated` and
+`motion.operated` and by the guards of the graft citing it, as its
+authority, as the grafts' unpowered ops below read theirs: the motion is
+what lets the op, and no record it binds, so those reads are passed
+over in its ends, and each other end its guards read it registers as
+any op does. A feat's op is no exception: admitting a member, seating
+a role or installing a feat by the assembly's motion binds no end of
+that motion's circle, and the books ends an op a motion carries out
+reads stay its ends. An op no motion carries out that reads a motion,
+as putting one does, binds it. A bare name reaches only the catalog: a
+slice makes a function only in its own schema and sets no search path but the catalog's, as
 `sql-check` holds. A guard on an op is one registered on it as a
 literal row, or one motion's register functions attach to it: a guard
 registered by `motion.register_ask_guard` is on `motion:motion:propose`

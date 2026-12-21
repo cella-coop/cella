@@ -8,9 +8,11 @@
 // flows` refuses an op a graft guards whose guards read an end no binding
 // of it registers, unless it is listed here, and a listed op that
 // registers an end, that a graft registers a power for, or that no graft
-// guards, so the list only shrinks. It lists no graft's own op, which the
-// check refuses, so no graft command is exempted silently. The repository
-// checked holds it, so a tree the tests build lists its own.
+// guards, so the list only shrinks. An op a motion carries out reads
+// that motion as its authority and binds no end by it, so it is listed
+// only for another end its guards read. It lists no graft's own op,
+// which the check refuses, so no graft command is exempted silently. The
+// repository checked holds it, so a tree the tests build lists its own.
 
 export const pending = new Set([
   'account:account:draw',
@@ -20,25 +22,7 @@ export const pending = new Set([
   'account:own:withdraw',
   'account:terms:adopt',
   'circle:circle:amend',
-  'circle:circle:arrange',
-  'circle:circle:create',
-  'circle:circle:enable',
-  'circle:circle:hide-item',
-  'circle:circle:install',
-  'circle:circle:retire',
-  'circle:circle:show',
-  'circle:role:amend',
-  'circle:role:make',
-  'circle:role:seat',
-  'circle:role:unseat',
-  'circle:seat:add',
-  'circle:seat:remove',
-  'document:document:adopt',
-  'membership:member:admit',
   'membership:member:apply',
-  'membership:member:exclude',
-  'membership:member:reinstate',
-  'membership:member:suspend',
   'motion:motion:propose',
   'payslip:run:generate',
   'proposal:proposal:adopt',

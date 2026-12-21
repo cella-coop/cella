@@ -79,7 +79,8 @@ Only a slice's own commands write its data, each through the notary.**
   with no exception
   ([link tables](_corpus/doc/architecture.md#link-tables)).
 - *enforced* (`cella check flows`): **A command's binding is derived
-  from what its guards read**, never declared: `cella flows` writes
+  from what its guards read**, never declared, an op a motion carries
+  out reading that motion as its authority and no end: `cella flows` writes
   each op's ends, the feats its guards read, to `apps/org/flows.json`,
   and the check refuses one that differs. **An op registers each end it
   binds, and no other**: each registration counts for the end its

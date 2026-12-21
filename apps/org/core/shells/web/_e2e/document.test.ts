@@ -229,7 +229,7 @@ test('once Malik consents and m-2026-011 closes, only content hashing as it name
 
   const v2 = await hashOf('rate-card-2027@2')
   const wrong = await adopt({ document: card, version: 'rate-card-2027@3', base: null, motion: 'm-2026-011' }, as(camille))
-  assert.match(reason(wrong), new RegExp(`m-2026-011 adopts rate-card-2027 as ${v2.slice(0, 12)}, not rate-card-2027@3`))
+  assert.match(reason(wrong), /^rate-card-2027@3 does not hash as m-2026-011 names it\. Adopt a version holding the content the members voted on\.$/)
 
   // @4 was saved at @2's frontier: the same content, the same hash, so the
   // motion's consent covers it; the base guard still names the first.
@@ -245,7 +245,7 @@ test('a second adoption naming a stale base is refused, and uses no verdict numb
   const before = await head()
   const stale = await adopt({ document: card, version: 'rate-card-2027@4', base: null, motion: 'm-2026-011' }, as(malik))
   assert.equal(stale.state, 'refused')
-  assert.match(reason(stale), /rate-card-2027 moved: its adopted version is rate-card-2027@2, not none/)
+  assert.match(reason(stale), /^rate-card-2027 moved: its adopted version is not the base\. Adopt again from the version now binding\.$/)
   assert.equal(stale.state === 'refused' && stale.verdict, before)
   assert.equal(await head(), before)
   assert.equal(Number((await one<{ count: string }>(`SELECT count(*) FROM document.adoption WHERE document = $1`, [card])).count), 1)

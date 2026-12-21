@@ -127,7 +127,7 @@ test('the founding motion and its day, cited again, are refused naming the versi
   const citing = (await one<{ version: string }>(`SELECT version FROM document.generation WHERE document = 'statutes' AND motion = $1`, [founding.motion])).version
   assert.equal(citing, 'statutes@1')
   const replayed = await generate({ document: 'statutes', motion: founding.motion, day: founding.day }, as(camille))
-  assert.match(reason(replayed), new RegExp(`${citing} cites ${founding.motion}, and statutes@4 is adopted since: a generation cites a motion that changed the policies after it`))
+  assert.match(reason(replayed), new RegExp(`^${citing} cites ${founding.motion}, and a later version is adopted since\\. Generate from the motion that changed the policies after it\\.$`))
   assert.equal(await adopted(), 'statutes@4')
   assert.equal((await one<{ n: string }>(`SELECT count(*) AS n FROM document.version WHERE document = 'statutes'`)).n, '4')
 })
@@ -143,7 +143,7 @@ test('a rule adopted after it to apply on 20 December generates a version readin
   const logged = await one<{ day: string }>(`SELECT form ->> 'day' AS day FROM cella.log WHERE op = 'document:document:generate' AND form ->> 'version' = 'statutes@5'`)
   assert.equal(logged.day, '2026-12-20', 'the entry cites the day the motion\'s change applies')
   const again = await generate({ document: 'statutes', motion: january, day: '2027-01-01' }, as(camille))
-  assert.match(reason(again), new RegExp(`statutes@4 cites ${january}, and statutes@5 is adopted since`))
+  assert.match(reason(again), new RegExp(`^statutes@4 cites ${january}, and a later version is adopted since\\. Generate from the motion that changed the policies after it\\.$`))
   assert.equal(await adopted(), 'statutes@5')
 })
 
@@ -210,7 +210,7 @@ test('a motion\'s second change, cited once another motion\'s version is adopted
   assert.equal(await adopted(), 'statutes@10')
   settled(await adopt({ motion: two, n: 2 }, as(camille)))
   const late = await generate({ document: 'statutes', motion: two, day: await applies(`${two}/2`) }, as(camille))
-  assert.match(reason(late), new RegExp(`statutes@9 cites ${two}, and statutes@10 is adopted since: a generation cites a motion that changed the policies after it`))
+  assert.match(reason(late), new RegExp(`^statutes@9 cites ${two}, and a later version is adopted since\\. Generate from the motion that changed the policies after it\\.$`))
   assert.equal(await adopted(), 'statutes@10')
   assert.equal((await one<{ n: string }>(`SELECT count(*) AS n FROM document.version WHERE document = 'statutes'`)).n, '10')
 })

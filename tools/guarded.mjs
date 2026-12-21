@@ -45,7 +45,6 @@ export const pending = new Set([
   'membership:member:exclude',
   'membership:member:reinstate',
   'membership:member:suspend',
-  'motion:message:post',
   'motion:motion:propose',
   'payslip:run:approve',
   'payslip:run:generate',

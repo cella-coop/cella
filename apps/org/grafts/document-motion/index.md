@@ -1,6 +1,6 @@
 +++
 title = "document-motion"
-updated = 2026-12-20
+updated = 2026-12-21
 +++
 
 Adoption by motion: what content of which document a motion asks to
@@ -44,6 +44,20 @@ document-motion reads the feats it joins only through their published queries, n
 - `document_motion.links`, on `motion:message:post`: each link a
   message gives names a document or one of its versions
   (`document_motion.linked`).
+
+`links` reads the document each link names, so `motion:message:post`
+binds the document too ([permission
+propagation](../../../../_corpus/doc/architecture.md#permission-propagation)):
+the graft registers the op's `links` end, each link its payload names,
+by `circle_person.register_binding`, the circle of the document it
+names, or of the version's document, read through document's published
+queries, `document.written` and `document.versions`, by
+`document_motion.bound`, and asked `edit-document`, the power document
+names over its records. Core's guard on the power judges `discuss` over
+the motion's circle, then `edit-document` over each linked document's
+circle in the payload's order, and refuses at the first the actor
+lacks, naming that circle; a link naming a document the actor cannot
+read is refused as one not there.
 
 Each guard's conditions are document-motion's rules, declared once as
 data in `shared/models/rules.ts` ([guards from
@@ -142,7 +156,11 @@ gives what `adoption` reads, row for row, from the actions the founding
 carried. `_tests/conformance.test.ts` (`cella test conformance
 document-motion`) holds its guards equal to its rules and replays a
 fixture log holding `adopting` at every version through its upcaster
-chain into its evolve.
+chain into its evolve. `_tests/bound.test.ts`: a post linking a document
+of a circle the actor holds no `edit-document` over is refused, naming
+that circle, and let once they hold it; a link by a version's id binds
+its document's circle, a post linking nothing binds none, and a link
+naming no document is refused as one not there.
 
 ## Code
 

@@ -21,3 +21,22 @@ BEGIN ATOMIC
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES ('motion:message:post', 'document_motion.links(jsonb)', 'document-motion');
+
+-- links reads the document each link names, so the op binds the document
+-- too (architecture.md, "Permission propagation"): each link the
+-- payload's `links` names, the circle of the document it names, or of the
+-- version's document, read through document's published queries, never
+-- its tables, null where there is none, asked edit-document, the power
+-- document names over its records. circle-person's guard judges discuss
+-- over the motion's circle first, then edit-document over each linked
+-- document's in the payload's order.
+CREATE FUNCTION document_motion.bound(ref text) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT coalesce(
+    (SELECT d.circle FROM document.written d WHERE d.id = lower(ref)),
+    (SELECT v.circle FROM document.versions v WHERE v.id = lower(ref))
+  );
+END;
+
+SELECT circle_person.register_binding('motion:message:post', 'links', 'document_motion.bound(text)', 'edit-document', 'document-motion');

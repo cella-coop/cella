@@ -1,6 +1,6 @@
 +++
 title = "membership-motion"
-updated = 2026-12-19
+updated = 2026-12-21
 +++
 
 What a motion decides of a membership: admitting someone invited,
@@ -47,7 +47,13 @@ membership-motion reads the feats it joins only through their published queries,
   message mentions names one member, by `membership_motion.named`: the
   member whose address it is, or for a handle with no `@` whose address
   starts with it; a handle naming no one, or two, is refused.
-  `membership_motion.mention` reads who each message mentions.
+  `membership_motion.mention` reads who each message mentions. A handle
+  names a member, and a member is no end, as a person is, so the graft
+  declares `motion:message:post`'s `mentions` members
+  (`circle_person.register_unbound`): a mention binds nothing, and core's
+  guard on the power judges `discuss` over the motion's circle and over
+  no mentioned member's ([permission
+  propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 - `membership_motion.closes`, on `membership:member:admit` as an effect
   of a close: the member it admits is one the motion asks to admit,
   holding the shares it asks, and seated as the motion's circle asks

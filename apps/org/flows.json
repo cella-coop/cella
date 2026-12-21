@@ -469,6 +469,7 @@
   },
   "motion:message:post": {
     "document": [
+      "document_motion.bound(text)",
       "document_motion.links(jsonb)"
     ],
     "membership": [

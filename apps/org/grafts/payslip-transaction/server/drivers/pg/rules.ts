@@ -6,7 +6,7 @@ import type { Posting } from '../../../shared/models/rules.ts'
 // the run as `r`, the posting of its event as `p`, its entry as `e`; an
 // accrual is dated on the run's last day, a payment on the day the run
 // was paid.
-const posted = { month: { sql: 'x.month' }, run: { sql: 'r.month' }, entry: { sql: 'p.entry' }, dated: { sql: 'e.date' } } as const
+const posted = { month: { sql: 'x.month' }, run: { sql: 'r.month' }, claimed: { sql: 'x.entry' }, entry: { sql: 'p.entry' }, dated: { sql: 'e.date' } } as const
 
 const accrued: Columns<Posting> = { ...posted, event: { sql: "'accrual'" }, due: { sql: 'payslip.after(r.month) - 1' } }
 

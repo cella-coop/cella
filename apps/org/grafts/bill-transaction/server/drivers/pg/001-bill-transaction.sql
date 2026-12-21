@@ -54,8 +54,10 @@ END;
 -- Each guard's WHENs are bill-transaction's rules,
 -- shared/models/rules.ts, compiled by its driver, but the one it marks
 -- sqlOnly; _tests/conformance.test.ts holds them equal. A bill's event
--- is in the books as it should be: its posting exists, is dated the day
--- of the event, and its lines are exactly the event's. Each reads the
+-- is in the books as it should be: its posting exists, is the entry the
+-- payload names, so the entry the op binds is its own event's and no
+-- other record's, is dated the day of the event, and its lines are
+-- exactly the event's. Each reads the
 -- entry through the journal's guard query, `transaction.journal_entries`.
 
 -- bill:bill:approve — the approval charged the bill to the books.
@@ -65,12 +67,14 @@ BEGIN ATOMIC
   SELECT CASE
     WHEN b.id IS NULL THEN 'no bill ' || coalesce(x.bill::text, 'none') || '. Name a bill the coop holds.'
     WHEN p.entry IS NULL THEN coalesce(b.id::text, 'none') || ' posted no entry for the event. Post the event''s entry with it.'
+    WHEN x.entry IS NULL OR x.entry IS DISTINCT FROM p.entry
+      THEN 'the write names ' || coalesce(x.entry::text, 'none') || ', not ' || coalesce(p.entry::text, 'none') || ', the entry ' || coalesce(b.id::text, 'none') || '''s event posted. Name the entry the event posted.'
     WHEN t.date IS DISTINCT FROM b.approved
       THEN coalesce(p.entry::text, 'none') || ' is dated ' || coalesce(t.date::text, 'none') || ', not ' || coalesce(b.approved::text, 'none') || ', the event''s day. Date the entry on the day of the event.'
     WHEN NOT bill_transaction.posts(p.entry, x.bill, 'charge')
       THEN coalesce(p.entry::text, 'none') || ' does not post ' || coalesce(b.id::text, 'none') || '''s event. Post exactly the event''s lines.'
   END
-  FROM (SELECT payload ->> 'bill' AS bill) x
+  FROM (SELECT payload ->> 'bill' AS bill, payload ->> 'entry' AS entry) x
   LEFT JOIN bill.booked b ON b.id = x.bill
   LEFT JOIN bill_transaction.posting p ON p.bill = x.bill AND p.event = 'charge'
   LEFT JOIN transaction.journal_entries t ON t.id = p.entry;
@@ -83,12 +87,14 @@ BEGIN ATOMIC
   SELECT CASE
     WHEN b.id IS NULL THEN 'no bill ' || coalesce(x.bill::text, 'none') || '. Name a bill the coop holds.'
     WHEN p.entry IS NULL THEN coalesce(b.id::text, 'none') || ' posted no entry for the event. Post the event''s entry with it.'
+    WHEN x.entry IS NULL OR x.entry IS DISTINCT FROM p.entry
+      THEN 'the write names ' || coalesce(x.entry::text, 'none') || ', not ' || coalesce(p.entry::text, 'none') || ', the entry ' || coalesce(b.id::text, 'none') || '''s event posted. Name the entry the event posted.'
     WHEN t.date IS DISTINCT FROM b.paid
       THEN coalesce(p.entry::text, 'none') || ' is dated ' || coalesce(t.date::text, 'none') || ', not ' || coalesce(b.paid::text, 'none') || ', the event''s day. Date the entry on the day of the event.'
     WHEN NOT bill_transaction.posts(p.entry, x.bill, 'payment')
       THEN coalesce(p.entry::text, 'none') || ' does not post ' || coalesce(b.id::text, 'none') || '''s event. Post exactly the event''s lines.'
   END
-  FROM (SELECT payload ->> 'bill' AS bill) x
+  FROM (SELECT payload ->> 'bill' AS bill, payload ->> 'entry' AS entry) x
   LEFT JOIN bill.booked b ON b.id = x.bill
   LEFT JOIN bill_transaction.posting p ON p.bill = x.bill AND p.event = 'payment'
   LEFT JOIN transaction.journal_entries t ON t.id = p.entry;
@@ -97,6 +103,33 @@ END;
 INSERT INTO cella.guard (op, fn, owner) VALUES
   ('bill:bill:approve', 'bill_transaction.charged(jsonb)', 'bill-transaction'),
   ('bill:bill:pay', 'bill_transaction.paid(jsonb)', 'bill-transaction');
+
+-- Each guard reads the entry the bill's approval or payment posted, so each op binds the
+-- transaction too (architecture.md, "Permission propagation"): the entry
+-- the payload's `entry` names, asked post-approved, the power to post on
+-- the assembly's behalf the entry a write carries. Its circle is the
+-- bill's it posts, never the entry's own, the assembly's: the entry
+-- read through transaction's published query, `transaction.entries`, the
+-- bill through bill's, `bill.booked`, never their tables, null where
+-- there is none, so a mandate for post-approved reaches only the entries
+-- of records in the circles it covers. circle-person's guard judges
+-- approve-bill or pay-supplier over the bill's circle first, then post-approved
+-- over the same; an event of no amount posts no entry, its payload's
+-- `entry` null, and binds none. post-approved is in none of
+-- transaction's reading policies, so it reads nothing, and no action of
+-- transaction's asks it, so it posts no free entry.
+CREATE FUNCTION bill_transaction.bound(entry text) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT b.circle
+  FROM transaction.entries e
+  JOIN bill_transaction.posting p ON p.entry = e.id
+  JOIN bill.booked b ON b.id = p.bill
+  WHERE e.id = bound.entry;
+END;
+
+SELECT circle_person.register_binding('bill:bill:approve', 'entry', 'bill_transaction.bound(text)', 'post-approved', 'bill-transaction');
+SELECT circle_person.register_binding('bill:bill:pay', 'entry', 'bill_transaction.bound(text)', 'post-approved', 'bill-transaction');
 
 GRANT USAGE ON SCHEMA bill_transaction TO cella_app, cella_guards;
 GRANT SELECT ON bill_transaction.posting TO cella_app, cella_guards;

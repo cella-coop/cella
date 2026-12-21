@@ -20,6 +20,8 @@ export interface Posted {
   named: string | null
   event: string | null
   expense: string | null
+  // The entry the payload names, which the op binds.
+  claimed: string | null
   // The entry the event posted, and the day it is dated.
   entry: string | null
   dated: Day | null
@@ -41,6 +43,11 @@ export const rules = [
     on: [approve, reimburse],
     when: (s) => s.entry.exists(),
     refuse: { reason: '{named} posted no {event}', fix: 'Post the event\'s entry with it.' },
+  }),
+  rule<Posted>({
+    on: [approve, reimburse],
+    when: (s) => s.claimed.exists().and(s.claimed.eq(s.entry)),
+    refuse: { reason: 'the write names {claimed}, not {entry}, the entry {named}\'s {event} posted', fix: 'Name the entry the event posted.' },
   }),
   rule<Posted>({
     on: [approve, reimburse],

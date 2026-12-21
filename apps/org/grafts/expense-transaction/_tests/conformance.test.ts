@@ -52,8 +52,8 @@ const days = [day('2026-10-23'), day('2026-10-24')]
 
 // States near one each command's guard lets stand.
 const near: Parameters<typeof vary<Posted>>[0] = {
-  fitting: { named: 'ex-0001', event: 'charge', expense: 'ex-0001', entry: 'je-0001', dated: days[1], day: days[1] },
-  others: { named: [null, 'ex-0002'], event: ['payment'], entry: [null], dated: [null, days[0]], day: [null, days[0]] },
+  fitting: { named: 'ex-0001', event: 'charge', expense: 'ex-0001', claimed: 'je-0001', entry: 'je-0001', dated: days[1], day: days[1] },
+  others: { named: [null, 'ex-0002'], event: ['payment'], claimed: [null, 'je-0002'], entry: [null], dated: [null, days[0]], day: [null, days[0]] },
   absent: { expense: null, entry: null, dated: null, day: null },
 }
 

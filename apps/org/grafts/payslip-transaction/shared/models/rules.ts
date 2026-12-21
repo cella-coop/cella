@@ -22,6 +22,8 @@ export interface Posting {
   event: string | null
   // Its month, where the run is there.
   run: string | null
+  // The entry the payload names, which the op binds.
+  claimed: string | null
   // The entry the run's event posted.
   entry: string | null
   dated: Day | null
@@ -44,6 +46,11 @@ export const rules = [
     on: [approve, pay],
     when: (s) => s.entry.exists(),
     refuse: { reason: '{month}\'s run posted no {event}', fix: 'Post the event in the books in the same write.' },
+  }),
+  rule<Posting>({
+    on: [approve, pay],
+    when: (s) => s.claimed.exists().and(s.claimed.eq(s.entry)),
+    refuse: { reason: 'the write names {claimed}, not {entry}, the entry {month}\'s {event} posted', fix: 'Name the entry the event posted.' },
   }),
   rule<Posting>({
     on: [approve, pay],

@@ -1,6 +1,6 @@
 +++
 title = "Lanterne"
-updated = 2026-12-20
+updated = 2026-12-21
 +++
 
 # Lanterne
@@ -157,6 +157,11 @@ members' expenses up to 1 000 € a month each, Camille up to 2 000 € an
 expense and suppliers' bills up to 5 000 € a bill, and leads quote up to
 15 000 €. Sofia, Brand's print buyer since 12 October, approves Brand's
 print and paper bills up to 1 200 € a bill.
+Each of them posts the entry of what they approve or pay in the books
+with it, on the assembly's behalf: the founding motion grants finance,
+the manager and the leads `post-approved` over every circle, and the
+print buyer over Brand's, which posts that entry and no other and reads
+no line of the books.
 Leads and the manager run projects and set their budgets, the leads up to
 15 000 € and Camille up to 50 000 €, and approve timesheets, a lead
 those of their own circle's members; Julien, seated in the assembly as

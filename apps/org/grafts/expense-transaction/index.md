@@ -1,6 +1,6 @@
 +++
 title = "expense-transaction"
-updated = 2026-12-19
+updated = 2026-12-21
 +++
 
 An expense's approval and its reimbursement post balanced entries, in the
@@ -52,13 +52,14 @@ shows to a reader of either end, the other as Restricted
 
 - `expense_transaction.charged`, on `expense:expense:approve`, and
   `.paid`, on `expense:expense:reimburse`: the expense has a posting for
-  the event, dated on it, whose lines are exactly the event's.
+  the event, the entry the payload names, dated on it, whose lines are
+  exactly the event's.
 
 Each guard's conditions are expense-transaction's rules, declared once
 as data in `shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), in
-that order: the expense is there, the event posted an entry, dated on
-the event's day; that its lines are exactly the event's reads several
+that order: the expense is there, the event posted an entry, the one
+the payload names, dated on the event's day; that its lines are exactly the event's reads several
 records, `expense_transaction.posts`, so that rule is `sqlOnly`, its
 `WHEN` written by hand. Each guard says its rules' words, the `sqlOnly`
 rule's among them, their reason and their fix with the values it read:
@@ -73,6 +74,34 @@ with the columns their rules read, and `_tests/conformance.test.ts`
 refusing and allowing as `decide` does over generated states, by the
 same rule and in the same words
 ([conformance](../../../../_corpus/doc/architecture.md#conformance)).
+
+Each guard reads the entry its event posted, so `expense:expense:approve` and `expense:expense:reimburse`
+bind the transaction too ([permission
+propagation](../../../../_corpus/doc/architecture.md#permission-propagation)):
+the graft registers each op's `entry` end, the entry its payload names,
+by `circle_person.register_binding`, asked `post-approved`, the power to
+post on the assembly's behalf the entry a write carries.
+`expense_transaction.bound` reads the entry through transaction's published
+query, `transaction.entries`, and answers the circle of the expense it
+posts, never the entry's own, the assembly's: the assembly grants
+`post-approved` by a mandate it adopts, scoped as any mandate is to the
+circles it names, so it reaches only the entries of records in those
+circles.
+Each guard holds the entry the payload names, `entry`, to its expense's
+own posting for the event, before anything else it judges of the entry:
+a write naming no entry, or another expense's or another event's, is
+refused, `the write names <named>, not <entry>, the entry <expense>'s charge
+posted. Name the entry the event posted.`, so the entry an op binds is
+its own expense's and the circle it is judged over its own expense's too.
+Core's guard on the power judges `approve-expense` or `reimburse-expense` over the expense's
+circle, then `post-approved` over the same circle, and refuses at the
+first the actor lacks, naming that circle; an event of no amount posts
+no entry and binds none. `post-approved` posts no free entry:
+`transaction:transaction:post` and `transaction:transaction:adjust` ask
+`record-entry`, and this graft's guard holds the entry to exactly the
+lines the event derives, on its day. It reads nothing: transaction's
+reading policies name `record-entry`, `carry-books` and
+`close-period`, never it.
 
 ## Folds
 
@@ -146,7 +175,7 @@ expense charged twice. `_tests/conformance.test.ts` replays a fixture
 log holding `charged` and `paid` at every version through its upcaster
 chain into its evolve. `_tests/reads.test.ts`: an expense's postings, read as a reader of the expense alone, show
 each entry as one Restricted row, its event alone; as a reader of the
-books alone, none; and as a reader of both, every line whole. From the entry's side, an entry's postings, read as a reader of the books alone, show the expense it posts as one Restricted row, its event alone; as a reader of both, the expense; and as a reader of the expense alone, nothing.
+books alone, none; and as a reader of both, every line whole. From the entry's side, an entry's postings, read as a reader of the books alone, show the expense it posts as one Restricted row, its event alone; as a reader of both, the expense; and as a reader of the expense alone, nothing. `_tests/bound.test.ts`: an expense's approval and its reimbursement each refuse an actor holding `approve-expense` or `reimburse-expense` and no `post-approved` over the expense's circle, naming it, and let them once they hold it there; one holding `post-approved` over another circle alone is refused, and one holding it and no reading power reads no journal line a member does not; an event posting no entry binds none, and an entry not there is refused as such; and the guards refuse a write naming another expense's entry, in another circle, or the expense's own entry of its other event, or none.
 
 ## Reads
 

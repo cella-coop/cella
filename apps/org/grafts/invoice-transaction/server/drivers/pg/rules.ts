@@ -8,10 +8,10 @@ import type { Guard } from '@cella/org-db'
 export const guards: Guard[] = [
   {
     fn: 'invoice_transaction.issued',
-    sqlOnly: 'several records: the issue\'s posting, its entry\'s date and its lines against those the issue posts, by invoice_transaction.unposted; no SELECT CASE',
+    sqlOnly: 'several records: the issue\'s posting, the entry the payload names, its entry\'s date and its lines against those the issue posts, by invoice_transaction.unposted; no SELECT CASE',
   },
   {
     fn: 'invoice_transaction.voided',
-    sqlOnly: 'several records: the void\'s posting, its entry\'s date and its lines against those the void posts, by invoice_transaction.unposted; no SELECT CASE',
+    sqlOnly: 'several records: the void\'s posting, the entry the payload names, its entry\'s date and its lines against those the void posts, by invoice_transaction.unposted; no SELECT CASE',
   },
 ]

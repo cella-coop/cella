@@ -17,6 +17,8 @@ import { rule, type Day } from '@cella/org-models'
 export interface Posted {
   named: string | null
   bill: string | null
+  // The entry the payload names, which the op binds.
+  claimed: string | null
   // The entry the event posted, and the day it is dated.
   entry: string | null
   dated: Day | null
@@ -38,6 +40,11 @@ export const rules = [
     on: [approve, pay],
     when: (s) => s.entry.exists(),
     refuse: { reason: '{bill} posted no entry for the event', fix: 'Post the event\'s entry with it.' },
+  }),
+  rule<Posted>({
+    on: [approve, pay],
+    when: (s) => s.claimed.exists().and(s.claimed.eq(s.entry)),
+    refuse: { reason: 'the write names {claimed}, not {entry}, the entry {bill}\'s event posted', fix: 'Name the entry the event posted.' },
   }),
   rule<Posted>({
     on: [approve, pay],

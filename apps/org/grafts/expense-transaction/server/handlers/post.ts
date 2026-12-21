@@ -38,7 +38,7 @@ async function posted(tx: Db, books: Books, op: Op, v: Acted, posts: Posts): Pro
   const { entry } = await record(tx, posting)
   const e = event({ n: 0, op, actor: by.actor, date: by.today, payload: { expense: v.expense, entry, posting: logged(posting) }, v: versions })!
   const next = evolve(linked, e).get(entry)!
-  const judged = { named: v.expense, event: posts, expense: v.expense, entry: next.entry, dated: day(posting.date), day: day(v.day) }
+  const judged = { named: v.expense, event: posts, expense: v.expense, claimed: entry, entry: next.entry, dated: day(posting.date), day: day(v.day) }
   const refused = decide(rules, op, judged)
   if (refused) {
     const { reason, fix } = words(refused, judged)

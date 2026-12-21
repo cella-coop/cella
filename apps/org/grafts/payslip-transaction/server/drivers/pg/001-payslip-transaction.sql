@@ -94,6 +94,9 @@ BEGIN ATOMIC
     WHEN r.month IS NULL THEN 'no run for ' || coalesce(x.month::text, 'none') || '. Prepare the month''s run first.'
     WHEN p.entry IS NULL
       THEN coalesce(x.month::text, 'none') || '''s run posted no ' || coalesce(('accrual')::text, 'none') || '. Post the event in the books in the same write.'
+    WHEN x.entry IS NULL OR x.entry IS DISTINCT FROM p.entry
+      THEN 'the write names ' || coalesce(x.entry::text, 'none') || ', not ' || coalesce(p.entry::text, 'none') || ', the entry ' || coalesce(x.month::text, 'none')
+        || '''s ' || coalesce(('accrual')::text, 'none') || ' posted. Name the entry the event posted.'
     WHEN e.date IS DISTINCT FROM payslip.after(r.month) - 1
       THEN coalesce(p.entry::text, 'none') || ' is dated ' || coalesce(e.date::text, 'none') || ', not on ' || coalesce(x.month::text, 'none')
         || '''s ' || coalesce(('accrual')::text, 'none') || ', ' || coalesce((payslip.after(r.month) - 1)::text, 'none')
@@ -105,7 +108,7 @@ BEGIN ATOMIC
       THEN coalesce(p.entry::text, 'none') || ' posts more than ' || coalesce(x.month::text, 'none') || '''s '
         || coalesce(('accrual')::text, 'none') || ', and not in balance away from its own accounts and the bank. Post a graft''s added lines in balance, crediting neither the bank nor the event''s own accounts.'
   END
-  FROM (SELECT payload ->> 'month' AS month) x
+  FROM (SELECT payload ->> 'month' AS month, payload ->> 'entry' AS entry) x
   LEFT JOIN payslip.runs r ON r.month = x.month
   LEFT JOIN payslip_transaction.posting p ON p.month = x.month AND p.event = 'accrual'
   LEFT JOIN transaction.journal_entries e ON e.id = p.entry;
@@ -119,6 +122,9 @@ BEGIN ATOMIC
     WHEN r.month IS NULL THEN 'no run for ' || coalesce(x.month::text, 'none') || '. Prepare the month''s run first.'
     WHEN p.entry IS NULL
       THEN coalesce(x.month::text, 'none') || '''s run posted no ' || coalesce(('payment')::text, 'none') || '. Post the event in the books in the same write.'
+    WHEN x.entry IS NULL OR x.entry IS DISTINCT FROM p.entry
+      THEN 'the write names ' || coalesce(x.entry::text, 'none') || ', not ' || coalesce(p.entry::text, 'none') || ', the entry ' || coalesce(x.month::text, 'none')
+        || '''s ' || coalesce(('payment')::text, 'none') || ' posted. Name the entry the event posted.'
     WHEN e.date IS DISTINCT FROM r.paid
       THEN coalesce(p.entry::text, 'none') || ' is dated ' || coalesce(e.date::text, 'none') || ', not on ' || coalesce(x.month::text, 'none')
         || '''s ' || coalesce(('payment')::text, 'none') || ', ' || coalesce(r.paid::text, 'none')
@@ -130,7 +136,7 @@ BEGIN ATOMIC
       THEN coalesce(p.entry::text, 'none') || ' posts more than ' || coalesce(x.month::text, 'none') || '''s '
         || coalesce(('payment')::text, 'none') || ', and not in balance away from its own accounts and the bank. Post a graft''s added lines in balance, crediting neither the bank nor the event''s own accounts.'
   END
-  FROM (SELECT payload ->> 'month' AS month) x
+  FROM (SELECT payload ->> 'month' AS month, payload ->> 'entry' AS entry) x
   LEFT JOIN payslip.runs r ON r.month = x.month
   LEFT JOIN payslip_transaction.posting p ON p.month = x.month AND p.event = 'payment'
   LEFT JOIN transaction.journal_entries e ON e.id = p.entry;
@@ -139,6 +145,33 @@ END;
 INSERT INTO cella.guard (op, fn, owner) VALUES
   ('payslip:run:approve', 'payslip_transaction.accrued(jsonb)', 'payslip-transaction'),
   ('payslip:run:pay', 'payslip_transaction.paid(jsonb)', 'payslip-transaction');
+
+-- Each guard reads the entry the run's approval or payment posted, so each op binds the
+-- transaction too (architecture.md, "Permission propagation"): the entry
+-- the payload's `entry` names, asked post-approved, the power to post on
+-- the assembly's behalf the entry a write carries. Its circle is the
+-- run's it posts, never the entry's own, the assembly's: the entry
+-- read through transaction's published query, `transaction.entries`, the
+-- run through payslip's, `payslip.runs`, never their tables, null where
+-- there is none, so a mandate for post-approved reaches only the entries
+-- of records in the circles it covers. circle-person's guard judges
+-- approve-payroll or pay-payroll over the run's circle first, then post-approved
+-- over the same; an event of no amount posts no entry, its payload's
+-- `entry` null, and binds none. post-approved is in none of
+-- transaction's reading policies, so it reads nothing, and no action of
+-- transaction's asks it, so it posts no free entry.
+CREATE FUNCTION payslip_transaction.bound(entry text) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT r.circle
+  FROM transaction.entries e
+  JOIN payslip_transaction.posting p ON p.entry = e.id
+  JOIN payslip.runs r ON r.month = p.month
+  WHERE e.id = bound.entry;
+END;
+
+SELECT circle_person.register_binding('payslip:run:approve', 'entry', 'payslip_transaction.bound(text)', 'post-approved', 'payslip-transaction');
+SELECT circle_person.register_binding('payslip:run:pay', 'entry', 'payslip_transaction.bound(text)', 'post-approved', 'payslip-transaction');
 
 GRANT USAGE ON SCHEMA payslip_transaction TO cella_app, cella_guards;
 GRANT SELECT ON payslip_transaction.posting TO cella_app, cella_guards;

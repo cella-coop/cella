@@ -10,6 +10,7 @@ const posted = (event: string, day: string): Columns<Posted> => ({
   named: { sql: 'x.expense' },
   event: { sql: `'${event}'` },
   expense: { sql: 'e.id' },
+  claimed: { sql: 'x.entry' },
   entry: { sql: 'p.entry' },
   dated: { sql: 't.date' },
   day: { sql: day },

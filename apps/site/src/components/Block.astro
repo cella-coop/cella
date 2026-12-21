@@ -189,6 +189,21 @@ const style = { '--ink': swatch(ink), ...(band ? handed(ink) : {}), ...(clip ? {
     margin-bottom: 0;
   }
 
+  /* the hero's heading is sized by its column, so its longest word fits
+     whatever the screen, and a short word never strands on a line alone */
+  .hero .copy :global(h1) {
+    font-size: clamp(2rem, 13cqi, 6.2rem);
+  }
+
+  /* the hero's words take three fifths of the width: its figure bleeds
+     past the edge and overhangs, so it keeps its weight on less */
+  @media (min-width: 56rem) {
+    .hero .pair {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+      gap: 1.5rem;
+    }
+  }
+
   /* the words' column is a container, so what they hold, lists and
      forms, lays itself out by the column's width, not the screen's */
   .copy {

@@ -55,7 +55,8 @@ Every page wears `src/layouts/Page.astro` over `src/layouts/Base.astro`:
   and turns blue whole on hover; the bar's, a cell, a card and a credit
   keep their own.
 - **the footer**, on the page's own paper and its grid: the lockup
-  and the site's closing line, the header's links in a row, the home
+  and the site's closing line, in the subtle ink and broken where it
+  writes `\n`, the header's links in a row, the home
   page's first, and under them the note that the site shows prototype
   work, not yet a product.
 
@@ -133,7 +134,12 @@ that asks with `ghost` is numbered among those that do, 01 on, as a
 ghost numeral: the display face's thinnest weight, huge and faint behind
 the section's words, out toward the screen's edge on their outer side, a
 gutter in from it and at most 6rem past the column. A heading may mark its closing part with stars,
-`*like this*`, set thin, and break its line where it writes `\n`.
+`*like this*`, set thin, and break its line where it writes `\n`; it
+never breaks a hyphenated word at its hyphen. At 56rem and wider the
+hero's words take three fifths of the width and its figure the rest, as
+the figure bleeds past the edge and overhangs; the hero's heading is
+sized by its column, so its longest word fits and a short one never
+stands on a line alone.
 
 Under 56rem a section stacks, whatever it holds: its words over its
 figure, a band's words over its diagram or its icon, the icon smaller.

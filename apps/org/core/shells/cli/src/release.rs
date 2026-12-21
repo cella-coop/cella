@@ -20,8 +20,9 @@ use crate::test;
 /// Where the verdicts live: one note on each commit qualified.
 pub const NOTES: &str = "refs/notes/qualify";
 
-/// The VM tests a candidate passes, the flake's checks of those names.
-const VMS: [&str; 3] = ["module", "demo", "visitors"];
+/// The flake's one check of the host a candidate passes, the module's,
+/// which boots no VM: the flake keeps no other (operations.md, Releases).
+const MODULE: &str = "module";
 
 /// What the preview's sign-in must show: the heading it gives the fixture
 /// members under `CELLA_DEV`, as `cella preview serve` serves it.
@@ -227,13 +228,11 @@ fn judge(repo: &Repo, steps: &Steps, against: Option<&str>, preview: Option<&str
     check::run(repo, steps, None, false).map_err(|f| ("check", f))?;
     test::qualify(repo, steps, against).map_err(|f| ("test", f))?;
     let system = system();
-    for vm in VMS {
-        let mut cmd = repo.cmd("nix");
-        cmd.args(["build", "--no-link", &format!(".#checks.{system}.{vm}")]);
-        steps
-            .run(&format!("vm {vm}"), &mut [cmd], quiet)
-            .map_err(|f| ("vm", f))?;
-    }
+    let mut cmd = repo.cmd("nix");
+    cmd.args(["build", "--no-link", &format!(".#checks.{system}.{MODULE}")]);
+    steps
+        .run(MODULE, &mut [cmd], quiet)
+        .map_err(|f| (MODULE, f))?;
     if let Some(url) = preview {
         smoke(url).map_err(|f| ("preview", f))?;
         println!(
@@ -264,8 +263,7 @@ impl Record {
             .unwrap_or("none, every scenario ran");
         let preview = self.preview.as_deref().unwrap_or("not checked");
         let mut text = format!(
-            "verdict: {verdict}\nagainst: {against}\nbrowsers: chromium, firefox, webkit\nvm: {}\npreview: {preview}\n",
-            VMS.join(", ")
+            "verdict: {verdict}\nagainst: {against}\nbrowsers: chromium, firefox, webkit\nhost check: {MODULE}\npreview: {preview}\n"
         );
         if let Some(part) = &self.failed {
             text.push_str(&format!("failed: {part}\n"));
@@ -562,13 +560,13 @@ mod tests {
     fn with_no_passed_ancestor_every_scenario_runs() {
         let root = scratch("none");
         let a = commit(&root, "a");
-        write_note(&root, &a, &verdict(Some("vm"))).unwrap();
+        write_note(&root, &a, &verdict(Some("module"))).unwrap();
         commit(&root, "b");
         assert_eq!(last_green(&root).unwrap(), None);
         assert!(
             note(&root, &a)
                 .unwrap()
-                .is_some_and(|t| t.contains("failed: vm"))
+                .is_some_and(|t| t.contains("failed: module"))
         );
         assert!(git(&root, &["show-ref", NOTES]).is_ok());
         let _ = fs::remove_dir_all(&root);
@@ -583,8 +581,8 @@ mod tests {
         };
         settle(Ok(()), Some(follow)).unwrap();
         assert_eq!(ran.get(), 1, "a pass runs the follow once");
-        let failed = settle(Err(Fail::new("vm demo")), Some(follow)).unwrap_err();
-        assert_eq!(failed.msg.as_deref(), Some("vm demo"));
+        let failed = settle(Err(Fail::new("module")), Some(follow)).unwrap_err();
+        assert_eq!(failed.msg.as_deref(), Some("module"));
         assert_eq!(ran.get(), 1, "a failure runs no follow");
         let fell = settle(Ok(()), Some(|| Err(Fail { code: 1, msg: None }))).unwrap_err();
         assert_eq!(fell.code, 1, "a pass answers as its follow does");

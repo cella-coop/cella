@@ -20,12 +20,6 @@
   "account:account:freeze": {
     "membership": [
       "account_membership.freezes(jsonb)"
-    ],
-    "motion": [
-      "account_motion.excludes(jsonb)",
-      "motion.carried(jsonb)",
-      "motion.mandated(jsonb)",
-      "motion.operated(jsonb)"
     ]
   },
   "account:capital:pay": {
@@ -49,12 +43,6 @@
     "membership": [
       "account_membership_transaction.subscribes(jsonb)"
     ],
-    "motion": [
-      "account_motion.admits(jsonb)",
-      "motion.carried(jsonb)",
-      "motion.mandated(jsonb)",
-      "motion.operated(jsonb)"
-    ],
     "policy": [
       "account_membership_transaction.subscribes(jsonb)"
     ],
@@ -65,12 +53,6 @@
   "account:capital:withdraw": {
     "membership": [
       "account_membership_transaction.withdraws(jsonb)"
-    ],
-    "motion": [
-      "account_motion.excludes(jsonb)",
-      "motion.carried(jsonb)",
-      "motion.mandated(jsonb)",
-      "motion.operated(jsonb)"
     ],
     "transaction": [
       "account_membership_transaction.withdraws(jsonb)"
@@ -90,12 +72,6 @@
     ]
   },
   "account:terms:adopt": {
-    "motion": [
-      "account_motion.adopts(jsonb)",
-      "motion.carried(jsonb)",
-      "motion.mandated(jsonb)",
-      "motion.operated(jsonb)"
-    ],
     "policy": [
       "account.adopts(jsonb)",
       "account_motion.adopts(jsonb)"
@@ -113,138 +89,14 @@
       "bill_transaction.paid(jsonb)"
     ]
   },
-  "circle-person:support:end": {
-    "motion": [
-      "membership_motion.ends_support(jsonb)",
-      "motion.carried(jsonb)",
-      "motion.mandated(jsonb)",
-      "motion.operated(jsonb)"
-    ]
-  },
   "circle-person:support:grant": {
     "membership": [
       "membership_motion.supports(jsonb)"
-    ],
-    "motion": [
-      "membership_motion.supports(jsonb)",
-      "motion.carried(jsonb)",
-      "motion.mandated(jsonb)",
-      "motion.operated(jsonb)"
     ]
   },
   "circle:circle:amend": {
-    "motion": [
-      "membership_motion.amends(jsonb)",
-      "motion.carried(jsonb)",
-      "motion.mandated(jsonb)",
-      "motion.operated(jsonb)"
-    ],
     "policy": [
       "membership_motion.amends(jsonb)"
-    ]
-  },
-  "circle:circle:arrange": {
-    "motion": [
-      "membership_motion.arranges(jsonb)",
-      "motion.carried(jsonb)",
-      "motion.mandated(jsonb)",
-      "motion.operated(jsonb)"
-    ]
-  },
-  "circle:circle:create": {
-    "motion": [
-      "membership_motion.creates(jsonb)",
-      "motion.carried(jsonb)",
-      "motion.mandated(jsonb)",
-      "motion.operated(jsonb)"
-    ]
-  },
-  "circle:circle:enable": {
-    "motion": [
-      "membership_motion.enables(jsonb)",
-      "motion.carried(jsonb)",
-      "motion.mandated(jsonb)",
-      "motion.operated(jsonb)"
-    ]
-  },
-  "circle:circle:hide-item": {
-    "motion": [
-      "membership_motion.hides(jsonb)",
-      "motion.carried(jsonb)",
-      "motion.mandated(jsonb)",
-      "motion.operated(jsonb)"
-    ]
-  },
-  "circle:circle:install": {
-    "motion": [
-      "membership_motion.installs(jsonb)",
-      "motion.carried(jsonb)",
-      "motion.mandated(jsonb)",
-      "motion.operated(jsonb)"
-    ]
-  },
-  "circle:circle:retire": {
-    "motion": [
-      "membership_motion.retires(jsonb)",
-      "motion.carried(jsonb)",
-      "motion.mandated(jsonb)",
-      "motion.operated(jsonb)"
-    ]
-  },
-  "circle:circle:show": {
-    "motion": [
-      "membership_motion.shows(jsonb)",
-      "motion.carried(jsonb)",
-      "motion.mandated(jsonb)",
-      "motion.operated(jsonb)"
-    ]
-  },
-  "circle:role:amend": {
-    "motion": [
-      "membership_motion.remakes(jsonb)",
-      "motion.carried(jsonb)",
-      "motion.mandated(jsonb)",
-      "motion.operated(jsonb)"
-    ]
-  },
-  "circle:role:make": {
-    "motion": [
-      "membership_motion.makes(jsonb)",
-      "motion.carried(jsonb)",
-      "motion.mandated(jsonb)",
-      "motion.operated(jsonb)"
-    ]
-  },
-  "circle:role:seat": {
-    "motion": [
-      "membership_motion.seats_role(jsonb)",
-      "motion.carried(jsonb)",
-      "motion.mandated(jsonb)",
-      "motion.operated(jsonb)"
-    ]
-  },
-  "circle:role:unseat": {
-    "motion": [
-      "membership_motion.unseats_role(jsonb)",
-      "motion.carried(jsonb)",
-      "motion.mandated(jsonb)",
-      "motion.operated(jsonb)"
-    ]
-  },
-  "circle:seat:add": {
-    "motion": [
-      "membership_motion.seats(jsonb)",
-      "motion.carried(jsonb)",
-      "motion.mandated(jsonb)",
-      "motion.operated(jsonb)"
-    ]
-  },
-  "circle:seat:remove": {
-    "motion": [
-      "membership_motion.unseats(jsonb)",
-      "motion.carried(jsonb)",
-      "motion.mandated(jsonb)",
-      "motion.operated(jsonb)"
     ]
   },
   "contact-invoice:billing:link": {
@@ -263,20 +115,7 @@
       "document_membership.reads(jsonb)"
     ]
   },
-  "document:document:adopt": {
-    "motion": [
-      "document_motion.adopts(jsonb)",
-      "motion.carried(jsonb)",
-      "motion.mandated(jsonb)",
-      "motion.operated(jsonb)"
-    ]
-  },
   "document:document:generate": {
-    "motion": [
-      "motion.carried(jsonb)",
-      "motion.mandated(jsonb)",
-      "motion.operated(jsonb)"
-    ],
     "policy": [
       "document.generates(jsonb)"
     ]
@@ -388,15 +227,6 @@
       "membership_task.owning(text)"
     ]
   },
-  "membership:member:admit": {
-    "motion": [
-      "membership_motion.admits(jsonb)",
-      "membership_motion.closes(jsonb)",
-      "motion.carried(jsonb)",
-      "motion.mandated(jsonb)",
-      "motion.operated(jsonb)"
-    ]
-  },
   "membership:member:apply": {
     "account": [
       "account_motion.subscribes(jsonb)"
@@ -419,30 +249,6 @@
       "motion_proposal.asks(jsonb)"
     ]
   },
-  "membership:member:exclude": {
-    "motion": [
-      "membership_motion.ends(jsonb)",
-      "motion.carried(jsonb)",
-      "motion.mandated(jsonb)",
-      "motion.operated(jsonb)"
-    ]
-  },
-  "membership:member:reinstate": {
-    "motion": [
-      "membership_motion.ends(jsonb)",
-      "motion.carried(jsonb)",
-      "motion.mandated(jsonb)",
-      "motion.operated(jsonb)"
-    ]
-  },
-  "membership:member:suspend": {
-    "motion": [
-      "membership_motion.ends(jsonb)",
-      "motion.carried(jsonb)",
-      "motion.mandated(jsonb)",
-      "motion.operated(jsonb)"
-    ]
-  },
   "motion-proposal:ballot:cast": {
     "motion": [
       "motion_proposal.casts(jsonb)",
@@ -454,11 +260,6 @@
     ]
   },
   "motion-proposal:choices:adopt": {
-    "motion": [
-      "motion.carried(jsonb)",
-      "motion.mandated(jsonb)",
-      "motion.operated(jsonb)"
-    ],
     "policy": [
       "motion_proposal.copies(jsonb)"
     ]
@@ -558,12 +359,6 @@
     ]
   },
   "proposal:proposal:adopt": {
-    "motion": [
-      "motion.carried(jsonb)",
-      "motion.mandated(jsonb)",
-      "motion.operated(jsonb)",
-      "motion_proposal.adopts(jsonb)"
-    ],
     "policy": [
       "motion_proposal.adopts(jsonb)"
     ]
@@ -578,12 +373,6 @@
       "account_membership_returns_transaction.interest(jsonb)",
       "account_returns.closed(jsonb)"
     ],
-    "motion": [
-      "motion.carried(jsonb)",
-      "motion.mandated(jsonb)",
-      "motion.operated(jsonb)",
-      "motion_returns.approves(jsonb)"
-    ],
     "payslip": [
       "payslip_returns.divides(jsonb)"
     ],
@@ -596,12 +385,6 @@
     ]
   },
   "returns:distribution:distribute": {
-    "motion": [
-      "motion.carried(jsonb)",
-      "motion.mandated(jsonb)",
-      "motion.operated(jsonb)",
-      "motion_returns.approves(jsonb)"
-    ],
     "transaction": [
       "returns_transaction.posted(jsonb)"
     ]
@@ -613,23 +396,11 @@
     "membership": [
       "account_membership_returns_transaction.employs(jsonb)"
     ],
-    "motion": [
-      "motion.carried(jsonb)",
-      "motion.mandated(jsonb)",
-      "motion.operated(jsonb)",
-      "motion_returns.approves(jsonb)"
-    ],
     "transaction": [
       "account_membership_returns_transaction.employs(jsonb)"
     ]
   },
   "returns:terms:adopt": {
-    "motion": [
-      "motion.carried(jsonb)",
-      "motion.mandated(jsonb)",
-      "motion.operated(jsonb)",
-      "motion_returns.adopts(jsonb)"
-    ],
     "policy": [
       "motion_returns.adopts(jsonb)",
       "returns.copies(jsonb)"

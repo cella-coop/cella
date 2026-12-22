@@ -4,9 +4,10 @@
 // its guards read, each guard's body followed through the functions it
 // calls by a qualified name, every overload of each, and through the
 // views it reads, but the op's own slice, and the circles and the
-// people, which every guard reads to judge authority and no graft joins.
-// A guard motion's register functions attach binds on every op they
-// attach it to, as its literal row would, and so does each function a
+// people, which every guard reads to judge authority and no graft joins,
+// and, of an op a motion carries out, that motion, its authority and no
+// record it binds. A guard motion's register functions attach binds on
+// every op they attach it to, as its literal row would, and so does each function a
 // graft registers by circle_person.register_binding to read an end of
 // an op, which core's guard on every command reads. A bare name reaches only the catalog: a slice makes a function only in
 // its own schema and sets no search_path but the catalog's, which the
@@ -37,6 +38,13 @@ export const GUARDED = 'tools/guarded.mjs'
 // What a guard reads to judge authority, never a record it binds: core's
 // circles and people, which feat-check refuses a graft joining.
 const AUTHORITY = new Set(['circle', 'person'])
+
+// The feat whose record an op a motion carries out reads as its authority,
+// as every op reads the circles and the people, and binds no end by it:
+// each op `motion.register_cite` lists (architecture.md, "Permission
+// propagation").
+const MOTION = 'motion'
+const carried = (found, op) => (found.cites ?? []).some((c) => c.op === op)
 
 // The feats whose records are a person's standing in the coop, its
 // members' and its workers': a member and a worker are no end, as a person
@@ -93,11 +101,13 @@ function guards(found) {
 }
 
 // The feats a function reads, through what it calls and the views it
-// reads, but the op's own slice's and the circles' and the people's.
+// reads, but the op's own slice's and the circles' and the people's, and
+// the motion's where a motion carries the op out.
 function ends(found, fn, op, feats) {
   const own = op.split(':')[0].replaceAll('-', '_')
   const read = [...reached(found, guard(found, fn))].flatMap((f) => [...found.bodies.get(f).reads])
-  return [...new Set(read.map((r) => r.split('.')[0]))].filter((end) => feats.has(end) && end !== own && !AUTHORITY.has(end))
+  const authority = (end) => AUTHORITY.has(end) || (end === MOTION && carried(found, op))
+  return [...new Set(read.map((r) => r.split('.')[0]))].filter((end) => feats.has(end) && end !== own && !authority(end))
 }
 
 // Each op's ends from the guards the SQL check reads: op, end, then the
@@ -135,10 +145,11 @@ export function derive(found, feats) {
 // declares it names one, never another graft's declaration in its
 // place, the ends of a
 // feat's op `tools/guarded.mjs` lists, until it registers one, and those
-// of a graft's own op it lists apart as holding no power of its own,
-// whose ends core's guard on the power would never judge. A graft's own
-// op on the feats' list is refused, so no graft command is exempted
-// silently, and so is one listed apart that holds a power.
+// of an op it lists apart as holding no power of its own, a graft's own
+// or a feat's a motion carries out, whose ends core's guard on the power
+// would never judge. A graft's own op on the feats' list is refused, so
+// no graft command is exempted silently, and so is one listed apart that
+// holds a power or is a feat's op no motion carries out.
 export function registered(found, flows, feats, pending = new Set(), unpowered = new Map()) {
   const out = []
   const grafted = (owner) => typeof owner === 'string' && owner.includes('-')
@@ -177,8 +188,8 @@ export function registered(found, flows, feats, pending = new Set(), unpowered =
     }
   }
   for (const op of unpowered.keys()) {
-    if (!graftOwn(op)) {
-      out.push(`${op} is listed in ${GUARDED} as unpowered, and it is a feat's op, not a graft's own: list it with the feats' ops, or register each end it binds`)
+    if (!graftOwn(op) && !carried(found, op)) {
+      out.push(`${op} is listed in ${GUARDED} as unpowered, and it is a feat's op no motion carries out, not a graft's own: list it with the feats' ops, or register each end it binds`)
     } else if ((found.powers ?? []).some((p) => p.op === op)) {
       out.push(`${op} is listed in ${GUARDED} as unpowered, and it holds a power, so core's guard judges each end it registers: register each end it binds and drop it from the list`)
     } else if ((found.bindings ?? []).some((b) => b.op === op)) {

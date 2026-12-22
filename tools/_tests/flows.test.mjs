@@ -682,7 +682,70 @@ INSERT INTO cella.guard (op, fn, owner) VALUES ('expense-project:ballot:cast', '
       `expense-project:ballot:cast is listed in ${GUARDED} as unpowered, and it holds a power, so core's guard judges each end it registers: register each end it binds and drop it from the list`,
     ])
     guarded(repo, [], ['expense:expense:capture'])
-    assert.match((await read(repo)).registered.join('\n'), /expense:expense:capture is listed in tools\/guarded\.mjs as unpowered, and it is a feat's op, not a graft's own/)
+    assert.match((await read(repo)).registered.join('\n'), /expense:expense:capture is listed in tools\/guarded\.mjs as unpowered, and it is a feat's op no motion carries out, not a graft's own/)
+  } finally {
+    rmSync(repo, { recursive: true, force: true })
+  }
+})
+
+// An op a motion carries out reads that motion as its authority, as every
+// op reads the circles and the people, and binds no end by it; each other
+// end its guards read it registers, and an op no motion carries out binds
+// a motion it reads (architecture.md, "Permission propagation").
+test('an op a motion carries out binds no end by reading that motion: one reading only it registers none, one reading another end too is refused naming it, and an op no motion carries out is refused naming the motion', async () => {
+  const carries = (body) => `CREATE SCHEMA expense_file_motion;
+SELECT motion.register_cite('expense:expense:approve', 'approve-expense', 'expense-file-motion');
+CREATE FUNCTION expense_file_motion.approves(p jsonb) RETURNS text LANGUAGE sql STABLE AS $$ ${body} $$;
+INSERT INTO cella.guard (op, fn, owner) VALUES ('expense:expense:approve', 'expense_file_motion.approves(jsonb)', 'expense-file-motion');
+`
+  const motion = "SELECT 'not carried' FROM motion.motion m WHERE m.id = p->>'motion' AND m.carried IS NULL"
+  const { repo, write } = joined('expense-file-motion', { '001.sql': carries(motion) })
+  try {
+    mkdirSync(join(repo, 'apps/org/feats/motion/server/drivers/pg'), { recursive: true })
+    writeFileSync(join(repo, 'apps/org/feats/motion/feat.toml'), 'name = "motion"\n')
+    writeFileSync(join(repo, 'apps/org/feats/motion/server/drivers/pg/001.sql'), 'CREATE SCHEMA motion;\nCREATE TABLE motion.motion (circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle, id text PRIMARY KEY, carried date);\n')
+    const only = await read(repo)
+    assert.deepEqual(only.errors, [])
+    assert.deepEqual(only.registered, [])
+    assert.equal(only.flows['expense:expense:approve'], undefined)
+    write({ '001.sql': carries(`${motion} UNION ALL SELECT 'no file' FROM file.file f WHERE f.id = p->>'file' AND f.archived IS NOT NULL`) })
+    const more = await read(repo)
+    assert.deepEqual(more.errors, [])
+    assert.deepEqual(more.flows['expense:expense:approve'], { file: ['expense_file_motion.approves(jsonb)'] })
+    assert.deepEqual(more.registered, [`expense:expense:approve binds file, read by expense_file_motion.approves(jsonb), and registers no end: it registers each end it binds, its record's own among them, by circle_person.register_binding, with the power that end's feat names`])
+    write({ '001.sql': carries(motion).replace("SELECT motion.register_cite('expense:expense:approve', 'approve-expense', 'expense-file-motion');\n", '') })
+    const uncarried = await read(repo)
+    assert.deepEqual(uncarried.errors, [])
+    assert.deepEqual(uncarried.registered, [`expense:expense:approve binds motion, read by expense_file_motion.approves(jsonb), and registers no end: it registers each end it binds, its record's own among them, by circle_person.register_binding, with the power that end's feat names`])
+  } finally {
+    rmSync(repo, { recursive: true, force: true })
+  }
+})
+
+// The operator's pick, applied 22 Dec 14:00 CET: the motion is the whole
+// authority of an op it carries out, so a feat's op a motion carries out
+// that holds no power of its own is listed apart with the grafts' own.
+test('a feat\'s op a motion carries out, holding no power, passes listed apart, and is refused there once no motion carries it out and once it holds a power', async () => {
+  const cite = "SELECT motion.register_cite('expense:expense:approve', 'approve-expense', 'expense-file-motion');\n"
+  const approve = `CREATE SCHEMA expense_file_motion;
+${cite}CREATE FUNCTION expense_file_motion.approves(p jsonb) RETURNS text LANGUAGE sql STABLE AS $$ SELECT 'not carried' FROM motion.motion m WHERE m.id = p->>'motion' AND m.carried IS NULL UNION ALL SELECT 'no file' FROM file.file f WHERE f.id = p->>'file' AND f.archived IS NOT NULL $$;
+INSERT INTO cella.guard (op, fn, owner) VALUES ('expense:expense:approve', 'expense_file_motion.approves(jsonb)', 'expense-file-motion');
+`
+  const { repo, write } = joined('expense-file-motion', { '001.sql': approve })
+  try {
+    mkdirSync(join(repo, 'apps/org/feats/motion/server/drivers/pg'), { recursive: true })
+    writeFileSync(join(repo, 'apps/org/feats/motion/feat.toml'), 'name = "motion"\n')
+    writeFileSync(join(repo, 'apps/org/feats/motion/server/drivers/pg/001.sql'), 'CREATE SCHEMA motion;\nCREATE TABLE motion.motion (circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle, id text PRIMARY KEY, carried date);\n')
+    guarded(repo, [], ['expense:expense:approve'])
+    const apart = await read(repo)
+    assert.deepEqual(apart.errors, [])
+    assert.deepEqual(apart.registered, [])
+    assert.deepEqual(apart.flows['expense:expense:approve'], { file: ['expense_file_motion.approves(jsonb)'] })
+    write({ '001.sql': approve.replace(cite, '') })
+    assert.deepEqual((await read(repo)).registered, [`expense:expense:approve is listed in ${GUARDED} as unpowered, and it is a feat's op no motion carries out, not a graft's own: list it with the feats' ops, or register each end it binds`])
+    write({ '001.sql': approve })
+    writeFileSync(join(repo, 'apps/org/feats/expense/server/drivers/pg/002.sql'), "INSERT INTO cella.power (op, power, amount, owner) VALUES ('expense:expense:approve', 'approve-expense', NULL, 'expense');\n")
+    assert.deepEqual((await read(repo)).registered, [`expense:expense:approve is listed in ${GUARDED} as unpowered, and it holds a power, so core's guard judges each end it registers: register each end it binds and drop it from the list`])
   } finally {
     rmSync(repo, { recursive: true, force: true })
   }

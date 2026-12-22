@@ -79,7 +79,8 @@ Only a slice's own commands write its data, each through the notary.**
   with no exception
   ([link tables](_corpus/doc/architecture.md#link-tables)).
 - *enforced* (`cella check flows`): **A command's binding is derived
-  from what its guards read**, never declared: `cella flows` writes
+  from what its guards read**, never declared, an op a motion carries
+  out reading that motion as its authority and no end: `cella flows` writes
   each op's ends, the feats its guards read, to `apps/org/flows.json`,
   and the check refuses one that differs. **An op registers each end it
   binds, and no other**: each registration counts for the end its
@@ -88,10 +89,12 @@ Only a slice's own commands write its data, each through the notary.**
   own, whose guards read any feat a graft guarding it joins that it
   registers no end of, its record's own among them, a declared member's
   membership and employment no end, but the feats' ops `tools/guarded.mjs` lists, a
-  list that only shrinks, and the grafts' ops it lists apart as holding
-  no power of their own, each with why, whose ends core's guard on the
+  list that only shrinks, and the ops it lists apart as holding no
+  power of their own, each with why, a graft's or a feat's a motion
+  carries out (`motion.register_cite`), whose ends core's guard on the
   power never judges; it refuses a graft's own op on the feats' list,
-  and one listed apart that holds a power
+  and one listed apart that holds a power or is a feat's op no motion
+  carries out
   ([permission propagation](_corpus/doc/architecture.md#permission-propagation)).
 - *enforced* (`feat-check`, `tools/names.mjs`): **Only plugins and
   grafts name two feats.** A feat's TypeScript, outside its `_tests/`,

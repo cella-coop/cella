@@ -28,7 +28,7 @@ const library = '/assets'
   <div class="wrap">
     <div class="brand">
       <span class="lockup" aria-hidden="true" set:html={lockup} />
-      <p data-drafted={drafted('footer.line')}>{footer.line}</p>
+      <p class="line" data-drafted={drafted('footer.line')}>{footer.line.replace(/\\n/g, '\n')}</p>
       {email && <p class="address"><Email /></p>}
     </div>
     <nav class="map">
@@ -84,6 +84,12 @@ const library = '/assets'
 
   .lockup :global(path) {
     fill: currentColor;
+  }
+
+  /* a line break the line writes, `\n`, breaks it there, as a heading's does */
+  .brand .line {
+    white-space: pre-line;
+    color: var(--text-subtle);
   }
 
   .brand p {

@@ -1,6 +1,6 @@
 +++
 title = "Site"
-updated = 2026-12-12
+updated = 2026-12-21
 +++
 
 `apps/site` (`@cella/site`) is cella's landing site: an
@@ -55,7 +55,8 @@ Every page wears `src/layouts/Page.astro` over `src/layouts/Base.astro`:
   and turns blue whole on hover; the bar's, a cell, a card and a credit
   keep their own.
 - **the footer**, on the page's own paper and its grid: the lockup
-  and the site's closing line, the header's links in a row, the home
+  and the site's closing line, in the subtle ink and broken where it
+  writes `\n`, the header's links in a row, the home
   page's first, and under them the note that the site shows prototype
   work, not yet a product.
 
@@ -105,7 +106,7 @@ A one-member cooperative is sad! …
 | Component | What |
 |---|---|
 | `Hero` | the page's top: its `eyebrow`, its `heading`, the page's one `h1`, its body as a lede, and its `photo`, engraved in the page's first ink, overhanging the section after it |
-| `Section` | a section: its `eyebrow`, `heading` and body, a lede unless `prose` sets it as reading text, beside its `photo`, engraved in the page's next ink, with its `caption` and its `alt`; `ink` sets the photo's ink where the turn should not |
+| `Section` | a section: its `eyebrow`, `heading` and body, a lede unless `prose` sets it as reading text, beside its `photo`, engraved in the page's next ink, with its `caption` and its `alt`, or beside the diagram its `diagram` names, drawn on the paper in the status tones, never both; `ink` sets the photo's ink where the turn should not |
 | `Band` | a band of a strong ink, `ink` one of the five (`success` unset: deep sage; `error` the coral), its edges cut as a cell's, holding what a section may beside the diagram its `diagram` names, or over the engraved Phosphor icon its `icon` names, never a photo; with `quote` its body set large over its `cite`, or its heading where it names no cite, a quote needing neither |
 | `List`, `Item` | a list, laid out by its `layout` and counted where `numbered` ([the lists](#the-lists)) |
 | `Actions`, `Action` | a row of links as a row of cells, `primary` the solid one |
@@ -133,7 +134,12 @@ that asks with `ghost` is numbered among those that do, 01 on, as a
 ghost numeral: the display face's thinnest weight, huge and faint behind
 the section's words, out toward the screen's edge on their outer side, a
 gutter in from it and at most 6rem past the column. A heading may mark its closing part with stars,
-`*like this*`, set thin, and break its line where it writes `\n`.
+`*like this*`, set thin, and break its line where it writes `\n`; it
+never breaks a hyphenated word at its hyphen. At 56rem and wider the
+hero's words take three fifths of the width and its figure the rest, as
+the figure bleeds past the edge and overhangs; the hero's heading is
+sized by its column, so its longest word fits and a short one never
+stands on a line alone.
 
 Under 56rem a section stacks, whatever it holds: its words over its
 figure, a band's words over its diagram or its icon, the icon smaller.

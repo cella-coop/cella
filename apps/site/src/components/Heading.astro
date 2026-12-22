@@ -1,6 +1,6 @@
 ---
 // A heading, its part marked `*so*` set thin, broken where its text
-// breaks a line.
+// breaks a line, a hyphenated word never broken at its hyphen.
 import { parts } from '../lib/text'
 
 interface Props {
@@ -11,14 +11,22 @@ interface Props {
 
 const { text, level, drafted } = Astro.props
 const Tag = level === 1 ? 'h1' : 'h2'
+
+// a heading this large broken at "self-" reads as two words; the markup
+// below stays on one line, as the heading keeps every break it holds
+const words = (s: string) => s.split(/(\S+-\S+)/).filter(Boolean).map((w) => ({ text: w, whole: /\S-\S/.test(w) }))
 ---
 
-<Tag data-drafted={drafted}>{parts(text).map((p) => (p.thin ? <span class="thin">{p.text}</span> : p.text))}</Tag>
+<Tag data-drafted={drafted}>{parts(text).map((p) => (p.thin ? <span class="thin">{words(p.text).map((w) => (w.whole ? <span class="whole">{w.text}</span> : w.text))}</span> : words(p.text).map((w) => (w.whole ? <span class="whole">{w.text}</span> : w.text))))}</Tag>
 
 <style>
   /* a line break the text writes, `\n`, breaks the heading there */
   h1,
   h2 {
     white-space: pre-line;
+  }
+
+  .whole {
+    white-space: nowrap;
   }
 </style>

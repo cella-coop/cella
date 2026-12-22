@@ -6,7 +6,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { BUSY, Intent, MOTION, busy, moving, retried, written, type Clock, type Phase, type Shown } from '../src/models/intent.ts'
 import { editValue, intended, spoken, type Edit, type Prop } from '../src/models/view.ts'
-import { pending } from '../src/attachments/pending.ts'
+import { pending, saying } from '../src/attachments/pending.ts'
 
 // A clock a test moves by hand.
 function fake() {
@@ -119,6 +119,33 @@ test("an element's pending state is set only past 100 ms, moves past 400 ms, and
   quick()
   advance(1000)
   assert.equal(attrs.size, 0, 'a write that ended before 100 ms set nothing')
+})
+
+test('a prediction is said "Saving…" only past 100 ms, "Saved" once read back where it stood, and nothing where it did not', () => {
+  const { clock, advance } = fake()
+  const el = { textContent: '' } as Element
+  const end = saying(true, true, clock)(el) as () => void
+  advance(99)
+  assert.equal(el.textContent, '', 'a quick write never speaks')
+  advance(1)
+  assert.equal(el.textContent, 'Saving…')
+  end()
+  saying(false, true, clock)(el)
+  assert.equal(el.textContent, 'Saved', 'read back, where it stood')
+  saying(false, true, clock)(el)
+  assert.equal(el.textContent, 'Saved', 'said once, kept')
+  const refused = saying(true, true, clock)(el) as () => void
+  advance(100)
+  refused()
+  saying(false, false, clock)(el)
+  assert.equal(el.textContent, '', 'a refusal is never said saved')
+  el.textContent = 'Saved'
+  const quick = saying(true, true, clock)(el) as () => void
+  advance(50)
+  quick()
+  saying(false, true, clock)(el)
+  advance(1000)
+  assert.equal(el.textContent, 'Saved', 'a write read back within 100 ms says nothing new')
 })
 
 test("a property's intended value is drawn as its edit would leave it", () => {

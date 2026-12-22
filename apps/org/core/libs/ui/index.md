@@ -1767,7 +1767,15 @@ the owner's item and each extension's data on it, each predicted by
 its own slice's page: one `IntentState` per part over what it read, so
 a membership's Withdraw on a person's page is predicted by
 membership's `intends` over its own data. It draws the page from each
-part intended while a write to it is under way, and once its writes
+part intended while a write to it is under way, the record marked
+unconfirmed (`RecordState`'s `unconfirmed`, handed to `Detail`, whose
+column, `Centred`, and whose name and Details, `PageFrame`'s, are
+`aria-busy` past 100 ms in the kit's pending tone, moving past 400 ms)
+until the read its write brings lands, so a predicted Approved never
+reads as one the log holds; a screen reader hears "Saving…" past
+100 ms and, once that read lands, "Saved" where the writes stood
+(`stood`), nothing where one did not, whose form's mark says why
+(`saying`); and once its writes
 have ended, from what they left (stood, the part intended; not, the
 part read before them) while the part is still the read they were made
 on, so the record never shows that older read between the write's

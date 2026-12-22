@@ -31,3 +31,22 @@ export const pending =
       el.removeAttribute('data-moving')
     }
   }
+
+// What a status element says of a record drawn as its write predicts
+// (`unconfirmed`), to a screen reader: "Saving…" once it has stood so
+// past 100 ms, as a pending write is shown, and "Saved" once it is read
+// back, where its writes stood; where one did not, nothing, since its
+// form's mark says why. A quick write, read back within 100 ms, says
+// nothing.
+export const saying =
+  (unconfirmed: boolean, stood: boolean, clock: Clock = timers): Attachment<Element> =>
+  (el) => {
+    if (!unconfirmed) {
+      if (el.textContent === 'Saving…') {
+        el.textContent = stood ? 'Saved' : ''
+      }
+      return
+    }
+    const late = clock.set(() => (el.textContent = 'Saving…'), BUSY)
+    return () => clock.clear(late)
+  }

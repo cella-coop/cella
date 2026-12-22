@@ -218,6 +218,39 @@ test('a write that stood is drawn as it left the record until the record is read
   assert.equal(record.shown(parts[1].at, again), again, 'read again: drawn as read')
 })
 
+test('a predicted part is unconfirmed while its write flies and after it stood, until the read it brings lands', async () => {
+  const { parts, record } = page()
+  const read = parts[1].item
+  assert.equal(record.unconfirmed(parts[1].at, read), false, 'no write made: as read')
+  const w = predict(record, 'withdraw')
+  assert.equal(record.unconfirmed(parts[1].at, read), true, 'its write flies: unconfirmed')
+  assert.equal(record.unconfirmed(parts[0].at, parts[0].item), false, "the owner's part, which no write predicts, as read")
+  await tick()
+  w.wire.answer(stood)
+  await w.done
+  assert.equal(record.writing(), false, 'the write has ended')
+  assert.equal(record.unconfirmed(parts[1].at, read), true, 'stood, yet still the read it was made on: unconfirmed')
+  assert.equal(record.stood(parts[1].at), true, 'and it stood')
+  const again = { status: 'exited', since: '2026-10-24' } as Member
+  parts[1].item = again
+  assert.equal(record.unconfirmed(parts[1].at, again), false, 'read again: confirmed')
+})
+
+test('a refused part is unconfirmed until the record is read again, and then neither confirmed as stood nor drawn as predicted', async () => {
+  const { parts, reads, record } = page()
+  const read = parts[1].item
+  const w = predict(record, 'withdraw')
+  await tick()
+  w.wire.answer(refused('not a member'))
+  await w.done
+  assert.equal(record.unconfirmed(parts[1].at, read), true, 'drawn as it intended until the record is read again')
+  assert.equal(record.stood(parts[1].at), false, 'it did not stand')
+  reads[0]()
+  await tick()
+  assert.equal(record.unconfirmed(parts[1].at, read), false, 'the same read again, drawn as read')
+  assert.equal(record.stood(parts[1].at), false, 'still not stood, so no Saved is said')
+})
+
 test('a write refused while a newer read is on its way never draws the read it was made on: what it intended until the newer read lands', async () => {
   const { parts, reads, record } = page()
   const read = parts[1].item

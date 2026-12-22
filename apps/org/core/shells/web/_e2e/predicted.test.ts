@@ -11,10 +11,13 @@
 // Submit carrying a mark whose tooltip gives the rule's reason.
 // Sofia then presses Submit, held back the same way: submitted at once
 // on the coop's day the page read, its clock set apart from the
-// browser's, the header pending, nothing yet in the log; let through, it
-// settles, the header idle again and its Claim still saying that day,
-// with no mark. The browser predicts by expense's own evolve; the server
-// decides by it and its guard. Run by `cella test e2e predicted`.
+// browser's, the header pending, the record drawn as unconfirmed and
+// said to be saving, nothing yet in the log; let through, it settles,
+// the header idle again, the record confirmed and said saved once its
+// read lands, and its Claim still saying that day, with no mark; Hugo's
+// refusal is never said saved. The browser predicts by expense's own
+// evolve; the server decides by it and its guard. Run by `cella test e2e
+// predicted`.
 // covers: expense
 
 import { after, before, test } from 'node:test'
@@ -116,6 +119,12 @@ const form = (page: Page, write: string) => page.locator(`form[data-write="${wri
 const submittedOn = async (page: Page) => (await page.getByText(/^Submitted on /).first().textContent({ timeout: 2_000 }).catch(() => null))?.trim() ?? null
 // The header's writes, pending while the record's write waits.
 const waiting = (page: Page) => page.locator('[data-run][aria-busy="true"]')
+// The record drawn as its write predicts it, not yet read back, past 100 ms.
+const unconfirmed = (page: Page) => page.locator('[data-unconfirmed][aria-busy="true"]')
+// The record read back: nothing drawn as unconfirmed, paced or not.
+const confirmed = (page: Page) => page.locator('[data-unconfirmed]').first().waitFor({ state: 'detached', timeout: 20_000 })
+// What the page says of it to a screen reader.
+const said = async (page: Page) => ((await page.getByRole('status').filter({ hasText: /^(Saving…|Saved)$/ }).first().textContent({ timeout: 2_000 }).catch(() => null)) ?? '').trim()
 // Until `some` of `list` passes, or two seconds pass: the events that
 // fill it come apart from the page's own drawing.
 const until = async (list: string[], some: (s: string) => boolean) => {
@@ -163,6 +172,8 @@ eachBrowser((engine, launch) => {
       assert.equal(await logged(id), before, `${engine}: the refusal wrote nothing, and the approval behind it was never sent`)
       assert.ok(await until(his.answers, (a) => /is another member's expense/.test(a)), `${engine}: the post answered was the submission, refused by its rule: ${his.answers.join(' | ')}`)
       assert.equal(his.posts.length, 1, `${engine}: no post of the approval left the browser`)
+      await confirmed(his.page)
+      assert.notEqual(await said(his.page), 'Saved', `${engine}: a refusal is never said saved`)
       assert.deepEqual(his.errors, [], `${engine}: Hugo's page threw nothing`)
 
       // Sofia, its member: submitted at once, settled once let through.
@@ -172,6 +183,8 @@ eachBrowser((engine, launch) => {
       assert.equal(await form(hers.page, 'submit').count(), 0, `${engine}: submitted at once`)
       assert.equal(await status(id), 'draft', `${engine}: before the server has it`)
       await waiting(hers.page).waitFor({ timeout: 2_000 })
+      await unconfirmed(hers.page).first().waitFor({ timeout: 2_000 })
+      assert.equal(await said(hers.page), 'Saving…', `${engine}: the prediction is said to be saving, never as what the log holds`)
       const predicted = await submittedOn(hers.page)
       assert.match(predicted ?? '', /\b24\b.*\bOct|\bOct\b.*\b24\b/, `${engine}: the Claim says it was submitted on the coop's day the page read, ${clock}, not the browser's: ${predicted}`)
       hers.release()
@@ -180,6 +193,8 @@ eachBrowser((engine, launch) => {
       }
       assert.equal(await status(id), 'submitted', `${engine}: the write settled`)
       await waiting(hers.page).waitFor({ state: 'detached', timeout: 20_000 })
+      await confirmed(hers.page)
+      assert.equal(await said(hers.page), 'Saved', `${engine}: once the read the write brought lands, it is said saved`)
       assert.equal(await submittedOn(hers.page), predicted, `${engine}: settled, submitted on the same day, ${clock}`)
       await form(hers.page, 'approve').waitFor()
       assert.equal(await form(hers.page, 'submit').count(), 0, `${engine}: the server's expense stands where the prediction was`)

@@ -134,6 +134,21 @@ export class RecordState {
     return (stale ? this.#left.get(at) : held.intent.value) as T
   }
 
+  // Whether the part at `at`, read now as `item`, is drawn as a write
+  // predicts it rather than as read: while a write to it is under way,
+  // and once its writes have ended, until the read they bring lands, so
+  // a prediction is never read as what the log holds.
+  unconfirmed(at: string, item: unknown): boolean {
+    const held = this.#held[at]
+    return !!held && (held.intent.writing || (item === this.#from.get(at) && this.shown(at, item) !== item))
+  }
+
+  // Whether the last writes on the part at `at` to end all stood, or
+  // none was made: what the page says of them once their read lands.
+  stood(at: string): boolean {
+    return !this.#held[at]?.why
+  }
+
   // Whether a write to the part at `at` is under way, or, with no `at`,
   // to any part of the record as last read: by the read, so a page's
   // render asks by the parts it draws instead, since a client-side jump

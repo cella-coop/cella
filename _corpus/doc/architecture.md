@@ -2149,8 +2149,9 @@ once where its page predicts the write ([optimistic updates](#web)):
 the browser makes the event the write's command would log and applies
 it to the record shown with the slice's own `evolve`, the one replay
 equality holds equal to its folds, never a second copy. The record
-shows that result as the write leaves; the server's settled entry
-replaces it as the page reads the record again; a write refused or
+shows that result as the write leaves, marked unconfirmed, drawn as
+intended and pending, until the server's settled entry replaces it as
+the page reads the record again, so a prediction is never read as what the log holds; a write refused or
 failed returns the record to the one last read and says why, by a mark
 beside the form's button; but where that read is the one the write was
 predicted over, which another's write may have moved past, the record

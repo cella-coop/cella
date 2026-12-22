@@ -8153,5 +8153,12 @@ and stays off in every scope until the operator turns it on in one:
 - *enforced* (`cella.flagged`, `cella.turn` at run time; `cella test
   slice db`): a change flag is read and turned only where its feat
   declares it, and turned only by the database's owner.
-- *convention*: a feat reads only its own flags, and a flag goes with
-  the commit that makes its change whole.
+- *enforced* (`feat-check`): a feat reads only its own flags, each one
+  its `feat.toml` declares, by `flagged`, `useFlag` or `cella.flagged`
+  naming itself, outside its `_tests/`; a read naming another feat, a
+  read by a graft, a plugin or core, a read of a flag the feat does not
+  declare, and a flag not a lowercase word or hyphenated words are
+  refused by file and line. A declared flag nothing of its feat reads is
+  refused, naming the feat and the flag and saying to remove it with the
+  branch it chose between, so a whole change takes its flag with it. A
+  read built at run time, its feat or name no literal, no tool sees.

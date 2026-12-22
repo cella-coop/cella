@@ -1201,3 +1201,31 @@ test('a pending slice registers its guards without a conformance test, and one t
     rmSync(repo, { recursive: true, force: true })
   }
 })
+
+test('a feat declares each change flag it reads, reads only its own, and none stands that nothing reads', () => {
+  const party = 'apps/org/feats/party'
+  const toml = (flags) => `name = "party"\ncategory = "office"\nrequires = []\ngrafts = []\nflags = ${JSON.stringify(flags)}\n`
+  assert.equal(
+    tree({
+      files: {
+        [`${party}/feat.toml`]: toml(['split', 'quick-join']),
+        [`${party}/server/handlers/join.ts`]: "export const join = async (db) => (await flagged(db, 'party', 'split')) ? 1 : 0\n",
+        [`${party}/client/components/Join.svelte`]: "<script lang=\"ts\">\n  const quick = useFlag('party', 'quick-join')\n</script>\n",
+      },
+    }),
+    '',
+  )
+  const errors = tree({
+    files: {
+      [`${party}/feat.toml`]: toml(['split', 'gone', 'Bad_Name']),
+      [`${party}/server/handlers/join.ts`]: "export const join = (db) => flagged(db, 'party', 'split')\nexport const late = (db) => flagged(db, 'party', 'later')\n",
+      [`${party}/server/drivers/pg/002-join.sql`]: "SELECT cella.flagged('motion', 'fast');\n",
+      [`${party}/_tests/join.test.ts`]: "flagged(db, 'party', 'gone')\n",
+    },
+  })
+  assert.match(errors, /apps\/org\/feats\/party\/feat\.toml: declares the change flag gone, which nothing of party reads; once its change is whole, remove the flag with the branch it chose between/)
+  assert.match(errors, /apps\/org\/feats\/party\/feat\.toml: declares the change flag "Bad_Name"; a flag is a lowercase word, or words joined by hyphens/)
+  assert.match(errors, /party\/server\/handlers\/join\.ts:2: reads the change flag later, which apps\/org\/feats\/party\/feat\.toml does not declare/)
+  assert.match(errors, /party\/server\/drivers\/pg\/002-join\.sql:1: reads the change flag fast of motion; only the feat declaring a flag reads it, never another slice/)
+  assert.doesNotMatch(errors, /declares the change flag split/)
+})

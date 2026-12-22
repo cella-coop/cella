@@ -2,9 +2,9 @@
 # the merge queue trials a proposed version by these goals alone, over
 # its train, and waits on no other flow, so a merge waits minutes. The
 # org's check, then `cella test` on the e2e scenarios the change
-# reaches, `--since` main, in Chromium, and the site's check, each kept
-# by what it reads. A lane runs it by hand at its change's commit
+# reaches, `--since` main, in Chromium, the site's check and the docs'
+# check, each kept by what it reads. A lane runs it by hand at its change's commit
 # (`corpus flow run gates --at <sha>`), so the run is logged over the
 # commit that merges.
 on = ["manual", "proposed"]
-goals = ["cella-check", "cella-test", "site-check"]
+goals = ["cella-check", "cella-test", "site-check", "docs-check"]

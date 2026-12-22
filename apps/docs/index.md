@@ -56,5 +56,6 @@ the commands below.
 |---|---|
 | `cella docs dev [--port PORT]` | Astro's dev server on `http://localhost:4322` by default, a port of its own beside the site's 4321, reloading on every change to its pages and to the brand's generated files |
 | `cella docs build` | the static docs into `apps/docs/dist`, their pages, their search index and the brand's fonts and images, ready for any static host |
+| `cella check docs` | the docs' check: the spelling check over `apps/docs`, `astro check`, a build into a temporary directory, then the link check (`tools/docs-links.mjs`), which fails on an internal link of a built page that reaches no page or file of the build, naming the page's source and the link; a part of `cella check`, and run by the gates apart from the org's check, as the site's is ([gates](../org/core/shells/cli/index.md#gates)) |
 
 `dist/` and Astro's `.astro/` are ignored by git.

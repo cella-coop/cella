@@ -1,5 +1,6 @@
 # Cella's CD (apps/org/core/shells/cli/index.md, Gates): the org's
-# check, the whole suite in every browser and the site's check. On
+# check, the whole suite in every browser, the site's check and the
+# docs' check. On
 # `landed`, the merge pass runs it over main's head after each landing,
 # its run main's verdict; on `deploy`, a deploy runs it over the head it
 # would install where it has not judged that tree, and refuses a head it
@@ -9,4 +10,4 @@
 # clippy`, `cargo fmt --check` and `npm test` corpus would infer, which
 # gate nothing `cella check` and `cella test` do not.
 on = ["landed", "deploy"]
-goals = ["cella-check", "cella-test-all", "site-check"]
+goals = ["cella-check", "cella-test-all", "site-check", "docs-check"]

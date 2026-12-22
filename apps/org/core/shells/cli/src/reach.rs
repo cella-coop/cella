@@ -842,7 +842,8 @@ fn package(spec: &str, tree: &Tree) -> Option<String> {
 /// What a file the diff touches reaches, by its path from the repository's
 /// root: a slice's package that slice; a file no scenario reads, a
 /// markdown doc, the records, the research, the agents' settings, the
-/// site, the diagrams, a tool only a check runs or a tools' test, none;
+/// site, the diagrams, the docs shell, a tool only a check runs or a
+/// tools' test, none;
 /// anything else, such as the app's core, the shell, the CLI, the
 /// fixtures, the other tools, a manifest, a lockfile or the flake, every
 /// slice. A file in an app's `_e2e/` is judged by what reads it before it
@@ -875,13 +876,14 @@ pub fn touched(rel: &str) -> Reach {
 }
 
 /// A file no test reads: a markdown doc, the records, the research, the
-/// agents' settings, the site or the diagrams.
+/// agents' settings, the site, the diagrams or the docs shell.
 fn unread(rel: &str) -> bool {
     let first = rel.split('/').next().unwrap_or(rel);
     rel.ends_with(".md")
         || ["_corpus", "research", ".claude"].contains(&first)
         || rel.starts_with("apps/site/")
         || rel.starts_with("packages/diagrams/")
+        || rel.starts_with("apps/docs/")
 }
 
 /// The tools only a check runs: the feat, SQL and UI checks and the
@@ -1317,6 +1319,8 @@ mod tests {
             "apps/org/core/feats/circle/index.md",
             "apps/site/src/pages/index.astro",
             "packages/diagrams/src/x.ts",
+            "apps/docs/src/content/docs/books/index.md",
+            "apps/docs/astro.config.mjs",
             "tools/feat-check.mjs",
             "tools/sql-check.mjs",
             "tools/ui-check.mjs",
@@ -1346,6 +1350,7 @@ mod tests {
             "_corpus/doc/architecture.md",
             "apps/org/core/notary/index.md",
             "apps/site/src/pages/index.astro",
+            "apps/docs/astro.config.mjs",
         ] {
             assert_eq!(reached(f), [], "{f}");
         }

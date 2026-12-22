@@ -11,7 +11,8 @@ uncited = "warn"
 minor = ["review"]
 
 # The gates (apps/org/core/shells/cli/index.md, Gates): the org's check, `cella check
-# org`, then `cella test`, and the site's check, `cella check site`, each
+# org`, then `cella test`, the site's check, `cella check site`, and the
+# docs' check, `cella check docs`, each
 # in the devshell (`nix develop -c`), which carries the toolchain, the C
 # compiler cargo links with and pgrx's settings, so they run alike from a
 # lane's shell and in the detached checkout `flow run --at` makes. They
@@ -23,9 +24,10 @@ minor = ["review"]
 #
 # Each says what it `reads`, so its pass is kept under the hash of those
 # files and a later commit selecting the same ones takes it: a change in
-# the site alone runs the site's check, in minutes, and one in the org
-# alone the org's. The org's ops read everything but the site and the
-# diagrams, whose manifests they read through the feat check's edges and
+# the site alone runs the site's check, in minutes, one in the docs shell
+# alone the docs', and one in the org alone the org's. The org's ops read
+# everything but the site, the diagrams and the docs shell, whose
+# manifests they read through the feat check's edges and
 # the install; the root tsconfig leaves the diagrams to the site's check,
 # and `cella test tools` the site's tools' tests. None reads the forge's
 # records of what happened, the updates and the turns, which no step runs
@@ -35,7 +37,7 @@ minor = ["review"]
 name = "cella-check"
 run = ["nix", "develop", "-c", "sh", "-c", "pnpm fetch --silent && cella check org"]
 kind = "check"
-reads = ["**", "!apps/site/src", "!apps/site/public", "!apps/site/test", "!apps/site/index.md", "!apps/site/astro.config.mjs", "!apps/site/tsconfig.json", "!apps/site/.prettierrc.json", "!packages/diagrams/src", "!packages/diagrams/index.md", "!packages/diagrams/tsconfig.json", "!_corpus/update", "!_corpus/turn"]
+reads = ["**", "!apps/site/src", "!apps/site/public", "!apps/site/test", "!apps/site/index.md", "!apps/site/astro.config.mjs", "!apps/site/tsconfig.json", "!apps/site/.prettierrc.json", "!packages/diagrams/src", "!packages/diagrams/index.md", "!packages/diagrams/tsconfig.json", "!apps/docs/src", "!apps/docs/public", "!apps/docs/index.md", "!apps/docs/astro.config.mjs", "!apps/docs/tsconfig.json", "!_corpus/update", "!_corpus/turn"]
 
 # `cella test` needs the dev cluster, which a fresh checkout has not
 # made: it is started on ports of the run's own, so lanes gating at once
@@ -61,14 +63,14 @@ name = "cella-test"
 run = ["nix", "develop", "-c", "sh", "-c", "export CELLA_PGPORT=$((10000 + $$ % 9000)) CELLA_ANALYTICS_PORT=$((20000 + $$ % 9000)) BROWSERS=chromium; base=$(git rev-parse -q --verify origin/main || git rev-parse -q --verify main); cella db start && cella test ${base:+--since $base}; status=$?; cella db stop; exit $status"]
 kind = "check"
 needs = ["cella-check"]
-reads = ["**", "!apps/site/src", "!apps/site/public", "!apps/site/test", "!apps/site/index.md", "!apps/site/astro.config.mjs", "!apps/site/tsconfig.json", "!apps/site/.prettierrc.json", "!packages/diagrams/src", "!packages/diagrams/index.md", "!packages/diagrams/tsconfig.json", "!_corpus/update", "!_corpus/turn"]
+reads = ["**", "!apps/site/src", "!apps/site/public", "!apps/site/test", "!apps/site/index.md", "!apps/site/astro.config.mjs", "!apps/site/tsconfig.json", "!apps/site/.prettierrc.json", "!packages/diagrams/src", "!packages/diagrams/index.md", "!packages/diagrams/tsconfig.json", "!apps/docs/src", "!apps/docs/public", "!apps/docs/index.md", "!apps/docs/astro.config.mjs", "!apps/docs/tsconfig.json", "!_corpus/update", "!_corpus/turn"]
 
 [[op]]
 name = "cella-test-all"
 run = ["nix", "develop", "-c", "sh", "-c", "export CELLA_PGPORT=$((10000 + $$ % 9000)) CELLA_ANALYTICS_PORT=$((20000 + $$ % 9000)); cella db start && cella test; status=$?; cella db stop; exit $status"]
 kind = "check"
 needs = ["cella-check"]
-reads = ["**", "!apps/site/src", "!apps/site/public", "!apps/site/test", "!apps/site/index.md", "!apps/site/astro.config.mjs", "!apps/site/tsconfig.json", "!apps/site/.prettierrc.json", "!packages/diagrams/src", "!packages/diagrams/index.md", "!packages/diagrams/tsconfig.json", "!_corpus/update", "!_corpus/turn"]
+reads = ["**", "!apps/site/src", "!apps/site/public", "!apps/site/test", "!apps/site/index.md", "!apps/site/astro.config.mjs", "!apps/site/tsconfig.json", "!apps/site/.prettierrc.json", "!packages/diagrams/src", "!packages/diagrams/index.md", "!packages/diagrams/tsconfig.json", "!apps/docs/src", "!apps/docs/public", "!apps/docs/index.md", "!apps/docs/astro.config.mjs", "!apps/docs/tsconfig.json", "!_corpus/update", "!_corpus/turn"]
 
 # The site's check reads the site, the brand, the diagrams and what runs
 # it: the CLI and the crate it builds on, the tools and their tests, the
@@ -79,6 +81,15 @@ name = "site-check"
 run = ["nix", "develop", "-c", "sh", "-c", "pnpm fetch --silent && cella check site"]
 kind = "check"
 reads = ["apps/site", "packages/brand", "packages/diagrams", "apps/org/core/shells/cli", "apps/org/core/libs/guards/rs", "tools", ".claude/settings.json", "flake.nix", "flake.lock", "**/package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "tsconfig.json", "**/Cargo.toml", "Cargo.lock"]
+
+# The docs' check reads the docs shell, the brand it wears and what runs
+# it: the CLI and the crate it builds on, the tools and their tests, the
+# flake, every manifest the install and cargo read, and the lockfiles.
+[[op]]
+name = "docs-check"
+run = ["nix", "develop", "-c", "sh", "-c", "pnpm fetch --silent && cella check docs"]
+kind = "check"
+reads = ["apps/docs", "packages/brand", "apps/org/core/shells/cli", "apps/org/core/libs/guards/rs", "tools", "flake.nix", "flake.lock", "**/package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "**/Cargo.toml", "Cargo.lock"]
 
 # The fold's scale tier (apps/org/core/shells/cli/index.md, Gates), which the
 # `scale` flow runs each night at a tenth of its size, about a million
@@ -95,7 +106,7 @@ kind = "check"
 # its needs are the `gates` flow's goals, by which the merge queue trials
 # each version over its train, the flow on `proposed`: the org's check,
 # the e2e scenarios the train's change reaches in Chromium, `cella-test`,
-# and the site's check, so a merge waits minutes, not the whole suite in
+# the site's check and the docs' check, so a merge waits minutes, not the whole suite in
 # three browsers. The whole suite, `cella-test-all`, the `test` flow,
 # judges main after each landing and a head before it deploys: a Firefox or WebKit
 # red on main is fixed first, as a red main is, and a commit that fails it
@@ -103,4 +114,4 @@ kind = "check"
 [[op]]
 name = "merge"
 kind = "action"
-needs = ["cella-check", "cella-test", "site-check"]
+needs = ["cella-check", "cella-test", "site-check", "docs-check"]

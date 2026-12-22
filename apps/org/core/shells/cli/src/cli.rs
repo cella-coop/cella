@@ -22,7 +22,7 @@ pub struct Cli {
 #[derive(Subcommand)]
 pub enum Command {
     #[cfg(feature = "dev")]
-    /// What a commit must pass: feat check, fixture check, types, svelte-check, the pruned build of core alone, the brand check, the site check, cargo check and clippy
+    /// What a commit must pass: feat check, fixture check, types, svelte-check, the pruned build of core alone, the brand check, the site check, the docs check, cargo check and clippy
     Check {
         /// Run one part alone
         part: Option<Part>,
@@ -347,9 +347,11 @@ pub enum Part {
     Spelling,
     /// The landing site's copy check, astro check over it, its build, the figure fixture's, the diagrams' type check, then the site's tools' tests
     Site,
+    /// The docs shell's spelling, astro check over it, its build and its internal links, then the docs' tools' tests
+    Docs,
     /// cargo check and clippy over the workspace
     Rust,
-    /// Every part but the site's
+    /// Every part but the site's and the docs'
     Org,
 }
 

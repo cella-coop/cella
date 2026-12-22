@@ -890,6 +890,9 @@ importers:
       '@cella/org-policy':
         specifier: workspace:*
         version: link:../../core/feats/policy
+      '@cella/org-sign':
+        specifier: workspace:*
+        version: link:../../core/libs/sign/ts
       '@cella/org-ui':
         specifier: workspace:*
         version: link:../../core/libs/ui/ts

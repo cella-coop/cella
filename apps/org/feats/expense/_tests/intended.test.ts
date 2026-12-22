@@ -2,13 +2,16 @@
 // (architecture.md, "Immediate intent"): `intended` makes the event the
 // write's command would log and evolves the expense shown by it, the
 // same `evolve` replay equality holds equal to the folds; a claim or a
-// body's save it predicts none of, nor a move its lifecycle does not make
-// from the status shown; the page's own fields stay its own.
+// body's save it predicts none of, nor a verdict, an approve, a refusal
+// or a reimbursement, whose guard reads a budget or a limit the page
+// cannot see, nor a move its lifecycle does not make from the status
+// shown; the page's own fields stay its own.
 // Run by `cella test slice expense`.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { intended, type Expense } from '../shared/models/expense.ts'
+import { actions } from '../shared/models/commands.ts'
 
 const draft: Expense = {
   id: 'ex-0042',
@@ -28,18 +31,21 @@ const draft: Expense = {
   reimbursed: null,
 }
 const hugo = { actor: 'hugo@intended.example', day: '2041-02-01' }
+const submitted: Expense = { ...draft, status: 'submitted', submitted: '2041-01-31' }
+const approved: Expense = { ...submitted, status: 'approved', decided: hugo.day, decider: hugo.actor }
 
-test('each lifecycle write moves the expense shown as its event evolves it, its own fields untouched', () => {
-  const submitted = intended('submit', draft, { actor: draft.member, day: '2041-01-31' })
-  assert.deepEqual(submitted, { ...draft, status: 'submitted', submitted: '2041-01-31' })
-  const approved = intended('approve', submitted as Expense, hugo)
-  assert.deepEqual(approved, { ...submitted, status: 'approved', decided: hugo.day, decider: hugo.actor })
-  assert.deepEqual(intended('refuse', submitted as Expense, hugo), { ...submitted, status: 'refused', decided: hugo.day, decider: hugo.actor })
-  assert.deepEqual(intended('reimburse', approved as Expense, { actor: 'julien@intended.example', day: '2041-02-03' }), {
-    ...approved,
-    status: 'reimbursed',
-    reimbursed: '2041-02-03',
-  })
+test('a submit moves the expense shown as its event evolves it, its own fields untouched', () => {
+  assert.deepEqual(intended('submit', draft, { actor: draft.member, day: '2041-01-31' }), submitted)
+})
+
+test('a verdict is predicted by none: an approve, a refusal and a reimbursement show once the notary answers', () => {
+  assert.deepEqual(
+    Object.entries(actions).filter(([, l]) => 'verdict' in l && l.verdict).map(([op]) => op),
+    ['expense:expense:approve', 'expense:expense:refuse', 'expense:expense:reimburse'],
+  )
+  assert.equal(intended('approve', submitted, hugo), null)
+  assert.equal(intended('refuse', submitted, hugo), null)
+  assert.equal(intended('reimburse', approved, { actor: 'julien@intended.example', day: '2041-02-03' }), null)
 })
 
 test('a predicted expense keeps its own currency, not the base', () => {
@@ -56,7 +62,6 @@ test('a claim and a body save are predicted by none, and nothing is judged: a re
 })
 
 test('a move its lifecycle does not make from the status shown is predicted by none, its refusal the answer\'s', () => {
-  assert.equal(intended('approve', draft, hugo), null)
-  assert.equal(intended('reimburse', { ...draft, status: 'submitted', submitted: '2041-01-31' }, hugo), null)
   assert.equal(intended('submit', { ...draft, status: 'refused' }, hugo), null)
+  assert.equal(intended('submit', submitted, hugo), null)
 })

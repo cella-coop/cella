@@ -15,6 +15,7 @@
     "@cella/org-graft-circle-policy": "workspace:*",
     "@cella/org-models": "workspace:*",
     "@cella/org-policy": "workspace:*",
+    "@cella/org-sign": "workspace:*",
     "@cella/org-ui": "workspace:*",
     "svelte": "5.57.2"
   }

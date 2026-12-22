@@ -489,10 +489,16 @@ its public models and its api.**
   extension drawing it, or, where it posts the owner's own command, of
   the owner's page, each the evolve of the slice its write changes; a
   create, marked `creates`, predicts nothing and shows once it
-  settles, as a New form does. The check refuses any other form on a
-  record's page, naming the slice, the form and the evolve to predict
-  it by, but motion-proposal's, which `tools/intends.mjs` lists
-  pending, a list that only shrinks ([immediate
+  settles, as a New form does; a verdict, a command whose guard
+  judges what the browser cannot see, marked `verdict` on its label and
+  its form, predicts nothing and is pending until the notary answers,
+  and is drawn unavailable before it is made where its own guards,
+  judged on the record as read by a dry run the notary judges, refuse
+  it. The check refuses any other form on a record's page, naming the
+  slice, the form and the evolve to predict it by, but
+  motion-proposal's, which `tools/intends.mjs` lists pending, a list
+  that only shrinks; and a verdict's form not marked `verdict`, and one
+  marked so posting none ([immediate
   intent](_corpus/doc/architecture.md#immediate-intent)).
 - *enforced* (`sql-check`, the shell's registry): a query may be written
   in SQL, as a view in its slice's own schema that reads as its reader,

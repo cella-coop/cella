@@ -141,6 +141,25 @@ export async function refusals(db: Db, name: string, circles: (string | null)[])
   return refused
 }
 
+// Every slice's verdicts, the ops its labels mark `verdict`, which a
+// record's page judges by their own guards before it draws them
+// (architecture.md, "Immediate intent").
+const verdictOps = new Set(slices.flatMap((s) => s.verdicts ?? []))
+
+// The writes a collection's pages offer that are verdicts, each by its
+// name with the action that makes it, an extension's or the owner's.
+export function verdicts(name: string): { write: string; action: Command }[] {
+  const m = collections.get(name)
+  if (!m) {
+    return []
+  }
+  const names = new Set([...Object.keys(m.collection.actions ?? {}), ...m.extensions.flatMap((e) => Object.keys(e.extension.actions ?? {}))])
+  return [...names].flatMap((write) => {
+    const a = action(name, write)
+    return a && verdictOps.has(a.op) ? [{ write, action: a }] : []
+  })
+}
+
 // Every action name, for the routes' action tables.
 export const writes = [
   ...new Set(

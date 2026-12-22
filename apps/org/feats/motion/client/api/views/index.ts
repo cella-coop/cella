@@ -45,7 +45,8 @@ const motionPage = page<Detail>(motions, {
   // The deliberation, under the Activity like any record's.
   comment: Discussion,
   actions: Close,
-  // Its close shows its result at once, by its own evolve.
+  // It predicts none of its writes: its close is a verdict, pending until
+  // the notary answers.
   intends: intended,
 })
 

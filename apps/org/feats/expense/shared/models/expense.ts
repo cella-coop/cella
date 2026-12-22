@@ -2,6 +2,7 @@ import type { Move, Moves, Upcasters, Versions } from '@cella/org-models'
 import { whole } from '@cella/org-db'
 import { upcast } from '@cella/org-models'
 import { status } from './status.ts'
+import { actions } from './commands.ts'
 
 // In the board's order: the way forward, then the way out.
 export type Status = (typeof status.states)[number]['value']
@@ -375,14 +376,20 @@ export function replay(entries: Iterable<Entry>, base: string): Map<string, Evol
 // equality holds equal to the folds. The fields evolve keeps in their
 // own shape, the label and receipt as commitments and the circle the
 // page never shows, stay the page's. Null for a write that makes no
-// event of an expense it already holds, a claim or a body's save, and
-// for a move its lifecycle does not make from the status shown, whose
-// refusal the write's answer brings. It keeps the expense's own
-// currency, which no lifecycle event changes. The server's guard still
-// decides whether the write may be made.
+// event of an expense it already holds, a claim or a body's save; for a
+// verdict, an approve, a refusal or a reimbursement, whose guard reads a
+// budget or a limit the page cannot see, so it shows once the notary
+// answers; and for a move its lifecycle does not make from the status
+// shown, whose refusal the write's answer brings. It keeps the expense's
+// own currency, which no lifecycle event changes. The server's guard
+// still decides whether the write may be made.
 export function intended(action: string, s: Expense, by: { actor: string; day: string }): Expense | null {
-  const e = event({ n: 0, op: `expense:expense:${action}`, actor: by.actor, date: by.day, payload: { expense: s.id }, v: versions }, s.currency)
-  const move: Move | undefined = (status.moves as Moves)[`expense:expense:${action}`]
+  const op = `expense:expense:${action}`
+  if ((actions as Record<string, { verdict?: boolean }>)[op]?.verdict) {
+    return null
+  }
+  const e = event({ n: 0, op, actor: by.actor, date: by.day, payload: { expense: s.id }, v: versions }, s.currency)
+  const move: Move | undefined = (status.moves as Moves)[op]
   if (!e || e.type === 'captured' || (move && !move.from.includes(s.status))) {
     return null
   }

@@ -72,8 +72,11 @@
 //   draws on a record's page posts a write the page predicts, by the
 //   `intends` of the page it is drawn on, its own, or of the extension
 //   drawing it, or, where it posts the owner's own command, of the
-//   owner's page; a create, marked `creates`, predicts nothing. A slice
-//   tools/intends.mjs lists is not yet held, a list that only shrinks.
+//   owner's page; a create, marked `creates`, predicts nothing, and a
+//   verdict, marked `verdict` on its label and its form, nothing: a
+//   verdict's form unmarked, or one marked posting none, is refused. A
+//   slice tools/intends.mjs lists is not yet held, a list that only
+//   shrinks.
 // - No graft joins the editor to what it embeds (`plugs`): an `embed`
 //   plug is a feat's own, on its own collection's page, and one in an
 //   app's `extends`, a graft's or a root's extension of another's page,
@@ -816,6 +819,14 @@ function ownersCommand(sources, dir, action, owner) {
   return ops.every((slice) => slice === owner)
 }
 
+// The verbs of the commands a slice, by its folder, marks `verdict` on
+// their labels in its `shared/models/commands.ts`, as
+// `'<slice>:<noun>:<verb>': ordered({ …, verdict: true })`.
+function verdicts(texts, dir) {
+  const text = texts.get(`${dir}/shared/models/commands.ts`) ?? ''
+  return new Set([...text.matchAll(/['"][a-z][\w-]*:[\w-]+:([\w-]+)['"]\s*:\s*(?:confluent|bounded|ordered)\(([^\n]*)\)/g)].filter((m) => /\bverdict\s*:\s*true\b/.test(m[2])).map((m) => m[1]))
+}
+
 // Immediate intent (`intents`): a `Form` a slice draws on a record's
 // page, in a block or the header's actions it places there, by its own
 // page or its extension of another's, or in a component one of those
@@ -824,9 +835,12 @@ function ownersCommand(sources, dir, action, owner) {
 // declares it, or, where it posts the page owner's own command, the
 // owner's page does. A create (`creates`), whose record no page shows
 // before it stands, predicts nothing; a form behind New is a create, and
-// is no block of a page. A slice `pending` names (tools/intends.mjs) is
-// not yet held, and one listed whose forms all predict, or that draws
-// none, is refused, so the list only shrinks. `sources` are every file's
+// is no block of a page. A verdict, a command its slice marks `verdict`
+// on its label, predicts nothing either: its form is marked `verdict`,
+// and one unmarked, or marked and posting none, is refused. A slice
+// `pending` names (tools/intends.mjs) is not yet held, and one listed
+// whose forms all predict, or that draws none, is refused, so the list
+// only shrinks. `sources` are every file's
 // `{ path, text }`, paths relative to the repository.
 export function intents(sources, pending = new Set()) {
   const out = []
@@ -853,6 +867,7 @@ export function intents(sources, pending = new Set()) {
   }
   const drawing = new Set()
   const held = new Map()
+  const mismatched = new Set()
   const check = (placer, own) => {
     const owner = owners.get(placer.collection)
     const dir = packageOf(placer.file)
@@ -865,11 +880,26 @@ export function intents(sources, pending = new Set()) {
       const lined = linedMarkup(texts.get(path))
       for (const m of lined.matchAll(/<Form\b/g)) {
         const tag = lined.slice(m.index, ending(lined, m.index, '>') + 1)
-        if (flag(tag, 'creates')) {
+        const action = tag.match(/\saction\s*=\s*(["'])([^"']*)\1/)?.[2]
+        // A verdict's form is marked so, and a form marked so posts one:
+        // the command its slice serves, or the owner's where it serves
+        // none by that name.
+        const poster = own || !owner || action === undefined || !ownersCommand(sources, dir, action, owner.slice) ? placer.slice : owner.slice
+        const posts = action !== undefined && verdicts(texts, poster === placer.slice ? dir : packageOf(owner.file)).has(action)
+        const marked = flag(tag, 'verdict')
+        if (posts !== marked) {
+          const at = `${path}:${lineAt(lined, m.index)}: ${placer.slice}'s form ${action ?? '(its action not a literal)'} on the ${placer.collection} page`
+          mismatched.add(
+            posts
+              ? `${at} posts a verdict, ${poster}'s ${action}, marked \`verdict\` on its label, which no page predicts; mark the form \`verdict\`, so its button is pending until the notary answers`
+              : `${at} is marked \`verdict\` and posts no verdict; take the mark off, or mark its command \`verdict\` on its label where its guard judges what the browser cannot see`,
+          )
+          continue
+        }
+        if (marked || flag(tag, 'creates')) {
           continue
         }
         drawing.add(placer.slice)
-        const action = tag.match(/\saction\s*=\s*(["'])([^"']*)\1/)?.[2]
         const predicted = placer.intends || (!own && owner?.intends && action !== undefined && ownersCommand(sources, dir, action, owner.slice))
         if (predicted) {
           continue
@@ -887,6 +917,7 @@ export function intents(sources, pending = new Set()) {
   for (const e of apps.flatMap((p) => p.extended)) {
     check(e, false)
   }
+  out.push(...mismatched)
   for (const [slice, refusals] of held) {
     if (!pending.has(slice)) {
       out.push(...refusals)

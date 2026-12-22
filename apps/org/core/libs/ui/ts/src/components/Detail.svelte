@@ -67,6 +67,7 @@
     comment,
     fields,
     refused = {},
+    foreseen = {},
     present = [],
     children,
   }: {
@@ -122,13 +123,20 @@
     // on the page that is its one button draws itself unavailable, its
     // reason its tooltip, and is judged again when it is made.
     refused?: Record<string, string>
+    // The verdicts on the record whose own guards refuse them on the record
+    // as read, each by its name with the guard's reason, drawn so only
+    // while the page draws the record as read (immediate intent).
+    foreseen?: Record<string, string>
     // Who else is on the record's page, by address: their discs in the
     // header, before its writes.
     present?: string[]
     children?: Snippet
   } = $props()
 
-  judging(() => refused)
+  judging(
+    () => refused,
+    () => foreseen,
+  )
 
   const id = $props.id()
   const first = $derived(!tab || tab === tabs[0]?.id)

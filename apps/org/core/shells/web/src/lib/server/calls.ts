@@ -1,4 +1,4 @@
-import { ask as asking, counts, made, named as fielded, ordered, read, tallied, texts, today, type Borrow, type Condition, type Db, type Source } from '@cella/org-db'
+import { ask as asking, counts, lent, made, named as fielded, ordered, read, tallied, texts, today, type Borrow, type Condition, type Db, type Form, type Source } from '@cella/org-db'
 import { defined, valued, valuing } from '@cella/org-field/api'
 import { columns as customs, type Listed } from '@cella/org-field/models'
 import { scoped } from '@cella/org-analytics/api'
@@ -11,7 +11,7 @@ import { circled, lensed, lensing } from '#lib/server/lens.ts'
 import { drawn, keeping, widening } from '#lib/server/reads.ts'
 import { port } from '#lib/server/analytics.ts'
 import { published } from '#lib/server/published.ts'
-import { mounted, queried, refusals, slices, source } from '#lib/server/slices.ts'
+import { mounted, queried, refusals, slices, source, verdicts } from '#lib/server/slices.ts'
 import { collection as owned, columns, counted, extending, look, nav, providing, views } from '#lib/slices.ts'
 
 // Which extensions a collection's read needs over every row, for the
@@ -289,7 +289,10 @@ function placing(spec: Spec, fs: Field[], url: URLSearchParams, today: string, t
 // none to the reader.
 export const item = {
   schema: texts(['name', 'id', 'search']),
-  run: (db: Db, arg: { name: string; id: string; search: string }, who: Reader) => item.read((fn) => fn(db), arg, who),
+  // Read on one connection, inside the one transaction its caller holds,
+  // as REST's read of an item is: it judges no verdict, whose dry run
+  // needs a transaction of its own to roll back.
+  run: (db: Db, arg: { name: string; id: string; search: string }, who: Reader) => item.read((fn) => fn(db), arg, who, false),
   // Its reads, each on a connection `borrow` lends for it alone: a page's
   // server lends each its own, so Postgres runs them at once, the record
   // and its extensions', then, once the record is read and so the
@@ -298,8 +301,9 @@ export const item = {
   // holds its connection only while it runs, never while it waits on
   // another: pages share the pool's six and wait their turn for one, but
   // no read holds one while it waits for the next, so none waits on
-  // itself.
-  async read(borrow: Borrow, { name, id, search }: { name: string; id: string; search: string }, who: Reader) {
+  // itself. `foresee`, its verdicts are judged last, each in a transaction
+  // its borrow lends and rolls back.
+  async read(borrow: Borrow, { name, id, search }: { name: string; id: string; search: string }, who: Reader, foresee = true) {
     const m = mounted(name)
     const one = m?.collection.item
     if (!m || !one) {
@@ -327,6 +331,9 @@ export const item = {
       borrow((db) => linking(db, name, id)),
       borrow((db) => embedding(db, [found, ...added.map(([, a]) => a)])),
     ])
+    // Then each verdict the reader holds the power for, judged by its own
+    // guards for the record, as the notary would judge it now.
+    const foreseen = foresee && who.actor && who.session ? await foreseeing(borrow, name, id, { actor: who.actor, device: who.session.device }, refused) : {}
     return {
       name,
       id,
@@ -334,6 +341,7 @@ export const item = {
       added: Object.fromEntries(added),
       viewer,
       refused,
+      foreseen,
       made: stamped[id] ?? null,
       day,
       jumps: jumped,
@@ -344,6 +352,38 @@ export const item = {
       retired: gone,
     }
   },
+}
+
+// A form with nothing in it: a verdict's, which reads no field, its
+// record its id.
+const unfilled: Form = { get: () => '', all: () => [], file: () => null }
+
+// Why the reader may not make each verdict a record's page offers, by its
+// name, of those `refused` leaves, whose power they hold: each made as a
+// dry run the notary judges (`dry` with `judged` in `@cella/org-db`'s
+// `Deps`), its load as the reader, its state in a transaction begun as
+// their device, every guard registered for its op run on what it would
+// leave by `cella.judge`, then rolled back, nothing signed or appended
+// (architecture.md, "Immediate intent"). Each is judged on the record as
+// read, which the page draws its verdict by only while it draws that
+// read; one that would apply says nothing, nor one whose form reads a
+// field, which is judged as it is made, on what was given.
+async function foreseeing(borrow: Borrow, name: string, id: string, who: { actor: string; device: string }, refused: Record<string, string>): Promise<Record<string, string>> {
+  const deps = {
+    ...lent(borrow),
+    actor: who.actor,
+    sign: () => Promise.reject(new Error('a dry run signs nothing')),
+    dry: { device: who.device, judged: true },
+  }
+  const judged = await Promise.all(
+    verdicts(name)
+      .filter(({ write, action }) => !(write in refused) && !Object.keys(action.fields ?? {}).length)
+      .map(async ({ write, action }) => {
+        const { done } = await action.run(unfilled, deps, id)
+        return done.state === 'refused' && done.reason ? [[write, done.reason] as const] : []
+      }),
+  )
+  return Object.fromEntries(judged.flat())
 }
 
 // Every Ref the page's bodies embed, its item's own and its extensions'

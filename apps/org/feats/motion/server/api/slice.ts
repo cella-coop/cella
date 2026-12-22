@@ -1,4 +1,6 @@
 import { plural, type Slice } from '@cella/org-db'
+import { verdicts } from '@cella/org-commands'
+import { actions } from '../../shared/models/commands.ts'
 import { kinds as policyKinds } from '@cella/org-policy'
 import { defaults, register } from '@cella/org-policy/api'
 import { close, postMessage, propose, vote } from './writes.ts'
@@ -24,6 +26,9 @@ export const slice: Slice = {
     'motion:policy:adopt',
     'motion:policy:end',
   ],
+  // Its verdicts, which a record's page judges by their own guards
+  // before it draws them (architecture.md, "Immediate intent").
+  verdicts: verdicts(actions),
   queries: { ...contract, ...queries, readable },
   collections: {
     motions: {

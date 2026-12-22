@@ -10,7 +10,9 @@
 // a write that stood is drawn as it left the record until the record is
 // read again, and one that did not as the record before it where a
 // write that stood earlier left it, else, never the read it was made on,
-// as it intended until the record, read again at once, lands.
+// as it intended until the record, read again at once, lands; and the
+// record is drawn as read only while no write is under way and none has
+// left it unread again (`asRead`).
 // Run by `cella test slice ui`.
 
 import { test } from 'node:test'
@@ -369,6 +371,19 @@ test('through the write path: a read that came while writes flew is drawn once t
   await r.done
   assert.equal(record.writing(), false)
   assert.equal(record.shown(parts[1].at, fresh), fresh, 'the read that came meanwhile, never a prediction over it')
+})
+
+test('the record is drawn as read while no write is under way and none has left it unread again, which a verdict judged as read holds of alone', async () => {
+  const { parts, record } = page()
+  assert.equal(record.asRead(), true, 'nothing written: as read')
+  const w = predict(record, 'withdraw')
+  assert.equal(record.asRead(), false, 'a write under way: the record drawn is the one it intends')
+  await tick()
+  w.wire.answer(stood)
+  await w.done
+  assert.equal(record.asRead(), false, 'ended, its read not yet come: drawn as the write left it')
+  parts[1].item = { status: 'exited' }
+  assert.equal(record.asRead(), true, 'read again: as read')
 })
 
 test("a field named as an object's own property is a field like any other", () => {

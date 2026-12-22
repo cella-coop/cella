@@ -31,6 +31,11 @@ export interface Grant {
   // asks, all or nothing where it does not (architecture.md, "Plural
   // calls"). A slice `tools/calls.mjs` lists declares it on every label.
   atomic?: Atomic
+  // A verdict: its guard judges what the browser cannot see, a limit, a
+  // budget or a tally, so no page predicts it and its form, marked
+  // `verdict` too, is pending until the notary answers (architecture.md,
+  // "Immediate intent").
+  verdict?: boolean
 }
 
 export type Atomic = boolean | 'caller'
@@ -79,6 +84,12 @@ export const ordered = (o: Omit<Ordered, 'label'> = {}): Ordered => ({ label: 'o
 export type Permission = `${string}:${string}:${string}`
 
 export type Commands = Record<Permission, Command>
+
+// The ops a slice's labels mark `verdict`, which its slice names to the
+// shell (`verdicts`), so a record's page judges each by its own guards
+// before it draws it (architecture.md, "Immediate intent").
+export const verdicts = (labels: Partial<Commands>): Permission[] =>
+  (Object.keys(labels) as Permission[]).filter((op) => labels[op]?.verdict)
 
 // An ordered command is Pending until its verdict; the others never wait. Until
 // rung 2 every command still meets the server's guards and triggers, so any of

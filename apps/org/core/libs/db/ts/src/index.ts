@@ -116,8 +116,12 @@ export interface Deps {
   // transaction `cella.begin` opens as `device`, the session's, and rolls
   // it back before `cella.submit`, so nothing is signed or appended and
   // no guard of the notary's runs; one that would apply settles as entry
-  // `DRY`, and nothing reacts to it.
-  dry?: { device: string }
+  // `DRY`, and nothing reacts to it. `judged`, each item is opened by
+  // `cella.item` and judged by `cella.judge` after its state, so every
+  // guard of the notary's runs on what it would leave before the
+  // rollback, as a record's page judges a verdict before it draws it
+  // (architecture.md, "Immediate intent").
+  dry?: { device: string; judged?: boolean }
 }
 
 // The entry a dry run's write that would apply names: none, since the
@@ -270,8 +274,11 @@ export async function write<T, L = void>(deps: Deps, w: Write<T, L>): Promise<Se
   const borrow = deps.borrow ?? holding(deps.db)
   try {
     if (deps.dry) {
+      const { device, judged } = deps.dry
       const l = await loading(deps.db, w)
-      return await rehearsed(borrow, deps.actor, w.op, deps.dry.device, (db, proof) => stating(w, l, db, proof))
+      return await rehearsed(borrow, deps.actor, w.op, device, (db, proof) =>
+        judged ? judging(db, w, l, proof, (v) => operated(kept(w.payload(v), deps.cause), deps.operator)) : stating(w, l, db, proof),
+      )
     }
     const request = plain(caused(w.request, deps.cause))
     const proof = await deps.sign(w.op, request)
@@ -326,6 +333,23 @@ async function rehearsed<R>(borrow: Borrow, actor: string, op: Permission, devic
       throw new Rehearsed(value)
     }),
   )
+}
+
+// A judged dry run's one write, as a call's item is judged: opened by
+// `cella.item` first in a savepoint of its own, its state, its deferred
+// checks made immediate, then `cella.judge` on the payload the real write
+// would log, so every guard of the notary's runs on what it leaves. A
+// refusal raises with the guard's reason, and the dry run's rollback
+// takes the savepoint with it.
+async function judging<T, L>(db: Db, w: Write<T, L>, l: Loaded<L>, proof: Proof, payload: (v: T) => unknown): Promise<T> {
+  await db.query('SAVEPOINT cella_item')
+  await db.query('SELECT cella.item(0)')
+  await db.query('SET CONSTRAINTS ALL DEFERRED')
+  const value = await stating(w, l, db, proof)
+  await db.query('SET CONSTRAINTS ALL IMMEDIATE')
+  await db.query('SELECT cella.judge($1)', [payload(value)])
+  await db.query('RELEASE SAVEPOINT cella_item')
+  return value
 }
 
 // A request naming the entry a plugin's effect follows, beside what it
@@ -485,7 +509,8 @@ export async function call<T, L = void>(deps: Deps, op: Permission, atomic: bool
   try {
     if (deps.dry) {
       const loaded = await loadings(deps.db, writes)
-      return await rehearsed(borrow, deps.actor, op, deps.dry.device, (db, proof) => trying(db, proof, atomic, writes, loaded))
+      const judged = deps.dry.judged ? (w: Write<T, L>, v: T) => operated(w.payload(v), deps.operator) : undefined
+      return await rehearsed(borrow, deps.actor, op, deps.dry.device, (db, proof) => trying(db, proof, atomic, writes, loaded, judged))
     }
     const requests = writes.map((w) => plain(w.request))
     const proof = await deps.sign(op, requests)
@@ -506,19 +531,34 @@ export async function call<T, L = void>(deps: Deps, op: Permission, atomic: bool
 }
 
 // A dry run's items, each its state in a savepoint of its own and rolled
-// back to it where it is refused, as a call's are, judged by nothing
-// past its state: no `cella.item` opens it and no `cella.judge` runs the
-// notary's guards on it. Where every item was refused, or the call is
-// atomic and any was, nothing would apply.
-async function trying<T, L>(db: Db, proof: Proof, atomic: boolean, writes: readonly Write<T, L>[], loaded: Loaded<L>[]): Promise<{ applied: T[]; refused: Refusal[] }> {
+// back to it where it is refused, as a call's are. Plain, judged by
+// nothing past its state: no `cella.item` opens it and no `cella.judge`
+// runs the notary's guards on it; `judged`, each opened by `cella.item`
+// and judged by `cella.judge` on the payload `judged` makes of it, as a
+// call's item is. Where every item was refused, or the call is atomic
+// and any was, nothing would apply.
+async function trying<T, L>(
+  db: Db,
+  proof: Proof,
+  atomic: boolean,
+  writes: readonly Write<T, L>[],
+  loaded: Loaded<L>[],
+  judged?: (w: Write<T, L>, v: T) => unknown,
+): Promise<{ applied: T[]; refused: Refusal[] }> {
   const applied: T[] = []
   const no: Refusal[] = []
   for (const [place, w] of writes.entries()) {
     await db.query('SAVEPOINT cella_item')
     try {
+      if (judged) {
+        await db.query('SELECT cella.item($1)', [place])
+      }
       await db.query('SET CONSTRAINTS ALL DEFERRED')
       const value = await stating(w, loaded[place], db, proof)
       await db.query('SET CONSTRAINTS ALL IMMEDIATE')
+      if (judged) {
+        await db.query('SELECT cella.judge($1)', [judged(w, value)])
+      }
       await db.query('RELEASE SAVEPOINT cella_item')
       applied.push(value)
     } catch (e) {

@@ -2146,7 +2146,48 @@ keeps what the write intended and is read again at once, tried again
 where a read fails, and is drawn as read once a read lands, so a refusal
 never draws a read the log has left behind. A record posts one write at a time. The
 guard stays in SQL and decides: the browser predicts what a write
-would leave, never whether it may be made. Expense's, bill's, proposal's, membership's, invoice's, timesheet's, task's, motion's, payslip's, project's, account's, contact's, document's, returns', meeting's and core person's forms are built
+would leave, never whether it may be made. A verdict is never
+predicted: a write whose guard judges what the browser cannot see, a
+limit, a budget or a tally, as expense's approve, refuse and reimburse
+and motion's close, is marked `verdict` on its label in its slice's
+`models/commands.ts`, and its form is marked `verdict` too, which the
+kit never predicts: its button is pending, at the kit's pace, and its
+record drawn as read until the notary answers, then the entry it
+settled, never a predicted Approved or Carried the notary may refuse.
+Its slice's `intends` returns null for it, and `ui-check` refuses a
+form posting a command its slice's models mark `verdict` that is not
+marked so, and a form marked `verdict` posting none. Before a record's
+page draws a verdict, the server judges that verdict's own guards for
+the record: each write the page offers whose op a slice's `verdicts`
+names, read from its labels (`verdicts` in `@cella/org-commands`), and
+whose power the reader holds, is made as a dry run the notary judges
+(`dry` with `judged` in `@cella/org-db`'s `Deps`): its load as the
+reader, its state in a transaction `cella.begin` opens as the session's
+device, the item opened by `cella.item` and judged by `cella.judge`, so
+every guard registered for the op runs on what the write would leave,
+as the notary runs them, then rolled back before any `cella.submit`,
+nothing signed or appended. The page draws the write available, or
+unavailable with the guard's reason and fix, the words the notary
+refuses it with, as it draws a missing power: an approve beyond the
+approver's budget for the month, a close before its deadline. Its
+judgment comes apart from the powers', the page's `foreseen` beside its
+`refused`, and holds of the record as read: while a write on the record
+is under way, or the record it left is not yet read again, the kit sets
+it aside (`asRead` in `RecordState`), since no reading judged the record
+the page then predicts. What it found never stands in for the notary's
+answer: pressed, a verdict is pending until the notary answers, judging
+it again on the state then. A slice's conformance test holds the check
+equal to the notary over generated states, each verdict of the slice
+made first as the judged dry run and then signed and submitted on a
+record alike: expense's approve, refuse and reimburse over each status,
+claimant, approver's limit and enabling, and motion's close over each
+deadline, close, consulted circle and seat, applied by both or refused
+by both in the same reason and fix. REST's read of an item, in the one
+transaction its caller holds, judges no verdict. A
+check that reaches `cella.judge` holds the head's lock for its few
+milliseconds, as a write does, and one its handler refuses first takes
+none; the reactions to a verdict, its effects, are not judged before
+it, and a collection's menus judge a verdict's power alone. Expense's, bill's, proposal's, membership's, invoice's, timesheet's, task's, motion's, payslip's, project's, account's, contact's, document's, returns', meeting's and core person's forms are built
 so, each by its own evolve (L4); the log keeps a personal value only as
 its commitment, so a person's rename shows the name its form sends
 where evolve sets it. A graft's form shows its result by the evolve of

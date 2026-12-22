@@ -1,6 +1,6 @@
 +++
 title = "account-motion"
-updated = 2026-12-19
+updated = 2026-12-22
 +++
 
 The statutes' capital terms, a rule the members adopt by motion, and the
@@ -15,7 +15,11 @@ which this graft reads.
 - The op `account:terms:adopt` is registered by `motion.register_cite`, so
   `membership-motion`'s `carried` attaches to it: the motion closed
   and passed on its roll, and the motion feat's `mandated`, that its
-  circle holds `adopt-policy`, the power it registers with it.
+  circle holds `adopt-policy`, the power it registers with it. The
+  motion is the op's whole authority: it holds no power of its own and
+  binds no end, the policy its guards read among them, so
+  `tools/guarded.mjs` lists it apart, in `unpowered`, with why
+  ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 - It registers by `motion.register_cite` the actions a passed motion
   carries into the books once it admits or excludes a member,
   `account:account:freeze`, `account:capital:subscribe` and

@@ -1,6 +1,6 @@
 +++
 title = "motion-returns"
-updated = 2026-12-18
+updated = 2026-12-22
 +++
 
 A year's distribution and the motion of the assembly that approves its
@@ -57,6 +57,10 @@ motion-returns reads the feats it joins only through their published queries, ne
   mandates of the motion's circle: `adopt-policy` for the terms adopted,
   `approve-distribution` for approving, the
   distribution and the credits of shares that follow an approval.
+  The motion is each op's whole authority: none holds a power of its
+  own or binds an end, the policy `returns:terms:adopt`'s guards read
+  among them, so `tools/guarded.mjs` lists each apart, in `unpowered`,
+  with why ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 Each guard's conditions are motion-returns' rules, declared once as
 data in `shared/models/rules.ts` ([guards from

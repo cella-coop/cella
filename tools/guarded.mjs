@@ -18,14 +18,11 @@
 export const pending = new Set([
   'account:account:draw',
   'account:own:withdraw',
-  'account:terms:adopt',
-  'circle:circle:amend',
   'membership:member:apply',
   'motion:motion:propose',
   'payslip:run:generate',
   'proposal:proposal:adopt',
   'proposal:proposal:withdraw',
-  'returns:terms:adopt',
 ])
 
 // unpowered: the grafts' own ops a graft guards that hold no power of
@@ -44,12 +41,15 @@ export const unpowered = new Map([
   ['account:account:freeze', "an action a motion carries out, cited by account-motion: the motion excluding the member, judged by motion.carried and account_membership.freezes"],
   ['account:capital:subscribe', "an action a motion carries out, cited by account-motion: the motion admitting the member, judged by motion.carried and account_membership_transaction.subscribes"],
   ['account:capital:withdraw', "an action a motion carries out, cited by account-motion: the motion excluding the member, judged by motion.carried and account_membership_transaction.withdraws"],
+  ['account:terms:adopt', "a rule a motion adopts, cited by account-motion: the motion adopting the statutes' capital terms, judged by motion.carried, motion.mandated, account_motion.adopts and account.adopts"],
   ['circle-person:support:end', 'an action a motion carries out, cited by membership-motion: its power, seat-member, is the collective mandate the motion grants, judged by motion.carried and membership_motion.ends_support'],
   ['circle-person:support:grant', 'an action a motion carries out, cited by membership-motion: its power, seat-member, is the collective mandate the motion grants, judged by motion.carried and membership_motion.supports'],
+  ['circle:circle:amend', "an action a motion carries out, cited by membership-motion: the motion amending the circle, judged by motion.carried, motion.mandated and membership_motion.amends"],
   ['membership-motion:scope:found', "the log's first entry, checked as first: no circle, seat or power stands before it to judge an end by"],
   ['motion-proposal:ballot:cast', "a member's stance on a motion, registered by motion.register_stance: its power, vote, is the one the motion's procedure gives the seats on its roll, judged by motion_proposal.casts and motion.operated"],
   ['motion-proposal:choices:adopt', 'an action a motion carries out, cited by motion-proposal: its power, adopt-policy, is the collective mandate the motion grants, judged by motion.carried'],
   ['returns:distribution:approve', "an action a motion carries out, cited by motion-returns: the motion approving the year's distribution, judged by motion.carried, motion_returns.approves and the books grafts' guards on the split"],
   ['returns:distribution:distribute', "an action a motion carries out, cited by motion-returns: the motion approving the year's distribution, judged by motion.carried and returns_transaction.posted"],
   ['returns:part:employ', "an action a motion carries out, cited by motion-returns: the motion approving the year's distribution, judged by motion.carried and account_membership_returns_transaction.employs"],
+  ['returns:terms:adopt', "a rule a motion adopts, cited by motion-returns: the motion adopting the work share's terms, judged by motion.carried, motion.mandated, motion_returns.adopts and returns.copies"],
 ])

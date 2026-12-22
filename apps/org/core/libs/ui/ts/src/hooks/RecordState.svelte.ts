@@ -1,6 +1,7 @@
 import { IntentState } from './IntentState.svelte.ts'
 import { Chain } from '../models/chain.ts'
 import { failed, lost, took, type Answer } from '../post.ts'
+import type { WriteState } from './WriteState.svelte.ts'
 
 // What a record's page predicts of a write on it (`Page`'s `intends`):
 // the record as the write `action` would leave it, made by `by.actor` on
@@ -272,6 +273,67 @@ export class RecordState {
     })
   }
 
+  // The record read now, by its owner's address, and its read's stamp.
+  address(): string | undefined {
+    return this.#read()?.[0]?.at
+  }
+
+  stamp(): string | undefined {
+    const parts = this.#read()
+    return parts ? stamped(parts) : undefined
+  }
+
+  // Posts again each write a closed tab kept on the record read now and
+  // left in flight (`WriteState`'s `keep`), oldest first, under the key it
+  // first went with, so the server makes it once: drawn as its page
+  // predicts it, as a form's write is, or sent behind the record's
+  // writes. Only one made over the read the page has now is sent; any
+  // other, and every one after a write that did not stand, is dropped,
+  // and a notice says which.
+  async replay(writes: WriteState): Promise<void> {
+    const at = this.address()
+    if (!at) {
+      return
+    }
+    const stamp = this.stamp()
+    let broken = false
+    for (const kept of await writes.left(at, 'record')) {
+      if (broken || kept.draft.was !== stamp) {
+        writes.drop(kept, broken ? 'a write made before it was not' : 'the record changed since it was made')
+        continue
+      }
+      const { write, fields } = kept.draft
+      const route = writes.route.pin()
+      const answer = await writes.replay(kept, async () => {
+        const posting = () => writes.resend(kept.draft, route)
+        const predicted = this.intends(write, writes.actor, named(fields))
+        if (predicted) {
+          const { answer } = await writes.intend(predicted.intent, predicted.value, predicted.posting(posting))
+          await predicted.finish(answer)
+          return answer
+        }
+        const behind = this.after(write)
+        const answer = await writes.shown(behind ? behind.posting(posting)() : posting())
+        await behind?.finish(answer)
+        return answer
+      })
+      broken = !took(answer)
+    }
+  }
+
+  // Replays what was kept on each record the page reads, once a read of
+  // it first lands (`replay`); made as the page mounts.
+  replays(writes: WriteState) {
+    const done = new Set<string>()
+    $effect(() => {
+      const at = this.address()
+      if (at && !done.has(at)) {
+        done.add(at)
+        void this.replay(writes)
+      }
+    })
+  }
+
   // Why the record shown is the one read last again, if `action`'s write
   // is the one that did not stand, once no write on its part is under way.
   refused(action: string): string | null {
@@ -283,4 +345,28 @@ export class RecordState {
     }
     return null
   }
+}
+
+// A record read's stamp: what a write kept as it left was made over,
+// told from another read by its text, hashed short (FNV-1a).
+export function stamped(parts: { at: string; item: unknown }[]): string {
+  const text = JSON.stringify(
+    parts.map((p) => [p.at, p.item]),
+    (_, v) => (typeof v === 'bigint' ? `${v}n` : v),
+  )
+  let h = 0x811c9dc5
+  for (let i = 0; i < text.length; i++) {
+    h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0
+  }
+  return `${text.length.toString(36)}.${h.toString(36)}`
+}
+
+// A kept write's fields, by name, as a page predicts from them.
+const named = (pairs: [string, string][]): Fields => {
+  const out: Fields = Object.create(null)
+  for (const [k, v] of pairs) {
+    const had = out[k]
+    out[k] = had === undefined ? v : [had].flat().concat(v)
+  }
+  return out
 }

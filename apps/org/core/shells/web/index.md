@@ -54,6 +54,15 @@ run is over forgotten first. A post refused before its run starts, as
 one past the relay's caps, keeps none, so its retry runs; a restart of
 the server forgets every key.
 
+A page's own writes take a key the same way: one the page keeps as it
+leaves names it, in a `Form`'s key field, which the shell takes out of
+the fields its command reads (`keyOf`), or a `send`'s `key`
+(`#lib/remote/sent.ts`), and runs once for its person, its body its
+address, its write and its fields by name, each field's texts in order
+(`onced` in `#lib/remote/write.ts`), so a form's post and its replay by
+`send` after the tab that made it closed read as one body
+([leaving a page](../../libs/ui/index.md)).
+
 A command's post to `/api/<feat>/<verb>?dry` is a dry run
 (`rehearse` in `#lib/server/write.ts`): it starts no run, so nothing is
 signed, and its handler loads, decides and writes its state in a

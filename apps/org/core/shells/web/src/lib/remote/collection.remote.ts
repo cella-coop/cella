@@ -5,7 +5,7 @@ import { failed } from '#lib/server/write.ts'
 import { item } from './item.remote.ts'
 import { sent } from './sent.ts'
 import { served } from './serve.ts'
-import { answer, keyed, pairs, posted, written } from './write.ts'
+import { answer, keyed, keyOf, onced, pairs, posted, written } from './write.ts'
 
 // A collection's rows a page at a time, with its counts, its values and
 // its about, as the `[collection]` page reads them.
@@ -37,14 +37,16 @@ const touchedByBody = () => [collection, within, offers, offersWithin, index]
 
 // A write on a collection's page or an item's, by the write its
 // collection's slices name, keyed by the collection, the item and the
-// write (`write.for(key)`): its fields as the form posts them.
+// write (`write.for(key)`): its fields as the form posts them, and the
+// idempotency key it goes with where the page keeps it (`keyOf`).
 export const write = form('unchecked', async (data: Record<string, unknown>) => {
   const key = keyed(data.id, ['collection'], ['id'])
   if (typeof key === 'string') {
     return failed(400, key)
   }
   const { collection: name, id } = key.at
-  return answer(await written(action(name!, key.write), key.write, posted(data), id), touched())
+  const fields = posted(data)
+  return answer(await written(action(name!, key.write), key.write, fields, id, onced(keyOf(data), key, fields)), touched())
 })
 
 // The same write posted without a form, by a page's script: a dropped
@@ -61,5 +63,5 @@ export const send = command(sent, async (given) => {
   }
   const act = action(key.at.collection!, name)
   const data = 'fields' in given ? pairs(given.fields) : { items: given.items.map((i) => ({ fields: pairs(i.fields), id: i.id })), atomic: given.atomic }
-  return answer(await written(act, name, data, key.at.id), act?.op.includes(':body:save') ? touchedByBody() : touched())
+  return answer(await written(act, name, data, key.at.id, onced(given.key, key, data)), act?.op.includes(':body:save') ? touchedByBody() : touched())
 })

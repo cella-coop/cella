@@ -232,7 +232,19 @@
   const pinned = usePinned()
   const drag = useDrag()
   const writes = useWrites()
-  const moves = useMoves()
+  // Its moves are kept by its page and its name, as a record's tabs may
+  // list several collections.
+  const where = () => `${page.url.pathname}#${name}`
+  const moves = useMoves(where)
+  // A drop a closed tab left in flight on this board is posted again
+  // once the board shows its card, as it mounts or once its rows bring
+  // the card, but only where its card still reads the column it left;
+  // moved since, it is dropped and a notice says so. One whose card the
+  // board does not show is left free for whichever shows it.
+  moves.resume(
+    () => rows.map((r) => ({ id: r.id, column: (by: string) => String(column(by)?.value(r) ?? '—') })),
+    (write, to) => !!shifts.find((x) => x.action === write && x.to.includes(to))?.decides,
+  )
   // New: the shell's one Dialog, holding the create forms.
   const create = useCreate()
 

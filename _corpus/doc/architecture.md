@@ -2141,6 +2141,7 @@ slice makes goes through the kit's write path, `@cella/org-ui`'s
 | Refused or failed | The element returns to its last confirmed value and says why, in the guard's words. |
 | Written again | The element posts one write at a time: a newer write supersedes any still waiting, which is never sent, so no stale request holds a slot of the server's; an answer to one superseded in flight is ignored. |
 | Retried | A command names the state it sets, never a delta from the one before, so sending it twice is the same as once; a send that got no answer is sent once more, over REST under the same idempotency key ([rest](#rest)). |
+| Left | While a write is under way the page asks before the tab is left, and a move inside the shell asks nothing, since the write goes on; a form's write on a record, a create and a drop a closed tab left in flight are kept in the browser and posted again under their idempotency key as their page mounts, a record's and a drop's only where the record or the card still reads as it was made over. |
 
 The kit shows the intended value at once where the element holds a
 value the write sets: a drawer's property and a setting. A form whose

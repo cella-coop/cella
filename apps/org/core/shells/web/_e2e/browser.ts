@@ -40,10 +40,32 @@ async function firefoxLaunch(): Promise<Browser> {
   return browser
 }
 
+// A page asks before it is left while a write is under way
+// (`beforeunload`), and Playwright dismisses a dialog no listener
+// answers, which keeps the page, so a scenario reloading or going on
+// while a write flies would wait on the prompt for good. Every context
+// these browsers open leaves as a person choosing Leave does, and
+// dismisses any other dialog as Playwright would; a scenario listening
+// for a page's dialogs itself answers them alone, as `left` does.
+function leaving(browser: Browser): Browser {
+  const open = browser.newContext.bind(browser)
+  browser.newContext = async (...options) => {
+    const context = await open(...options)
+    context.on('dialog', (dialog) => {
+      // A page is an EventEmitter, whose listeners its type leaves out.
+      if (!(dialog.page() as unknown as { listenerCount(event: string): number } | null)?.listenerCount('dialog')) {
+        void (dialog.type() === 'beforeunload' ? dialog.accept() : dialog.dismiss())
+      }
+    })
+    return context
+  }
+  return browser
+}
+
 const engines: Record<string, () => Promise<Browser>> = {
-  chromium: () => chromium.launch(),
-  firefox: firefoxLaunch,
-  webkit: () => webkit.launch(),
+  chromium: () => chromium.launch().then(leaving),
+  firefox: () => firefoxLaunch().then(leaving),
+  webkit: () => webkit.launch().then(leaving),
 }
 
 // The browsers run, each by its name and how it launches.

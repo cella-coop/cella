@@ -23,12 +23,18 @@ export function unbound(spelt: string): string {
   return spelt.replace(/__|_([0-9a-f]{4})/g, (_, hex: string | undefined) => (hex ? String.fromCharCode(parseInt(hex, 16)) : '_'))
 }
 
+// The field a `write` form's post carries its idempotency key in, bound
+// as every field is, so SvelteKit's remote form holds it as its own: no
+// command's field, so `fielded` leaves it out, and the shell takes it out
+// of what it hands the command.
+export const keyField = '$key'
+
 // The fields a `write` form bound to `form` submits, `entries` as its
 // `FormData` gives them, by the names the page gave them: a field given
 // once its text, one given several times its texts in order. A file, and
-// an entry bound to no field of `form`, is none of them. The record has no
-// prototype, so a field named `constructor` or `__proto__` is a field like
-// any other.
+// an entry bound to no field of `form`, is none of them, nor is the post's
+// key (`keyField`). The record has no prototype, so a field named
+// `constructor` or `__proto__` is a field like any other.
 export function fielded(entries: Iterable<[string, unknown]>, form: string): Record<string, string | string[]> {
   const out: Record<string, string | string[]> = Object.create(null)
   const tail = `[]/${form}`
@@ -37,6 +43,9 @@ export function fielded(entries: Iterable<[string, unknown]>, form: string): Rec
       continue
     }
     const name = unbound(k.slice(2, -tail.length))
+    if (name === keyField) {
+      continue
+    }
     const had = out[name]
     out[name] = had === undefined ? v : [had].flat().concat(v)
   }

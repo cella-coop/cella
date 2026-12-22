@@ -2,7 +2,7 @@
   import { onMount } from 'svelte'
   import { afterNavigate } from '$app/navigation'
   import { page } from '$app/state'
-  import { Gate, Shell, providePlugins, useHydration, useWrites } from '@cella/org-ui'
+  import { Gate, Shell, provideFlags, providePlugins, useHydration, useWrites } from '@cella/org-ui'
   import { index } from '#lib/remote/collection.remote.ts'
   import { shell } from '#lib/remote/session.remote.ts'
   import { nav, plugs } from '#lib/slices.ts'
@@ -35,6 +35,11 @@
       writes.dismiss()
     }
   })
+
+  // The scope's change flags, from what the shell reads below, for a
+  // feat's client to branch on (`useFlag`); handed down lazily, before
+  // the script awaits, so a flag read reads the shell's latest.
+  provideFlags(() => data.flags)
 
   // What the shell reads, awaited before it draws, so the server renders
   // it whole; a write that took or reached a verdict refreshes it.

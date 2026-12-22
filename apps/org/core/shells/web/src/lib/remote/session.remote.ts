@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit'
 import { command, getRequestEvent, query } from '$app/server'
-import { done as made, lent, texts, type Joining } from '@cella/org-db'
+import { done as made, flags, lent, texts, type Joining } from '@cella/org-db'
 import { scope } from '@cella/org-log/api'
 import { safe } from '#lib/server/back.ts'
 import { shell as call } from '#lib/server/calls.ts'
@@ -23,11 +23,14 @@ import { answer, poster } from './write.ts'
 // before it resets and, once its room's first member has signed in, when
 // its lifetime ends however busy (`ends`, 0 before then), and whether the
 // viewer left the drawer open, which the shell's toggle keeps in a
-// cookie. Signed out, the scope and whether it is a demo's, which the
-// sign-in page and an invitation's link wear.
+// cookie; and each change flag the build declares, on or off in this
+// scope, which a feat's client reads by `useFlag`. Signed out, the
+// scope and whether it is a demo's, which the sign-in page and an
+// invitation's link wear.
 export const shell = query(() =>
   served(async (db, who) => ({
     ...(await call.run(db, who)),
+    flags: await flags(db),
     dev,
     demo,
     copy,

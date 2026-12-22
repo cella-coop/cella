@@ -1,6 +1,6 @@
 +++
 title = "UI"
-updated = 2026-12-21
+updated = 2026-12-22
 +++
 
 The shell's design system (`@cella/org-ui`): the tokens, the one shell,
@@ -1899,6 +1899,14 @@ a plug into a socket its tie's host does not declare and two ties of
 one name. The root's layout hands them down with `providePlugins(plugs)`,
 and a host's component reads a socket's with `usePlugins(socket)`, none
 where nothing fills it or no root handed any down.
+
+A feat's client reads a change flag of its own, a change not yet whole
+([flags](../../../../../_corpus/doc/architecture.md#flags)), by
+`useFlag(feat, name)`, a getter of whether this scope turned it on. The
+root's layout hands the scope's flags down once, `provideFlags`, from
+what the shell reads, lazily, so a page sees the shell's latest; a flag
+the scope does not hold throws, never reading as off, and with no root
+handing flags down, as in a component's own test, every flag reads off.
 
 ## Presence
 

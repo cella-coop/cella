@@ -8079,8 +8079,8 @@ person is no setting.
 A feat's `feat.toml` names it, its category, the feats it requires, its
 group, the sidebar section it opens in (home, governance, office, work,
 payments, ledger, equity, or platform, which is Settings' own sidebar),
-whether it is built in, the rung it arrives at and the grafts it
-declares.
+whether it is built in, the rung it arrives at, the grafts it
+declares and its change flags ([flags](#flags)).
 
 Its **category** (`category`) is the label a coop finds it under, by who
 in the coop uses it: governance, business, operations, people, finance
@@ -8122,12 +8122,36 @@ Three say it, each apart
   a graft's where any feat it joins is not enabled, and a retired
   feat's in every circle.
 
-- *proposed*: a change inside a feat, not yet whole, wants a flag finer
-  than install, layout or enabling, since neither waits on one change: it is
-  declared in the feat's own code, beside its [feat
-  flags](#feat-flags) in `feat.toml` or nearer the change itself, never
-  in core's tables, which hold the coarse ones; it is turned on by the
-  operator, for one scope, never by a member and never by motion,
-  since it governs no one's rights; and once the change is whole, the
-  flag and the branch it chose between are both removed in the commit
-  that finishes it, never left standing once nothing reads it.
+A change inside a feat, not yet whole, sits behind a **change flag**,
+finer than install, layout or enabling, since none of them waits on one
+change. A scope is its database, so a change flag ships in a release
+and stays off in every scope until the operator turns it on in one:
+
+- **declared** in the feat's own `feat.toml`, `flags = ["split"]`, each
+  a lowercase word or words joined by hyphens, beside its [feat
+  flags](#feat-flags), never in core's tables, which hold the coarse
+  ones. `cella migrate` writes a row, off, into the notary's
+  `cella.flag` for each flag the build's feats declare, and drops one
+  no feat declares any longer, its setting with it
+  ([the notary](../../apps/org/core/notary/index.md#surface)).
+- **read** by the feat alone: its server by `flagged(db, '<feat>',
+  '<name>')` in `@cella/org-db`, its SQL by `cella.flagged('<feat>',
+  '<name>')`, and its client by `useFlag('<feat>', '<name>')` in
+  `@cella/org-ui`, from the flags the shell reads with every page
+  (`shell`, handed down by the root's `provideFlags`). Each refuses a
+  flag the build does not declare, never reading it as off.
+- **turned on** by the operator, for one scope, by `cella flag on
+  <feat> <name> [--url URL]` (`cella.turn`, which only the database's
+  owner may call), and off by `cella flag off`; never by a member and
+  never by motion, since it governs no one's rights, so no entry
+  carries it and a fold's database holds none
+  ([the cli](../../apps/org/core/shells/cli/index.md)).
+- **removed** once the change is whole: the flag and the branch it
+  chose between go in the commit that finishes it, never left standing
+  once nothing reads it.
+
+- *enforced* (`cella.flagged`, `cella.turn` at run time; `cella test
+  slice db`): a change flag is read and turned only where its feat
+  declares it, and turned only by the database's owner.
+- *convention*: a feat reads only its own flags, and a flag goes with
+  the commit that makes its change whole.

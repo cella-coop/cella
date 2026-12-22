@@ -1,13 +1,17 @@
 <script lang="ts">
   import { base, exact, Field, Form, Section, Stats, Table, type Column } from '@cella/org-ui'
   import type { Time } from '../../shared/models/booking.ts'
+  import { useLog } from '../hooks/useLog.ts'
 
   // The project's time: its hours and what its billable hours spent of the
   // budget, or that they are withheld from the reader or why they could
   // not be read, who worked them, the latest entries, one its reader
   // cannot read Restricted, and logging time against it as the acting
-  // member, for the circle they name.
+  // member, for the circle they name among those they sat in on the
+  // entry's day.
   let { data }: { data: Time; id: string } = $props()
+
+  const log = useLog(() => data)
 
   type Who = Time['members'][number]
   type Row = Time['entries'][number]
@@ -42,11 +46,11 @@
   />
   {#if !data.archived}
     <Form creates action="log" submit="Log time" tone="quiet" inline>
-      <Field label="Day" name="day" type="date" value={data.today} required />
+      <Field label="Day" name="day" type="date" bind:value={() => log.day, (v) => (log.day = String(v ?? ''))} required />
       <Field label="Hours" name="hours" placeholder="7" required />
       <Field label="Kind" name="billable" options={kinds} value="billable" />
-      {#if data.circles.length}
-        <Field label="Circle" name="circle" options={data.circles.map((c) => ({ value: c.id, label: c.name }))} value={data.circles[0].id} />
+      {#if log.circles.length}
+        <Field label="Circle" name="circle" options={log.circles.map((c) => ({ value: c.id, label: c.name }))} value={log.circles[0].id} />
       {/if}
       <Field label="Note" name="note" />
     </Form>

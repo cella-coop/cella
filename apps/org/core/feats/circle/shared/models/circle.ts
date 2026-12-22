@@ -88,6 +88,20 @@ export const offering = (sat: Sat[], first: string | null): Sat[] => [
   ...sat.filter((c) => c.id !== first),
 ]
 
+// A circle a person has sat in, by any seat, with each seat's span: from
+// `since`, open where null, until the day before `until`, open where
+// null.
+export interface Spans extends Sat {
+  spans: { since: string | null; until: string | null }[]
+}
+
+// The circles of `spans` sat in on `day`, in their order, as `sitting`
+// reads them for a span of that one day.
+export const sittingOn = (spans: Spans[], day: string): Sat[] =>
+  spans
+    .filter((c) => c.spans.some((s) => (s.since === null || s.since <= day) && (s.until === null || s.until > day)))
+    .map(({ id, name }) => ({ id, name }))
+
 // A circle to create, by the motion that creates it, which the write
 // cites.
 export interface Create {

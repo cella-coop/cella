@@ -31,6 +31,41 @@ WHERE (m.kind = 'policy' AND m.args ->> 'kind' IN ('mandate', 'right'))
   OR (m.kind = 'end' AND EXISTS (SELECT FROM circle.mandate x WHERE x.policy = m.args ->> 'policy'))
   OR (m.kind = 'end' AND EXISTS (SELECT FROM circle.right x WHERE x.policy = m.args ->> 'policy'));
 
+-- The circle an action a motion of `decider` carries concerns, read by
+-- the op that carries it out from its arguments at the proposal, or from
+-- its write's payload: for a mandate or a right adopted or ended, the
+-- circle `motion.circle_action` names; for another policy, the deciding
+-- circle's own; for a write naming a circle, that circle, as a seat's;
+-- for one naming a role, the role's circle; and for any other, as an
+-- admission, the assembly, since it concerns the whole coop. A collective
+-- mandate carries the action only where its scope covers it
+-- (`circle.holds`).
+CREATE FUNCTION motion.concerns(op text, args jsonb, decider text) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT CASE
+    WHEN concerns.op = 'motion:policy:adopt' THEN coalesce(
+      CASE WHEN concerns.args ->> 'kind' IN ('mandate', 'right') THEN coalesce(
+        motion.marked(concerns.args ->> 'wording') ->> 'circle',
+        (SELECT nullif(r.circle, '*') FROM circle.role r WHERE r.id = motion.marked(concerns.args ->> 'wording') ->> 'role')
+      ) END,
+      concerns.decider)
+    WHEN concerns.op = 'motion:policy:end' THEN coalesce(
+      (SELECT coalesce(c.id, k.circle, nullif(r.circle, '*'))
+       FROM circle.mandate x
+       LEFT JOIN circle.circle c ON c.id = x.grantee
+       LEFT JOIN circle.role r ON r.id = x.grantee
+       LEFT JOIN circle.grantee k ON k.id = x.grantee AND k.kind = 'circle_role'
+       WHERE x.policy = concerns.args ->> 'policy'),
+      concerns.decider)
+    WHEN concerns.args ? 'circle' THEN concerns.args ->> 'circle'
+    WHEN concerns.args ? 'role' THEN coalesce(
+      (SELECT nullif(r.circle, '*') FROM circle.role r WHERE r.id = concerns.args ->> 'role'),
+      circle.assembly())
+    ELSE circle.assembly()
+  END;
+END;
+
 -- Whether a motion of the circle `decider` may decide about the circle
 -- `subject`, never by where either sits, since circles never nest: the
 -- assembly decides about every circle, and any other circle about every
@@ -49,10 +84,12 @@ END;
 
 -- The circle a proposal about `subject` is put to: a circle other than
 -- the assembly that may decide about it and holds, on `day`, a collective
--- mandate for every power in `powers`, the first by id; or else the
+-- mandate for every power in `powers` whose scope covers `subject`
+-- (`circle.holds`), the first by id; or else the
 -- assembly, which holds every power inherently. For a grant, `grant`
--- carries its values, its power, its limit and budget in cents, its
--- period and its scope, and the days it applies from and until, and the
+-- carries its values, its power, its grantee, on which its scope
+-- resolves, its limit and budget in cents, its period and its scope,
+-- and the days it applies from and until, and the
 -- circle also holds a collective mandate for its power, standing on the
 -- day the grant applies from, or else `day`, that a mandate of those
 -- values over those days, until its until or none, is no wider than
@@ -66,7 +103,7 @@ BEGIN ATOMIC
     (SELECT c.id FROM circle.circle c
      WHERE NOT c.assembly
        AND motion.decides(c.id, coalesce(decider.subject, '*'))
-       AND NOT EXISTS (SELECT FROM unnest(decider.powers) w(power) WHERE NOT circle.holds(c.id, w.power, decider.day))
+       AND NOT EXISTS (SELECT FROM unnest(decider.powers) w(power) WHERE NOT circle.holds(c.id, w.power, decider.day, decider.subject))
        AND (decider."grant" IS NULL OR EXISTS (
          SELECT FROM circle.mandate u
          JOIN circle.grantee g ON g.id = u.grantee AND g.kind = 'circle'
@@ -80,6 +117,7 @@ BEGIN ATOMIC
            AND (u.revoked IS NULL OR u.revoked > t."from")
            AND circle.wider(
              decider."grant" ->> 'power',
+             decider."grant" ->> 'grantee',
              ((decider."grant" ->> 'limit')::bigint)::cella.amount,
              ((decider."grant" ->> 'budget')::bigint)::cella.amount,
              decider."grant" ->> 'per',
@@ -164,10 +202,10 @@ BEGIN ATOMIC
            3
     FROM motion.granting(grant_flaw.wording) v
     CROSS JOIN LATERAL (
-      SELECT circle.parent_for(grant_flaw.issuer, v.power, v."limit", v.budget, v.per, v.scope, grant_flaw."from", grant_flaw.until) AS id
+      SELECT circle.parent_for(grant_flaw.issuer, v.power, v.grantee, v."limit", v.budget, v.per, v.scope, grant_flaw."from", grant_flaw.until) AS id
     ) p
     CROSS JOIN LATERAL (
-      SELECT circle.wider(v.power, v."limit", v.budget, v.per, v.scope, grant_flaw."from", grant_flaw.until, p.id) AS wider
+      SELECT circle.wider(v.power, v.grantee, v."limit", v.budget, v.per, v.scope, grant_flaw."from", grant_flaw.until, p.id) AS wider
     ) w
     WHERE grant_flaw.issuer IS DISTINCT FROM circle.assembly()
       AND (p.id IS NULL OR w.wider IS NOT NULL)
@@ -207,7 +245,7 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT m.n, m.kind, d.closed IS NOT NULL, g.id,
          CASE WHEN d.closed IS NULL AND m.kind = 'policy'
-           THEN circle.parent_for(d.circle, v.power, v."limit", v.budget, v.per, v.scope, t.day, t.until, ARRAY[nullif(m.args ->> 'replaces', '')])
+           THEN circle.parent_for(d.circle, v.power, v.grantee, v."limit", v.budget, v.per, v.scope, t.day, t.until, ARRAY[nullif(m.args ->> 'replaces', '')])
            ELSE g.parent END,
          CASE WHEN d.closed IS NULL AND m.kind = 'policy'
            THEN (SELECT f.reason FROM motion.grant_flaw(d.circle, m.args ->> 'wording', t.day, t.until) f) END,

@@ -164,7 +164,7 @@ export async function ruling(db: Db, circle: string): Promise<Ruling | null> {
             json_build_object('circle', d.id, 'name', d.name, 'deadline', to_char(cella.verdict_date() + 14, 'YYYY-MM-DD')) AS decider,
             c.name || '''s settings change only by a rule a motion of ' || d.name || ' adopts: no one''s own write changes them' AS refused
      FROM circle.circle c
-     JOIN circle.circle d ON d.id = CASE WHEN c.assembly OR circle.holds(c.id, 'adopt-policy', cella.verdict_date()) THEN c.id ELSE circle.assembly() END
+     JOIN circle.circle d ON d.id = CASE WHEN c.assembly OR circle.holds(c.id, 'adopt-policy', cella.verdict_date(), c.id) THEN c.id ELSE circle.assembly() END
      WHERE c.id = $1`,
     [circle],
   )

@@ -190,9 +190,13 @@ uses it, each holder alone. A mandate on a circle is collective: the circle hold
 whole and uses it only by motion, so no seat brings it. An action a
 passed motion carries, such as admitting a member, adopting a policy or
 giving a seat, needs the power a collective mandate grants, and
-takes effect only where the motion's circle holds one for that power:
-`circle.holds(circle, power, day)`, which reads the circle's own
-mandates, never another circle's. The action's
+takes effect only where the motion's circle holds one for that power
+over the circle the action concerns: `circle.holds(circle, power, day,
+about)`, which reads the circle's own mandates, never another circle's,
+and only one whose scope covers `about` (`circle.covers`, `own` on a
+circle being that circle itself). A circle holding `seat-member`
+scoped `{scope: web}` gives seats in Web alone; its motion giving one in
+Brand is refused. The action's
 power is registered with it in the motion feat's `motion.cites`, and
 the motion feat checks it when the motion is proposed and again when
 each action is carried out ([motion](../../../feats/motion/index.md#circles)).
@@ -1160,8 +1164,9 @@ raising SQLSTATE `09000`. The app role and the guards role,
 `cella_guards`, may select; the app role may grant and revoke mandates
 and rights. A mandate is in force on a day from its `from`,
 before its `until` and before its `revoked`; `circle.holds(circle,
-power, day)` asks whether a circle holds a collective mandate in force
-for a power on a day, one whose grantee is the circle,
+power, day, about)` asks whether a circle holds a collective mandate in
+force for a power on a day over the circle `about`, one whose grantee is
+the circle and whose scope covers `about`,
 `circle.sovereignty(ending, adopting)` why the assembly would not keep
 one for `adopt-policy` in force on the verdict date with no `until`
 once the policies `ending` end
@@ -1350,9 +1355,21 @@ A mandate is narrower than its parent: it grants the same power; its
 cap is no wider, so where the parent is capped it limits a write by at
 most the parent's limit or budgets the same period by at most its
 budget; its scope is no wider, any under a parent on the whole coop,
-and under one on a circle, or on `own`, the same, or `held` under
-`own`, since the record a tenure is held for is one of the circle it is
-held in; its term is no
+and under one on a circle a scope that resolves to the same circle,
+each compared as it resolves and never as it is written: `own` resolves
+to the grantee's circle, a circle itself or the circle a role belongs
+to, and on a role every circle has (`*`) to each circle it is held in,
+so it is no wider only than a parent on the whole coop or another `*`
+role's `own`. Web's `own` `manage-project` lets Web grant its own
+lead's `own` one, but not Brand's lead's, which covers Brand; and a
+grant scoped `own` to Web's lead under a parent scoped `{scope: web}`
+is the same, not wider; and `held` resolves as `own` does, so it is no
+wider than an `own` or a circle it resolves to, since the record a
+tenure is held for is one of the circle it is held in, while under
+`held` only `held` is no wider. A scope that is wider says how each
+resolves: Brand's lead's `own` covers "own (brand's)", wider than its
+parent, which covers "own (web's)" alone; its
+term is no
 longer, from no earlier and until no later than the parent's; and its
 procedure, where it states one, is no looser
 than what the parent's chain asks, which the motion feat checks, since
@@ -1671,7 +1688,9 @@ The circles' own:
   be, is a root the assembly issued, or is issued under a parent its
   issuer holds, standing with it, and is narrower than it
   (`circle.overreach(day)`, the first that is not, as a reason, and
-  `circle.wider`, how a mandate's values are wider than a parent's). A
+  `circle.wider`, how a mandate's values are wider than a parent's, its
+  scope and the parent's each compared as it resolves, `own` to its
+  grantee's circle ([authority](#authority))). A
   grant from a circle holding no mandate for its power, or wider than
   every one it holds, is refused; so is a write that leaves a mandate
   standing under one that no longer stands, which `circle.revoke`

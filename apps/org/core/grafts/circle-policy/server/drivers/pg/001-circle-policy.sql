@@ -124,7 +124,7 @@ END;
 CREATE FUNCTION circle_policy.parent_of(ref text) RETURNS bigint
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT circle.parent_for(p.circle, v.power, cella.amount(v."limit"), cella.amount(v.budget), v.per, v.scope, p.applies, v.until, ARRAY[p.id, p.replaces])
+  SELECT circle.parent_for(p.circle, v.power, v.grantee, cella.amount(v."limit"), cella.amount(v.budget), v.per, v.scope, p.applies, v.until, ARRAY[p.id, p.replaces])
   FROM policy.policy p
   CROSS JOIN circle_policy.mandated(parent_of.ref) v
   WHERE p.id = parent_of.ref;

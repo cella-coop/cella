@@ -164,7 +164,7 @@ test('a collective mandate is on a circle, and the circle holds it itself, not t
   await staged()
   try {
     const holds = async (circle: string, power: string) =>
-      (await db.query<{ h: boolean }>(`SELECT circle.holds($1, $2, cella.verdict_date()) AS h`, [circle, power])).rows[0].h
+      (await db.query<{ h: boolean }>(`SELECT circle.holds($1, $2, cella.verdict_date(), $1) AS h`, [circle, power])).rows[0].h
     assert.equal(await holds('operations', 'admit-member'), false)
     const policy = await adopt('mandate', 'The {circle: operations} circle holds {power: admit-member}, to admit members, by motion', 'm-2026-020', 1)
     await db.query('SELECT circle_policy.mandate_from($1)', [policy])

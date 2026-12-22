@@ -2,7 +2,9 @@
 // core and this feat: a kind and an action that cites a motion are
 // registered through the feat's register functions, an action is of a
 // registered kind, fixed with the proposal, and `motion.proposes` checks
-// the write proposed what its payload names. Run by `cella test slice motion`.
+// the write proposed what its payload names; and `motion.empowers` carries
+// an action only under a collective mandate whose scope covers the circle
+// it concerns (`motion.concerns`). Run by `cella test slice motion`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -112,4 +114,42 @@ test('an action is fixed with the proposal: none is added once a stance is given
 test('motion.proposes refuses a proposal this write did not make, or one deciding otherwise than its payload', async () => {
   assert.match((await proposes({ motion: 'm-2026-012', actions: [{}] })) ?? '', /the write did not propose motion m-2026-012\. Propose a new motion\./)
   assert.equal(await proposes({ motion: 'nowhere' }), 'no motion nowhere. Name a motion the coop holds.')
+})
+
+test('an action is carried only under a collective mandate whose scope covers the circle it concerns: seats in Web, not in Brand, under seat-member on Web', async () => {
+  await db.query('BEGIN')
+  try {
+    for (const [id, name] of [['coordination', 'Coordination'], ['web', 'Web'], ['brand', 'Brand']]) {
+      await db.query('INSERT INTO circle.circle (id, name) VALUES ($1, $2) ON CONFLICT DO NOTHING', [id, name])
+    }
+    await db.query(`SELECT motion.register_carries('seat', 'Seat a member', '[{"name": "circle", "label": "Circle", "type": "text"}, {"name": "member", "label": "Address", "type": "text"}]', 'test:seat:add', 'test')`)
+    await db.query(`SELECT motion.register_cite('test:seat:add', 'seat-member', 'test')`)
+    await db.query(
+      `INSERT INTO circle.mandate (grantee, issuer, parent, power, policy, "from", scope) VALUES ('coordination', circle.assembly(), NULL, 'seat-member', 'm-2099-920/1', '2026-01-01', 'web')`,
+    )
+    await db.query(
+      `INSERT INTO motion.motion (id, circle, proposer, title, method, procedure, proposed, deadline) VALUES
+         ('m-2099-921', 'coordination', 'camille@lanterne.example', 'Seat Sofia in Web', 'consent', 'consent', '2026-10-24', '2026-11-07'),
+         ('m-2099-922', 'coordination', 'camille@lanterne.example', 'Seat Sofia in Brand', 'consent', 'consent', '2026-10-24', '2026-11-07')`,
+    )
+    const sofia = 'sofia@lanterne.example'
+    await db.query(`INSERT INTO motion.action (motion, n, kind, args) VALUES ('m-2099-921', 1, 'seat', $1), ('m-2099-922', 1, 'seat', $2)`, [
+      { circle: 'web', member: sofia },
+      { circle: 'brand', member: sofia },
+    ])
+    const empowers = async (motion: string) => (await db.query<{ r: string | null }>('SELECT motion.empowers($1) AS r', [{ motion }])).rows[0].r
+    assert.equal(await empowers('m-2099-921'), null)
+    assert.equal(await empowers('m-2099-922'), 'coordination holds no collective mandate for seat-member, so its motion may not seat a member: it needs one covering brand')
+    const concerns = async (op: string, args: object) =>
+      (await db.query<{ c: string }>(`SELECT motion.concerns($1, $2, 'coordination') AS c`, [op, args])).rows[0].c
+    // The cited write's payload names its circle, as the action did.
+    assert.equal(await concerns('test:seat:add', { motion: 'm-2099-922', circle: 'brand', member: sofia }), 'brand')
+    // A mandate adopted concerns the circle it marks, another policy the deciding circle's own,
+    // and a write naming no circle the whole coop, the assembly's.
+    assert.equal(await concerns('motion:policy:adopt', { kind: 'mandate', wording: 'The {circle: web} circle holds {power: seat-member}, to seat members, by motion' }), 'web')
+    assert.equal(await concerns('motion:policy:adopt', { kind: 'rule', wording: 'Stand-ups are at 9:30' }), 'coordination')
+    assert.equal(await concerns('test:member:admit', { member: sofia }), (await db.query<{ a: string }>('SELECT circle.assembly() AS a')).rows[0].a)
+  } finally {
+    await db.query('ROLLBACK')
+  }
 })

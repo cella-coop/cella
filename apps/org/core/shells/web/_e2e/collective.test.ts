@@ -15,8 +15,12 @@
 // that applies only from a later day keeps nothing until then: a motion
 // ending its only one in force beside adopting such a one is refused at
 // its proposal, and the end is refused as it is written once the other
-// in force has gone, while a replacement in force at once carries. Run
-// by `cella test e2e collective`.
+// in force has gone, while a replacement in force at once carries. A
+// collective mandate covers only the circles its scope covers: Brand,
+// holding `seat-member` on Web, seats in Web, and its seat in Marketing
+// is refused at its proposal; once the assembly moves the mandate to
+// Marketing, its seat in Web is refused as it is written. Run by `cella
+// test e2e collective`.
 
 import { test as runTest } from 'node:test'
 import { createStory } from './story.ts'
@@ -56,8 +60,8 @@ const settled = <T>(out: { state: string; value?: T; reason?: string }): T => {
   assert.equal(out.state, 'settled', reason(out))
   return out.value as T
 }
-const holds = async (circle: string, power: string, day = '2026-10-24') =>
-  (await one<{ h: boolean }>(`SELECT circle.holds($1, $2, $3) AS h`, [circle, power, day])).h
+const holds = async (circle: string, power: string, day = '2026-10-24', about = circle) =>
+  (await one<{ h: boolean }>(`SELECT circle.holds($1, $2, $3, $4) AS h`, [circle, power, day, about])).h
 
 // A motion of the assembly carrying its actions, passed by consent and
 // carried out on its deadline; returns the motion and what was carried.
@@ -302,6 +306,30 @@ test('an end leaving the assembly only an adopt-policy that applies from a later
   assert.deepEqual(now.map((d) => [d.op, d.state, d.reason ?? '']), [['motion:policy:adopt', 'settled', ''], ['motion:policy:end', 'settled', '']])
   assert.equal(await holds('ag', 'adopt-policy', '2027-04-11'), true)
   assert.equal((await adopts()).includes(first), false)
+})
+
+test('a collective mandate covers only the circles its scope covers: Brand, holding seat-member on Web, seats in Web and not in Marketing, at its proposal and again as the seat is written', async () => {
+  const seats = (scope: string) => ({ kind: 'mandate', wording: `The {circle: brand} circle holds {power: seat-member}, to seat members in the {scope: ${scope}} circle, by motion` })
+  const { out } = await carriedOut('Brand seats members in Web', [{ kind: 'policy', args: seats('web') }], '2027-04-11', '2027-04-25')
+  assert.deepEqual(out.map((d) => [d.op, d.state, d.reason ?? '']), [['motion:policy:adopt', 'settled', '']])
+  const granted = (await one<{ policy: string }>(`SELECT policy FROM circle.mandate WHERE grantee = 'brand' AND power = 'seat-member' AND revoked IS NULL`)).policy
+  assert.equal(await holds('brand', 'seat-member', '2027-04-25', 'web'), true)
+  assert.equal(await holds('brand', 'seat-member', '2027-04-25', 'marketing'), false)
+  const seat = (circle: string) => ({ circle: 'brand', title: `Seat Sofia in ${circle}`, procedure: 'consent', deadline: '2027-05-23', body: '', actions: [{ kind: 'seat', args: { circle, member: at('sofia') } }] })
+  assert.match(reason(await propose(seat('marketing'), as(camille))), /brand holds no collective mandate for seat-member, so its motion may not seat a member: it needs one covering marketing/)
+  const { motion } = settled(await propose(seat('web'), as(camille)))
+  for (const { member } of await all<{ member: string }>('SELECT member FROM motion.roll WHERE motion = $1', [motion])) {
+    settled(await vote({ motion, member, stance: 'consent' }, as(member)))
+  }
+  // The assembly moves Brand's mandate to Marketing before Brand's motion
+  // closes, so the seat in Web it carries is refused as it is written.
+  const { out: moved } = await carriedOut('Brand seats members in Marketing', [{ kind: 'policy', args: { ...seats('marketing'), replaces: granted } }], '2027-04-25', '2027-05-09')
+  assert.deepEqual(moved.map((d) => [d.op, d.state, d.reason ?? '']), [['motion:policy:adopt', 'settled', '']])
+  await on('2027-05-23')
+  settled(await close({ motion }, as(camille)))
+  const outs = await carried(motion, as(camille))
+  assert.deepEqual(outs.map((d) => [d.op, d.state]), [['circle:seat:add', 'refused']])
+  assert.match(outs[0].reason ?? '', /brand holds no collective mandate for seat-member covering web, which circle:seat:add needs/)
 })
 
 if (!process.env.CELLA_STORY) runTest('collective story', async (t) => story((name, step) => t.test(name, step)))

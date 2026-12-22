@@ -5,7 +5,9 @@
 // it stands on the verdict date; an id no mandate has reads none; and a
 // reader who holds a role and is no member reads no mandate, not even the
 // one on their role, since the structure is the members', where a member
-// reads its chain from the root.
+// reads its chain from the root. A collective mandate holds only over the
+// circles its scope covers (`circle.holds`): one on Web over Web alone,
+// one on `own` over its own circle, one unscoped over every circle.
 // Run by `cella test slice circle`.
 
 import { after, before, test } from 'node:test'
@@ -110,6 +112,35 @@ test('a reader who holds a role and is no member reads no mandate, not even the 
     assert.ok(inside)
     assert.deepEqual(inside.chain.map((k) => [k.id, k.depth, k.parent]), [[root, 0, null], [mid, 1, root], [deep, 2, mid]])
     assert.equal(inside.withheld, false, 'a member reads the whole chain, from the assembly\'s root')
+  } finally {
+    await db.query('ROLLBACK')
+  }
+})
+
+test('a collective mandate holds only over the circles its scope covers: on Web over Web alone, on own over its circle, unscoped over every circle', async () => {
+  await db.query('BEGIN')
+  try {
+    await db.query(`INSERT INTO circle.circle (id, name, assembly) VALUES ('ag', 'Assembly', true) ON CONFLICT DO NOTHING`)
+    for (const [id, name] of [['coordination', 'Coordination'], ['web', 'Web'], ['brand', 'Brand']]) {
+      await db.query('INSERT INTO circle.circle (id, name) VALUES ($1, $2) ON CONFLICT DO NOTHING', [id, name])
+    }
+    const grant = (grantee: string, power: string, policy: string, scope: string | null) =>
+      db.query(
+        `INSERT INTO circle.mandate (grantee, issuer, parent, power, policy, "from", scope) VALUES ($1, 'ag', NULL, $2, $3, '2026-01-01', $4)`,
+        [grantee, power, policy, scope],
+      )
+    await grant('brand', 'seat-member', 'm-2099-911/1', 'web')
+    await grant('web', 'arrange-features', 'm-2099-912/1', 'own')
+    await grant('coordination', 'seat-member', 'm-2099-913/1', null)
+    const holds = async (circle: string, power: string, about: string) =>
+      (await db.query<{ h: boolean }>(`SELECT circle.holds($1, $2, cella.verdict_date(), $3) AS h`, [circle, power, about])).rows[0].h
+    assert.deepEqual(
+      [await holds('brand', 'seat-member', 'web'), await holds('brand', 'seat-member', 'brand'), await holds('brand', 'seat-member', 'coordination')],
+      [true, false, false],
+    )
+    assert.deepEqual([await holds('web', 'arrange-features', 'web'), await holds('web', 'arrange-features', 'brand')], [true, false])
+    assert.deepEqual([await holds('coordination', 'seat-member', 'web'), await holds('coordination', 'seat-member', 'brand')], [true, true])
+    assert.equal(await holds('web', 'seat-member', 'web'), false)
   } finally {
     await db.query('ROLLBACK')
   }

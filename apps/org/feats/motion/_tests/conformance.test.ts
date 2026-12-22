@@ -176,7 +176,7 @@ const states: Record<string, (op: string) => object[]> = {
   }),
   'motion.carried': cited,
   'motion.mandated': near<Mandating>({
-    fitting: { which: 'mo-1', id: 'mo-1', circle: 'assembly', power: 'adopt-policy', op: 'motion:policy:adopt' },
+    fitting: { which: 'mo-1', id: 'mo-1', circle: 'assembly', power: 'adopt-policy', op: 'motion:policy:adopt', about: 'assembly' },
     others: {},
     absent: { id: null, circle: null },
   }),

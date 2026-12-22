@@ -94,13 +94,15 @@ export interface Citing {
 }
 
 // What `motion.mandated` judges: the motion the payload names, its
-// circle, and the power the cited write needs.
+// circle, the power the cited write needs, and the circle the write
+// concerns (`motion.concerns`), which the mandate's scope must cover.
 export interface Mandating {
   which: string | null
   id: string | null
   circle: string | null
   power: string
   op: string
+  about: string | null
 }
 
 // What `motion.own_stance` judges: the member the stance is given as,
@@ -381,8 +383,8 @@ export const mandated: Declared[] = [
   rule<Mandating>({ on: cites, when: (s) => s.id.exists(), refuse: noMotion }),
   rule({
     on: cites,
-    sqlOnly: 'authority: the motion\'s circle holds a collective mandate for the write\'s power on the verdict date, as circle.holds reads it',
-    refuse: { reason: '{circle} holds no collective mandate for {power}, which {op} needs', fix: 'Grant the circle the mandate by motion first.' },
+    sqlOnly: 'authority: the motion\'s circle holds a collective mandate for the write\'s power on the verdict date, scoped to cover the circle the write concerns, as circle.holds reads it',
+    refuse: { reason: '{circle} holds no collective mandate for {power} covering {about}, which {op} needs', fix: 'Grant the circle the mandate by motion first.' },
   }),
 ]
 

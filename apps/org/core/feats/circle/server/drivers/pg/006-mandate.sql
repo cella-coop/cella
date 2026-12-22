@@ -10,8 +10,9 @@
 -- write, and revokes them as it ends or is replaced, `circle.withdraw`.
 
 
--- The mandate a mandate of these values, issued by `issuer` from the day
--- `from`, would be issued under, or null: none where the issuer is the
+-- The mandate a mandate of these values, granted to `grantee` and issued
+-- by `issuer` from the day `from`, would be issued under, or null: none
+-- where the issuer is the
 -- assembly, whose mandates are roots; else the first of the issuer's
 -- mandates for the power, standing on that day, that the values are
 -- narrower than (`circle.wider`), or the first standing at all, which
@@ -20,7 +21,7 @@
 -- judged before its policy exists, as the motion feat's form asks, by
 -- the SQL that finds its parent as it is adopted.
 CREATE FUNCTION circle.parent_for(
-  issuer text, power text, "limit" cella.amount, budget cella.amount, per text, scope text, "from" date, until date, besides text[] DEFAULT '{}'
+  issuer text, power text, grantee text, "limit" cella.amount, budget cella.amount, per text, scope text, "from" date, until date, besides text[] DEFAULT '{}'
 ) RETURNS bigint
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -31,7 +32,7 @@ BEGIN ATOMIC
     AND parent_for.issuer IS DISTINCT FROM circle.assembly()
     AND (u.revoked IS NULL OR u.revoked > parent_for."from")
     AND (u.until IS NULL OR u.until > parent_for."from")
-  ORDER BY circle.wider(parent_for.power, parent_for."limit", parent_for.budget, parent_for.per, parent_for.scope,
+  ORDER BY circle.wider(parent_for.power, parent_for.grantee, parent_for."limit", parent_for.budget, parent_for.per, parent_for.scope,
                         parent_for."from", parent_for.until, u.id) IS NULL DESC, u.id
   LIMIT 1;
 END;
@@ -240,25 +241,6 @@ BEGIN ATOMIC
     SELECT (SELECT k FROM jsonb_object_keys(coalesce(marks, '{}')) k
             WHERE k <> ALL (circle.particular_names()) ORDER BY k LIMIT 1) AS other
   ) x;
-END;
-
--- Whether a circle holds a collective mandate in force for a power on a
--- day: a mandate whose grantee is the circle itself, never one on a
--- circle above or below it, nor one on any of its roles. Only a motion of
--- that circle uses it, which the graft joining this feat to motions
--- checks.
-CREATE FUNCTION circle.holds(circle text, power text, day date) RETURNS boolean
-LANGUAGE sql STABLE
-BEGIN ATOMIC
-  SELECT EXISTS (
-    SELECT FROM circle.mandate m
-    JOIN circle.grantee g ON g.id = m.grantee AND g.kind = 'circle'
-    WHERE m.grantee = holds.circle
-      AND m.power = holds.power
-      AND (m."from" IS NULL OR m."from" <= holds.day)
-      AND (m.until IS NULL OR m.until > holds.day)
-      AND (m.revoked IS NULL OR m.revoked > holds.day)
-  );
 END;
 
 -- Why the assembly would not keep a collective `adopt-policy` mandate

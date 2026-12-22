@@ -10,7 +10,9 @@ import type { DragState } from '../hooks/DragState.svelte.ts'
 // pixels, floats a preview and drops on release; Escape cancels. On a
 // focused handle the keyboard lifts with Space (or Enter on a button),
 // chooses a list with the arrow keys, drops with Space or Enter and
-// cancels with Escape, each step announced. `ondrop` hears where it went.
+// cancels with Escape, each step announced. `ondrop` hears where it went,
+// and how its write ended is announced once it answers (`DragState`'s
+// `say`).
 export interface Transferable {
   group: string
   lists: () => string[]
@@ -31,6 +33,8 @@ export const transfer =
     const say = () => {
       live.textContent = drag.announcement
     }
+    // How a drop's write ended, said once it answers.
+    const deaf = drag.listen(o.group, say)
 
     const itemOf = (el: Element | null) => el?.closest<HTMLElement>(`[data-drag-item="${o.group}"]`) ?? null
     let pending: { id: string; from: string; item: HTMLElement; x: number; y: number; rect: DOMRect } | null = null
@@ -202,6 +206,7 @@ export const transfer =
       node.removeEventListener('keydown', onkeydown)
       node.removeEventListener('focusout', onfocusout)
       window.removeEventListener('keydown', onwindowkey, { capture: true })
+      deaf()
       live.remove()
     }
   }

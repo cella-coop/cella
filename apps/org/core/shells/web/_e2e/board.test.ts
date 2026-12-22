@@ -2,15 +2,16 @@
 // signed in as Camille on the dev server, she presses a card in the task
 // board's Next column, carries it into Active with real pointer moves
 // and lets go; the card is a link, yet the browser starts no drag of its
-// own, the drop is a move signed as her, and the card stays in Active
-// once the page is drawn again. A plain click on a card still opens the
-// task. On the expense board, a draft dragged toward Approved, a move
-// its own lifecycle never allows, finds the column never aims to take
-// it: the pointer lifts and carries, but lets go over a column that
-// stays shut, so no write is attempted and the card falls back to
-// Draft, with no page error. A task made with no project is not lost:
-// it gathers under its own None swimlane on the board, as the list
-// finds it too. Run by `cella test e2e board`.
+// own, the card is drawn in Active at once, pending while its write
+// waits on the server, the drop is a move signed as her, and the card
+// stays in Active once the page is drawn again. A plain click on a
+// card still opens the task. On the expense board, a draft dragged
+// toward Approved, a move its own lifecycle never allows, finds the
+// column never aims to take it: the pointer lifts and carries, but
+// lets go over a column that stays shut, so no write is attempted and
+// the card falls back to Draft, with no page error. A task made with
+// no project is not lost: it gathers under its own None swimlane on the
+// board, as the list finds it too. Run by `cella test e2e board`.
 // covers: task expense
 
 import { after, before, test } from 'node:test'
@@ -68,15 +69,38 @@ eachBrowser((browserName, launch) => {
       let natives = 0
       await page.exposeFunction('__native', () => natives++)
       await page.evaluate(() => window.addEventListener('dragstart', () => (window as any).__native(), true))
+      // Every post from the drop on held back until the card has been
+      // seen in Active, so what is drawn before the server answers is
+      // tested.
+      let release!: () => void
+      const answered = new Promise<void>((go) => (release = go))
+      let holding = false
+      let waiting = false
+      await page.route('**/*', async (route) => {
+        if (holding && route.request().method() === 'POST') {
+          waiting = true
+          await answered
+        }
+        await route.continue()
+      })
       const from = (await card.boundingBox())!
       const to = (await into.boundingBox())!
       await page.mouse.move(from.x + 30, from.y + 10)
       await page.mouse.down()
       await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 20 })
+      holding = true
       await page.mouse.up()
       assert.equal(natives, 0, 'the browser started no drag of its own')
 
-      await into.locator(`a[data-drag-id="${id}"]`).waitFor()
+      // Drawn at once in Active, and pending past 100 ms, while its write
+      // waits on the server.
+      await into.locator(`a[data-drag-id="${id}"]`).waitFor({ timeout: 2_000 })
+      await into.locator(`[aria-busy="true"]:has(a[data-drag-id="${id}"])`).waitFor({ timeout: 2_000 })
+      assert.ok(waiting, 'the write was still waiting on the server')
+      holding = false
+      release()
+      await into.locator(`[aria-busy="true"]:has(a[data-drag-id="${id}"])`).waitFor({ state: 'detached', timeout: 10_000 })
+      await page.unroute('**/*')
       for (let i = 0; i < 50; i++) {
         const { rows } = await su.query(`SELECT status FROM task.task WHERE id = $1`, [id])
         if (rows[0]?.status === 'active') {

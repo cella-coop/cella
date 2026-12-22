@@ -47,6 +47,7 @@
   import { useCollection } from '../hooks/useCollection.ts'
   import { useCreate } from '../hooks/useCreate.ts'
   import { useDrag } from '../hooks/useDrag.ts'
+  import { useMoves } from '../hooks/useMoves.ts'
   import { useRow } from '../hooks/useRow.ts'
   import { useShell } from '../hooks/useShell.ts'
   import { useViews } from '../hooks/useViews.ts'
@@ -231,6 +232,7 @@
   const pinned = usePinned()
   const drag = useDrag()
   const writes = useWrites()
+  const moves = useMoves()
   // New: the shell's one Dialog, holding the create forms.
   const create = useCreate()
 
@@ -446,11 +448,6 @@
     }
   }
 
-  // A card dropped in another column: the collection's write for that
-  // move, sent for the item as its button posts it, signed as the acting
-  // member, with the column it entered as `to`, for a write that takes a
-  // card into any of several. The outcome shows as any write's; the rows
-  // come back with it, so a refused move leaves the card where it was.
   // One of the viewer's own views saved to the circle they are in, as a
   // tab every member in it sees beside All, or published to the coop
   // too: the circle's write, signed as the acting member, which its
@@ -461,8 +458,17 @@
     }
   }
 
-  async function move(id: string, write: string, to: string) {
-    await writes.shown(writes.send(write, [['to', to]], id))
+  // A card moved into another column, by a drop or its menu: the
+  // collection's write for that move, sent for the item as its button
+  // posts it, signed as the acting member, with the column it entered as
+  // `to`, for a write that takes a card into any of several. The card is
+  // drawn at once where it went, marked as moving, through its own intent
+  // (`useMoves`); once the write stands the rows read again draw it there,
+  // and refused it returns where it was and says why.
+  function move(row: any, write: string, to: string, group?: string) {
+    const s = shifts.find((x) => x.action === write && x.to.includes(to))
+    const by = s?.by ?? ''
+    void moves.move(row.id, write, by, String(column(by)?.value(row) ?? '—'), to, !!s?.decides, group)
   }
 
   // A board's lane's Show more: the next `LANE` of its cards, asked of
@@ -492,7 +498,7 @@
   function entries(row: any): MenuEntry[] {
     const to = href?.(row)
     const why = refused[owner(row)] ?? {}
-    const run = (write: string, at: string) => () => move(row.id, write, at)
+    const run = (write: string, at: string) => () => move(row, write, at)
     const links: MenuEntry[] = to
       ? [
           { label: 'Open', icon: ArrowRight, kbd: '↵', onselect: () => goto(to).catch(abandon) },
@@ -831,7 +837,8 @@
         {shown}
         {href}
         {shifts}
-        onshift={(id, s, _, to) => move(id, s.action, to)}
+        {moves}
+        onshift={(row, s, _, to, group) => move(row, s.action, to, group)}
         oncreate={creates.length ? () => create.show() : undefined}
         {cells}
         onmore={widenLane}

@@ -9,7 +9,11 @@
   import Icon from './Icon.svelte'
   import More from './More.svelte'
   import { menued } from '../attachments/menu.ts'
+  import Warning from 'phosphor-svelte/lib/Warning'
   import type { Menus } from '../hooks/MenuState.svelte.ts'
+  import type { IntentState } from '../hooks/IntentState.svelte.ts'
+  import { pending } from '../attachments/pending.ts'
+  import { tipped } from '../attachments/tip.ts'
 
   // An item as a card in a gallery or on a board, compact and calm:
   // a muted reference (the first monospaced field the view chose) at the
@@ -20,7 +24,10 @@
   // first created or updated date. The whole card opens the item; on a
   // board, it is also what is dragged between columns. With `menus`, its
   // context menu, the ⋯ in its top corner on hover and focus, over the
-  // reference's avatar.
+  // reference's avatar. With `intent`, its move between a board's
+  // columns: pending past 100 ms and moving past 400 ms while it is under
+  // way, and, where its last move did not stand, a mark in its foot
+  // corner whose tooltip says why.
   let {
     row,
     titled,
@@ -31,6 +38,7 @@
     dragging = false,
     icon,
     menus,
+    intent,
   }: {
     row: any
     titled: Column
@@ -44,6 +52,7 @@
     // none.
     icon?: Component<any>
     menus?: Menus
+    intent?: IntentState<string>
   } = $props()
 
   const shell = useShell()
@@ -54,6 +63,10 @@
   const chips = $derived(shown.filter((c) => c !== ref && c !== who && c !== dated && filled(c)))
   const address = $derived(who ? String(who.value(row)) : '')
   const name = $derived(shell.name(address) ?? address)
+  // A boolean of its own, so the attachment pacing it is made once per
+  // move, not again as its phase moves.
+  const writing = $derived(!!intent?.writing)
+  const why = $props.id()
 </script>
 
 {#snippet body()}
@@ -103,10 +116,15 @@
   {/if}
 {/snippet}
 
-{#if menus}
-  <div class="menued" class:dragging {@attach menued(menus.state, () => menus.opening(row))}>
+{#if menus || intent}
+  <div class="menued" class:dragging {@attach pending(writing)} {@attach menus && menued(menus.state, () => menus.opening(row))}>
     {@render tile()}
-    <More menu={menus.state} label={menus.opening(row).label} opening={() => menus.opening(row)} at="corner" />
+    {#if menus}<More menu={menus.state} label={menus.opening(row).label} opening={() => menus.opening(row)} at="corner" />{/if}
+    {#if intent?.reason && !intent.writing}
+      <!-- Its last move did not stand: the card is back in the column it left, and why behind a mark. -->
+      <button type="button" class="refused" aria-label="Why {titled.value(row)} was not moved" aria-describedby={why} {...tipped}><Icon icon={Warning} size="1em" /></button>
+      <span class="why" id={why} role="tooltip" popover="manual">Not moved: {intent.reason}</span>
+    {/if}
   </div>
 {:else}
   {@render tile()}
@@ -127,6 +145,50 @@
   }
   .menued.dragging :global(.more) {
     visibility: hidden;
+  }
+  /* A card whose move is under way past 100 ms, quietly pending; past
+     400 ms it breathes, unless the reader prefers reduced motion. */
+  .menued:global([aria-busy='true']) {
+    opacity: 0.7;
+    cursor: progress;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .menued:global([data-moving]) {
+      animation: pending 1.2s ease-in-out infinite;
+    }
+  }
+  @keyframes pending {
+    50% {
+      opacity: 0.4;
+    }
+  }
+  /* A card whose last move did not stand: a mark in its foot corner,
+     whose tooltip says why. */
+  .refused {
+    position: absolute;
+    right: var(--space-2);
+    bottom: var(--space-2);
+    display: inline-flex;
+    padding: 2px;
+    border: none;
+    border-radius: var(--radius-control);
+    background: var(--surface);
+    color: var(--negative-text);
+    cursor: help;
+  }
+  .why {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    max-width: 20rem;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-control);
+    background: var(--float);
+    color: var(--text);
+    box-shadow: var(--shadow-float);
+    font-size: var(--text-xs);
+    line-height: 1.45;
   }
   .tile {
     display: grid;

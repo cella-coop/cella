@@ -640,11 +640,27 @@ draws.
   lets a card drop only there, and the drop posts that write to the
   item's page as its button does, with the column entered as `to`, so
   one write takes a card into any of several, as a task's move does,
-  signed as the acting member, its outcome shown as any write's and the
-  rows read
-  again, so a refused move leaves the card where it was; a move whose
-  write decides itself which of its columns the card lands in, as a
-  motion's close, says so (`decides`). Every record in every layout has
+  signed as the acting member. The drop answers with immediate intent,
+  through the card's own `intend` as a property's write does: the card
+  is drawn at once in the column it entered, marked as moving (pending
+  past 100 ms, moving past 400 ms), its column's count with it; once
+  the write stands the rows read again draw it settled; refused or
+  failed, it returns to the column it left with a mark whose tooltip
+  gives the guard's reason, and the live region says "Not moved to
+  <column>: <reason>." where it had said "Moving to <column>." on the
+  drop, never "Dropped in" before the notary answers, and "Moved to
+  <column>." once it stands. A menu's Move to is the same move, through
+  the same intent (`useMoves`). A card posts one
+  move at a time, a newer drop superseding one still waiting. A move
+  whose write decides itself which of its columns the card lands in, as
+  a motion's close, says so (`decides`), and is drawn as moving in the
+  column it left until it settles, since the browser cannot know where
+  it lands. No slice or kit component posts a write to a record of its
+  page by a bare `writes.send`, a statement naming the item and no other
+  collection whose answer nothing reads but the shell's outcome
+  (`writes.shown`), so no element draws it: `ui-check` refuses it
+  outside `WriteState` itself, naming the write and `intend` to post it
+  by. Every record in every layout has
   a context menu (`ContextMenu`'s parts, one menu the rows share): a
   list's row and a table's, a board's and a gallery's card and a
   calendar's entry, opened by a right click, a long press, the Menu key

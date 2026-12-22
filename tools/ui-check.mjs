@@ -425,6 +425,65 @@ export function holding(path, text) {
   return out
 }
 
+// A write to a row the page draws answers with immediate intent too
+// (architecture's immediate intent): a board's drop is drawn at once in
+// the column it entered, through the card's own intent. So no slice or
+// kit component sends a write to a record of its page, a `send` naming
+// its item and no other collection, by a bare `writes.send`: one whose
+// answer, as a statement, nothing reads but the shell's outcome
+// (`writes.shown`), so the row shows nothing until the server answers and
+// a refusal only snaps it back. A `send` handed to `intend` or to a
+// caller, or whose answer is read, is not bare; `WriteState` itself
+// defines it. A call spread over a name other than `writes` is not seen.
+const kitSource = /^apps\/[^/]+\/core\/libs\/ui\/ts\/src\//
+const bare = /^[ \t]*(?:await\s+)?(?:(?:this\.#?)?writes\.shown\(\s*)?(?:this\.#?)?writes\.send\(/gm
+// A call's arguments, split at its own commas.
+const argumentsOf = (inner) => {
+  const out = []
+  let depth = 0
+  let from = 0
+  let quote = null
+  for (let i = 0; i < inner.length; i++) {
+    const c = inner[i]
+    if (quote) {
+      quote = c === quote && inner[i - 1] !== '\\' ? null : quote
+    } else if (c === '"' || c === "'" || c === '`') {
+      quote = c
+    } else if ('([{'.includes(c)) {
+      depth++
+    } else if (')]}'.includes(c)) {
+      depth--
+    } else if (c === ',' && depth === 0) {
+      out.push(inner.slice(from, i).trim())
+      from = i + 1
+    }
+  }
+  const last = inner.slice(from).trim()
+  return last ? [...out, last] : out
+}
+export function unread(path, text) {
+  if (!(sliceSource.test(path) || kitSource.test(path)) || /(^|\/)_tests\//.test(path) || path.endsWith('/WriteState.svelte.ts')) {
+    return []
+  }
+  if (!(path.endsWith('.svelte') || path.endsWith('.ts'))) {
+    return []
+  }
+  const plain = uncommented(text)
+  const out = []
+  for (const m of plain.matchAll(bare)) {
+    const open = m.index + m[0].length - 1
+    const args = argumentsOf(plain.slice(open + 1, closing(plain, open)))
+    const [write, , id, collection] = args
+    if (!id || id === 'undefined' || (collection && collection !== 'undefined')) {
+      continue
+    }
+    out.push(
+      `${path}:${lineAt(plain, m.index + m[0].length - m[0].trimStart().length)}: sends a write no element draws, ${write} to a row of its page by a bare writes.send, its answer read by nothing but the shell's outcome, so the row shows nothing until the server answers; post it through the row's intend (WriteState's intend, as a board's drop does by useMoves), drawn at once and returned with its reason if refused`,
+    )
+  }
+  return out
+}
+
 // A slice's hooks layer (architecture.md, "Hooks"): its modules export
 // only `use*` hooks as values, and the state classes those hooks make,
 // which a module outside the layer names only as types; a class in it
@@ -529,6 +588,7 @@ export function problems(path, text, ui) {
   }
   out.push(...legacy(path, text))
   out.push(...holding(path, text))
+  out.push(...unread(path, text))
   const route = path.match(routed)
   if (route && route[4]) {
     out.push(`${path}: is a route's server load or actions; read through a query and write through a form in src/lib/remote, redirect in the server hook, or serve a +server.ts endpoint`)

@@ -346,7 +346,11 @@ draws.
   its id too. A write that settles closes the dialog, the rows read again with the new
   one among them; a refusal keeps it open with what was typed and the
   guard's reason inside it, above its buttons; Cancel, Escape or a click
-  outside closes it with nothing written. While it is open the rows
+  outside closes it with nothing written: a create not yet sent, waiting
+  behind another write or its proof not yet signed, is dropped and never
+  sent, and one whose post already left is the one write a close cannot
+  take back, its outcome said as any write's, the rows read again with
+  it (`ts/_tests/create.test.ts`). While it is open the rows
   behind it take no key. **A modal is not a page**: it holds one task
   and ends in the buttons that confirm it (create, save, propose) and
   one that cancels; **a page holds no create form**. The ui check

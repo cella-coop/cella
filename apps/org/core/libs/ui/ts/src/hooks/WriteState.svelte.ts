@@ -119,9 +119,10 @@ export class WriteState {
   // Signs and posts a write whose first post is `start`, through the route
   // the page is on as it leaves, pinned to that record, so a retry or a
   // proof never follows the page elsewhere; or `r`, the one it was on when
-  // the write was made.
-  async post(start: () => Promise<Answer>, r: Route = this.route.pin()): Promise<Answer> {
-    const answer = await post(start, (run, proof) => r.prove(run, proof).updates(...r.touched))
+  // the write was made. One `withdrawn` takes back before it leaves is
+  // never sent (`post`).
+  async post(start: () => Promise<Answer>, r: Route = this.route.pin(), withdrawn?: () => boolean): Promise<Answer> {
+    const answer = await post(start, (run, proof) => r.prove(run, proof).updates(...r.touched), withdrawn)
     if (took(answer) || ('done' in answer && answer.done && ['refused', 'pending'].includes(answer.done.state))) {
       await r.after()
     }

@@ -9,7 +9,7 @@
   import Warning from 'phosphor-svelte/lib/Warning'
   import Icon from './Icon.svelte'
   import { fielded, formOf } from '../models/bound.ts'
-  import { took, type Answer } from '../post.ts'
+  import { took, unsent, type Answer } from '../post.ts'
   import Button from './Button.svelte'
   import { verb } from '../verbs.ts'
 
@@ -21,7 +21,7 @@
   // value follows the page's data. Under New's dialog (`useCreate`) it is
   // a create form: it ends in Cancel beside its button, a settled write
   // closes the dialog, and a refusal stays in it, saying why, with what
-  // was typed.
+  // was typed; closing it takes back a create not yet sent.
   let {
     action,
     submit,
@@ -116,11 +116,18 @@
       try {
         // Pinned to the record it was made on, however long it waits.
         const route = writes.route.pin()
+        // A create the dialog's Cancel, Escape or a click outside takes
+        // back before it leaves is never sent, however long it waited.
+        const withdrawn = create?.since()
         const posting = () =>
-          writes.post(async () => {
-            await f.submit().updates()
-            return f.result as Answer
-          }, route)
+          writes.post(
+            async () => {
+              await f.submit().updates()
+              return f.result as Answer
+            },
+            route,
+            withdrawn,
+          )
         // A write its record's page predicts shows its result at once, one
         // write per record at a time (`intend`); any other, a create or a
         // verdict among them, once it settles, sent behind the record's
@@ -136,6 +143,9 @@
           const behind = record?.after(action)
           answer = await writes.shown(behind ? behind.posting(posting)() : posting())
           await behind?.finish(answer)
+        }
+        if (unsent(answer)) {
+          return
         }
         if (took(answer)) {
           if (reset) {

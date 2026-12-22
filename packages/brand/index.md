@@ -1,13 +1,14 @@
 +++
 title = "Brand"
-updated = 2026-11-22
+updated = 2026-12-23
 +++
 
 `@cella/brand` is cella's house style as one package: the tones and
 roles, the type, the paper, the mark, the wordmark and the icons, in
 files any frontend takes as they are. It holds no feat, writes no SQL and
-imports no framework, so the shell, a docs shell and a landing site all
-wear the same brand from it.
+imports no framework, so the shell, the docs shell, `apps/docs`
+([its doc](../../apps/docs/index.md)), and the landing site all wear the
+same brand from it.
 
 ## The source
 
@@ -164,7 +165,7 @@ A consumer takes the files by their exports, never by path:
 
 - the shell, `@cella/org-ui`, imports `fonts.css` and `tokens.css`, and
   reads the roles alone (core/ui's [tokens](../../apps/org/core/libs/ui/index.md#tokens));
-- a docs shell on Starlight lists `@cella/brand/fonts.css`,
+- the docs shell, `apps/docs`, on Starlight, lists `@cella/brand/fonts.css`,
   `@cella/brand/tokens.css` and `@cella/brand/starlight.css` in its
   `customCss`, its theme switch writing the `data-theme` the tokens read;
 - an Astro site imports `fonts.css` and `tokens.css` in its layout and

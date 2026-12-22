@@ -1,0 +1,3 @@
+---
+title: Deciding together
+---

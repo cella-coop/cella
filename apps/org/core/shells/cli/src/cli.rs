@@ -207,6 +207,13 @@ pub enum Command {
     Brand,
 
     #[cfg(feature = "dev")]
+    /// The docs shell in apps/docs: its dev server or its static build
+    Docs {
+        #[command(subcommand)]
+        command: Docs,
+    },
+
+    #[cfg(feature = "dev")]
     /// The landing site in apps/site: its dev server, its static build, or its release to cella.coop
     Site {
         #[command(subcommand)]
@@ -418,6 +425,18 @@ pub enum Analytics {
         #[arg(long)]
         port: Option<u16>,
     },
+}
+
+#[derive(Subcommand)]
+pub enum Docs {
+    /// Astro's dev server, reloading on every change, until stopped
+    Dev {
+        /// The port it listens on, on localhost
+        #[arg(long, default_value_t = 4322)]
+        port: u16,
+    },
+    /// Build the docs shell static into apps/docs/dist
+    Build,
 }
 
 #[derive(Subcommand)]

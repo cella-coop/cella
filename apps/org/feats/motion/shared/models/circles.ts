@@ -9,10 +9,16 @@ export function defaultTone(p: Pick<Policy, 'takes' | 'outdated'>): Tone {
   return !p.takes ? 'accent' : p.outdated ? 'warning' : 'neutral'
 }
 
-// A default a circle left, whether never taken or since departed: both
-// want attention, so both warn alike.
+// A default a circle left, whether never taken, since left by a motion
+// or lapsed by its policy's own until: each wants attention, so each
+// warns alike.
 export function departedTone(_s: Pick<Standing, 'standing'>): Tone {
   return 'warning'
+}
+
+// How a default a circle left stands, in a word.
+export function departedLabel(s: Pick<Standing, 'standing'>): string {
+  return s.standing === 'left' ? 'Left' : s.standing === 'lapsed' ? 'Lapsed' : 'Never taken'
 }
 
 // What a circle's page proposes about it: a mandate granted to one of its
@@ -60,7 +66,7 @@ export interface Held {
 // those that may issue a mandate in it, its roles and the mandates in
 // force on them and on it; the open motions about it; and the policies
 // it adopted that are in force, each with its motion and its days, and
-// every default of its legal form it left or never took.
+// every default of its legal form it left, let lapse or never took.
 export interface Proposing {
   circle: string
   name: string
@@ -81,7 +87,7 @@ export interface Proposing {
   open: { motion: string; title: string; kind: string; deadline: string }[]
   policies: Policy[]
   // The defaults of its form it left, each with the motion's action that
-  // left it, or never took.
+  // left it, those that lapsed, or never took.
   departures: Standing[]
   // On the assembly's page, open books' disclosure rule in force; none
   // on any other circle's.

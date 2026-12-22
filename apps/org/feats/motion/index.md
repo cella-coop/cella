@@ -770,8 +770,9 @@ changed that default since) or is the coop's own, the motion that
 adopted it, linked, and the days it applies from and until, read from
 the register in org's core (`inForce` in `@cella/org-policy/api`); and,
 where the circle left any, its Defaults left: each default of its form
-it left or never took, its sentence, its form, the motion's action that
-left it, linked, and the day (`departures`,
+it left, let lapse or never took, its sentence, its form, the motion's
+action that left it, linked, or Lapsed where its policy ended by its own
+until, and the day (`departures`,
 [legal forms](../../../../_corpus/doc/forms.md)).
 
 On the assembly's page, in the same tab, Open books is where the coop configures what

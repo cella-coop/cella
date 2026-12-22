@@ -7725,8 +7725,8 @@ subject loses its commitments and its columns are redacted by
 
 The founding, the log's first entry, carries the state the scope held
 before its log: `cella.carry`, read inside its write once its state is
-in, gives every registered state table's rows by the table's name, each
-row without its generated columns, a decimal and a JSON value as their
+in, gives every registered state table's rows but a registry's, by the
+table's name, each row without its generated columns, a decimal and a JSON value as their
 text, since a payload holds no float, and each personal value marked, so
 the log keeps its commitment and the vault its value; and the value each
 sequence of those schemas reached. Before the founding's folds,
@@ -7735,7 +7735,14 @@ trigger and no key checked, each table's rows in place of what the
 migrations wrote there, each personal value by its commitment, a number
 that takes no null as one, and each sequence at its value. So a folded
 founding holds every row the founding wrote, the roles and circles
-Lanterne begins with among them. Its entry states the Refs of the
+Lanterne begins with among them. A **registry** is a state table its
+slice's migrations alone write, alike in every scope a release migrates,
+as the legal forms cella offers and their defaults: its slice declares
+it by `cella.lets_registry`, and no founding carries it nor any fold
+replaces it, so a log folds into each registry as the release it is
+migrated to wrote it, never as it stood at the founding, and a policy
+taking a default folds by the wording in force when it was carried
+([updates](forms.md#defaults)). Its entry states the Refs of the
 records it carries in too, read from those rows (`cella.carried_refs`),
 which the reference index restates as it is appended, in a fold as in
 the source ([references](#references)). Until launch a log is rebuilt, never

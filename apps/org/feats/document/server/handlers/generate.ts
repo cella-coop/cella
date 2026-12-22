@@ -13,7 +13,7 @@ const op = 'document:document:generate' satisfies keyof typeof actions
 
 // Generates a generated document anew from its circle's policies in force
 // on the day it reads, in their order, and the defaults of its form the
-// circle left or never took, around its template, and freezes it: the
+// circle left, let lapse or never took, around its template, and freezes it: the
 // generated blocks are patched onto the draft, keeping the blocks that
 // still read the same, and what changed is appended as an update by the
 // actor; the result is saved as the next version, citing the motion and

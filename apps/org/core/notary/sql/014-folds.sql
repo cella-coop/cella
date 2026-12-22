@@ -40,6 +40,31 @@ END
 $$;
 REVOKE EXECUTE ON FUNCTION cella.lets_fold(text, integer, regprocedure, text) FROM PUBLIC;
 
+-- A registry: a state table its slice's migrations alone write, alike in
+-- every scope a release migrates, as the legal forms cella offers and
+-- their defaults. A founding carries no registry and its fold replaces
+-- none (`cella.carry`, `cella.fold_carried`), so a log folds into a fresh
+-- database holding each registry as the release it is migrated to wrote
+-- it, never as it stood when the scope was founded.
+CREATE TABLE cella.registry (
+  schema text NOT NULL,
+  tab text NOT NULL,
+  PRIMARY KEY (schema, tab)
+);
+REVOKE ALL ON cella.registry FROM PUBLIC;
+GRANT SELECT ON cella.registry TO PUBLIC;
+
+-- Declares a slice's table a registry, a superuser's, from the migration
+-- that makes it.
+CREATE FUNCTION cella.lets_registry(tab regclass) RETURNS void
+LANGUAGE sql SET search_path = pg_catalog, pg_temp
+BEGIN ATOMIC
+  INSERT INTO cella.registry (schema, tab)
+  SELECT n.nspname, c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE c.oid = lets_registry.tab
+  ON CONFLICT DO NOTHING;
+END;
+REVOKE EXECUTE ON FUNCTION cella.lets_registry(regclass) FROM PUBLIC;
+
 -- The folds entry `n` of `op` runs, in order: each owner's version in
 -- force at `n`, the action's own slice's first, as its handler writes its
 -- state before the slices that extend it, then the others, core's and
@@ -258,8 +283,8 @@ $$;
 REVOKE EXECUTE ON FUNCTION cella.fold_erasures(bigint, jsonb) FROM PUBLIC;
 
 -- The state a scope held before its log, as its founding carries it: the
--- rows of every registered state table, by the table's name, an empty one
--- too, each row as
+-- rows of every registered state table but a registry, by the table's
+-- name, an empty one too, each row as
 -- JSON with its generated columns left out and each personal value
 -- marked `$personal`, so the log keeps its commitment and the vault its
 -- value; and the value each sequence of their schemas reached. Read
@@ -277,6 +302,7 @@ DECLARE
 BEGIN
   FOR t IN SELECT s.schema, s.tab FROM cella.state s
            WHERE (SELECT c.relkind FROM pg_class c WHERE c.oid = to_regclass(format('%I.%I', s.schema, s.tab))) = 'r'
+             AND NOT EXISTS (SELECT FROM cella.registry g WHERE g.schema = s.schema AND g.tab = s.tab)
            ORDER BY s.schema COLLATE "C", s.tab COLLATE "C" LOOP
     -- A decimal or a JSON value is carried as its text, since a payload
     -- holds no float.
@@ -342,6 +368,9 @@ BEGIN
   PERFORM set_config('session_replication_role', 'replica', true);
   FOR t IN SELECT x FROM jsonb_array_elements(carried -> 'tables') x LOOP
     rel := (t ->> 'table')::regclass;
+    -- A registry is the release's, never the founding's, though an
+    -- older log carried it.
+    CONTINUE WHEN EXISTS (SELECT FROM cella.registry g WHERE format('%I.%I', g.schema, g.tab)::regclass = rel);
     rows := t -> 'rows';
     FOR p IN SELECT c.col, c.subject, c.schema || '.' || c.tab || '.' || c.col AS field, format_type(a.atttypid, NULL) AS type, a.attnotnull AS required
              FROM cella.personal c

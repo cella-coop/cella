@@ -88,12 +88,14 @@ export interface Default {
 }
 
 // Where a default stands in a circle: taken as it reads, taken as it read
-// before cella updated it, left, or never taken.
-export type Stand = 'taken' | 'updated' | 'left' | 'not taken'
+// before cella updated it, left by a motion, lapsed by its own until, or
+// never taken.
+export type Stand = 'taken' | 'updated' | 'left' | 'lapsed' | 'not taken'
 
 // A default of a form the circle took any default of, and where it
 // stands there: the policy that takes it, or last took it, and, once
-// left, the motion's action that left it and the day.
+// left, the motion's action that left it, none where it lapsed, and the
+// day.
 export interface Standing extends Default {
   standing: Stand
   policy: string | null

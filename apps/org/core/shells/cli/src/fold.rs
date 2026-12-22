@@ -343,7 +343,8 @@ fn settle(dev: &Dev, f: &Fold<'_>) -> Result {
 
 /// A fold resumed at a checkpoint: the database folded into holds the
 /// state there, which hashes to the checkpoint's state, and the entry
-/// there is the source's, so its log up to it is the source's too.
+/// there is the source's, so its log up to it is the source's too; or
+/// at entry 0, a fresh database with nothing folded, as it stands.
 fn resume(dev: &Dev, f: &Fold<'_>, n: i64, to: i64) -> Result<i64> {
     let head = psql(
         dev,
@@ -361,6 +362,14 @@ fn resume(dev: &Dev, f: &Fold<'_>, n: i64, to: i64) -> Result<i64> {
             "{} is folded to entry {n} already, past {to}",
             f.into
         )));
+    }
+    // At entry 0 nothing is folded: the database is the fresh one a fold
+    // `--to 0` made, migrated as the scope's, and what a later release's
+    // migration would add may be staged on it first, as a scenario offers a
+    // form's new wording; its hashes are kept again, as they stand.
+    if n == 0 {
+        psql(dev, f.into, "SELECT cella.keep_hashes()")?;
+        return Ok(0);
     }
     let point = psql(
         dev,

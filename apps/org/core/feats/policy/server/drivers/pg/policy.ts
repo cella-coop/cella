@@ -113,8 +113,9 @@ export async function leftBy(db: Db, motions: readonly string[]): Promise<Left[]
   return motions.map((id) => rows.filter((r) => r.motion === id).map(({ motion: _, ...l }) => l))
 }
 
-// The defaults of its form a circle left, or never took, on a day, today
-// unless one is named: as its page lists them and the statutes read them.
+// The defaults of its form a circle left, let lapse or never took, on a
+// day, today unless one is named: as its page lists them and the
+// statutes read them.
 export async function departures(db: Db, circle: string, day?: string): Promise<Standing[]> {
-  return (await standing(db, circle, day)).filter((s) => s.standing === 'left' || s.standing === 'not taken')
+  return (await standing(db, circle, day)).filter((s) => s.standing === 'left' || s.standing === 'lapsed' || s.standing === 'not taken')
 }

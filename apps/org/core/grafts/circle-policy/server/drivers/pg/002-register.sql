@@ -13,7 +13,8 @@ CREATE POLICY structure ON policy.value TO cella_app
   USING ((SELECT circle.whole()) OR (SELECT circle.inside()) OR (SELECT circle.published('register'))) WITH CHECK (true);
 CREATE POLICY structure_guards ON policy.value FOR SELECT TO cella_guards USING (true);
 
--- A legal form and its defaults are the same in every scope: registries
+-- A legal form, its defaults and the wordings they were offered with are
+-- the same in every scope: registries
 -- every reader reads.
 ALTER TABLE policy.form ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY;
 ALTER TABLE policy.default ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY;
@@ -21,6 +22,9 @@ CREATE POLICY registry ON policy.form TO cella_app USING (true) WITH CHECK (true
 CREATE POLICY registry_guards ON policy.form FOR SELECT TO cella_guards USING (true);
 CREATE POLICY registry ON policy.default TO cella_app USING (true) WITH CHECK (true);
 CREATE POLICY registry_guards ON policy.default FOR SELECT TO cella_guards USING (true);
+ALTER TABLE policy.offering ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY;
+CREATE POLICY registry ON policy.offering TO cella_app USING (true) WITH CHECK (true);
+CREATE POLICY registry_guards ON policy.offering FOR SELECT TO cella_guards USING (true);
 
 -- A policy's legal wording as it reads, quoted by `policy.says` to a
 

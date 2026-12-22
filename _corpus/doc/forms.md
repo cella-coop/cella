@@ -1,6 +1,6 @@
 +++
 title = "Legal forms"
-updated = 2026-12-17
+updated = 2026-12-22
 +++
 
 # Legal forms
@@ -23,7 +23,9 @@ and of Spain's Ley 27/1999 of 16 July, de Cooperativas, through the
 BOE's consolidated text; each waits on a coop lawyer's review before
 the pilot. The register
 says so of each default: `policy.default.reviewed` is the day a lawyer
-reviewed it, and is empty for every default today.
+reviewed it as it reads, cleared when cella offers it again with
+another wording, kind, protection or source, and is empty for every
+default today.
 
 ## Defaults
 
@@ -43,7 +45,7 @@ defaults at founding; Lanterne's founding motion takes the SCOP SARL's.
 
 **Leaving.** A coop leaves a default by motion: one that replaces the
 policy taking it with a policy that takes none, or ends it. Each
-default stands one of four ways in a circle that took any of its form's
+default stands one of five ways in a circle that took any of its form's
 (`policy.standing`):
 
 - **taken**: a policy in force takes it as it reads now;
@@ -51,12 +53,19 @@ default stands one of four ways in a circle that took any of its form's
   the default's wording;
 - **left**: the last policy that took it was replaced by one that takes
   none, or ended, by the motion's action named;
+- **lapsed**: the last policy that took it ended by its own until, on
+  that day, and no motion left it;
 - **not taken**: no policy of the circle ever took it.
 
 **Updates.** A form changes only with cella, which offers its defaults
 again in a release (`policy.offer`). An update changes no policy, since a
 policy changes only by motion: a default taken stands as updated until a
 motion takes its new wording, replacing the policy that took the old one.
+The register keeps every wording each default was offered with and the
+day it was offered: a policy takes the wording in force on its verdict
+date, so a motion carried today takes the newest, and the log of a coop
+that took a default before cella changed it folds, as it was carried,
+into a fresh database that holds the new wording.
 A default left stays left: no update restores it, and only a motion
 that takes it again does, in the open.
 

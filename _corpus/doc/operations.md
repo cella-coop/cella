@@ -1,6 +1,6 @@
 +++
 title = "Operations"
-updated = 2026-12-21
+updated = 2026-12-22
 +++
 
 # Operations
@@ -344,11 +344,15 @@ about by date). A name the running system serves already that does not
 resolve to the host is said the same way, and holds nothing back.
 
 Otherwise it copies the system to the host and dumps the host's cluster
-before the switch by the new system's own `/etc/cella/dump`, to
+before the switch by the new system's own `/etc/cella/dump`, run from
+the system's store before the system is active, to
 `/root/pre-deploy-<UTC time>.sql.zst`, every database but a demo's own,
 its template and its visitors' copies, keeping the newest three, and
 refusing a system that has no such dump, whose cella predates the
-command; then it makes the system the profile's next generation,
+command. The dump is a link in the system's `etc` to a script the store
+holds executable, never a file given a mode, which NixOS makes
+executable only as it copies it into `/etc` on activation, after the
+switch the dump must come before; then it makes the system the profile's next generation,
 switches to it and proves it live: each `--url`'s `/_cella/release` answering the
 release, asked again for up to two minutes while its servers start, then
 `cella smoke` on each URL once (`--scope` passed on for a scope's), which
@@ -509,7 +513,9 @@ which reads them. Its check, `checks.module` (`nix/check.nix`),
 evaluates it on a scope's host, a shared demo's and a visiting demo's,
 booting nothing, and reads from each its units and their order, the
 visiting front's limits and the rules by which Postgres lets each role
-in, and the nightly backup of every scope that is no demo. What a
+in, and the nightly backup of every scope that is no demo, and builds
+the dump each system's `etc` links to, finding it executable in the
+store before any activation. What a
 running scope does is the e2e scenarios': `restore` takes a backup and
 restores it, `demo` signs in to a demo build and writes, and `front`
 serves visitors their copies ([a visitor's scope](#a-visitors-scope)).
@@ -528,7 +534,7 @@ No check boots a VM: a host is proven by `cella smoke`
 | `scopes.<name>.address`, `.timezone` | `cella.scope` and `cella.timezone`, set on its database; unset, left to its founding |
 | `scopes.<name>.port`, `.analyticsPort` | its server's port on 127.0.0.1 and its analytics shell's on localhost, each the host's own |
 | `scopes.<name>.environment` | more of its server's settings, such as `CELLA_PATIENCE` |
-| `release` | the commit of cella the host runs, the flake's own unset (`self.rev`, else `self.dirtyRev`, else `unknown`): each server's and front's `CELLA_RELEASE`, which `/_cella/release` answers, and the system's `/etc/cella/release`, beside `/etc/cella/names`, each name its Caddy serves, a virtual host's and its aliases, on a line, none where Caddy is off, and `/etc/cella/addresses`, each address the system gives its interfaces statically, IPv4 and IPv6, without its prefix length, on a line, none where it declares none, and `/etc/cella/dump`, root's dump of the cluster into the file it is given, compressed by zstd, every database but a demo's own, its template and its visitors' copies, which a deploy takes before it switches ([releases](#releases)) |
+| `release` | the commit of cella the host runs, the flake's own unset (`self.rev`, else `self.dirtyRev`, else `unknown`): each server's and front's `CELLA_RELEASE`, which `/_cella/release` answers, and the system's `/etc/cella/release`, beside `/etc/cella/names`, each name its Caddy serves, a virtual host's and its aliases, on a line, none where Caddy is off, and `/etc/cella/addresses`, each address the system gives its interfaces statically, IPv4 and IPv6, without its prefix length, on a line, none where it declares none, and `/etc/cella/dump`, root's dump of the cluster into the file it is given, compressed by zstd, a script the store holds executable so a deploy runs it from a system not yet active, every database but a demo's own, its template and its visitors' copies, which a deploy takes before it switches ([releases](#releases)) |
 | `scopes.<name>.demo.enable`, `.scenario` | a demo's scope ([the demo](#the-demo)), its template played with `authority-walk` unset |
 
 Each scope is three units. `cella-<name>-setup`, a oneshot as

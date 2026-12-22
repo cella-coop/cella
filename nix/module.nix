@@ -337,21 +337,21 @@ in
     # statically, which count as the host's before the host holds them, and
     # the dump it takes of the cluster before it switches to it, into the
     # file it names, every database but a demo's own, its template and its
-    # visitors' copies, which no one restores.
+    # visitors' copies, which no one restores. The dump is a link to a
+    # script the store holds executable, never a file given a mode, which
+    # NixOS makes executable only as it copies it into /etc on activation,
+    # after the switch it must come before.
     environment.etc."cella/release".text = "${cfg.release}\n";
     environment.etc."cella/names".text = lib.concatMapStrings (n: "${n}\n") (lib.optionals config.services.caddy.enable
       (lib.concatLists (lib.mapAttrsToList (_: v: [ v.hostName ] ++ v.serverAliases) config.services.caddy.virtualHosts)));
     environment.etc."cella/addresses".text = lib.concatMapStrings (a: "${a.address}\n")
       (lib.concatLists (lib.mapAttrsToList (_: i: i.ipv4.addresses ++ i.ipv6.addresses) config.networking.interfaces));
-    environment.etc."cella/dump" = {
-      mode = "0700";
-      text = ''
-        #!${pkgs.runtimeShell}
-        set -euo pipefail
-        umask 077
-        ${pkgs.util-linux}/bin/runuser -u postgres -- ${pg}/bin/pg_dumpall ${unbacked} | ${pkgs.zstd}/bin/zstd -q -o "$1"
-      '';
-    };
+    environment.etc."cella/dump".source = pkgs.writeScript "cella-dump" ''
+      #!${pkgs.runtimeShell}
+      set -euo pipefail
+      umask 077
+      ${pkgs.util-linux}/bin/runuser -u postgres -- ${pg}/bin/pg_dumpall ${unbacked} | ${pkgs.zstd}/bin/zstd -q -o "$1"
+    '';
 
     services.postgresql = {
       enable = true;

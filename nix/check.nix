@@ -3,7 +3,8 @@
 # a copy of its own, and what each host's configuration holds read from
 # it: its units and their order, the visiting front's limits, the rules
 # by which Postgres lets each role in, and the nightly backup of every
-# scope that is no demo. What a running scope does, its sign-in, its
+# scope that is no demo; and the dump each system's etc links to, built
+# and found executable in the store. What a running scope does, its sign-in, its
 # writes, a backup restored, a visitor's copy, is the e2e scenarios'
 # over a local cluster (`cella test e2e front`, `restore`, `demo`) and,
 # on a host, `cella smoke` ([releases](../_corpus/doc/operations.md#releases)).
@@ -145,13 +146,19 @@ let
       { ok = scope.systemd.services.cella-scope.environment.CELLA_RELEASE == scope.services.cella.release && front.environment.CELLA_RELEASE == visitors.services.cella.release && scope.environment.etc."cella/release".text == "${scope.services.cella.release}\n"; says = "a server or a front says no release, or the system's /etc/cella/release differs"; }
       { ok = scope.environment.etc."cella/names".text == "scope.example.coop\nwww.scope.example.coop\n" && demo.environment.etc."cella/names".text == ""; says = "the system's /etc/cella/names is not each name its Caddy serves, or names one where Caddy is off"; }
       { ok = scope.environment.etc."cella/addresses".text == "203.0.113.7\n2001:db8::7\n" && demo.environment.etc."cella/addresses".text == ""; says = "the system's /etc/cella/addresses is not each address it gives its interfaces statically, without its prefix length, or names one where it declares none"; }
-      { ok = lib.all (has visitors.environment.etc."cella/dump".text) [ "--exclude-database=demo " "--exclude-database=demo_template " "--exclude-database='demo_v_*'" "pg_dumpall" "zstd -q -o \"$1\"" ] && !(has scope.environment.etc."cella/dump".text "--exclude-database"); says = "the dump before a deploy keeps a demo's databases, or leaves out a scope's"; }
+      { ok = lib.all (has visitors.environment.etc."cella/dump".source.text) [ "--exclude-database=demo " "--exclude-database=demo_template " "--exclude-database='demo_v_*'" "pg_dumpall" "zstd -q -o \"$1\"" ] && !(has scope.environment.etc."cella/dump".source.text "--exclude-database"); says = "the dump before a deploy keeps a demo's databases, or leaves out a scope's"; }
+      { ok = scope.environment.etc."cella/dump".source.executable && scope.environment.etc."cella/dump".mode == "symlink"; says = "the dump is not a link to a script the store holds executable, which a deploy runs from a system before it switches"; }
       { ok = lib.elem "cella" (lib.toList scope.services.postgresql.settings.shared_preload_libraries) && scope.services.postgresql.settings."cella.key_file" == "/var/lib/cella-keys/notary.key"; says = "Postgres does not preload the notary with its key"; }
     ];
   failed = map (f: f.says) (lib.filter (f: !f.ok) facts);
 in
 pkgs.runCommand "cella-module-check" { } (
+  # The dump each system's etc links to, built, is executable in the
+  # store, before any activation could give it a mode.
   if failed == [ ] then ''
+    for dump in ${scope.environment.etc."cella/dump".source} ${visitors.environment.etc."cella/dump".source}; do
+      test -x "$dump" || { echo "$dump, the system's /etc/cella/dump, is not executable in the store, so a deploy cannot run it before it switches"; exit 1; }
+    done
     echo "services.cella holds on a scope's host, a shared demo's and a visiting demo's" > $out
   '' else ''
     cat <<'EOF'

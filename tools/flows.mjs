@@ -145,10 +145,11 @@ export function derive(found, feats) {
 // declares it names one, never another graft's declaration in its
 // place, the ends of a
 // feat's op `tools/guarded.mjs` lists, until it registers one, and those
-// of a graft's own op it lists apart as holding no power of its own,
-// whose ends core's guard on the power would never judge. A graft's own
-// op on the feats' list is refused, so no graft command is exempted
-// silently, and so is one listed apart that holds a power.
+// of an op it lists apart as holding no power of its own, a graft's own
+// or a feat's a motion carries out, whose ends core's guard on the power
+// would never judge. A graft's own op on the feats' list is refused, so
+// no graft command is exempted silently, and so is one listed apart that
+// holds a power or is a feat's op no motion carries out.
 export function registered(found, flows, feats, pending = new Set(), unpowered = new Map()) {
   const out = []
   const grafted = (owner) => typeof owner === 'string' && owner.includes('-')
@@ -187,8 +188,8 @@ export function registered(found, flows, feats, pending = new Set(), unpowered =
     }
   }
   for (const op of unpowered.keys()) {
-    if (!graftOwn(op)) {
-      out.push(`${op} is listed in ${GUARDED} as unpowered, and it is a feat's op, not a graft's own: list it with the feats' ops, or register each end it binds`)
+    if (!graftOwn(op) && !carried(found, op)) {
+      out.push(`${op} is listed in ${GUARDED} as unpowered, and it is a feat's op no motion carries out, not a graft's own: list it with the feats' ops, or register each end it binds`)
     } else if ((found.powers ?? []).some((p) => p.op === op)) {
       out.push(`${op} is listed in ${GUARDED} as unpowered, and it holds a power, so core's guard judges each end it registers: register each end it binds and drop it from the list`)
     } else if ((found.bindings ?? []).some((b) => b.op === op)) {

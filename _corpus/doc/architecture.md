@@ -1,6 +1,6 @@
 +++
 title = "Architecture"
-updated = 2026-12-21
+updated = 2026-12-22
 +++
 
 # Architecture
@@ -2707,8 +2707,13 @@ what lets the op, and no record it binds, so those reads are passed
 over in its ends, and each other end its guards read it registers as
 any op does. A feat's op is no exception: admitting a member, seating
 a role or installing a feat by the assembly's motion binds no end of
-that motion's circle, and the books ends an op a motion carries out
-reads stay its ends. An op no motion carries out that reads a motion,
+that motion's circle. A feat's op a motion carries out that holds no
+power of its own reads that motion as its whole authority, as the
+grafts' unpowered ops do, and is listed apart with them, with why:
+subscribing a member's capital on the motion admitting them,
+withdrawing it and freezing their account on the motion excluding them,
+and approving and distributing a year's returns and employing their
+parts on the motion approving the distribution. An op no motion carries out that reads a motion,
 as putting one does, binds it. A bare name reaches only the catalog: a
 slice makes a function only in its own schema and sets no search path but the catalog's, as
 `sql-check` holds. A guard on an op is one registered on it as a
@@ -2746,16 +2751,19 @@ a graft guards that register no end yet are listed in
 listed that registers an end, that a graft registers a power for, or
 that no graft guards, and one that is a graft's own op, so no graft
 command goes unregistered silently. The grafts' ops that hold no power
-of their own are listed apart there, `unpowered`, each with why: core's
+of their own, and the feats' ops a motion carries out that hold none,
+are listed apart there, `unpowered`, each with why: core's
 guard on the power attaches only to an op with a power
 (`circle_person.empowered`), so an end one registered would never be
 judged, and its authority is the motion it carries out, the vote a
 motion's procedure gives, or the log's first entry, each judged by its
 own guards, the motion they read being that authority and no record it
 binds. They are the support mandate's grant and end and the adoption of
-a proposal's choices, which a motion carries out, a ballot cast, and the
-founding. The check refuses one listed apart that is no graft's own op,
-that holds a power, that registers an end, or that no graft guards. Its record's own feat is no exception: the op
+a proposal's choices, which a motion carries out, a ballot cast, the
+founding, and account's and returns' ops a motion carries out. The
+check refuses one listed apart that is a feat's op no motion carries
+out, that holds a power, that registers an end, or that no graft
+guards. Its record's own feat is no exception: the op
 registers it as an end too, by the power the op asks over its record,
 read from the record and not only from its payload, so the check
 need not tell which feat is the record's own, and a graft cannot leave

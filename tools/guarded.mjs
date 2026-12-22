@@ -10,15 +10,13 @@
 // registers an end, that a graft registers a power for, or that no graft
 // guards, so the list only shrinks. An op a motion carries out reads
 // that motion as its authority and binds no end by it, so it is listed
-// only for another end its guards read. It lists no graft's own op,
+// here only for another end its guards read, and apart, in unpowered,
+// where it holds no power of its own. It lists no graft's own op,
 // which the check refuses, so no graft command is exempted silently. The
 // repository checked holds it, so a tree the tests build lists its own.
 
 export const pending = new Set([
   'account:account:draw',
-  'account:account:freeze',
-  'account:capital:subscribe',
-  'account:capital:withdraw',
   'account:own:withdraw',
   'account:terms:adopt',
   'circle:circle:amend',
@@ -27,27 +25,31 @@ export const pending = new Set([
   'payslip:run:generate',
   'proposal:proposal:adopt',
   'proposal:proposal:withdraw',
-  'returns:distribution:approve',
-  'returns:distribution:distribute',
-  'returns:part:employ',
   'returns:terms:adopt',
 ])
 
 // unpowered: the grafts' own ops a graft guards that hold no power of
-// their own, each with why. Core's guard on the power, which judges each
-// end an op registers, attaches only to an op with a power
-// (`circle_person.empowered`, on every `cella.power` row), so an end one
-// of these registered would never be judged: its authority is the motion
-// it carries out, the vote a motion's procedure gives, or the log's first
-// entry, each judged by its own guards, and the motion they read is that
-// authority, no record it binds. `cella check flows` refuses one listed
-// that is no graft's own op, that holds a power, that registers an end,
-// or that no graft guards.
+// their own, and the feats' ops a motion carries out
+// (`motion.register_cite`) that hold none, each with why. Core's guard on
+// the power, which judges each end an op registers, attaches only to an
+// op with a power (`circle_person.empowered`, on every `cella.power`
+// row), so an end one of these registered would never be judged: its
+// authority is the motion it carries out, the vote a motion's procedure
+// gives, or the log's first entry, each judged by its own guards, and the
+// motion they read is that authority, no record it binds. `cella check
+// flows` refuses one listed that is a feat's op no motion carries out,
+// that holds a power, that registers an end, or that no graft guards.
 
 export const unpowered = new Map([
+  ['account:account:freeze', "an action a motion carries out, cited by account-motion: the motion excluding the member, judged by motion.carried and account_membership.freezes"],
+  ['account:capital:subscribe', "an action a motion carries out, cited by account-motion: the motion admitting the member, judged by motion.carried and account_membership_transaction.subscribes"],
+  ['account:capital:withdraw', "an action a motion carries out, cited by account-motion: the motion excluding the member, judged by motion.carried and account_membership_transaction.withdraws"],
   ['circle-person:support:end', 'an action a motion carries out, cited by membership-motion: its power, seat-member, is the collective mandate the motion grants, judged by motion.carried and membership_motion.ends_support'],
   ['circle-person:support:grant', 'an action a motion carries out, cited by membership-motion: its power, seat-member, is the collective mandate the motion grants, judged by motion.carried and membership_motion.supports'],
   ['membership-motion:scope:found', "the log's first entry, checked as first: no circle, seat or power stands before it to judge an end by"],
   ['motion-proposal:ballot:cast', "a member's stance on a motion, registered by motion.register_stance: its power, vote, is the one the motion's procedure gives the seats on its roll, judged by motion_proposal.casts and motion.operated"],
   ['motion-proposal:choices:adopt', 'an action a motion carries out, cited by motion-proposal: its power, adopt-policy, is the collective mandate the motion grants, judged by motion.carried'],
+  ['returns:distribution:approve', "an action a motion carries out, cited by motion-returns: the motion approving the year's distribution, judged by motion.carried, motion_returns.approves and the books grafts' guards on the split"],
+  ['returns:distribution:distribute', "an action a motion carries out, cited by motion-returns: the motion approving the year's distribution, judged by motion.carried and returns_transaction.posted"],
+  ['returns:part:employ', "an action a motion carries out, cited by motion-returns: the motion approving the year's distribution, judged by motion.carried and account_membership_returns_transaction.employs"],
 ])

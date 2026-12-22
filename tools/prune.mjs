@@ -72,6 +72,7 @@ const EMPTIED = {
     '// Pruned: no slice or plugin above core (tools/prune.mjs).',
     'export const root: Slice | undefined = undefined',
     'export const feats: Slice[] = []',
+    'export const along: string[] = []',
     'export const plugins: Plugin[] = []',
     '',
   ],
@@ -95,7 +96,7 @@ const COMPOSED = {
     '// Pruned to what the registry installs, and no root (tools/prune.mjs).',
     'export const root: Slice | undefined = undefined',
     'export const feats: Slice[] = [...installed]',
-    "export { plugins } from './registry.ts'",
+    "export { along, plugins } from './registry.ts'",
     '',
   ],
   'apps/org/core/shells/web/src/lib/feats/index.ts': [

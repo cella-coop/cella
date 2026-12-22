@@ -36,7 +36,9 @@
 // Before them, the jurisdiction record, from the one `cella registry`
 // made from the build's `app.toml`, each slice's jurisdiction data, and
 // the catalogue and the change flags, from each feat's `feat.toml`, and
-// the installs held to the feats the build carries.
+// the installs held to the feats the build carries. And the follows of
+// each plugin along a requirement edge, which the notary reads to let its
+// effects follow the write they hook.
 //
 // Then every table a feat or a graft makes is read for the reading rule:
 // a run that leaves one not under row-level security, enabled and forced,
@@ -448,6 +450,36 @@ if (republish) {
     await publish()
   } catch (e) {
     await fail(e.message)
+  }
+}
+// The follows of each plugin along a requirement edge whose owner and host
+// the build carries: its effects run in the transaction of the write they
+// hook, each an effect citing it, so the notary lets each of the owner's
+// public ops follow each of the host's, a `cella.follows` row owned by the
+// plugin, which holds no SQL of its own to register it; a carried call of
+// an owner's write that is not public fails in the shell, never reaching
+// the notary without its row. A row a plugin of
+// the tree registered that it no longer needs goes; that the write stands
+// only with its effect is the shell's (architecture.md, "When a plugin
+// acts").
+if ((await db.query(`SELECT to_regclass('cella.follows') AS t`)).rows[0].t && !slice) {
+  const app = apps.find((a) => existsSync(join(a, BUILT)))
+  const built = app ? new Set(JSON.parse(readFileSync(join(app, BUILT), 'utf8'))) : new Set()
+  const { follows: rows, read } = await import('./registry.mjs')
+  const tree = read(repo)
+  const file = join(repo, 'apps/org/public.json')
+  const ops = existsSync(file) ? Object.keys(JSON.parse(readFileSync(file, 'utf8'))) : []
+  const follows = rows(tree, tree.plugins.filter((p) => p.split('-').length === 2 && p.split('-').every((f) => built.has(f))), ops)
+  try {
+    await db.query(
+      `DELETE FROM cella.follows f WHERE f.owner = ANY ($1) AND NOT EXISTS (SELECT FROM jsonb_to_recordset($2) k(cause text, op text, plugin text) WHERE (k.cause, k.op, k.plugin) = (f.cause, f.op, f.owner))`,
+      [tree.plugins, JSON.stringify(follows)],
+    )
+    for (const f of follows) {
+      await db.query('SELECT cella.lets_follow($1, $2, $3)', [f.cause, f.op, f.plugin])
+    }
+  } catch (e) {
+    await fail(`the plugins' follows: ${e.message}`)
   }
 }
 // Every table a feat or a graft makes is under row-level security,

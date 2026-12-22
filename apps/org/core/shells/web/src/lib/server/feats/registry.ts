@@ -127,6 +127,11 @@ export const installed: Slice[] = [
   expenseFile,
 ]
 
+// The plugins along a requirement edge, whose owner its host requires or
+// which requires its host: their effects run in the transaction of the
+// write they hook (_corpus/doc/architecture.md, "When a plugin acts").
+export const along: readonly string[] = Object.freeze([])
+
 // The plugins whose owner and host it installs (_corpus/doc/architecture.md,
 // "How a plugin acts").
 export const plugins: readonly Plugin[] = Object.freeze([])

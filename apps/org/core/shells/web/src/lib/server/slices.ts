@@ -1,4 +1,4 @@
-import { malformed, wire, type Command, type Collection, type Db, type Deps, type Done, type Extension, type Founds, type Joining, type Query, type Reaction, type SettingsPage, type Slice, type Source } from '@cella/org-db'
+import { carry, malformed, wire, type Command, type Collection, type Db, type Deps, type Done, type Extension, type Founds, type Joining, type Query, type Reaction, type SettingsPage, type Slice, type Source } from '@cella/org-db'
 import type { Permission } from '@cella/org-commands'
 import { slice as log } from '@cella/org-log/api'
 import { slice as person } from '@cella/org-person/api'
@@ -7,7 +7,7 @@ import { slice as policy } from '@cella/org-policy/api'
 import { slice as circlePolicy } from '@cella/org-graft-circle-policy/api'
 import { slice as circlePerson } from '@cella/org-graft-circle-person/api'
 import { slice as field } from '@cella/org-field/api'
-import { feats, plugins, root } from './feats/index.ts'
+import { along, feats, plugins, root } from './feats/index.ts'
 
 // The server sides the shell mounts: core's, the people, the circles, the
 // register, which keeps their policies, and the graft joining them, the
@@ -19,8 +19,9 @@ export const slices: Slice[] = [person, circle, policy, circlePolicy, circlePers
 
 // The effects every plugin hooks, refused as the shell loads where one
 // ties a feat no slice mounts or hooks an event its host does not declare
-// public; `perform` runs them after the write they follow.
-export const registry = wire(slices, plugins)
+// public; `perform` runs them after the write they follow, and `react` in
+// its transaction those of a plugin along a requirement edge.
+export const registry = wire(slices, plugins, along)
 
 export interface Mounted {
   owner: Slice
@@ -209,11 +210,14 @@ export const reactions = (op: Permission): Reaction[] => slices.flatMap((s) => s
 // that settled it, as `write` in `@cella/org-db` asks: a close carries an
 // exit and the exit its freeze, each write a reaction makes an effect
 // whose own reactions `write` runs in turn, five deep at most.
+// Then the effects of each plugin along a requirement edge hooking it,
+// each call an effect of it, which it stands only with (`carry`).
 export async function react(op: Permission, request: unknown, deps: Deps): Promise<Done[]> {
   const out: Done[] = []
   for (const reaction of reactions(op)) {
     out.push(...(await reaction(request, deps)))
   }
+  out.push(...(await carry(registry, op, request, deps)))
   return out
 }
 

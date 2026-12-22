@@ -158,7 +158,7 @@ test('a graft kept keeps exactly its feats and the grafts joining some of them',
   assert.equal(pair.read('apps/org/grafts/document-meeting-motion/package.json'), null)
   assert.equal(pair.read('apps/org/app.toml'), 'coop = "Test"\n\nfeats = [\n  "motion",\n  "meeting",\n]\n\ngrafts = [\n  "meeting-motion",\n]\n\n[jurisdiction]\ncountry = "FR"\n')
   assert.match(pair.read('apps/org/core/shells/web/src/lib/feats/index.ts'), /import \{ installed \} from '\.\/registry\.ts'\n[\s\S]*export const feats: App\[\] = \[\.\.\.installed\]\nexport \{ plugins \} from '\.\/registry\.ts'/)
-  assert.match(pair.read('apps/org/core/shells/web/src/lib/server/feats/index.ts'), /export const feats: Slice\[\] = \[\.\.\.installed\]\nexport \{ plugins \} from '\.\/registry\.ts'/)
+  assert.match(pair.read('apps/org/core/shells/web/src/lib/server/feats/index.ts'), /export const feats: Slice\[\] = \[\.\.\.installed\]\nexport \{ along, plugins \} from '\.\/registry\.ts'/)
   const three = pruned(JOINED, 'document-meeting-motion')
   assert.equal(three.errors, '')
   assert.equal(three.code, 0)

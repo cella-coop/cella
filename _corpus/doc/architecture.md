@@ -381,10 +381,18 @@ feats.**
 - *enforced* (the shell's registry, `plugin.test.ts`): an effect's call
   more than three causes from the person's write fails, saying so, and
   writes nothing.
-- *proposed* (the registry): a plugin along a requirement edge runs in
-  the same transaction as the write that triggered it. Today every
-  effect runs after that write commits, its calls each a write of its
-  own.
+- *enforced* (the shell's registry, `plugin.test.ts`): a plugin along a
+  requirement edge, its owner one its host's `feat.toml` requires or one
+  requiring its host, runs its effects in the same transaction as the
+  write that triggered them, each call an effect of that write, and a
+  call refused or failed refuses the write with it, or forgoes it where
+  the write is itself an effect; `cella registry` lists such plugins,
+  `along`, `cella migrate` registers the `cella.follows` rows that
+  let the owner's public ops follow the host's, and a call runs only
+  those ops, one of the owner's published writes that is not public
+  failing unrun. Every other effect runs
+  after the write commits, its calls each a write of its own ([when a
+  plugin acts](#when-a-plugin-acts)).
 - *proposed* (`sql-check`): a motion decided at an event is refused
   where the event is below its circle's quorum; holding an event never
   needs one.
@@ -2416,7 +2424,7 @@ them, react to the host's domain event and call transaction's own
 | | |
 |---|---|
 | The plugins | `transaction-bill`, `transaction-expense`, `transaction-invoice` and `transaction-payslip`. Capital and surplus keep their grafts, which hold other data, members' subscriptions and the year's distribution. |
-| Requirement edge | *Proposed*: a plugin along a requirement edge runs in the same transaction as the write that triggered it, since both feats are always installed together, and where transaction refuses the posting, a closed period or unbalanced lines, the invoice is refused with it. Today every effect runs after the write it hooks commits, and a pair that must change together in one transaction is a graft. |
+| Requirement edge | A plugin along a requirement edge runs in the same transaction as the write that triggered it, since both feats are always installed together, and where its call is refused, as transaction refuses a posting in a closed period or of unbalanced lines, the write is refused with it ([when a plugin acts](#when-a-plugin-acts)). The four posting plugins are *proposed*; until they are built, the posting grafts post in the writer's transaction. |
 | Elsewhere | Effects are eventually consistent. |
 
 ### How a plugin acts
@@ -2433,7 +2441,7 @@ in its slice's `public`; only those can be hooked.
 
 | | |
 |---|---|
-| Server | A plugin is its effects, each `on(event, run)`: one of its host's public domain events, the op of one of its host's public writes, by its handle in the plugin's server barrel, `events`, never by the op as a string, and what to do once an entry of it has settled. The shell hears every entry a write settles, the decision's and each effect's in its transaction, however deep an effect it is, and once that transaction has committed runs each effect hooked to one of them, given the entry, its op and its request, and `call`: the decision's is the one its writer signed, but an in-transaction effect's own is never separately signed. |
+| Server | A plugin is its effects, each `on(event, run)`: one of its host's public domain events, the op of one of its host's public writes, by its handle in the plugin's server barrel, `events`, never by the op as a string, and what to do once an entry of it has settled. The shell hears every entry a write settles, the decision's and each effect's in its transaction, however deep an effect it is, and once that transaction has committed runs each effect hooked to one of them, given the entry, its op and its request, and `call`: the decision's is the one its writer signed, but an in-transaction effect's own is never separately signed. A plugin along a requirement edge runs its effects in that transaction instead, as each entry settles ([when a plugin acts](#when-a-plugin-acts)). |
 | Client | A plugin is its plugs, each `plug(socket, offer)`: a socket its host declares in its `./models` with `socket(feat, name)` from `@cella/org-ui/models`, and the plug the owner offers to fill it, `offer(component, label)` in the owner's `./bindings`, whose component stays the owner's. The root puts every plug in Svelte context, keyed by its socket, an import and never a string, each knowing its owner, and the host's component reads a socket's plugs with `usePlugins(socket)`, each drawn with the props the socket names. |
 | Data | The owner serves it and the socket passes it. The owner extends the collection the host's page draws with its own read and actions, its slice and its app each declaring the extension, as any feat extends a collection, so only the owner reads its schema; a socket on a record's page passes `{ person, data }`, the record and the owner's own part of it, which the page hands each of its blocks as `parts`, read as `parts(plug.owner)`. The plugin holds only the plug: `timesheet-employment`'s `hoursFor` draws the months timesheet serves on core's people in employment's `panels`. |
 | Never | A plugin reacts to the host's domain events, not its data. It never calls the host's commands, so every write it makes lands in the owner's slice. |
@@ -2442,15 +2450,18 @@ in its slice's `public`; only those can be hooked.
 
 | | |
 |---|---|
-| Transaction | An effect's `call` runs one of the owner's published writes, named by the owner's published api and never given as a function: every action of its own op that its collections, the collections it extends or its settings pages serve, the writes its pages make, with no separate list. Each is a write of its own, in a later transaction than the write that triggered it, signed by the acting person's device through the same run as any write, so its guards judge it as any decision and it needs no `cella.follows`. The host's write has committed before any effect runs, so an effect refused or failing never touches it. Running one along a requirement edge in the same transaction is *proposed* ([posting](#posting)). |
+| Transaction | An effect's `call` runs one of the owner's published writes, named by the owner's published api and never given as a function: every action of its own op that its collections, the collections it extends or its settings pages serve, the writes its pages make, with no separate list. Each is a write of its own, in a later transaction than the write that triggered it, signed by the acting person's device through the same run as any write, so its guards judge it as any decision and it needs no `cella.follows`. The host's write has committed before any effect runs, so an effect refused or failing never touches it. |
+| Along a requirement edge | A plugin whose owner its host's `feat.toml` requires, or which requires its host, is listed by the registry `cella registry` writes, `along`, and its effects run in the transaction of the write they hook, as the shell's reactions do (`carry` in `@cella/org-db`): each call is an effect of that entry, unsigned, its authority the entry it cites, which the notary appends by `cella.follow` under a `cella.follows` row `cella migrate` registers for the plugin, letting each of the owner's public ops follow each of the host's, and judges by the call's guards as any write's. A carried call runs only an owner's published write whose op is public, the ops those rows name; one of a write its owner publishes but does not declare public fails unrun, saying to declare it public or run the plugin after the write commits. The write stands only with each call settled: one refused, or failed, as a call of a write its owner does not publish or does not declare public, refuses the write, or forgoes it where it is itself an effect, as an effect a `cella.follows` row requires does. That it stands only with them is the shell's to hold, since whether a write calls one at all, as an event of no amount posts nothing, is the effect's. An effect that throws fails the write whole. |
 | Caused by | The write's request names the entry it follows as `$cause`, which the device signs, and its payload names it too, at its top level; the notary refuses a payload whose `$cause` is not the signed request's. The log keeps only the request's digest, but the payload's `$cause` stays in the entry's form under its hash, so a page can say "created from the 25 Nov assembly". Only the registry sets it: a request carrying a `$cause` itself is refused before it is signed, and a payload that does before it is logged, as is an effect's that names one. |
 | As whom | The acting person, with their powers. A plugin gains no authority of its own. An effect's calls take turns, however it makes them, since the person's device signs one write at a time. |
 | Refused or failed | What the effects did is the host's outcome's `after`, which the outcome a page shows lists beneath it, each with its reason; an effect that throws is a failed outcome under its hook's event. Neither is retried. |
 | Replay | Effects never run again. The effect's write is its own log entry, and folds like any other. |
 | Loops | What an effect's own write settles is hooked in turn, its effects' among them where the write was then refused, three causes deep at most: a call past that fails, saying so, and writes nothing. A cycle among plugins' subscriptions is refused as the shell loads: an effect calls only its owner's published writes, so each effect leads to those hooking the ops of its owner's writes, and a path of them back to where it began is refused, naming each plugin, the event it hooks and the write it calls. The depth of three causes stays for what no plugin declares, the effects a write settles in its own transaction. |
 
-Effects are eventually consistent. A pair that needs both writes in one
-transaction is a graft.
+Effects are eventually consistent, but along a requirement edge. A pair
+that needs both writes in one transaction is a graft, unless a
+requirement joins it and its tie holds no memory, when a plugin along
+that edge holds it.
 
 ### Rules
 
@@ -2653,7 +2664,7 @@ removes data, it is a graft.
 | | |
 |---|---|
 | Data | A link, a total or a status that belongs to the pair: a graft. |
-| Atomic writes | Two feats that must change together in one write: a graft. That a plugin posting along a requirement edge may run in its host's transaction, as `transaction`'s would, is *proposed* ([posting](#posting)). |
+| Atomic writes | Two feats that must change together in one write: a graft, but where a requirement joins them and the tie holds no memory: a plugin along that edge runs in its host's transaction, and its refusal refuses the host's write ([when a plugin acts](#when-a-plugin-acts)). |
 | Shows or reacts | Binding a plug into a socket, or calling the owner's api on a domain event: a plugin. |
 | Promotion | A plugin that must remember becomes a graft, in its own commit: Lakos's escalation, made checkable as far as the no-memory checks refuse the plugin that remembers; the commit is review's. |
 

@@ -3,13 +3,15 @@
 // does not declare public, or closes a cycle among the plugins'
 // subscriptions; and run once the write they hook has committed, each
 // call a write of its own, signed by the acting person with its request
-// naming the entry it follows, three causes deep at most. Run by `cella
+// naming the entry it follows, three causes deep at most. A plugin along
+// a requirement edge runs in the transaction of the write it hooks instead,
+// each call an effect of it, and its refusal refuses the write. Run by `cella
 // test slice db`.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { Permission } from '@cella/org-commands'
-import { command, DEEPEST, domainEvent, done, ensue, heard, on, wire, write, type Command, type Db, type Deps, type Done, type Event, type Slice } from '../src/index.ts'
+import { carry, command, DEEPEST, domainEvent, done, ensue, heard, on, refusal, wire, write, type Command, type Db, type Deps, type Done, type Event, type Slice } from '../src/index.ts'
 
 const agreed: Permission = 'meeting:item:agree'
 const created: Permission = 'task:task:create'
@@ -291,4 +293,120 @@ test('a call refused after effects of its own settled still hooks what they sett
   const [one] = await ensue(r, { op: agreed, state: 'settled', entry: 10, then: [] }, [{ op: agreed, entry: 10, request: {} }], d)
   assert.equal(one.state, 'refused')
   assert.deepEqual(ran, [10, 77])
+})
+
+// A connection holding one transaction, which keeps every statement it
+// was sent: each submit and follow settles as the next entry, from 10, and
+// a forgone effect records one too.
+function transaction(): { db: Db; sent: string[] } {
+  let n = 10
+  const sent: string[] = []
+  const db: Db = {
+    query: async <R>(text: string) => {
+      sent.push(text)
+      const rows = /cella\.(submit|follow|forgo)/.test(text) ? [{ verdict: String(n++) }] : text.includes('cella.head') ? [{ n: String(n - 1) }] : []
+      return { rows: rows as R[], rowCount: rows.length }
+    },
+  }
+  return { db, sent }
+}
+
+// Whether the write's transaction rolled back, committing nothing before:
+// a refusal's own read of the head commits after it.
+const rolledBack = (sent: string[]) => sent.includes('ROLLBACK') && !sent.slice(0, sent.indexOf('ROLLBACK')).includes('COMMIT')
+
+const refusing = command(created, (form) => ({ title: form.get('title') }), (request, d) =>
+  write(d, { op: created, request, state: async () => { throw refusal('the month is closed', 'Date the task in an open month') }, payload: () => ({}) }),
+)
+const refuser: Slice[] = [slices[0], { name: 'task', public: [created], collections: { task: { actions: { create, refusing } } } }]
+
+test('a plugin along a requirement edge is wired apart, its effects carried, and one the registry lists that is not wired is refused', () => {
+  const hook = on(domainEvent(agreed), async () => {})
+  const r = wire(slices, [{ name: 'task-meeting', effects: [hook] }], ['task-meeting'])
+  assert.deepEqual(r.carried(agreed), [hook])
+  assert.deepEqual(r.hooks(agreed), [], 'a carried effect never runs again after the write commits')
+  const plain = wire(slices, [{ name: 'task-meeting', effects: [hook] }])
+  assert.deepEqual(plain.carried(agreed), [])
+  assert.deepEqual(plain.hooks(agreed), [hook])
+  assert.throws(() => wire(slices, [], ['task-meeting']), /lists task-meeting along a requirement edge, and no plugin of that name is wired/)
+})
+
+test("a plugin along a requirement edge runs in its host's write's transaction, each call an effect citing it, unsigned", async () => {
+  const seen: Event[] = []
+  const r = wire(slices, [{ name: 'task-meeting', effects: [on(domainEvent(agreed), async (e, call) => {
+    seen.push(e)
+    await call(create, { title: 'Send the minutes' })
+  })] }], ['task-meeting'])
+  const { db, sent } = transaction()
+  const { deps: base, signed } = deps()
+  const d: Deps = { ...base, db, react: (op, request, x) => carry(r, op, request, x) }
+  const host = await write(d, { op: agreed, request: { item: 'i-1' }, state: async () => null, payload: () => ({}) })
+  assert.equal(host.state, 'settled')
+  const top = done(agreed, host)
+  assert.deepEqual(seen, [{ op: agreed, entry: 10, request: { item: 'i-1' } }])
+  assert.deepEqual(top.then, [{ op: created, state: 'settled', entry: 11, then: [] }])
+  assert.deepEqual(signed, [{ item: 'i-1' }], 'only the decision is signed')
+  assert.ok(sent.some((s) => s.includes('cella.follow')), 'the call follows the decision')
+  assert.equal(sent.at(-1), 'COMMIT')
+})
+
+test("a refused call of a plugin along a requirement edge rolls its host's write back, and a plain plugin's refusal leaves it", async () => {
+  const effects = [on(domainEvent(agreed), async (_e, call) => void (await call(refusing, { title: 'late' })))]
+  const along = wire(refuser, [{ name: 'task-meeting', effects }], ['task-meeting'])
+  const { db, sent } = transaction()
+  const { deps: base } = deps()
+  const d: Deps = { ...base, db, react: (op, request, x) => carry(along, op, request, x) }
+  const host = await write(d, { op: agreed, request: { item: 'i-1' }, state: async () => null, payload: () => ({}) })
+  assert.equal(host.state, 'refused')
+  assert.match(host.state === 'refused' ? host.reason : '', /meeting:item:agree needs task:task:create, which was refused: the month is closed\. Date the task in an open month/)
+  assert.ok(rolledBack(sent), 'the host write rolls back with its effect')
+
+  const plain = wire(refuser, [{ name: 'task-meeting', effects }])
+  const { db: other, sent: kept } = transaction()
+  const p: Deps = { ...base, db: other, react: (op, request, x) => carry(plain, op, request, x) }
+  const h = heard(p)
+  const stands = await write(h.deps, { op: agreed, request: { item: 'i-2' }, state: async () => null, payload: () => ({}) })
+  assert.equal(stands.state, 'settled')
+  assert.equal(kept.filter((s) => s === 'COMMIT').length, 1, 'the host commits before any effect runs')
+  const after = await ensue(plain, done(agreed, stands), h.events(), p)
+  assert.deepEqual(after.map((a) => a.state), ['refused'])
+  assert.equal(stands.state, 'settled', 'the committed host stands')
+})
+
+test("a call of a plugin along a requirement edge of a write its owner does not publish fails, and refuses its host's write", async () => {
+  const r = wire(slices, [{ name: 'task-meeting', effects: [on(domainEvent(agreed), async (_e, call) => void (await call(hidden)))] }], ['task-meeting'])
+  const { db, sent } = transaction()
+  const { deps: base } = deps()
+  const host = await write({ ...base, db, react: (op, request, x) => carry(r, op, request, x) }, { op: agreed, request: {}, state: async () => null, payload: () => ({}) })
+  assert.equal(host.state, 'refused')
+  assert.match(host.state === 'refused' ? host.reason : '', /needs task:task:archive, which was refused: an effect of a plugin owned by task called task:task:archive, which task does not publish/)
+  assert.ok(rolledBack(sent))
+})
+
+// A write task's collection serves, so task publishes it, though no slice
+// of task declares its op public: `cella migrate` registers no
+// `cella.follows` row for it.
+const moved: Permission = 'task:task:move'
+const move = command(moved, () => ({}), (request, d) => write(d, { op: moved, request, state: async () => null, payload: () => ({}) }))
+const mover: Slice[] = [slices[0], { name: 'task', public: [created], collections: { task: { actions: { create, move } } } }]
+
+test("a carried call of a write its owner publishes but does not declare public fails unrun and refuses its host's write, and a plain plugin's runs", async () => {
+  const effects = [on(domainEvent(agreed), async (_e, call) => void (await call(move)))]
+  const along = wire(mover, [{ name: 'task-meeting', effects }], ['task-meeting'])
+  const { db, sent } = transaction()
+  const { deps: base } = deps()
+  const host = await write({ ...base, db, react: (op, request, x) => carry(along, op, request, x) }, { op: agreed, request: {}, state: async () => null, payload: () => ({}) })
+  assert.equal(host.state, 'refused')
+  assert.match(host.state === 'refused' ? host.reason : '', /needs task:task:move, which was refused: an effect of a plugin along a requirement edge owned by task called task:task:move, which task does not declare public; a carried effect calls only its owner's public writes/)
+  assert.ok(!sent.some((s) => s.includes('cella.follow')), 'the call never reaches the notary, which holds no row for it')
+  assert.ok(rolledBack(sent))
+
+  const plain = wire(mover, [{ name: 'task-meeting', effects }])
+  const { db: other } = transaction()
+  const p: Deps = { ...base, db: other, react: (op, request, x) => carry(plain, op, request, x) }
+  const h = heard(p)
+  const stands = await write(h.deps, { op: agreed, request: {}, state: async () => null, payload: () => ({}) })
+  assert.equal(stands.state, 'settled')
+  const after = await ensue(plain, done(agreed, stands), h.events(), p)
+  assert.deepEqual(after.map((a) => [a.op, a.state]), [[moved, 'settled']], 'a write of its own, signed, needs no row')
 })

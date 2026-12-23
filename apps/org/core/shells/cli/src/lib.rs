@@ -51,7 +51,7 @@ mod tunnel;
 
 #[cfg(feature = "dev")]
 use cli::Ext;
-use cli::{Command, Flag, Key, Log, Vault};
+use cli::{Algorithm, Command, Flag, Key, Log, Vault};
 use repo::Repo;
 use run::{Result, Steps};
 
@@ -214,6 +214,15 @@ pub fn dispatch(command: Command, verbose: bool) -> Result {
         Command::Flag {
             command: Flag::List { url },
         } => data::flags(&Repo::find()?, url.as_deref()),
+        Command::Algorithm {
+            command: Algorithm::Accept { alg, until, url },
+        } => data::accept(&Repo::find()?, &alg, true, until.as_deref(), url.as_deref()),
+        Command::Algorithm {
+            command: Algorithm::Refuse { alg, url },
+        } => data::accept(&Repo::find()?, &alg, false, None, url.as_deref()),
+        Command::Algorithm {
+            command: Algorithm::List { url },
+        } => data::algorithms(&Repo::find()?, url.as_deref()),
     }
 }
 

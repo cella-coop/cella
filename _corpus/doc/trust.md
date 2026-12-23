@@ -581,6 +581,13 @@ makes no claim that the host cannot forge a vote.
   algorithm: the log verifies from
   what it stores after its key file is rotated or lost, and a retired
   key never signs again ([operations](operations.md#keys)).
+- **A scope names the algorithms it accepts**, each with an optional
+  last day, for enrolling a key and for signing a new write alike: a key
+  enrolled, or a write signed, in an algorithm the list does not accept
+  on its verdict date is refused, saying to enrol a key in one it
+  accepts, and an entry already in the log stays valid whatever the list
+  later says. *Proposed*: the operator sets it for one scope, never a
+  member or a motion ([signatures](signatures.md#the-algorithms-a-scope-accepts)).
 - **Every thousand entries the scope signs its chain's head in Ed25519
   and ML-DSA-65.** At each entry whose number is a multiple of
   `cella.head_every`, 1,000 unset, the notary signs the hash of the entry
@@ -597,7 +604,7 @@ makes no claim that the host cannot forge a vote.
   stand. Both seeds are held in one key file under one protection, and
   rotate together by a new file ([signatures](signatures.md#a-signed-head)). The key in
   office still signs each receipt and entry in Ed25519, and members' keys
-  are Ed25519 for now; org's `core/libs/crypto` holds ML-DSA-44 behind its
+  are Ed25519 or P-256; org's `core/libs/crypto` holds ML-DSA-44 behind its
   signing seam, and hybrid X25519 + ML-KEM-768 encryption.
 - Every signed artifact names its binding (parent, sequence, audience or
   freshness), and each signed type is domain-separated; the register of

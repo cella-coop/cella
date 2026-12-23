@@ -1,6 +1,6 @@
 +++
 title = "Signatures"
-updated = 2026-12-23
+updated = 2026-12-24
 +++
 
 # Signatures
@@ -129,6 +129,49 @@ signature in P1363 with a high `s` refused, and no scope's address
 naming an algorithm, since a scope's key names its algorithm in
 `cella.signer`. A key named by its algorithm takes another, such as a
 post-quantum one, with no change of format.
+
+### The algorithms a scope accepts
+
+A scope keeps a list of the algorithms it accepts, `cella.accepted`,
+each with an optional last day: Ed25519 and P-256 as a scope is made,
+neither with one. One list governs both a key's enrolment and a new
+write, so a key the scope would refuse to enrol never signs, and a key
+enrolled before its algorithm's last day stops signing after it.
+
+- **An enrolment in an algorithm the list does not accept is refused**,
+  whichever write enrols the key, a person's own, an agent's, a hire's
+  or an invitation taken up: `person.device` refuses the row, naming the
+  algorithm and saying to enrol a key in one the scope accepts, and
+  listing them. Accepted means on the list, with no last day or one not
+  yet past on the write's verdict date, `cella.verdict_date()`, never the
+  clock.
+- **A new write signed in an algorithm past its last day is refused** by
+  the keyring, which the notary calls for every write under the log's
+  head lock, with the same reason and fix.
+- **An entry already in the log stays valid**, whatever the list later
+  says: `cella.verify_log` checks a signature alone, by the algorithm
+  its receipt keeps, and a fold replays the log without calling the
+  keyring, so a key refused today leaves every entry it signed good.
+- **The last day is the last day accepted.** An algorithm given a last
+  day is accepted through it and refused from the day after, so members
+  have until then to enrol a key in another; an algorithm taken off the
+  list is refused at once. The list never leaves a scope accepting none:
+  a change that would is refused.
+
+The list names a device's algorithms alone, `ed25519` and `p256`: the
+scope's own keys, the key in office and its ML-DSA-65 key that signs
+the heads, are the key file's, rotated as [operations](operations.md#keys)
+says.
+
+*proposed*: the operator sets the list for one scope, as the database's
+owner, by `cella algorithm accept <alg> [--until <day>]` and `cella
+algorithm refuse <alg>`, never a member and never a motion, as it turns
+a change flag on. The other way is the coop's, a policy its assembly
+adopts by motion, whose values the notary reads from typed rows. The
+operator's is recommended: what a scope can trust a signature in is a
+property of the cryptography, not of the coop's rules, it must move the
+day a curve is found broken, not after a motion's vote, and the last day
+gives members their notice. The operator rules which at review.
 
 ### A session's opening
 

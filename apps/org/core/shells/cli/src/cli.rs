@@ -296,6 +296,12 @@ pub enum Command {
         command: Flag,
     },
 
+    /// The algorithms the scope accepts for enrolling a key and signing a new write
+    Algorithm {
+        #[command(subcommand)]
+        command: Algorithm,
+    },
+
     /// The scope's signing key
     Key {
         #[command(subcommand)]
@@ -650,6 +656,35 @@ pub enum Flag {
         url: Option<String>,
     },
     /// Each change flag the build declares, on or off in this scope
+    List {
+        /// A database other than the dev cluster's, such as production's
+        #[arg(long, value_name = "URL")]
+        url: Option<String>,
+    },
+}
+
+#[derive(Subcommand)]
+pub enum Algorithm {
+    /// Accept an algorithm for this scope, through a last day or with none
+    Accept {
+        /// The algorithm, ed25519 or p256
+        alg: String,
+        /// The last day it is accepted, YYYY-MM-DD; refused from the day after
+        #[arg(long, value_name = "DAY")]
+        until: Option<String>,
+        /// A database other than the dev cluster's, such as production's
+        #[arg(long, value_name = "URL")]
+        url: Option<String>,
+    },
+    /// Take an algorithm off this scope's list, refused from now
+    Refuse {
+        /// The algorithm, ed25519 or p256
+        alg: String,
+        /// A database other than the dev cluster's, such as production's
+        #[arg(long, value_name = "URL")]
+        url: Option<String>,
+    },
+    /// Each algorithm this scope accepts, and its last day
     List {
         /// A database other than the dev cluster's, such as production's
         #[arg(long, value_name = "URL")]

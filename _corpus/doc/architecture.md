@@ -3423,11 +3423,12 @@ and the cella process signs with it; a process of the person's own
 session can read it out on Linux, as a browser's IndexedDB key is the
 browser's to guard. *A key bound to hardware*, a TPM, the Secure
 Enclave or a FIDO2 key, which no process can read out: most hold P-256
-and not Ed25519, so the notary would verify a second curve, a signed
-type of its own in [signatures](signatures.md), with every device's
-line naming its curve. **Built: the OS keystore**, hardware where the
-operator asks for it, as the agent's key ([agents](#agents)) shares
-this seam: `cella mcp` and the user commands hold a key the same way.
+and not Ed25519, so the notary verifies a second algorithm, a signed type
+of its own in [signatures](signatures.md#a-devices-algorithm), with every
+device's line naming its algorithm. **Built: the OS keystore**, as the agent's key ([agents](#agents))
+shares this seam: `cella mcp` and the user commands hold a key the same
+way. The notary verifies P-256, and a key held in hardware follows
+where the operator asks for it.
 
 **How a call is signed and sent.** `cella expense submit --expense e1`
 posts to `POST /api/expense/submit` with an `Idempotency-Key` the run
@@ -3557,7 +3558,7 @@ acting as itself ([agents](#agents),
 | Why MCP | It fits cella's case: remote agents, authentication per agent, and the coop in control. A local agent with a shell can use `cella`. Both are generated from the same calls. |
 | Lean | Few broad tools: plural calls and paginated results keep the surface small. |
 | As itself | Each agent signs in and signs every write with its own key, and the notary checks its operator and its agent's mandate ([every agent has an operator](#every-agent-has-an-operator)). |
-| Transport | stdio: `cella mcp` runs beside the agent and holds its key, as MCP has a stdio server take its credentials from its environment. The operating system's keystore keeps the key, the Secret Service on Linux, never a plain file, across the shell's restarts and the machine's, and the shell signs with it unextractable in its own process; any program running as the person can read it out of the keystore, so it is not non-exportable, which only hardware makes a key, and hardware's P-256 the notary does not verify yet. Its operator enrols it once (`circle-person:device:enrol`) and revokes it (`circle-person:device:unenrol`); the server holds no agent's key. B follows when a hosted client needs it: an OAuth 2.1 resource server whose token names only the agent and the coop, bound to the agent's key, every write still carrying that key's signature ([how an agent authenticates](26-12-07-mcp-auth.md#the-pick)). |
+| Transport | stdio: `cella mcp` runs beside the agent and holds its key, as MCP has a stdio server take its credentials from its environment. The operating system's keystore keeps the key, the Secret Service on Linux, never a plain file, across the shell's restarts and the machine's, and the shell signs with it unextractable in its own process; any program running as the person can read it out of the keystore, so it is not non-exportable, which only hardware makes a key, and the notary verifies hardware's P-256, though no shell keeps a key there yet ([signatures](signatures.md#a-devices-algorithm)). Its operator enrols it once (`circle-person:device:enrol`) and revokes it (`circle-person:device:unenrol`); the server holds no agent's key. B follows when a hosted client needs it: an OAuth 2.1 resource server whose token names only the agent and the coop, bound to the agent's key, every write still carrying that key's signature ([how an agent authenticates](26-12-07-mcp-auth.md#the-pick)). |
 
 ```json
 {

@@ -49,7 +49,7 @@ fn enrol(label: &str, scope: Option<&str>, wait: u64) -> Result {
     let public = hex(&key.verifying_key().to_bytes());
     if let Opened::Refused(_) = server.open(&known.address, &key)? {
         let link = server.page(&format!(
-            "/settings/account?enrol={public}&label={}",
+            "/settings/account?enrol={public}&alg=ed25519&label={}",
             escaped(label)
         ));
         println!(

@@ -58,17 +58,17 @@ test('the key outlives the keystore’s restart', async () => {
   await store.restart()
   const after = await agent(scribe)
   assert.equal(after.device, before, 'the keyring kept it on disk, and the shell finds it again')
-  assert.ok(await verify(after.device, text, await after.sign(text)))
+  assert.ok(await verify(after.device, text, await after.sign(text), 'ed25519'))
 })
 
 test('what the keystore signs verifies against its device, and nothing else does', async () => {
   const keys = await agent(scribe)
   const sig = await keys.sign(text)
   assert.match(sig, /^[0-9a-f]{128}$/)
-  assert.ok(await verify(keys.device, text, sig))
-  assert.ok(!(await verify(keys.device, 'another text', sig)))
+  assert.ok(await verify(keys.device, text, sig, 'ed25519'))
+  assert.ok(!(await verify(keys.device, 'another text', sig, 'ed25519')))
   const other = await agent('clerk@lanterne.example')
-  assert.ok(!(await verify(other.device, text, sig)))
+  assert.ok(!(await verify(other.device, text, sig, 'ed25519')))
 })
 
 test('the shell holds the key as one WebCrypto refuses to export', async () => {

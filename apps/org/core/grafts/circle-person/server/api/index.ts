@@ -22,12 +22,13 @@ export { against, operated, supported } from '../drivers/pg/replay.ts'
 // address, `role:<id>` or `circle:<id>`, none for whoever brings it in,
 // and its owning circle, none for the assembly; on an agent's page, a
 // grant its scope, a circle's id or none for the whole coop's, and its
-// term in whole days; a device's enrolment its key and label, and its
+// term in whole days; a device's enrolment its key, the algorithm it is in,
+// `ed25519` or `p256`, and its label, and its
 // unenrolment its key; a renewal and a recall none, their record the
 // agent.
 const added = { address: { kind: 'text', required: true }, name: { kind: 'text', required: true }, operated: { kind: 'text' }, circle: { kind: 'text' } } as const satisfies FormFields
 const granted = { scope: { kind: 'text' }, term: { kind: 'number' } } as const satisfies FormFields
-const enrolled = { key: { kind: 'text', required: true }, label: { kind: 'text' } } as const satisfies FormFields
+const enrolled = { key: { kind: 'text', required: true }, alg: { kind: 'text', required: true, values: ['ed25519', 'p256'] }, label: { kind: 'text' } } as const satisfies FormFields
 const unenrolled = { key: { kind: 'text', required: true } } as const satisfies FormFields
 const recorded = {} as const satisfies FormFields
 
@@ -46,7 +47,7 @@ export const slice: Slice = {
         grant: plural('circle-person:mandate:grant', (form, id) => ({ agent: id ?? '', scope: form.get('scope') || null, term: form.get('term') || undefined }), grantMandate, granted),
         renew: plural('circle-person:mandate:renew', (_, id) => ({ agent: id ?? '' }), renewMandate, recorded),
         recall: plural('circle-person:mandate:revoke', (_, id) => ({ agent: id ?? '' }), revokeMandate, recorded),
-        enrol: plural('circle-person:device:enrol', (form, id) => ({ agent: id ?? '', key: form.get('key'), label: form.get('label') || undefined }), enrolDevice, enrolled),
+        enrol: plural('circle-person:device:enrol', (form, id) => ({ agent: id ?? '', key: form.get('key'), alg: form.get('alg') as 'ed25519' | 'p256', label: form.get('label') || undefined }), enrolDevice, enrolled),
         unenrol: plural('circle-person:device:unenrol', (form, id) => ({ agent: id ?? '', key: form.get('key') }), unenrolDevice, unenrolled),
       },
     },

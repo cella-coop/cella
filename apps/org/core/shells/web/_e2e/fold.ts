@@ -182,23 +182,24 @@ const blobbed: blob.Stores = (e) => (e.op === 'file:file:upload' ? e.payload : s
 // enrols is enrolled as its `label` labels it and one it revokes is
 // revoked by its `key`, an agent brought in is entered as its `name`
 // names it, and a person contact enters the person its `entered` names;
-// one the scope knew already carries no name.
+// one the scope knew already carries no name. A first device, a
+// browser's, is Ed25519, and an agent's names its algorithm.
 const hosted: person.Hosts = (e) => {
   const p = e.payload
   switch (e.op) {
     case 'membership:member:invite':
       return p.name === undefined ? null : { entered: { address: String(p.member), name: p.name } }
     case 'membership:member:accept':
-      return { enrolled: { address: String(p.member), key: String(p.key), label: p.device } }
+      return { enrolled: { address: String(p.member), key: String(p.key), alg: 'ed25519', label: p.device } }
     case 'employment:worker:hire':
       return {
         entered: p.entered === undefined ? null : { address: String(p.worker), name: p.entered },
-        enrolled: { address: String(p.worker), key: String(p.key), label: p.label },
+        enrolled: { address: String(p.worker), key: String(p.key), alg: 'ed25519', label: p.label },
       }
     case 'circle-person:agent:add':
       return { entered: { address: String(p.agent), name: p.name } }
     case 'circle-person:device:enrol':
-      return { enrolled: { address: String(p.agent), key: String(p.key), label: p.label } }
+      return { enrolled: { address: String(p.agent), key: String(p.key), alg: p.alg, label: p.label } }
     case 'circle-person:device:unenrol':
       return { revoked: { key: String(p.key) } }
     case 'contact:contact:add': {

@@ -84,7 +84,7 @@ test('a suspension that leaves its member reinstated is refused, and the handler
   await db.query(`SET cella.clock = '2026-10-24'`)
   await db.query(`SET cella.scope = '${scope}'`)
   await db.query(`INSERT INTO person.person (address, name) VALUES ($1, 'Camille'), ($2, 'Iris')`, [camille, iris])
-  await db.query(`INSERT INTO person.device (key, address, label, enrolled) VALUES (decode($1, 'hex'), $2, 'laptop', '2025-01-01')`, [(await fixture(camille, 'laptop')).key, camille])
+  await db.query(`INSERT INTO person.device (key, alg, address, label, enrolled) VALUES (decode($1, 'hex'), 'ed25519', $2, 'laptop', '2025-01-01')`, [(await fixture(camille, 'laptop')).key, camille])
   await db.query(
     `INSERT INTO membership.member (address, status, since, invited, suspended, reinstated) VALUES
        ($1, 'active', '2024-01-10', '2024-01-01', NULL, NULL),

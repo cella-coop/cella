@@ -2,7 +2,7 @@ import type { Db, Read } from '@cella/org-db'
 import type { Device } from '../../../shared/models/device.ts'
 
 // A device's state is current until it is revoked.
-const columns = `encode(key, 'hex') AS id, encode(key, 'hex') AS key, address, label,
+const columns = `encode(key, 'hex') AS id, encode(key, 'hex') AS key, alg, address, label,
   to_char(enrolled, 'YYYY-MM-DD') AS enrolled, to_char(revoked, 'YYYY-MM-DD') AS revoked,
   CASE WHEN revoked IS NULL THEN 'current' ELSE 'revoked' END AS state`
 

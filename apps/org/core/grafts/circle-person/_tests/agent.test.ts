@@ -43,7 +43,7 @@ before(async () => {
     [ana, lea, bea, tom, bot],
   )
   for (const who of [ana, lea, bea, tom, bot]) {
-    await db.query(`INSERT INTO person.device (key, address, label, enrolled) VALUES (decode($1, 'hex'), $2, 'laptop', '2025-01-01')`, [(await fixture(who, 'laptop')).key, who])
+    await db.query(`INSERT INTO person.device (key, alg, address, label, enrolled) VALUES (decode($1, 'hex'), 'ed25519', $2, 'laptop', '2025-01-01')`, [(await fixture(who, 'laptop')).key, who])
   }
   const root = (await one<{ id: string }>('SELECT circle.assembly() AS id')).id
   await db.query(`INSERT INTO circle.circle (id, name) VALUES ('web', 'Web') ON CONFLICT DO NOTHING`)

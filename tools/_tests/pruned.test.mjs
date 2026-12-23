@@ -43,7 +43,7 @@ before(async () => {
     'CREATE TABLE circle.circle (id text, name text, assembly boolean)',
     'CREATE SCHEMA person',
     'CREATE TABLE person.person (circle text, address text, name text)',
-    'CREATE TABLE person.device (circle text, key bytea, address text, label text, enrolled date)',
+    'CREATE TABLE person.device (circle text, key bytea, alg text, address text, label text, enrolled date)',
   )
 })
 

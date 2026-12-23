@@ -3,20 +3,90 @@
 //! request and a single-use nonce, so a signature names its request and,
 //! with the notary refusing a nonce twice, counts once.
 //!
+//! A device's key is Ed25519 or P-256, the algorithm hardware holds, and the
+//! write that enrols it names which: a signature is verified by that name,
+//! never by the key's length. Each algorithm's write is a signed type of its
+//! own, under its own first line.
+//!
 //! The request digest is SHA-256 over the canonical JSON of the request
 //! and a fresh salt, the same canonical form the log's payload digests
-//! use: browsers compute it with `WebCrypto`, which has SHA-256 and Ed25519
-//! but no BLAKE3.
+//! use: browsers compute it with `WebCrypto`, which has SHA-256, Ed25519
+//! and ECDSA over P-256 but no BLAKE3.
 
 use crate::hex::hex;
 use crate::log::canonical;
 use crate::{Error, Result};
 use ed25519_dalek::{Signature, VerifyingKey};
+use p256::ecdsa::signature::Verifier;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
-/// The first line of every write signature: its type and version.
+/// The first line of every Ed25519 device's write signature: its type
+/// and version.
 pub const WRITE: &str = "cella org 2026-10 write";
+
+/// The first line of every P-256 device's write signature, a signed type
+/// of its own.
+pub const WRITE_P256: &str = "cella org 2026-12 write p256";
+
+/// The algorithm a device's key is on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Alg {
+    Ed25519,
+    P256,
+}
+
+impl Alg {
+    /// Whether `key` is a public key of this algorithm as the notary keeps
+    /// one: 32 bytes of Ed25519, or a P-256 point compressed as SEC1 makes
+    /// it, its first byte 2 or 3, never the uncompressed point, so one key
+    /// has one id. It names no algorithm: a key's algorithm is the one its
+    /// enrolment named, and this checks only that the key is that algorithm's.
+    #[must_use]
+    pub fn fits(self, key: &[u8]) -> bool {
+        match self {
+            Self::Ed25519 => key.len() == 32,
+            Self::P256 => key.len() == 33 && matches!(key.first(), Some(2 | 3)),
+        }
+    }
+
+    /// The algorithm a proof names: `ed25519` or `p256`.
+    #[must_use]
+    pub fn named(name: &str) -> Option<Self> {
+        match name {
+            "ed25519" => Some(Self::Ed25519),
+            "p256" => Some(Self::P256),
+            _ => None,
+        }
+    }
+
+    /// Its name as a proof and the keyring write it.
+    #[must_use]
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Ed25519 => "ed25519",
+            Self::P256 => "p256",
+        }
+    }
+
+    /// Its name as a person reads it.
+    #[must_use]
+    pub fn said(self) -> &'static str {
+        match self {
+            Self::Ed25519 => "Ed25519",
+            Self::P256 => "P-256",
+        }
+    }
+
+    /// The first line of a write signed on it.
+    #[must_use]
+    pub fn write(self) -> &'static str {
+        match self {
+            Self::Ed25519 => WRITE,
+            Self::P256 => WRITE_P256,
+        }
+    }
+}
 
 /// A nonce is 16 random bytes, as 32 lowercase hex digits.
 pub const NONCE_HEX: usize = 32;
@@ -25,8 +95,11 @@ pub struct Request<'a> {
     pub scope: &'a str,
     pub op: &'a str,
     pub actor: &'a str,
-    /// The signing device's Ed25519 public key.
-    pub device: [u8; 32],
+    /// The signing device's public key: 32 bytes of Ed25519, or a P-256
+    /// point compressed in 33 ([`Alg::fits`]).
+    pub device: &'a [u8],
+    /// The algorithm the device signs on, as its enrolment named it.
+    pub alg: Alg,
     /// The request's digest, [`request_digest`].
     pub digest: [u8; 32],
     pub nonce: &'a str,
@@ -112,8 +185,13 @@ fn text(name: &'static str, v: &str) -> Result<()> {
 }
 
 impl Request<'_> {
-    /// The exact text the device signs, one `name value` line each.
+    /// The exact text the device signs, one `name value` line each, under
+    /// its algorithm's first line; a key that is not its algorithm's is refused.
     pub fn message(&self) -> Result<String> {
+        let alg = self.alg;
+        if !alg.fits(self.device) {
+            return Err(Error::Field("device"));
+        }
         text("scope", self.scope)?;
         text("op", self.op)?;
         text("actor", self.actor)?;
@@ -122,26 +200,47 @@ impl Request<'_> {
             return Err(Error::Field("nonce"));
         }
         Ok(format!(
-            "{WRITE}\nscope {}\nop {}\nactor {}\ndevice {}\nrequest {}\nnonce {}\n",
+            "{}\nscope {}\nop {}\nactor {}\ndevice {}\nrequest {}\nnonce {}\n",
+            alg.write(),
             self.scope,
             self.op,
             self.actor,
-            hex(&self.device),
+            hex(self.device),
             hex(&self.digest),
             self.nonce,
         ))
     }
 
-    /// Checks the device's signature on this request, strictly: no weak
-    /// keys, no malleable signatures.
+    /// Checks the device's signature on this request, strictly, on the
+    /// algorithm its enrolment named: no weak keys and no malleable
+    /// signatures, so a P-256 signature's `s` is low.
     pub fn verify(&self, sig: &[u8]) -> Result<()> {
         let message = self.message()?;
-        let key = VerifyingKey::from_bytes(&self.device)
-            .map_err(|_| Error::Signature("the device key is not an Ed25519 key"))?;
-        let sig =
-            Signature::from_slice(sig).map_err(|_| Error::Signature("a signature is 64 bytes"))?;
-        key.verify_strict(message.as_bytes(), &sig)
-            .map_err(|_| Error::Signature("the signature does not verify"))
+        match self.alg {
+            Alg::Ed25519 => {
+                let key = <&[u8; 32]>::try_from(self.device)
+                    .ok()
+                    .and_then(|k| VerifyingKey::from_bytes(k).ok())
+                    .ok_or(Error::Signature("the device key is not an Ed25519 key"))?;
+                let sig = Signature::from_slice(sig)
+                    .map_err(|_| Error::Signature("a signature is 64 bytes"))?;
+                key.verify_strict(message.as_bytes(), &sig)
+                    .map_err(|_| Error::Signature("the signature does not verify"))
+            }
+            Alg::P256 => {
+                let key = p256::ecdsa::VerifyingKey::from_sec1_bytes(self.device)
+                    .map_err(|_| Error::Signature("the device key is not a P-256 point"))?;
+                let sig = p256::ecdsa::Signature::from_slice(sig)
+                    .map_err(|_| Error::Signature("a P-256 signature is r and s, 64 bytes"))?;
+                if sig.normalize_s().is_some() {
+                    return Err(Error::Signature(
+                        "a P-256 signature's s is high: lower it to the order less s",
+                    ));
+                }
+                key.verify(message.as_bytes(), &sig)
+                    .map_err(|_| Error::Signature("the signature does not verify"))
+            }
+        }
     }
 }
 
@@ -155,11 +254,13 @@ mod tests {
 
     fn signed(key: &SigningKey, request: &Value, nonce: &str) -> ([u8; 32], [u8; 64]) {
         let digest = request_digest(request, SALT).unwrap();
+        let device = key.verifying_key().to_bytes();
         let r = Request {
             scope: "lanterne.example",
             op: "invoice:invoice:issue",
             actor: "julien@lanterne.example",
-            device: key.verifying_key().to_bytes(),
+            device: &device,
+            alg: Alg::Ed25519,
             digest,
             nonce,
         };
@@ -172,11 +273,13 @@ mod tests {
         let nonce = "00112233445566778899aabbccddeeff";
         let request = json!({"series": "F-2026", "lines": [{"cents": 52000}]});
         let (digest, sig) = signed(&key, &request, nonce);
+        let device = key.verifying_key().to_bytes();
         let r = |op, actor, digest, nonce| Request {
             scope: "lanterne.example",
             op,
             actor,
-            device: key.verifying_key().to_bytes(),
+            device: &device,
+            alg: Alg::Ed25519,
             digest,
             nonce,
         };
@@ -322,7 +425,8 @@ mod tests {
             scope: "lanterne.example",
             op: "a:b:c",
             actor: "x\nop d:e:f",
-            device: [0; 32],
+            device: &[0; 32],
+            alg: Alg::Ed25519,
             digest: [0; 32],
             nonce: "00112233445566778899aabbccddeeff",
         };
@@ -341,12 +445,143 @@ mod tests {
             scope: "s",
             op: "a:b:c",
             actor: "x",
-            device: [1; 32],
+            device: &[1; 32],
+            alg: Alg::Ed25519,
             digest: [2; 32],
             nonce: "00112233445566778899aabbccddeeff",
         };
         let m = r.message().unwrap();
         assert!(m.starts_with("cella org 2026-10 write\nscope s\nop a:b:c\nactor x\ndevice 0101"));
         assert!(m.ends_with("\nnonce 00112233445566778899aabbccddeeff\n"));
+    }
+
+    // A P-256 device's key, compressed, and its signature on `r`, `s` low
+    // as the signer leaves it.
+    fn p256_signed(key: &p256::ecdsa::SigningKey, r: &Request<'_>) -> [u8; 64] {
+        use p256::ecdsa::signature::Signer as _;
+        let sig: p256::ecdsa::Signature = key.sign(r.message().unwrap().as_bytes());
+        sig.normalize_s().unwrap_or(sig).to_bytes().into()
+    }
+
+    #[test]
+    fn a_p256_device_signs_under_its_own_first_line() {
+        let key = p256::ecdsa::SigningKey::from_slice(&[7; 32]).unwrap();
+        let device = key.verifying_key().to_encoded_point(true);
+        let device = device.as_bytes();
+        assert_eq!(device.len(), 33);
+        let digest = request_digest(&json!({"series": "F-2026"}), SALT).unwrap();
+        let r = Request {
+            scope: "lanterne.example",
+            op: "invoice:invoice:issue",
+            actor: "julien@lanterne.example",
+            device,
+            alg: Alg::P256,
+            digest,
+            nonce: "00112233445566778899aabbccddeeff",
+        };
+        assert!(
+            r.message()
+                .unwrap()
+                .starts_with("cella org 2026-12 write p256\nscope lanterne.example\n")
+        );
+        let sig = p256_signed(&key, &r);
+        assert_eq!(r.verify(&sig), Ok(()));
+
+        // The same signature with its s high: the one write's other
+        // signature, refused.
+        let low = p256::ecdsa::Signature::from_slice(&sig).unwrap();
+        let (rr, s) = low.split_scalars();
+        let high = p256::ecdsa::Signature::from_scalars(rr, -*s).unwrap();
+        assert_eq!(
+            r.verify(&high.to_bytes()),
+            Err(Error::Signature(
+                "a P-256 signature's s is high: lower it to the order less s"
+            ))
+        );
+
+        // Signed as an Ed25519 write's text, under the other first line:
+        // the types are apart, so it does not verify.
+        let as_ed25519 = {
+            use p256::ecdsa::signature::Signer as _;
+            let text = r.message().unwrap().replacen(WRITE_P256, WRITE, 1);
+            let sig: p256::ecdsa::Signature = key.sign(text.as_bytes());
+            sig.normalize_s().unwrap_or(sig).to_bytes()
+        };
+        assert_eq!(
+            r.verify(&as_ed25519),
+            Err(Error::Signature("the signature does not verify"))
+        );
+
+        // Another request under the same signature does not verify.
+        let other = Request {
+            nonce: "ffeeddccbbaa99887766554433221100",
+            ..r
+        };
+        assert_eq!(
+            other.verify(&sig),
+            Err(Error::Signature("the signature does not verify"))
+        );
+    }
+
+    #[test]
+    fn a_key_is_checked_against_the_algorithm_it_is_named() {
+        let key = p256::ecdsa::SigningKey::from_slice(&[7; 32]).unwrap();
+        let point = key.verifying_key().to_encoded_point(false);
+        assert_eq!(point.as_bytes().len(), 65);
+        assert!(
+            !Alg::P256.fits(point.as_bytes()),
+            "uncompressed: one key, one id"
+        );
+        let compressed = key.verifying_key().to_encoded_point(true);
+        assert!(Alg::P256.fits(compressed.as_bytes()));
+        assert!(!Alg::Ed25519.fits(compressed.as_bytes()));
+        assert!(Alg::Ed25519.fits(&[0; 32]));
+        assert!(!Alg::P256.fits(&[2; 32]));
+        assert!(!Alg::P256.fits(&[4; 33]));
+        for c in [Alg::Ed25519, Alg::P256] {
+            assert_eq!(Alg::named(c.name()), Some(c));
+        }
+        let r = Request {
+            scope: "s",
+            op: "a:b:c",
+            actor: "x",
+            device: point.as_bytes(),
+            alg: Alg::P256,
+            digest: [2; 32],
+            nonce: "00112233445566778899aabbccddeeff",
+        };
+        assert_eq!(r.message(), Err(Error::Field("device")));
+    }
+
+    #[test]
+    fn a_signature_verifies_by_the_algorithm_named_never_the_key_length() {
+        // A P-256 device's write, verified as P-256; the same key and
+        // signature named Ed25519 are refused before the signature is
+        // checked, and an Ed25519 key named P-256 likewise.
+        let key = p256::ecdsa::SigningKey::from_slice(&[7; 32]).unwrap();
+        let device = key.verifying_key().to_encoded_point(true);
+        let r = Request {
+            scope: "lanterne.example",
+            op: "invoice:invoice:issue",
+            actor: "julien@lanterne.example",
+            device: device.as_bytes(),
+            alg: Alg::P256,
+            digest: [2; 32],
+            nonce: "00112233445566778899aabbccddeeff",
+        };
+        let sig = p256_signed(&key, &r);
+        assert_eq!(r.verify(&sig), Ok(()));
+        let named_ed25519 = Request {
+            alg: Alg::Ed25519,
+            ..r
+        };
+        assert_eq!(named_ed25519.verify(&sig), Err(Error::Field("device")));
+        let ed = SigningKey::from_bytes(&[3; 32]).verifying_key().to_bytes();
+        let named_p256 = Request {
+            device: &ed,
+            alg: Alg::P256,
+            ..r
+        };
+        assert_eq!(named_p256.message(), Err(Error::Field("device")));
     }
 }

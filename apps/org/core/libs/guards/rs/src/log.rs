@@ -9,7 +9,7 @@
 //! Both carry a digest of the payload, never the payload, so personal data
 //! stays out of the log.
 
-use crate::sign::Request;
+use crate::sign::{Alg, Request};
 use crate::{Error, Result};
 use ed25519_dalek::{Signature, Signer as _, SigningKey, Verifier, VerifyingKey};
 use serde_json::Value;
@@ -33,12 +33,19 @@ pub struct Receipt {
     pub n: i64,
     pub op: String,
     pub actor: String,
-    pub device: [u8; 32],
+    /// The device's public key, 32 bytes of Ed25519 or 33 of P-256,
+    /// hashed with its length before it.
+    pub device: Vec<u8>,
+    /// The algorithm the device signed on, as its line in the keyring names
+    /// it, kept beside the receipt and outside its hash, as the salt is: a
+    /// algorithm altered leaves a signature that verifies on no other.
+    pub alg: Alg,
     pub nonce: String,
     /// The request's digest, which the member signed.
     pub request: [u8; 32],
-    /// The member's signature on the request.
-    pub signature: [u8; 64],
+    /// The member's signature on the request, hashed with its length
+    /// before it.
+    pub signature: Vec<u8>,
     pub payload: [u8; 32],
     /// When it arrived, RFC 3339 in UTC; it orders nothing.
     pub time: String,
@@ -51,10 +58,10 @@ impl Receipt {
         h.update(&self.n.to_be_bytes());
         field(&mut h, self.op.as_bytes());
         field(&mut h, self.actor.as_bytes());
-        h.update(&self.device);
+        field(&mut h, &self.device);
         field(&mut h, self.nonce.as_bytes());
         h.update(&self.request);
-        h.update(&self.signature);
+        field(&mut h, &self.signature);
         h.update(&self.payload);
         field(&mut h, self.time.as_bytes());
         *h.finalize().as_bytes()
@@ -67,7 +74,8 @@ impl Receipt {
             scope,
             op: &self.op,
             actor: &self.actor,
-            device: self.device,
+            device: &self.device,
+            alg: self.alg,
             digest: self.request,
             nonce: &self.nonce,
         }
@@ -354,14 +362,17 @@ pub struct Broken {
     pub why: &'static str,
 }
 
-/// A key the notary signed with: its id, its public key and the first
-/// entry it signed. Each signs from its `since` until the next one's, so a
+/// A key the notary signed with: its id, its public key, the algorithm
+/// it signs in, named as it was registered and never read off its length,
+/// and the first entry it signed. Each signs from its `since` until the next one's, so a
 /// rotated or lost key file leaves the entries it signed verifiable, and a
 /// retired key never signs again.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Signer {
     pub id: i32,
-    pub public: [u8; 32],
+    pub public: Vec<u8>,
+    /// Its algorithm's name, `ed25519`, the one the notary signs in today.
+    pub algorithm: String,
     pub since: i64,
 }
 
@@ -401,8 +412,18 @@ impl Chain {
                     s.id, s.since
                 )));
             }
-            let public =
-                VerifyingKey::from_bytes(&s.public).map_err(|e| Error::Key(e.to_string()))?;
+            // Verified by the algorithm it names: the notary signs in
+            // Ed25519 alone today, and a key naming another is refused,
+            // never taken for one by its length.
+            if s.algorithm != "ed25519" {
+                return Err(Error::Key(format!(
+                    "signer {} signs in {}, which the notary does not verify its own key in: ed25519",
+                    s.id, s.algorithm
+                )));
+            }
+            let public = <&[u8; 32]>::try_from(s.public.as_slice())
+                .map_err(|_| Error::Key(format!("signer {}'s Ed25519 key is not 32 bytes", s.id)))
+                .and_then(|k| VerifyingKey::from_bytes(k).map_err(|e| Error::Key(e.to_string())))?;
             out.push((s.id, s.since, public));
         }
         Ok(Self {
@@ -773,7 +794,8 @@ mod tests {
     fn signer(id: i32, key: &Key, since: i64) -> Signer {
         Signer {
             id,
-            public: key.public(),
+            public: key.public().to_vec(),
+            algorithm: "ed25519".into(),
             since,
         }
     }
@@ -843,16 +865,18 @@ mod tests {
             n: 41,
             op: "membership:member:admit".into(),
             actor: "camille@lanterne.example".into(),
-            device: device.verifying_key().to_bytes(),
+            device: device.verifying_key().to_bytes().to_vec(),
+            alg: Alg::Ed25519,
             nonce: "00112233445566778899aabbccddeeff".into(),
             request,
-            signature: [0; 64],
+            signature: Vec::new(),
             payload: entry(1).payload,
             time: "2026-10-31T09:00:00.000000Z".into(),
         };
         r.signature = device
             .sign(r.request("lanterne.example").message().unwrap().as_bytes())
-            .to_bytes();
+            .to_bytes()
+            .to_vec();
         let mut e = entry(1);
         e.basis = Basis::Receipt {
             n: 41,
@@ -1116,6 +1140,41 @@ mod tests {
     #[test]
     fn key_needs_32_bytes() {
         assert!(Key::from_seed(&[1; 31]).is_err());
+    }
+
+    #[test]
+    fn a_receipt_hashes_its_key_and_signature_by_their_lengths() {
+        // Two receipts whose device key and signature hold the same bytes
+        // in a row, split at another place: a key of 33 bytes and a
+        // signature of 64 against a key of 32 and a signature of 65. Each
+        // is hashed after its length, so the two hash apart.
+        let bytes: Vec<u8> = (0..97).collect();
+        let receipt = |at: usize| Receipt {
+            n: 1,
+            op: "a:b:c".into(),
+            actor: "x".into(),
+            device: bytes[..at].to_vec(),
+            alg: Alg::P256,
+            nonce: "00112233445566778899aabbccddeeff".into(),
+            request: [2; 32],
+            signature: bytes[at..].to_vec(),
+            payload: [3; 32],
+            time: "2026-12-23T09:00:00.000000Z".into(),
+        };
+        assert_ne!(receipt(33).hash(), receipt(32).hash());
+        assert_eq!(receipt(33).hash(), receipt(33).hash());
+    }
+
+    #[test]
+    fn a_signer_is_verified_by_the_algorithm_it_names() {
+        let key = Key::from_seed(&[7; 32]).unwrap();
+        let mut named = signer(1, &key, 1);
+        assert!(Chain::new(std::slice::from_ref(&named)).is_ok());
+        named.algorithm = "ml-dsa-44".into();
+        assert!(
+            Chain::new(&[named]).is_err(),
+            "a key named in an algorithm the notary does not verify its own key in"
+        );
     }
 }
 

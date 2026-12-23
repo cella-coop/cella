@@ -2,14 +2,16 @@
   import { usePair } from '../hooks/usePair.ts'
   import Field from './Field.svelte'
   import Form from './Form.svelte'
+  import Hidden from './Hidden.svelte'
 
   // Enrolling another browser's key, from the person's Account settings:
   // the key and its name as that browser's link filled them in, and the
   // code that browser shows large, typed by hand. The code is derived
   // from the key here and never taken from the link, so a link carrying
   // someone else's key cannot be enrolled by a click: Enrol stays
-  // disabled until the typed code is the key's.
-  let { key, label }: { key: string; label: string } = $props()
+  // disabled until the typed code is the key's. The link names the algorithm
+  // that browser made its key in, which the enrolment names in turn.
+  let { key, alg, label }: { key: string; alg: string; label: string } = $props()
 
   const pair = usePair(() => key)
 </script>
@@ -19,6 +21,7 @@
   <Form action="enrol" submit="Enrol this browser" reset={false} ready={pair.ok}>
     <Field label="Key of the new browser" name="key" bind:value={pair.key} placeholder="Shown on its sign-in page" required />
     <Field label="Name for it" name="label" value={label} placeholder="laptop" />
+    <Hidden name="alg" value={alg} />
     <label class="code">
       Code on the new browser
       <input bind:value={pair.typed} autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7Q-4MX" />

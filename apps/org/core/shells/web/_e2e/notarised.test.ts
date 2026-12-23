@@ -143,7 +143,7 @@ test('a device planted beside a signed write commits nothing, the table it plant
   const other = await one<{ address: string }>('SELECT address FROM person.device WHERE address <> $1 LIMIT 1', [camille])
   await app.query('BEGIN')
   const w = await recording(app)
-  await app.query(`SELECT person.enrol_device(decode(repeat('ab', 32), 'hex'), $1, 'planted', cella.verdict_date(), NULL)`, [other.address])
+  await app.query(`SELECT person.enrol_device(decode(repeat('ab', 32), 'hex'), 'ed25519', $1, 'planted', cella.verdict_date(), NULL)`, [other.address])
   await w.submit()
   await assert.rejects(app.query('COMMIT'), (e: Error & { code?: string }) => {
     assert.equal(e.code, '09000', e.message)
@@ -159,7 +159,7 @@ test('the app writes no device, tenure, mandate or right but by their owners\' f
   const mandate = await one<{ id: string }>('SELECT id FROM circle.mandate LIMIT 1')
   const right = await one<{ id: string }>('SELECT id FROM circle.right LIMIT 1')
   const writes: [string, unknown[]][] = [
-    [`INSERT INTO person.device (key, address, label, enrolled) VALUES (decode(repeat('ab', 32), 'hex'), $1, 'planted', cella.verdict_date())`, [other.address]],
+    [`INSERT INTO person.device (key, alg, address, label, enrolled) VALUES (decode(repeat('ab', 32), 'hex'), 'ed25519', $1, 'planted', cella.verdict_date())`, [other.address]],
     [`UPDATE person.device SET revoked = cella.verdict_date() WHERE address = $1`, [other.address]],
     [`DELETE FROM person.device WHERE address = $1`, [other.address]],
     [`INSERT INTO circle.tenure (holder, role, circle) VALUES ($1, 'lead', circle.assembly())`, [other.address]],

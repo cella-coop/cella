@@ -344,7 +344,7 @@ test('24 October: people keep their profiles and devices, Inès opts her figures
   // Inès, who had no vote on open books' rule, opts her own figures in.
   settled(await disclose({ person: ines, discloses: true }, as(ines)))
   const phone = await device(chloe)
-  settled(await enrol({ address: chloe, label: 'phone', key: phone.key }, as(chloe)))
+  settled(await enrol({ address: chloe, label: 'phone', key: phone.key, alg: 'ed25519' }, as(chloe)))
   settled(await revoke({ key: phone.key }, as(chloe)))
   const secret = random()
   settled(await invite({ address: nadia, name: 'Nadia Benali', link: await sha256(secret) }, as(thomas)))

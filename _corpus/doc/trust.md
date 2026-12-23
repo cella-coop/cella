@@ -537,16 +537,23 @@ makes no claim that the host cannot forge a vote.
 - Members have device keys from day one. A key is enrolled by the member's
   current key; rotating keys keeps the address. A member's first device
   is made when they take up their invitation by its one-time link: their
-  browser makes the key, and the acceptance it signs enrols it, its log
-  entry committing to the key and the link.
+  browser makes the key, in Ed25519, and the acceptance it signs enrols
+  it, naming it Ed25519, its log entry committing to the key and the
+  link.
   Enrolment and revocation are ordered, and the keyring is read under the
   log's head lock, so a revocation that settled first is always seen.
 - Each scope has a server key and stable addresses (`ana@coop-a`), so
   federation adds to the design rather than changing it.
-- Signatures are Ed25519, on devices and at the root, where the notary
-  signs receipts and log entries with the scope's key. Each names its
+- Every key carries a named algorithm, stored with it when it is
+  enrolled, and the notary verifies a signature by that name, never by
+  the key's length ([signatures](signatures.md#a-devices-algorithm)). A
+  device signs in Ed25519 or in ECDSA over P-256, the algorithm hardware
+  holds, its line in the keyring naming which, and the notary verifies
+  both alike. The root signs in Ed25519 for now, where the notary signs
+  receipts and log entries with the scope's key. Each names its
   signer, the key in office at its entry, by its id in `cella.signer`,
-  which keeps every key the notary has signed with: the log verifies from
+  which keeps every key the notary has signed with, each naming its
+  algorithm: the log verifies from
   what it stores after its key file is rotated or lost, and a retired
   key never signs again ([operations](operations.md#keys)). Org's `core/libs/crypto`
   holds ML-DSA-44 behind the same signing seam, and hybrid X25519 +
@@ -584,8 +591,9 @@ makes no claim that the host cannot forge a vote.
   ([the MCP shell](../../apps/org/core/shells/mcp/index.md#the-keystore)).
   Any program running as the person can read the key out of the
   keystore, so it is not non-exportable: only hardware makes a key no
-  program reads out, and hardware holds P-256, which the notary does not
-  verify yet.
+  program reads out, and hardware holds P-256, which the notary verifies
+  ([signatures](signatures.md#a-devices-algorithm)); no shell keeps a key
+  there yet.
   A restart signs by the same enrolled key. Only a signed write of whoever
   answers for its operator enrols it, `circle-person:device:enrol`, and
   revokes it, `circle-person:device:unenrol`, the next write it signs

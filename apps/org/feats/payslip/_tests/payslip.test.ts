@@ -311,7 +311,7 @@ test('the handlers sign in as a payroll officer holding the three payroll powers
   await db.query(`UPDATE payslip.terms SET ratio = 2.5`)
   root = (await db.query<{ id: string }>('SELECT circle.assembly() AS id')).rows[0].id
   await db.query(`INSERT INTO person.person (address, name) VALUES ($1, $1)`, [officer])
-  await db.query(`INSERT INTO person.device (key, address, label, enrolled) VALUES (decode($1, 'hex'), $2, 'laptop', '2025-01-01')`, [(await fixture(officer, 'laptop')).key, officer])
+  await db.query(`INSERT INTO person.device (key, alg, address, label, enrolled) VALUES (decode($1, 'hex'), 'ed25519', $2, 'laptop', '2025-01-01')`, [(await fixture(officer, 'laptop')).key, officer])
   for (const power of ['prepare-payroll', 'approve-payroll', 'pay-payroll']) {
     await db.query(`INSERT INTO circle.role (id, circle, name) VALUES ($1, $2, $1)`, [`handlers-${power}`, root])
     await db.query(`INSERT INTO circle.mandate (grantee, issuer, power, policy, "from") VALUES ($1, $2, $3, $4, '2025-01-01')`, [`handlers-${power}`, root, power, `m-test/${power}`])

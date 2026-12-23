@@ -68,9 +68,9 @@ before(async () => {
   await db.query(`SET cella.clock = '2026-10-24'`)
   await db.query(`SET cella.scope = '${scope}'`)
   // Any device signs for anyone, in place of core person's keyring.
-  await db.query(`CREATE FUNCTION public.anyone(actor text, device bytea) RETURNS text LANGUAGE sql STABLE RETURN NULL`)
+  await db.query(`CREATE FUNCTION public.anyone(actor text, device bytea, alg text) RETURNS text LANGUAGE sql STABLE RETURN NULL`)
   await db.query('DELETE FROM cella.keyring')
-  await db.query(`INSERT INTO cella.keyring (fn, owner) VALUES ('public.anyone(text, bytea)', 'test')`)
+  await db.query(`INSERT INTO cella.keyring (fn, owner) VALUES ('public.anyone(text, bytea, text)', 'test')`)
   // Terms dividing the work share in equal parts from 2020, and an
   // extender's division giving it all to one worker.
   await db.query(`INSERT INTO returns.terms (id, policy, "from", salary, hours, equal, capital, adopted) VALUES ('t-2020', 't-2020', 2020, 0, 0, 100, 0, '2020-01-15')`)

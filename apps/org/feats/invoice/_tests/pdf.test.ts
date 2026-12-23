@@ -81,9 +81,9 @@ before(async () => {
   await db.query(`SET cella.scope = ${db.escapeLiteral(scope)}`)
   await particularise(particulars)
   // Any device signs for anyone, in place of core person's keyring.
-  await db.query(`CREATE FUNCTION public.anyone(actor text, device bytea) RETURNS text LANGUAGE sql STABLE RETURN NULL`)
+  await db.query(`CREATE FUNCTION public.anyone(actor text, device bytea, alg text) RETURNS text LANGUAGE sql STABLE RETURN NULL`)
   await db.query('DELETE FROM cella.keyring')
-  await db.query(`INSERT INTO cella.keyring (fn, owner) VALUES ('public.anyone(text, bytea)', 'test')`)
+  await db.query(`INSERT INTO cella.keyring (fn, owner) VALUES ('public.anyone(text, bytea, text)', 'test')`)
   await db.query(`INSERT INTO invoice.series (name, next) VALUES ('F-2026', 1)`)
 })
 

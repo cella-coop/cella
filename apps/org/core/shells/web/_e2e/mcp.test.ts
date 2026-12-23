@@ -259,7 +259,7 @@ test('Thomas brings the agent in and enrols the device the shell names; with no 
   )
   const m = await mcp()
   device = m.device
-  const enrolled = await shell.api('circle-person', 'enrol', { items: [{ id: scribe, fields: { key: m.device, label: 'cella mcp' } }] }, thomas)
+  const enrolled = await shell.api('circle-person', 'enrol', { items: [{ id: scribe, fields: { key: m.device, alg: 'ed25519', label: 'cella mcp' } }] }, thomas)
   assert.equal(enrolled.done.state, 'settled', enrolled.done.reason)
   const enrolment = (await since(before0)).find((e) => e.op === 'circle-person:device:enrol')
   assert.equal(enrolment?.actor, thomas, 'enrolled by its operator’s write, through the notary')

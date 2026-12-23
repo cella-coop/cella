@@ -121,13 +121,13 @@ impl Scope {
 SET cella.unbound = on;
 CREATE SCHEMA t;
 CREATE TABLE t.device (actor text NOT NULL, device bytea NOT NULL);
-CREATE FUNCTION t.keyring(actor text, device bytea) RETURNS text LANGUAGE sql STABLE AS $$
+CREATE FUNCTION t.keyring(actor text, device bytea, alg text) RETURNS text LANGUAGE sql STABLE AS $$
   SELECT CASE WHEN EXISTS (SELECT FROM t.device d WHERE d.actor = $1 AND d.device = $2) THEN NULL ELSE 'no such device' END
 $$;
 GRANT USAGE ON SCHEMA t TO cella_guards;
 GRANT SELECT ON t.device TO cella_guards;
 INSERT INTO t.device VALUES ('{JULIEN}', '\\x{}');
-UPDATE cella.keyring SET fn = 't.keyring(text, bytea)', owner = 't';
+UPDATE cella.keyring SET fn = 't.keyring(text, bytea, text)', owner = 't';
 DELETE FROM cella.state WHERE schema = 't';
 DELETE FROM cella.guard WHERE op LIKE 'circle:%';",
                 hex(&key.verifying_key().to_bytes())
@@ -150,7 +150,8 @@ DELETE FROM cella.guard WHERE op LIKE 'circle:%';",
             scope: SCOPE,
             op,
             actor: JULIEN,
-            device,
+            device: &device,
+            alg: cella_guards::sign::Alg::Ed25519,
             digest,
             nonce: &nonce,
         };

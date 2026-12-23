@@ -23,7 +23,7 @@ before(async () => {
      VALUES ($1, 'Olivier Roux', 'apprentice developer', 'apprenticeship', '2026-11-02', '2028-08-31', 2100, '2026-10-24')`,
     [olivier],
   )
-  await db.query(`INSERT INTO person.device (key, address, label, enrolled) VALUES (decode($1, 'hex'), $2, 'laptop', '2026-10-24')`, [key, olivier])
+  await db.query(`INSERT INTO person.device (key, alg, address, label, enrolled) VALUES (decode($1, 'hex'), 'ed25519', $2, 'laptop', '2026-10-24')`, [key, olivier])
 })
 
 after(async () => {

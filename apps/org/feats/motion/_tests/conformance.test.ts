@@ -329,7 +329,7 @@ test('over generated states, close\'s check before showing answers as the notary
   const people = [chair, seated, outsider, elder]
   await db.query(`INSERT INTO person.person (address, name) SELECT unnest($1::text[]), 'Verdicts'`, [people])
   for (const who of people) {
-    await db.query(`INSERT INTO person.device (key, address, label, enrolled) VALUES (decode($1, 'hex'), $2, 'laptop', '2025-01-01')`, [(await fixture(who, 'laptop')).key, who])
+    await db.query(`INSERT INTO person.device (key, alg, address, label, enrolled) VALUES (decode($1, 'hex'), 'ed25519', $2, 'laptop', '2025-01-01')`, [(await fixture(who, 'laptop')).key, who])
   }
   const root = (await db.query<{ id: string }>('SELECT circle.assembly() AS id')).rows[0].id
   await db.query(`INSERT INTO circle.circle (id, name) VALUES ('verdicts-elders', 'Elders')`)

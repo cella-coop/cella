@@ -72,7 +72,7 @@ export async function fake(): Promise<Fake> {
     }
     if (url.pathname === '/session' && req.method === 'POST') {
       const o = JSON.parse(body) as { actor: string; device: string; challenge: string; sig: string }
-      if (!challenges.delete(o.challenge) || !(await verify(o.device, opening({ scope: SCOPE, actor: o.actor, device: o.device, challenge: o.challenge }), o.sig))) {
+      if (!challenges.delete(o.challenge) || !(await verify(o.device, opening({ scope: SCOPE, actor: o.actor, device: o.device, challenge: o.challenge }), o.sig, 'ed25519'))) {
         return send(403, { reason: 'the signature does not answer the challenge' })
       }
       const id = `s${++n}`
@@ -141,7 +141,7 @@ export async function fake(): Promise<Fake> {
         }
         runs.delete(o.run)
         const text = message({ scope: SCOPE, op: asked.op, actor: asked.actor, device: o.proof.device, request: await digest(asked.request, o.proof.salt), nonce: o.proof.nonce })
-        const ok = o.proof.device === asked.device && (await verify(o.proof.device, text, o.proof.sig))
+        const ok = o.proof.device === asked.device && (await verify(o.proof.device, text, o.proof.sig, 'ed25519'))
         f.proved.push({ op: asked.op, ok })
         return ok ? send(200, { done: { op: asked.op, state: 'settled', entry: ++n, then: [] } }) : send(422, { done: { op: asked.op, state: 'refused', reason: 'the signature does not verify', then: [] } })
       }

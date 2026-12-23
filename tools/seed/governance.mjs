@@ -57,7 +57,7 @@ export async function invitations(db, read) {
   for (const i of list) {
     const { key } = await fixture(i.member, i.label)
     const accepted = new Date(i.accepted).toISOString().slice(0, 10)
-    await db.query(`INSERT INTO person.device (key, address, label, enrolled) VALUES (decode($2, 'hex'), $1, $3, $4)`, [i.member, key, i.label, accepted])
+    await db.query(`INSERT INTO person.device (key, alg, address, label, enrolled) VALUES (decode($2, 'hex'), 'ed25519', $1, $3, $4)`, [i.member, key, i.label, accepted])
     await db.query(`INSERT INTO membership.invitation (member, key, label, accepted) VALUES ($1, decode($2, 'hex'), $3, $4)`, [i.member, key, i.label, accepted])
   }
   return list.length

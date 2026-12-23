@@ -31,7 +31,7 @@
 //! | `cella.notary_key()` | function | the scope's public key, from `cella.key_file` |
 //! | `cella.head`, `cella.log`, `cella.receipt`, `cella.receipt_seq` | tables, sequence | the log and its signed receipts |
 //! | `cella.about(op, form)`, `log_about` | function, index | the ids of the records an entry is about, as text, and the log's index of them |
-//! | `cella.signer` | table | every key the notary has signed with, by id, and the first entry each signed |
+//! | `cella.signer` | table | every key the notary has signed with, by id, the algorithm each signs in and the first entry each signed |
 //! | `cella.guard`, `cella.guard_text`, `cella.keyring`, `cella.power`, `cella.follows`, `cella.lets_follow(cause, op, owner, required)` | tables, function | the registries: guards per op, the keyring, the power each op needs, which op may follow which as its effect and whether its cause requires it |
 //! | `cella.event_version`, `cella.lets_version(op, event, version)` | table, function | the version of each domain event an op makes, which the notary stamps on each entry of the op as `$v` |
 //! | `cella.state`, `cella.notarise(tab)`, `cella.notarised()` | table, function, trigger | the registered state tables, each refusing a row no begun transaction writes |
@@ -475,9 +475,10 @@ impl Aggregate<Share> for Share {
 // write the log and the receipts; migrations register; everyone reads.
 // The head row is made by the first write, not here, so a dump of the
 // head restores into a fresh install; every key the notary signed with is
-// kept in `cella.signer`, and each receipt and entry names its own. A
-// receipt keeps the salt of the request its member signed, outside its
-// hash, which holds the salted digest already; the salt is the owner's, as
+// kept in `cella.signer`, each naming the algorithm it signs in, and
+// each receipt and entry names its own. A receipt keeps the salt of the
+// request its member signed and the algorithm its device signed on, outside
+// its hash, which holds the salted digest and the signature already; the salt is the owner's, as
 // everyone else could confirm a guess of the request with it. A receipt
 // keeps the entry that names it, which the notary writes with it under the
 // head's lock, so one no entry names has none, and the index of those
@@ -494,8 +495,9 @@ CREATE TABLE cella.head (
 );
 CREATE TABLE cella.signer (
     id integer PRIMARY KEY CHECK (id > 0),
-    public bytea NOT NULL UNIQUE CHECK (length(public) = 32),
-    since bigint NOT NULL UNIQUE CHECK (since > 0)
+    public bytea NOT NULL UNIQUE,
+    since bigint NOT NULL UNIQUE CHECK (since > 0),
+    algorithm text NOT NULL CHECK (algorithm ~ '^[a-z0-9]+(-[a-z0-9]+)*$')
 );
 CREATE TABLE cella.receipt (
     n bigint PRIMARY KEY,
@@ -512,7 +514,8 @@ CREATE TABLE cella.receipt (
     UNIQUE (device, nonce),
     key integer NOT NULL REFERENCES cella.signer,
     salt text,
-    entry bigint UNIQUE
+    entry bigint UNIQUE,
+    alg text NOT NULL CHECK (alg IN ('ed25519', 'p256'))
 );
 CREATE INDEX receipt_unnamed ON cella.receipt (n) WHERE entry IS NULL;
 CREATE TABLE cella.log (
@@ -560,7 +563,7 @@ CREATE TABLE cella.power (
 CREATE SEQUENCE cella.receipt_seq;
 REVOKE ALL ON cella.head, cella.signer, cella.log, cella.receipt, cella.guard, cella.guard_text, cella.keyring, cella.power, cella.receipt_seq FROM PUBLIC;
 GRANT SELECT ON cella.head, cella.signer, cella.log, cella.guard, cella.guard_text, cella.keyring, cella.power TO PUBLIC;
-GRANT SELECT (n, op, actor, device, nonce, request, signature, payload, at, hash, sig, key, entry) ON cella.receipt TO PUBLIC;
+GRANT SELECT (n, op, actor, device, nonce, request, signature, payload, at, hash, sig, key, entry, alg) ON cella.receipt TO PUBLIC;
 SELECT pg_catalog.pg_extension_config_dump('cella.head', '');
 SELECT pg_catalog.pg_extension_config_dump('cella.signer', '');
 SELECT pg_catalog.pg_extension_config_dump('cella.log', '');

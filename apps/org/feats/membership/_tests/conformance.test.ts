@@ -205,7 +205,7 @@ const judged = async (change?: string) => {
   await db.query('BEGIN')
   try {
     await db.query(`INSERT INTO person.person (address, name) VALUES ($1, 'Lifecycle')`, [holder])
-    await db.query(`INSERT INTO person.device (key, address, label, enrolled) VALUES (decode($1, 'hex'), $2, 'phone', '2026-10-01')`, ['c3'.repeat(32), holder])
+    await db.query(`INSERT INTO person.device (key, alg, address, label, enrolled) VALUES (decode($1, 'hex'), 'ed25519', $2, 'phone', '2026-10-01')`, ['c3'.repeat(32), holder])
     if (change) {
       await db.query(change)
     }

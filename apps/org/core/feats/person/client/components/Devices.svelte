@@ -32,7 +32,7 @@
     </Form>
   {/each}
   {#if enrolling}
-    <Pairing key={page.url.searchParams.get('enrol') ?? ''} label={named} />
+    <Pairing key={page.url.searchParams.get('enrol') ?? ''} alg={page.url.searchParams.get('alg') ?? ''} label={named} />
   {/if}
   {#if own && !others.length}
     <Note text="This is your only current device. Recovering from the loss of every device is not built yet." />

@@ -40,7 +40,7 @@ await db.query('BEGIN')
 await db.query('SET LOCAL cella.unbound = on')
 await db.query(`INSERT INTO circle.circle (id, name, assembly) VALUES ('ag', 'Assembly', true)`)
 await db.query('INSERT INTO person.person (circle, address, name) VALUES ($1, $2, $3)', ['ag', person.address, person.name])
-await db.query(`INSERT INTO person.device (circle, key, address, label, enrolled) VALUES ('ag', decode($1, 'hex'), $2, $3, current_date)`, [
+await db.query(`INSERT INTO person.device (circle, key, alg, address, label, enrolled) VALUES ('ag', decode($1, 'hex'), 'ed25519', $2, $3, current_date)`, [
   device.key,
   person.address,
   person.label,

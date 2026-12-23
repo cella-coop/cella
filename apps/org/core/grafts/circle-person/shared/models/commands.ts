@@ -51,10 +51,13 @@ export interface Kept {
 }
 
 // A device its operator enrols for the agent: the public key `cella mcp`
-// names, in hex, whose private key the OS keystore keeps, and its label.
+// names, in hex, whose private key the OS keystore keeps, the algorithm it is
+// in, which the enrolment names and the notary verifies its signatures
+// by, and its label.
 export interface Enrol {
   agent: string
   key: string
+  alg: 'ed25519' | 'p256'
   label?: string
 }
 

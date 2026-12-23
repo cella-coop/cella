@@ -29,7 +29,7 @@ before(async () => {
   await db.query(`SET cella.clock = '2026-10-24'`)
   await db.query(`SET cella.scope = '${scope}'`)
   await db.query(`INSERT INTO person.person (address, name) VALUES ($1, 'Ada')`, [ada])
-  await db.query(`INSERT INTO person.device (key, address, label, enrolled) VALUES (decode($1, 'hex'), $2, 'laptop', '2025-01-01')`, [(await fixture(ada, 'laptop')).key, ada])
+  await db.query(`INSERT INTO person.device (key, alg, address, label, enrolled) VALUES (decode($1, 'hex'), 'ed25519', $2, 'laptop', '2025-01-01')`, [(await fixture(ada, 'laptop')).key, ada])
   const root = (await db.query<{ id: string }>('SELECT circle.assembly() AS id')).rows[0].id
   await db.query(`INSERT INTO circle.role (id, circle, name) VALUES ('cause-keeper', $1, 'Keeper')`, [root])
   await db.query(`INSERT INTO circle.mandate (grantee, issuer, power, policy, "from") VALUES ('cause-keeper', $1, 'keep-profile', 'm-test/profile', '2025-01-01')`, [root])

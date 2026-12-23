@@ -27,7 +27,7 @@ mod tests {
     use super::NOTARY_SEED;
     use cella_guards::hex::hex;
     use cella_guards::log::{self, Basis, Entry, Key, Receipt};
-    use cella_guards::sign::{self, Request};
+    use cella_guards::sign::{self, Alg, Request};
     use cella_guards::vault;
     use ed25519_dalek::{Signer, SigningKey};
     use pgrx::JsonB;
@@ -78,9 +78,12 @@ DO $$ BEGIN
   END IF;
 END $$;
 CREATE SCHEMA t;
-CREATE TABLE t.device (actor text NOT NULL, device bytea NOT NULL, revoked boolean NOT NULL DEFAULT false);
-CREATE FUNCTION t.keyring(actor text, device bytea) RETURNS text LANGUAGE sql STABLE AS $f$
-  SELECT CASE WHEN EXISTS (SELECT FROM t.device d WHERE d.actor = $1 AND d.device = $2 AND NOT d.revoked) THEN NULL
+CREATE TABLE t.device (actor text NOT NULL, device bytea NOT NULL, revoked boolean NOT NULL DEFAULT false, alg text NOT NULL DEFAULT 'ed25519');
+CREATE FUNCTION t.keyring(actor text, device bytea, alg text) RETURNS text LANGUAGE sql STABLE AS $f$
+  SELECT CASE
+    WHEN EXISTS (SELECT FROM t.device d WHERE d.actor = $1 AND d.device = $2 AND NOT d.revoked AND d.alg <> $3)
+      THEN 'the device is enrolled as ' || (SELECT d.alg FROM t.device d WHERE d.device = $2) || ', and the write is signed as ' || $3 || ': sign it as its line names'
+    WHEN EXISTS (SELECT FROM t.device d WHERE d.actor = $1 AND d.device = $2 AND NOT d.revoked) THEN NULL
     ELSE 'the device is not a current key of ' || $1 END
 $f$;
 GRANT USAGE ON SCHEMA cella, t TO cella_guards;
@@ -94,7 +97,7 @@ DO $$ BEGIN
     INSERT INTO cella.span (fn, owner) VALUES ('t.span(text, bigint)', 't');
   END IF;
 END $$;
-INSERT INTO cella.keyring (fn, owner) VALUES ('t.keyring(text, bytea)', 't');
+INSERT INTO cella.keyring (fn, owner) VALUES ('t.keyring(text, bytea, text)', 't');
 INSERT INTO t.device (actor, device) VALUES ('{JULIEN}', '\x{julien}'), ('{CAMILLE}', '\x{camille}');
 CREATE FUNCTION t.attempt(op text, payload jsonb, actor text, signed jsonb) RETURNS text LANGUAGE plpgsql AS $f$
 BEGIN
@@ -144,7 +147,8 @@ $f$;
             scope,
             op,
             actor,
-            device,
+            device: &device,
+            alg: Alg::Ed25519,
             digest,
             nonce,
         };
@@ -270,6 +274,134 @@ $f$;
             JULIEN,
             &json!({}),
             "is not signed",
+        );
+    }
+
+    /// A P-256 device's key, compressed, from a TEST-ONLY seed, and what a
+    /// handler passes when it signs as Julien, `s` low and the proof naming
+    /// `alg`, none when `None`.
+    fn p256_signed(seed: u8, request: &Value, alg: Option<&str>) -> (String, Value) {
+        use p256::ecdsa::signature::Signer as _;
+        let key = p256::ecdsa::SigningKey::from_slice(&[seed; 32]).expect("a P-256 key");
+        let device = key
+            .verifying_key()
+            .to_encoded_point(true)
+            .as_bytes()
+            .to_vec();
+        let r = Request {
+            scope: SCOPE,
+            op: OP,
+            actor: JULIEN,
+            device: &device,
+            alg: Alg::P256,
+            digest: sign::request_digest(request, SALT).expect("a digest"),
+            nonce: NONCE,
+        };
+        let sig: p256::ecdsa::Signature = key.sign(r.message().expect("a message").as_bytes());
+        let sig = sig.normalize_s().unwrap_or(sig);
+        let mut proof = json!({ "request": request, "device": hex(&device), "salt": SALT, "nonce": NONCE, "sig": hex(&sig.to_bytes()) });
+        if let Some(alg) = alg {
+            proof["alg"] = json!(alg);
+        }
+        (hex(&device), proof)
+    }
+
+    #[pg_test]
+    fn a_p256_device_signs_a_write_the_log_verifies() {
+        beside();
+        scope();
+        let request = json!({ "cents": 100 });
+        let (device, proof) = p256_signed(5, &request, Some("p256"));
+        Spi::run(&format!(
+            "INSERT INTO t.device (actor, device, alg) VALUES ('{JULIEN}', '\\x{device}', 'p256')"
+        ))
+        .expect("the P-256 device enrolled");
+        assert_eq!(attempt(&request, JULIEN, &proof), None);
+        assert_eq!(head(), 1);
+        assert!(verifies());
+        let kept = Spi::get_one::<Vec<u8>>("SELECT device FROM cella.receipt");
+        assert_eq!(kept.expect("the receipt").map(|d| d.len()), Some(33));
+        let named = Spi::get_one::<String>("SELECT alg FROM cella.receipt");
+        assert_eq!(
+            named.expect("the receipt").as_deref(),
+            Some("p256"),
+            "the receipt keeps the algorithm its device signed on, which verify_log verifies it by"
+        );
+    }
+
+    #[pg_test]
+    fn a_write_on_another_algorithm_than_its_keys_is_refused() {
+        beside();
+        scope();
+        let request = json!({ "cents": 100 });
+        let (p256, unnamed) = p256_signed(5, &request, None);
+        Spi::run(&format!(
+            "INSERT INTO t.device (actor, device, alg) VALUES ('{JULIEN}', '\\x{p256}', 'p256')"
+        ))
+        .expect("the P-256 device enrolled");
+        refused(&request, JULIEN, &unnamed, "is signed as Ed25519 by device");
+        let (_, named) = p256_signed(5, &request, Some("ed25519"));
+        refused(
+            &request,
+            JULIEN,
+            &named,
+            "whose key is no Ed25519 key: sign it on the algorithm its line in the keyring names",
+        );
+        let (_, unknown) = p256_signed(5, &request, Some("secp256k1"));
+        refused(
+            &request,
+            JULIEN,
+            &unknown,
+            "is signed on algorithm secp256k1, which the notary does not verify",
+        );
+        let mut ed = signed(&device(1), JULIEN, &request, NONCE);
+        ed["alg"] = json!("p256");
+        refused(&request, JULIEN, &ed, "is signed as P-256 by device");
+    }
+
+    #[pg_test]
+    fn a_write_signed_in_another_algorithm_than_its_line_names_is_refused() {
+        beside();
+        scope();
+        // A P-256 key whose line names Ed25519: the signature verifies on
+        // the algorithm its proof names, and the keyring, reading the line,
+        // refuses it, so a key is verified by the name its enrolment gave
+        // it and never by its length.
+        let request = json!({ "cents": 100 });
+        let (p256, proof) = p256_signed(6, &request, Some("p256"));
+        Spi::run(&format!(
+            "INSERT INTO t.device (actor, device, alg) VALUES ('{JULIEN}', '\\x{p256}', 'ed25519')"
+        ))
+        .expect("the P-256 device, its line naming Ed25519");
+        refused(
+            &request,
+            JULIEN,
+            &proof,
+            "the device is enrolled as ed25519, and the write is signed as p256",
+        );
+        assert_eq!(head(), 0);
+    }
+
+    #[pg_test]
+    fn a_p256_signature_with_its_s_high_is_refused() {
+        beside();
+        scope();
+        let request = json!({ "cents": 100 });
+        let (device, mut proof) = p256_signed(5, &request, Some("p256"));
+        Spi::run(&format!(
+            "INSERT INTO t.device (actor, device, alg) VALUES ('{JULIEN}', '\\x{device}', 'p256')"
+        ))
+        .expect("the P-256 device enrolled");
+        let low = cella_guards::hex::unhex(proof["sig"].as_str().expect("a sig")).expect("hex");
+        let low = p256::ecdsa::Signature::from_slice(&low).expect("a signature");
+        let (r, s) = low.split_scalars();
+        let high = p256::ecdsa::Signature::from_scalars(r, -*s).expect("a signature");
+        proof["sig"] = json!(hex(&high.to_bytes()));
+        refused(
+            &request,
+            JULIEN,
+            &proof,
+            "s is high: lower it to the order less s",
         );
     }
 
@@ -1261,7 +1393,7 @@ $f$;"#,
     /// Each earlier version the notary ships, which `cella test notary`
     /// stages beside the current one, and the function its guards read the
     /// action through: `cella.op()` before 0.6.0.
-    const EARLIER: [(&str, &str); 16] = [
+    const EARLIER: [(&str, &str); 17] = [
         ("0.1.0-alpha", "op"),
         ("0.2.0", "op"),
         ("0.3.0", "op"),
@@ -1278,6 +1410,7 @@ $f$;"#,
         ("0.14.0", "action"),
         ("0.15.0", "action"),
         ("0.16.0", "action"),
+        ("0.17.0", "action"),
     ];
 
     fn version() -> Option<String> {
@@ -1297,7 +1430,7 @@ $f$;"#,
         let current = version();
         for (earlier, reads) in EARLIER {
             // The minor units of an amount, `cella.cents` before 0.14.0.
-            let minor = if matches!(earlier, "0.14.0" | "0.15.0" | "0.16.0") {
+            let minor = if matches!(earlier, "0.14.0" | "0.15.0" | "0.16.0" | "0.17.0") {
                 "minor"
             } else {
                 "cents"
@@ -1387,6 +1520,15 @@ ALTER EXTENSION cella UPDATE;"
                 span.expect("the span"),
                 Some(true),
                 "{earlier} upgrades to a notary that asks a span at commit"
+            );
+            let algorithms = Spi::get_one::<bool>(
+                "SELECT EXISTS (SELECT FROM pg_attribute WHERE attrelid = 'cella.signer'::regclass AND attname = 'algorithm')
+                    AND EXISTS (SELECT FROM pg_attribute WHERE attrelid = 'cella.receipt'::regclass AND attname = 'alg')",
+            );
+            assert_eq!(
+                algorithms.expect("the algorithms"),
+                Some(true),
+                "{earlier} upgrades to a notary where every key names its algorithm"
             );
             scope();
             Spi::run(
@@ -1571,8 +1713,8 @@ ALTER EXTENSION cella UPDATE;"
         // A receipt naming no verdict, as entry 2's would with its nonce.
         let orphan = |n: i64| {
             Spi::run_with_args(
-                "INSERT INTO cella.receipt (n, op, actor, device, nonce, request, signature, payload, at, hash, sig, key, salt)
-                 SELECT $1, op, actor, device, nonce || $1::text, request, signature, payload, at, hash, sig, key, salt
+                "INSERT INTO cella.receipt (n, op, actor, device, nonce, request, signature, payload, at, hash, sig, key, salt, alg)
+                 SELECT $1, op, actor, device, nonce || $1::text, request, signature, payload, at, hash, sig, key, salt, alg
                  FROM cella.receipt WHERE n = 1000000",
                 &[n.into()],
             )
@@ -1600,8 +1742,8 @@ ALTER EXTENSION cella UPDATE;"
         // short leaves, and a receipt keeping another entry than the one
         // naming it.
         Spi::run_with_args(
-            "INSERT INTO cella.receipt (n, op, actor, device, nonce, request, signature, payload, at, hash, sig, key, salt, entry)
-             SELECT $1, op, actor, device, nonce || 'cut', request, signature, payload, at, hash, sig, key, salt, 3
+            "INSERT INTO cella.receipt (n, op, actor, device, nonce, request, signature, payload, at, hash, sig, key, salt, entry, alg)
+             SELECT $1, op, actor, device, nonce || 'cut', request, signature, payload, at, hash, sig, key, salt, 3, alg
              FROM cella.receipt WHERE n = 1000000",
             &[(first + 1).into()],
         )
@@ -1941,10 +2083,11 @@ END $$"#
             n: 1_000_000,
             op: OP.into(),
             actor: JULIEN.into(),
-            device: device(1).verifying_key().to_bytes(),
+            device: device(1).verifying_key().to_bytes().to_vec(),
+            alg: Alg::Ed25519,
             nonce: nonce.into(),
             request: sign::request_digest(&request, SALT).expect("a digest"),
-            signature: sig,
+            signature: sig.to_vec(),
             payload,
             time: "2026-10-25T12:00:00.000000Z".into(),
         };
@@ -1963,8 +2106,8 @@ END $$"#
         };
         let hash = log::hash(&prev, &entry).expect("a hash");
         Spi::run_with_args(
-            "INSERT INTO cella.receipt (n, op, actor, device, nonce, request, signature, payload, at, hash, sig, key, salt, entry)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 1, $12, 2)",
+            "INSERT INTO cella.receipt (n, op, actor, device, nonce, request, signature, payload, at, hash, sig, key, salt, entry, alg)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 1, $12, 2, 'ed25519')",
             &[
                 receipt.n.into(),
                 OP.into(),
@@ -2584,8 +2727,8 @@ SET cella.unbound = on;
 CREATE EXTENSION cella;
 CREATE SCHEMA t;
 CREATE TABLE t.device (actor text NOT NULL, device bytea NOT NULL);
-CREATE FUNCTION t.keyring(actor text, device bytea) RETURNS text LANGUAGE sql STABLE AS $f$
-  SELECT CASE WHEN EXISTS (SELECT FROM t.device d WHERE d.actor = $1 AND d.device = $2) THEN NULL
+CREATE FUNCTION t.keyring(actor text, device bytea, alg text) RETURNS text LANGUAGE sql STABLE AS $f$
+  SELECT CASE WHEN EXISTS (SELECT FROM t.device d WHERE d.actor = $1 AND d.device = $2) AND $3 = 'ed25519' THEN NULL
     ELSE 'the device is not a current key of ' || $1 END
 $f$;
 CREATE TABLE t.seat (seat text NOT NULL, actor text NOT NULL);
@@ -2599,7 +2742,7 @@ GRANT SELECT ON t.device, t.seat TO cella_guards;
 CREATE FUNCTION t.span(op text, n bigint) RETURNS text[] LANGUAGE sql STABLE AS $f$
   SELECT ARRAY['t']
 $f$;
-INSERT INTO cella.keyring (fn, owner) VALUES ('t.keyring(text, bytea)', 't');
+INSERT INTO cella.keyring (fn, owner) VALUES ('t.keyring(text, bytea, text)', 't');
 INSERT INTO cella.guard (op, fn, owner) VALUES ('{OP}', 't.once(jsonb)', 't');
 INSERT INTO cella.span (fn, owner) VALUES ('t.span(text, bigint)', 't');
 INSERT INTO t.device VALUES ('{JULIEN}', '\x{julien}'), ('{CAMILLE}', '\x{camille}');

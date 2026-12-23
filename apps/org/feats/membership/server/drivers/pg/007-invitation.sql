@@ -32,7 +32,8 @@ INSERT INTO cella.guard (op, fn, owner) VALUES ('membership:member:invite', 'mem
 -- Admission enrols the invitation's device, in the admitting write's own
 -- transaction: when a member moves from invited to active, their first
 -- device is enrolled on the verdict date, enrolled by no device, as the
--- invitation carried it. An admission whose invitation carries no device,
+-- invitation carried it, in Ed25519, the algorithm the invitee's browser
+-- makes it in. An admission whose invitation carries no device,
 -- of someone who holds no current one either, is refused with it, so no
 -- member is admitted unable to sign; a worker invited to join signs with
 -- the device their hire enrolled.
@@ -42,7 +43,7 @@ DECLARE
 BEGIN
   SELECT * INTO i FROM membership.invitation v WHERE v.member = NEW.address;
   IF i.member IS NOT NULL THEN
-    IF NOT person.enrol_device(i.key, i.member, i.label, cella.verdict_date(), NULL) THEN
+    IF NOT person.enrol_device(i.key, 'ed25519', i.member, i.label, cella.verdict_date(), NULL) THEN
       RAISE EXCEPTION 'device % the invitation carries is enrolled already', left(encode(i.key, 'hex'), 16)
         USING ERRCODE = 'triggered_action_exception';
     END IF;

@@ -1,6 +1,6 @@
 +++
 title = "MCP shell"
-updated = 2026-12-19
+updated = 2026-12-23
 +++
 
 The MCP shell (`apps/org/core/shells/mcp`, `@cella/org-mcp`) serves a
@@ -39,7 +39,8 @@ one at a time, in the order they came.
 
 Stdout carries JSON-RPC alone. As it starts, the shell writes one line
 to stderr, `cella mcp: <agent> signs with device <hex>`, the public key
-its operator enrols for the agent once, by `circle-person:device:enrol`
+its operator enrols for the agent once, an Ed25519 key, by
+`circle-person:device:enrol` naming it so, `alg ed25519`
 ([the agent's device](../../grafts/circle-person/index.md#the-agents-device)).
 It refuses to start, exit 2 with its reason on stderr, without its
 server, its agent or a keystore that answers.
@@ -106,7 +107,9 @@ shell refuses to start, naming it.
 The keystore is readable by any program running as the person: `secret-tool
 lookup application cella agent <agent>` prints the seed. So the key is
 not non-exportable; only hardware makes a key no program reads out, and
-hardware holds P-256, which the notary does not verify yet
+hardware holds P-256, which the notary verifies
+([signatures](../../../../../_corpus/doc/signatures.md#a-devices-algorithm)),
+while this shell keeps its key in the keystore, not in hardware
 ([the pick](../../../../../_corpus/doc/26-12-07-mcp-auth.md#the-pick)).
 Run the agent as a user of its own, with a keyring of its own, so it
 reads no key of its operator's and its operator's programs read none of

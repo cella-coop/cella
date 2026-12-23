@@ -1,16 +1,21 @@
--- A device, by its Ed25519 public key, under one person's address for
--- good. A first device has no `enrolled_by`; every later one names the
--- device that signed its enrolment. A revoked device stays, so what it
--- signed before still reads back.
+-- A device, by its public key, under one person's address for good: 32
+-- bytes of Ed25519, or a P-256 point compressed in 33, its first byte 2
+-- or 3, the algorithm hardware holds. Its line names its algorithm, as the write
+-- that enrolled it named it, never read off the key's length, and a key
+-- that is not its algorithm's is refused. A first device has no `enrolled_by`;
+-- every later one names the device that signed its enrolment. A revoked
+-- device stays, so what it signed before still reads back.
 CREATE TABLE person.device (
   circle text NOT NULL,
-  key bytea PRIMARY KEY CHECK (length(key) = 32),
+  key bytea PRIMARY KEY,
+  alg text NOT NULL CHECK (alg IN ('ed25519', 'p256')),
   address text NOT NULL,
   label text NOT NULL,
   enrolled date NOT NULL,
   enrolled_by bytea REFERENCES person.device,
   revoked date,
-  CHECK (revoked IS NULL OR revoked >= enrolled)
+  CHECK (revoked IS NULL OR revoked >= enrolled),
+  CONSTRAINT device_fits CHECK (CASE alg WHEN 'ed25519' THEN length(key) = 32 ELSE length(key) = 33 AND get_byte(key, 0) IN (2, 3) END)
 );
 
 CREATE INDEX ON person.device (address);
@@ -31,22 +36,25 @@ $$;
 CREATE TRIGGER stays BEFORE UPDATE ON person.device
   FOR EACH ROW EXECUTE FUNCTION person.stays();
 
--- The keyring: whether a device is a current key of the actor. The notary
--- calls it for every write, before any guard, under the log's head lock, so
--- a revocation that settled first is seen.
-CREATE FUNCTION person.verifies(actor text, device bytea) RETURNS text
+-- The keyring: whether a device is a current key of the actor, enrolled
+-- in the algorithm the write is signed on, so a signature is verified by the
+-- algorithm its line names. The notary calls it for every write, before any
+-- guard, under the log's head lock, so a revocation that settled first is
+-- seen.
+CREATE FUNCTION person.verifies(actor text, device bytea, alg text) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN d.key IS NULL THEN 'device ' || left(encode(x.device, 'hex'), 16) || ' is not enrolled'
     WHEN d.address <> x.actor THEN 'device ' || left(encode(x.device, 'hex'), 16) || ' signs for another person than the actor: sign with a device of the actor''s own'
+    WHEN d.alg <> x.alg THEN 'device ' || left(encode(x.device, 'hex'), 16) || ' is enrolled as ' || d.alg || ', and the write is signed as ' || x.alg || ': sign it as ' || d.alg || ', as its line names'
     WHEN d.revoked IS NOT NULL THEN 'device ' || left(encode(x.device, 'hex'), 16) || ' was revoked on ' || to_char(d.revoked, 'YYYY-MM-DD') || ': sign with a current device'
   END
-  FROM (SELECT verifies.actor AS actor, verifies.device AS device) x
+  FROM (SELECT verifies.actor AS actor, verifies.device AS device, verifies.alg AS alg) x
   LEFT JOIN person.device d ON d.key = x.device;
 END;
 
-INSERT INTO cella.keyring (fn, owner) VALUES ('person.verifies(text, bytea)', 'person');
+INSERT INTO cella.keyring (fn, owner) VALUES ('person.verifies(text, bytea, text)', 'person');
 
 -- Each guard's WHENs are person's rules, shared/models/rules.ts,
 -- compiled by its driver; _tests/conformance.test.ts holds them equal.
@@ -92,20 +100,20 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
 -- a person's, a first device's and an agent's, calls `enrol_device`.
 -- Each says whether it changed a row: a key enrolled already, a device
 -- revoked already, changes none.
-CREATE FUNCTION person.enrol_device(key bytea, address text, label text, enrolled date, enrolled_by bytea) RETURNS boolean
+CREATE FUNCTION person.enrol_device(key bytea, alg text, address text, label text, enrolled date, enrolled_by bytea) RETURNS boolean
 LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp
 BEGIN ATOMIC
   WITH made AS (
-    INSERT INTO person.device (key, address, label, enrolled, enrolled_by)
-    VALUES (enrol_device.key, enrol_device.address, enrol_device.label, enrol_device.enrolled, enrol_device.enrolled_by)
+    INSERT INTO person.device (key, alg, address, label, enrolled, enrolled_by)
+    VALUES (enrol_device.key, enrol_device.alg, enrol_device.address, enrol_device.label, enrol_device.enrolled, enrol_device.enrolled_by)
     ON CONFLICT (key) DO NOTHING
     RETURNING 1
   )
   SELECT EXISTS (SELECT FROM made);
 END;
-COMMENT ON FUNCTION person.enrol_device(bytea, text, text, date, bytea) IS 'audience: the app''s writes: enrols one device, under the write''s own verdict, and returns only whether it did';
-REVOKE EXECUTE ON FUNCTION person.enrol_device(bytea, text, text, date, bytea) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION person.enrol_device(bytea, text, text, date, bytea) TO cella_app;
+COMMENT ON FUNCTION person.enrol_device(bytea, text, text, text, date, bytea) IS 'audience: the app''s writes: enrols one device, under the write''s own verdict, and returns only whether it did';
+REVOKE EXECUTE ON FUNCTION person.enrol_device(bytea, text, text, text, date, bytea) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION person.enrol_device(bytea, text, text, text, date, bytea) TO cella_app;
 
 CREATE FUNCTION person.revoke_device(key bytea, revoked date) RETURNS boolean
 LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp

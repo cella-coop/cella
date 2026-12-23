@@ -1,5 +1,6 @@
 import { refusal } from '@cella/org-db'
 import { decide, words, type Declared } from '@cella/org-models'
+import { algs, fits, type Alg } from '../../shared/models/device.ts'
 import { events, evolve, type Entry, type Evolved, type Hosted } from '../../shared/models/evolve.ts'
 import { rules } from '../../shared/models/rules.ts'
 
@@ -39,12 +40,29 @@ export function decided(op: string, state: Parameters<typeof decide>[2]): void {
   }
 }
 
-// A device key as a write names it: 32 bytes in hex, lower case, as the
-// keyring reads it; anything else refused before it is written.
-export function keyed(key: string): string {
+// The algorithm an enrolment names its key in, `ed25519` or `p256`; one
+// naming none, or another, refused before anything is written.
+export function algorithm(alg: unknown): Alg {
+  if (alg === undefined || alg === null || alg === '') {
+    throw refusal('an enrolment names its key\'s algorithm, ed25519 or p256, and this one names none', 'Enrol the key with the algorithm the device made it in.')
+  }
+  if (!algs.includes(alg as Alg)) {
+    throw refusal(`a device's algorithm is ed25519 or p256, not ${String(alg)}`, 'Enrol the key with the algorithm the device made it in.')
+  }
+  return alg as Alg
+}
+
+// A device key as a write names it, in hex, lower case, as the keyring
+// reads it, a key of the algorithm its enrolment names: 32 bytes of Ed25519,
+// or a P-256 point compressed in 33, its first byte 2 or 3; anything else
+// refused before it is written.
+export function keyed(key: string, alg: Alg): string {
   const k = String(key ?? '').toLowerCase()
-  if (!/^[0-9a-f]{64}$/.test(k)) {
-    throw refusal('a device key is 32 bytes in hex', 'Enrol the public key the device made.')
+  if (!fits(alg, k)) {
+    throw refusal(
+      alg === 'p256' ? 'a P-256 device key is its point compressed in 33 bytes, in hex' : 'an Ed25519 device key is 32 bytes, in hex',
+      'Enrol the public key the device made, with the algorithm it made it in.',
+    )
   }
   return k
 }

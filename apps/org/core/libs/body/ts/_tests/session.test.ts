@@ -109,8 +109,8 @@ function world(k: Kept = kept()) {
   // the proof that came with it.
   const act = async (actor: string, op: string, request: { record: string; snapshot: string; contributors: string[]; base: string }, proof: Proof): Promise<Sent> => {
     const device = k.devices.get(actor)
-    const text = message({ scope, op, actor, device: proof.device, request: await digest(request, proof.salt), nonce: proof.nonce })
-    if (!device || device.key !== proof.device || !(await verify(device.key, text, proof.sig))) {
+    const text = message({ scope, op, actor, device: proof.device, request: await digest(request, proof.salt), nonce: proof.nonce, alg: proof.alg })
+    if (!device || device.key !== proof.device || !(await verify(device.key, text, proof.sig, device.alg))) {
       return { ok: false, reason: `the save is not signed by a device of ${actor}` }
     }
     if (refuse) {

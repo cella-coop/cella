@@ -10,7 +10,7 @@ use cella_guards::hex::{hex, unhex};
 use cella_guards::log::{
     self, Basis, Chain, DEEPEST, Entry, Follows, Guard, Key, Receipt, Signer, Unfollowed, Written,
 };
-use cella_guards::sign::{self, Request};
+use cella_guards::sign::{self, Alg, Request};
 use pgrx::prelude::*;
 use pgrx::spi::SpiClient;
 use pgrx::{
@@ -240,7 +240,7 @@ fn signer(c: &mut SpiClient<'_>, n: i64) -> i32 {
         return id;
     }
     let added = spi(c.update(
-        "INSERT INTO cella.signer (id, public, since) SELECT coalesce(max(id), 0) + 1, $1, $2 FROM cella.signer RETURNING id",
+        "INSERT INTO cella.signer (id, public, algorithm, since) SELECT coalesce(max(id), 0) + 1, $1, 'ed25519', $2 FROM cella.signer RETURNING id",
         Some(1),
         &[public.into(), n.into()],
     ));
@@ -255,7 +255,7 @@ fn signer(c: &mut SpiClient<'_>, n: i64) -> i32 {
 struct Context {
     op: String,
     actor: String,
-    device: Option<[u8; 32]>,
+    device: Option<Vec<u8>>,
     cause: Option<i64>,
 }
 
@@ -303,12 +303,16 @@ fn subtransaction() -> pg_sys::SubTransactionId {
 /// with the verdict `submit` appends for the same op, actor and device.
 pub fn begin(op: &str, actor: &str, device: &[u8]) {
     let at_begin = || format!("{op} refused at begin, before its state");
-    let Ok(device) = <[u8; 32]>::try_from(device) else {
+    // The write names its device's key alone; the algorithm it signs on is
+    // its proof's, checked at `submit`.
+    if !Alg::Ed25519.fits(device) && !Alg::P256.fits(device) {
         refuse(
-            format!("{op} names no device: a device is a 32-byte public key"),
+            format!(
+                "{op} names no device: a device is a public key, 32 bytes of Ed25519 or a P-256 point compressed in 33"
+            ),
             at_begin(),
         );
-    };
+    }
     if let Some(open) = begun() {
         refuse(
             format!(
@@ -321,7 +325,7 @@ pub fn begin(op: &str, actor: &str, device: &[u8]) {
     let write = Context {
         op: op.into(),
         actor: actor.into(),
-        device: Some(device),
+        device: Some(device.to_vec()),
         cause: None,
     };
     BEGUN.with(|b| {
@@ -731,7 +735,7 @@ fn guards(c: &SpiClient<'_>, op: &str) -> Vec<Registered> {
 fn keyring(c: &SpiClient<'_>) -> String {
     let rows = spi(c.select(
         "SELECT k.fn::text, quote_ident(p.nspname) || '.' || quote_ident(p.proname), p.provolatile = 'v',
-                p.prorettype = 'text'::regtype AND p.proargtypes = '25 17'::oidvector, p.prosecdef
+                p.prorettype = 'text'::regtype AND p.proargtypes = '25 17 25'::oidvector, p.prosecdef
          FROM cella.keyring k
          CROSS JOIN LATERAL (SELECT p.proname, p.provolatile, p.prorettype, p.proargtypes, p.prosecdef, n.nspname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE p.oid = k.fn OFFSET 0) p",
         Some(1),
@@ -747,7 +751,7 @@ fn keyring(c: &SpiClient<'_>) -> String {
         && spi(row.get::<bool>(5)) == Some(false);
     if !shaped {
         fail(format!(
-            "cella: keyring {function} must be a stable (actor text, device bytea) → text, not security definer"
+            "cella: keyring {function} must be a stable (actor text, device bytea, alg text) → text, not security definer"
         ));
     }
     spi(row.get::<String>(2)).unwrap_or_default()
@@ -805,23 +809,37 @@ impl Drop for AsGuards {
 }
 
 /// The signed envelope a handler passes with each write: the request the
-/// member signed and the device's signature on it.
+/// member signed, the device's signature on it and the algorithm it names,
+/// none for Ed25519.
 struct Signed {
     request: Value,
-    device: [u8; 32],
+    device: Vec<u8>,
+    alg: Option<String>,
     salt: String,
     nonce: String,
-    sig: [u8; 64],
+    sig: Vec<u8>,
+}
+
+impl Signed {
+    /// The algorithm the proof names, Ed25519 where it names none, or none
+    /// where it names one the notary does not verify.
+    fn named(&self) -> Option<Alg> {
+        self.alg.as_deref().map_or(Some(Alg::Ed25519), Alg::named)
+    }
 }
 
 fn signed(v: &Value) -> Option<Signed> {
     let bytes = |k: &str| unhex(v.get(k)?.as_str()?);
     Some(Signed {
         request: v.get("request")?.clone(),
-        device: bytes("device")?.try_into().ok()?,
+        device: bytes("device")?,
+        alg: match v.get("alg") {
+            None => None,
+            Some(c) => Some(c.as_str()?.to_string()),
+        },
         salt: v.get("salt")?.as_str()?.to_string(),
         nonce: v.get("nonce")?.as_str()?.to_string(),
-        sig: bytes("sig")?.try_into().ok()?,
+        sig: bytes("sig")?,
     })
 }
 
@@ -848,7 +866,11 @@ fn ingress(op: &str, actor: &str, envelope: &JsonB) -> (Signed, [u8; 32]) {
             ),
             at_ingress(),
         ),
-        Some(open) if open.op != op || open.actor != actor || open.device != Some(s.device) => {
+        Some(open)
+            if open.op != op
+                || open.actor != actor
+                || open.device.as_deref() != Some(s.device.as_slice()) =>
+        {
             refuse(
                 format!(
                     "{op} by its actor is not the write this transaction began, {} by its actor",
@@ -859,6 +881,30 @@ fn ingress(op: &str, actor: &str, envelope: &JsonB) -> (Signed, [u8; 32]) {
         }
         Some(_) => {}
     }
+    // The proof names the algorithm it signed on, Ed25519 where it names none,
+    // and its signature is verified on that algorithm, never on one the key's
+    // length suggests; the keyring checks under the head's lock that the
+    // device's line names the same.
+    let Some(alg) = s.named() else {
+        refuse(
+            format!(
+                "{op} is signed on algorithm {}, which the notary does not verify: sign on ed25519 or p256",
+                s.alg.as_deref().unwrap_or_default()
+            ),
+            at_ingress(),
+        );
+    };
+    if !alg.fits(&s.device) {
+        refuse(
+            format!(
+                "{op} is signed as {} by device {}, whose key is no {} key: sign it on the algorithm its line in the keyring names",
+                alg.said(),
+                &hex(&s.device)[..16],
+                alg.said()
+            ),
+            at_ingress(),
+        );
+    }
     let scope = scope();
     let request = sign::request_digest(&s.request, &s.salt)
         .unwrap_or_else(|e| refuse(format!("the request: {e}"), at_ingress()));
@@ -866,7 +912,8 @@ fn ingress(op: &str, actor: &str, envelope: &JsonB) -> (Signed, [u8; 32]) {
         scope: &scope,
         op,
         actor,
-        device: s.device,
+        device: &s.device,
+        alg,
         digest: request,
         nonce: &s.nonce,
     };
@@ -896,9 +943,13 @@ fn admit(
     let why = {
         let _as = AsGuards::enter(role);
         let rows = spi(c.select(
-            &format!("SELECT {current}($1, $2)"),
+            &format!("SELECT {current}($1, $2, $3)"),
             Some(1),
-            &[actor.into(), s.device.to_vec().into()],
+            &[
+                actor.into(),
+                s.device.to_vec().into(),
+                s.named().unwrap_or(Alg::Ed25519).name().into(),
+            ],
         ));
         first::<String>(rows)
     };
@@ -952,7 +1003,7 @@ pub fn submit(op: &str, payload: &JsonB, actor: &str, envelope: &JsonB) -> i64 {
         let _during = During::enter(Context {
             op: op.into(),
             actor: actor.into(),
-            device: Some(s.device),
+            device: Some(s.device.clone()),
             cause: None,
         });
         admit(c, role, actor, &s, &after);
@@ -1331,7 +1382,7 @@ pub fn submit_call(
         let _during = During::enter(Context {
             op: op.into(),
             actor: actor.into(),
-            device: Some(s.device),
+            device: Some(s.device.clone()),
             cause: None,
         });
         admit(c, role, actor, &s, &after);
@@ -1428,10 +1479,11 @@ fn seal(c: &mut SpiClient<'_>, w: Sealed<'_>) -> i64 {
         n: number,
         op: op.into(),
         actor: actor.into(),
-        device: s.device,
+        device: s.device.clone(),
+        alg: s.named().unwrap_or(Alg::Ed25519),
         nonce: s.nonce.clone(),
         request,
-        signature: s.sig,
+        signature: s.sig.clone(),
         payload: digest,
         time,
     };
@@ -1440,8 +1492,8 @@ fn seal(c: &mut SpiClient<'_>, w: Sealed<'_>) -> i64 {
     let receipt_sig = with_key(|k| k.sign(&receipt_hash));
     // The receipt keeps the entry that names it, appended below.
     spi(c.update(
-        "INSERT INTO cella.receipt (n, op, actor, device, nonce, request, signature, payload, at, hash, sig, key, salt, entry)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)",
+        "INSERT INTO cella.receipt (n, op, actor, device, nonce, request, signature, payload, at, hash, sig, key, salt, entry, alg)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)",
         None,
         &[
             number.into(),
@@ -1458,6 +1510,7 @@ fn seal(c: &mut SpiClient<'_>, w: Sealed<'_>) -> i64 {
             key.into(),
             s.salt.clone().into(),
             n.into(),
+            receipt.alg.name().into(),
         ],
     ));
 
@@ -1863,18 +1916,25 @@ pub(crate) fn listed_guards(v: &Value) -> Option<Vec<Guard>> {
 /// Every key the notary has signed with, in the order they took office.
 fn signers(c: &SpiClient<'_>) -> Vec<Signer> {
     let rows = spi(c.select(
-        "SELECT id, public, since FROM cella.signer ORDER BY id",
+        "SELECT id, public, algorithm, since FROM cella.signer ORDER BY id",
         None,
         &[],
     ));
     rows.map(|row| {
-        let public = spi(row.get::<Vec<u8>>(2)).and_then(|p| p.try_into().ok());
-        let (Some(id), Some(public), Some(since)) =
-            (spi(row.get::<i32>(1)), public, spi(row.get::<i64>(3)))
-        else {
+        let (Some(id), Some(public), Some(algorithm), Some(since)) = (
+            spi(row.get::<i32>(1)),
+            spi(row.get::<Vec<u8>>(2)),
+            spi(row.get::<String>(3)),
+            spi(row.get::<i64>(4)),
+        ) else {
             fail("cella: a signer is unreadable");
         };
-        Signer { id, public, since }
+        Signer {
+            id,
+            public,
+            algorithm,
+            since,
+        }
     })
     .collect()
 }
@@ -1947,7 +2007,7 @@ pub fn verify_after(after: i64) -> bool {
             let rows = spi(c.select(
                 "SELECT l.n, l.op, l.actor, to_char(l.date, 'YYYY-MM-DD'), l.payload, l.guards, l.prev, l.hash, l.sig, l.receipt,
                         r.op, r.actor, r.device, r.nonce, r.request, r.signature, r.payload, r.at, r.hash, r.sig, l.form,
-                        l.key, r.key, l.cause, l.cause_hash, l.settled, r.entry
+                        l.key, r.key, l.cause, l.cause_hash, l.settled, r.entry, r.alg
                  FROM cella.log l LEFT JOIN cella.receipt r ON r.n = l.receipt
                  WHERE l.n > $1
                  ORDER BY l.n
@@ -1979,10 +2039,11 @@ pub fn verify_after(after: i64) -> bool {
                         n: number,
                         op: spi(row.get::<String>(11))?,
                         actor: spi(row.get::<String>(12))?,
-                        device: bytes(13).try_into().ok()?,
+                        device: bytes(13),
+                        alg: Alg::named(&spi(row.get::<String>(28))?)?,
                         nonce: spi(row.get::<String>(14))?,
                         request: bytes(15).try_into().ok()?,
-                        signature: bytes(16).try_into().ok()?,
+                        signature: bytes(16),
                         payload: bytes(17).try_into().ok()?,
                         time: spi(row.get::<String>(18))?,
                     })

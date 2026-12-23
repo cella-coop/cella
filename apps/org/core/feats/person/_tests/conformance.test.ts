@@ -70,7 +70,7 @@ test('what an erasure erases and restricts, the guard compares as jsonb', async 
 })
 
 const [camille, hugo, scribe] = ['camille@lanterne.example', 'hugo@lanterne.example', 'scribe@lanterne.example']
-const [laptop, phone] = ['aa'.repeat(32), 'bb'.repeat(32)]
+const [laptop, phone, security] = ['aa'.repeat(32), 'bb'.repeat(32), `02${'cc'.repeat(32)}`]
 const today = day('2026-10-24')
 const yesterday = day('2026-10-23')
 
@@ -122,6 +122,7 @@ const log: Written<Event>[] = [
   { v: 1, event: { type: 'disclosed', n: 3, address: camille, discloses: true } },
   { v: 1, event: { type: 'enrolled', n: 1, device: { key: laptop, address: camille, label: name, enrolled: '2026-10-23', enrolled_by: null, revoked: null }, values: [] } },
   { v: 1, event: { type: 'enrolled', n: 2, device: { key: phone, address: camille, label: name, enrolled: '2026-10-23', enrolled_by: laptop, revoked: null }, values: [] } },
+  { v: 2, event: { type: 'enrolled', n: 3, device: { key: security, alg: 'p256', address: camille, label: name, enrolled: '2026-10-23', enrolled_by: laptop, revoked: null }, values: [] } },
   { v: 1, event: { type: 'profiled', n: 4, address: camille, fields: { email }, values: [] } },
   { v: 1, event: { type: 'revoked', n: 5, key: phone, date: '2026-10-24' } },
   { v: 1, event: { type: 'erased', n: 6, subject: camille, classes: ['contact'] } },
@@ -132,6 +133,9 @@ test('its fixture log replays through every upcaster chain into evolve', () => {
   const state = replays({ versions, upcasters, fold }, log)
   assert.deepEqual(state.people.get(camille), { address: camille, name, email: { commitment: null, n: 4 }, phone: null, discloses: true })
   assert.deepEqual([state.devices.get(laptop)?.revoked, state.devices.get(phone)?.revoked], [null, '2026-10-24'])
+  // An enrolment at v1 named no algorithm: its device was Ed25519, which the
+  // upcaster names; one at v2 names its own.
+  assert.deepEqual([laptop, phone, security].map((k) => state.devices.get(k)?.alg), ['ed25519', 'ed25519', 'p256'])
 })
 
 // Only the person opts their own figures in or out of open books'

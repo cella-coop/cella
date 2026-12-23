@@ -1,6 +1,6 @@
 import type { Upcasters, Versions } from '@cella/org-models'
 import { upcast } from '@cella/org-models'
-import type { Device } from './device.ts'
+import { fits, type Alg, type Device } from './device.ts'
 import type { Person } from './person.ts'
 
 // Person's state evolved from its domain events (architecture.md, "Replay
@@ -63,9 +63,11 @@ export interface PersonRow {
 export type Entered = Omit<PersonRow, 'discloses'>
 
 // A device as `person.device` holds it, but its circle: its key and the
-// key that enrolled it in hex, its days as `YYYY-MM-DD`.
+// key that enrolled it in hex, the algorithm its enrolment named, its days as
+// `YYYY-MM-DD`.
 export interface DeviceRow {
   key: string
+  alg: Alg
   address: string
   label: Committed
   enrolled: string
@@ -103,7 +105,7 @@ type Column = (typeof columns)[number]
 // payload.
 export interface Hosted {
   entered?: { address: string; name: unknown; email?: unknown; phone?: unknown } | null
-  enrolled?: { address: string; key: string; label: unknown } | null
+  enrolled?: { address: string; key: string; alg: unknown; label: unknown } | null
   revoked?: { key: string } | null
 }
 export type Hosts = (entry: Entry) => Hosted | null
@@ -123,11 +125,15 @@ export type Event =
 
 // Each domain event's version, frozen once written (architecture.md,
 // "Domain events over time").
-export const versions = { entered: 1, profiled: 1, disclosed: 1, enrolled: 1, revoked: 1, erased: 1 } as const satisfies Versions<Event>
+export const versions = { entered: 1, profiled: 1, disclosed: 1, enrolled: 2, revoked: 1, erased: 1 } as const satisfies Versions<Event>
 
 // Each domain event's steps from one version to the next, one pure
-// function each; none while every event is at v1.
-export const upcasters: Upcasters<Event> = Object.freeze({})
+// function each. An enrolment at v1 named no algorithm: every device it
+// enrolled was Ed25519, the one algorithm the notary verified then, and v2
+// names it.
+export const upcasters: Upcasters<Event> = Object.freeze({
+  enrolled: [(e: Readonly<Record<string, unknown>>) => ({ ...e, device: { ...(e.device as Record<string, unknown>), alg: 'ed25519' } })],
+})
 
 // The version entry `entry`'s event of `type` was written at, as the
 // notary stamped it; refused where the entry holds none, as a log made
@@ -201,14 +207,33 @@ function entering(n: number, e: NonNullable<Hosted['entered']>): Event {
   }
 }
 
-// A device enrolled on the entry's day, by the device `by` or none, as
-// `person.fold_enrol` and `person.fold_enrolling` insert it.
-function enrolling(n: number, date: string, address: string, key: unknown, label: unknown, by: string | null): Event {
+// The algorithm an entry names a device's key in: `ed25519` or `p256`, as
+// `person.device` takes it; refused where it names another. An entry
+// written at v1 names none, and its upcaster names it.
+const algorithm = (v: unknown, n: number): Alg => {
+  if (v !== 'ed25519' && v !== 'p256') {
+    throw new Error(`person: entry ${n} names a device in algorithm ${String(v)}, neither ed25519 nor p256`)
+  }
+  return v
+}
+
+// A device enrolled on the entry's day, in the algorithm it names, by the
+// device `by` or none, as `person.fold_enrol` and `person.fold_enrolling`
+// insert it.
+function enrolling(n: number, date: string, address: string, key: unknown, alg: unknown, label: unknown, by: string | null): Event {
   const l = commits('person.device.label', address, n, label)
   return {
     type: 'enrolled',
     n,
-    device: { key: hex(key, n, 'device key'), address, label: required(l.value, n, `label for a device of ${address}`), enrolled: date, enrolled_by: by, revoked: null },
+    device: {
+      key: hex(key, n, 'device key'),
+      ...(alg === undefined ? {} : { alg: algorithm(alg, n) }),
+      address,
+      label: required(l.value, n, `label for a device of ${address}`),
+      enrolled: date,
+      enrolled_by: by,
+      revoked: null,
+    } as DeviceRow,
     values: l.applied,
   }
 }
@@ -221,7 +246,7 @@ export function events(entry: Entry, hosts: Hosts = () => null): Event[] {
   const { n, op, date, payload: p } = entry
   switch (op) {
     case 'person:device:enrol':
-      return p.enrolled ? [enrolling(n, date, String(p.address), p.key, p.label, hex(p.by, n, 'enrolling device'))] : []
+      return p.enrolled ? [enrolling(n, date, String(p.address), p.key, p.alg, p.label, hex(p.by, n, 'enrolling device'))] : []
     case 'person:device:revoke':
       return p.revoked ? [{ type: 'revoked', n, key: hex(p.key, n, 'device key'), date }] : []
     case 'person:person:profile': {
@@ -248,7 +273,7 @@ export function events(entry: Entry, hosts: Hosts = () => null): Event[] {
     made.push(entering(n, hosted.entered))
   }
   if (hosted?.enrolled) {
-    made.push(enrolling(n, date, hosted.enrolled.address, hosted.enrolled.key, hosted.enrolled.label, null))
+    made.push(enrolling(n, date, hosted.enrolled.address, hosted.enrolled.key, hosted.enrolled.alg, hosted.enrolled.label, null))
   }
   if (hosted?.revoked) {
     made.push({ type: 'revoked', n, key: hex(hosted.revoked.key, n, 'device key'), date })
@@ -269,9 +294,9 @@ const taken = (c: Committed | null): Committed | null => (c ? { ...c, commitment
 // The state after an event, from the one before it, refusing what
 // `person.person` and `person.device` refuse: a person or a device made
 // twice, a device enrolled by none there is, a profile leaving a person
-// no name, a key of other than 32 bytes and a revocation before its
-// enrolment. A profile or a disclosure of a person the scope does not
-// know, and a revocation of a device revoked already or none there is, change
+// no name, a key that is not the algorithm's its enrolment names, and a
+// revocation before its enrolment. A profile or a disclosure of a person
+// the scope does not know, and a revocation of a device revoked already or none there is, change
 // nothing, as their folds' updates match no row; a profile then applies
 // no commitment either.
 export function evolve(s: Evolved, e: Event): Evolved {
@@ -300,8 +325,8 @@ export function evolve(s: Evolved, e: Event): Evolved {
     }
     case 'enrolled': {
       const d = e.device
-      if (d.key.length !== 64) {
-        throw new Error(`person: entry ${e.n} enrols a key of ${d.key.length / 2} bytes, not 32`)
+      if (!fits(d.alg, d.key)) {
+        throw new Error(`person: entry ${e.n} enrols a key of ${d.key.length / 2} bytes as ${d.alg}, which is not a ${d.alg} key`)
       }
       if (s.devices.has(d.key)) {
         throw new Error(`person: entry ${e.n} enrols device ${d.key.slice(0, 16)}, which is already there`)
@@ -386,6 +411,7 @@ export function carried(entry: Entry): Evolved | null {
     const address = String(r.address)
     state.devices.set(key, {
       key,
+      alg: algorithm(r.alg, n),
       address,
       label: required(commit('person.device.label', address, r.label), n, `label for a device of ${address}`),
       enrolled: String(r.enrolled),
@@ -470,7 +496,7 @@ const one = (v: string | string[] | undefined) => (typeof v === 'string' ? v : n
 // itself, the server's guard still decides.
 export function intended(action: string, p: Shown, by: { actor: string; day: string; fields: Record<string, string | string[]> }): Shown | null {
   const person: PersonRow = { address: p.address, name: standing, email: p.email === null ? null : standing, phone: p.phone === null ? null : standing, discloses: false }
-  const devices = new Map(p.devices.map((d): [string, DeviceRow] => [d.key, { key: d.key, address: d.address, label: standing, enrolled: d.enrolled, enrolled_by: null, revoked: d.revoked }]))
+  const devices = new Map(p.devices.map((d): [string, DeviceRow] => [d.key, { key: d.key, alg: d.alg, address: d.address, label: standing, enrolled: d.enrolled, enrolled_by: null, revoked: d.revoked }]))
   const shown: Evolved = { people: new Map([[p.address, person]]), devices, commitments: new Map() }
   try {
     if (action === 'profile') {

@@ -48,7 +48,7 @@
 <main>
 
 <h1>How a coop starts from a template it adopts in one motion</h1>
-<p class="sub">Design for review before any build · 22 December 2026 · folds in the dash decisions on install authority and upgrade policy · its doc: <code>cella/_corpus/doc/26-12-07-templates.md</code></p>
+<p class="sub">Design for review before any build · 22 December 2026, revised 23 December · folds in the dash decisions on install authority and upgrade policy · its doc: <code>cella/_corpus/doc/26-12-07-templates.md</code></p>
 
 <nav class="scroll">
   <a href="#holds">What it holds</a><a href="#founding">At the founding</a><a href="#later">Later, and the log</a><a href="#diverge">Diverging</a><a href="#shapes">Three shapes</a><a href="#costs">Costs</a><a href="#default">Default template</a><a href="#diff">Docs diff</a><a href="#decide">Decide</a>
@@ -72,7 +72,7 @@
 <p>Everything a new coop would otherwise vote on for days, as motion actions of kinds that exist. Never people, seats of named people, support mandates or amounts the coop must choose (capital terms).</p>
 <svg viewBox="0 0 760 120" role="img" aria-label="A template's parts as action kinds">
   <rect class="box" x="10" y="10" width="140" height="44" rx="5"/><text x="80" y="30" text-anchor="middle">procedures</text><text x="80" y="46" text-anchor="middle" class="m">policy</text>
-  <rect class="box" x="160" y="10" width="140" height="44" rx="5"/><text x="230" y="30" text-anchor="middle">mandates, rights</text><text x="230" y="46" text-anchor="middle" class="m">policy</text>
+  <rect class="box" x="160" y="10" width="140" height="44" rx="5"/><text x="230" y="30" text-anchor="middle">mandates</text><text x="230" y="46" text-anchor="middle" class="m">policy</text>
   <rect class="box" x="310" y="10" width="140" height="44" rx="5"/><text x="380" y="30" text-anchor="middle">rules</text><text x="380" y="46" text-anchor="middle" class="m">human-only, upgrades</text>
   <rect class="zone" x="460" y="10" width="140" height="44" rx="5"/><text x="530" y="30" text-anchor="middle">installs</text><text x="530" y="46" text-anchor="middle" class="m">install-feat</text>
   <rect class="zone" x="610" y="10" width="140" height="44" rx="5"/><text x="680" y="30" text-anchor="middle">circles, roles, layout</text><text x="680" y="46" text-anchor="middle" class="m">circle, role, enable…</text>
@@ -83,7 +83,7 @@
 <thead><tr><th>Part</th><th>Action kind</th><th>Lanterne today</th></tr></thead>
 <tbody>
 <tr><td>procedures</td><td><code>policy</code> taking the form's</td><td>6 actions taking <code>scop-sarl-fr:*</code></td></tr>
-<tr><td>mandates and rights</td><td><code>policy</code></td><td>most of its 95 actions, 40 taking a default</td></tr>
+<tr><td>mandates, each to a circle or a role</td><td><code>policy</code> (mandate)</td><td>most of its 95 actions, 40 taking a default</td></tr>
 <tr><td>human-only commands, open books</td><td><code>policy</code> (rule)</td><td>5 human-only rules, Lanterne's own</td></tr>
 <tr><td>installs</td><td><code>install-feat</code></td><td><code>[install]</code>, carried state</td></tr>
 <tr><td>circles, roles, layout</td><td><code>circle</code>, <code>role</code>, <code>enable-feature</code>…</td><td><code>circle.toml</code>, carried state</td></tr>
@@ -97,6 +97,15 @@
 <tr><td>Language</td><td>a person, then the org</td><td>none: friendly wordings and titles are messages; legal wordings are the form's</td></tr>
 <tr><td>Formats</td><td>a person</td><td>none</td></tr>
 </tbody></table>
+<p><b>No classes.</b> A template grants no power to every person, member or employee as such, and carries no right: each grant is a mandate on a circle or a role, as the mandates design (version 4, ruled 23 Dec) has every power come from one.</p>
+<table class="stack">
+<thead><tr><th>Who holds it</th><th>By</th><th>Judged by</th></tr></thead>
+<tbody>
+<tr><td>a member</td><td>a mandate on the member role in the root circle</td><td>membership's standing on the day</td></tr>
+<tr><td>an employee, over their own records</td><td>a holder-scoped mandate (<code>{scope: holder}</code>) on a working circle's participant role</td><td>the seat the employment gives; the record their own</td></tr>
+<tr><td>a person, beyond leaving</td><td>no template: <code>person</code>, the one seatless grantee, holds only the law's powers over one's own data, issued by the jurisdiction pack</td><td>the law</td></tr>
+</tbody></table>
+<p><b>The root circle</b> is cella's privileged, built-in circle, every coop's one, made by its founding; "assembly" or "general meeting" is the display name a coop sets at its founding. A template names the root circle, never a display name.</p>
 <p><b>Versioned and published</b> as a form is: offered in a release, <code>&lt;form&gt;:&lt;name&gt;</code>, a version, its actions in order, a BLAKE3 hash. A new version changes no coop.</p>
 
 <h2 id="founding">Adopting at the founding</h2>
@@ -131,10 +140,20 @@
   <path class="ln" d="M530 75 C 560 75, 560 23, 590 23 M530 75 H590 M530 75 C 560 75, 560 127, 590 127"/>
 </svg>
 <p>The expansion <i>is</i> the motion: members amend it as any motion; it records the template, version and offered hash. A template replacing a protected policy is decided by the extraordinary assembly, as the mandate chain asks.</p>
+<p><b>An adoption reads as one grouped change.</b> Every carried action cites its motion: each is listed in <code>motion.cites</code> by <code>motion.register_cite</code>, its payload naming the motion, settling only once it has passed. The motion's entry names the template, version and hash. So the motion's entry and every entry citing it <i>are</i> the adoption, and the coop's pages show them as one grouped change, the motion's page listing each action beneath it as carried out: no new entry kind, only the cite the code has.</p>
+<svg viewBox="0 0 760 150" role="img" aria-label="The motion's entry and the entries citing it, grouped as one change">
+  <rect class="zone" x="6" y="6" width="748" height="138" rx="8"/><text x="20" y="26" class="m">one grouped change, as the motion's page shows it</text>
+  <rect class="pick" x="250" y="36" width="260" height="40" rx="5"/><text x="380" y="54" text-anchor="middle">the motion, closed and passed</text><text x="380" y="70" text-anchor="middle" class="m">names template, version, hash</text>
+  <rect class="box" x="30" y="100" width="210" height="34" rx="5"/><text x="135" y="122" text-anchor="middle" class="m">motion:policy:adopt</text>
+  <rect class="box" x="275" y="100" width="210" height="34" rx="5"/><text x="380" y="122" text-anchor="middle" class="m">circle:circle:install</text>
+  <rect class="box" x="520" y="100" width="210" height="34" rx="5"/><text x="625" y="122" text-anchor="middle" class="m">circle:circle:create</text>
+  <path class="ln good" d="M135 100 C 135 88, 300 88, 300 76 M380 100 V76 M625 100 C 625 88, 460 88, 460 76"/>
+  <text x="560" y="92" class="goodt" font-size="12">each cites the motion</text>
+</svg>
 <table class="stack">
 <thead><tr><th>Shape</th><th>Entries per adoption</th><th>A log reader sees</th></tr></thead>
 <tbody>
-<tr><td>A: actions, named</td><td>one per action; the motion names the template</td><td>each write under its own power and guard</td></tr>
+<tr><td>A: actions, named</td><td>one per action; the motion names the template</td><td>one grouped change: the motion and every entry citing it, each under its own power and guard</td></tr>
 <tr><td>B: the form grows</td><td>as A</td><td>as A, law and practice alike "from the form"</td></tr>
 <tr><td>C: one command</td><td>one, its fold expanding it</td><td>one line; what it did only by folding</td></tr>
 </tbody></table>
@@ -194,18 +213,18 @@
   <rect x="250" y="30" width="250" height="30" rx="4" fill="currentColor" opacity=".22"/><text x="375" y="50" text-anchor="middle">minor: after 7 days unless held</text>
   <rect x="510" y="30" width="240" height="30" rx="4" class="pick"/><text x="630" y="50" text-anchor="middle">major: by motion</text>
   <text x="10" y="86" class="m">installs</text>
-  <rect x="510" y="94" width="240" height="22" rx="4" class="pick"/><text x="630" y="110" text-anchor="middle" class="m">assembly, by motion only</text>
+  <rect x="510" y="94" width="240" height="22" rx="4" class="pick"/><text x="630" y="110" text-anchor="middle" class="m">root circle, by motion only</text>
   <text x="10" y="110" class="m">no technical admin mandate</text>
 </svg>
 <table class="stack">
 <thead><tr><th>Question</th><th><code>scop-sarl-fr:worker</code> says</th><th>Why</th></tr></thead>
 <tbody>
 <tr><td>Human-only commands</td><td>Lanterne's five: votes; approvals; payments; hiring; who is a member</td><td>AI Act employment area, GDPR art. 22; ended by motion</td></tr>
-<tr><td>Who runs an install</td><td>the assembly, by motion; no technical admin</td><td>under install model A an install is a motion alone, nothing to operate</td></tr>
+<tr><td>Who runs an install</td><td>the root circle, by motion; no technical admin</td><td>under install model A an install is a motion alone, nothing to operate</td></tr>
 <tr><td>Upgrades apply alone?</td><td>security, patch at once; minor after 7 days unless a motion holds it; major by motion</td><td>patched without an admin; a week's notice; no reshaping without a vote</td></tr>
 <tr><td>Support mandates</td><td>none</td><td>names an outside person; a standing grant is a backdoor</td></tr>
 <tr><td>Procedures, quorums</td><td>the form's</td><td>a template never loosens the law's floors</td></tr>
-<tr><td>Circles</td><td>assembly and coordination</td><td>fewest that let work start</td></tr>
+<tr><td>Circles</td><td>root circle and coordination</td><td>fewest that let work start</td></tr>
 <tr><td>Installs</td><td>governance, office, operations</td><td>no jurisdiction data, so any country; finance later</td></tr>
 <tr><td>Open books</td><td>adopted, with disclosure defaults</td><td>a worker coop's norm</td></tr>
 </tbody></table>
@@ -221,7 +240,9 @@
 <span class="add">+ A template is a motion's actions, named: &lt;form&gt;:&lt;name&gt;, a version, its
 + form, an ordered list of motion actions, hashed (motion.template). A motion
 + proposed from one is its expansion against the coop's state; every policy
-+ it carries takes a default; a new version changes no coop.</span>
++ it carries takes a default; a new version changes no coop. It grants no
++ power to a class, each grant a mandate on a circle or a role, and its
++ actions cite its motion, so an adoption reads as one grouped change.</span>
 
 --- architecture.md, Who may run it
 <span class="del">- | A technical admin | Holding a scoped mandate granted once by motion … |</span>
@@ -241,7 +262,7 @@
 
 <h2 id="decide">The decide item</h2>
 <p><b>How does a new coop start from a template, and what does the default template say about agents, installs and upgrades?</b> Replaces the decisions on install authority and upgrade policy.</p>
-<div class="opt pick"><b>A template is a motion's actions, named (my pick)</b>No new command, guard or entry kind; divergence is <code>policy.standing</code> as built. Human-only, install and upgrade rules become form defaults. Default: five human-only rules; installs by the assembly's motion only; security and patch at once, minor after 7 days unless held, major by motion; no support mandate.</div>
+<div class="opt pick"><b>A template is a motion's actions, named (my pick)</b>No new command, guard or entry kind; divergence is <code>policy.standing</code> as built. Human-only, install and upgrade rules become form defaults. Default: five human-only rules; installs by the root circle's motion only; security and patch at once, minor after 7 days unless held, major by motion; no support mandate.</div>
 <div class="opt"><b>The legal form grows into the template</b>One concept, one standing table. The register names core circle's things through circle-policy; one coop shape per form. Same defaults.</div>
 <div class="opt"><b>A template is a module, adopted by one command</b>Publishable by federations, one log line. Strains writes stay home; every version kept for replay; vetting open. Same defaults.</div>
 <p class="sub">Riding on it, each with a default: offer <code>&lt;form&gt;:small</code> now (no, until a pilot asks); a 7-day minor notice (yes). The eight example coops are a held stream: only France's and Spain's forms exist, so each new country brings its form and its <code>:worker</code> template together.</p>

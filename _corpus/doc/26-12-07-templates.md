@@ -1,6 +1,6 @@
 +++
 title = "How a coop starts from a template it adopts in one motion: a design, 22 December"
-updated = 2026-12-22
+updated = 2026-12-23
 +++
 
 # How a coop starts from a template it adopts in one motion
@@ -53,7 +53,7 @@ as motion actions of the kinds that exist:
 | Part | Action kind | Lanterne's founding has it as |
 |---|---|---|
 | procedures | `policy` (procedure), taking the form's | 6 actions taking `scop-sarl-fr:*` |
-| mandates and rights | `policy` (mandate, right) | most of its 95 actions, 40 taking a default |
+| mandates | `policy` (mandate), each granted to a circle or a role | most of its 95 actions, 40 taking a default |
 | rules: human-only commands, open books, disclosure | `policy` (rule) | 5 human-only rules, Lanterne's own |
 | installs | `install-feat` | `circle.toml`'s `[install]`, carried state |
 | circles and roles | `circle`, `role`, `seat-role` | `circle.toml`, carried state |
@@ -66,6 +66,25 @@ mandates](../../apps/org/core/grafts/circle-person/index.md#support-mandates)),
 amounts a coop must choose itself (the capital's terms, its own
 rule, read by the account feat), and anything that is not a motion action:
 no setting, no data.
+
+**No classes.** A template grants no power to a class, every person,
+every member or every employee as such, and carries no right: each
+power it gives is a mandate on a circle or a role, as the mandates
+design, version 4, has every power come from one (proposed in the
+stream `26-12-21-the-architecture-page-says-how-every-power-comes-from-a-mandate-and-the-law-s-are-issued-by-its-jurisdiction-pack`,
+ruled on 23 Dec):
+
+| Who holds it | By | Judged by |
+|---|---|---|
+| a member | a mandate on the member role in the root circle | membership's standing on the day, a member's seat there being their active membership |
+| an employee, over their own records | a mandate scoped to the holder (`{scope: holder}`) on a working circle's participant role | the seat their employment gives there, and the record being their own |
+| a person, beyond leaving | no template: `person`, the one seatless grantee, holds only the law's powers over one's own data that outlast leaving, which the jurisdiction pack issues as legal mandates | the law, as the pack dates it |
+
+**The root circle** is cella's privileged, built-in circle, every
+coop's one, made by its founding; what a coop calls it, an assembly or
+a general meeting, is its display name, set at its founding. A
+template's grants and rules at the top name the root circle, never a
+display name.
 
 **Versioned and published.** A template is offered by cella in a
 release, as a form is: `<form>:<name>`, a version, a title, its form,
@@ -116,7 +135,7 @@ and at founding it holds none until the founding's own policies are in.
 The founding already settles that by writing everything in one write
 under `first`. A template adopted **later** meets no such edge: a coop
 that took its form's defaults holds `adopt-policy`, `install-feats`,
-`create-circle` and `amend-circle` in its assembly, so every action of
+`create-circle` and `amend-circle` in its root circle, so every action of
 a template is proposable there; one that left one of them adopts it
 again first, and the proposal's refusal says so.
 
@@ -142,9 +161,30 @@ of what it was offered. Its procedure is what its actions' mandate
 chains ask, as always: a template replacing a protected policy is
 decided by the extraordinary assembly.
 
+**An adoption reads as one grouped change.** Every action a motion
+carries cites it: each is listed in `motion.cites` by
+`motion.register_cite`, its payload naming the motion, and settles only
+once that motion has passed ([the motion
+feat](../../apps/org/feats/motion/index.md)). The motion's own entry
+names the template, its version and the hash of what it was offered.
+So the log already holds the grouping: the motion's entry and every
+entry citing it, in order, are the adoption, and the coop's pages show
+them as one grouped change, the motion's page listing beneath it each
+action as carried out. That grouped view is how a reader sees an
+adoption, at the founding or later; it needs no new entry kind and no
+mechanism beyond the cite the code has.
+
+```mermaid
+flowchart TB
+  M["entry: the motion, closed and passed<br/>names template, version, hash"]
+  M --- A1["entry: motion:policy:adopt<br/>cites the motion"]
+  M --- A2["entry: circle:circle:install<br/>cites the motion"]
+  M --- A3["entry: circle:circle:create<br/>cites the motion"]
+```
+
 | Shape | Entries per adoption | A reader of the log sees |
 |---|---|---|
-| A: a motion's actions | one per action, as today; the motion's own names the template | each write under its own power and guard, and which template item it came from |
+| A: a motion's actions | one per action, as today; the motion's own names the template | one grouped change, the motion and every entry citing it, each write under its own power and guard |
 | B: the form grows | the same as A | the same, but "from the form" for practice and law alike |
 | C: one command | one, `circle:template:adopt`, its fold expanding it | one line; what it did only by folding |
 
@@ -221,7 +261,7 @@ listing, signing and vetting modules are still [open](architecture.md#open).
 | **New concepts** | a name for a list of actions | none; the form widens | a module kind, an adopt command, a fold |
 | **Cost now** | two tables, an offer function, expansion at proposal, the founding naming it; human-only, install and upgrade defaults join the forms | widen `policy.default`; move its structural half into circle-policy; standing for structure | a command, its fold, its guard over every item, module signing |
 | **Cost later** | none beyond offering versions | every form carries every coop shape | every template version kept for replay; vetting and listing |
-| **Log** | one entry per action, each under its own power | the same | one entry; what it did read only by folding |
+| **Log** | one entry per action, each under its own power, grouped by the motion they cite | the same | one entry; what it did read only by folding |
 | **Divergence** | `policy.standing`, as built | `policy.standing`, widened to structure | a new standing for the module, per item |
 | **What leaks** | nothing: each action already passes its own guard | the register names core circle's things: a core feat using another | writes stay home, unless it calls each published write |
 | **What refuses** | each action's own guard at proposal and carry-out; the founding's `first` guard naming the template | the same, plus `feat-check` on the register | one guard re-judging every item; a refusal names an item inside one write |
@@ -242,13 +282,13 @@ the operator's word and the two folded decisions raise:
 | Question | The default template says | Why |
 |---|---|---|
 | **Human-only commands** | Lanterne's five rules: votes; approvals and refusals; payments; hiring and candidacies; who is a member | they cover the AI Act's high-risk employment area and GDPR art. 22 decisions; a coop that wants fewer ends one by motion |
-| **Who may run an install** (`cella-install-run-authority`) | the assembly, by motion only: `install-feats` held collectively by the root, as Lanterne's founding has it; no technical admin mandate | under the install memo's model A an install is a motion and nothing else, with no build to operate; installing changes what every member's tools do, which is the assembly's |
+| **Who may run an install** (`cella-install-run-authority`) | the root circle, by motion only: `install-feats` held collectively by the root circle, as Lanterne's founding has it; no technical admin mandate | under the install memo's model A an install is a motion and nothing else, with no build to operate; installing changes what every member's tools do, which is the root circle's |
 | **Whether a feat's upgrades apply by themselves** (`cella-install-upgrade-policy`) | security fixes and patch releases apply by themselves; a minor release applies by itself 7 days after it is offered, unless a motion holds it; a major release waits for a motion | a coop on a phone and no admin must stay patched; behaviour that changes what members see gets a week's notice; nothing reshapes the coop without a vote |
 | **Support mandates** | none: each is granted by motion, for one person, at most 30 days | a template cannot name an outside person, and a standing grant is the backdoor support mandates exist to avoid |
 | **Quorums and procedures** | the form's: `ordinary`, `extraordinary` and cella's four | the law's floors live in the form; a template never loosens them |
-| **Circles** | the assembly and one coordination circle; the bundle gives each its `read`, `propose`, `discuss` | the fewest circles that let work start; a coop adds the rest by motion |
+| **Circles** | the root circle and one coordination circle; the bundle gives each its `read`, `propose`, `discuss` | the fewest circles that let work start; a coop adds the rest by motion |
 | **Installs** | governance, office and operations: proposal, meeting, document, report, project, task, timesheet | no category that keeps jurisdiction data, so it installs in every country; finance and people once the coop's books are ready |
-| **Open books** | adopted: `read` on the member role, and the disclosure rule's defaults | a worker coop's norm; one motion ends it |
+| **Open books** | adopted: `read` on the root circle's member role, and the disclosure rule's defaults | a worker coop's norm; one motion ends it |
 
 A second template per form, `<form>:small`, for a coop of up to ten
 people: one circle, consent everywhere the law allows, no coordination
@@ -285,7 +325,10 @@ Not applied; each hunk lands with the change that builds it.
 +template carries takes a default of its form, so `policy.standing`
 +says where a coop left it; its installs, circles and roles are the
 +coop's state once carried out. A new version changes no coop. A
-+template names no person and grants no support.
++template names no person, grants no support and no power to a class:
++each grant it carries is a mandate on a circle or a role. Every action
++it carries cites its motion, so a reader sees an adoption as the motion
++and the entries citing it, one grouped change.
 ```
 
 ```diff
@@ -335,7 +378,7 @@ the default template say about agents, installs and upgrades?
 [
   {
     "label": "A template is a motion's actions, named (my pick)",
-    "tradeoffs": "No new command, guard or entry kind: each action is written and judged as today, divergence is policy.standing as built. Human-only, install and upgrade rules become defaults of every form. Default template: Lanterne's five human-only rules; installs by the assembly's motion only, no technical admin; security and patch upgrades at once, minor after 7 days unless held, major by motion; no support mandate. Third-party templates wait on module listing.",
+    "tradeoffs": "No new command, guard or entry kind: each action is written and judged as today, divergence is policy.standing as built. Human-only, install and upgrade rules become defaults of every form. Default template: Lanterne's five human-only rules; installs by the root circle's motion only, no technical admin; security and patch upgrades at once, minor after 7 days unless held, major by motion; no support mandate. Third-party templates wait on module listing.",
     "prompt": "Pick A: the motion feat keeps templates (motion.template, motion.template_action, motion.offer_template), each <form>:<name>, versioned and hashed, a list of motion actions; proposing from one expands it against the coop's state; the founding names the template it started from. Add the human-only, install-feats and upgrades defaults to scop-sarl-fr and cta-es, offer <form>:worker for both, rename the default bundle's 'template' to bundle mandates. Apply the design's docs diff with the changes that build it."
   },
   {

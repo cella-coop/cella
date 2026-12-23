@@ -86,8 +86,9 @@ eachBrowser((name, launch) => {
       await box(a).locator('[data-picker] button', { hasText: 'Thomas Nguyen' }).click()
       await a.keyboard.type('this week?')
       await box(a).getByRole('button', { name: 'Comment' }).click()
-      await threads(a).first().waitFor({ timeout: 20_000 })
-      await shows(a, '@Thomas Nguyen', `${name}: Léa's thread draws the mention by name`)
+      // Her thread draws the mention by name once it settles, never read
+      // in main's text, whose box holds the chip until then.
+      await threads(a).first().locator('[data-comment]', { hasText: '@Thomas Nguyen' }).waitFor({ timeout: 20_000 })
       const root = await su.query<{ id: string; text: string }>('SELECT id, text FROM project.comment WHERE project = $1 AND author = $2', [project, lea])
       assert.equal(root.rows[0]?.text, `Can you take the payment page, @[${thomas}] this week?`, `${name}: the text holds the mention by address`)
       await a.screenshot({ path: `${shots}/scaffold-${name}-body.png`, fullPage: true })
@@ -98,7 +99,9 @@ eachBrowser((name, launch) => {
       await threads(b2).first().locator('[data-comment]').first().getByRole('button', { name: 'Reply' }).click()
       await b2.keyboard.type('Yes, by Friday.')
       await threads(b2).first().locator('[data-box-field]').getByRole('button', { name: 'Reply' }).click()
-      await shows(b2, 'Yes, by Friday.', `${name}: Thomas's reply`)
+      // His reply is the comment the thread draws once it settles: main's
+      // text holds it in the box until then, and his Inbox with it.
+      await threads(b2).first().locator('[data-comment]', { hasText: 'Yes, by Friday.' }).waitFor({ timeout: 20_000 })
       const after = await visit(b.context(), thomas, '/inbox')
       await shows(after, `Léa Bernard mentioned you on ${title}`, `${name}: Thomas's Inbox after his reply`, false)
 

@@ -1122,7 +1122,7 @@ async function handle(req, res) {
   // pointer (`point`) or its caret (`caret`), which says nothing of
   // anyone there and so keeps neither the browser nor its room alive, as
   // the server's own hook does not count it.
-  if (!(req.method === 'POST' && /^\/_app\/remote\/[0-9a-z]+\/(here|point|caret)$/.test(path))) {
+  if (!(req.method === 'POST' && /^\/[^/]+\/[^/]+\/presence\/(here|point|caret)$/.test(path))) {
     copy.seen = Date.now()
     seenAt.set(cookie, copy.seen)
   }

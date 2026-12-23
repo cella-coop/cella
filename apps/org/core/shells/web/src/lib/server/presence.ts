@@ -4,7 +4,7 @@
 // one of its own, so no other process needs to hear of it. Presence is
 // ephemeral and personal: no command, no fold, no entry; it is gone when
 // the person leaves, and it is shown only to readers of the record, as
-// `#lib/remote/presence.remote.ts` judges them.
+// `/<collection>/<id>/presence/<said>` judges them.
 //
 // A session is on a record's page while its browser says so: on arriving,
 // then every `beat` seconds while the page is in view. It is dropped once

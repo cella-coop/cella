@@ -6194,7 +6194,10 @@ file anywhere else fails `cella test`:
   compares its own logged writes after it runs, unless its file names
   staged state the log cannot reproduce. A scenario passes on every run
   in every browser it drives, or it is red: it waits on what the page
-  shows, never on a guess at how long the page takes, so a timeout that
+  shows, never on a guess at how long the page takes nor on a load
+  event, which a navigation within the document does not fire in every
+  browser, so an address the page's router sets is awaited as the
+  address read in the page or the rows it draws; a timeout that
   passes on a rerun is a fault, fixed in the scenario or in the page
   where it lies, never retried. A page error is the same fault: a
   navigation the page starts is awaited or handled where it starts, so
@@ -6575,7 +6578,9 @@ page asks for one row per thing it lists or shows what changes while
 it is open, so none is served by `query.batch` or `query.live`: what
 changes while a page is open comes as server-sent events from a
 `+server.ts` endpoint, as a record's presence does ([presence](#presence)),
-and its three commands, `here`, `point` and `caret`, in `presence.remote.ts`, write nothing. Each
+whose page says it is there, where it points and where its caret is by
+posts to the stream's own address, never by remote commands, so it can
+abort one. Each
 remote function validates its argument
 by its call's schema, and a query runs as the session's person through
 `using`, as every read does (`served` in `#lib/remote/serve.ts`), what
@@ -7082,9 +7087,18 @@ no command with a fold, no write through `write`, no entry. While a
 record's page is in view its browser holds the page's stream open,
 `GET /<collection>/<id>/presence`, server-sent events
 (`#lib/server/watching.ts`), and says it is there as it opens and
-every 20 seconds after (`here`, a remote command that writes nothing);
-put out of view, or moved to another record or away, it closes the
-stream (`PresenceState` in `@cella/org-ui`). A session is on the page
+every 20 seconds after (`here`, `POST
+/<collection>/<id>/presence/here`, which writes nothing); put out of
+view, or moved to another record or away, it closes the stream
+(`PresenceState` in `@cella/org-ui`). Its posts, `here`, `point` and
+`caret`, go to the stream's own address, endpoints rather than remote
+commands, so the page can abort one: as the browser starts to leave
+the page for another document, it closes its stream and aborts every
+post under way, so it leaves no request of its own for the browser to
+cut off as the document goes, which WebKit reports as an error of the
+page's even where the page handles the rejection, and opens the stream
+again once there is evidence the page stayed
+([presence](../../apps/org/core/libs/ui/index.md#presence)). A session is on the page
 while its stream is open and it beat in the last 45 seconds, so a
 closed tab, a page moved on and a browser gone silent all drop out. A
 session is on at most eight records at once, the one it beat on
@@ -7134,7 +7148,7 @@ their pointer and their name beside it, their selection washed in it,
 over the page's column (`Pointers` in `@cella/org-ui`). The page says
 where its own pointer is in the column and the boxes of its selection
 there, as fractions of the column, its pointer none once it leaves
-the column (`point`, a remote command that writes nothing), at most
+the column (`point`, `POST …/presence/point`, which writes nothing), at most
 every tenth of a second while its stream is open, the latest alone.
 `point` is refused a 429 past twenty a second from one session,
 counted before anything is read for it, and a 404 to one who does not
@@ -7165,9 +7179,9 @@ session admits a peer no wider than the record's readers already are
 and offers no channel of its own for something as ephemeral as a
 caret. An editor says where its own caret is, by the block it is in
 and two Loro cursors, which survive a remote edit as the undo's own
-do, or none once it leaves the blocks, as a blur does (`caret`, a
-remote command that writes nothing, named and judged exactly as
-`point` is, and paced with it: `paced` counts both together, so the
+do, or none once it leaves the blocks, as a blur does (`caret`, `POST
+…/presence/caret`, which writes nothing, judged exactly as `point`
+is, and paced with it: `paced` counts both together, so the
 twenty a second a session may say either in is one budget, not two).
 Each browser resolves another's caret against its own drawing of the
 block its cursors name, nothing where that block is not drawn or the

@@ -44,14 +44,14 @@ export interface At {
 // How a record's page is present on it, which its route names: the record
 // it shows, the address of its stream (server-sent events of `Heard`),
 // how its browser says it is on the page and where it points there, how
-// an editor open on it says where its caret is, and how the page reads
-// the record again.
+// an editor open on it says where its caret is, each call aborted by
+// the signal it is handed, and how the page reads the record again.
 export interface Presence {
   at: () => At
   stream: (at: At) => string
-  here: (at: At) => Promise<unknown>
-  point: (at: At, point: Point) => Promise<unknown>
-  caret: (at: At, caret: Caret | null) => Promise<unknown>
+  here: (at: At, signal: AbortSignal) => Promise<unknown>
+  point: (at: At, point: Point, signal: AbortSignal) => Promise<unknown>
+  caret: (at: At, caret: Caret | null, signal: AbortSignal) => Promise<unknown>
   again: () => unknown
 }
 
@@ -62,12 +62,10 @@ const beat = 20
 // most, in milliseconds: the server refuses a session more than 20
 // times a second, across both.
 const pace = 100
-// How long, in milliseconds, after `beforeunload` a page is still held
-// gated with no other evidence it stayed: a heard answer this long
-// after counts on its own, and leaving un-gates by itself once this
-// much time passes with no evidence at all, so a page that stayed
-// quiet, with no input, no pageshow and nothing heard, still says
-// where it is again rather than sitting gated until its next beat.
+// How long, in milliseconds, a page that started to leave waits with no
+// other evidence it stayed before it opens its stream again on its own,
+// so a page that stayed quiet, with no input and no pageshow, still says
+// where it is again rather than staying away until it is touched.
 const stayed = 5000
 
 // Who else is on a record's page, by address, and the record read again
@@ -75,25 +73,22 @@ const stayed = 5000
 // alone, while the page is in view: it opens the page's stream and says
 // it is there, then again every `beat` seconds; put out of view, or moved
 // to another record or away, it closes the stream, which is how the page
-// leaves. A stream opened again, coming back into view or after the
-// network dropped it, reads the record again once, as it may have changed
-// meanwhile. While its stream is open it says where the page points and
-// where its editor, if it has one open, has its caret, each the latest
-// alone, at most every `pace` milliseconds. As the browser starts to
-// leave the page (`beforeunload`) it says nothing more, neither a beat
-// nor a point nor a caret, so no call is left under way as the browser
-// cancels the page's loads, which WebKit reports as an error of the
-// page's own; what it must never do is take a stream event in the old
-// page's still-running loop as proof the page stayed, since that loop
-// keeps going for tens to hundreds of milliseconds while the next
-// page's response is still in flight. It says them again once it has
+// leaves, and aborts every call it has under way. A stream opened again,
+// coming back into view or after the network dropped it, reads the
+// record again once, as it may have changed meanwhile. While its stream
+// is open it says where the page points and where its editor, if it has
+// one open, has its caret, each the latest alone, at most every `pace`
+// milliseconds. As the browser starts to leave the page for another
+// document (`beforeunload`, or `pagehide` where none came first) it
+// closes its stream and aborts every call under way, a beat, a point or
+// a caret, and says nothing more: a request the browser itself cuts off
+// as the document goes is reported by WebKit as an error of the page's
+// own, however its rejection is handled, where an abort is the page's
+// own and reported by no browser. It opens the stream again once it has
 // evidence the page stayed: a pointer or key pressed in the window, the
-// page shown again or the document turning visible, a heard answer
-// that arrives once `stayed` milliseconds have passed since it started
-// to leave, or `stayed` itself passing with no such sign at all. This
-// is best-effort, not a guarantee: a navigation still uncommitted after
-// `stayed`, or a key pressed during a slow one, can let a call run
-// into the window WebKit would still cancel loads in.
+// page shown again or the document turning visible, or `stayed` passing
+// with no such sign at all, so a navigation still uncommitted after
+// `stayed` may still cut off the stream it opened again.
 export class PresenceState {
   readonly #p: () => Presence
   #heard = $state<Heard | null>(null)
@@ -138,16 +133,15 @@ export class PresenceState {
     this.#heard = null
     let source: EventSource | null = null
     let timer: ReturnType<typeof setInterval> | undefined
+    // What aborts the calls under way for the stream open now.
+    let calls = new AbortController()
     // The changes heard last on the stream open now, none before its
     // first answer; and whether a stream opened before on this record.
     let seen: number | null = null
     let before = false
     // Whether the browser started to leave the page, which says nothing
-    // more until there is evidence the page stayed, and when it started
-    // to leave, `leaving`'s own answer to a heard answer that arrives
-    // too soon to trust.
+    // more until there is evidence the page stayed.
     let leaving = false
-    let leftAt = 0
     let unleaveTimer: ReturnType<typeof setTimeout> | undefined
     const quiet = () => {}
     // Where the page points as it said it last, and as it is to say next,
@@ -161,7 +155,7 @@ export class PresenceState {
         return
       }
       said = saying
-      p.point(at, JSON.parse(said) as Point).catch(quiet)
+      p.point(at, JSON.parse(said) as Point, calls.signal).catch(quiet)
       pacing = setTimeout(say, pace)
     }
     this.#point = (point) => {
@@ -181,7 +175,7 @@ export class PresenceState {
         return
       }
       cared = caring
-      p.caret(at, JSON.parse(cared) as Caret | null).catch(quiet)
+      p.caret(at, JSON.parse(cared) as Caret | null, calls.signal).catch(quiet)
       caretPacing = setTimeout(sayCaret, pace)
     }
     this.#caret = (caret) => {
@@ -201,6 +195,7 @@ export class PresenceState {
       window.removeEventListener('pointerdown', unleave, { capture: true })
       window.removeEventListener('keydown', unleave, { capture: true })
       window.removeEventListener('pageshow', unleave)
+      calls.abort()
       source?.close()
       source = null
     }
@@ -208,6 +203,7 @@ export class PresenceState {
       close()
       leaving = false
       seen = null
+      calls = new AbortController()
       source = new EventSource(p.stream(at))
       source.addEventListener('heard', (e) => {
         const heard = JSON.parse((e as MessageEvent<string>).data) as Heard
@@ -217,9 +213,6 @@ export class PresenceState {
         seen = heard.changes
         before = true
         this.#heard = heard
-        if (leaving && performance.now() - leftAt >= stayed) {
-          unleave()
-        }
       })
       source.addEventListener('ended', close)
       // Refused, as to one who no longer reads the record or is signed
@@ -237,11 +230,11 @@ export class PresenceState {
       // caret, as a page come back into view does where it last did.
       said = ''
       cared = ''
-      p.here(at).then(() => {
+      p.here(at, calls.signal).then(() => {
         say()
         sayCaret()
       }, quiet)
-      timer = setInterval(() => leaving || p.here(at).catch(quiet), beat * 1000)
+      timer = setInterval(() => p.here(at, calls.signal).catch(quiet), beat * 1000)
     }
     const turned = () => {
       if (document.visibilityState === 'visible') {
@@ -255,42 +248,26 @@ export class PresenceState {
       if (leaving) {
         return
       }
+      close()
       leaving = true
-      leftAt = performance.now()
-      clearTimeout(pacing)
-      clearTimeout(caretPacing)
-      pacing = undefined
-      caretPacing = undefined
       window.addEventListener('pointerdown', unleave, { capture: true })
       window.addEventListener('keydown', unleave, { capture: true })
       window.addEventListener('pageshow', unleave)
-      // A quiet room, with no input, no pageshow and no heard answer at
-      // all, still un-gates once `stayed` has passed: best-effort past
-      // that mark, since a page that stayed with no such sign would
-      // otherwise sit gated, and drop out of others' view, until its
-      // next beat.
       unleaveTimer = setTimeout(unleave, stayed)
     }
     // Evidence the page stayed past its leaving: a pointer or key
     // (captured, so a handler that stops propagation can't hide it),
-    // the page shown again, a heard answer old enough to trust (above),
-    // or `stayed` itself having passed with no answer at all. Also what
-    // `turned` reaches through `open` on a document that turns visible.
+    // the page shown again, or `stayed` having passed with no such sign;
+    // `turned` reaches `open` itself on a document that turns visible.
     const unleave = () => {
       if (!leaving) {
         return
       }
-      leaving = false
-      clearTimeout(unleaveTimer)
-      unleaveTimer = undefined
-      window.removeEventListener('pointerdown', unleave, { capture: true })
-      window.removeEventListener('keydown', unleave, { capture: true })
-      window.removeEventListener('pageshow', unleave)
-      if (!pacing) {
-        say()
-      }
-      if (!caretPacing) {
-        sayCaret()
+      if (document.visibilityState === 'visible') {
+        open()
+      } else {
+        close()
+        leaving = false
       }
     }
     if (document.visibilityState === 'visible') {
@@ -298,9 +275,11 @@ export class PresenceState {
     }
     document.addEventListener('visibilitychange', turned)
     window.addEventListener('beforeunload', leave)
+    window.addEventListener('pagehide', leave)
     return () => {
       document.removeEventListener('visibilitychange', turned)
       window.removeEventListener('beforeunload', leave)
+      window.removeEventListener('pagehide', leave)
       close()
       this.#point = null
       this.#caret = null

@@ -68,7 +68,7 @@ the coop's rule on sharing totals of members' own figures.
 
 ## How to adopt a policy
 
-1. From Motions, propose a new motion in the
+1. From /, propose a new motion in the
    circle that will adopt it.
 2. Under **Decides**, choose **Adopt a policy**.
 3. Choose its **Kind**, write the **Wording, each value marked {name:
@@ -111,6 +111,6 @@ it is carried out.
 
 ## Where it connects
 
-- Motions: every policy is adopted and ended by one.
+- /: every policy is adopted and ended by one.
 - /: mandates and rights are policies.
 - Documents: the statutes are generated from the policies in force.

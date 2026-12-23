@@ -85,11 +85,11 @@ In the **Settings** tab, edit the circle's name, purpose or procedure,
 or a role's name, duty or cap; **Add a role…** composes a new role.
 Nothing saves directly: each edit opens a motion to the circle that
 decides about it. Creating a circle is a motion too, **Create a
-circle**, from Motions.
+circle**, from /.
 
 **Choose its features** opens the circle's features page: what its
 sidebar shows, and which features it enables. Installing and retiring
-features is covered in Installing features.
+features is covered in /.
 
 ## Who may
 
@@ -125,8 +125,8 @@ for, and never a person.
 
 ## Where it connects
 
-- Motions: every change to a circle is carried by a motion.
+- /: every change to a circle is carried by a motion.
 - /: each mandate is a policy's sentence.
 - Membership: who sits in which circle.
-- Meetings: how a circle meets.
-- Installing features: what a circle enables.
+- /: how a circle meets.
+- /: what a circle enables.

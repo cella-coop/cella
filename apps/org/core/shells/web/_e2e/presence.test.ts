@@ -68,15 +68,15 @@ async function shows(page: Page, who: string[], what: string, ms = 10_000) {
 }
 
 // The announcements a page makes of presence, `here` or `point`, by the
-// record each names, as the page sent them.
+// record whose stream's address each posts to, as the page sent them.
 function listening(page: Page, verb = 'here') {
   const sent: Request[] = []
   page.on('request', (r) => {
-    if (new RegExp(`/_app/remote/[^/]+/${verb}\\b`).test(r.url())) {
+    if (new RegExp(`/presence/${verb}$`).test(r.url())) {
       sent.push(r)
     }
   })
-  return (id: string) => sent.find((r) => argument(r).includes(id))
+  return (id: string) => sent.find((r) => r.url().includes(`/${encodeURIComponent(id)}/presence/`))
 }
 
 // Where a page draws someone's pointer, its tip, by their address.
@@ -88,13 +88,8 @@ const titled = async (page: Page) => {
   return { x: b.x + b.width / 2, y: b.y + b.height / 2 }
 }
 
-// A remote command's refusal, as its answer's status: the request itself
-// is served.
-const refusal = async (r: { text: () => Promise<string> }) => (JSON.parse(await r.text()) as { error?: { status?: number } }).error?.status
-
-// A remote command's argument as devalue writes it, in URL-friendly
-// base64, in its body.
-const argument = (r: Request) => Buffer.from((JSON.parse(r.postData() ?? '{}') as { payload?: string }).payload ?? '', 'base64url').toString()
+// A presence post's answer, by its status: 204 taken, else refused.
+const refusal = (r: { status: () => number }) => r.status()
 
 before(async () => {
   await su.connect()
@@ -234,16 +229,14 @@ test('Hugo and Chloé see each other on an expense, Chloé sees Hugo’s approva
       assert.equal(heard.status(), 404, 'its stream is none to her')
       assert.ok(!said.includes(hugo) && !said.includes(chloe), `and names no one on it: ${said}`)
       const refused = await i.context.request.post(announced!.url(), { data: announced!.postData() ?? '', headers: { 'content-type': 'application/json', origin: dev.base } })
-      const answer = await refused.text()
-      // A remote command's refusal is its answer's, the request itself served.
-      assert.equal((JSON.parse(answer) as { error?: { status?: number } }).error?.status, 404, `her announcing herself on ex-0003 is none to her: ${refused.status()} ${answer}`)
+      assert.equal(refused.status(), 404, `her announcing herself on ex-0003 is none to her: ${refused.status()} ${await refused.text()}`)
       const replay = (context: BrowserContext) => context.request.post(pointing!.url(), { data: pointing!.postData() ?? '', headers: { 'content-type': 'application/json', origin: dev.base } })
-      assert.equal(await refusal(await replay(i.context)), 404, 'her pointing on ex-0003 is none to her')
+      assert.equal(refusal(await replay(i.context)), 404, 'her pointing on ex-0003 is none to her')
       // Past twenty a second, a session's pointing is refused before
       // anything is read for it.
       const flood = await Promise.all(Array.from({ length: 60 }, () => replay(h.context).then(refusal)))
       assert.ok(flood.includes(429), `Hugo’s sixty points at once are refused past twenty: ${JSON.stringify(flood)}`)
-      assert.ok(flood.every((s) => s === undefined || s === 429), `and the rest taken: ${JSON.stringify(flood)}`)
+      assert.ok(flood.every((s) => s === 204 || s === 429), `and the rest taken: ${JSON.stringify(flood)}`)
       await h.page.waitForTimeout(1_000)
       await shows(h.page, [chloe], 'Hugo’s header never shows Inès')
       await shows(c2.page, [hugo], 'nor Chloé’s')

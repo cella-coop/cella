@@ -24,9 +24,10 @@ const open = (path: string) =>
   /^\/_app\/remote\/[0-9a-z]+\/(shell|signing|invited|accept)$/.test(path)
 
 // A record page's presence, its beat (`here`), its pointer (`point`)
-// and its caret (`caret`) in `#lib/remote/presence.remote.ts`, which the
-// room's own front (`tools/demo-serve.mjs`) knows by the same.
-const beating = /^\/_app\/remote\/[0-9a-z]+\/(here|point|caret)$/
+// and its caret (`caret`), posts to the record's presence stream's own
+// address, which the room's own front (`tools/demo-serve.mjs`) knows by
+// the same.
+const beating = /^\/[^/]+\/[^/]+\/presence\/(here|point|caret)$/
 
 // Who is signed in, from the session's cookie, read on a connection kept
 // for reading sessions (`reading`), and the theme, from its own; the

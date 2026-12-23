@@ -324,7 +324,7 @@ for (const [name, launch] of browsers().filter(([n]) => n in reloadNowTasks)) {
       // the save's; WebKit alone reports the one it cuts off, worded
       // the same way a cut-off `send` is, dropped here for that one
       // request alone, never more broadly.
-      page.on('pageerror', (e) => (name === 'webkit' && /\/caret due to access control checks\.$/.test(e.message)) || errors.push(`${name}: ${e.message}`))
+      page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`))
       return page
     }
     try {
@@ -438,7 +438,7 @@ for (const [name, launch] of browsers().filter(([n]) => n in signOutTasks)) {
       // while Léa keeps typing, the same way it reports a cut-off
       // `send` elsewhere: dropped here for that one request alone,
       // never more broadly.
-      page.on('pageerror', (e) => (name === 'webkit' && /\/caret due to access control checks\.$/.test(e.message)) || errors.push(`${name}: ${e.message}`))
+      page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`))
       await page.goto(`${base}/tasks/${task}`)
       await page.waitForSelector('[data-body=edit]', { timeout: 20_000 })
 
@@ -537,7 +537,7 @@ for (const [name, launch] of browsers().filter(([n]) => n in sharedTasks)) {
       // while Léa keeps typing, the same way it reports a cut-off
       // `send` elsewhere: dropped here for that one request alone,
       // never more broadly.
-      page1.on('pageerror', (e) => (name === 'webkit' && /\/caret due to access control checks\.$/.test(e.message)) || errors.push(`${name}: page 1: ${e.message}`))
+      page1.on('pageerror', (e) => errors.push(`${name}: page 1: ${e.message}`))
       await page1.goto(`${base}/tasks/${task}`)
       await page1.waitForSelector('[data-body=edit]', { timeout: 20_000 })
 
@@ -583,14 +583,14 @@ for (const [name, launch] of browsers().filter(([n]) => n in sharedTasks)) {
       // holds unsaved edits for, on its own hand, so an edit that is
       // still unsaved when `reload` below tears the page down is sent
       // anyway rather than lost; the browser itself may still cut that
-      // request, or a caret's own post racing it, off mid-flight once
-      // the document actually goes, which this page's own script
-      // cannot see or catch (it is the browser, not a rejection this
-      // instance is ever handed). WebKit alone reports such a cut-off
-      // `send` or `caret` as the page's own error, worded "due to
-      // access control checks"; dropped here for that one request
-      // alone, never more broadly.
-      page3.on('pageerror', (e) => /\/(send|caret) due to access control checks\.$/.test(e.message) || errors.push(`${name}: page 3: ${e.message}`))
+      // request off mid-flight once the document actually goes, which
+      // this page's own script cannot see or catch (it is the browser,
+      // not a rejection this instance is ever handed). WebKit alone
+      // reports such a cut-off `send` as the page's own error, worded
+      // "due to access control checks"; dropped here for that one
+      // request alone, never more broadly. A caret is never cut off:
+      // the record's presence aborts its own calls as the page goes.
+      page3.on('pageerror', (e) => /\/send due to access control checks\.$/.test(e.message) || errors.push(`${name}: page 3: ${e.message}`))
       await page3.goto(`${base}/tasks/${task}`)
       await page3.waitForSelector('[data-body=edit]', { timeout: 20_000 })
       const shown = (await page3.locator('main [role=document]').first().textContent()) ?? ''

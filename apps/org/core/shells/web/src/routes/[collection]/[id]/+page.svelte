@@ -8,9 +8,9 @@
   import { item as read } from '#lib/remote/item.remote.ts'
   import { readers as readRecordReaders } from '#lib/remote/readers.remote.ts'
   import { embeddable, embedded } from '#lib/remote/embed.remote.ts'
-  import { caret, here as arrive, point } from '#lib/remote/presence.remote.ts'
   import { collection, columns, embedPlugs, extensions, owner, readOnly } from '#lib/slices.ts'
   import { onCollection } from '#lib/writes.ts'
+  import { presence } from '#lib/presence.ts'
 
   const name = $derived(here.params.collection ?? '')
   const id = $derived(here.params.id ?? '')
@@ -47,14 +47,7 @@
   // editor has its caret in the body, and the record read again as a
   // write by another settles about it, by its stream, in the browser
   // alone: the server renders the page with no one on it.
-  const present = usePresence(() => ({
-    at: () => ({ name, id }),
-    stream: (at) => `/${at.name}/${encodeURIComponent(at.id)}/presence`,
-    here: (at) => arrive(at),
-    point: (at, p) => point({ ...at, ...p }),
-    caret: (at, c) => caret({ ...at, caret: c }),
-    again: () => one.refresh(),
-  }))
+  const present = usePresence(() => presence(() => ({ name, id }), () => one.refresh()))
 
   // The record as its forms' writes intend it: while a write its page
   // predicts is under way, the record as the write would leave it; else

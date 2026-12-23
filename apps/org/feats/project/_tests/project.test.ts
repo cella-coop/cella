@@ -6,8 +6,8 @@
 // evolve leaves, refusing a write over a project or a milestone not
 // there and over an archived project before the append, and an append
 // over a project archived since its load; and project keeps the
-// projects kind, so a tenure is held for a project. Run by `cella test
-// slice project`.
+// projects kind, so a tenure is held for a project; and a body is saved
+// only by whoever reads the project. Run by `cella test slice project`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -311,4 +311,20 @@ test('each command declares whether a call is atomic, and none leaves it to its 
     assert.equal(atomic(actions[op]), true, `${op} is whole or not`)
   }
   assert.throws(() => atomic(actions['project:milestone:add'], true), /declares atomic false, not its caller's choice/)
+})
+
+test('a project\'s body is saved by whoever reads the project, never by one who discusses in its circle alone', async () => {
+  const legible = async (actor: string, project: string) => {
+    await db.query('BEGIN')
+    try {
+      await db.query(`SELECT set_config('cella.actor', $1, true), set_config('cella.writing', 'on', true)`, [actor])
+      await db.query('SET LOCAL ROLE cella_guards')
+      return (await db.query<{ r: string | null }>('SELECT project.legible($1) AS r', [{ project }])).rows[0].r
+    } finally {
+      await db.query('ROLLBACK')
+    }
+  }
+  await db.query(`INSERT INTO project.project (id, title, started) VALUES ('read-before-saving', 'Read before saving', '2026-10-24')`)
+  assert.equal(await legible(editor, 'read-before-saving'), null, 'manage-project in its circle reads it')
+  assert.match((await legible('nobody@handlers.example', 'read-before-saving')) ?? '', /^a body's save is by someone who does not read this project of ag; a mandate there that reads it would allow it$/)
 })

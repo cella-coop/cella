@@ -1,4 +1,5 @@
 import type { Columns, Guard } from '@cella/org-db'
+import { bodyGuards } from '@cella/org-body/api'
 import type { Budgeting, Posting, Reacting, Resolving } from '../../../shared/models/rules.ts'
 
 // Where each field a rule reads sits in project's guards (`server/drivers/pg/`):
@@ -46,14 +47,11 @@ const reacted: Columns<Reacting> = {
 }
 
 // Every guard project registers: its four from rules, and its body's
-// two, SQL's alone, as every body's are, as core body's `bodyGuards`
-// words them; project's body registers no guard on whether the saver
-// reads it.
+// three, SQL's alone, as every body's are, core body's `bodyGuards`.
 export const guards = [
   { fn: 'project.budgets', on: ['project:project:budget'], columns: budgeted } satisfies Guard<Budgeting>,
   { fn: 'project.posts', on: ['project:comment:post'], columns: posted } satisfies Guard<Posting>,
   { fn: 'project.resolves', on: ['project:comment:resolve'], columns: resolved } satisfies Guard<Resolving>,
   { fn: 'project.reacts', on: ['project:comment:react'], columns: reacted } satisfies Guard<Reacting>,
-  { fn: 'project.contributed', sqlOnly: 'authority: each contributor holds discuss in the record\'s circle, as the notary reads it' },
-  { fn: 'project.based', sqlOnly: 'concurrency: the save merged the body the record held, read under its row\'s lock' },
+  ...bodyGuards('project'),
 ]

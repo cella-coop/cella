@@ -1,6 +1,6 @@
 +++
 title = "Task"
-updated = 2026-12-22
+updated = 2026-12-24
 +++
 
 Assignable work items: the atomic unit of the coop's work. A task stands
@@ -102,7 +102,10 @@ and on leaving the body: it posts `task:body:save` with the merged
 snapshot, and its entry names who contributed since the last save, as
 core body's session tells it, each holding `discuss` in the task's
 circle, which the feat's guard checks of each at the save as the
-session does at every update. Its `base` names the saved body the
+session does at every update. The saver reads the task, by the
+terms of its row-level policy, but for the whole state a write's
+transaction sees (`task.legible`), so `discuss` in its circle alone
+saves no body its holder cannot read. Its `base` names the saved body the
 browser merged, and the guard `task.based` refuses a save whose base is
 not the hash of the body the task held, which the handler reads under
 the row's lock as `replaced`, so a stale snapshot never erases another

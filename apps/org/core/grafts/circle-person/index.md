@@ -1,6 +1,6 @@
 +++
 title = "circle-person"
-updated = 2026-12-22
+updated = 2026-12-24
 +++
 
 Core's graft joining the circles to the people, two of org's core feats
@@ -367,6 +367,9 @@ That a motion carries each, and that its holder is no active member,
 since a member acts by their seats, is membership-motion's to judge, as
 it carries them out: its `support` and `end-support` actions
 ([membership-motion](../../../grafts/membership-motion/index.md#support)).
+Each is an effect of a passing motion's close, in its transaction and
+citing it, which the notary allows since membership-motion registers
+both to follow `motion:motion:close` (`cella.lets_follow`).
 Each command's entry folds by its slice's fold (`fold_support`,
 `fold_unsupport`) and makes a domain event at version 1, `supported` and
 `unsupported`, which `shared/models/evolve.ts` evolves into the same

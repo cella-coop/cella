@@ -1,4 +1,5 @@
-// Support by motion, end to end on a seeded Lanterne: coordination grants
+// Support by motion, end to end on a seeded Lanterne: coordination's
+// passing motion, as its close, an effect in its transaction, grants
 // Aide, at Helpdesk, an outside person the coop knows as a contact, the
 // lead role in Tools until 20 November, so she holds what Tools' lead holds
 // there, each of its mandates clamped to Tools' records, whatever its
@@ -42,6 +43,8 @@ async function on(date: string) {
   await app.connect()
 }
 
+// Each write as the shell makes it, what reacts to it run in its
+// transaction, so a close carries out what its motion decides.
 const as = (actor: string): Deps => reacting({ db: reader(app, actor), actor, sign: sign(actor) })
 const all = async <R>(sql: string, values: unknown[] = []) => (await su.query(sql, values)).rows as R[]
 const reason = (out: { state: string; reason?: string }) => (out.state === 'refused' ? (out.reason ?? '') : '')
@@ -70,8 +73,9 @@ const holds = async (about: string, day: string) =>
 type Action = { kind: string; args: Record<string, string> }
 
 // Coordination decides, every one of its seats consenting, and the
-// motion is closed on its deadline, its close carrying what it decides:
-// the motion, and what its close carried, by op.
+// motion is closed on its deadline, its close carrying what it decides
+// in its transaction: the motion, and what its close carried, by op,
+// each an effect whose entry cites the close's.
 async function decided(title: string, actions: Action[], deadline: string) {
   const { motion } = settled(await propose({ circle: 'coordination', title, procedure: 'consent', deadline, body: '', actions }, as(camille)))
   for (const member of coordination) {
@@ -80,7 +84,13 @@ async function decided(title: string, actions: Action[], deadline: string) {
   await on(deadline)
   const closed = await close({ motion }, as(camille))
   assert.equal(closed.state, 'settled', reason(closed))
-  return { motion, carried: done('motion:motion:close', closed).then.map((d) => [d.op, d.state]) }
+  const { entry, then } = done('motion:motion:close', closed)
+  const carried = []
+  for (const d of then) {
+    const [cited] = d.entry ? await all<{ cause: string }>('SELECT cause FROM cella.log WHERE n = $1', [d.entry]) : []
+    carried.push([d.op, d.state, cited?.cause === String(entry) ? 'cites the close' : (d.reason ?? 'cites no close')])
+  }
+  return { motion, carried }
 }
 
 before(async () => {
@@ -118,7 +128,7 @@ test('a motion grants Aide support as Tools\' lead until its end, no seat and no
   assert.deepEqual(await holds('tools', '2026-10-24'), [])
 
   const granted = await decided('Helpdesk supports Tools', [{ kind: 'support', args: { circle: 'tools', member: aide, role: 'lead', organisation: 'Helpdesk', until: '2026-11-20' } }], '2026-10-27')
-  assert.deepEqual(granted.carried, [['circle-person:support:grant', 'settled']])
+  assert.deepEqual(granted.carried, [['circle-person:support:grant', 'settled', 'cites the close']])
   assert.deepEqual(
     await all(`SELECT circle, person, role, organisation, to_char(granted, 'YYYY-MM-DD') AS granted, to_char(until, 'YYYY-MM-DD') AS until, revoked FROM circle_person.support_mandate`),
     [{ circle: 'tools', person: aide, role: 'lead', organisation: 'Helpdesk', granted: '2026-10-27', until: '2026-11-20', revoked: null }],
@@ -131,7 +141,7 @@ test('a motion grants Aide support as Tools\' lead until its end, no seat and no
 
   assert.deepEqual(
     (await decided('Helpdesk is done', [{ kind: 'end-support', args: { circle: 'tools', member: aide, role: 'lead' } }], '2026-11-03')).carried,
-    [['circle-person:support:end', 'settled']],
+    [['circle-person:support:end', 'settled', 'cites the close']],
   )
   assert.deepEqual(await holds('tools', '2026-11-02'), lead, 'it held the day before its end')
   assert.deepEqual(await holds('tools', '2026-11-03'), [], 'and holds nothing from it')

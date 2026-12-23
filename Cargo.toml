@@ -38,6 +38,8 @@ loro = "=1.17.1"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
+# The guards crate's proof harnesses compile only under `cargo kani`.
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }
 
 [workspace.lints.clippy]
 pedantic = { level = "warn", priority = -1 }

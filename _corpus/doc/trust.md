@@ -554,9 +554,12 @@ makes no claim that the host cannot forge a vote.
 - Every signed artifact names its binding (parent, sequence, audience or
   freshness), and each signed type is domain-separated; the register of
   signed types, their tags and bindings is [signatures](signatures.md).
-- Thresholds are policies a motion adopted, signed in the log, never
-  flags or unsigned config. No one holds a group's key alone.
-- Lost keys are recovered from guardian shares.
+- *accepted*: thresholds are policies a motion adopted, signed in the
+  log, never flags or unsigned config, and no one holds a group's key
+  alone. No threshold write is built yet: org's `core/libs/crypto` holds
+  the Shamir primitive alone ([signatures](signatures.md#not-yet-signed)).
+- *accepted*: lost keys are recovered from guardian shares. No guardian
+  or recovery write is built yet.
 - **A person signs in with a device, and the browser signs every write.**
   The browser keeps each device's key in IndexedDB, made by WebCrypto and
   not exportable. To sign in, the device signs the server's single-use

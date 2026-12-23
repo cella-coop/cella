@@ -357,3 +357,10 @@ BEGIN ATOMIC
   FROM policy.policy p
   WHERE p.id = elect.ref;
 END;
+
+-- What the grafts joining motion call, published as its queries
+-- (architecture.md, "Queries in SQL").
+COMMENT ON FUNCTION motion.electorate(text) IS 'query: who counts on a motion';
+COMMENT ON FUNCTION motion.fixed(jsonb) IS 'query: why a motion''s roll is not the one its procedure calls on the day it is proposed, or null';
+COMMENT ON FUNCTION motion.on_roll(jsonb) IS 'query: why a vote''s actor is not on the motion''s roll with a seat that counts, or null';
+COMMENT ON FUNCTION motion.passes(text) IS 'query: whether a motion passes by its procedure';

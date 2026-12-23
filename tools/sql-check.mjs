@@ -2552,14 +2552,19 @@ function queried(repo, o) {
 }
 
 // What a graft's SQL reads of the feats it joins, each relation it names
-// in a FROM, a join or a subquery, with the function whose body names it,
-// or none at a migration's top level, a view's or a policy's.
+// in a FROM, a join or a subquery, and each function of theirs it calls,
+// with the function whose body names it, or none at a migration's top
+// level, a view's or a policy's.
 function joinedIn(tree, bodies, fns, o, s, found) {
   const feats = new Set(s.feats)
   const add = (t, fn, view = null) =>
     walk(t, (key, n) => {
       if (key === 'RangeVar' && feats.has(n.schemaname)) {
         found.joined.push({ graft: o.name, table: `${n.schemaname}.${n.relname}`, fn, view, path: found.at })
+      }
+      const name = key === 'FuncCall' ? strings(n.funcname) : []
+      if (name.length === 2 && feats.has(name[0])) {
+        found.called.push({ graft: o.name, fn: name.join('.'), in: fn, path: found.at })
       }
     })
   for (const { stmt } of tree.stmts ?? []) {
@@ -2581,9 +2586,13 @@ function readsIn(tree, bodies, sigs, o, found) {
   const made = new Map()
   const add = (b, sig) => {
     if (!made.has(sig)) {
-      made.set(sig, { name: sig.split('(')[0], view: false, owner: o.name, path: found.at, reads: new Set(), calls: new Set() })
+      made.set(sig, { name: sig.split('(')[0], view: false, owner: o.name, path: found.at, reads: new Set(), writes: new Set(), calls: new Set() })
     }
     const f = made.get(sig)
+    // SQL it builds at run time reads what no check sees (`plpgsql`).
+    if (b?.dynamic !== undefined) {
+      f.dynamic = true
+    }
     walk(b, (key, n) => {
       if (key === 'RangeVar' && n.schemaname && !catalog.has(n.schemaname)) {
         f.reads.add(`${n.schemaname}.${n.relname}`)
@@ -2593,6 +2602,7 @@ function readsIn(tree, bodies, sigs, o, found) {
         f.calls.add(name.join('.'))
       }
     })
+    written(b).filter((rv) => rv?.schemaname).forEach((rv) => f.writes.add(`${rv.schemaname}.${rv.relname}`))
   }
   for (const { stmt } of tree.stmts ?? []) {
     const fn = stmt.CreateFunctionStmt
@@ -2641,7 +2651,8 @@ function driven(repo, lib, o, s, found) {
     const file = path.slice(repo.length + 1)
     for (const { text, line } of literals(readFileSync(path, 'utf8'), file, { bound: true })) {
       const add = (schema, relname) => feats.has(schema) && found.joined.push({ graft: o.name, table: `${schema}.${relname}`, fn: null, view: null, path: `${file}:${line}` })
-      const unread = (schema, name) => (!schema || feats.has(schema)) && found.unread.push({ graft: o.name, relation: name, path: `${file}:${line}` })
+      const unread = (schema, name, kind = 'relation') => (!schema || feats.has(schema)) && found.unread.push({ graft: o.name, relation: name, kind, path: `${file}:${line}` })
+      const call = (schema, fn) => feats.has(schema) && found.called.push({ graft: o.name, fn: `${schema}.${fn}`, in: null, path: `${file}:${line}` })
       let tree
       try {
         tree = lib.parseSync(text)
@@ -2649,9 +2660,10 @@ function driven(repo, lib, o, s, found) {
         try {
           tree = lib.parseSync(spanned(text))
         } catch {
-          const { relations, built } = named(lib, text)
+          const { relations, calls, built } = named(lib, text)
           relations.forEach(([schema, relname]) => add(schema, relname))
-          built.forEach(([schema, name]) => unread(schema, name))
+          calls.forEach(([schema, fn]) => call(schema, fn))
+          built.forEach(([schema, name, kind]) => unread(schema, name, kind))
           continue
         }
       }
@@ -2661,17 +2673,24 @@ function driven(repo, lib, o, s, found) {
         } else if (key === 'RangeVar') {
           add(n.schemaname, n.relname)
         }
+        const name = key === 'FuncCall' ? strings(n.funcname) : []
+        if (name.some((part) => SPAN.test(part))) {
+          unread(name.length === 2 && !SPAN.test(name[0]) ? name[0] : null, shown(name.join('.')), 'function')
+        } else if (name.length === 2) {
+          call(...name)
+        }
       })
     }
   }
 }
 
 // The relations a fragment of SQL names after a FROM or a JOIN, each its
-// schema and name, read by Postgres's lexer, so a comment or a string
-// value is never read as one; a qualified name before a parenthesis is a
-// function's call. And those a span builds, `built`, whose schema or name
-// a parameter stands in for, each its schema where a literal names it and
-// how it reads.
+// schema and name, and the functions it calls, a qualified name before a
+// parenthesis wherever it stands, read by Postgres's lexer, so a comment
+// or a string value is never read as one. And those a span builds,
+// `built`, a relation or a function whose schema or name a parameter
+// stands in for, each its schema where a literal names it, how it reads
+// and which it is.
 function named(lib, sql) {
   let tokens
   try {
@@ -2679,7 +2698,7 @@ function named(lib, sql) {
     // parameter's own `$` before it, which the lexer reads as a quote.
     tokens = lib.scanSync(sql.replace(/\$\$\d+/g, ' $1 ')).tokens
   } catch {
-    return { relations: [], built: [] }
+    return { relations: [], calls: [], built: [] }
   }
   const word = (i) => tokens[i]?.text?.toUpperCase()
   const identifier = (i) => {
@@ -2698,17 +2717,24 @@ function named(lib, sql) {
   }
   const keywords = tokens.flatMap((_, i) => (['FROM', 'JOIN'].includes(word(i)) ? [i] : []))
   const starts = keywords.map(after)
-  // A relation is built in SQL: a literal that starts as a statement does,
-  // or writes its FROM or JOIN in capitals, as no sentence does.
+  const qualified = (i) => identifier(i) && !span(i) && word(i + 1) === '.' && identifier(i + 2) && !span(i + 2)
+  // A name is built in SQL: a literal that starts as a statement does, or,
+  // for a relation, writes its FROM or JOIN in capitals, as no sentence does.
   const statement = ['SELECT', 'WITH', 'INSERT', 'UPDATE', 'DELETE', 'MERGE', 'TABLE', 'VALUES', '('].includes(word(0))
+  const builds = (j, kind) => {
+    if (span(j)) {
+      return [[null, word(j + 1) === '.' ? `${tokens[j].text}.${tokens[j + 2]?.text ?? ''}` : tokens[j].text, kind]]
+    }
+    return identifier(j) && word(j + 1) === '.' && span(j + 2) ? [[identifier(j), `${identifier(j)}.${tokens[j + 2].text}`, kind]] : []
+  }
+  const called = (i) => word(i - 1) !== '.' && (word(i + 1) === '(' || (word(i + 1) === '.' && word(i + 3) === '('))
   return {
-    relations: starts.flatMap((j) => (identifier(j) && !span(j) && word(j + 1) === '.' && identifier(j + 2) && !span(j + 2) && word(j + 3) !== '(' ? [[identifier(j), identifier(j + 2)]] : [])),
-    built: keywords.filter((i) => statement || /^(FROM|JOIN)$/.test(tokens[i].text)).map(after).flatMap((j) => {
-      if (span(j)) {
-        return [[null, word(j + 1) === '.' ? `${tokens[j].text}.${tokens[j + 2]?.text ?? ''}` : tokens[j].text]]
-      }
-      return identifier(j) && word(j + 1) === '.' && span(j + 2) ? [[identifier(j), `${identifier(j)}.${tokens[j + 2].text}`]] : []
-    }),
+    relations: starts.flatMap((j) => (qualified(j) && word(j + 3) !== '(' ? [[identifier(j), identifier(j + 2)]] : [])),
+    calls: tokens.flatMap((_, i) => (word(i - 1) !== '.' && qualified(i) && word(i + 3) === '(' ? [[identifier(i), identifier(i + 2)]] : [])),
+    built: [
+      ...keywords.filter((i) => statement || /^(FROM|JOIN)$/.test(tokens[i].text)).map(after).flatMap((j) => builds(j, 'relation')),
+      ...(statement ? tokens.flatMap((_, i) => (called(i) && !starts.includes(i) ? builds(i, 'function') : [])) : []),
+    ],
   }
 }
 
@@ -2731,11 +2757,11 @@ export function joined(found) {
   const guardQueries = new Map([...(found.views?.values() ?? [])].filter((v) => GUARD_QUERY.test(v.comment ?? '')).map((v) => [v.name, v]))
   const guards = new Set((found.guards ?? []).filter((g) => g.fn).map((g) => `${schemaOf(g.owner)}:${g.fn.split('(')[0]}`))
   const guardOf = (feat) => [...guardQueries.keys()].filter((v) => v.startsWith(`${feat}.`)).join(', ')
-  // A relation a graft's TypeScript names by a span its file binds to no
-  // constant string is built at run time, which no check reads, so it may
-  // be any feat's table.
+  // A relation or a function a graft's TypeScript names by a span its file
+  // binds to no constant string is built at run time, which no check
+  // reads, so it may be any feat's table or a function reading one.
   for (const r of found.unread ?? []) {
-    say(`${r.path}: ${r.graft} reads ${r.relation}, a relation its TypeScript builds at run time, which no check reads: name the relation in the SQL, or bind it by const to a string in the same file, so the check reads it (architecture.md, "Permissions")`)
+    say(`${r.path}: ${r.graft} ${r.kind === 'function' ? 'calls' : 'reads'} ${r.relation}, a ${r.kind ?? 'relation'} its TypeScript builds at run time, which no check reads: name the ${r.kind ?? 'relation'} in the SQL, or bind it by const to a string in the same file, so the check reads it (architecture.md, "Permissions")`)
   }
   for (const r of found.joined ?? []) {
     const feat = r.table.split('.')[0]
@@ -2756,6 +2782,67 @@ export function joined(found) {
       continue
     }
     say(`${r.path}: ${r.graft} reads ${r.table}, a table of ${feat}, which it joins: a graft reads a feat only through its published queries, ${queries.length ? queries.join(', ') : `none of which ${feat} declares yet`}, and in a guard through its guard query${guardOf(feat) ? `, ${guardOf(feat)}` : ''} (architecture.md, "Permissions")`)
+  }
+  // A joined feat's function a graft calls is a read of the feat's tables
+  // where it reads one, itself or through the feat's functions it calls,
+  // past the feat's published queries: the feat publishes it as a query,
+  // commented 'query: <what it reads>' and reading as its caller, or
+  // declares what it shares, 'audience: …'; a function that writes the
+  // feat's tables is its published write, which a graft calls (writes
+  // stay home), and one that reads none of them, a pure one, is no read.
+  // Only a function that writes the feat's tables itself is its write: one
+  // that reads them and calls a write of the feat's, directly or through
+  // another of its functions, still reads them, so a write it calls
+  // excuses no read. A name is judged by each of its overloads, since the
+  // check cannot tell which one a call resolves to: it is refused where
+  // any overload reads the feat's tables and writes none, and what any
+  // overload of a name called within the feat reads counts as read. SQL
+  // a function runs by EXECUTE is read where it is a literal, and SQL it
+  // builds at run time, which no check reads, counts as a read of the
+  // feat's tables (`plpgsql`).
+  const overloads = (name) => [...(found.bodies?.values() ?? [])].filter((f) => !f.view && f.name === name)
+  const reach = (f, feat, seen) => {
+    if ([...f.writes].some((t) => t.startsWith(`${feat}.`))) {
+      return new Set()
+    }
+    const queries = found.queries?.get(feat) ?? new Set()
+    const reads = new Set([...f.reads].filter((t) => t.startsWith(`${feat}.`) && !queries.has(t)))
+    if (f.dynamic) {
+      reads.add(`SQL ${f.name} builds at run time, which no check reads`)
+    }
+    for (const c of [...f.calls].filter((c) => c.startsWith(`${feat}.`) && !seen.has(c))) {
+      seen.add(c)
+      overloads(c).forEach((g) => reach(g, feat, seen).forEach((t) => reads.add(t)))
+    }
+    return reads
+  }
+  const declares = (name) => [...(found.callable?.values() ?? [])].filter((f) => f.name === name)
+  const publishes = (name) => {
+    const made = declares(name)
+    return made.length > 0 && made.every((f) => (/^query: \S/.test(f.comment ?? '') && !f.definer) || /^audience: \S/.test(f.comment ?? ''))
+  }
+  for (const r of found.called ?? []) {
+    const feat = r.fn.split('.')[0]
+    if (publishes(r.fn)) {
+      continue
+    }
+    const reading = [...(found.bodies?.entries() ?? [])]
+      .filter(([, f]) => !f.view && f.name === r.fn)
+      .map(([sig, f]) => [sig, reach(f, feat, new Set([r.fn]))])
+      .filter(([, d]) => d.size)
+    if (!reading.length) {
+      continue
+    }
+    const reads = new Set(reading.flatMap(([, d]) => [...d]))
+    const queries = [...(found.queries?.get(feat) ?? [])]
+    const sig = reading[0][0]
+    say(`${r.path}: ${r.graft} calls ${r.fn}, a function of ${feat}, which it joins, reading ${[...reads].sort().join(', ')}: a graft reads a feat only through its published queries, ${queries.length ? queries.join(', ') : `none of which ${feat} declares yet`}; read one, or publish the function as ${feat}'s query, COMMENT ON FUNCTION ${sig} IS 'query: <what it reads>', reading as its caller (architecture.md, "Permissions")`)
+  }
+  // A function published as a query reads as its caller, as a query does.
+  for (const f of found.callable?.values() ?? []) {
+    if (f.definer && /^query: /.test(f.comment ?? '')) {
+      say(`${f.path}: ${f.name} is a query and runs as its owner, past every row-level policy: a query reads as its caller, so make it SECURITY INVOKER, or declare what it shares, 'audience: …' (architecture.md, "Queries in SQL")`)
+    }
   }
   // Each guard query reads as its owner, and is read by cella_guards,
   // granted SELECT and not revoked since, and by no one else.
@@ -3338,20 +3425,46 @@ function block(lib, b) {
 }
 
 // PL/pgSQL keeps its statements as text: each is parsed in the mode it
-// was written in. `fn` is one CREATE FUNCTION statement's text.
+// was written in. `fn` is one CREATE FUNCTION statement's text. A
+// statement running SQL it is given, EXECUTE, RETURN QUERY EXECUTE, FOR
+// … IN EXECUTE or OPEN … FOR EXECUTE, runs its string: one written whole
+// as a literal is parsed as the SQL it is, and one built at run time, by
+// format or ||, or a literal that does not parse, no check reads, so its
+// tree says so, `{ dynamic: <its text> }`, for what a joined feat's
+// function reads (`joined`).
 function plpgsql(lib, fn) {
   const trees = []
   const queries = []
-  walk(lib.parsePlPgSQLSync(fn), (_, n) => {
+  const dynamic = new Set()
+  walk(lib.parsePlPgSQLSync(fn), (key, n) => {
     if (n.PLpgSQL_expr) {
       queries.push(n.PLpgSQL_expr)
     }
+    if (key === 'PLpgSQL_stmt_dynexecute' || key === 'PLpgSQL_stmt_dynfors') {
+      dynamic.add(n.query?.PLpgSQL_expr)
+    }
+    if ((key === 'PLpgSQL_stmt_return_query' || key === 'PLpgSQL_stmt_open') && n.dynquery) {
+      dynamic.add(n.dynquery.PLpgSQL_expr)
+    }
   })
-  for (const { query, parseMode } of queries) {
+  for (const expr of queries) {
+    const { query, parseMode } = expr
     const text = parseMode === 0 || parseMode === undefined
       ? query
       : `SELECT ${parseMode >= 3 ? query.replace(/^[^:]*:=/, '') : query}`
-    trees.push(lib.parseSync(text))
+    const tree = lib.parseSync(text)
+    trees.push(tree)
+    if (dynamic.has(expr)) {
+      const targets = tree.stmts[0]?.stmt?.SelectStmt?.targetList ?? []
+      const sql = targets.length === 1 ? targets[0].ResTarget?.val?.A_Const?.sval?.sval : undefined
+      let run = null
+      try {
+        run = sql === undefined ? null : lib.parseSync(sql)
+      } catch {
+        run = null
+      }
+      trees.push(run ?? { dynamic: query })
+    }
   }
   return trees
 }
@@ -3376,6 +3489,7 @@ export async function checkSql(repo, apps, known, found = { powers: [], guards: 
   found.summed ??= new Map()
   found.joined ??= []
   found.unread ??= []
+  found.called ??= []
   found.queries ??= new Map()
   found.grants ??= []
   found.bodies ??= new Map()

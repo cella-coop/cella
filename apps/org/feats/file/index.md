@@ -310,6 +310,8 @@ pointing at its blob ([the fixture](../../fixtures/lanterne/index.md)).
 
 Its published query ([queries in SQL](../../../../_corpus/doc/architecture.md#queries-in-sql)), `server/drivers/pg/007-queries.sql`, `file.kept`, reads each file the coop keeps, its id, retention class and blob, as its reader reads it, the blob's particulars served behind it by core's `blob.held`, under its row-level policy, so a file its reader may not read is none to it. A graft joining the file feat reads it only through it, never its table ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)). It is declared among its calls, in `server/api/queries.ts`, and the web shell serves it as any query.
 
+The grafts joining file call the functions it publishes as queries too, each commented `'query: …'` and reading as its caller, a graft's guard as `cella_guards` ([queries in SQL](../../../../_corpus/doc/architecture.md#queries-in-sql)): `file.stored`, why a file is not the one a write says it stored. A function of its own that reads its tables and is not published so, a graft is refused a call of.
+
 ## Analytics
 
 Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `file.classes` to the analytics shell: how many files each class keeps and their size. A file is personal data whole, so only these sums are shared. It is shared by `class`. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

@@ -29,3 +29,7 @@ BEGIN ATOMIC
   SELECT p.id, p.circle, p.title, p.started, p.due, p.currency, p.budget, p.archived
   FROM project.project p WHERE p.id = pinned.id FOR UPDATE;
 END;
+
+-- What the grafts joining project call, published as its queries
+-- (architecture.md, "Queries in SQL").
+COMMENT ON FUNCTION project.pinned(text) IS 'query: a project as project.portfolio shows it, its row read FOR SHARE';

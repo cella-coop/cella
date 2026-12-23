@@ -102,3 +102,7 @@ END;
 CREATE FUNCTION account.interest_for(day date) RETURNS numeric
 LANGUAGE sql STABLE
 RETURN (SELECT t.interest FROM account.terms t WHERE t.id = account.capital_for(day));
+
+-- What the grafts joining account call, published as its queries
+-- (architecture.md, "Queries in SQL").
+COMMENT ON FUNCTION account.interest_for(date) IS 'query: the rate of interest the capital''s terms pay on a day';

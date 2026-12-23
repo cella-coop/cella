@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cella's own message compiler and translation system</title>
+<style>
+  :root { --ink:#1d1b18; --mute:#6b655c; --line:#d8d2c7; --bg:#fbf9f5; --card:#fff; --a:#2f6f4f; --b:#2f5a8f; --c:#a0412d; --hi:#f3eee4; }
+  @media (prefers-color-scheme: dark) { :root { --ink:#ece7de; --mute:#a59e92; --line:#3a362f; --bg:#171512; --card:#1f1c18; --hi:#2a2620; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 ui-sans-serif, system-ui, sans-serif; }
+  main { max-width:920px; margin:0 auto; padding:32px 20px 80px; }
+  h1 { font-size:26px; margin:0 0 4px; }
+  h2 { font-size:19px; margin:40px 0 10px; padding-top:12px; border-top:1px solid var(--line); }
+  h3 { font-size:16px; margin:22px 0 6px; }
+  .sub { color:var(--mute); margin:0 0 20px; }
+  .lead { background:var(--hi); border-left:4px solid var(--a); padding:12px 16px; border-radius:4px; }
+  table { border-collapse:collapse; width:100%; margin:10px 0; font-size:14px; background:var(--card); }
+  th, td { border:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; }
+  th { background:var(--hi); font-weight:600; }
+  code { font:13px ui-monospace, monospace; background:var(--hi); padding:0 3px; border-radius:3px; }
+  pre { font:12.5px/1.45 ui-monospace, monospace; background:var(--card); border:1px solid var(--line); padding:10px 12px; overflow-x:auto; border-radius:4px; }
+  .add { color:var(--a); } .del { color:var(--c); }
+  svg { display:block; width:100%; height:auto; margin:10px 0; color:var(--ink); }
+  svg text { font:13px ui-sans-serif, system-ui, sans-serif; fill:var(--ink); }
+  svg .m { fill:var(--mute); font-size:12px; }
+  svg .mono { font:12px ui-monospace, monospace; }
+  svg .box { fill:var(--card); stroke:var(--ink); stroke-width:1.3; }
+  svg .ln { stroke:var(--ink); stroke-width:1.3; fill:none; }
+  svg .dash { stroke-dasharray:5 4; }
+  svg .bad { stroke:var(--c); } svg .badt { fill:var(--c); }
+  svg .good { stroke:var(--a); } svg .goodt { fill:var(--a); }
+  svg .zone { fill:var(--hi); stroke:var(--line); }
+  .yes { color:var(--a); font-weight:600; } .no { color:var(--c); font-weight:600; }
+  .opt { border:1px solid var(--line); background:var(--card); border-radius:6px; padding:10px 14px; margin:8px 0; }
+  .opt b { display:block; }
+  a { color:var(--b); }
+</style>
+</head>
+<body>
+<main>
+<svg width="0" height="0" style="position:absolute"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs></svg>
+
+<h1>Cella's own message compiler and translation system</h1>
+<p class="sub">Design memo for the ruling "No Paraglide: cella's own message compiler" · 22 December 2026 · its doc: <code>cella/_corpus/doc/26-12-07-messages.md</code></p>
+
+<p class="lead"><b>A message is data before it is words.</b> Calling one gives a <code>Text</code>: its id and its typed arguments. Only the edge that shows it renders it, with a <code>Locale</code> it is <i>handed</i>, never one it finds.<br>That one choice gives what no generic library does: <b>the log keeps refusals as ids, not English</b>; <b>a legal document must be given its jurisdiction's language</b>; and <b>the TypeScript rule and the SQL guard agree by comparing two values</b>, not two sentences.<br><b>Pick: build it, in six changes, the first one slice end to end.</b></p>
+
+<svg viewBox="0 0 880 200" role="img" aria-label="A message call gives a Text value, which the log keeps and an edge renders with a given Locale">
+  <rect class="box" x="10" y="20" width="160" height="50" rx="6"/><text x="90" y="42" text-anchor="middle">en.toml · fr-CA.toml</text><text class="m" x="90" y="60" text-anchor="middle">per slice</text>
+  <path class="ln" d="M170,45 H220" marker-end="url(#ar)"/><text class="m" x="195" y="38" text-anchor="middle">cella messages</text>
+  <rect class="box" x="220" y="20" width="150" height="50" rx="6"/><text x="295" y="42" text-anchor="middle">future({day, today})</text><text class="m" x="295" y="60" text-anchor="middle">typed function</text>
+  <path class="ln" d="M370,45 H420" marker-end="url(#ar)"/>
+  <rect class="box" x="420" y="15" width="200" height="60" rx="6"/><text class="mono" x="520" y="40" text-anchor="middle">{ id: 'expense.future',</text><text class="mono" x="520" y="58" text-anchor="middle">  args: { day, today } }</text>
+  <rect class="box" x="220" y="120" width="150" height="50" rx="6"/><text x="295" y="142" text-anchor="middle">SQL guard</text><text class="m" x="295" y="160" text-anchor="middle">cella.refusal(id, args)</text>
+  <path class="ln" d="M370,140 C400,120 430,100 470,75" marker-end="url(#ar)"/>
+  <path class="ln good" d="M520,75 V130" marker-end="url(#ar)"/>
+  <rect class="box" x="450" y="130" width="140" height="44" rx="6"/><text x="520" y="157" text-anchor="middle">the log keeps it</text>
+  <path class="ln" d="M620,45 H670" marker-end="url(#ar)"/>
+  <rect class="zone" x="670" y="10" width="200" height="180" rx="8"/><text class="m" x="680" y="28">edges, each handed a Locale</text>
+  <rect class="box" x="685" y="40" width="170" height="36" rx="6"/><text x="770" y="63" text-anchor="middle">web: the person's</text>
+  <rect class="box" x="685" y="86" width="170" height="36" rx="6"/><text x="770" y="109" text-anchor="middle">PDF: the jurisdiction's</text>
+  <rect class="box" x="685" y="132" width="170" height="36" rx="6"/><text x="770" y="155" text-anchor="middle">CLI · MCP: the caller's</text>
+</svg>
+
+<h2>1 · What exists today</h2>
+<svg viewBox="0 0 880 150" role="img" aria-label="Where the tree's words are today, by count">
+  <text class="m" x="10" y="18">words in apps/org today, by where they sit</text>
+  <rect x="10" y="30" width="420" height="22" fill="var(--b)" opacity=".8"/><text x="440" y="46">1,344 literal labels in TypeScript and Svelte</text>
+  <rect x="10" y="58" width="281" height="22" fill="var(--c)" opacity=".8"/><text x="300" y="74">898 guard THEN sentences built in SQL</text>
+  <rect x="10" y="86" width="175" height="22" fill="var(--c)" opacity=".55"/><text x="195" y="102">561 rule reasons and fixes, English</text>
+  <rect x="10" y="114" width="98" height="22" fill="var(--c)" opacity=".35"/><text x="118" y="130">315 RAISE EXCEPTION sentences · red: what the log keeps or raises</text>
+</svg>
+<table>
+<tr><th></th><th></th></tr>
+<tr><td>Architecture</td><td><a href="architecture.md#language">Language</a> names Paraglide JS 2, a branded <code>Text</code>, legal documents in their jurisdiction's language, and a <i>proposed</i> <code>cella check strings</code>. Nothing of it is built.</td></tr>
+<tr><td>Strings stream</td><td>Four changes planned on Paraglide, held on this memo. Its <code>-wip-4dec</code> branch holds four <b>empty</b> commits: no built copy waits.</td></tr>
+<tr><td>Language stream</td><td>Four changes: enabled languages and a person's language and formats, legal documents, fr-CA whole, an install that builds only enabled languages. None landed.</td></tr>
+<tr><td>Formats</td><td><code>format.ts</code> fixes <code>en-GB</code> for days and figures, <code>fr-FR</code> for money; amounts from minor units by string.</td></tr>
+<tr><td>The log</td><td>A plural call's entry keeps each refused item's reason and fix <b>as English text</b>.</td></tr>
+<tr><td>Legal documents</td><td>The invoice PDF prints in English from the invoice as issued; <code>@cella/org-pdf</code>'s WinAnsi prints any character past Latin-1 as <code>?</code>.</td></tr>
+<tr><td>Shells</td><td>Web (Svelte), MCP (TypeScript), CLI (Rust, reading calls from <code>openapi.json</code>), analytics (SQL).</td></tr>
+</table>
+
+<h2>2 · Requirements</h2>
+<svg viewBox="0 0 880 170" role="img" aria-label="The three axes: language, formats and jurisdiction, and who supplies each">
+  <rect class="box" x="20" y="20" width="240" height="56" rx="6"/><text x="140" y="44" text-anchor="middle">Language</text><text class="m" x="140" y="62" text-anchor="middle">a person's, among the coop's enabled</text>
+  <rect class="box" x="320" y="20" width="240" height="56" rx="6"/><text x="440" y="44" text-anchor="middle">Formats</text><text class="m" x="440" y="62" text-anchor="middle">a person's, apart from their language</text>
+  <rect class="box" x="620" y="20" width="240" height="56" rx="6"/><text x="740" y="44" text-anchor="middle">Jurisdiction</text><text class="m" x="740" y="62" text-anchor="middle">its legal language and formats</text>
+  <path class="ln" d="M140,76 V115 H330" marker-end="url(#ar)"/><path class="ln" d="M440,76 V105" marker-end="url(#ar)"/>
+  <path class="ln" d="M740,76 V115 H560" marker-end="url(#ar)"/>
+  <rect class="box" x="330" y="105" width="230" height="50" rx="6"/><text x="445" y="127" text-anchor="middle">Locale, handed to an edge</text><text class="m" x="445" y="145" text-anchor="middle">never found in a global</text>
+</svg>
+<table>
+<tr><th>#</th><th>Cella needs</th><th>From</th></tr>
+<tr><td>R1</td><td><b>Sealed</b>: a slice reads no other feat's messages; a graft reads its joined feats'.</td><td>I. Sealing, <code>feat-check</code></td></tr>
+<tr><td>R2</td><td><b>Three axes, passed, never found</b>: language, formats, and a legal document's jurisdiction.</td><td>Three axes</td></tr>
+<tr><td>R3</td><td><b>Typed <code>Text</code></b>: a literal and a wrong argument fail the type check.</td><td>Language</td></tr>
+<tr><td>R4</td><td><b>Whole in every enabled language</b>, refused at build.</td><td><code>cella check strings</code></td></tr>
+<tr><td>R5</td><td><b>Refusals said once, kept as data</b>: preview and notary agree, and a ten-year-old entry reads in today's language.</td><td>conformance, trust</td></tr>
+<tr><td>R6</td><td><b>A kept reason names no person</b>, by its arguments' kinds, not by scanning prose; the notary refuses a value outside its kind.</td><td><code>tools/reasons.mjs</code></td></tr>
+<tr><td>R7</td><td><b>Kept messages evolve as contracts</b>: ids stay, arguments only expand.</td><td>V. Evolution</td></tr>
+<tr><td>R8</td><td><b>Legal words fixed at issue</b>.</td><td>invoice PDF</td></tr>
+<tr><td>R9</td><td><b>Money, numbers, days through the kit's formats</b>, never a float; plurals by language.</td><td>money, <code>tools/floats.mjs</code></td></tr>
+<tr><td>R10</td><td><b>A coop's words stay its data</b>; it renames only declared terms.</td><td>policy</td></tr>
+<tr><td>R11</td><td><b>Installed with a feat</b>, and retired with it.</td><td>installing</td></tr>
+<tr><td>R12</td><td><b>Every shell</b> shows the same words; SQL raises, holds no language.</td><td>IV. Composition</td></tr>
+<tr><td>R13</td><td><b>Printable</b>: no legal language the PDF cannot print.</td><td><code>@cella/org-pdf</code></td></tr>
+</table>
+
+<h2>3 · The design</h2>
+<h3>The message file: TOML per slice, per language</h3>
+<svg viewBox="0 0 880 150" role="img" aria-label="A slice's messages folder: the source declares arguments, translations inherit them">
+  <rect class="zone" x="10" y="10" width="860" height="130" rx="8"/><text class="m" x="22" y="28">apps/org/feats/expense/shared/models/messages/</text>
+  <rect class="box" x="30" y="40" width="250" height="88" rx="6"/><text x="155" y="62" text-anchor="middle">en.toml — the source</text><text class="m" x="155" y="82" text-anchor="middle">declares each message's</text><text class="m" x="155" y="98" text-anchor="middle">arguments and their kinds</text>
+  <rect class="box" x="320" y="40" width="250" height="88" rx="6"/><text x="445" y="62" text-anchor="middle">fr-CA.toml</text><text class="m" x="445" y="82" text-anchor="middle">words only; may match</text><text class="m" x="445" y="98" text-anchor="middle">where the source does not</text>
+  <rect class="box" x="610" y="40" width="240" height="88" rx="6"/><text x="730" y="62" text-anchor="middle">fr-FR.toml</text><text class="m" x="730" y="82" text-anchor="middle">only what differs;</text><text class="m" x="730" y="98" text-anchor="middle">the chain counts it whole</text>
+  <path class="ln dash" d="M280,84 H320" marker-end="url(#ar)"/><path class="ln dash" d="M570,84 H610" marker-end="url(#ar)"/>
+</svg>
+<pre># en.toml
+[future]                          # a refusal: a reason and a fix
+args = { day = "day", today = "day" }
+reason = "an expense on {day} is in the future"
+fix = "Date it {today} or earlier."
+
+[approved]                        # by plural category
+args = { n = "count" }
+match = "n"
+one = "{n} expense approved"
+other = "{n} expenses approved"
+
+# fr-CA.toml
+[approved]
+one = "{n} dépense approuvée"
+other = "{n} dépenses approuvées"</pre>
+<table>
+<tr><th>Kinds</th><td><code>text</code> · <code>count</code> (whole, plural) · <code>number</code> (decimal string) · <code>money</code> (minor units + currency) · <code>day</code> · <code>enum</code> (a closed set: the slice's values or a catalogue's keys) · <code>ref(&lt;kind&gt;)</code> (a record as its reader reads it, Restricted where not) · <code>person</code> · <code>term</code>; a refusal takes only some (§4)</td></tr>
+<tr><th>Placeholders</th><td><code>{name}</code>, the syntax rules use today; <code>{-member}</code> a term. No markup: a link is a <code>ref</code>.</td></tr>
+<tr><th>Selection</th><td><code>match</code> on a <code>count</code> or <code>enum</code>; variants are CLDR plural categories or enum values, <code>other</code> required.</td></tr>
+<tr><th>Legal</th><td><code>legal = true</code> marks a message a legal document prints.</td></tr>
+</table>
+
+<h3>What the compiler emits</h3>
+<svg viewBox="0 0 880 140" role="img" aria-label="cella messages emits typed functions, per-language renderers and messages.json">
+  <rect class="box" x="20" y="45" width="150" height="50" rx="6"/><text x="95" y="75" text-anchor="middle">cella messages</text>
+  <path class="ln" d="M170,60 C220,40 240,30 290,30" marker-end="url(#ar)"/><path class="ln" d="M170,70 H290" marker-end="url(#ar)"/><path class="ln" d="M170,80 C220,100 240,110 290,110" marker-end="url(#ar)"/>
+  <rect class="box" x="290" y="12" width="250" height="36" rx="6"/><text x="415" y="35" text-anchor="middle">index.gen.ts: typed functions</text>
+  <rect class="box" x="290" y="52" width="250" height="36" rx="6"/><text x="415" y="75" text-anchor="middle">&lt;lang&gt;.gen.ts: renderers</text>
+  <rect class="box" x="290" y="92" width="250" height="36" rx="6"/><text x="415" y="115" text-anchor="middle">messages.json: kept ids</text>
+  <text class="m" x="560" y="35">returns Text; unused ones tree-shake</text>
+  <text class="m" x="560" y="75">parsed at build; one language loaded</text>
+  <text class="m" x="560" y="115">fingerprints, beside events.json</text>
+</svg>
+
+<h3>Rendering, with a Locale given</h3>
+<table>
+<tr><th>Edge</th><th>Its Locale</th></tr>
+<tr><td>The kit's components</td><td>The shell's: the signed-in person's language and formats.</td></tr>
+<tr><td>A legal document's printer</td><td>Its jurisdiction's, a <b>required</b> argument: <code>print(invoice, jurisdiction.locale)</code>.</td></tr>
+<tr><td>REST, CLI, MCP</td><td>The caller's; a <code>Text</code> crosses as <code>{ id, args, text }</code>.</td></tr>
+</table>
+<p>The language picks the renderer and the plural rules; the formats render days, numbers and money. English with French formats reads "approved on 24/10/2026" and "1 500,00 €".</p>
+
+<h2>4 · Refusals and the log</h2>
+<svg viewBox="0 0 880 200" role="img" aria-label="Today the log keeps English words; under the design it keeps an id and arguments rendered per reader">
+  <rect class="zone" x="10" y="10" width="420" height="180" rx="8"/><text class="m" x="22" y="28">today</text>
+  <rect class="box" x="30" y="40" width="380" height="40" rx="6"/><text class="mono" x="220" y="65" text-anchor="middle">'an expense on ' || e.day || ' is in…'</text>
+  <path class="ln bad" d="M220,80 V110" marker-end="url(#ar)"/>
+  <rect class="box" x="30" y="110" width="380" height="40" rx="6"/><text x="220" y="135" text-anchor="middle">log: English words, for good</text>
+  <text class="badt" x="220" y="175" text-anchor="middle">a fr-CA reader reads English; TS and SQL compared as text</text>
+  <rect class="zone" x="450" y="10" width="420" height="180" rx="8"/><text class="m" x="462" y="28">the design</text>
+  <rect class="box" x="470" y="40" width="380" height="40" rx="6"/><text class="mono" x="660" y="65" text-anchor="middle">cella.refusal('expense.future', {day, today})</text>
+  <path class="ln good" d="M660,80 V110" marker-end="url(#ar)"/>
+  <rect class="box" x="470" y="110" width="380" height="40" rx="6"/><text x="660" y="135" text-anchor="middle">log: { id, args }</text>
+  <text class="goodt" x="660" y="175" text-anchor="middle">each reader renders it; TS and SQL equal as values</text>
+</svg>
+<pre>rule&lt;Written&gt;({ on: capture, when: (s) =&gt; s.day.le(s.today), refuse: m.future })
+
+WHEN e.day &gt; cella.verdict_date()
+  THEN cella.refusal('expense.future',
+         jsonb_build_object('day', e.day, 'today', cella.verdict_date()))</pre>
+<table>
+<tr><th>Conformance</th><td><code>decide</code> and the guard agree when id and arguments are equal; no text compared.</td></tr>
+<tr><th>Evolution</th><td>A refusal id is kept: <code>cella check public</code> refuses it gone, or an argument gone or changed; its <i>words</i> may change in any language.</td></tr>
+</table>
+<h3>What a kept refusal carries</h3>
+<table>
+<tr><th>Kind</th><th>In a refusal</th><th>Why</th></tr>
+<tr><td><code>count</code> · <code>number</code> · <code>money</code> · <code>day</code></td><td class="yes">yes</td><td>A figure or a day, held to its shape.</td></tr>
+<tr><td><code>enum</code></td><td class="yes">yes</td><td>One of a set the tree declares, never a value a person typed.</td></tr>
+<tr><td><code>term</code></td><td class="yes">yes</td><td>Core's declared nouns.</td></tr>
+<tr><td><code>ref(&lt;kind&gt;)</code></td><td>impersonal kinds only</td><td>The log keeps the id alone, rendered as the reader reads it. A kind is personal where it is core's person or its table keys one (membership, employment, a support mandate), derived by <code>sql-check</code>, never declared.</td></tr>
+<tr><td><code>text</code></td><td class="no">no</td><td>Free text could hold anyone's name.</td></tr>
+<tr><td><code>person</code></td><td class="no">no</td><td>A name.</td></tr>
+</table>
+<p>Today's guard sentences join mostly ids, circles, powers, roles, tabs, policies and figures: impersonal refs, catalogue enums and figures, so the subset loses nothing they say.</p>
+<table>
+<tr><th>Hold</th><th>Refuses</th><th>Negative test</th></tr>
+<tr><td><code>cella messages</code></td><td>a refusal declaring <code>text</code>, <code>person</code> or a personal kind's <code>ref</code></td><td>parser tests</td></tr>
+<tr><td>the type check</td><td>a rule's <code>refuse</code> given a value not of its kind (<code>enum</code> typed as its union, <code>ref</code> as <code>Ref&lt;kind&gt;</code>)</td><td><code>@ts-expect-error</code> cases</td></tr>
+<tr><td><code>sql-check</code></td><td>a <code>cella.refusal</code> argument reading <code>cella.actor()</code>, <code>person.*</code>, a <code>PERSON</code> column or a personal kind's table</td><td>a fixture guard</td></tr>
+<tr><td>the notary, at run time</td><td>a value outside its kind: an <code>enum</code> value not in its set, a <code>ref</code> not of its kind; the write fails as a bug, so the guard's tests go red</td><td><code>cella test e2e refusal-kinds</code></td></tr>
+</table>
+<p>The run-time hold makes it <b>by type</b>: whatever a guard builds, only a figure, a day, a closed set's member or an impersonal record's id reaches the log. <code>tools/reasons.mjs</code> stays for whatever is still prose and retires with the last prose refusal (change 6).</p>
+
+<h2>5 · Legal documents</h2>
+<svg viewBox="0 0 880 150" role="img" aria-label="An issued invoice prints by the legal catalogue version it was issued under">
+  <rect class="box" x="20" y="50" width="160" height="44" rx="6"/><text x="100" y="77" text-anchor="middle">invoice issued</text>
+  <path class="ln" d="M180,72 H240" marker-end="url(#ar)"/>
+  <rect class="box" x="240" y="40" width="220" height="64" rx="6"/><text x="350" y="64" text-anchor="middle">records: legal language</text><text x="350" y="84" text-anchor="middle">and catalogue version v3</text>
+  <path class="ln" d="M460,72 H520" marker-end="url(#ar)"/>
+  <rect class="box" x="520" y="20" width="160" height="36" rx="6"/><text x="600" y="43" text-anchor="middle">v3 words</text>
+  <rect class="box dash" x="520" y="88" width="160" height="36" rx="6"/><text class="m" x="600" y="111" text-anchor="middle">v4: a fixed translation</text>
+  <path class="ln good" d="M680,38 H740" marker-end="url(#ar)"/><text class="goodt" x="750" y="43">prints as issued, for good</text>
+  <text class="m" x="700" y="111">later documents only</text>
+</svg>
+<ul>
+<li>A jurisdiction names its legal language; where it has two (Canada, Belgium) the document records the one it was issued in.</li>
+<li>A legal message's words are <b>frozen per version</b>, as an event's shape is; <code>messages.json</code> keeps every version.</li>
+<li><b>No fallback</b>: a jurisdiction's language is whole in every installed feat that prints for it, or the install is refused.</li>
+<li>A language whose legal words hold a character the PDF cannot print is refused, until the PDF embeds a font.</li>
+</ul>
+
+<h2>6 · Fallback and terms</h2>
+<svg viewBox="0 0 880 130" role="img" aria-label="The fallback chain: regional, base, coop default, English; only renamed terms reach past the base">
+  <rect class="box" x="20" y="30" width="130" height="40" rx="6"/><text x="85" y="55" text-anchor="middle">fr-FR</text>
+  <path class="ln" d="M150,50 H200" marker-end="url(#ar)"/>
+  <rect class="box" x="200" y="30" width="130" height="40" rx="6"/><text x="265" y="55" text-anchor="middle">fr</text>
+  <path class="ln dash" d="M330,50 H420" marker-end="url(#ar)"/>
+  <rect class="box dash" x="420" y="30" width="170" height="40" rx="6"/><text x="505" y="55" text-anchor="middle">coop's default</text>
+  <path class="ln dash" d="M590,50 H640" marker-end="url(#ar)"/>
+  <rect class="box dash" x="640" y="30" width="130" height="40" rx="6"/><text x="705" y="55" text-anchor="middle">English</text>
+  <text class="goodt" x="175" y="100" text-anchor="middle">the check counts this chain whole</text>
+  <text class="m" x="580" y="100" text-anchor="middle">only a term a coop renamed in one language reaches here</text>
+</svg>
+<p><b>Terms.</b> A coop's policies, roles, circles, views and custom fields are its records, in its own words. What it may rename of cella's words is a declared set of core terms (<code>member</code>, <code>circle</code>, <code>assembly</code>, <code>share</code>), each with its singular, plural and grammatical gender per language. A message names <code>{-member}</code>, never the word, so "worker-owner" or "associé" reaches every message at once, and no sentence is overridden whole.</p>
+
+<h2>7 · The checks</h2>
+<table>
+<tr><th>Check</th><th>Refuses</th></tr>
+<tr><td><code>cella check strings</code></td><td>a literal where <code>Text</code> goes; a message missing in an enabled language's chain; a placeholder added or dropped; a match missing <code>other</code> or a plural category</td></tr>
+<tr><td><code>cella messages</code></td><td>a malformed file, an unknown kind, a <code>text</code>, <code>person</code> or personal kind's <code>ref</code> in a refusal, an undeclared term</td></tr>
+<tr><td><code>sql-check</code></td><td>a <code>cella.refusal</code> whose id or arguments its slice does not declare, or an argument reading a person</td></tr>
+<tr><td>the notary</td><td>a refusal argument's value outside its kind</td></tr>
+<tr><td><code>cella check public</code></td><td>a kept id or argument gone or changed; a legal message's frozen words changed</td></tr>
+<tr><td><code>cella check registry</code></td><td>an install whose legal language is not whole, or not printable</td></tr>
+<tr><td>the type check</td><td>a literal where <code>Text</code> is taken; a wrong argument</td></tr>
+</table>
+
+<h2>8 · Prior art: leaks and refusals</h2>
+<p>Each named as an inspiration only.</p>
+<table>
+<tr><th></th><th>Took</th><th>Wrong for cella</th></tr>
+<tr><td>Paraglide JS 2</td><td>Compile each message to a typed, tree-shaken function.</td><td>Renders when called, by a locale found in a global or request store; one namespace, sealed by prefix; a string, not data the log can keep; formats ride the language; no SQL.</td></tr>
+<tr><td>Fluent</td><td>Terms; a translation selecting where its source does not.</td><td>Parsed at run time; untyped arguments; silent bundle fallback.</td></tr>
+<tr><td>MessageFormat 2</td><td>Declared arguments, matchers with a required catch-all, CLDR plurals.</td><td>Formats inside the message by its language; an open function registry; no signature held across languages.</td></tr>
+<tr><td>gettext</td><td>Plural forms per language.</td><td>The English sentence is the key: fixing a word breaks every translation and every kept refusal.</td></tr>
+</table>
+<table>
+<tr><th>Leak or refusal</th><th>Paraglide</th><th>Fluent</th><th>MF2</th><th>cella</th></tr>
+<tr><td>Legal document in the reader's language</td><td class="no">leaks unless each call passes one</td><td class="no">leaks</td><td class="no">leaks</td><td class="yes">refused: printer needs a Locale</td></tr>
+<tr><td>Kept refusal frozen in one language</td><td class="no">a string</td><td class="no">a string</td><td class="no">a string</td><td class="yes">id and arguments</td></tr>
+<tr><td>Missing message in an enabled language</td><td class="no">base at run time</td><td class="no">silent</td><td class="no">caller's</td><td class="yes">refused at build</td></tr>
+<tr><td>Argument of the wrong kind</td><td class="yes">typed</td><td class="no">leaks</td><td class="no">leaks</td><td class="yes">type check</td></tr>
+<tr><td>Person named in a kept reason</td><td class="no">not seen</td><td class="no">not seen</td><td class="no">not seen</td><td class="yes">refused by kind, at declaration and at run time</td></tr>
+<tr><td>A slice reading another's messages</td><td class="no">prefix only</td><td class="no">by bundle</td><td>n/a</td><td class="yes"><code>feat-check</code></td></tr>
+<tr><td>A float in an amount</td><td class="no">number argument</td><td class="no">leaks</td><td class="no">leaks</td><td class="yes"><code>money</code> is minor units</td></tr>
+</table>
+
+<h2>9 · The docs diff, proposed (not applied)</h2>
+<pre> ### Language
+
+<span class="del">-Paraglide JS 2 compiles each message to a typed function. A slice keeps</span>
+<span class="del">-its own messages, so a feat still imports no other, and the shell</span>
+<span class="del">-gathers them into one project, prefixed by slice. None of</span>
+<span class="del">-it is in the tree yet.</span>
+<span class="add">+Cella compiles its own messages. A slice keeps them in</span>
+<span class="add">+`shared/models/messages/`, one TOML file per language, English the</span>
+<span class="add">+source declaring each message's arguments by kind, exported through its</span>
+<span class="add">+`./models`, so a feat reads no other's. `cella messages` compiles them</span>
+<span class="add">+into one typed function per message, which returns a `Text`, its id and</span>
+<span class="add">+its arguments, and into each language's renderers, parsed at build. Only</span>
+<span class="add">+an edge renders a `Text`, with the `Locale` it is handed, a language and</span>
+<span class="add">+formats: the kit's components the person's, a legal document's printer</span>
+<span class="add">+its jurisdiction's, the shells the caller's. None of it is in the tree</span>
+<span class="add">+yet (the design memo).</span>
+
+ | Text | … only a message returns, so a literal fails the type check. |
+<span class="add">+| Refusals | A rule's refusal is a message; its guard raises the same id and</span>
+<span class="add">+  arguments by `cella.refusal`, and the log keeps them, never words. A refusal</span>
+<span class="add">+  message takes only figures, days, closed sets, terms and impersonal refs,</span>
+<span class="add">+  and the notary refuses a value outside its kind. |</span>
+<span class="add">+| Legal documents | … frozen by version; a document prints by the version it issued under. |</span>
+<span class="add">+| Terms | A message names cella's own nouns as core's terms, `{-member}`. |</span>
+
+<span class="add">+- proposed (sql-check, cella check public): a guard's refusal names a message</span>
+<span class="add">+  its slice declares, none reading a person; a kept message's id and</span>
+<span class="add">+  arguments only expand.</span>
+<span class="add">+- proposed (the notary): `cella.refusal` refuses a value outside its kind.</span></pre>
+
+<h2>10 · The strings stream, replanned</h2>
+<svg viewBox="0 0 880 110" role="img" aria-label="Six changes in order, each one lane's turn">
+  <g>
+    <rect class="box" x="10" y="20" width="132" height="70" rx="6"/><text x="76" y="44" text-anchor="middle">1 compiler</text><text class="m" x="76" y="62" text-anchor="middle">expense end</text><text class="m" x="76" y="78" text-anchor="middle">to end</text>
+    <path class="ln" d="M142,55 H156" marker-end="url(#ar)"/>
+    <rect class="box" x="156" y="20" width="132" height="70" rx="6"/><text x="222" y="44" text-anchor="middle">2 kit + Locale</text><text class="m" x="222" y="62" text-anchor="middle">Text only;</text><text class="m" x="222" y="78" text-anchor="middle">formats read</text>
+    <path class="ln" d="M288,55 H302" marker-end="url(#ar)"/>
+    <rect class="box" x="302" y="20" width="132" height="70" rx="6"/><text x="368" y="44" text-anchor="middle">3 refusals</text><text class="m" x="368" y="62" text-anchor="middle">log keeps</text><text class="m" x="368" y="78" text-anchor="middle">id + args</text>
+    <path class="ln" d="M434,55 H448" marker-end="url(#ar)"/>
+    <rect class="box" x="448" y="20" width="132" height="70" rx="6"/><text x="514" y="44" text-anchor="middle">4 the check</text><text class="m" x="514" y="62" text-anchor="middle">cella check</text><text class="m" x="514" y="78" text-anchor="middle">strings</text>
+    <path class="ln" d="M580,55 H594" marker-end="url(#ar)"/>
+    <rect class="box" x="594" y="20" width="132" height="70" rx="6"/><text x="660" y="44" text-anchor="middle">5 sweep</text><text class="m" x="660" y="62" text-anchor="middle">feats and</text><text class="m" x="660" y="78" text-anchor="middle">core</text>
+    <path class="ln" d="M726,55 H740" marker-end="url(#ar)"/>
+    <rect class="box" x="740" y="20" width="132" height="70" rx="6"/><text x="806" y="44" text-anchor="middle">6 sweep</text><text class="m" x="806" y="62" text-anchor="middle">grafts, shells;</text><text class="m" x="806" y="78" text-anchor="middle">English whole</text>
+  </g>
+</svg>
+<p>The language stream follows: its legal documents change takes the frozen legal messages, and its fr-CA change translates TOML.</p>
+
+<h2>11 · For the operator</h2>
+<div class="opt"><b>Who renames cella's terms, and where.</b> A coop's words for its terms are data the log carries: a setting of its particulars, or a policy adopted by motion. Until ruled, terms ship fixed and the stack holds none of it.</div>
+<div class="opt"><b>Shake languages at build or at run time.</b> The language stream builds only enabled languages; the install memo's model A ships one catalogue per release. Under A, every language ships and the enabled set filters at run time. This design works either way.</div>
+<div class="opt"><b>Legal words fixed by version, or by keeping printed bytes.</b> Versions keep no file per document and print the same bytes again; bytes are simpler and cost a blob per issued document. Recommended: versions.</div>
+<div class="opt"><b>A name shared.</b> Core's body lib already calls its editable runs <code>Text</code>; the first change says which yields.</div>
+
+</main>
+</body>
+</html>

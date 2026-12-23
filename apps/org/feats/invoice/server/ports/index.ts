@@ -100,8 +100,10 @@ export interface Invoices {
 }
 
 // What an issue needs of a rate service (index.md, "Sales tax"): the rate
-// in force at a sale's destination on a day, with the jurisdiction the
-// service names there, or a refusal saying what would fix it. Its drivers,
+// in force at a sale's destination, with the jurisdiction the service
+// names there and the day it read the rate for, the day asked where the
+// service takes one and its own where it does not, or a refusal saying
+// what would fix it. Its drivers,
 // `drivers/cdtfa/` and `drivers/given/`, implement it.
 export interface Rates {
   rate(at: Destination, day: string): Promise<Rated>

@@ -25,8 +25,8 @@ const unserved = 'Leave the destination out and type each line\'s rate.'
 // lines it falls on, every line where it names none, each one the invoice
 // holds, and nothing read where it names no line; the rate service the
 // coop's data names and the verdict date, as the reader reads them; then
-// the rate that service gives there on that day. Each refusal says what
-// would fix it.
+// the rate that service gives there, refused where the day it read it for
+// is not the verdict date. Each refusal says what would fix it.
 async function rating(input: Issue, port: Invoices, services: Services): Promise<Loaded> {
   const at = input.destination
   if (!at) {
@@ -50,6 +50,9 @@ async function rating(input: Issue, port: Invoices, services: Services): Promise
   }
   const { street, city, zip } = at
   const rated = await driver.rate({ street, city, zip }, today)
+  if (rated.day !== today) {
+    throw refusal(`the rate service read its rate for ${rated.day}, and the invoice issues on ${today}`, 'Issue it on the day the service reads, or leave the destination out and type each line\'s rate.')
+  }
   return { rated, taxing: { lines, rate: rated.rate } }
 }
 
@@ -58,7 +61,8 @@ async function rating(input: Issue, port: Invoices, services: Services): Promise
 // rate read for a day the verdict date has moved past is refused, and the
 // claim spends the series' next number (`invoice.spend`), prices its
 // lines by the VAT core library's `priced`, as a bill's are, each line's
-// VAT rate sent in hundredths of a percent, a taxed line's the rate read,
+// VAT rate sent in thousandths of a percent, or in hundredths by a line
+// still sending only them, a taxed line's the rate read,
 // and names the seller as the coop's
 // particulars name it then (`invoice.seller`); the invoice is evolved
 // from none, judged by the rules, then inserted with its lines. The

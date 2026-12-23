@@ -1,14 +1,16 @@
 // Invoice's rate services (index.md, "Sales tax"): the `cdtfa` driver
 // against a stand-in serving California's tax agency's answers, a rate
-// read into percent by its digits, to the thousandth, and each answer it
-// cannot use refused in its words; and the `given` driver, which answers
-// the rates its suite hands it. Run by `cella test slice invoice`.
+// read into percent by its digits, to the thousandth, the day read
+// California's by the answer's `Date` header, never the day asked, and
+// each answer it cannot use refused in its words; and the `given`
+// driver, which answers the rates its suite hands it. Run by `cella test
+// slice invoice`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { cdtfa, percent } from '../server/drivers/cdtfa/rates.ts'
+import { californian, cdtfa, percent } from '../server/drivers/cdtfa/rates.ts'
 import { given } from '../server/drivers/given/rates.ts'
 
 // What the stand-in answers, by the street it is asked; a street it
@@ -36,7 +38,8 @@ before(async () => {
       req.socket.destroy()
       return
     }
-    res.writeHead(200, { 'content-type': 'application/json' }).end(answer)
+    // 06:30 UTC on 23 December, still the 22nd in California.
+    res.writeHead(200, { 'content-type': 'application/json', date: 'Wed, 23 Dec 2026 06:30:00 GMT' }).end(answer)
   })
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
@@ -63,14 +66,28 @@ test('a fraction the service writes is read into percent by its digits, past thr
   assert.equal(percent('1e-1'), null)
 })
 
-test('the rate at an address is the one the service gives there, with its jurisdiction and code, for the day asked', async () => {
+test('the date in California is Pacific time\'s, seven hours behind UTC in summer and eight in winter', () => {
+  assert.equal(californian(new Date('2026-12-23T06:30:00Z')), '2026-12-22')
+  assert.equal(californian(new Date('2026-12-23T08:00:00Z')), '2026-12-23')
+  assert.equal(californian(new Date('2026-07-01T06:59:00Z')), '2026-06-30')
+  assert.equal(californian(new Date('2026-07-01T07:00:00Z')), '2026-07-01')
+  // Summer time begins on 8 March 2026 at 10:00 UTC and ends on 1
+  // November at 09:00 UTC.
+  assert.equal(californian(new Date('2026-03-09T07:30:00Z')), '2026-03-09')
+  assert.equal(californian(new Date('2026-03-08T07:30:00Z')), '2026-03-07')
+  assert.equal(californian(new Date('2026-11-01T07:30:00Z')), '2026-11-01')
+  assert.equal(californian(new Date('2026-11-02T07:30:00Z')), '2026-11-01')
+  assert.equal(californian(new Date('2027-01-01T05:00:00Z')), '2026-12-31')
+})
+
+test('the rate at an address is the one the service gives there, with its jurisdiction and code, for California\'s day when it answered, never the day asked', async () => {
   assert.deepEqual(await cdtfa(base).rate(at('1418 Linden Street'), '2026-12-23'), {
-    service: 'cdtfa', jurisdiction: 'OAKLAND', code: '01060D100000', rate: '10.75', day: '2026-12-23',
+    service: 'cdtfa', jurisdiction: 'OAKLAND', code: '01060D100000', rate: '10.75', day: '2026-12-22',
   })
   const sent = asked.at(-1)!
   assert.deepEqual([sent.get('address'), sent.get('city'), sent.get('zip')], ['1418 Linden Street', 'Oakland', '94607'])
   assert.deepEqual(await cdtfa(base).rate(at('200 Coast Road', 'Half Moon Bay', '94019'), '2026-12-23'), {
-    service: 'cdtfa', jurisdiction: 'UNINCORPORATED AREA-SAN MATEO', code: '419989420000', rate: '9.375', day: '2026-12-23',
+    service: 'cdtfa', jurisdiction: 'UNINCORPORATED AREA-SAN MATEO', code: '419989420000', rate: '9.375', day: '2026-12-22',
   })
 })
 

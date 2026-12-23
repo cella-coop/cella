@@ -1,6 +1,6 @@
 +++
 title = "Bill"
-updated = 2026-12-22
+updated = 2026-12-23
 +++
 
 What the coop is billed: a supplier's bill recorded as it came, with its
@@ -128,7 +128,9 @@ waits on a contact feat.
   unique by supplier and reference; `status`, `recorded` and `recorder`,
   then `approved` and `approver`, then `paid`.
 - `bill.line`: description, quantity (exact decimal), unit price, amount
-  (`cella.line_amount`) and VAT rate, a percent with two decimals.
+  (`cella.line_amount`) and VAT rate, a percent with up to three decimals,
+  read out with two where it has no third, `20.00`, and its three where
+  it has, `8.875` (`bill.percent`).
 - `bill.taxed`: each bill's VAT by rate, the net of its lines at the rate
   and the tax on it in cents (`cella.line_vat`), adding up to the bill's
   `vat`. It reads as its reader, so it shows only the records its reader reads.
@@ -213,8 +215,9 @@ of one reference in a call merges into the first. Each move loads
 before the call's transaction, so no item's load sees what another
 wrote, and a second move of one bill in a call is refused as an append
 over a bill moved since its load.
-Each line's VAT rate comes in hundredths of a percent, as an invoice's
-does. The payload holds the bill's id, its circle and its amounts, and
+Each line's VAT rate comes in thousandths of a percent, as an invoice's
+does, or in the hundredths a line still sending only them holds
+([`Line`](../../core/libs/vat/index.md#typescript)). The payload holds the bill's id, its circle and its amounts, and
 for a record that did not merge what its fold records again: the
 supplier, its reference, the days the bill bears, its label, category
 and lines. The supplier's name and the label enter the log as they are:

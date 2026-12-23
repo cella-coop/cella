@@ -48,7 +48,7 @@ export const postgres: Open = (tx: Db): Bills => ({
               sums.net::text AS net, (CASE WHEN sums.vat > 0 THEN sums.vat END)::text AS vat, (sums.net + sums.vat)::text AS total,
               (SELECT jsonb_agg(jsonb_build_object('n', l.n, 'description', l.description,
                  'quantity', l.quantity::numeric(12, 3)::text, 'unit_price', l.unit_price, 'amount', l.amount,
-                 'vat_rate', l.vat_rate::numeric(5, 2)::text) ORDER BY l.n) FROM lines l) AS priced,
+                 'vat_rate', bill.percent(l.vat_rate)::text) ORDER BY l.n) FROM lines l) AS priced,
               ${by}
        FROM sums`,
       [JSON.stringify(input.lines), input.circle ?? null, input.issued, input.due ?? null],

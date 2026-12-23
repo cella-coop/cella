@@ -45,11 +45,18 @@ CREATE TABLE bill.line (
   quantity numeric(12, 3) NOT NULL CHECK (quantity > 0),
   unit_price cella.amount NOT NULL,
   amount cella.amount NOT NULL,
-  -- A percentage: 20 for France's standard rate.
-  vat_rate numeric(5, 2) NOT NULL CHECK (vat_rate >= 0),
+  -- A percentage: 20 for France's standard rate, 8.875 for a sales tax
+  -- typed to the thousandth.
+  vat_rate numeric(6, 3) NOT NULL CHECK (vat_rate >= 0),
   PRIMARY KEY (bill, n),
   CHECK (cella.minor(amount) = cella.line_amount(quantity, cella.minor(unit_price)))
 );
+
+-- A rate as bill reads it out: with two decimals where it has no third,
+-- `20.00`, and with its three where it has, `8.875`.
+CREATE FUNCTION bill.percent(rate numeric) RETURNS numeric
+LANGUAGE sql IMMUTABLE
+RETURN CASE WHEN rate = round(rate, 2) THEN round(rate, 2) ELSE round(rate, 3) END;
 
 -- A bill's net is the sum of its lines, and its VAT the sum of their VAT.
 -- Deferred, as its lines follow it.
@@ -138,7 +145,7 @@ CREATE TRIGGER moves BEFORE UPDATE OR DELETE ON bill.line
 -- the tax on it, each line's rounded by `cella.line_vat`, so the rates add
 -- up to the bill's `vat`.
 CREATE VIEW bill.taxed WITH (security_invoker = true) AS
-SELECT l.bill, l.vat_rate AS rate,
+SELECT l.bill, bill.percent(l.vat_rate) AS rate,
        sum(cella.minor(l.amount))::bigint AS base,
        sum(cella.line_vat(cella.minor(l.amount), l.vat_rate))::bigint AS tax
 FROM bill.line l

@@ -5,8 +5,9 @@ import type { Destination, Issue, Payment, Send, Void } from '../../shared/model
 // What the shell's forms send, read into the handlers' inputs, each
 // reader's fields declared beside it. Amounts are typed in the base
 // currency and read by string into its minor units, VAT rates typed in
-// percent and sent in hundredths; a line repeats its fields once per
-// line, in order, read by the VAT core library as a bill's are.
+// percent to the thousandth and sent in thousandths; a line repeats its
+// fields once per line, in order, read by the VAT core library as a
+// bill's are.
 
 // An invoice's fields: its series, whom it bills and at what address, a
 // label, the day it is due, its lines, the VAT core library's `lined`, and

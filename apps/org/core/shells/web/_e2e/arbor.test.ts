@@ -41,7 +41,9 @@ const pay = single(transactionApi.pay)
 const issue = single(postedApi.issue)
 
 // A stand-in for California's tax agency's rate service, answering as it
-// does by the street it is asked; the invoice feat's driver reads it by
+// does by the street it is asked, at noon in California on the day the
+// scope's clock is fixed to, which its `Date` header names and the driver
+// reads the rate for; the invoice feat's driver reads it by
 // `CELLA_CDTFA_URL`, so no suite asks the agency itself.
 const rated = (rate: string, jurisdiction: string, tac: string, confidence = 'High') =>
   `{"taxRateInfo":[{"rate":${rate},"jurisdiction":"${jurisdiction}","tac":"${tac}"}],"geocodeInfo":{"matchCodes":["Good"],"confidence":"${confidence}"}}`
@@ -64,7 +66,7 @@ before(async () => {
   cella(['db', 'reset', '--db', name, '--seed', 'arbor'])
   agency = createServer((req, res) => {
     const answer = answers[new URL(req.url ?? '/', 'http://agency').searchParams.get('address') ?? '']
-    res.writeHead(200, { 'content-type': 'application/json' }).end(answer ?? '{"taxRateInfo":[],"geocodeInfo":{"confidence":"High"}}')
+    res.writeHead(200, { 'content-type': 'application/json', date: 'Tue, 20 Oct 2026 19:00:00 GMT' }).end(answer ?? '{"taxRateInfo":[],"geocodeInfo":{"confidence":"High"}}')
   })
   await new Promise<void>((done) => agency.listen(0, '127.0.0.1', done))
   process.env.CELLA_CDTFA_URL = `http://127.0.0.1:${(agency.address() as AddressInfo).port}`

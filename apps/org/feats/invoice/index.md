@@ -174,16 +174,25 @@ its build binds no driver of that name ("Leave the destination out and
 type each line's rate"); where the service places the address with less
 than its highest confidence or gives no rate there ("Check the street,
 city and ZIP code"); where it does not answer within ten seconds; where
-it names a line the invoice does not hold; and where the verdict date
-moved past the day the rate was read before the write settled ("Issue
-it again").
+it names a line the invoice does not hold; where the day the service
+read its rate for is not the issue's verdict date, as on a scope whose
+clock is fixed or whose day has turned before or after California's
+("Issue it on the day the service reads, or leave the destination out
+and type each line's rate"); and where the verdict date moved past the
+day the rate was read before the write settled ("Issue it again"). A
+typed rate holds three decimals of a percent as a read one does, so a
+coop in a state no driver serves, or one whose service does not answer,
+types its real rate, 8,875 % in New York City or 9,375 % in Oakland.
 
 Its drivers:
 
 - `cdtfa` (`server/drivers/cdtfa/`): California's Department of Tax and
   Fee Administration's public rate service, `GetRateByAddress`, free and
-  keyless. It gives the rate in force on the day it is asked, which is
-  the issue's verdict date, as a fraction (0.1075), which the driver
+  keyless. It takes no day: it gives the rate in force on California's
+  date when it is asked, which the driver records as the day read, never
+  the day its caller names: Pacific time of the moment its answer's
+  `Date` header names, or of the box's clock where it names none. It
+  gives the rate as a fraction (0.1075), which the driver
   reads by its digits into percent, never through a float, and refuses
   past three decimals of a percent; the jurisdiction is the one it
   names, the city's or an unincorporated area's, and the code its tax
@@ -196,9 +205,10 @@ Its drivers:
 
 `_tests/rates.test.ts` (`cella test slice invoice`) holds the `cdtfa`
 driver against a stand-in serving the service's answers: a rate read
-into percent by its digits, 9.375 among them, a placing of low
-confidence, an answer naming no rate, an error and a service that does
-not answer each refused in their words; and the `given` driver.
+into percent by its digits, 9.375 among them, the day read California's
+by the answer's `Date` header, a placing of low confidence, an answer
+naming no rate, an error and a service that does not answer each
+refused in their words; and the `given` driver.
 
 ## Schema
 
@@ -382,8 +392,11 @@ invoice moved since its load.
 - `issue` (bounded): issues the invoice and its lines on the series'
   next number, amounts and VAT computed in SQL from the lines by the
   [VAT core library](../../core/libs/vat/index.md)'s `priced`, as a bill's
-  are; each line's VAT rate comes in hundredths of a percent (550 for
-  5,5 %), since a signed request holds integers only, and a line taxed
+  are; each line's VAT rate comes in thousandths of a percent (5500 for
+  5,5 %, 8875 for 8,875 %), since a signed request holds integers only,
+  the contract's member added beside the one in hundredths, which a
+  line still sending only that is read by
+  ([`Line`](../../core/libs/vat/index.md#typescript)), and a line taxed
   at the sale's destination the rate its rate service gave
   ([sales tax](#sales-tax)); the payload holds
   the number, the amounts and what the fold issues again, the sales tax
@@ -495,7 +508,10 @@ naming a destination, under data naming the `given` service, taxes
 the lines it names at the rate given there and no other, keeps the
 rate read in `invoice.rated` and replays to it from its entry; one
 under data naming no service, or naming a line the invoice lacks, is
-refused before anything is written.
+refused before anything is written, as is one whose rate service read
+its rate for a day other than the issue's verdict date, in its words. A
+line typed at 8,875 % issues at it, and a line sending only hundredths
+prices as before.
 
 ## Code
 

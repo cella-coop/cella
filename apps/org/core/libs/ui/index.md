@@ -888,7 +888,11 @@ draws.
   may not make, each by its name with why, as the server judged them
   before they are made (`useRefusals`): every form on it that is its one
   button draws itself unavailable, saying why
-  ([who may act](../../grafts/circle-person/index.md#who-may-act)). Every
+  ([who may act](../../grafts/circle-person/index.md#who-may-act)), a
+  verdict's by its own guards too, its `foreseen`, made as a dry run the
+  notary judges and rolled back, which holds while the page draws the
+  record as read alone ([immediate
+  intent](../../../../../_corpus/doc/architecture.md#immediate-intent)). Every
   collection's item page is drawn by `Detail`
   alone, and the ui check refuses an item page that frames itself. Esc
   goes back to the collection.
@@ -1756,7 +1760,12 @@ refusal never draws a read the log has left behind. A `Form` marked
 `creates`, whose write makes a record no page shows before it stands,
 as an agenda item or a receipt, asks its page for no prediction and is
 sent behind the record's predicted writes (`after`), as one its page
-does not predict is; `ui-check` refuses any other `Form` on a record's
+does not predict is. A `Form` marked `verdict`, whose command its
+slice marks `verdict` on its label as its guard judges what the browser
+cannot see, a limit, a budget or a tally, as expense's approve and
+motion's close, asks for no prediction either: its button is pending,
+at the kit's pace, and the record drawn as read until the notary
+answers. `ui-check` refuses any other `Form` on a record's
 page whose write no page predicts. A block that posts a write by
 its own script, not by a `Form`, as membership-project's placing does from
 its property's popover, posts it the same way by `useIntend`, whose

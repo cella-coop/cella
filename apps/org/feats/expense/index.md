@@ -1,6 +1,6 @@
 +++
 title = "Expense"
-updated = 2026-12-22
+updated = 2026-12-23
 +++
 
 What the coop's workers spend for it from their own pocket, to be paid back:
@@ -383,18 +383,32 @@ far the claim has come, then the panels its extenders add and its Notes,
 its body; after its first, its Receipts and Postings tabs, which this
 feat chooses and `expense-file` and `expense-transaction` fill.
 
-Its page's forms, Submit, Approve, Refuse and Reimburse, show their
-result at once ([immediate
+Its page's Submit shows its result at once ([immediate
 intent](../../../../_corpus/doc/architecture.md#immediate-intent)): the
 page's `intends` reads the entry the write's command would log as
 `event` reads it, by the acting member on the coop's day the page read, and
 applies it to the expense shown with `evolve` (`intended` in
-`shared/models/expense.ts`), so its status, its dates, its decider and
-its next writes move as the write leaves; a move its lifecycle does not
-make from the status shown it predicts none of. The settled expense replaces
-it as the page reads it again; a refusal returns the expense read last,
-its reason behind a mark by the form's button. The guards still decide,
-in SQL; the browser predicts only what a write would leave.
+`shared/models/expense.ts`), so its status, its date and its next writes
+move as the write leaves; a move its lifecycle does not make from the
+status shown it predicts none of. Approve, Refuse and Reimburse are
+verdicts, marked `verdict` on their labels and their forms: their guards
+read a mandate's limit and a month's budget the browser cannot see, so
+the page predicts none of them, and each button is pending, the expense
+drawn as read, until the notary answers, never a predicted Approved it
+may refuse. Before the page draws them, the server judges each by its
+own guards for the expense, made as a dry run the notary judges and
+rolled back (`verdicts` in its slice, from its labels): an Approve
+beyond the approver's budget for the month, expense-membership's, or
+beyond their mandate's limit, is drawn unavailable with the guard's
+reason and fix, as one they hold no power for is; the notary still
+judges it as it is made. `_tests/conformance.test.ts` holds the two
+alike over generated states, each status, the claimant, an approver of
+each limit and expense enabled or not: approve, refuse and reimburse
+made as the judged dry run, then signed and submitted, applied by both
+or refused by both in the same reason and fix. The settled expense replaces the one shown as the page reads
+it again; a refusal returns the expense read last, its reason behind a
+mark by the form's button. The guards still decide, in SQL; the browser
+predicts only what a write would leave.
 
 Its pages and blocks draw only the UI core's own components: no raw
 element, no `class=`, no `phosphor-svelte` and no `Intl` of its own.

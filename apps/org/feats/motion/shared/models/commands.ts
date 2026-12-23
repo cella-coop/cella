@@ -12,8 +12,9 @@ export const actions = {
   'motion:motion:vote': confluent({ power: 'vote', atomic: false }),
   // the notary fixes which votes made the deadline; closed by a
   // participant of the motion's circle. Each close of a call stands alone:
-  // one closed since, or not yet due, leaves the rest to close
-  'motion:motion:close': ordered({ power: 'propose', atomic: false }),
+  // one closed since, or not yet due, leaves the rest to close; a verdict,
+  // as its tally is the notary's
+  'motion:motion:close': ordered({ power: 'propose', atomic: false, verdict: true }),
   // a message on its deliberation: messages add up in any order, each the
   // author's own; posted by a participant of the motion's circle
   'motion:message:post': confluent({ power: 'discuss', atomic: true }),

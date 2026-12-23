@@ -459,40 +459,14 @@ export function commitments(s: Evolved): string[] {
 }
 
 // What a write of a motion's page would leave it, as the page shows at
-// once while the write is under way (immediate intent): the entry its
-// command would log, by `actor` on `day`, read as `event` reads it and
-// applied to the motion shown by `evolve`, the same evolve replay
-// equality holds equal to the folds: a close sets its closed day to the
-// day. Its cutoff, the close's own receipt, the server takes as the close
-// is received, so the page keeps the cutoff it read, none, until the
-// write's answer reads the motion again; and what the close decides,
-// passed or rejected by the stances its cutoff fixes, those its roll
-// counts that day and its quorum, and the effects it carries, no evolve
-// holds, so they show once it settles. Its title, body, terms, stances,
-// actions and messages stay the page's. Null for a write that makes no
-// event of a motion it holds: a stance, whose receipt is the server's
-// too, and on a secret ballot its commitment; a message; and for a close
-// of a motion closed, which evolve refuses, whose refusal the write's
-// answer brings. The server's guard still decides whether the write may
-// be made, its deadline passed and its closer seated.
-const predicted = new Set(['close'])
-
-export function intended(action: string, s: Detail, by: { actor: string; day: string }): Detail | null {
-  if (!predicted.has(action) || s.closed !== null) {
-    return null
-  }
-  // The close's receipt is not the browser's: evolve, which refuses a
-  // close at no cutoff, is given 0 in its place, never shown; the page
-  // keeps the cutoff it read.
-  const e = event({ n: 0, op: `motion:motion:${action}`, actor: by.actor, date: by.day, payload: { motion: s.id, closed: by.day, cutoff: 0 }, v: versions })
-  if (!e) {
-    return null
-  }
-  const unread: Said = { value: null, commitment: null, n: 0, subject: '' }
-  const shown: MotionRow = {
-    id: s.id, circle: s.circle, author: s.author, proposer: '', title: unread, method: s.method, procedure: s.procedure,
-    ballot: s.ballot, proposed: s.proposed, deadline: s.deadline, body: unread, closed: s.closed, cutoff: s.cutoff,
-  }
-  const next = evolve({ ...empty(), motions: new Map([[s.id, shown]]) }, e).motions.get(s.id)
-  return next ? { ...s, closed: next.closed } : null
+// once while the write is under way (immediate intent): none of its
+// writes. A close is a verdict (`commands.ts`): what it decides, passed or
+// rejected by the stances its cutoff fixes, those its roll counts that
+// day and its quorum, is the notary's to count, so its page draws it
+// pending until the entry settles, never a predicted Carried. A stance's
+// receipt is the server's too, and on a secret ballot its commitment;
+// a message, and a proposal, make no event of a motion it holds. The
+// server's guard decides whether each write may be made.
+export function intended(_action: string, _s: Detail, _by: { actor: string; day: string }): Detail | null {
+  return null
 }

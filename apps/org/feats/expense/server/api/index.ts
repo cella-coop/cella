@@ -2,6 +2,8 @@
 // the write specs and form readers a graft composes, its reads, and its
 // slice, which the shell mounts.
 import { plural, today, type Slice } from '@cella/org-db'
+import { verdicts } from '@cella/org-commands'
+import { actions } from '../../shared/models/commands.ts'
 import { capture, refuse, submit } from './writes.ts'
 import { expense, expenses, listing } from '../drivers/pg/expense.ts'
 import * as forms from './forms.ts'
@@ -25,6 +27,10 @@ export const slice: Slice = {
   // Its public ops, which other slices guard on, run or react to, and
   // whose requests only expand (tools/public.mjs).
   public: ['expense:expense:approve', 'expense:expense:capture', 'expense:expense:reimburse'],
+  // Its verdicts, approve, refuse and reimburse, which a record's page
+  // judges by their own guards before it draws them (architecture.md,
+  // "Immediate intent").
+  verdicts: verdicts(actions),
   queries: { ...contract, ...queries, readable },
   collections: {
     expenses: {

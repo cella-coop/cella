@@ -38,7 +38,8 @@ const expensePage = page<any>(expenses, {
   ],
   tabs: [expensesTabs.overview, expensesTabs.receipts, expensesTabs.postings],
   actions: Status,
-  // Its forms' writes show their result at once, by its own evolve.
+  // Its submit shows its result at once, by its own evolve; its verdicts
+  // wait for the notary.
   intends: intended,
 })
 

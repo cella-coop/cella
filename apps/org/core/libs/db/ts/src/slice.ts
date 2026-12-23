@@ -360,6 +360,10 @@ export interface Slice {
   // Its public domain events: the ops of its own writes a plugin may hook
   // (architecture.md, "How a plugin acts").
   public?: Permission[]
+  // Its verdicts: the ops its labels mark `verdict` (`verdicts` in
+  // `@cella/org-commands`), which a record's page judges by their own
+  // guards before it draws them (architecture.md, "Immediate intent").
+  verdicts?: Permission[]
   imports?: Record<string, Importer>
   settings?: Record<string, SettingsPage>
   joins?: Joining

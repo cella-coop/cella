@@ -246,6 +246,17 @@ export class RecordState {
     }
   }
 
+  // Whether the page draws every part of the record as read: no write to
+  // it under way, and none ended while it still draws what that write
+  // left over the read it was made on (`shown`). What the server judged of
+  // the record as read, its verdicts, holds of the record shown only then.
+  asRead(): boolean {
+    return !(this.#read() ?? []).some((p) => {
+      const held = this.#held[p.at]
+      return !!held && (held.intent.writing || p.item === this.#from.get(p.at))
+    })
+  }
+
   // Why the record shown is the one read last again, if `action`'s write
   // is the one that did not stand, once no write on its part is under way.
   refused(action: string): string | null {

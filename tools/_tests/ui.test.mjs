@@ -727,6 +727,23 @@ test("a graft's form is predicted by its extension's intends, or by its owner's 
   assert.deepEqual(intents(intended({ owner: ', intends: intended', books: '<Form action="approve" submit="Approve" />' })), [], 'a write its server serves not is the owner\'s')
 })
 
+test("a verdict's form is marked `verdict` and needs no prediction; one unmarked, or marked and posting none, is refused", () => {
+  const labels = {
+    path: 'apps/org/feats/invoice/shared/models/commands.ts',
+    text: "export const actions = {\n  'invoice:invoice:send': confluent({ power: 'send-invoice', atomic: false }),\n  'invoice:invoice:void': ordered({ power: 'void-invoice', atomic: true, verdict: true }),\n}\n",
+  }
+  const sources = (status, books = '') => [...intended({ status, books }), labels]
+  assert.deepEqual(intents(sources('<Form verdict action="void" submit="Void" />')), [], 'a marked verdict predicts nothing, and its page declares no intends')
+  assert.deepEqual(intents(sources('<Form action="void" submit="Void" />')), [
+    "apps/org/feats/invoice/client/components/Status.svelte:5: invoice's form void on the invoices page posts a verdict, invoice's void, marked `verdict` on its label, which no page predicts; mark the form `verdict`, so its button is pending until the notary answers",
+  ])
+  assert.deepEqual(intents(sources('<Form verdict action="send" submit="Mark sent" />')), [
+    "apps/org/feats/invoice/client/components/Status.svelte:5: invoice's form send on the invoices page is marked `verdict` and posts no verdict; take the mark off, or mark its command `verdict` on its label where its guard judges what the browser cannot see",
+  ])
+  assert.deepEqual(intents(sources('', '<Form verdict action="void" submit="Void" />')), [], "a graft's form posting the owner's verdict, which its server serves as the owner's own op")
+  assert.match(intents(sources('', '<Form action="void" submit="Void" />'))[0], /Books\.svelte:5: invoice-transaction's form void on the invoices page posts a verdict, invoice's void/, "the owner's verdict, posted by a graft")
+})
+
 test('a slice pending in tools/intends.mjs is not yet held, and one whose forms all predict, or that draws none, is refused there', () => {
   assert.deepEqual(intents(intended({ owner: ', intends: intended' }), new Set(['invoice-transaction'])), [], 'its own write is held off while it is pending')
   assert.deepEqual(intents(intended({ owner: ', intends: intended', graft: ', intends: posted' }), new Set(['invoice-transaction'])), [

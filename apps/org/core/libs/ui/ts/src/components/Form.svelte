@@ -29,6 +29,7 @@
     inline = false,
     reset = true,
     creates = false,
+    verdict = false,
     ready = true,
     bare = false,
     button = false,
@@ -62,6 +63,12 @@
     // agenda item or a receipt: it predicts nothing, and shows once it
     // settles, as a form behind New does (immediate intent).
     creates?: boolean
+    // Its write is a verdict, its command marked `verdict` on its label:
+    // its guard judges what the browser cannot see, a limit, a budget or
+    // a tally, so it predicts nothing; its button is pending, at the
+    // kit's pace, and its record drawn as read until the notary answers
+    // (immediate intent).
+    verdict?: boolean
     // Whether there is anything to post yet.
     ready?: boolean
     children?: Snippet
@@ -115,12 +122,12 @@
             return f.result as Answer
           }, route)
         // A write its record's page predicts shows its result at once, one
-        // write per record at a time (`intend`); any other, a create among
-        // them, once it settles, sent behind the record's predicted writes
-        // under way (`after`).
+        // write per record at a time (`intend`); any other, a create or a
+        // verdict among them, once it settles, sent behind the record's
+        // predicted writes under way (`after`).
         // Its page predicts it from the fields this form submits.
         const fields = fielded(new FormData(f.element), formOf(remote.action))
-        const predicted = creates ? null : record?.intends(action, writes.actor, fields)
+        const predicted = creates || verdict ? null : record?.intends(action, writes.actor, fields)
         let answer: Answer
         if (predicted) {
           answer = (await writes.intend(predicted.intent, predicted.value, predicted.posting(posting))).answer

@@ -3,11 +3,12 @@
 // intent"). Sofia claims a small expense for Brand, a draft. Hugo, who
 // is not its member, presses its Submit while the page's posts are held
 // back: the expense reads submitted at once, Approve and Refuse in its
-// header, before anything reaches the server; he presses Approve on it,
-// which shows it approved and waits behind the submission. Let through,
-// its rule refuses the submission, a member submitting only their own;
-// the approval made on it is never sent, and the page returns to the
-// draft, Submit carrying a mark whose tooltip gives the rule's reason.
+// header, before anything reaches the server; he presses Approve on it, a
+// verdict, which predicts nothing: its button pending behind the
+// submission, the expense never drawn approved. Let through, its rule
+// refuses the submission, a member submitting only their own; the
+// approval made on it is never sent, and the page returns to the draft,
+// Submit carrying a mark whose tooltip gives the rule's reason.
 // Sofia then presses Submit, held back the same way: submitted at once
 // on the coop's day the page read, its clock set apart from the
 // browser's, the header pending, nothing yet in the log; let through, it
@@ -141,9 +142,12 @@ eachBrowser((engine, launch) => {
       assert.equal(await logged(id), before, `${engine}: nothing reached the log yet`)
       assert.ok(await until(his.posts, () => true), `${engine}: the submission's post left the browser`)
       assert.equal(his.posts.length, 1, `${engine}: one post, the submission's, while it is held: ${his.posts.join(' | ')}`)
-      // Approve, pressed on the submission predicted, waits behind it.
+      // Approve, a verdict, pressed on the submission predicted: it waits
+      // behind it, its button pending, predicting no approval.
       await form(his.page, 'approve').locator('button[type="submit"]').click()
-      await form(his.page, 'reimburse').waitFor({ timeout: 2_000 })
+      await form(his.page, 'approve').locator('button[type="submit"][aria-busy="true"]').waitFor({ timeout: 2_000 })
+      assert.equal(await form(his.page, 'reimburse').count(), 0, `${engine}: no approval is predicted, so no Reimburse is drawn`)
+      assert.equal(await form(his.page, 'approve').count(), 1, `${engine}: Approve stays, pending`)
       assert.equal(await status(id), 'draft')
       his.release()
       const mark = form(his.page, 'submit').getByRole('button', { name: 'Why Submit was not done' })

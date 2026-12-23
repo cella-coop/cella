@@ -272,6 +272,7 @@
         comment={v.comment ? commenting : undefined}
         fields={v.fields.length ? setting : undefined}
         refused={data.refused}
+        foreseen={data.foreseen}
         present={present.people}
       >
         {#if v.scope}

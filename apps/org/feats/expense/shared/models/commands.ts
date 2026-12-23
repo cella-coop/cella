@@ -9,14 +9,17 @@ export const actions = {
   // the employee's own, by their right, and idempotent; each item alone
   'expense:expense:submit': confluent({ power: 'claim-expense', atomic: false }),
   // spends the approver's budget for the month, a right granted in advance
-  // by their mandate; beyond it, refused; a call is approved whole or not
-  'expense:expense:approve': bounded('budget', { power: 'approve-expense', amount: 'amount', atomic: true }),
+  // by their mandate; beyond it, refused; a call is approved whole or not;
+  // a verdict, as the budget it reads is the server's
+  'expense:expense:approve': bounded('budget', { power: 'approve-expense', amount: 'amount', atomic: true, verdict: true }),
   // decides the expense against an approval: only one of the two stands;
-  // whole, unless the caller asks each item alone
-  'expense:expense:refuse': ordered({ power: 'approve-expense', atomic: 'caller' }),
+  // whole, unless the caller asks each item alone; a verdict, as it judges
+  // the approver's mandate
+  'expense:expense:refuse': ordered({ power: 'approve-expense', atomic: 'caller', verdict: true }),
   // money leaves the bank, under its own power and limit; an expense is
-  // reimbursed once, and a call paid whole or not
-  'expense:expense:reimburse': ordered({ power: 'reimburse-expense', amount: 'amount', atomic: true }),
+  // reimbursed once, and a call paid whole or not; a verdict, as its limit
+  // is the server's
+  'expense:expense:reimburse': ordered({ power: 'reimburse-expense', amount: 'amount', atomic: true, verdict: true }),
   // each save carries the whole merged snapshot, so the later receipt holds every edit before it
   'expense:body:save': confluent({ power: 'discuss', atomic: true }),
 } satisfies Commands

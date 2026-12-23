@@ -47,13 +47,21 @@ export const decided = (op: Command, s: Evolved | null, payload: Record<string, 
     throw new Error(`invoice: ${op} is no event of an invoice`)
   }
   const after = evolve(s, e)
-  const state = judged(after, by, next)
+  judge(op, after, by, next)
+  return after
+}
+
+// The invoice decided by invoice's rules for `op`, as a write leaves it:
+// one they refuse is refused before anything is written, in the rule's
+// words, its reason and its fix with the values it read. A payment, a row
+// of its own, leaves the invoice as it was loaded, so it is judged so.
+export const judge = (op: Command, s: Evolved, by: By, next: number | null = null) => {
+  const state = judged(s, by, next)
   const refused = decide(rules, op, state)
   if (refused) {
     const { reason, fix } = words(refused, state)
     throw refusal(reason, fix)
   }
-  return after
 }
 
 // An invoice as its reader loads it, before the write's transaction,

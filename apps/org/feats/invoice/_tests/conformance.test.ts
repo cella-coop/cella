@@ -60,6 +60,11 @@ const near: Record<string, Parameters<typeof vary<Invoiced>>[0]> = {
     others: { voided: [null, days[0]] },
     absent,
   },
+  'invoice:invoice:payment': {
+    fitting: { ...fitting, issued: days[0], next: 12 },
+    others: { named: [null, 'F2026-0099'], voided: [days[0], today] },
+    absent,
+  },
 }
 
 const states = (op: string) => vary(near[op], 400, seedOf(op))

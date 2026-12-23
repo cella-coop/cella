@@ -580,6 +580,15 @@ its public models and its api.**
   longer folds; a slice declaring versions whose conformance test calls
   no `replays` is refused ([domain events over
   time](_corpus/doc/architecture.md#domain-events-over-time)).
+- *enforced* (`feat-check`; `cella.flagged` and `cella.turn` at run
+  time): **a change not yet whole sits behind a flag its feat
+  declares.** A feat declares it in its `feat.toml`, `flags = ["…"]`,
+  reads it alone, by `flagged`, `useFlag` or `cella.flagged`, and the
+  operator turns it on for one scope, `cella flag on`, never a member
+  and never a motion; the check refuses a flag read by another slice or
+  undeclared, and a declared flag nothing reads, so the commit that
+  makes the change whole removes the flag with its branch
+  ([flags](_corpus/doc/architecture.md#flags)).
 
 #### Retirement
 

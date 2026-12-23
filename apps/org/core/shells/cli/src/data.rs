@@ -214,3 +214,67 @@ pub fn import(repo: &Repo, steps: &Steps, import: &Import<'_>, url: Option<&str>
     }
     Steps::exec(&mut cmd)
 }
+
+/// Whether `word` is a feat's name, lowercase letters alone, or with
+/// `hyphens` a flag's, lowercase words joined by hyphens.
+fn word(word: &str, hyphens: bool) -> bool {
+    !word.is_empty()
+        && word
+            .split('-')
+            .all(|w| !w.is_empty() && w.bytes().all(|b| b.is_ascii_lowercase()))
+        && (hyphens || !word.contains('-'))
+}
+
+/// Turns a feat's change flag on or off for the scope the database is
+/// (`cella.turn`), as its owner: the operator's act, outside the log,
+/// since a change flag governs no one's rights. A flag the build does not
+/// declare is refused, naming those it does.
+pub fn turn(repo: &Repo, feat: &str, name: &str, on: bool, url: Option<&str>) -> Result {
+    if !word(feat, false) || !word(name, true) {
+        return Err(Fail::new(format!(
+            "no flag {name} of {feat}: a feat is named in lowercase letters, a flag in lowercase words joined by hyphens"
+        )));
+    }
+    let mut cmd = on_db(repo, url)?;
+    cmd.args(["-X", "-q", "-t", "-A", "-v", "ON_ERROR_STOP=1", "-c"])
+        .arg(format!("SELECT cella.turn('{feat}', '{name}', {on})"));
+    Steps::read(&mut cmd)?;
+    println!("{feat} {name}: {}", if on { "on" } else { "off" });
+    Ok(())
+}
+
+/// Each change flag the build declares, by feat, on or off for the scope
+/// the database is.
+pub fn flags(repo: &Repo, url: Option<&str>) -> Result {
+    let mut cmd = on_db(repo, url)?;
+    cmd.args([
+        "-X",
+        "-q",
+        "-t",
+        "-A",
+        "-F",
+        " ",
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-c",
+    ])
+    .arg("SELECT feat, name, CASE WHEN \"on\" THEN 'on' ELSE 'off' END FROM cella.flag ORDER BY feat, name");
+    let out = Steps::read(&mut cmd)?;
+    let lines: Vec<&str> = out.lines().filter(|l| !l.trim().is_empty()).collect();
+    for line in &lines {
+        println!("{line}");
+    }
+    if lines.is_empty() {
+        println!("no change flags: no feat of the build declares one");
+    }
+    Ok(())
+}
+
+/// psql on the dev database, or the one `url` names.
+fn on_db(repo: &Repo, url: Option<&str>) -> Result<Command> {
+    let mut cmd = on(&Dev::new(repo), url, "psql")?;
+    if let Some(url) = url {
+        cmd.args(["-d", url]);
+    }
+    Ok(cmd)
+}

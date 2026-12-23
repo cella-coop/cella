@@ -35,8 +35,8 @@
 //
 // Before them, the jurisdiction record, from the one `cella registry`
 // made from the build's `app.toml`, each slice's jurisdiction data, and
-// the catalogue, from each feat's `feat.toml`, and the installs held to
-// the feats the build carries.
+// the catalogue and the change flags, from each feat's `feat.toml`, and
+// the installs held to the feats the build carries.
 //
 // Then every table a feat or a graft makes is read for the reading rule:
 // a run that leaves one not under row-level security, enabled and forced,
@@ -373,6 +373,31 @@ if ((await db.query(`SELECT to_regclass('circle.catalogue') AS t`)).rows[0].t) {
     }
   } catch (e) {
     await fail(`the catalogue: ${e.message}`)
+  }
+}
+// The change flags the build's feats declare, each feat's `flags` in its
+// `feat.toml` (architecture.md, "Flags"): a row each in `cella.flag`, off
+// where it is new, its setting kept where the scope has one, and a flag
+// no feat this run migrates declares any longer dropped with its
+// setting, so the change that made it whole takes it out of every scope.
+if ((await db.query(`SELECT to_regclass('cella.flag') AS t`)).rows[0].t) {
+  const declared = dirs
+    .map((dir) => dir.match(/^(.*\/feats\/([^/]+))\/server\/drivers\/pg$/))
+    .filter((m) => m && existsSync(join(m[1], 'feat.toml')))
+    .flatMap((m) => {
+      const list = readFileSync(join(m[1], 'feat.toml'), 'utf8').match(/^flags\s*=\s*\[([^\]]*)\]/m)?.[1] ?? ''
+      return [...list.matchAll(/"([^"]*)"/g)].map((f) => ({ feat: m[2], name: f[1] }))
+    })
+  try {
+    await db.query(
+      `DELETE FROM cella.flag f WHERE NOT EXISTS (SELECT FROM unnest($1::text[], $2::text[]) d(feat, name) WHERE d.feat = f.feat AND d.name = f.name)`,
+      [declared.map((d) => d.feat), declared.map((d) => d.name)],
+    )
+    for (const d of declared) {
+      await db.query('INSERT INTO cella.flag (feat, name) VALUES ($1, $2) ON CONFLICT DO NOTHING', [d.feat, d.name])
+    }
+  } catch (e) {
+    await fail(`the change flags: ${e.message}`)
   }
 }
 // The installs the build carries: every feat the database installed by

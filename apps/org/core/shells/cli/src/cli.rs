@@ -283,6 +283,12 @@ pub enum Command {
         command: Vault,
     },
 
+    /// The scope's change flags, each a feat's, which hold a change not yet whole
+    Flag {
+        #[command(subcommand)]
+        command: Flag,
+    },
+
     /// The scope's signing key
     Key {
         #[command(subcommand)]
@@ -599,6 +605,36 @@ pub enum Vault {
 }
 
 #[derive(Subcommand)]
+pub enum Flag {
+    /// Turn a feat's declared change flag on for this scope
+    On {
+        /// The feat declaring it, by its name
+        feat: String,
+        /// The flag, as its feat.toml's flags name it
+        name: String,
+        /// A database other than the dev cluster's, such as production's
+        #[arg(long, value_name = "URL")]
+        url: Option<String>,
+    },
+    /// Turn a feat's declared change flag off for this scope
+    Off {
+        /// The feat declaring it, by its name
+        feat: String,
+        /// The flag, as its feat.toml's flags name it
+        name: String,
+        /// A database other than the dev cluster's, such as production's
+        #[arg(long, value_name = "URL")]
+        url: Option<String>,
+    },
+    /// Each change flag the build declares, on or off in this scope
+    List {
+        /// A database other than the dev cluster's, such as production's
+        #[arg(long, value_name = "URL")]
+        url: Option<String>,
+    },
+}
+
+#[derive(Subcommand)]
 pub enum Key {
     /// Create a scope signing key file, or with --vault a vault key file, readable by its owner only
     Init {
@@ -876,6 +912,7 @@ mod tests {
             "smoke",
             "log",
             "vault",
+            "flag",
             "key",
             "analytics",
             "scope",

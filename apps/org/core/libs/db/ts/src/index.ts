@@ -12,6 +12,7 @@ export * from './rules.ts'
 export * from './conformance.ts'
 export * from './lifecycle.ts'
 export * from './money.ts'
+export * from './flag.ts'
 
 // The one thing a handler needs of a connection; a `pg` Client or pool
 // client fits it.

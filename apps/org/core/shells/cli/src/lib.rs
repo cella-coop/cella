@@ -47,7 +47,7 @@ mod tunnel;
 
 #[cfg(feature = "dev")]
 use cli::Ext;
-use cli::{Command, Key, Log, Vault};
+use cli::{Command, Flag, Key, Log, Vault};
 use repo::Repo;
 use run::{Result, Steps};
 
@@ -196,6 +196,15 @@ pub fn dispatch(command: Command, verbose: bool) -> Result {
         Command::Vault {
             command: Vault::Rewrap { url },
         } => data::rewrap(&Repo::find()?, url.as_deref()),
+        Command::Flag {
+            command: Flag::On { feat, name, url },
+        } => data::turn(&Repo::find()?, &feat, &name, true, url.as_deref()),
+        Command::Flag {
+            command: Flag::Off { feat, name, url },
+        } => data::turn(&Repo::find()?, &feat, &name, false, url.as_deref()),
+        Command::Flag {
+            command: Flag::List { url },
+        } => data::flags(&Repo::find()?, url.as_deref()),
     }
 }
 

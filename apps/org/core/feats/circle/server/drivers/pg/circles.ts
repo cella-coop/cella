@@ -156,6 +156,11 @@ export const postgres = (tx: Db): Circles => ({
     return { held, named, grafts, by: { actor, today } }
   },
 
+  async uninstalled(names) {
+    const { rows } = await tx.query<{ flaw: string | null }>(`SELECT circle.install_flaw($1, '{}') AS flaw`, [names])
+    return rows[0]?.flaw ?? null
+  },
+
   // No key lock: a row referring to a circle is still written meanwhile.
   async hold(circles) {
     await tx.query(`SELECT id FROM circle.circle WHERE id = ANY ($1) ORDER BY id FOR NO KEY UPDATE`, [circles])

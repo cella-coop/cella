@@ -139,6 +139,7 @@ const scoping: Columns<Scoping> = {
   roots: { sql: 'x.roots', notNull: true, type: 'number' },
   chosen: { sql: 'x.form' },
   form: { sql: 'f.id' },
+  started: { sql: 'x.started' },
   named: { sql: 'x.motion' },
   motion: { sql: 'm.id' },
   circle: { sql: 'm.circle', notNull: true },

@@ -337,7 +337,7 @@ flowchart LR
 | rights | every right of the form, as both foundings on main take them | a right whose feat is not installed holds once it is; the mandates stream's grants replace them in a later version |
 | support mandates | none | each names an outside person, by motion, for at most 30 days |
 | upgrades | not in version 1: no slice reads an upgrade policy on main | its values wait for the slice that reads it: security fixes and patch releases at once, a minor release 7 days after it is offered unless a motion holds it, a major one by motion |
-| installs | proposal, meeting, document, report, project, task, beside the builtins | governance, office and operations: no feat keeping jurisdiction data, so they install in every country |
+| installs | meeting, document, report, project, task, beside the builtins | governance, office and operations: no feat keeping jurisdiction data, so they install in every country |
 
 ### What each parameter changes
 
@@ -347,7 +347,7 @@ flowchart LR
 | `form = cta-es` | its defaults; jurisdiction `es` | |
 | `kind = worker` | open books: `read` of every circle's records on the root circle's member role, and the disclosure rule at the disclosure study's defaults, as Lanterne's; `timesheet` installed | |
 | `size = small` | nothing more: the root circle decides by `consent` where its mandates' chains leave it free; the law's acts keep `ordinary` and `extraordinary` | a coordination circle |
-| `size = medium` | a `coordination` circle (`circle`), deciding by `consent`, with the default bundle and `arrange-features` over itself; the root circle decides by `ordinary` | |
+| `size = medium` | a `coordination` circle (`circle`), made first, deciding by `consent`, with the default bundle and `arrange-features` over itself, the one policy it carries taking no default, since it names a circle only a medium coop has; the root circle decides by `majority` (`amend-circle`), since a circle decides by `consent` or `majority` alone (`circle.circle.procedure`), and the law's acts keep `ordinary` and `extraordinary` | |
 | `books = later` | nothing more | the finance, business and people categories |
 | `books = now` | account, transaction, bill, returns, invoice and contact installed; with `kind = worker`, employment, payslip and expense too | |
 
@@ -370,7 +370,10 @@ the participant and member roles. It never emits a grant a design still
 awaiting its build proposes, the mandates stream's holder-scoped
 mandates or the upgrade rule. Every policy it emits takes a default of
 the form at its wording, the human-only rules, the open-books mandate
-and the disclosure rule joining both forms as cella's defaults for it.
+and the disclosure rule joining both forms as cella's defaults for it,
+but coordination's arranging of its own features, which names a circle
+only a medium coop has: as a default it would read as left in every
+other coop.
 A slice test holds every combination's actions to `motion.carries`, the
 catalogue's feats and the form's defaults, and its hash stable.
 

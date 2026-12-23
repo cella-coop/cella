@@ -6,8 +6,9 @@
 // write runs it, the one assembly, each founder seated in it from the
 // founding day; on a log that holds an entry, refused by `circle.roots`
 // and, run inside another write, by its state, each leaving no row; and
-// the founding's entry folded into a scope with no root by
-// `circle.fold_root` and replayed by evolve, row for row. Run by `cella
+// the founding's entry, its root, seats, member role and tenures, folded
+// into a scope with no root by `circle.fold_root` and replayed by
+// evolve, row for row. Run by `cella
 // test slice circle`.
 
 import { after, before, test } from 'node:test'
@@ -38,6 +39,8 @@ const rows = async (sql: string) => (await db.query(sql)).rows
 const head = async () => Number((await rows('SELECT coalesce((SELECT n FROM cella.head), 0) AS n'))[0].n)
 const circles = () => rows(`SELECT id, name, assembly, purpose, procedure, icon FROM circle.circle WHERE id = 'ag'`)
 const members = () => rows(`SELECT id::float8 AS id, circle, person, role, to_char(since, 'YYYY-MM-DD') AS since, to_char(until, 'YYYY-MM-DD') AS until FROM circle.member WHERE circle = 'ag' ORDER BY id`)
+const roles = () => rows(`SELECT id, circle, name, duty, holders FROM circle.role WHERE circle = 'ag' ORDER BY id`)
+const tenures = () => rows(`SELECT id::float8 AS id, holder, role, circle, held, to_char(since, 'YYYY-MM-DD') AS since, to_char(until, 'YYYY-MM-DD') AS until FROM circle.tenure WHERE circle = 'ag' ORDER BY id`)
 
 // The log's settled entries, as a fold reads them.
 const logged = async (): Promise<Entry[]> =>
@@ -102,9 +105,13 @@ test('on a log that holds an entry, found is refused by its guard and, inside an
 
 test('the founding\'s entry folds into a scope with no root, and replays by evolve, row for row', async () => {
   const entries = await logged()
-  const [circle, seated] = [await circles(), await members()]
+  const [circle, seated, role, held] = [await circles(), await members(), await roles(), await tenures()]
+  assert.deepEqual(role.map((r) => r.id), ['member'])
+  assert.deepEqual(held.map((t) => [t.id, t.role]), seated.map((m) => [m.id, 'member']))
   await db.query('BEGIN')
   try {
+    await db.query(`DELETE FROM circle.tenure WHERE circle = 'ag'`)
+    await db.query(`DELETE FROM circle.role WHERE circle = 'ag'`)
     await db.query(`DELETE FROM circle.member WHERE circle = 'ag'`)
     await db.query(`DELETE FROM circle.circle WHERE id = 'ag'`)
     for (const e of entries) {
@@ -112,11 +119,15 @@ test('the founding\'s entry folds into a scope with no root, and replays by evol
     }
     assert.deepEqual(await circles(), circle)
     assert.deepEqual(await members(), seated)
+    assert.deepEqual(await roles(), role)
+    assert.deepEqual(await tenures(), held)
     // Read as circle's part, under its own op and the version its fold
     // stamps, as the founding hands it its part.
     const state = replay(entries.map((e) => ({ ...e, op: 'circle:circle:found', v: { rooted: 1 } })))
     assert.deepEqual([state.circles.get('ag')], circle)
     assert.deepEqual([...state.members.values()].filter((m) => m.circle === 'ag'), seated)
+    assert.deepEqual([...state.roles.values()].filter((r) => r.circle === 'ag'), role)
+    assert.deepEqual([...state.tenures.values()].filter((t) => t.circle === 'ag'), held)
   } finally {
     await db.query('ROLLBACK')
   }

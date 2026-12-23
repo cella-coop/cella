@@ -155,6 +155,7 @@ const scoping: Near<Scoping> = {
     roots: 1,
     chosen: 'scop',
     form: 'scop',
+    started: null,
     named: 'mo-0001',
     motion: 'mo-0001',
     circle: 'assembly',
@@ -167,7 +168,7 @@ const scoping: Near<Scoping> = {
     unseated: 0,
     undecided: 0,
   },
-  others: { entries: [1, 5], roots: [0, 2], form: [null], named: [null], motion: [null], circle: ['works'], closed: [null] },
+  others: { entries: [1, 5], roots: [0, 2], form: [null], started: ['scop', 'cta'], named: [null], motion: [null], circle: ['works'], closed: [null] },
 }
 
 const near: Record<string, Near<object>> = {

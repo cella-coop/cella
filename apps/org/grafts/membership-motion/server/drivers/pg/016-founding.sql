@@ -33,7 +33,8 @@ END;
 -- membership-motion:scope:found — the founding, the log's first
 -- entry, its check `first`: refused once the log holds any, so a coop is
 -- founded once. It names the legal form the coop chose, one cella
--- offers, and its policies take that form's defaults and no other form's,
+-- offers, and the template it started from, if any, is of that form;
+-- its policies take that form's defaults and no other form's,
 -- at least one of them. Once its state is written, the coop can decide:
 -- one assembly, deciding by a procedure a policy in force there makes,
 -- never only one every scope starts with. It names its founding motion,
@@ -51,6 +52,7 @@ BEGIN ATOMIC
   SELECT CASE
     WHEN x.n > 0 THEN 'a coop is founded once, as its log''s first entry; the log holds ' || coalesce(x.n::text, 'none') || ' already. Found it on an empty log.'
     WHEN f.id IS NULL THEN 'the founding names ' || coalesce(x.form::text, 'none') || ', no legal form cella offers. Found it as a form cella offers.'
+    WHEN x.started IS NOT NULL AND x.started IS DISTINCT FROM f.id THEN 'the founding is of ' || coalesce(f.id::text, 'none') || ', but the template it started from is of ' || coalesce(x.started::text, 'none') || '. Found it from a template of the form founded.'
     WHEN EXISTS (SELECT FROM policy.policy p JOIN policy.default d ON d.id = p.takes WHERE d.form <> f.id)
       THEN 'a policy takes the default of another form than ' || coalesce(f.id::text, 'none') || '. Take the defaults of the form founded.'
     WHEN NOT EXISTS (SELECT FROM policy.policy p JOIN policy.default d ON d.id = p.takes WHERE d.form = f.id)
@@ -93,7 +95,8 @@ BEGIN ATOMIC
     ) THEN 'the founding''s signer has no vote in ' || coalesce(r.id::text, 'none') || '. Sign it as a founder seated in a role that votes by ' || coalesce(r.procedure::text, 'none') || '.'
   END
   FROM (
-    SELECT payload ->> 'form' AS form, nullif(payload ->> 'motion', '') AS motion,
+    SELECT payload ->> 'form' AS form, payload #>> '{template,parameters,form}' AS started,
+           nullif(payload ->> 'motion', '') AS motion,
            coalesce((SELECT h.n FROM cella.head h), 0) AS n,
            (SELECT count(*) FROM circle.circle c WHERE c.assembly) AS roots
   ) x

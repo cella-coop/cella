@@ -1393,10 +1393,11 @@ Only a person, never an agent, makes a payment: {human_only: bill:bill:pay, expe
   same before it is made
   ([circle-person](../../apps/org/core/grafts/circle-person/index.md#human-only-commands)).
 - **Started from a template**: a new coop's rules come from the template
-  it adopts in one motion, so it need not vote for days to keep agents
-  out of what it would; until templates are built, Lanterne's founding
-  motion adopts five, naming its votes, approvals, payments, employment
-  and membership.
+  it adopts in one motion ([templates](#templates)); every template the
+  generator builds carries five, each a default of the form, naming its
+  votes, approvals, payments, employment and membership, which a coop
+  leaves by motion as it leaves any default. Lanterne's founding motion
+  takes the same five.
 - **Why**: a coop keeps agents out of the AI Act's high-risk areas and
   the automated decisions of GDPR Article 22 by saying so here.
 
@@ -8676,6 +8677,37 @@ A circle's page lists its policies in force, each as its legal wording
 reads, with the motion that adopted it and its days (the motion feat).
 A row-level policy, which says which rows a reader sees
 ([SQL](#sql)), is always called that, and is never a policy.
+
+### Templates
+
+**A template is a motion's actions, generated.** The motion feat's
+generator builds a coop's template from four parameters: its legal
+form, its kind, its size, and whether it keeps its books in cella from
+its founding. A template is an ordered list of motion actions of the
+kinds `motion.carries` registers, named by the generator's version and
+those parameters, `scop-sarl-fr/worker/small/later@1`, and hashed, the
+BLAKE3 of the list as canonical JSON, so the same parameters at the
+same version and the same defaults give the same list and the same hash
+on every run. The generator refuses a combination it lacks, naming the
+parameter and what the form offers
+([the generator](../../apps/org/feats/motion/index.md#templates)).
+
+- **Its policies take defaults**: each policy a template carries takes
+  a default of its form at its wording, the law's and cella's practice
+  alike ([legal forms](forms.md)), so `policy.standing` says where a
+  coop left it, but a medium coop's coordination circle arranging its
+  own features, which names a circle no other coop has. Its installs,
+  circles and roles are the coop's state once carried out.
+- **No person, no class**: a template names no person and grants no
+  support; its grants are mandates on a circle or a role, and the form's
+  rights.
+- **The founding names it**: the founding names the template its
+  founding motion started from, if any, by the generator's version, its
+  parameters and its hash, and its guard refuses one whose parameters
+  name another form than the founding's
+  ([trust](trust.md#one-server)).
+- **A new version changes no coop**: a release that changes the
+  generator gives it a new version; what a coop adopted stands.
 
 ### Settings
 

@@ -384,9 +384,53 @@ lists what each motion left, as its page shows it.
 
 Lanterne's founding motion takes the SCOP SARL's defaults: its six
 procedures, the participant's mandates, the assembly's collective
-mandates, its rights, and the law's floors on the work share and the
-reserves; its role mandates, coordination's collective mandates and its
+mandates, its rights, the law's floors on the work share and the
+reserves, the five human-only rules, open books and its disclosure
+rule; its role mandates, coordination's collective mandates and its
 capital and work share terms are its own.
+
+### Templates
+
+A coop's **template** is the list of actions its founding motion, or a
+later one, starts from, which this feat's generator builds
+(`shared/models/templates/`, [templates](../../../../_corpus/doc/architecture.md#templates)):
+`generate(parameters, { defaults, catalogue })`, a pure function of
+four parameters, the form's defaults as the register keeps them and the
+catalogue's countries. Its tables, beside it as data, name kinds, feats
+and default keys by their strings, as a fixture's actions do, never by
+an import.
+
+| Parameter | Values | What it picks |
+|---|---|---|
+| `form` | `scop-sarl-fr`, `cta-es` | its defaults, and its country, `FR` or `ES` |
+| `kind` | `worker` | open books and its disclosure rule; `timesheet` installed |
+| `size` | `small`, `medium` | `medium`: a `coordination` circle, which arranges its own features, and the assembly deciding by `majority`; `small`: the assembly alone, deciding by `consent` as every circle is made |
+| `books` | `later`, `now` | `now`: account, transaction, bill, returns, invoice and contact installed, with employment, payslip and expense for `worker` |
+
+A template's actions, in order: the `coordination` circle (`circle`),
+for `medium`; a policy taking each default of the form, in the form's
+order, at its wording and protection, but `open-books` and `disclosure`
+for a kind that has no open books; coordination's mandate to arrange
+its own features, for `medium`, the one policy taking no default, since
+it names a circle only a medium coop has and as a default would read as
+left in every other coop; the assembly's procedure (`amend-circle`),
+for `medium`; and
+one `install-feat` naming meeting, document, report, project and
+task, and what the kind and the books add. So it grants every power
+by a mandate on a circle or a role, or a right of the form, and names no
+person, seat or support.
+
+Its name is `<form>/<kind>/<size>/<books>@<version>`, its version the
+generator's, 1, and its hash the BLAKE3 of its actions as canonical
+JSON (RFC 8785), in hex: the same parameters, version and defaults give
+the same list and hash on every run. What the founding names of it,
+`Started`, is its version, its parameters and its hash. The generator
+refuses, naming what is offered: a form it has no tables for, a kind the
+form does not admit, a size or books value it lacks, and `books = now`
+where a feat it installs holds no data for the form's country, as
+`circle.install_flaw` says it. Membership-motion's slice test holds each
+of its eight templates to `motion.carries`, the catalogue and the
+register (`policy.takes_flaw`).
 
 ### Ballots
 
@@ -1323,7 +1367,7 @@ its folders are its layers. Its package sits at its own folder, its
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | the motion, its actions, stances, procedures and tones, its domain events and their evolve, its thread, its circles' proposals, open books' disclosure and its rules; `./models` |
+| `shared/models/` | models | the motion, its actions, stances, procedures and tones, its domain events and their evolve, its thread, its circles' proposals, open books' disclosure, its rules and the template generator (`templates/`); `./models` |
 | `server/ports/` | interfaces | `Motions`, what its handlers need of storage |
 | `server/handlers/` | handlers | `propose`, `vote`, `close`, `cast`, `post`, `adopt`, `end` and `found`, the writes a graft extends, `founding`, the founding's part, the circles' `adopt` and `end`, and `putting`, each handed its port, and what they share to load, decide, evolve and append (`evolved.ts`) |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Motions` port over `motion.*`, its reads of motions, its circles' reads, its rules compiled to its guards' SQL, and its folded motions compared for replay equality |

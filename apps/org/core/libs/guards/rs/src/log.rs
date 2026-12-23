@@ -417,12 +417,12 @@ impl Chain {
 
     /// The chain walked from entry `n`, whose hash is `hash`, as from a
     /// checkpoint at the end of a write: its next entry is `n + 1`, linked
-    /// to `hash`, and opens a write.
-    #[must_use]
-    pub fn after(mut self, n: i64, hash: [u8; 32]) -> Self {
-        self.next = n + 1;
+    /// to `hash`, and opens a write. An `n` with no next entry, `i64::MAX`,
+    /// is refused rather than overflow.
+    pub fn after(mut self, n: i64, hash: [u8; 32]) -> Result<Self> {
+        self.next = n.checked_add(1).ok_or(Error::Overflow)?;
         self.prev = hash;
-        self
+        Ok(self)
     }
 
     /// The chain, judging effects by `follows`, as `cella.follows` holds it.
@@ -636,6 +636,18 @@ mod tests {
         );
     }
 
+    /// Kani refuted `after` at `i64::MAX`, whose next entry overflowed.
+    #[test]
+    fn a_checkpoint_with_no_next_entry_is_refused() {
+        let key = Key::from_seed(&[7; 32]).unwrap();
+        let chain = || Chain::new(&[signer(1, &key, 1)]).unwrap();
+        assert_eq!(
+            chain().after(i64::MAX, [0; 32]).err(),
+            Some(Error::Overflow)
+        );
+        assert_eq!(chain().after(i64::MAX - 1, [0; 32]).unwrap().next, i64::MAX);
+    }
+
     #[test]
     fn chain_verifies_and_catches_tampering() {
         let key = Key::from_seed(&[7; 32]).unwrap();
@@ -657,12 +669,16 @@ mod tests {
         // and 3 from entry 1's hash, and refuses another hash there.
         let mut chain = Chain::new(&[signer(1, &key, 1)])
             .unwrap()
-            .after(1, log[0].2);
+            .after(1, log[0].2)
+            .unwrap();
         for (e, p, h, s) in &log[1..] {
             chain.check(e, 1, p, h, s).unwrap();
         }
         assert_eq!(chain.len(), 3);
-        let mut chain = Chain::new(&[signer(1, &key, 1)]).unwrap().after(1, [9; 32]);
+        let mut chain = Chain::new(&[signer(1, &key, 1)])
+            .unwrap()
+            .after(1, [9; 32])
+            .unwrap();
         let (e, p, h, s) = &log[1];
         assert_eq!(
             chain.check(e, 1, p, h, s),

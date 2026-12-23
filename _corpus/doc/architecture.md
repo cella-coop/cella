@@ -6194,7 +6194,10 @@ file anywhere else fails `cella test`:
   compares its own logged writes after it runs, unless its file names
   staged state the log cannot reproduce. A scenario passes on every run
   in every browser it drives, or it is red: it waits on what the page
-  shows, never on a guess at how long the page takes, so a timeout that
+  shows, never on a guess at how long the page takes nor on a load
+  event, which a navigation within the document does not fire in every
+  browser, so an address the page's router sets is awaited as the
+  address read in the page or the rows it draws; a timeout that
   passes on a rerun is a fault, fixed in the scenario or in the page
   where it lies, never retried. A page error is the same fault: a
   navigation the page starts is awaited or handled where it starts, so

@@ -73,6 +73,14 @@ async function drawn(page: Page, name: string, layout: string): Promise<string[]
   )
 }
 
+// Waits until the address the page's router sets holds `want` for its
+// sort, `own` standing for none, read in the page as it polls: never on
+// a load event, which a navigation within the document does not fire
+// in WebKit.
+async function sorting(page: Page, want: string, own: string | null = null) {
+  await page.waitForFunction(([want, own]) => (new URLSearchParams(location.search).get('sort') ?? own) === want, [want, own] as const)
+}
+
 // Polls until the layout draws its rows as `want` orders them: all of
 // them in order where it draws them as one, and each group's in their
 // relative order where it groups them, some group holding more than
@@ -114,7 +122,7 @@ eachBrowser((browserName, launch) => {
       }
       const sort = () => new URL(page.url()).searchParams.get('sort')
       const sorted = async (want: string) => {
-        await page.waitForURL((u) => u.searchParams.get('sort') === want)
+        await sorting(page, want)
         assert.equal(sort(), want)
       }
 
@@ -122,9 +130,7 @@ eachBrowser((browserName, launch) => {
       // order checked against the rows sorted here.
       // `own` is the collection's own sort, which the address leaves out.
       const ordering = async (name: string, layout: string, fields: string[], own: string) => {
-        const sorted = async (want: string) => {
-          await page.waitForURL((u) => (u.searchParams.get('sort') ?? own) === want)
-        }
+        const sorted = (want: string) => sorting(page, want, own)
         const view = panel(page)
         const select = view.getByLabel('Order by')
         for (const field of fields) {
@@ -177,7 +183,7 @@ eachBrowser((browserName, launch) => {
       await panel(page).getByRole('button', { name: 'Save', exact: true }).click()
       await page.getByLabel('Rename view Untitled view').fill('Largest first')
       await page.getByLabel('Rename view Untitled view').press('Enter')
-      await page.waitForURL((u) => u.searchParams.get('v')?.startsWith('c-') ?? false)
+      await page.waitForFunction(() => new URLSearchParams(location.search).get('v')?.startsWith('c-') ?? false)
       await visit('/expenses?view=table')
       assert.equal(sort(), null)
       await page.getByTitle(/^View Largest first /).click()

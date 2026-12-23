@@ -1302,7 +1302,13 @@ Postgres transaction, holding the state and the signed entry, one per
 call, its items each with its outcome and its domain events each with
 its version ([plural calls](#plural-calls), [trust](trust.md#one-server)). It refuses an append whose actor holds
 no power for the command, whose state has moved on, or that a rule's
-SQL refuses, each with the rule's reason and fix. Whether a command is
+SQL refuses, each with the rule's reason and fix. A write commits only
+rows of the slices its entries span: each op's own slice and the
+slices extending it, which register its folds, and those whose
+published writes their folds call. At commit the notary refuses a row
+any other state table gained, lost or changed in the write's
+transaction, naming the table and the slices it spans
+([span](../../apps/org/core/notary/index.md#span)). Whether a command is
 confluent, bounded or ordered follows from which commands conflict
 ([conflicts](conflicts.md)). The replay folds the log, entry by entry,
 into an empty database and rebuilds every slice's state, and it reaches

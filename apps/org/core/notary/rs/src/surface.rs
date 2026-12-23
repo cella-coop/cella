@@ -35,6 +35,7 @@
 //! | `cella.guard`, `cella.guard_text`, `cella.keyring`, `cella.power`, `cella.follows`, `cella.lets_follow(cause, op, owner, required)` | tables, function | the registries: guards per op, the keyring, the power each op needs, which op may follow which as its effect and whether its cause requires it |
 //! | `cella.event_version`, `cella.lets_version(op, event, version)` | table, function | the version of each domain event an op makes, which the notary stamps on each entry of the op as `$v` |
 //! | `cella.state`, `cella.notarise(tab)`, `cella.notarised()` | table, function, trigger | the registered state tables, each refusing a row no begun transaction writes |
+//! | `cella.span` | table | the registry of the one function naming the slices an entry may write, which the notary asks at commit |
 //! | `cella.retention`, `cella.personal` | tables | the retention classes and their clocks; the columns holding personal data, each feat's own |
 //! | `cella.redact(subject, class)` | function, the owner's | redacts a subject's columns of a class in the read models |
 //! | `vault.key`, `vault.secret`, `vault.erased`, `vault.swept` | tables, the owner's but `erased` | sealed keys, each naming its wrap key by id, the salts and sealed values that open commitments, erasures, sweeps |
@@ -690,11 +691,7 @@ fn begin(op: &str, actor: &str, device: &[u8]) {
 fn notarised<'a>(
     trigger: &'a PgTrigger<'a>,
 ) -> Result<Option<PgHeapTuple<'a, AllocatedByPostgres>>, PgTriggerError> {
-    notary::notarised(&format!(
-        "{}.{}",
-        trigger.table_schema()?,
-        trigger.table_name()?
-    ));
+    notary::notarised(&trigger.table_schema()?, &trigger.table_name()?);
     Ok(None)
 }
 
@@ -869,6 +866,26 @@ REVOKE EXECUTE ON FUNCTION cella.lets_version(text, text, integer) FROM PUBLIC;
 SELECT pg_catalog.pg_extension_config_dump('cella.event_version', '');
 ",
     name = "event_version",
+    requires = ["notary_tables"],
+);
+
+// The span: the one function naming the slices an entry may write, `(op
+// text, n bigint) RETURNS text[]`, the schemas entry `n` of `op` spans.
+// At commit the notary refuses a row a begun write changed in a state
+// table outside every slice its entries span. The extension knows no
+// slice, so the org core registers it, as one feat registers the keyring.
+extension_sql!(
+    r"
+CREATE TABLE cella.span (
+    one boolean PRIMARY KEY DEFAULT true CHECK (one),
+    fn regprocedure NOT NULL,
+    owner text NOT NULL
+);
+REVOKE ALL ON cella.span FROM PUBLIC;
+GRANT SELECT ON cella.span TO PUBLIC;
+SELECT pg_catalog.pg_extension_config_dump('cella.span', '');
+",
+    name = "span",
     requires = ["notary_tables"],
 );
 

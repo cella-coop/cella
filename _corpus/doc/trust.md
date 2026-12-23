@@ -1,6 +1,6 @@
 +++
 title = "Trust"
-updated = 2026-12-22
+updated = 2026-12-24
 +++
 
 # Trust
@@ -227,7 +227,14 @@ sequenceDiagram
   truncate, in a transaction no `begin` opened. A begun transaction
   commits only with its verdict, so a handler that skips `submit`, or
   rolls its verdict back to a savepoint, commits nothing, and a `psql`
-  session, as the app's role or as a superuser, writes no state. The
+  session, as the app's role or as a superuser, writes no state. A
+  write commits only rows of the slices its entries span, each
+  op's own slice and those extending it, which register its folds, and
+  those whose published writes their folds call: at commit the notary
+  refuses a row any other state table gained, lost or changed, naming
+  the table, so the app's role cannot plant a device, a tenure, a
+  mandate or a right beside a signed write of another feat
+  ([span](../../apps/org/core/notary/index.md#span)). The
   migrations, which change the schema and its registries, and the slice
   tests, which test a slice's SQL below the notary, write with
   `cella.unbound`, which only a superuser may set; erasure's redactions
@@ -837,13 +844,17 @@ entry's number and hash, is the role's only reach into the notary.
 What the build does not yet do, and what lifts each:
 
 - **A superuser can still write state outside a verdict, and a write can
-  do more than it says.** The notary binds every state change to a
-  verdict against the app's role, a handler, an import and any session
-  that does not unbind, but a superuser can set `cella.unbound`, drop the
-  trigger or replicate around it, as a host can do anything to a database
-  it runs. Within a write, a guard checks that it did what its payload
-  names, never that it did nothing else, so a handler's bug can change
-  more under its verdict than its payload says. The feats' triggers hold
+  do more than it says within its slices.** The notary binds every state
+  change to a verdict against the app's role, a handler, an import and
+  any session that does not unbind, but a superuser can set
+  `cella.unbound`, drop the trigger or replicate around it, as a host can
+  do anything to a database it runs. The notary refuses at commit a row
+  of a slice the write's entries do not span, but within those slices a
+  guard checks that it did what its payload names, never that it did
+  nothing else, so a handler's bug can change more of its own slices
+  under its verdict than its payload says. The log keeps no record of
+  which slices a write changed, so `verify_log` cannot tell a log whose
+  notary let such a row through from one whose notary refused it. The feats' triggers hold
   the invariants whoever writes. The fold catches a write that does more
   than its entry says in every test run: Lanterne's year writes through
   every action and folds to match row for row, so such a handler fails

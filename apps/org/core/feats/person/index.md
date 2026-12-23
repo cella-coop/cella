@@ -1,6 +1,6 @@
 +++
 title = "Person"
-updated = 2026-12-20
+updated = 2026-12-22
 +++
 
 Everyone the coop knows, by the address they sign with, and their
@@ -131,7 +131,7 @@ is by its sign-in page's, and revoked from another device, as any is
 their guardians' shares, which enrols a new key under the same address;
 recovery is not built.
 
-## Actions
+## Commands
 
 | Action | Label | Why |
 |---|---|---|

@@ -37,7 +37,7 @@ that a companion offered with an action is forgone with it.
 
 | When | What happens | Where |
 |---|---|---|
-| proposal | all or nothing: the motion and every action are inserted in one write, and one action a guard refuses refuses the proposal | [motion's actions](../../apps/org/feats/motion/index.md#actions), `propose` |
+| proposal | all or nothing: the motion and every action are inserted in one write, and one action a guard refuses refuses the proposal | [motion's actions](../../apps/org/feats/motion/index.md#commands), `propose` |
 | proposal | its procedure is the one of its actions' requirements as strict as all the others; where none is, as consent beside a majority, it is refused | [requirements](../../apps/org/feats/motion/index.md#requirements) |
 | proposal | its circle holds the collective mandate for every action's power (`motion.empowers`) and may decide about each (`motion.decides`) | [motion](../../apps/org/feats/motion/index.md) |
 | once a stance is given | no action is added or changed | the motion feat's triggers |

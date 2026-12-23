@@ -1,4 +1,4 @@
-import { action, type Body, type Db, type Form } from '@cella/org-db'
+import { command, type Body, type Db, type Form } from '@cella/org-db'
 import { b64, saved } from '@cella/org-body/models'
 import type { BodySave } from '../../shared/models/body.ts'
 import { saveBody } from './writes.ts'
@@ -21,7 +21,7 @@ export function saving(form: Form, id: string): BodySave {
 }
 
 export const bodyActions = {
-  save: action('proposal:body:save', (form, id) => saving(form, id ?? ''), saveBody, saved),
+  save: command('proposal:body:save', (form, id) => saving(form, id ?? ''), saveBody, saved),
 }
 
 export const bodyMount: Body = { circle: bodyCircle, saved: savedBody, save: 'save', edits: bodyEdits }

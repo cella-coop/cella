@@ -1,6 +1,6 @@
 +++
 title = "motion-proposal"
-updated = 2026-12-20
+updated = 2026-12-22
 +++
 
 Motions weighing proposals: which proposals a motion weighs, at which
@@ -279,7 +279,7 @@ whose power is the stance's, `vote`, in `motion.stance_power`, followed
 by its stance; and the choice policy's copy, in `motion.cites` with
 `adopt-policy`, followed by the adoption of a policy.
 
-## Actions
+## Commands
 
 | Action | Label | Power | Why |
 |---|---|---|---|

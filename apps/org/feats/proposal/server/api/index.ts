@@ -2,7 +2,7 @@
 // slice, which the shell mounts: the proposals, a new one, and on a
 // proposal's page its revision, its publishing and withdrawal, and
 // another author added.
-import { action, type Slice } from '@cella/org-db'
+import { command, type Slice } from '@cella/org-db'
 import { add, draft, publish, revise, withdraw } from './writes.ts'
 import { circles, listing, page, proposals } from '../drivers/pg/proposal.ts'
 import * as forms from './forms.ts'
@@ -34,11 +34,11 @@ export const slice: Slice = {
       actions: {
         ...commentActions,
         ...bodyActions,
-        draft: action('proposal:proposal:draft', (form) => forms.draft(form), draft, forms.drafted),
-        revise: action('proposal:proposal:revise', (form, id) => forms.revise(form, id ?? ''), revise, forms.revised),
-        publish: action('proposal:proposal:publish', (_, id) => ({ proposal: id ?? '' }), publish, forms.recorded),
-        withdraw: action('proposal:proposal:withdraw', (_, id) => ({ proposal: id ?? '' }), withdraw, forms.recorded),
-        author: action('proposal:author:add', (form, id) => forms.add(form, id ?? ''), add, forms.added),
+        draft: command('proposal:proposal:draft', (form) => forms.draft(form), draft, forms.drafted),
+        revise: command('proposal:proposal:revise', (form, id) => forms.revise(form, id ?? ''), revise, forms.revised),
+        publish: command('proposal:proposal:publish', (_, id) => ({ proposal: id ?? '' }), publish, forms.recorded),
+        withdraw: command('proposal:proposal:withdraw', (_, id) => ({ proposal: id ?? '' }), withdraw, forms.recorded),
+        author: command('proposal:author:add', (form, id) => forms.add(form, id ?? ''), add, forms.added),
       },
     },
   },

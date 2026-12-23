@@ -1,11 +1,11 @@
 import type { Moves } from '@cella/org-models'
 import { refusal, type Db } from '@cella/org-db'
-import type { actions } from '../../shared/models/actions.ts'
+import type { actions } from '../../shared/models/commands.ts'
 import { event, evolve, versions, type Evolved } from '../../shared/models/evolve.ts'
 import { status } from '../../shared/models/status.ts'
 import type { By, Members, Open } from '../ports/index.ts'
 
-type Action = keyof typeof actions
+type Command = keyof typeof actions
 
 // What membership's handlers share: each makes or moves a membership by a
 // load, an evolve and an append (architecture.md, "Handlers"), a move
@@ -14,7 +14,7 @@ type Action = keyof typeof actions
 
 // The command read as the domain event its entry will be, by the actor
 // on the verdict date.
-export const happened = (op: Action, payload: { member: string } & Record<string, unknown>, by: By) =>
+export const happened = (op: Command, payload: { member: string } & Record<string, unknown>, by: By) =>
   event({ n: 0, op, actor: by.actor, date: by.today, payload, v: versions })!
 
 // A refusal naming no one, as the lifecycle trigger's do: a carried write
@@ -44,7 +44,7 @@ export const loading = (member: string, open: Open, none: () => Error) => async 
 // event and appends what evolve left only where it is still as loaded,
 // its version, so a load another write moved past is refused as stale.
 // It returns what evolve left.
-export async function moving(port: Members, op: Action, payload: { member: string } & Record<string, unknown>, s: Evolved): Promise<Evolved> {
+export async function moving(port: Members, op: Command, payload: { member: string } & Record<string, unknown>, s: Evolved): Promise<Evolved> {
   const by = await port.by()
   const move = (status.moves as Moves)[op]
   if (!move.from.includes(s.status)) {

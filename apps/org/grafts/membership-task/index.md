@@ -1,6 +1,6 @@
 +++
 title = "membership-task"
-updated = 2026-12-20
+updated = 2026-12-22
 +++
 
 Who does a task. A task without an assignee is unassigned, not invalid.
@@ -42,7 +42,7 @@ Its reads of an assignment read it through `circle.linked`, so an assignment sho
 
 `_tests/reads.test.ts` (`cella test slice membership-task`) holds each as a reader of the task alone, of the member alone and of both.
 
-## Actions
+## Commands
 
 | Action | Label | Power | Atomic | Why |
 |---|---|---|---|---|
@@ -63,7 +63,7 @@ Every command takes a list of items and answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
-logged the call. Its label in `shared/models/actions.ts` declares
+logged the call. Its label in `shared/models/commands.ts` declares
 `atomic`, as the table says: an assign of several tasks assigns each
 one it can. A call of several is one entry, signed once; a call of one
 is the entry it always was. Its api names the write `assignTask`, its

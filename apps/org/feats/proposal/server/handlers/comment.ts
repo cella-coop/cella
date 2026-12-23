@@ -1,12 +1,12 @@
-import type { Outcome } from '@cella/org-actions'
+import type { Outcome } from '@cella/org-commands'
 import { refusal, write, type Db, type Deps } from '@cella/org-db'
 import { thread } from '@cella/org-body/models'
-import type { actions } from '../../shared/models/actions.ts'
+import type { actions } from '../../shared/models/commands.ts'
 import type { CommentDone, CommentPost, CommentPosted, CommentReact, CommentResolve } from '../../shared/models/comment.ts'
 import type { Of, OpenThreads } from '../ports/index.ts'
 
-type Action = keyof typeof actions
-type Out<O extends Action, T> = Promise<Outcome<(typeof actions)[O], T>>
+type Command = keyof typeof actions
+type Out<O extends Command, T> = Promise<Outcome<(typeof actions)[O], T>>
 
 // The proposal a post names, as its reader loads it: its owning circle.
 const onProposal = (proposal: string, open: OpenThreads) => async (db: Db): Promise<string> => {
@@ -44,7 +44,7 @@ const ofComment = (comment: number, open: OpenThreads) => async (db: Db): Promis
 export async function postComment(input: CommentPost, deps: Deps, open: OpenThreads): Out<'proposal:comment:post', CommentPosted> {
   const mentions = thread.mentioned(input.text)
   return write(deps, {
-    op: 'proposal:comment:post' satisfies Action,
+    op: 'proposal:comment:post' satisfies Command,
     request: input,
     load: onProposal(input.proposal, open),
     state: async (tx) => {
@@ -59,7 +59,7 @@ export async function postComment(input: CommentPost, deps: Deps, open: OpenThre
 // last write wins. `proposal.resolves` refuses a reply, naming its root.
 export async function resolveComment(input: CommentResolve, deps: Deps, open: OpenThreads): Out<'proposal:comment:resolve', CommentDone> {
   return write(deps, {
-    op: 'proposal:comment:resolve' satisfies Action,
+    op: 'proposal:comment:resolve' satisfies Command,
     request: input,
     load: ofComment(input.comment, open),
     state: async (tx) => {
@@ -79,7 +79,7 @@ export async function resolveComment(input: CommentResolve, deps: Deps, open: Op
 // circle and the rule that turned them off.
 export async function reactToComment(input: CommentReact, deps: Deps, open: OpenThreads): Out<'proposal:comment:react', CommentDone> {
   return write(deps, {
-    op: 'proposal:comment:react' satisfies Action,
+    op: 'proposal:comment:react' satisfies Command,
     request: input,
     load: ofComment(input.comment, open),
     state: async (tx) => {

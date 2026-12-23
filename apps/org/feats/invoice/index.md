@@ -1,6 +1,6 @@
 +++
 title = "Invoice"
-updated = 2026-12-20
+updated = 2026-12-22
 +++
 
 What the coop bills: issue an invoice, send it, record what is paid
@@ -35,7 +35,7 @@ from the payments, the total and `due`. A draft has no
 number; issuing gives it the next one and freezes it. A voided invoice
 keeps its number, and the void posts a credit note.
 
-## Actions
+## Commands
 
 | Action | Label | Atomic | Why |
 |---|---|---|---|
@@ -62,7 +62,7 @@ Every command takes a list of items and answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
-logged the call. Its label in `shared/models/actions.ts` declares
+logged the call. Its label in `shared/models/commands.ts` declares
 `atomic`, as the table says: an issue of several invoices issues each
 one its rules let stand, numbered in the call's order, and one refused
 spends no number, so the next item takes it and the series keeps no

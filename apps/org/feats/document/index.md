@@ -113,7 +113,7 @@ documents, edited together and adopted as their own text.
 Editing never stops: a document with an adopted version keeps a live
 draft, and the next adoption names a later version.
 
-## Actions
+## Commands
 
 | Action | Label | Atomic | Why |
 |---|---|---|---|
@@ -128,7 +128,7 @@ Every command takes a list of items and answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry
-that logged the call. Its label in `shared/models/actions.ts` declares
+that logged the call. Its label in `shared/models/commands.ts` declares
 `atomic`, as the table says: a creation, a version or a comment of
 several applies each one that stands, each a fact of its own; an edit
 of several applies all or none, its updates one sequence, each built

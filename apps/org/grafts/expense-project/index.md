@@ -1,6 +1,6 @@
 +++
 title = "expense-project"
-updated = 2026-12-20
+updated = 2026-12-22
 +++
 
 The project an expense was spent for, to bill on to its client; an
@@ -39,7 +39,7 @@ Its reads of a filing read it through `circle.linked`, so a filing shows to a re
 
 Each reads only a filing whose own record its reader reads: an expense's project only of an expense they read, a project's expenses only of a project they read. `_tests/reads.test.ts` (`cella test slice expense-project`) holds each as a reader of the expense alone, of the project alone and of both.
 
-## Actions
+## Commands
 
 `expense-project:expense:rebill` (confluent, `claim-expense`, every employee's right, each item alone): files an expense
 under a project, replacing any it was under; the last filing wins.
@@ -67,7 +67,7 @@ Every command takes a list of items and answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
-logged the call. Its label in `shared/models/actions.ts` declares
+logged the call. Its label in `shared/models/commands.ts` declares
 `atomic` `false`: a filing of several expenses files each one it can. A
 call of several is one entry, signed once; a call of one is the entry
 it always was. Its api names the write `rebillExpense`, its verb and

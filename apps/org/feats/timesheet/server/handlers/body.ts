@@ -1,11 +1,11 @@
 import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
-import { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/commands.ts'
 import type { BodySave, BodySaved } from '../../shared/models/body.ts'
 import type { Evolved } from '../../shared/models/evolve.ts'
 import type { Open } from '../ports/index.ts'
 import { loading } from './timesheet.ts'
 
-type Action = keyof typeof actions
+type Command = keyof typeof actions
 type Asked = { atomic?: boolean }
 
 // Saves a record's body: the merged snapshot an editor's browser signs,
@@ -20,7 +20,7 @@ const saving = (input: BodySave, open: Open): Write<BodySaved, Evolved> => {
   let snapshot: unknown = null
   let replaced = ''
   return {
-    op: 'timesheet:body:save' satisfies Action,
+    op: 'timesheet:body:save' satisfies Command,
     request: input,
     load: loading(input.timesheet, open),
     state: async (tx) => {

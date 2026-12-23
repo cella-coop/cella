@@ -1,17 +1,17 @@
 import { atomic, call, personal, refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
 import { day, decide, words, type Declared } from '@cella/org-models'
-import { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/commands.ts'
 import { event, evolve, versions, type Evolved } from '../../shared/models/evolve.ts'
 import type { Add, Added, Minute, Minuted, Move, Moved, Remove, Removed, Schedule, Scheduled, Settle, Settled } from '../../shared/models/meeting.ts'
 import { known, onItsDay, rules } from '../../shared/models/rules.ts'
 import type { By, Meetings, Open } from '../ports/index.ts'
 
-type Action = keyof typeof actions
+type Command = keyof typeof actions
 type Asked = { atomic?: boolean }
 
 // A call of `op`, its items' writes, atomic as its label declares
 // (architecture.md, "Plural calls").
-const calling = <T>(op: Action, writes: Write<T>[], deps: Deps, o: Asked): Promise<Called<T>> => call(deps, op, atomic(actions[op], o.atomic), writes)
+const calling = <T>(op: Command, writes: Write<T>[], deps: Deps, o: Asked): Promise<Called<T>> => call(deps, op, atomic(actions[op], o.atomic), writes)
 
 // Each handler reaches the database only through the Meetings port,
 // which `open` opens on the write's transaction; the api hands it the pg
@@ -23,7 +23,7 @@ const calling = <T>(op: Action, writes: Write<T>[], deps: Deps, o: Asked): Promi
 
 // The command read as the domain event its entry will be, by the actor
 // on the verdict date.
-const happened = (op: Action, payload: Record<string, unknown>, by: By) =>
+const happened = (op: Command, payload: Record<string, unknown>, by: By) =>
   event({ n: 0, op, actor: by.actor, date: by.today, payload, v: versions })!
 
 // The presenter stands as a commitment the notary makes as it settles;
@@ -32,7 +32,7 @@ const pending = { $commit: '' }
 
 // Decides by meeting's rules over the meeting evolve leaves, so a write
 // they refuse is refused before anything is written, in the rule's words.
-const decided = (op: Action, s: Evolved, by: By): Evolved => {
+const decided = (op: Command, s: Evolved, by: By): Evolved => {
   const state = {
     named: s.id,
     id: s.id,
@@ -100,7 +100,7 @@ const has = (s: Evolved, item: number) => {
 // Evolves the meeting by the command's event, judges it by the rules,
 // and appends what changed, refused where the append changed no row: a
 // meeting another write settled since, or an item another removed.
-const evolving = async (port: Meetings, op: Action, s: Evolved, by: By, payload: Record<string, unknown>, presenters?: Record<number, string>) => {
+const evolving = async (port: Meetings, op: Command, s: Evolved, by: By, payload: Record<string, unknown>, presenters?: Record<number, string>) => {
   const next = decided(op, evolve(s, happened(op, { meeting: s.id, ...payload }, by)), by)
   if (!(await port.append(next, s, presenters))) {
     throw refusal(`${s.id} moved on since it was read`)
@@ -115,7 +115,7 @@ const evolving = async (port: Meetings, op: Action, s: Evolved, by: By, payload:
 // payload names the circle the meeting is written in, as its row holds
 // it, which the guards read.
 const scheduling = (input: Schedule, open: Open): Write<Scheduled> => ({
-  op: 'meeting:meeting:schedule' satisfies Action,
+  op: 'meeting:meeting:schedule' satisfies Command,
   request: input,
   state: async (tx) => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(input.day) || !/^\d{2}:\d{2}$/.test(input.time)) {
@@ -147,7 +147,7 @@ export async function schedule(items: readonly Schedule[], deps: Deps, open: Ope
 // the guards read. An item for no meeting is refused, as the guards word
 // it.
 export const adding = (input: Add, open: Open): Write<Added> => ({
-  op: 'meeting:item:add' satisfies Action,
+  op: 'meeting:item:add' satisfies Command,
   request: input,
   load: loading(input.meeting, open),
   state: async (tx) => {
@@ -179,7 +179,7 @@ export async function add(items: readonly Add[], deps: Deps, open: Open, o: Aske
 // guards read. Each item of a call loads the agenda the items before it
 // left.
 const moving = (input: Move, open: Open): Write<Moved> => ({
-  op: 'meeting:item:move' satisfies Action,
+  op: 'meeting:item:move' satisfies Command,
   request: input,
   load: itemLoading(input.meeting, input.item, open),
   state: async (tx) => {
@@ -207,7 +207,7 @@ export async function move(items: readonly Move[], deps: Deps, open: Open, o: As
 // Removes an item from the agenda. The payload names the item's circle,
 // its meeting's, which the guards read.
 const removing = (input: Remove, open: Open): Write<Removed> => ({
-  op: 'meeting:item:remove' satisfies Action,
+  op: 'meeting:item:remove' satisfies Command,
   request: input,
   load: itemLoading(input.meeting, input.item, open),
   state: async (tx) => {
@@ -264,7 +264,7 @@ export const cancel = settle('meeting:meeting:cancel', 'cancelled')
 // it. A graft that keeps the minutes somewhere, as a document, runs this
 // in its own write.
 export const minuting = (input: Minute, open: Open): Write<Minuted> => ({
-  op: 'meeting:meeting:minute' satisfies Action,
+  op: 'meeting:meeting:minute' satisfies Command,
   request: input,
   load: loading(input.meeting, open),
   state: async (tx) => {

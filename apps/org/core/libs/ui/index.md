@@ -946,7 +946,7 @@ draws.
   it unavailable, `aria-disabled` and kept focusable, a press doing
   nothing, with the reason as its tooltip (`tipped`) and its description; a filled tone, `primary`,
   `info`, `danger` or `positive`, is one of the brand's cells, as the site's row of
-  actions is, from the same geometry (`@cella/brand`'s `actions.ts`):
+  actions is, from the same geometry (`@cella/brand`'s `commands.ts`):
   flat along its top and foot, its ends pointed past its words; a row
   of actions marks itself a run (`data-run`, as a page's header, a
   panel's footer, a form's submit row and a dialog's buttons do), its
@@ -1036,7 +1036,7 @@ draws.
   `AddReaction`, `Remark`, `Rich` and `RichField`, `Icon`
   (Phosphor, duotone, or regular or fill, the weights a page carries), `Outcome` (the last write's outcome, with what plugins' effects did after it (`listed`), floating
   until dismissed above the demo's banner: each write by its action's
-  words from `@cella/org-actions` (`Approve expense`), what came of it in
+  words from `@cella/org-commands` (`Approve expense`), what came of it in
   plain words (`Approved`, `Refused`) and, if refused, the guard's reason,
   with where the notary keeps it, quietly: a settled write's log entry,
   linked to its page; a write of

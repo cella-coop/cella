@@ -1,5 +1,5 @@
 import { atomic, call, done, single, write, type Deps, type Done, type Write } from '@cella/org-db'
-import type { Pending, Permission, Refused, Settled } from '@cella/org-actions'
+import type { Pending, Permission, Refused, Settled } from '@cella/org-commands'
 import { admitting, excludeMember, reinstateMember, suspendMember } from '@cella/org-membership/api'
 import { addSeat, amending, arranging, create, enabling, hiding, install, makeRole, remaking, removeSeat, retire, seatRole, seating, showing, unseatRole } from '@cella/org-circle/api'
 import { actions } from '@cella/org-circle/models'

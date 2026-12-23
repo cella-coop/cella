@@ -1,5 +1,5 @@
 import { atomic, call, erasure, type Called, type Deps } from '@cella/org-db'
-import { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/commands.ts'
 import type { Erase } from '../../shared/models/member.ts'
 
 const op = 'membership:member:erase' satisfies keyof typeof actions

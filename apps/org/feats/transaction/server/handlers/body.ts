@@ -1,11 +1,11 @@
 import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
-import { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/commands.ts'
 import type { BodySave, BodySaved } from '../../shared/models/body.ts'
 import type { Evolved } from '../../shared/models/evolve.ts'
 import type { OpenEntries } from '../ports/index.ts'
 import { loading } from './record.ts'
 
-type Action = keyof typeof actions
+type Command = keyof typeof actions
 
 // One record's save: the merged snapshot an editor's browser signs,
 // with who contributed since the last save, each of whom the feat's
@@ -20,7 +20,7 @@ const saving = (input: BodySave, open: OpenEntries): Write<BodySaved, Evolved> =
   let snapshot: unknown = null
   let replaced = ''
   return {
-    op: 'transaction:body:save' satisfies Action,
+    op: 'transaction:body:save' satisfies Command,
     request: input,
     load: loading(input.transaction, open),
     state: async (tx) => {

@@ -8,7 +8,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { linksOnly, opsOf } from '../linking.mjs'
 
-const actions = (...ops) => `export const actions = {\n${ops.map((op) => `  '${op}': confluent({ power: 'x' }),`).join('\n')}\n} satisfies Actions`
+const actions = (...ops) => `export const actions = {\n${ops.map((op) => `  '${op}': confluent({ power: 'x' }),`).join('\n')}\n} satisfies Commands`
 const guard = (schema) => `CREATE FUNCTION ${schema}.files(payload jsonb) RETURNS text LANGUAGE sql STABLE BEGIN ATOMIC SELECT NULL; END;
 INSERT INTO cella.guard (op, fn, owner) VALUES ('x:y:attach', '${schema}.files(jsonb)', 'x');`
 const fold = (schema) => `CREATE FUNCTION ${schema}.fold_attach(entry jsonb) RETURNS void LANGUAGE plpgsql AS $$ BEGIN END $$;

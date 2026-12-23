@@ -1,6 +1,6 @@
 +++
 title = "expense-file"
-updated = 2026-12-20
+updated = 2026-12-22
 +++
 
 The receipts on an expense: files of class `expense-receipt` about its
@@ -26,7 +26,7 @@ either of whose ends their reader reads
 shows to a reader of either end, the other as Restricted
 ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
-## Actions
+## Commands
 
 - `expense:expense:capture`, the expense feat's claim, replaced by one
   carrying its receipt: the claim, then the receipt stored and attached,
@@ -62,7 +62,7 @@ Every command takes a list of items and answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
-logged the call. Its label in `shared/models/actions.ts` declares
+logged the call. Its label in `shared/models/commands.ts` declares
 `atomic` `false`: an attach of several receipts attaches each one it
 can, a refused one leaving no file. A call of several is one entry,
 signed once; a call of one is the entry it always was. Its api names

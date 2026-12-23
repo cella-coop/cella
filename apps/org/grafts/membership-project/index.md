@@ -1,6 +1,6 @@
 +++
 title = "membership-project"
-updated = 2026-12-20
+updated = 2026-12-22
 +++
 
 Shares of a project's budget: a right granted to a member to spend up to
@@ -84,7 +84,7 @@ Its reads of a project's members read its tenures by `circle.seat`, each of a pr
 
 Its share's trigger reads the project by project's `project.pinned`, which locks its row FOR UPDATE as its reader. Its guards read them as `cella_guards`, whom the feats' row-level policies let read the whole, so a guard judging past what its reader reads needs no feat's guard query.
 
-## Actions
+## Commands
 
 | Action | Label | Power | Atomic | Why |
 |---|---|---|---|---|
@@ -95,7 +95,7 @@ Every command takes a list of items and answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
-logged the call. Its label in `shared/models/actions.ts` declares
+logged the call. Its label in `shared/models/commands.ts` declares
 `atomic`, as the table says: a call's shares are one split of the
 budget, granted all or none, each item seeing what the items before it
 spent, so a call that spends past what is left grants nothing; a placing

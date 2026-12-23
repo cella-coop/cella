@@ -1,6 +1,6 @@
 +++
 title = "invoice-transaction"
-updated = 2026-12-21
+updated = 2026-12-22
 +++
 
 An issued invoice, its payments and its void post balanced transactions,
@@ -160,7 +160,7 @@ what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
 logged the call. The graft has no label of its own: each
 command is the invoice feat's, atomic as its label in the invoice
-feat's `shared/models/actions.ts` declares: an issue and a payment
+feat's `shared/models/commands.ts` declares: an issue and a payment
 `false`, each invoice or payment of a call standing alone, a refused
 issue spending no number and posting nothing; a void `true`, a call
 of several voided whole or not. Its api names the writes `issue`,

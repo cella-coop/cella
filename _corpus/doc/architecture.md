@@ -19,11 +19,10 @@ The design is the Cella Architecture page, version 94, its text on the
 box at `/srv/designs/cella-architecture-v94.md`.
 
 The sections after [Open](#open) say how each axiom is built today, in
-the code's own names. This page calls a call that writes a
-**command**; the code and those sections still call it an **action**
-(`models/actions.ts`, `cella:<feat>:<verb>` permissions, `## Actions`
-below), until the layout stream renames them. The tree they describe
-is today's, [the tree](#the-tree); [on disk](#on-disk) is where the
+the code's own names. A call that writes is a **command**, declared
+with its label in its slice's `shared/models/commands.ts`
+([commands](#commands)), its permission `cella:<feat>:<verb>`. The
+tree they describe is today's, [the tree](#the-tree); [on disk](#on-disk) is where the
 axioms put each part, and maps today's paths to it.
 
 ## Which feats work together
@@ -72,7 +71,7 @@ apps/org/                      one coop's app
     grafts/                    its own grafts
       circle-person/         1  tenures
       circle-policy/         1
-    libs/                    2  shared code: actions, analytics, body, crypto, db,
+    libs/                    2  shared code: analytics, body, commands, crypto, db,
                                 guards, keystore, log, models, pdf, plugins, sign,
                                 sockets, ui, vat; gobl, the invoice codec's
                                 standard (proposed)
@@ -738,9 +737,9 @@ would fix it. **Evolve** applies the domain events to make the next
 state, and the notary signs them into the log. The words are [the
 glossary's](glossary.md#state); the checks that hold them are in
 [Sealing](#i-sealing), [Layering](#iii-layering) and
-[Evolution](#v-evolution), each labelled. Today's code calls a command
-an action and runs each one's evolve in SQL, as its fold:
-[actions](#actions) and [folds](#folds) say how the notary holds it now.
+[Evolution](#v-evolution), each labelled. Today's code runs each
+command's evolve in SQL, as its fold: [commands](#commands) and
+[folds](#folds) say how the notary holds it now.
 Expense's, task's, project's, timesheet's, bill's, invoice's, payslip's,
 account's, file's and import's live writes run their evolve in
 TypeScript: their handlers load, decide, evolve and append
@@ -1082,7 +1081,7 @@ Expense's calls are the first built so, and every slice's follow them,
 core's feats and grafts, feats and grafts, but proposal's and
 motion-proposal's, which the motion stream removes after the refactor
 ([layers and state](#layers-and-state)). Each command's label in its
-`models/actions.ts` declares `atomic`: `true`, all or nothing; `false`,
+`models/commands.ts` declares `atomic`: `true`, all or nothing; `false`,
 each item alone; or `'caller'`, which its caller chooses per call, all
 or nothing where it does not. Its handlers map each item to the write
 its command made of one, and core's db runs them as one call (`call`,
@@ -1121,7 +1120,7 @@ joins that its slice serves in the feat's place, its handlers writing
 it, by the function that command's op names, atomic as that feat's
 label declares, as bill-transaction's `approve` and `pay` replace
 bill's own.
-A slice declaring no command, which holds no `models/actions.ts`, as
+A slice declaring no command, which holds no `models/commands.ts`, as
 the governance grafts declare none, has no label to hold, and its reads
 by id take the ids they read as every slice's do; a slice exporting no
 `./api`, as account-returns, employment-timesheet and core's
@@ -2179,7 +2178,7 @@ through the record as a form does (the kit's `useIntend`), so a write
 its page predicts shows at once there too. project-task's filing of a
 task is a property, which the kit shows at once. A create predicts nothing: the record
 it makes no page shows before it stands, as long as the server numbers
-it ([actions](#actions)), so employment's, file's, import's and report's
+it ([commands](#commands)), so employment's, file's, import's and report's
 forms, core field's Define, meeting's agenda item,
 invoice-transaction's payment, expense-file's claim and receipt,
 account-membership-transaction's payment in and draw, document-meeting's
@@ -2622,8 +2621,8 @@ check pruned`, which type-checks each feat on core alone, leaves every
 plugin out with the grafts.
 
 It holds no memory, and the checks refuse what would give it one:
-`sql-check` refuses SQL anywhere in `plugins/`; `feat-check` refuses an
-action declared there, by a `models/actions.ts` or an import of the
+`sql-check` refuses SQL anywhere in `plugins/`; `feat-check` refuses a
+command declared there, by a `models/commands.ts` or an import of the
 labels (its commands), a `handlers/` layer (its handlers), and a
 `drivers/` layer, a `models/status.ts` or module-level mutable state
 (its state); and `writes` refuses any write its TypeScript makes, as it
@@ -2682,7 +2681,7 @@ its members
 a graft's reach, `cella.reach`, opens the rows it names to whoever it
 names, and a personal record reads to its own person alone
 ([reading](#reading)). Power is never a record's: a command's is held
-over a circle, by a mandate on a role seated in it ([actions](#actions)).
+over a circle, by a mandate on a role seated in it ([commands](#commands)).
 
 | | |
 |---|---|
@@ -3349,7 +3348,7 @@ unless `--wait` says otherwise. A key made and not yet enrolled stays
 in the keystore, so `cella device enrol` run again prints the same link.
 It is revoked by `person:device:revoke`, signed by another of the
 person's devices, since a device never revokes itself
-([person](../../apps/org/core/feats/person/index.md#actions)): `cella
+([person](../../apps/org/core/feats/person/index.md#commands)): `cella
 device revoke` prints the link to Account settings, where the person
 revokes it, waits until its key opens no session, and only then takes
 the key from the keystore and the scope's line; a key no session opens
@@ -4553,7 +4552,7 @@ maps the paths above a slice.
 | Today, under `core/ts/src/` | Target |
 |---|---|
 | `models/` | `shared/models`, with rules, sockets and the command declarations |
-| `models/actions.ts` | commands declared in `shared/models`, with public, served and atomic |
+| `models/commands.ts` | commands declared in `shared/models`, with public, served and atomic |
 | `api/` | `server/api`: commands, queries and importers, plural; plugs and view handles move to `client/api` |
 | `app/`, `components/` | `client/api/views`, mounted by spec, and `client/components` |
 | `handlers/`, `drivers/`, `hooks/` | `server/handlers`, `server/drivers/pg`, `client/hooks` |
@@ -4643,7 +4642,7 @@ disk](#on-disk) maps each path the axioms move.
 
 ```mermaid
 flowchart BT
-  core["apps/org/core: actions, circle, person, crypto, log, keystore, …"]
+  core["apps/org/core: commands, circle, person, crypto, log, keystore, …"]
   membership["feats/membership"]
   motion["feats/motion"]
   graft["grafts/membership-motion"]
@@ -4670,12 +4669,12 @@ refuses a `feat.toml` at an app's root. A node holds:
 - `core/` — what the feat is, and the libraries its children and grafts
   build on, one package each (`core/libs/<lib>/ts`, `core/libs/<lib>/rs`). The app's
   core is its shared layer, of two kinds. Its **libraries** own no schema:
-  `actions` (labels, permissions, outcomes), `crypto`, `log`, `keystore`,
+  `commands` (labels, permissions, outcomes), `crypto`, `log`, `keystore`,
   `guards` (the pure guard primitives), `body` (a record's free-form
   content as a Loro tree of blocks, and the block editor,
   [body](../../apps/org/core/libs/body/index.md)), `notary` (the `cella`
-  Postgres extension over them), `db` (an action's transaction), `sign` (a device's
-  signature on an action), `vat` (a document's lines, their amounts and
+  Postgres extension over them), `db` (a command's transaction), `sign` (a device's
+  signature on a command), `vat` (a document's lines, their amounts and
   VAT, which invoices and bills share), `pdf`, `ui` (the shell's tokens
   and components) and later `auth`. Its **core feats**, in its
   `feats/` (`core/feats/<feat>/`), each own a
@@ -4766,12 +4765,12 @@ one.
 Circles, roles, tenures and mandates are core, as groups are in standard
 RBAC: every feat builds on them, so none is a feat of `feats/`.
 `apps/org/core/feats/circle` is a core feat of org's core, with SQL, a shell
-slice and actions of its own: the circles and their roles, the grantees, mandates and rights, and
+slice and commands of its own: the circles and their roles, the grantees, mandates and rights, and
 the members of each circle and the tenures of each role, with the seats
 read from them. Its tables are in the `circle` schema, which every feat's
-and graft's SQL may reference as it references `cella.*`; its actions,
+and graft's SQL may reference as it references `cella.*`; its commands,
 `circle:circle:create`, `circle:seat:add` and `circle:seat:remove` among them, are
-named for it and declared in its `models/actions.ts` as a feat's are,
+named for it and declared in its `models/commands.ts` as a feat's are,
 and any slice may guard them. It knows no feat, nor the people: who may
 use a power, `circle_person.may`, and the authority every read asks
 read the seats and the people both, so they are core's graft
@@ -4799,13 +4798,13 @@ register, `circle-policy` ([core grafts](#core-grafts)).
 People are core as circles are: every feat comes to name them, as a
 comment's author, a mention, a task's assignee or an expense's claimant,
 so none holds them. `apps/org/core/feats/person` is a core feat of org's core
-with SQL, a shell slice and actions of its own: the people, their
+with SQL, a shell slice and commands of its own: the people, their
 devices and the keyring that checks every signature, the rights
 registry, and the inbox, what waits on the acting person. Its tables are
 in the `person` schema, which every feat's and graft's SQL may reference
 as it references `circle.*`, a foreign key into `person.person` among
-them; its actions are named for it and declared in its
-`models/actions.ts`. It knows no feat: membership, employment and contact are
+them; its commands are named for it and declared in its
+`models/commands.ts`. It knows no feat: membership, employment and contact are
 feats of the app whose rows name a core person, as a feat's rows name a
 circle, and membership and employment each register the right their
 people hold
@@ -5009,13 +5008,13 @@ its node holds them all, that it joins no feat with one nested in it, that
 a feat's name is unique in its app, that a package's relative imports stay
 inside it, that its exports' targets sit in the layers they name, that no
 module re-exports another package of the tree, that only a node's root
-imports a slice's `./app`, and that a feat's or graft's actions are named for it and
-declared in its `models/actions.ts` alone. Through
+imports a slice's `./app`, and that a feat's or graft's commands are named for it and
+declared in its `models/commands.ts` alone. Through
 `tools/sql-check.mjs` it checks every SQL file (see [SQL](#sql)), and
-through `tools/powers.mjs` that the power each action's label names in
-`actions.ts` is the one its SQL registers in `cella.power`, and that an
-action with no power declares a check its SQL backs
-([actions](#actions)), and
+through `tools/powers.mjs` that the power each command's label names in
+`commands.ts` is the one its SQL registers in `cella.power`, and that an
+command with no power declares a check its SQL backs
+([commands](#commands)), and
 through `tools/writes.mjs` that no feat or graft writes a table it does
 not own, with no exceptions ([writes stay
 home](#writes-stay-home)). It places a node's core packages too, and
@@ -5124,7 +5123,7 @@ No foreign key crosses a feat boundary. A feat handles an unlinked entity
 gracefully: an invoice without a contact is unbilled, not invalid. The graft
 adds the link.
 
-A graft may also own actions on the relationship it holds, such as who
+A graft may also own commands on the relationship it holds, such as who
 holds a seat: its permission is `<graft>:<entity>:<verb>`, served as
 `POST /api/<graft>/<verb>`, the same pattern as a feat's.
 
@@ -5156,8 +5155,8 @@ and whether each counts, both core's, and the motion, so it is the
 motion feat's, and so is everything that counts the roll: no graft
 computes it. A lower graft that needs what a
 higher one decides declares it through a feat they share: a graft that
-cites a motion lists its action in `motion.cites`, and the graft that
-counts the roll attaches its guard to every action listed, so neither reads the
+cites a motion lists its command in `motion.cites`, and the graft that
+counts the roll attaches its guard to every command listed, so neither reads the
 other.
 
 ### Writes stay home
@@ -5168,11 +5167,11 @@ lower-order grafts, and writes only its own schema. It changes a feat
 only by calling that feat's published write from its handler, inside
 the one `write`, as `invoice-transaction` calls `record()` from
 `@cella/org-transaction/api`. It reacts to a feat's write through its
-server slice's `on`, inside that write's transaction, and it refuses a feat's action by a guard
+server slice's `on`, inside that write's transaction, and it refuses a feat's command by a guard
 on it in `cella.guard`, which the notary runs. It never uses a
 trigger on the feat's table for either. What a graft would only copy
 from a feat's row it reads by a view in its own schema, as
-`document_motion.adoption` reads what each action to adopt names. A nested feat changes its
+`document_motion.adoption` reads what each command to adopt names. A nested feat changes its
 parent's rows the same way, through the parent's write. No SQL of a
 feat or a graft inserts, updates, deletes, merges or truncates a table
 outside its own schema, or makes a trigger on one; it writes `cella.*`
@@ -5182,9 +5181,9 @@ library's, and it writes `cella.*` only to register. The notary alone
 writes the log, and `write` in `@cella/org-db` alone calls it to:
 `cella.begin`, `cella.submit` and `cella.follow`.
 
-What follows a passed motion is its carried actions, never a trigger.
-Each is its owner's published action, run in the close's transaction as
-an effect citing the close and the action's number, its actor whoever
+What follows a passed motion is its carried commands, never a trigger.
+Each is its owner's published command, run in the close's transaction as
+an effect citing the close and the command's number, its actor whoever
 closed the motion, and judged by its own guards: `membership-motion` carries out a suspension or an
 exclusion through the membership feat's, and the graft that knows what
 follows an admission or an exit reacts to it through `on`.
@@ -5224,24 +5223,24 @@ A feat that keeps a register its extenders fill owns it the same way.
 The extenders register through a function the feat publishes, and that
 function, the feat's own code, writes the row: a graft's migration calls
 it and never inserts the row itself. `membership-motion` registers
-`admit`, an action a motion can carry, with the action that carries it
-out, by `motion.register_carries`, and its admission's action, which
+`admit`, a command a motion can carry, with the command that carries it
+out, by `motion.register_carries`, and its admission's command, which
 cites the motion that passed, with the power its collective mandate
 grants, by `motion.register_cite`. The register is how the feat finds
 what its extenders bring, and it knows none of them by name. A guard
-that covers every action listed is registered by
-`motion.register_cite_guard`, which attaches it to every action listed
+that covers every command listed is registered by
+`motion.register_cite_guard`, which attaches it to every command listed
 so far, and `motion.register_cite` attaches each guard so registered to
-the action it lists, whichever migrated first, so no graft puts a
+the command it lists, whichever migrated first, so no graft puts a
 trigger on the register: the motion feat's own, that the motion
 passed on its roll and that the motion's circle holds a collective
-mandate for the action's power. The journal's line
+mandate for the command's power. The journal's line
 checks are registered the same way: `account-transaction` registers
 that a line's account exists and its period is open by
 `transaction.register_line_check`, and the transaction feat's own
 trigger runs every check registered before each line is inserted, so
 no graft puts a trigger on the journal. `cella check feats` reads each
-call's literal action and power as it reads a literal row. A register
+call's literal command and power as it reads a literal row. A register
 holds each function as a `regprocedure`, its name and its arguments'
 types, and calls it by its schema-qualified name with each argument
 cast to the type it was registered with, so a function overloaded
@@ -5467,11 +5466,11 @@ can see, and review holds it.
   members approved it is the `motion-returns` graft's, and that the
   year's books are closed `account-returns`'s.
 - An actor holds a power by a mandate covering the record's owning
-  circle: one guard on every action with a power, core's graft
+  circle: one guard on every command with a power, core's graft
   `circle-person`'s (`circle_person.empowered`), since who may act is
   core's to say ([circles are core](#circles-are-core)); whether a
   scope covers a circle is core's rule (`circle.covers`), and no slice
-  checks a scope again ([actions](#actions)).
+  checks a scope again ([commands](#commands)).
 - A feature's write in a circle that has not enabled it is refused: one
   guard on every op a feat or a graft registers a power for, core
   circle's (`circle.enabling`), since what a circle enables is core's
@@ -5567,7 +5566,7 @@ key refuses it, and so is a record of no circle. Ownership grants
 nothing by itself: it is the label a permission's scope is read against,
 and a seat in the circle gives no access to its records. A record's
 parts within its feat, a project's milestones, a meeting's agenda, a
-motion's stances, actions and messages, a document's updates, versions,
+motion's stances, commands and messages, a document's updates, versions,
 comments and adoptions and a bill's lines, are in its circle: the feat's
 trigger copies it into each as it is made. A graft's row is the root's
 unless its write names a circle; the circle a graft's write names in its
@@ -5590,9 +5589,9 @@ that creates, alters, indexes, drops or grants outside its own schema;
 holds a foreign key out of it but its owning circle's or a grantee's; names no owning
 circle in a table that is no registry; reads a policy's wording
 (`policy.wording`, [policies](#policies)); writes `cella.*` other than to register,
-under its own name, its guards on its own actions, those of the feats it
+under its own name, its guards on its own commands, those of the feats it
 joins, those of the lower-order grafts it builds on and core's circles', the power each of
-its own actions needs as a literal row, the powers that read the rows of its
+its own commands needs as a literal row, the powers that read the rows of its
 own feat or of the feats it joins (`cella.reading`), the authority that
 says who holds a power (`cella.authority`), a feat only the keyring, or
 a graft only what opens a joined feat's rows to more readers
@@ -5640,7 +5639,7 @@ in, `circle = ANY ((SELECT circle.reads(<feats>))::text[])`, asked once per
 query: the circles a mandate of theirs for `read`, the read group's
 power, covers, or one for a power the feats whose table it is name as
 reading their rows in `cella.reading`, Expense's `approve-expense`
-among them, by its scope ([the scope](#actions)). A write's transaction
+among them, by its scope ([the scope](#commands)). A write's transaction
 and the guards role read the whole; ownership grants nothing by itself,
 and a seat nothing without a mandate. A record is the same whoever
 reads it, and reading passes no notary.
@@ -6185,7 +6184,7 @@ file anywhere else fails `cella test`:
   registry's whole list names none, so a change to the core still tries
   each feat before merge. The `fold` scenario is
   Lanterne's year: from its seed it writes a year through the handlers,
-  every action the tree declares at least once, an admission, a close
+  every command the tree declares at least once, an admission, a close
   carrying its effects and one refusing one, invoices, a payroll, a
   period's close, the year's accounts and an erasure among them; it
   asserts that its log names every op `cella.fold` registers, failing on
@@ -6343,7 +6342,7 @@ its effects or none of them (`cella test e2e effects`), through the
 built shell, started with a TEST-ONLY preload the scenario alone loads
 (`_e2e/crash.ts`, by `node --import`, never by `cella serve`), which
 kills the server the moment the notary answers an entry of the op it
-names: between a passing close's verdict and the actions it carries,
+names: between a passing close's verdict and the commands it carries,
 and between an admission and the subscription it requires. After each,
 the log verifies and holds neither the close nor any effect of it, the
 motion is still open, and closing it again commits the close with every
@@ -6364,7 +6363,7 @@ Seedling's layers, innermost first; imports point inward only, and
 `cella check feats` refuses a file that imports a layer outside its own,
 by the layer each path names.
 
-- Server: `models` (types, schemas, invariants, `permissions`, `actions.ts`) →
+- Server: `models` (types, schemas, invariants, `permissions`, `commands.ts`) →
   `interfaces` (repository contracts) → `handlers` (`(input, deps) → Result`,
   jobs) → `drivers` (repositories over the feat's schema) → `api` (remotes,
   endpoints, events, subscriptions).
@@ -6528,7 +6527,7 @@ its own.
 The client layers follow seedling's hooks: a component holds no state of
 its own beyond its props and what it derives from them. State lives in a
 **state class**, `hooks/<Name>State.svelte.ts`, with `$state` fields,
-`$derived` fields and methods for its actions, and is reached through one
+`$derived` fields and methods for its commands, and is reached through one
 hook, `hooks/use<Name>.ts`: `useName(…)` returns the instance in context
 (`createContext`'s `has` and `get`), or creates it, sets it and returns
 it. The first component to call it creates it; its descendants share it.
@@ -6667,7 +6666,7 @@ the signed-in shell, whose refresh would remount it to ask for a link
 now spent before the browser leaves it.
 
 Every command is served over HTTP too, at `POST /api/<feat>/<verb>`, the
-address of its permission `<feat>:<entity>:<verb>` ([actions](#actions)),
+address of its permission `<feat>:<entity>:<verb>` ([commands](#commands)),
 for a client with no page (`src/routes/api/[feat]/[verb]/+server.ts`).
 It runs the write a page's form runs, through the same relay, as the
 session's person and signed by the session's device: a request with no
@@ -7383,9 +7382,9 @@ another is refused, so no start is answered from another scope's views
 and head. A host runs it as a unit of its own beside Postgres
 ([operations](operations.md#the-analytics-shell)).
 
-## Actions
+## Commands
 
-Every change to the records is an action: one change, voting and closing
+Every change to the records is a command: one change, voting and closing
 included, that an actor signs as an attempt, or that a passed motion
 carries, and that passes the guards before it takes effect. Whoever signs
 is an actor, by their address (`cella.actor()`): a person, the one kind
@@ -7397,8 +7396,8 @@ its device, which its operator enrols and revokes, and no write brings
 one in yet; a service is not built; neither holds a participant role unless
 a procedure says so.
 
-Every action is `POST /api/<feat>/<verb>` and maps to one permission, its
-id `<feat>:<entity>:<verb>`, declared in the feat's `models/actions.ts`
+Every command is `POST /api/<feat>/<verb>` and maps to one permission, its
+id `<feat>:<entity>:<verb>`, declared in the feat's `models/commands.ts`
 with its label; core's circles declare theirs the same way, named for
 the library (`circle:seat:add`), and `cella check feats` holds them to
 the same rules:
@@ -7407,13 +7406,13 @@ the same rules:
 export const actions = {
   'membership:member:invite': confluent({ power: 'invite-member' }),
   'membership:member:admit': ordered({ decide: 'consent', power: 'admit-member' }),
-} satisfies Actions
+} satisfies Commands
 ```
 
-The label is part of the type: an ordered action returns `Pending` until its
+The label is part of the type: an ordered command returns `Pending` until its
 verdict. The labels and the path each takes are in [trust](trust.md).
 
-An action's payload names the state it sets, never a delta from the
+A command's payload names the state it sets, never a delta from the
 one before: a reaction says whether it is on or off, a move names the
 place an item goes to, a status names the status, a save carries the
 whole text. Sending it twice is the same as once, so a retry is safe,
@@ -7423,23 +7422,23 @@ nothing until the proof the device signs comes back, so the retry never
 appends twice; a create, which appends a record the server numbers
 until devices make ids of their own, is retried only so.
 
-A label also names the power the action needs, the developer's label for
+A label also names the power the command needs, the developer's label for
 what it needs, and the payload field its
 amount is in when a mandate's limit caps it:
 `confluent({ power: 'pay-supplier', amount: 'amount' })`. The source of
 truth is the row the feat's SQL registers in `cella.power`, which the
-guard of core's `circle-person` reads, or for an action a motion
+guard of core's `circle-person` reads, or for a command a motion
 carries the row in `motion.cites`, or for a stance the row in
 `motion.stance_power`; the label mirrors it for the
 TypeScript, and `cella check feats` refuses any difference, and any
-action declared outside a `models/actions.ts`. Every action folds, too:
+command declared outside a `models/commands.ts`. Every command folds, too:
 its slice registers how its entry applies to the state before it
-([folds](#folds)), and `cella check feats` refuses an action with no
-fold, as it refuses one with no power. Every action is signed by
+([folds](#folds)), and `cella check feats` refuses a command with no
+fold, as it refuses one with no power. Every command is signed by
 a device of its actor and carries its request
 ([signatures](signatures.md)).
 
-An action's payload names the owning circle of the record it concerns,
+A command's payload names the owning circle of the record it concerns,
 `circle`, as its handler reads it from the record or writes it there,
 inside the write's transaction, never as the client's request gives it,
 a request naming another refused as not what its member signed
@@ -7468,20 +7467,20 @@ role in another. The participant's mandates cover proposing and discussing:
 and on its meetings' agendas. They are mandates like any other, policies
 the assembly adopts, since `participant` is a role every circle has
 (`*`). `circle_person.may` finds them on any seat the actor holds,
-and the guard of the slice that knows which circle the action concerns
+and the guard of the slice that knows which circle the command concerns
 narrows them to a seat in that circle
 ([circle](../../apps/org/core/feats/circle/index.md#the-participant-role)).
 
 **A mandate is individual or collective.** An individual mandate is on
 a role, and whoever holds a seat with that role uses it. A collective
 mandate is on a circle as a whole, and is used only by a motion of that
-circle: an action a passed motion carries (an admission, an adoption, a
+circle: a command a passed motion carries (an admission, an adoption, a
 seat) needs the power its collective mandate grants, which
-the action's graft registers with it in `motion.cites` by
+the command's graft registers with it in `motion.cites` by
 `motion.register_cite` rather than in `cella.power`, so no seat's
 mandate allows it. The motion feat checks it twice: when the motion is
 proposed, that its circle holds a collective mandate for the power of
-every action it carries (`motion.carries` names the action that carries
+every command it carries (`motion.carries` names the command that carries
 out each kind), and on the verdict date of each write citing the motion,
 that it still does; an admission, which settles inside the close, is
 checked at the proposal alone.
@@ -7504,7 +7503,7 @@ covers, never a place in a tree. A mandate policy may mark it, a circle
 (`{scope: web}`, Web's projects, meetings and time) or the circle its
 holder holds the role in (`{scope: own}`), and one that marks none
 covers the whole coop; it is copied into `circle.mandate.scope` with
-the rest. One guard reads it on every action, core's
+the rest. One guard reads it on every command, core's
 `circle_person.empowered`, by `circle_person.may(actor, power, cents, about,
 day)` against the record's owning circle, `about`, which the write's
 payload names, and core's `circle.covers`: Web's lead, whose mandates
@@ -7514,7 +7513,7 @@ every circle's records. Ownership grants nothing by itself, and a seat
 in a circle nothing over its records without a mandate
 ([who may act](../../apps/org/core/grafts/circle-person/index.md#who-may-act)).
 Reading reads the same scope: a mandate for `read`, the read group's
-power, which no action needs, lets its holder read every record its
+power, which no command needs, lets its holder read every record its
 scope covers, and one for a power a feat names as reading its rows
 those of that feat's, so Web's lead reads Web's time and not Brand's
 ([SQL](#sql)). Lanterne's participants hold `read` on their own circle
@@ -7637,7 +7636,7 @@ vote for others at a higher level, are part of a procedure's
 configuration and not built
 ([the roll](../../apps/org/feats/motion/index.md#the-roll)).
 
-No action is allowed by omission: every action declares the power it
+No command is allowed by omission: every command declares the power it
 needs. One that cannot is the log's first entry, the founding
 (`membership-motion:scope:found`), which founds the coop once,
 before any mandate is adopted: it declares the check `first` instead,
@@ -7666,23 +7665,23 @@ and that its circle holds the power; and the voting
 power by a row in `motion.stance_power`.
 
 `cella check feats` refuses, each with a negative test in
-`tools/_tests/powers.test.mjs`: an action that names neither a power
+`tools/_tests/powers.test.mjs`: a command that names neither a power
 nor a check, `first` with no guard on it, or `host` on a command no
 core feat offers a socket for; a power no SQL registers;
 a label and its SQL that name a different power or amount; and a power
 that no mandate, collective mandate or right grants among the policies
 a fixture's coop adopts by its closed motions, Lanterne's, but `vote`,
-which a procedure gives. So every action someone can take is one a
+which a procedure gives. So every command someone can take is one a
 coop can grant, and a fixture shows who holds it. That a guard does
 what its check or its power says is its owner's and its tests'. An
-action not yet built is not declared: recovering a key from guardian
+command not yet built is not declared: recovering a key from guardian
 shares comes with the power it needs and the mandate that grants it
 ([person](../../apps/org/core/feats/person/index.md#powers)).
 
 Every critical invariant is enforced twice: the handler checks the
 permission and the feat's row-level policies and triggers back it up. An
-ordered action is checked a third time by the notary, in a way anyone can
-replay from the log. An action's state lands only inside a transaction
+ordered command is checked a third time by the notary, in a way anyone can
+replay from the log. A command's state lands only inside a transaction
 that `cella.begin` opened and `cella.submit` settled: the notary's
 trigger on every table a feat or a graft makes refuses a row written
 outside one, and a begun transaction commits only with its verdict, so
@@ -7699,7 +7698,7 @@ them ([writes stay home](#writes-stay-home)).
 A fold is the replay's evolve as the notary runs it today, in SQL
 ([one evolve, four places](#one-evolve-four-places)); expense's live
 write runs its evolve in TypeScript, which replay equality holds equal
-to its folds. Every action says
+to its folds. Every command says
 how its entry applies to the state before it: its
 **fold**, in its slice's pg driver, a function of the
 entry alone, `<schema>.<name>(entry jsonb) RETURNS void`, so the log
@@ -7732,12 +7731,12 @@ label or a close's cutoff, among it: a write that changes more than its
 entry says cannot fold, and its handler is fixed rather than its fold
 made to guess.
 
-A slice registers the fold of each action that writes its schema, its
+A slice registers the fold of each command that writes its schema, its
 own and those of the slices it extends, from its migration by
 `cella.lets_fold(op, version, fn, owner)`, each argument a literal, the
 owner itself and the function in its own schema, which `cella check
 feats` holds as it holds `cella.lets_follow`. An entry's folds run in
-one order: the action's own slice's first, then core's and the feats',
+one order: the command's own slice's first, then core's and the feats',
 then the grafts', a graft joining fewer feats before one joining more,
 each by name, as a handler writes its own state before the slices
 extending it write theirs and a graft extends the slices it joins. A
@@ -7841,11 +7840,11 @@ appends, so the check reads the receipts keeping an entry after the
 checkpoint's, each one a verdict it walks, and still finds a receipt no
 verdict names before the checkpoint, which keeps no entry, by the index
 of those alone, without reading the receipts or the entries there, so
-nothing it reads grows with the log's prefix. A slice is **folded** when every action it
+nothing it reads grows with the log's prefix. A slice is **folded** when every command it
 names, among those the scope registers and its log holds, has a fold (`cella.folded()`); the state
 hash and the compare read the folded slices and fail naming the others.
-Every slice is folded: `cella check feats` refuses an action with no
-fold, an action-less graft registers a fold on each op on which it
+Every slice is folded: `cella check feats` refuses a command with no
+fold, a command-less graft registers a fold on each op on which it
 writes its schema, and a slice whose rows only a founding carries, as
 account-membership's terms, folds by the founding's carry, so the
 compare reads its rows too. Every write that posts carries its entry as the
@@ -7913,16 +7912,16 @@ guard reads it.
 **The register** is org's core library `policy` (`core/feats/policy`), with
 its schema `policy` ([its doc](../../apps/org/core/feats/policy/index.md)). It
 keeps every policy: its circle and kind, its wordings, its values, the
-motion and the action of it that adopted it, by which it is named
+motion and the command of it that adopted it, by which it is named
 (`m-2026-013/1`), the day it applies from, the day it ends, the
-policy it replaces, the motion's action that ended it, the procedure
+policy it replaces, the motion's command that ended it, the procedure
 by which alone it is changed, if it names one, and the default policy it
 takes, if any; and the legal forms cella offers. It is a
 core's, as the notary is, so it knows no feat: a motion is named by its
 id, and no foreign key leaves the schema. Unlike the notary, it has rows
 written at run time, and two functions write them all, `policy.adopt`
 and `policy.end`, which run with their owner's rights and which only the
-app may call, inside the write of the action that adopts or ends the
+app may call, inside the write of the command that adopts or ends the
 policy; its tables are state tables, so the notary's trigger refuses a
 row outside a write. A slice's SQL may read the register's
 policies and values, never `policy.wording`, which `cella check feats`
@@ -7931,22 +7930,22 @@ policy in the reason it refuses, by `circle_policy.says(id)`, the
 sentence as it reads to whoever may read it, and decides by its own
 columns alone.
 
-**Adoption** is an action a motion carries, `policy` in `motion.carries`,
+**Adoption** is a command a motion carries, `policy` in `motion.carries`,
 which the motion feat registers itself, since a policy is a sentence a
 circle adopts and only its circle's motion may adopt it: proposed with
 its kind and wordings, checked sound as the motion is proposed
 (`motion.asks`), and carried out once the motion passes as the motion
 feat's `motion:policy:adopt`, which cites the motion. The policy is its
-motion's circle's, applying from the day the action names or the verdict
+motion's circle's, applying from the day the command names or the verdict
 date, whichever is later. A policy replacing another of its circle and
-kind ends that one the day it applies. **Ending** one is an action too,
+kind ends that one the day it applies. **Ending** one is a command too,
 `end` in `motion.carries`, carried out as `motion:policy:end`: a motion
 of the policy's circle ends it on the verdict date.
 
 **A protected policy** names the procedure by which alone it is replaced
 or ended, its adoption's `protected` argument, which the register keeps
 by the procedure's name (`policy.policy.protected`). A motion that
-replaces or ends it is refused, as it is proposed and again as its action
+replaces or ends it is refused, as it is proposed and again as its command
 is carried out, unless it is decided by that procedure or a stricter one,
 and its refusal says which it needs. A procedure is at least as strict as
 another when every count that passes by it passes by the other too: the
@@ -7967,8 +7966,8 @@ mandate issued under it: what a mandate's chain asks is the nearest
 procedure stated on it, the mandate's own or else what its parent's
 chain asks, and a mandate stating one states one at least as strict as
 what its parent's chain asks, so the nearest is as strict as every
-procedure on the chain. Each action a motion carries acts under the
-collective mandate its circle holds for the action's power, the first
+procedure on the chain. Each command a motion carries acts under the
+collective mandate its circle holds for the command's power, the first
 standing; a motion's requirements are what the chain of each asks, and
 the procedure protecting each policy it replaces or ends. It is decided
 by the one of them as strict as all the others, or by its circle's
@@ -7995,7 +7994,7 @@ as Lanterne's founding motion does, and **leaves** one by motion,
 replacing the policy that takes it with one that takes none, or ending
 it. The register reads each default's standing in a circle,
 `policy.standing`: taken, updated (cella has since changed its wording),
-left, by the motion's action named, or not taken. A form changes only
+left, by the motion's command named, or not taken. A form changes only
 with cella, which offers its defaults again (`policy.offer`); an update
 changes no policy, so a default taken stands as updated until a motion
 takes the new wording, and a default left stays left, never silently
@@ -8068,7 +8067,7 @@ legal form, with a `policies` block where they read, and each policy of
 the circle in force reads there in its legal wording as it reads, a
 replacement where the policy it replaces read; a `departures` block
 reads, one line each, every default of its form the circle left or
-never took, and the motion's action that left it. The statutes are the
+never took, and the motion's command that left it. The statutes are the
 assembly's. A policy's adoption or ending writes no document, since
 only the grafts of the feats carrying it may extend it; once it settles,
 `document-motion` carries the document feat's `document:document:generate`,

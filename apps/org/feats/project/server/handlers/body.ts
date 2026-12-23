@@ -1,11 +1,11 @@
 import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
-import { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/commands.ts'
 import type { BodySave, BodySaved } from '../../shared/models/body.ts'
 import type { Evolved } from '../../shared/models/evolve.ts'
 import type { OpenProjects } from '../ports/index.ts'
 import { loading } from './project.ts'
 
-type Action = keyof typeof actions
+type Command = keyof typeof actions
 type Asked = { atomic?: boolean }
 
 // Saves a project's body: the merged snapshot an editor's browser signs, with
@@ -23,7 +23,7 @@ const saving = (input: BodySave, open: OpenProjects): Write<BodySaved, Evolved> 
   let snapshot: unknown = null
   let replaced = ''
   return {
-    op: 'project:body:save' satisfies Action,
+    op: 'project:body:save' satisfies Command,
     request: input,
     load: loading(input.project, open, { missing: `no project ${input.project}` }),
     state: async (tx) => {

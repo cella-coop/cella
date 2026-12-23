@@ -1,6 +1,6 @@
 +++
 title = "Expense"
-updated = 2026-12-20
+updated = 2026-12-22
 +++
 
 What the coop's workers spend for it from their own pocket, to be paid back:
@@ -41,7 +41,7 @@ shifts each name the one `from` status `expense.moves` leaves for that
 write, so a card drags only into a column its own move allows; every
 other column takes no drop.
 
-## Actions
+## Commands
 
 | Action | Label | Atomic | Why |
 |---|---|---|---|
@@ -55,7 +55,7 @@ Every command takes a list of items and answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry
-that logged the call. Its label in `shared/models/actions.ts` declares
+that logged the call. Its label in `shared/models/commands.ts` declares
 `atomic`, as the table says: a capture or a submission of several
 expenses applies each one its rules let stand, an approval or a
 reimbursement of several applies all or none, and a refusal is all or

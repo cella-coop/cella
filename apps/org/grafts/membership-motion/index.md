@@ -333,7 +333,7 @@ answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
 what applied, what was refused, each item by its place with its reason
 and fix, and the entry that logged it. Its label in
-`shared/models/actions.ts` declares `atomic` `true`. A coop is founded
+`shared/models/commands.ts` declares `atomic` `true`. A coop is founded
 once, so a call holds one founding, the entry it always was, and a call
 of several founds none, each refused by its place with "Call with one
 founding." before anything is signed. Its api names it
@@ -582,7 +582,7 @@ a term's edit, as it commits, opening the dialog proposing an
 `amend-role` motion of that one term. Below the roles, Add a role…
 opens a dialog composing a new role whole (`Compose`, [settings](../../core/libs/ui/index.md#settings)):
 its name, its duty and its cap, with no id, which the proposal
-takes from its name ([circle](../../core/feats/circle/index.md#actions)), proposed to the deciding circle as one
+takes from its name ([circle](../../core/feats/circle/index.md#commands)), proposed to the deciding circle as one
 `role` motion carrying them all, its title "Make the Editor role in
 Web"; the guard judges it, and a refusal stays in the dialog, saying
 why. Each dialog posts to `propose` as the New form does. The e2e

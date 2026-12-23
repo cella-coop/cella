@@ -1,6 +1,6 @@
 // The graft's reads, its week entered as the timesheet feat's writes, and
 // its slice, which the shell mounts.
-import { declared, done as made, single, type Action, type Done, type FormFields, type Slice } from '@cella/org-db'
+import { declared, done as made, single, type Command, type Done, type FormFields, type Slice } from '@cella/org-db'
 import { forms, logEntry } from '@cella/org-timesheet/api'
 import { logEntry as bookEntry } from '@cella/org-graft-project-timesheet/api'
 import { weeks } from '../drivers/pg/week.ts'
@@ -45,7 +45,7 @@ const typed = (get: (name: string) => string, all: (name: string) => string[]): 
 // before it standing, and names their cells as spent, so the grid empties
 // them and trying again adds only the rest; the outcome shown is the last
 // write's, the others after it.
-const entered: Action = {
+const entered: Command = {
   op: 'timesheet:entry:log',
   fields: gridded,
   run: async (posted, deps) => {

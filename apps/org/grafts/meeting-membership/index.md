@@ -1,6 +1,6 @@
 +++
 title = "meeting-membership"
-updated = 2026-12-20
+updated = 2026-12-22
 +++
 
 Who came to a meeting, who was expected, the circle's seats on its day,
@@ -44,7 +44,7 @@ Its reads of a mark read it through `circle.linked`, so a mark shows to a reader
 
 Each reads only a mark whose own record its reader reads: a meeting's only of a meeting they read, a member's only of a member they read. `_tests/reads.test.ts` (`cella test slice meeting-membership`) holds each as a reader of the meeting alone, of the member alone and of both.
 
-## Actions
+## Commands
 
 | Action | Label | Atomic | Why |
 |---|---|---|---|
@@ -73,7 +73,7 @@ Every command takes a list of items and answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
-logged the call. Its label in `shared/models/actions.ts` declares
+logged the call. Its label in `shared/models/commands.ts` declares
 `atomic`, as the table says: each mark is its member's own register, so
 a call marks every member it can. A call of several is one entry,
 signed once; a call of one is the entry it always was. Its api names

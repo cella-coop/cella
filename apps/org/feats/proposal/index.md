@@ -1,6 +1,6 @@
 +++
 title = "Proposal"
-updated = 2026-12-20
+updated = 2026-12-22
 +++
 
 An idea put to the coop, apart from any motion that decides it: drafted
@@ -105,7 +105,7 @@ vote on a text that does not move under them, while its authors may go
 on writing. Every revision stays readable on the proposal's Revisions
 tab.
 
-## Actions
+## Commands
 
 | Action | Label | Power | Why |
 |---|---|---|---|

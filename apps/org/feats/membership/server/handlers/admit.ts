@@ -1,5 +1,5 @@
 import { atomic, call, refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
-import { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/commands.ts'
 import type { Evolved } from '../../shared/models/evolve.ts'
 import type { Admit, Admitted } from '../../shared/models/member.ts'
 import { known } from '../../shared/models/rules.ts'

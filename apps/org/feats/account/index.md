@@ -113,7 +113,7 @@ takes no new entries, and a correction to it is an entry in the first
 open one. Adopted terms never change, and later terms govern from the
 day their rule applies.
 
-## Actions
+## Commands
 
 | Action | Label | Atomic | Why |
 |---|---|---|---|
@@ -186,7 +186,7 @@ answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
-logged the call. Its label in `shared/models/actions.ts` declares
+logged the call. Its label in `shared/models/commands.ts` declares
 `atomic`, as the table says: months open and close in their order, so a
 call of several applies all or none, as an adoption, a freeze and a
 body's save do, one body at a time; a payment in and a member's spread

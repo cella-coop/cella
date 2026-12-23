@@ -49,7 +49,7 @@ its owning circle, `circle`, a foreign key into core's circles ([owning
 circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
 assembly's, unless the write that makes it names another.
 
-## Actions
+## Commands
 
 `returns:part:employ` (ordered, `approve-distribution` by motion), the returns feat's, whose
 handler is this graft's `employ`: what an associate's part of a
@@ -164,7 +164,7 @@ what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
 logged the call. The graft has no label of its own: `employ` is the
 returns feat's `returns:part:employ`, atomic `false` as its label in
-the returns feat's `shared/models/actions.ts` declares, each
+the returns feat's `shared/models/commands.ts` declares, each
 associate's part of a call standing alone, and its api names it
 `employPart`, the function that op names. A call of several is one
 entry, signed once, each item recording its own entry through the

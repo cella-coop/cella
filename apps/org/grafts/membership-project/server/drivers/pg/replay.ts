@@ -1,6 +1,6 @@
 import { whole, type Db } from '@cella/org-db'
 import type { Evolved, Shared } from '../../../shared/models/evolve.ts'
-import { heldFor, roles } from '../../../shared/models/actions.ts'
+import { heldFor, roles } from '../../../shared/models/commands.ts'
 
 // Replay equality (architecture.md, "Replay equality"): each way the
 // shares and project members `db`, a folded scope, holds differ from `state`,

@@ -1,6 +1,6 @@
 import { atomic, call, refusal, type Called, type Deps, type Write } from '@cella/org-db'
 import { words } from '@cella/org-models'
-import { actions, TERM, type Grant, type Kept } from '../../shared/models/actions.ts'
+import { actions, TERM, type Grant, type Kept } from '../../shared/models/commands.ts'
 import { evolve, holds, none, versions, event, type AgentMandate } from '../../shared/models/evolve.ts'
 import { mandated, named, own, term as termed } from '../../shared/models/rules.ts'
 import type { Open } from '../ports/index.ts'

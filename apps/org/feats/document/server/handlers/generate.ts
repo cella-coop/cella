@@ -2,7 +2,7 @@ import { atomic, call, refusal, type Called, type Deps, type Write } from '@cell
 import { day } from '@cella/org-models'
 import { departures, inOrder } from '@cella/org-policy/api'
 import { canonical, edits, type Fragment } from '@cella/org-body/models'
-import { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/commands.ts'
 import { fill } from '../../shared/models/generated.ts'
 import type { Frontier, Generate, Generated } from '../../shared/models/document.ts'
 import { evolved, generated, hex, judged, loading } from './documents.ts'

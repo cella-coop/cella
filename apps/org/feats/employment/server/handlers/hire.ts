@@ -1,15 +1,15 @@
 import { atomic, call, personal, refusal, type Called, type Deps, type Write } from '@cella/org-db'
 import { day, decide, words } from '@cella/org-models'
 import { enrolling, entering } from '@cella/org-person/api'
-import { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/commands.ts'
 import { breaks, event, step, versions, type Evolved } from '../../shared/models/evolve.ts'
 import { rules, type Carrying, type Hiring } from '../../shared/models/rules.ts'
 import { contracts, type Hire, type Hired } from '../../shared/models/worker.ts'
 import type { By, Open } from '../ports/index.ts'
 
-type Action = keyof typeof actions
+type Command = keyof typeof actions
 
-const op = 'employment:worker:hire' satisfies Action
+const op = 'employment:worker:hire' satisfies Command
 
 // The worker's name stands as a commitment the notary makes as it
 // settles; evolve reads only that it is there.

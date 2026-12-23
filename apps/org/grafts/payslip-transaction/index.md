@@ -1,6 +1,6 @@
 +++
 title = "payslip-transaction"
-updated = 2026-12-21
+updated = 2026-12-22
 +++
 
 A pay run's approval and its payment post balanced entries, in the same
@@ -169,7 +169,7 @@ what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
 logged the call. The graft has no label of its own: each
 command is the payslip feat's, atomic as its label in the payslip
-feat's `shared/models/actions.ts` declares, `true` for both, so a
+feat's `shared/models/commands.ts` declares, `true` for both, so a
 call of several runs is approved or paid whole or not. Its api names
 the writes `approveRun` and `payRun`, the payslip feat's commands it
 replaces. A call of several is one entry, signed once,

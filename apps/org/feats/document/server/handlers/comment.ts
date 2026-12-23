@@ -1,6 +1,6 @@
 import { atomic, call, personal, type Called, type Deps, type Write } from '@cella/org-db'
 import { anchor, createDoc } from '@cella/org-body/models'
-import { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/commands.ts'
 import type { Comment, Commented } from '../../shared/models/document.ts'
 import { evolved, loadingVersion } from './documents.ts'
 import type { Loaded, Open } from '../ports/index.ts'

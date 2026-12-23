@@ -1,12 +1,12 @@
 import { refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
-import type { actions } from '../../shared/models/actions.ts'
+import type { actions } from '../../shared/models/commands.ts'
 import type { Duties, Make, Remade, Remake } from '../../shared/models/circle.ts'
 import type { Evolved } from '../../shared/models/evolve.ts'
 import type { Open } from '../ports/index.ts'
 import { calling } from './circle.ts'
 import { appending } from './evolving.ts'
 
-type Action = keyof typeof actions
+type Command = keyof typeof actions
 type Asked = { atomic?: boolean }
 
 // A write named for its verb in -ing, as `amending`, is the write itself,
@@ -25,7 +25,7 @@ type Asked = { atomic?: boolean }
 const making = (input: Make, open: Open): Write<{ role: string }> => {
   const payload = (role: string) => ({ role, circle: input.circle, name: input.name, duty: input.duty, holders: input.holders, motion: input.motion })
   return {
-    op: 'circle:role:make' satisfies Action,
+    op: 'circle:role:make' satisfies Command,
     request: input,
     state: async (tx) => {
       const port = open(tx)
@@ -61,7 +61,7 @@ export function remaking(input: Remake, open: Open): Write<Remade, Evolved> {
   )
   const payload = (was: Duties) => ({ role: input.role, ...given, was, motion: input.motion })
   return {
-    op: 'circle:role:amend' satisfies Action,
+    op: 'circle:role:amend' satisfies Command,
     request: input,
     load: async (db: Db) => {
       const held = await open(db).role(input.role)

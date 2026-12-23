@@ -1,10 +1,10 @@
 import { atomic, call, personal, refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
-import { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/commands.ts'
 import { event, evolve, versions, type Evolved } from '../../shared/models/evolve.ts'
 import type { Change, Changed, Complete, Create, Created, Move, Moved, Save, Saved } from '../../shared/models/task.ts'
 import type { By, OpenTasks } from '../ports/index.ts'
 
-type Action = keyof typeof actions
+type Command = keyof typeof actions
 type Asked = { atomic?: boolean }
 
 // Each handler reaches the database only through the Tasks port, which
@@ -19,12 +19,12 @@ type Asked = { atomic?: boolean }
 
 // A call of `op`, one write for each item, the atomic its label declares
 // or its caller asks where the label leaves it to them.
-const calling = <I, T, L>(op: Action, items: readonly I[], deps: Deps, o: Asked, spec: (input: I) => Write<T, L>): Promise<Called<T>> =>
+const calling = <I, T, L>(op: Command, items: readonly I[], deps: Deps, o: Asked, spec: (input: I) => Write<T, L>): Promise<Called<T>> =>
   call(deps, op, atomic(actions[op], o.atomic), items.map(spec))
 
 // The command read as the domain event its entry will be, by the actor
 // on the verdict date.
-const happened = (op: Action, payload: Record<string, unknown>, by: By) =>
+const happened = (op: Command, payload: Record<string, unknown>, by: By) =>
   event({ n: 0, op, actor: by.actor, date: by.today, payload, v: versions })!
 
 // The title stands as a commitment the notary makes as it settles;
@@ -37,7 +37,7 @@ const pending = { $commit: '' }
 // as a project, runs this in its own write. The payload names the circle
 // the task was made in, which the guards read.
 export const creating = (input: Create, open: OpenTasks): Write<Created> => ({
-  op: 'task:task:create' satisfies Action,
+  op: 'task:task:create' satisfies Command,
   request: input,
   state: async (tx) => {
     const op = 'task:task:create'
@@ -80,7 +80,7 @@ const loading = (task: string, open: OpenTasks) => async (db: Db): Promise<Loade
 // what evolve left only where the task is still in the status it was
 // loaded in, its version. It returns what evolve left and the task's
 // owning circle, read with it, which the guards read.
-const evolving = async (tx: Db, open: OpenTasks, op: Action, payload: { task: string } & Record<string, unknown>, { task: s, circle }: Loaded) => {
+const evolving = async (tx: Db, open: OpenTasks, op: Command, payload: { task: string } & Record<string, unknown>, { task: s, circle }: Loaded) => {
   const port = open(tx)
   const next = evolve(s, happened(op, payload, await port.by()))
   if (!(await port.append(next, s))) {
@@ -94,7 +94,7 @@ const evolving = async (tx: Db, open: OpenTasks, op: Action, payload: { task: st
 // completion's to make, ahead of its load. The payload names the task's
 // circle, which the guards read.
 const moving = (input: Move, open: OpenTasks): Write<Moved, Loaded> => ({
-  op: 'task:task:move' satisfies Action,
+  op: 'task:task:move' satisfies Command,
   request: input,
   load: async (db) => {
     if ((input.status as string) === 'done') {
@@ -117,7 +117,7 @@ export async function move(items: readonly Move[], deps: Deps, open: OpenTasks, 
 // of null clears it. The entry carries what it changed, which its fold
 // sets, and names the task's circle, which the guards read.
 const setting = (input: Change, open: OpenTasks): Write<Changed, Loaded> => ({
-  op: 'task:task:set' satisfies Action,
+  op: 'task:task:set' satisfies Command,
   request: input,
   load: loading(input.task, open),
   state: async (tx, _, loaded) => {
@@ -142,7 +142,7 @@ export async function set(items: readonly Change[], deps: Deps, open: OpenTasks,
 // its first day. The payload names the task's circle, which the guards
 // read.
 const completing = (input: Complete, open: OpenTasks): Write<Moved, Loaded> => ({
-  op: 'task:task:complete' satisfies Action,
+  op: 'task:task:complete' satisfies Command,
   request: input,
   load: loading(input.task, open),
   state: async (tx, _, loaded) => {
@@ -171,7 +171,7 @@ const saving = (input: Save, open: OpenTasks): Write<Saved, Loaded> => {
   let snapshot: unknown = null
   let replaced = ''
   return {
-    op: 'task:body:save' satisfies Action,
+    op: 'task:body:save' satisfies Command,
     request: input,
     load: loading(input.task, open),
     state: async (tx) => {

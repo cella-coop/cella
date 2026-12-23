@@ -67,7 +67,7 @@ test('a client layer importing a server layer, a plugin\'s server barrel among t
   assert.deepEqual(problems(laid, component("  import { plugs } from '../api/plugs/index.ts'"), false), [])
   assert.match(problems(laid, component("  import { x } from '../../server/api/index.ts'"), false)[0], /a server layer, from a client layer/)
   const server = 'apps/org/feats/invoice/src/api/slice.ts'
-  assert.deepEqual(problems(server, `import { action } from '@cella/org-db'\nimport { issue } from '../handlers/index.ts'\n`, false), [])
+  assert.deepEqual(problems(server, `import { command } from '@cella/org-db'\nimport { issue } from '../handlers/index.ts'\n`, false), [])
 })
 
 test('an effect outside a hook\'s state class is refused', () => {

@@ -1,6 +1,6 @@
 +++
 title = "Trust"
-updated = 2026-12-20
+updated = 2026-12-22
 +++
 
 # Trust
@@ -36,7 +36,7 @@ Until rung 2 every action goes through the server, and nothing reads the
 label yet to run an action differently: `write`, `cella.begin` and
 `cella.submit` take the same synchronous path whatever an action's label.
 The label is in the type from the start, in the feat's
-`models/actions.ts`, so that later rungs move confluent and bounded
+`models/commands.ts`, so that later rungs move confluent and bounded
 actions to the clients without a rewrite. On the server a confluent or
 bounded action still meets its feat's triggers and guards, so its outcome
 may be `Refused` as well as `Settled`; only an ordered action may also be

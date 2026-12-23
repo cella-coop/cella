@@ -1,6 +1,6 @@
 +++
 title = "document-membership"
-updated = 2026-12-20
+updated = 2026-12-22
 +++
 
 Who has read the coop's texts: a member marks a document's binding
@@ -39,7 +39,7 @@ reading shows to a reader of the member, its version as Restricted
 
 document-membership reads the feats it joins only through their published queries, never their tables ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)): membership's `membership.roster`, and document's `document.written`, `document.versions` and `document.adopted`, each reading as its reader. `document_membership.texts` reads as its reader too, so it lists a member's text only where its reader reads both the member and the document. A member's texts, `texts`, list after them each reading of the member's of a version its reader cannot read, read through `circle.linked`, as a Restricted row: its document, title, version and adoption null, by its role's words alone, its day the reading's own; the Texts block draws it as Restricted, linking nowhere, and offers it no Mark read. They read only the readings of a member their reader reads; no page lists a version's readers, so a reader of the version alone reads none. `_tests/reads.test.ts` (`cella test slice document-membership`) holds it as a reader of the member alone, of the document alone and of both. Its guard reads them as `cella_guards`, whom the feats' row-level policies let read the whole, so a guard judging past what its reader reads needs no feat's guard query.
 
-## Actions
+## Commands
 
 | Action | Label | Power | Atomic | Why |
 |---|---|---|---|---|
@@ -59,7 +59,7 @@ Every command takes a list of items and answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
-logged the call. Its label in `shared/models/actions.ts` declares
+logged the call. Its label in `shared/models/commands.ts` declares
 `atomic`, as the table says: a reading of several versions marks each
 one it can. A call of several is one entry, signed once; a call of one
 is the entry it always was. Its api names the write `readVersion`, its

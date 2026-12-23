@@ -1,7 +1,7 @@
 import { atomic, call, type Called, type Deps, type Write } from '@cella/org-db'
 import type { Kind } from '@cella/org-policy'
 import * as register from '@cella/org-policy/api'
-import { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/commands.ts'
 import { acted, empty, type Evolved } from '../../shared/models/evolve.ts'
 import type { Adopt, Adopted, End, Ended } from '../../shared/models/motion.ts'
 import type { Open } from '../ports/index.ts'

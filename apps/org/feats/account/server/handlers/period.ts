@@ -1,5 +1,5 @@
 import { atomic, call, type Called, type Deps, type Write } from '@cella/org-db'
-import { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/commands.ts'
 import type { OpenPeriod, PeriodOpened } from '../../shared/models/period.ts'
 import type { Open } from '../ports/index.ts'
 import { evolved, judged, loaded, perioded, unheld } from './books.ts'

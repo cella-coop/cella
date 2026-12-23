@@ -1,14 +1,14 @@
 import { atomic, call, refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
 import { day, decide, words, type Declared, type Moves } from '@cella/org-models'
-import { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/commands.ts'
 import type { Act, Acted, Incoming, Recorded } from '../../shared/models/bill.ts'
 import { event, evolve, versions, type Evolved } from '../../shared/models/evolve.ts'
 import { known, rules, type Judged } from '../../shared/models/rules.ts'
 import { status } from '../../shared/models/status.ts'
 import type { By, Open, Priced } from '../ports/index.ts'
 
-type Action = keyof typeof actions
-type Moving = Exclude<Action, 'bill:bill:record' | 'bill:body:save'>
+type Command = keyof typeof actions
+type Moving = Exclude<Command, 'bill:bill:record' | 'bill:body:save'>
 
 // A refusal in a rule's words, its reason and its fix, each `{field}`
 // the value `state` holds, as its guard says them.
@@ -27,13 +27,13 @@ export const refusing = (rule: Declared, state: Parameters<typeof words>[1]): Er
 
 // The command read as the domain event its entry will be, by the actor
 // on the verdict date. Its currency is the bill's own, never the base.
-const happened = (op: Action, payload: Record<string, unknown>, by: By) =>
+const happened = (op: Command, payload: Record<string, unknown>, by: By) =>
   event({ n: 0, op, actor: by.actor, date: by.today, payload, v: versions }, '')
 
 // What bill's rules judge of a bill as evolve leaves it: a move's payload
 // names its whole amount, as each handler's does, and a record merges
 // into none.
-const judged = (op: Action, s: Evolved, by: By): Judged => {
+const judged = (op: Command, s: Evolved, by: By): Judged => {
   const when = (d: string | null) => (d === null ? null : day(d))
   return {
     named: s.id,
@@ -54,7 +54,7 @@ const judged = (op: Action, s: Evolved, by: By): Judged => {
 
 // Decides by bill's rules over the state evolve leaves, so a write they
 // refuse is refused before anything is written, in the rule's words.
-const decided = (op: Action, s: Evolved, by: By): Evolved => {
+const decided = (op: Command, s: Evolved, by: By): Evolved => {
   const state = judged(op, s, by)
   const refused = decide(rules, op, state)
   if (refused) {
@@ -78,7 +78,7 @@ type Kept = { supplier: string; reference: string; issued: string; due: string; 
 export const recording = (input: Incoming, open: Open): Write<Recorded> => {
   let kept: Kept | null = null
   return {
-    op: 'bill:bill:record' satisfies Action,
+    op: 'bill:bill:record' satisfies Command,
     request: input,
     state: async (tx) => {
       const op = 'bill:bill:record'

@@ -1,5 +1,5 @@
-import { malformed, wire, type Action, type Collection, type Db, type Deps, type Done, type Extension, type Joining, type Query, type Reaction, type SettingsPage, type Slice, type Source } from '@cella/org-db'
-import type { Permission } from '@cella/org-actions'
+import { malformed, wire, type Command, type Collection, type Db, type Deps, type Done, type Extension, type Joining, type Query, type Reaction, type SettingsPage, type Slice, type Source } from '@cella/org-db'
+import type { Permission } from '@cella/org-commands'
 import { slice as log } from '@cella/org-log/api'
 import { slice as person } from '@cella/org-person/api'
 import { slice as circle } from '@cella/org-circle/api'
@@ -95,7 +95,7 @@ export async function readable(db: Db, ref: string): Promise<unknown | null> {
 // A write the collection's pages offer: an extension's, which replaces
 // the owner's of the same name, as a graft that posts an invoice's issue
 // replaces the invoice feat's issue; else the owner's.
-export function action(name: string, write: string): Action | undefined {
+export function action(name: string, write: string): Command | undefined {
   const m = collections.get(name)
   if (!m) {
     return undefined
@@ -156,13 +156,13 @@ export const writes = [
 // collection, the write's name and the write its pages run. One address
 // names one permission, though several forms may serve it, as a motion's
 // proposal is served by each page that offers one.
-export interface Command {
+export interface Served {
   collection: string
   write: string
-  action: Action
+  action: Command
 }
 
-const commanded = new Map<string, Command[]>()
+const commanded = new Map<string, Served[]>()
 for (const name of collections.keys()) {
   for (const write of writes) {
     const a = action(name, write)
@@ -179,7 +179,7 @@ for (const name of collections.keys()) {
   }
 }
 
-export const commands = (feat: string, verb: string): Command[] => commanded.get(`${feat}/${verb}`) ?? []
+export const commands = (feat: string, verb: string): Served[] => commanded.get(`${feat}/${verb}`) ?? []
 
 // The reactions to a settled op, from every slice.
 export const reactions = (op: Permission): Reaction[] => slices.flatMap((s) => s.on?.[op] ?? [])

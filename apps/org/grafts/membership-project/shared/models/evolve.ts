@@ -1,6 +1,6 @@
 import type { Upcasters, Versions } from '@cella/org-models'
 import { upcast } from '@cella/org-models'
-import { heldFor, roles, type Place } from './actions.ts'
+import { heldFor, roles, type Place } from './commands.ts'
 
 import type { Pot } from './share.ts'
 

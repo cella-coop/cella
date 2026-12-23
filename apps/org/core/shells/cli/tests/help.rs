@@ -84,7 +84,7 @@ fn key_init_is_owner_only_and_never_overwrites() {
 
 /// A slice whose name is a built-in command's hangs its calls under it,
 /// beside the built-in subcommands (architecture.md, "User commands"), so
-/// no installed call, read from every slice's `models/actions.ts`, takes
+/// no installed call, read from every slice's `models/commands.ts`, takes
 /// a built-in subcommand's name.
 #[test]
 fn no_call_takes_a_built_in_subcommand_s_name() {
@@ -94,7 +94,7 @@ fn no_call_takes_a_built_in_subcommand_s_name() {
             let name = e.file_name();
             if path.is_dir() && name != "node_modules" && name != "target" && name != "build" {
                 walk(&path, out);
-            } else if path.ends_with("shared/models/actions.ts") {
+            } else if path.ends_with("shared/models/commands.ts") {
                 out.push(path);
             }
         }

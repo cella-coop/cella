@@ -1,13 +1,13 @@
 import { atomic, call, erasure, personal, refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
 import { decide, words, type Declared } from '@cella/org-models'
 import { entering } from '@cella/org-person/api'
-import { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/commands.ts'
 import type { Add, Archive, Changed, Erase, Erased, Fields, Update } from '../../shared/models/contact.ts'
 import { breaks, event, step, versions, type Evolved, type Personal } from '../../shared/models/evolve.ts'
 import { known, rules } from '../../shared/models/rules.ts'
 import type { By, Contacts, Held, Open } from '../ports/index.ts'
 
-type Action = keyof typeof actions
+type Command = keyof typeof actions
 type Asked = { atomic?: boolean }
 
 // A refusal in a rule's words, its reason and its fix, each `{field}`
@@ -27,7 +27,7 @@ export const refusing = (rule: Declared, state: Parameters<typeof words>[1]): Er
 
 // A call of `op`, each item's write its spec, the atomic its label
 // declares or its caller asks where the label leaves it to them.
-const calling = <T, L>(op: Action, specs: Write<T, L>[], deps: Deps, asked?: boolean): Promise<Called<T>> =>
+const calling = <T, L>(op: Command, specs: Write<T, L>[], deps: Deps, asked?: boolean): Promise<Called<T>> =>
   call(deps, op, atomic(actions[op], asked), specs)
 
 // The columns a write may set, in a fixed order; nothing else reaches SQL.
@@ -54,7 +54,7 @@ const pending = (v: unknown) => (v === null || v === undefined ? null : { $commi
 // The command read as the domain event its entry will be, by the actor on
 // the verdict date: the fields it changes and their values, each personal
 // one its commitment.
-const happened = (op: Action, contact: string, names: string[], fields: Fields & { person?: string }, by: By) =>
+const happened = (op: Command, contact: string, names: string[], fields: Fields & { person?: string }, by: By) =>
   event({
     n: 0,
     op,
@@ -74,7 +74,7 @@ const happened = (op: Action, contact: string, names: string[], fields: Fields &
 // Judges what evolve leaves, before anything is written: a contact
 // breaking what its triggers hold is refused in their words, and an
 // erasure by contact's rules, in the rule's.
-const decided = (op: Action, s: Evolved): Evolved => {
+const decided = (op: Command, s: Evolved): Evolved => {
   const broken = breaks(s)
   if (broken) {
     throw refusal(broken)
@@ -95,7 +95,7 @@ const decided = (op: Action, s: Evolved): Evolved => {
 // returns what evolve left, the fields the write names and the contact's
 // owning circle, read from it, which the guards read; a write over no
 // contact, or one its reader cannot read, is refused at its load.
-async function evolving(port: Contacts, op: Action, id: string, fields: Fields, loaded: Held) {
+async function evolving(port: Contacts, op: Command, id: string, fields: Fields, loaded: Held) {
   const by = await port.by()
   const names = given(fields)
   const next = decided(op, step(loaded.contact, happened(op, id, names, fields, by)))
@@ -142,7 +142,7 @@ const adding = (input: Add, open: Open): Write<Changed> => {
   // to what it gave them.
   let fresh = false
   return {
-    op: 'contact:contact:add' satisfies Action,
+    op: 'contact:contact:add' satisfies Command,
     request: input,
     state: async (tx) => {
       const op = 'contact:contact:add'
@@ -185,7 +185,7 @@ export async function add(items: readonly Add[], deps: Deps, open: Open, o: Aske
 }
 
 const updating = (input: Update, open: Open): Write<Changed, Held> => ({
-  op: 'contact:contact:update' satisfies Action,
+  op: 'contact:contact:update' satisfies Command,
   request: input,
   load: loading(input.id, open),
   state: async (tx, _, loaded) => {
@@ -204,7 +204,7 @@ export async function update(items: readonly Update[], deps: Deps, open: Open, o
 const archiving = (input: Archive, open: Open): Write<Changed, Held> => {
   const fields: Fields = { archived: true }
   return {
-    op: 'contact:contact:archive' satisfies Action,
+    op: 'contact:contact:archive' satisfies Command,
     request: input,
     load: loading(input.id, open),
     state: async (tx, _, loaded) => {
@@ -226,7 +226,7 @@ export async function archive(items: readonly Archive[], deps: Deps, open: Open,
 // is written, and `contact.erases` judges it again. The payload names the
 // contact's circle, read from it, which the guards read.
 const erasing = (input: Erase, open: Open): Write<Erased, Held> => ({
-  op: 'contact:contact:erase' satisfies Action,
+  op: 'contact:contact:erase' satisfies Command,
   request: input,
   load: loading(input.id, open),
   state: async (tx, _, loaded) => {

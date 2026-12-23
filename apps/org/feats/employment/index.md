@@ -1,6 +1,6 @@
 +++
 title = "Employment"
-updated = 2026-12-20
+updated = 2026-12-22
 +++
 
 A person's employment, member or not: the job, the contract, the days it
@@ -47,7 +47,7 @@ day the hire was recorded, which may come before the contract starts.
 `name` is the register of the staff's copy of the person's name at their
 hire, which the register keeps after the person's own may be erased.
 
-## Actions
+## Commands
 
 | Action | Label | Atomic | Power | Why |
 |---|---|---|---|---|
@@ -57,7 +57,7 @@ Its command takes a list of items and answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
-logged the call. Its label in `shared/models/actions.ts` declares
+logged the call. Its label in `shared/models/commands.ts` declares
 `atomic` false: a hire of several workers applies each one its handler
 and guards let stand. A call of several is one entry, signed once; a
 call of one is the entry it always was.

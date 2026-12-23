@@ -66,7 +66,7 @@
 // collections by hand, through faces.mjs that other slices reach a feat
 // only through its public models, sockets, plugs and view handles, that a
 // feat's or graft's
-// actions are named for it and declared only in its models/actions.ts,
+// commands are named for it and declared only in its models/commands.ts,
 // through sql-check.mjs every sql/ file's boundaries,
 // through writes.mjs that no feat, graft or core library writes a table it
 // does not own, that only the notary writes cella.* and only @cella/org-db
@@ -470,7 +470,7 @@ for (const node of nodes) {
     // No graft only links a record to a file: a record's files are its
     // attachments, core blob's (tools/linking.mjs).
     const gpath = join(gdir, g)
-    const actionsFile = [join(gpath, 'shared', 'models', 'actions.ts')].find(existsSync)
+    const actionsFile = [join(gpath, 'shared', 'models', 'commands.ts')].find(existsSync)
     const sqlDir = join(gpath, PG)
     const linked = linksOnly({
       name: g,
@@ -1144,18 +1144,18 @@ for (const dir of onTree) {
   }
 }
 
-// A feat's or graft's actions are declared in its `models/actions.ts` and
-// nowhere else: no other file imports a label or the `Actions` type, and
-// no `models/ops.ts` is left. Each action is its own,
-// `<feat>:<entity>:<verb>`. A library of the app's core that has actions,
-// as `circle` does, is held to the same, its actions named for it.
-const declaring = (dir) => join(dir, home(join(repo, dir), 'models'), 'actions.ts')
+// A feat's or graft's commands are declared in its `models/commands.ts` and
+// nowhere else: no other file imports a label or the `Commands` type, and
+// no `models/ops.ts` is left. Each command is its own,
+// `<feat>:<entity>:<verb>`. A library of the app's core that has commands,
+// as `circle` does, is held to the same, its commands named for it.
+const declaring = (dir) => join(dir, home(join(repo, dir), 'models'), 'commands.ts')
 const acts = (dir) => existsSync(join(repo, declaring(dir)))
 const appCore = (p) => p?.kind === 'core' && !parentOf(p.node)
-const labels = /import\s+(?:type\s+)?\{([^}]*)\}\s*from\s*['"]@cella\/org-actions['"]/g
+const labels = /import\s+(?:type\s+)?\{([^}]*)\}\s*from\s*['"]@cella\/org-commands['"]/g
 const declares = (text) =>
   [...text.matchAll(labels)].some(([, names]) =>
-    names.split(',').some((n) => ['confluent', 'bounded', 'ordered', 'Actions'].includes(n.replace(/^\s*type\s+/, '').trim())))
+    names.split(',').some((n) => ['confluent', 'bounded', 'ordered', 'Commands'].includes(n.replace(/^\s*type\s+/, '').trim())))
 for (const dir of byName.values()) {
   const p = place(dir)
   if (!p || p.kind === 'plugin' || (appCore(p) && !acts(dir))) {
@@ -1164,9 +1164,9 @@ for (const dir of byName.values()) {
   const own = declaring(dir)
   for (const file of sources(dir).filter((f) => f !== own)) {
     if (file === join(dir, home(join(repo, dir), 'models'), 'ops.ts')) {
-      fail(`${file}: actions are declared in models/actions.ts`)
+      fail(`${file}: commands are declared in models/commands.ts`)
     } else if (declares(readFileSync(join(repo, file), 'utf8'))) {
-      fail(`${file}: declares an action outside ${own}`)
+      fail(`${file}: declares a command outside ${own}`)
     }
   }
   if (!existsSync(join(repo, own))) {
@@ -1175,13 +1175,13 @@ for (const dir of byName.values()) {
   const name = p.kind === 'graft' ? p.name : appCore(p) ? (p.lib ?? p.graft ?? basename(dirname(dir))) : basename(p.node)
   for (const [, action] of readFileSync(join(repo, own), 'utf8').matchAll(/^\s*'([^']+)':/gm)) {
     if (action.split(':').length !== 3 || action.split(':')[0] !== name) {
-      fail(`${own}: ${action} is not an action of ${name}, <${name}>:<entity>:<verb>`)
+      fail(`${own}: ${action} is not a command of ${name}, <${name}>:<entity>:<verb>`)
     }
   }
 }
 
 // A plugin holds no memory: no commands, no action declared by its
-// `models/actions.ts` or by an import of the labels; no handlers, no
+// `models/commands.ts` or by an import of the labels; no handlers, no
 // `handlers/` layer; and no state, no `drivers/` layer, no
 // `models/status.ts` and no module-level mutable state. Its SQL is
 // sql-check's to refuse (architecture.md, "Graft or plugin").
@@ -1192,7 +1192,7 @@ for (const dir of [...byName.values()].filter((d) => place(d)?.kind === 'plugin'
   for (const file of sources(dir)) {
     const rel = relative(join(repo, dir), join(repo, file))
     const text = readFileSync(join(repo, file), 'utf8')
-    if (rel === `${models}/actions.ts` || rel === `${models}/ops.ts` || declares(text)) {
+    if (rel === `${models}/commands.ts` || rel === `${models}/ops.ts` || declares(text)) {
       fail(`${file}: declares a command; ${why}`)
     } else if (layerOf(laid, rel) === 'handlers') {
       fail(`${file}: is a handler; ${why}`)

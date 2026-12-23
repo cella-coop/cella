@@ -1,4 +1,4 @@
-import { words } from '@cella/org-actions'
+import { words } from '@cella/org-commands'
 
 // A write's outcome as the page receives it from its action: settled with
 // its log entry, refused with its reason, pending on its receipt, failed

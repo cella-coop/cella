@@ -1,8 +1,8 @@
-import type { Refused, Settled } from '@cella/org-actions'
+import type { Refused, Settled } from '@cella/org-commands'
 import { atomic, call, refusal, write, type Called, type Db, type Deps, type Write } from '@cella/org-db'
 import { creating } from '@cella/org-task/api'
 import type { Create, Created } from '@cella/org-task/models'
-import { actions, type File } from '../../shared/models/actions.ts'
+import { actions, type File } from '../../shared/models/commands.ts'
 import { event, evolve, versions, type Filing } from '../../shared/models/evolve.ts'
 import type { Filings, OpenFilings } from '../ports/index.ts'
 

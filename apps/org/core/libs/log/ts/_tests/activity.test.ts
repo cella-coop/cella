@@ -4,7 +4,7 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { past, words } from '@cella/org-actions'
+import { past, words } from '@cella/org-commands'
 import { said } from '../src/models/activity.ts'
 
 test('a verb is said in the past, an irregular or a noun one in its own words', () => {

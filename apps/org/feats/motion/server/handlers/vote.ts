@@ -1,5 +1,5 @@
 import { atomic, call, personal, type Called, type Deps, type Write } from '@cella/org-db'
-import { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/commands.ts'
 import type { Cast, Vote } from '../../shared/models/motion.ts'
 import { ownStance, seals } from '../../shared/models/rules.ts'
 import type { Evolved } from '../../shared/models/evolve.ts'

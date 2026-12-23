@@ -1,5 +1,5 @@
 import { getRequestEvent, requested, type RemoteQueryFunction } from '$app/server'
-import type { Action } from '@cella/org-db'
+import type { Command } from '@cella/org-db'
 import { unbound } from '@cella/org-ui/models'
 import type { Fields, Plural } from '#lib/server/called.ts'
 import { failed, perform, type Answer, type Poster } from '#lib/server/write.ts'
@@ -69,7 +69,7 @@ export function poster(): Poster | null {
 // Runs a write a page posts, by a form or a command, or a plural
 // command's call of items: a form posted with no script is answered at
 // once, since only the page's script signs.
-export async function written(write: Action | undefined, name: string, data: Fields | Plural, id?: string): Promise<Answer> {
+export async function written(write: Command | undefined, name: string, data: Fields | Plural, id?: string): Promise<Answer> {
   if (!write) {
     return failed(404, `there is no write ${name} here`)
   }

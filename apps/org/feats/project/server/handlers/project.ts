@@ -1,12 +1,12 @@
 import { atomic, call, refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
 import { decide, words } from '@cella/org-models'
-import { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/commands.ts'
 import { event, evolve, versions, type Evolved } from '../../shared/models/evolve.ts'
 import type { Add, Added, Archive, Archived, Budget, Budgeted, Complete, Completed, Create, Created, Icon, Iconed } from '../../shared/models/project.ts'
 import { budgetable, rules } from '../../shared/models/rules.ts'
 import type { By, OpenProjects } from '../ports/index.ts'
 
-type Action = keyof typeof actions
+type Command = keyof typeof actions
 type Asked = { atomic?: boolean }
 
 // Each handler reaches the database only through the Projects port, which
@@ -20,12 +20,12 @@ type Asked = { atomic?: boolean }
 
 // A call of `op`, one write for each item, the atomic its label declares
 // or its caller asks where the label leaves it to them.
-const calling = <I, T, L>(op: Action, items: readonly I[], deps: Deps, o: Asked, spec: (input: I) => Write<T, L>): Promise<Called<T>> =>
+const calling = <I, T, L>(op: Command, items: readonly I[], deps: Deps, o: Asked, spec: (input: I) => Write<T, L>): Promise<Called<T>> =>
   call(deps, op, atomic(actions[op], o.atomic), items.map(spec))
 
 // The command read as the domain event its entry will be, by the actor
 // on the verdict date, a budget in the currency its payload names.
-const happened = (op: Action, payload: Record<string, unknown>, by: By, base: string) =>
+const happened = (op: Command, payload: Record<string, unknown>, by: By, base: string) =>
   event({ n: 0, op, actor: by.actor, date: by.today, payload, v: versions }, base)!
 
 // A project's id from its title: lower case, unaccented, words joined by
@@ -45,7 +45,7 @@ export const slug = (title: string) =>
 const creating = (input: Create, open: OpenProjects): Write<Created> => {
   const id = input.id ?? slug(input.title)
   return {
-    op: 'project:project:create' satisfies Action,
+    op: 'project:project:create' satisfies Command,
     request: input,
     state: async (tx) => {
       const op = 'project:project:create'
@@ -99,7 +99,7 @@ export const loading =
 // milestones as they stand under the project's lock, judged by project's
 // rules; and appends what evolve left only where the project is still as
 // archived as it was loaded, its version. It returns what evolve left.
-const evolving = async (tx: Db, open: OpenProjects, op: Action, payload: { project: string } & Record<string, unknown>, how: Loading, loaded: Evolved) => {
+const evolving = async (tx: Db, open: OpenProjects, op: Command, payload: { project: string } & Record<string, unknown>, how: Loading, loaded: Evolved) => {
   const port = open(tx)
   const { milestones, base, by } = await port.hold(loaded.id)
   const s = { ...loaded, milestones }
@@ -130,7 +130,7 @@ const adding = (input: Add, open: OpenProjects): Write<Added, Evolved> => {
     made: (s) => ({ n: Math.max(0, ...s.milestones.map((m) => m.n)) + 1 }),
   }
   return {
-    op: 'project:milestone:add' satisfies Action,
+    op: 'project:milestone:add' satisfies Command,
     request: input,
     load: loading(input.project, open, how),
     state: async (tx, _, s) => {
@@ -156,7 +156,7 @@ const completing = (input: Complete, open: OpenProjects): Write<Completed, Evolv
     made: (_, by) => ({ completed: by.today }),
   }
   return {
-    op: 'project:milestone:complete' satisfies Action,
+    op: 'project:milestone:complete' satisfies Command,
     request: input,
     load: loading(input.project, open, how),
     state: async (tx, _, s) => {
@@ -189,7 +189,7 @@ const budgeting = (input: Budget, open: OpenProjects): Write<Budgeted, Evolved> 
     },
   }
   return {
-    op: 'project:project:budget' satisfies Action,
+    op: 'project:project:budget' satisfies Command,
     request: input,
     load: loading(input.project, open, how),
     state: async (tx, _, s) => {
@@ -209,7 +209,7 @@ export async function budget(items: readonly Budget[], deps: Deps, open: OpenPro
 const archiving = (input: Archive, open: OpenProjects): Write<Archived, Evolved> => {
   const how: Loading = { missing: `no project ${input.project}`, made: (_, by) => ({ archived: by.today }) }
   return {
-    op: 'project:project:archive' satisfies Action,
+    op: 'project:project:archive' satisfies Command,
     request: input,
     load: loading(input.project, open, how),
     state: async (tx, _, s) => {
@@ -229,7 +229,7 @@ export async function archive(items: readonly Archive[], deps: Deps, open: OpenP
 const picking = (input: Icon, open: OpenProjects): Write<Iconed, Evolved> => {
   const how: Loading = { missing: `no project ${input.project}`, live: '' }
   return {
-    op: 'project:project:icon' satisfies Action,
+    op: 'project:project:icon' satisfies Command,
     request: input,
     load: loading(input.project, open, how),
     state: async (tx, _, s) => {

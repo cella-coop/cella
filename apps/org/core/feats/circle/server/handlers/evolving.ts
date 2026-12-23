@@ -1,11 +1,11 @@
 import { refusal } from '@cella/org-db'
 import { decide, words } from '@cella/org-models'
-import type { actions } from '../../shared/models/actions.ts'
+import type { actions } from '../../shared/models/commands.ts'
 import { event, evolve, versions, type Evolved } from '../../shared/models/evolve.ts'
 import { rules } from '../../shared/models/rules.ts'
 import type { By, Circles } from '../ports/index.ts'
 
-type Action = keyof typeof actions
+type Command = keyof typeof actions
 
 // Each of circle's writes is a load, a decide, an evolve and an append
 // (architecture.md, "Handlers"): the handler loads what the command
@@ -20,7 +20,7 @@ type Action = keyof typeof actions
 // and the rules over several records among them.
 export async function appending(
   port: Circles,
-  op: Action,
+  op: Command,
   payload: Record<string, unknown>,
   held: Evolved,
   by: By,

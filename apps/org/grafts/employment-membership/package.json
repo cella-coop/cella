@@ -8,7 +8,7 @@
     "./app": "./client/api/views/index.ts"
   },
   "dependencies": {
-    "@cella/org-actions": "workspace:*",
+    "@cella/org-commands": "workspace:*",
     "@cella/org-db": "workspace:*",
     "@cella/org-employment": "workspace:*",
     "@cella/org-membership": "workspace:*",

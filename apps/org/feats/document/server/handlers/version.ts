@@ -1,5 +1,5 @@
 import { atomic, call, type Called, type Deps, type Write } from '@cella/org-db'
-import { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/commands.ts'
 import type { Frontier, Save, Saved } from '../../shared/models/document.ts'
 import { evolved, found, generated, hex, judged, loading } from './documents.ts'
 import { merged, snapshot } from './loro.ts'

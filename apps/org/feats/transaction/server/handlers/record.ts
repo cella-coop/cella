@@ -1,13 +1,13 @@
 import { personal, plus, refusal, type Db } from '@cella/org-db'
 import { decide, words } from '@cella/org-models'
-import type { actions } from '../../shared/models/actions.ts'
+import type { actions } from '../../shared/models/commands.ts'
 import { evolve, following, type Event, type Evolved, type Journal } from '../../shared/models/evolve.ts'
 import type { Role } from '../../shared/models/jurisdiction.ts'
 import { rules } from '../../shared/models/rules.ts'
 import type { Entry, Posted } from '../../shared/models/transaction.ts'
 import type { OpenEntries } from '../ports/index.ts'
 
-type Action = keyof typeof actions
+type Command = keyof typeof actions
 
 // A posting is a load, a decide, an evolve and an append (architecture.md,
 // "Handlers"); the journal's triggers, the guards and the account-
@@ -63,7 +63,7 @@ const evolved = (journal: Journal, id: string, e: Event, base: string): Evolved 
 // correction's; a graft's posting, under its own op, none of them. A
 // write they refuse is refused in the rule's words, its reason and its
 // fix with the values it read.
-const decided = (op: Action | undefined, next: Evolved, entry: Entry, named: string | null): void => {
+const decided = (op: Command | undefined, next: Evolved, entry: Entry, named: string | null): void => {
   if (!op) {
     return
   }
@@ -103,7 +103,7 @@ export const loading = (entry: string, open: OpenEntries) => async (db: Db): Pro
 // rules judge it. Its currency is the one the entry names, the coop's base
 // where it names none, which it returns. It reaches the database only
 // through the Entries port, opened on the write's transaction.
-export async function record(tx: Db, entry: Entry, corrected: Evolved | undefined, open: OpenEntries, op?: Action): Promise<Posted> {
+export async function record(tx: Db, entry: Entry, corrected: Evolved | undefined, open: OpenEntries, op?: Command): Promise<Posted> {
   const entries = open(tx)
   const { last, base } = await entries.head()
   const journal: Journal = { entries: new Map(corrected ? [[corrected.id, corrected]] : []), last, commitments: [] }

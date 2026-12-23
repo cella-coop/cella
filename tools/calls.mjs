@@ -1,6 +1,6 @@
 // calls: every slice's calls take and return arrays (architecture.md,
 // "Plural calls"), core's feats and grafts, feats and grafts, but those
-// listed in `pending` below. Each command its models/actions.ts declares
+// listed in `pending` below. Each command its models/commands.ts declares
 // names `atomic` on its label, `true`, `false` or `'caller'`, and its
 // api's function of that verb, `<verb>` for its own entity and
 // `<verb><Entity>` for another, as `saveBody` saves a body, a hyphenated
@@ -84,11 +84,11 @@ export function grafted(handlers, grafts, ops) {
 
 // The ops of `ops`, a feat's the graft at `root` joins, that the graft
 // serves in the feat's place: its slice's api names each as the action it
-// serves, `plural('<op>'` or `action('<op>'`, and its handlers write it.
+// serves, `plural('<op>'` or `command('<op>'`, and its handlers write it.
 export function replaced(root, ops) {
   const api = sources(join(root, home(root, 'api')))
   const own = sources(join(root, home(root, 'handlers')))
-  return ops.filter((op) => naming(own, op) && api.some((t) => t.includes(`plural('${op}'`) || t.includes(`action('${op}'`)))
+  return ops.filter((op) => naming(own, op) && api.some((t) => t.includes(`plural('${op}'`) || t.includes(`command('${op}'`)))
 }
 
 // The ops of `ops`, a feat's at `owner` the graft at `root` joins, that
@@ -165,10 +165,10 @@ export async function plural(repo, held) {
     if (!existsSync(join(root, 'package.json'))) {
       continue
     }
-    const file = join(root, home(root, 'models'), 'actions.ts')
+    const file = join(root, home(root, 'models'), 'commands.ts')
     // A graft that only serves its feats' commands declares none of its own.
     const { actions } = existsSync(file) ? await import(pathToFileURL(file).href) : { actions: {} }
-    const labels = Object.entries(actions ?? {}).map(([op, l]) => ({ op, atomic: l.atomic, file: join(dir, home(root, 'models'), 'actions.ts') }))
+    const labels = Object.entries(actions ?? {}).map(([op, l]) => ({ op, atomic: l.atomic, file: join(dir, home(root, 'models'), 'commands.ts') }))
     out.push(...unatomic(labels))
     const api = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).exports?.['./api']
     // A slice exporting no ./api and declaring no command, whose rules and
@@ -188,7 +188,7 @@ export async function plural(repo, held) {
     if (basename(dirname(root)) === 'grafts') {
       for (const feat of basename(root).split('-')) {
         const owner = join(dirname(dirname(root)), 'feats', feat)
-        const declared = join(owner, home(owner, 'models'), 'actions.ts')
+        const declared = join(owner, home(owner, 'models'), 'commands.ts')
         if (existsSync(declared)) {
           const ops = Object.keys((await import(pathToFileURL(declared).href)).actions ?? {})
           served.push(...replaced(root, ops), ...written(root, owner, ops))

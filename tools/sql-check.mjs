@@ -61,7 +61,7 @@
 //     rows, a query the motion feat's alone, so cella check public reads
 //     every guard; the power
 //     each of its own ops needs (cella.power), which feat-check compares
-//     with its actions.ts; a feat only, the keyring (cella.keyring); the
+//     with its commands.ts; a feat only, the keyring (cella.keyring); the
 //     powers that read the rows of its own feat or of the feats it joins
 //     (cella.reading); the authority that says who holds a power
 //     (cella.authority); and, a graft only, the functions that open the
@@ -2235,7 +2235,7 @@ function statement(type, b, o, s, fail, owned, named, found) {
 
 // What a core library registers, under its own name: the powers its ops
 // need and the guards on them, for feat-check to compare with its
-// actions.ts as it does a slice's.
+// commands.ts as it does a slice's.
 // A guard on an op it does not name, registered by a query or a trigger,
 // is one of the circles' three generic guards alone, two attaching to
 // every op with a power and one to every command; any other is refused,
@@ -2273,7 +2273,7 @@ const generic = {
 
 // A registration under its owner's name: a guard on an op of a feat it may
 // see; a power only on an op of its own. Literal power rows are collected
-// for feat-check to compare with actions.ts.
+// for feat-check to compare with commands.ts.
 function registers(b, o, s, fail, found) {
   const what = b.relation.relname
   // A guard is registered as literal rows, which the checks read; a query
@@ -2322,7 +2322,7 @@ function registers(b, o, s, fail, found) {
     fail(`registers cella.${what} from a query: each is a literal row, so the check can see it`)
   }
   if (what === 'power' && !b.selectStmt?.SelectStmt?.valuesLists) {
-    fail('registers powers from a query: a power is a literal row, so feat-check can compare it with actions.ts')
+    fail('registers powers from a query: a power is a literal row, so feat-check can compare it with commands.ts')
   }
 }
 

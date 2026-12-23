@@ -1,6 +1,6 @@
 +++
 title = "Glossary"
-updated = 2026-12-20
+updated = 2026-12-22
 +++
 
 # Glossary
@@ -34,7 +34,7 @@ The words of [architecture](architecture.md), by what they name.
 
 | Term | Meaning |
 |---|---|
-| **command** | a request to change records, which decide checks against their state; the notary logs it, with a power and a fold. The code still calls it an **action** |
+| **command** | a request to change records, which decide checks against their state; the notary logs it, with a power and a fold: one change to the records, voting and closing included, that an actor signs as an attempt or a passed motion carries, signed by whoever closed it; declared by its id, `<feat>:<entity>:<verb>`, with its label and what it needs in its slice's `shared/models/commands.ts` |
 | **domain event** | what decide produces and evolve consumes, signed into the log; public ones are what plugins react to |
 | **event (the feat)** | office's Calendar: time, place, attendees, recurrence, invitations and RSVP, with `.ics` import and export; decisions at an event and its quorum live in the `event-motion` graft |
 | **decide** | a pure function from a command and the state to domain events, or a refusal that says what would fix it |
@@ -106,41 +106,40 @@ The words of [architecture](architecture.md), by what they name.
 | **subsidiarity** | a guard lives at the lowest level that owns it: a feat, a graft, or a core |
 | **scope** | the unit of ownership: a coop, a joint circle of coops or a federation, with its own server, database, log and notary |
 | **address** | a person's stable name in a scope, `ana@coop-a`; keys rotate under it |
-| **device key** | an Ed25519 key on a person's device that signs their actions |
+| **device key** | an Ed25519 key on a person's device that signs their commands |
 | **guardian** | a person holding a share of another's recovery secret |
-| **label** | how an action contends: confluent, bounded or ordered; part of its type |
-| **confluent** | an action that merges in any order and never waits: an edit, a vote cast, a payment |
-| **bounded** | an action that spends a share granted in advance and waits only when the share runs out: a draw, an invoice number |
-| **ordered** | an action that waits for the notary's verdict and shows Pending until it comes: an admission, an adoption, a close |
-| **share** | an allowance granted in advance that bounded actions spend: a budget, a block of numbers, a draw limit |
+| **label** | how a command contends: confluent, bounded or ordered; part of its type |
+| **confluent** | a command that merges in any order and never waits: an edit, a vote cast, a payment |
+| **bounded** | a command that spends a share granted in advance and waits only when the share runs out: a draw, an invoice number |
+| **ordered** | a command that waits for the notary's verdict and shows Pending until it comes: an admission, an adoption, a close |
+| **share** | an allowance granted in advance that bounded commands spend: a budget, a block of numbers, a draw limit |
 | **series** | an invoice numbering sequence; the server's at rung 1, a device's own at rung 2 |
 | **client** | a contact the coop bills: a role the contact holds, at a stage of its lifecycle (lead, active, inactive), never a collection or a kind of its own; only a client is linked to an invoice or a project ([contact](../../apps/org/feats/contact/index.md#the-client-role)) |
 | **notary** | the scope's office every attempt passes through: it runs the guards and alone writes the log; software with no legal force; the `cella` Postgres extension, a layer of org's core under every feat, not a feat |
 | **guard** | a check the notary runs on an attempt before it takes effect: does the actor hold a mandate, does it follow the rules, was the motion that carries it decided properly, is it sound in itself (a closed month, not one's own approval); SQL in its owner's schema, registered in `cella.guard`, run as `cella_guards` |
-| **action** | the code's name for a command, kept until the layout stream renames it: one change to the records, voting and closing included: an actor signs an attempt, or a passed motion carries it, signed by whoever closed it, and every attempt passes the guards before it takes effect; declared by its id, `<feat>:<entity>:<verb>`, with its label and what it needs in its feat's `models/actions.ts` |
-| **attempt** | an action as signed and sent, before its guards rule on it |
+| **attempt** | a command as signed and sent, before its guards rule on it |
 | **actor** | whoever signs: a person, an agent or a service, by their address; only people hold rights, and by default only people vote |
 | **service** | automation as an actor, held as an agent is; named and not built |
-| **receipt** | the notary's signed, numbered acknowledgement that an attempt arrived, carrying its actor's signature on it; one per action; order comes from receipts, never from clocks |
-| **nonce** | the single-use random value in an action's signature, so the signature counts once |
+| **receipt** | the notary's signed, numbered acknowledgement that an attempt arrived, carrying its actor's signature on it; one per command; order comes from receipts, never from clocks |
+| **nonce** | the single-use random value in a command's signature, so the signature counts once |
 | **keyring** | the one function that says whether a device is a current key of an address: the `person` feat's, called by the notary before any guard |
-| **verdict** | the notary's signed ruling on an ordered action, Settled or Refused, committed with its state change |
-| **log** | the scope's hash-chained, signed record of every accepted action, which proves the state's history and folds into its non-personal state; a scope is restored from its backup, never by folding its log |
+| **verdict** | the notary's signed ruling on an ordered command, Settled or Refused, committed with its state change |
+| **log** | the scope's hash-chained, signed record of every accepted command, which proves the state's history and folds into its non-personal state; a scope is restored from its backup, never by folding its log |
 | **founding** | the log's first entry, which settles on an empty log alone and founds the coop (`membership-motion:scope:found`), signed by a founder seated in its assembly: its legal form, its founders as persons with their devices and memberships, the assembly with each founder seated in it, and the assembly's founding motion, which adopts the first policies from the form's defaults, the procedure the root decides by among them; a mock coop's founding carries the state it held before its log too. Every later entry passes the guards those policies set |
-| **fold** | computing from the log's signed entries, deterministically: an outcome from its votes, or the scope's non-personal state from an empty database, each action saying how its entry applies; personal values stay commitments, their values in the vault. A pawl the [ratchet](ratchet.md#the-pawls) keeps, proved by folding Lanterne's year |
+| **fold** | computing from the log's signed entries, deterministically: an outcome from its votes, or the scope's non-personal state from an empty database, each command saying how its entry applies; personal values stay commitments, their values in the vault. A pawl the [ratchet](ratchet.md#the-pawls) keeps, proved by folding Lanterne's year |
 | **checkpoint** | the hash of a scope's non-personal state at an entry of its log, which the fold records every so many entries, so a verification, a move or a witness starts there, never from the first entry ([trust](trust.md#one-server)) |
 | **primitive** | a `cella.*` type, aggregate or function, written in Rust and released by us |
 | **composed guard** | a `LANGUAGE sql` function over the primitives, in the declared subset, adopted by motion |
-| **power** | a developer's label for what an action needs, such as `issue-invoice`: each action's is registered in `cella.power`, or for an action a motion carries in `motion.cites`, and a mandate names the power it grants |
+| **power** | a developer's label for what a command needs, such as `issue-invoice`: each command's is registered in `cella.power`, or for a command a motion carries in `motion.cites`, and a mandate names the power it grants |
 | **owning circle** | the circle a record belongs to: every record of a feat or a graft names it, `circle`, a foreign key into core's circles, never null; a circle's work names that circle, and what is the whole coop's, the books, pay, membership, invoices and contacts, the root's, the assembly's, which a write naming none names. It grants nothing by itself: it is the label a permission's **scope** is read against ([architecture](architecture.md#sql)) |
 | **reading** | seeing a record: a person reads one only by a mandate whose scope covers its owning circle, for `read`, the read group's power, or for a power its feat names as reading its rows; or as it is theirs, their own profile, membership, contract, claims, pay, time, capital and files, by a row-level policy beside core's; and every member reads what the law gives them, the year's accounts and the activity report, which sum the whole for every reader. Core's **row-level policy** on every record table keeps it, by the circles the reader reads in (`circle.reads`), asked once per query; reading passes no notary. A table a person's data is in reads by the powers that work it, never by `read` ([architecture](architecture.md#sql)) |
 | **grantee** | what a mandate is granted to: a circle or a role, one supertype in circle's core (`circle.grantee`), so a mandate's recipient is one key; never a person, who holds a role by a tenure |
-| **mandate** | a kind of policy: a grant of one power to one grantee, a role or a circle, with an optional limit per action or budget per month or year, perhaps a procedure the motions acting under it are decided by, perhaps a **scope**, the circle whose records it covers, the holder's own (`own`) or the one record their tenure is held for (`held`), and a term, the days its policy applies; its values (`{role: finance}`, `{power: pay-supplier}`, `{limit: 3 000 €}`) are copied into `circle.mandate` as it is adopted, and ending its policy revokes it with every mandate issued under it (**revocation**). It is issued under a parent and is narrower than it, unless the assembly issued it. A person never holds one directly |
-| **scope (of a mandate)** | a condition on a mandate's permission, the resources it covers, never a place in a tree: a circle's (`{scope: web}`), its projects, meetings and time, or those of the circle its holder holds the role in (`{scope: own}`), or, marked none, the whole coop's; copied into `circle.mandate.scope` and read against a record's owning circle by core's `circle.covers`, which core's one guard on every action asks (`circle_person.empowered`); ownership grants nothing by itself |
+| **mandate** | a kind of policy: a grant of one power to one grantee, a role or a circle, with an optional limit per command or budget per month or year, perhaps a procedure the motions acting under it are decided by, perhaps a **scope**, the circle whose records it covers, the holder's own (`own`) or the one record their tenure is held for (`held`), and a term, the days its policy applies; its values (`{role: finance}`, `{power: pay-supplier}`, `{limit: 3 000 €}`) are copied into `circle.mandate` as it is adopted, and ending its policy revokes it with every mandate issued under it (**revocation**). It is issued under a parent and is narrower than it, unless the assembly issued it. A person never holds one directly |
+| **scope (of a mandate)** | a condition on a mandate's permission, the resources it covers, never a place in a tree: a circle's (`{scope: web}`), its projects, meetings and time, or those of the circle its holder holds the role in (`{scope: own}`), or, marked none, the whole coop's; copied into `circle.mandate.scope` and read against a record's owning circle by core's `circle.covers`, which core's one guard on every command asks (`circle_person.empowered`); ownership grants nothing by itself |
 | **issuer** | the circle whose motion adopted a mandate's policy, kept on the mandate (`circle.mandate.issuer`): the assembly, issuing a root, or another circle, issuing under a mandate it holds as a whole for the same power |
 | **provenance** | the tree the mandates form by their parents (`circle.mandate.parent`): each mandate but a root is issued under a parent whose grantee is its issuer, and is narrower than it, the same power, a cap and a scope no wider, a term no longer and a procedure no looser. The roots are the assembly's, the first issued by the founding motion from the legal form, so what is under a circle or a role is what it issued, never where it sits |
 | **individual mandate** | a mandate on a role (`{role: finance}`), used by whoever holds that role by a tenure, each holder alone |
-| **collective mandate** | a mandate on a circle as a whole (`{circle: ag}`), used only by a motion of that circle: an action a passed motion carries takes effect only where the motion's circle holds one for the action's power; issued under a parent, as an individual mandate is, and the parent of what its circle issues |
+| **collective mandate** | a mandate on a circle as a whole (`{circle: ag}`), used only by a motion of that circle: a command a passed motion carries takes effect only where the motion's circle holds one for the command's power; issued under a parent, as an individual mandate is, and the parent of what its circle issues |
 | **right** | a kind of policy, no mandate: a power the legal form gives every person, every member or every employee as such (`{right: member}`), with no seat, as core's person says who is one on a day; never an agent or a service. A right has no grantee, no issuer and no chain; its values are copied into `circle.right` as it is adopted, it reaches the whole coop, and no mandate is issued under it. By their rights a person keeps their profile and devices, uploads a file, takes up an invitation, files a record of their own, marks a text read and records an import; a member withdraws from the coop, draws on their account, spreads what they owe, marks their attendance and saves a report; an employee logs their own time, claims their expenses and, once employed a year, applies to join. A right lets each act on what is their own and opens no one else's rows |
 | **role** | a named duty in a circle that mandates attach to: gérante, finance, lead, secretary. It belongs to one circle, or to every working circle (`*`), and may cap how many hold it at once in a circle (`holders`): one gérante, one lead a circle |
 | **tenure** | a person's time in a role, from a day until a day, core's (`circle.tenure`): while it runs they hold the role and act alone under its mandates. It may name the record it is held for, a Ref, so one role serves every record of a kind, a tenure for each, beside the circle's membership: a project member holds the project member role by a tenure naming the project. A tenure that would make more holders of a role in a circle, for the record it is held for, at once than its cap allows is refused |
@@ -154,12 +153,12 @@ The words of [architecture](architecture.md), by what they name.
 | **vault** | where personal data and its salts live, outside the log, so erasure leaves the log verifiable |
 | **commitment** | what the log keeps of a personal value: the BLAKE3, under its own domain, of a fresh salt and the value, which opens only while the vault holds both |
 | **retention class** | how long the law keeps a kind of personal data: `profile`, a person's name and records, and `contact`, erased when asked; `payroll`, five years; `expense-receipt` and `books`, ten |
-| **erasure** | an ordered action that deletes a subject's salts, values and keys, redacts their columns and refuses any later value of the class; a restricted class waits for its clock. Erasing one's own personal data, once one has left, is every person's right, by their own action, no motion's (`erase-own-data`) |
+| **erasure** | an ordered command that deletes a subject's salts, values and keys, redacts their columns and refuses any later value of the class; a restricted class waits for its clock. Erasing one's own personal data, once one has left, is every person's right, by their own command, no motion's (`erase-own-data`) |
 | **restricted** | personal data the law keeps, which erasure leaves in place, unread, until the sweep finds its clock out |
 | **blob** | bytes the coop keeps, named by their BLAKE3, which the database computes and the log commits to: its own papers, receipts, employment and member records, core's `blob` feat, attachments on every record; a personal blob has a retention class and a subject. A **file** is the Drive's, office's feat of files, folders and sharing |
 | **receipt (file)** | a file attached to an expense, of class `expense-receipt`; not the notary's receipt |
-| **import** | a file from another tool brought in through the normal signed actions, each record one action as the importing member, judged by the guards; recorded with what each line came to |
-| **dry run** | an import whose actions are each made and rolled back, saying what would be created and what refused |
+| **import** | a file from another tool brought in through the normal signed commands, each record one command as the importing member, judged by the guards; recorded with what each line came to |
+| **dry run** | an import whose commands are each made and rolled back, saying what would be created and what refused |
 | **FEC** | the fichier des écritures comptables every French accounting tool exports (LPF art. A47 A-1); its entries are carried over into the journal |
 | **carry** | posting an entry from the books of the coop's last tool, which may open accounts and touch cash, under its own power: a write after the founding, by the importer's mandates |
 
@@ -174,7 +173,7 @@ The words of [architecture](architecture.md), by what they name.
 | **person** | someone the coop knows, by their address, with their name and devices, whatever they hold, kept by core's `person`; the one kind of actor built; a member if they hold a membership, a worker if they hold an employment, roles derived and never stored |
 | **membership** | a person's belonging to the coop, invited to exited, with the shares they hold; the feat that keeps it, whose rows name a core person |
 | **exit** | a membership's end, one of two ways: a withdrawal or an exclusion; either is followed by the freeze of the member's capital accounts and the move of their capital to what is owed them, repaid as the capital's terms say |
-| **withdrawal** | a member leaving the coop by their own action, a right no motion decides (`withdraw-membership`); the freeze and the move of their capital that follow are their own writes, by the same right |
+| **withdrawal** | a member leaving the coop by their own command, a right no motion decides (`withdraw-membership`); the freeze and the move of their capital that follow are their own writes, by the same right |
 | **exclusion** | a member's exit the assembly decides, by a motion its collective mandate allows (`exclude-member`); the freeze and the move of their capital that follow cite the same motion |
 | **employment** | a person's contract with the coop, member or not; the feat that keeps it, whose rows name a core person |
 | **worker** | a person who holds an employment, under a contract that runs from a first day to a last; their time and pay rest on their employment |
@@ -210,7 +209,7 @@ The words of [architecture](architecture.md), by what they name.
 
 | Term | Meaning |
 |---|---|
-| **motion** | how a circle acts as a whole: put to it and decided by the procedure its requirements fix, carrying actions or none; the `motion` feat's |
+| **motion** | how a circle acts as a whole: put to it and decided by the procedure its requirements fix, carrying commands or none; the `motion` feat's |
 | **decision** | a passed motion, in plain speech; no row and no name in the code |
 | **proposal** | a motion put to a circle, with its deadline; it names no procedure, since its requirements fix the one it is decided by |
 | **procedure** | a kind of policy: how a motion is decided, its method, for a majority the share of the votes cast it needs, its quorum, its ballot, and perhaps the roles that vote, those that may veto and the circle it consults, each a value of its sentence (`{quorum: 1/2}`) copied into `motion.procedure` as it is adopted, by which a motion is counted; it rides on a mandate (`{procedure: ordinary}`) and passes down its chain, a circle decides by one where nothing asks another, and a motion keeps the one it was proposed under |
@@ -222,7 +221,7 @@ The words of [architecture](architecture.md), by what they name.
 | **default policy** | a ready-made policy of a legal form: the rights the law gives, the procedures it asks, the rules with its floors and what cella suggests where no law speaks, each naming the law it states, or none, and whether a coop lawyer has reviewed it; a policy **takes** one by being worded and protected as it reads, and a coop **leaves** one by a motion replacing the policy that takes it with one that takes none, or ending it; the circle's page, the motion's and the statutes show each default left and by which motion, and no update of the form restores one |
 | **stricter (procedure)** | a procedure is at least as strict as another when every count that passes by it passes by the other too: the same method and the same roll, a quorum and a share no lower, and every veto the other gives |
 | **rule (a policy)** | a kind of policy: what else the coop agreed, such as its capital terms, the work share's terms or the solidarity rate; each ordered value declares which way is stricter (`\| more is stricter`, `\| less is stricter`); a value named for a feat (`account_minimum`) is that feat's to read; a rule with no value binds by people's judgement alone |
-| **register (policy)** | org's core library `policy`: every policy, its wordings, its values, the motion that adopted it, its days and the default it takes, if any, and the legal forms cella offers with their defaults; its policies written only by `policy.adopt` and `policy.end`, inside the write of a motion's action |
+| **register (policy)** | org's core library `policy`: every policy, its wordings, its values, the motion that adopted it, its days and the default it takes, if any, and the legal forms cella offers with their defaults; its policies written only by `policy.adopt` and `policy.end`, inside the write of a motion's command |
 | **statutes** | the coop's policies in order: the document generated from the assembly's policies in force, around the fixed text of its legal form, with the defaults of that form it left, and frozen as a new version, adopted, each time one of them is adopted or ended, the earlier versions kept; never edited by hand |
 | **generated document** | a document generated from a circle's policies around a template, as the statutes are; minutes, contracts and letters are ordinary documents |
 | **row-level policy** | a Postgres policy on a table, saying which rows a reader sees: core's on every record table, by its owning circle (**reading**), or a feat's own on a table a person's data is in; always called so, and never a policy |

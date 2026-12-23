@@ -1,6 +1,6 @@
 import { atomic, call, personal, refusal, type Called, type Deps, type Write } from '@cella/org-db'
 import type { Issue, Issued } from '../../shared/models/invoice.ts'
-import { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/commands.ts'
 import type { Claim, Open } from '../ports/index.ts'
 import { decided, pending } from './decided.ts'
 

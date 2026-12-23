@@ -1,5 +1,5 @@
 import { atomic, call, type Called, type Deps, type Write } from '@cella/org-db'
-import { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/commands.ts'
 import type { Send, Sent } from '../../shared/models/invoice.ts'
 import type { Open } from '../ports/index.ts'
 import { decided, loading, moved, version, type Loaded } from './decided.ts'

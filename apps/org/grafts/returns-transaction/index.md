@@ -1,6 +1,6 @@
 +++
 title = "returns-transaction"
-updated = 2026-12-19
+updated = 2026-12-22
 +++
 
 A year's distribution in the books: distributing an approved split posts
@@ -119,7 +119,7 @@ what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
 logged the call. The graft has no label of its own: its
 command is the returns feat's, atomic as its label in the returns
-feat's `shared/models/actions.ts` declares, `true`, so a call of
+feat's `shared/models/commands.ts` declares, `true`, so a call of
 several distributions is distributed whole or not. Its api names the
 write `distributeDistribution`, the returns feat's command it
 replaces. A call of several is one entry, signed once,

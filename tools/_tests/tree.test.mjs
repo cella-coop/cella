@@ -385,26 +385,26 @@ test('a feat\'s name is unique in its app', () => {
 })
 
 const src = 'apps/org/feats/motion/src'
-const declaring = "import { confluent, type Actions } from '@cella/org-actions'\n\nexport const actions = {\n  'motion:motion:propose': confluent({ power: 'propose' }),\n} satisfies Actions\n"
+const declaring = "import { confluent, type Commands } from '@cella/org-commands'\n\nexport const actions = {\n  'motion:motion:propose': confluent({ power: 'propose' }),\n} satisfies Commands\n"
 
-test('a feat declares its actions in its models/actions.ts', () => {
-  const errors = tree({ files: { [`${src}/models/actions.ts`]: declaring, [`${src}/handlers/propose.ts`]: "import type { Outcome } from '@cella/org-actions'\n" } })
-  assert.doesNotMatch(errors, /action/)
+test('a feat declares its commands in its models/commands.ts', () => {
+  const errors = tree({ files: { [`${src}/models/commands.ts`]: declaring, [`${src}/handlers/propose.ts`]: "import type { Outcome } from '@cella/org-commands'\n" } })
+  assert.doesNotMatch(errors, /declares a command|commands are declared|is not a command of/)
 })
 
-test('an action declared outside models/actions.ts is refused, as is a models/ops.ts', () => {
+test('a command declared outside models/commands.ts is refused, as is a models/ops.ts', () => {
   const errors = tree({ files: { [`${src}/handlers/propose.ts`]: declaring, [`${src}/models/ops.ts`]: declaring } })
-  assert.match(errors, /handlers\/propose\.ts: declares an action outside .*models\/actions\.ts/)
-  assert.match(errors, /models\/ops\.ts: actions are declared in models\/actions\.ts/)
+  assert.match(errors, /handlers\/propose\.ts: declares a command outside .*models\/commands\.ts/)
+  assert.match(errors, /models\/ops\.ts: commands are declared in models\/commands\.ts/)
 })
 
-test('an action is its feat\'s own', () => {
-  const errors = tree({ files: { [`${src}/models/actions.ts`]: declaring.replace('motion:motion', 'party:motion') } })
-  assert.match(errors, /party:motion:propose is not an action of motion/)
+test('a command is its feat\'s own', () => {
+  const errors = tree({ files: { [`${src}/models/commands.ts`]: declaring.replace('motion:motion', 'party:motion') } })
+  assert.match(errors, /party:motion:propose is not a command of motion/)
 })
 
 test('a package\'s relative imports stay inside it', () => {
-  const ok = tree({ files: { [`${src}/handlers/propose.ts`]: "import { actions } from '../models/actions.ts'\n" } })
+  const ok = tree({ files: { [`${src}/handlers/propose.ts`]: "import { actions } from '../models/commands.ts'\n" } })
   assert.doesNotMatch(ok, /outside its package/)
   const errors = tree({ files: { [`${src}/handlers/propose.ts`]: "import { party } from '../../../party/src/index.ts'\n" } })
   assert.match(errors, /handlers\/propose\.ts: imports \.\.\/\.\.\/\.\.\/party\/src\/index\.ts, outside its package apps\/org\/feats\/motion; depend on the package instead/)
@@ -419,7 +419,7 @@ test('a package\'s layers import only the layers inside them', () => {
     grafts: pendedGraft,
     pending: Object.keys(pendedGraft),
     files: {
-      [`${pended}/drivers/motions.ts`]: "import { actions } from '../models/actions.ts'\nimport type { Motions } from '../interfaces/motions.ts'\n",
+      [`${pended}/drivers/motions.ts`]: "import { actions } from '../models/commands.ts'\nimport type { Motions } from '../interfaces/motions.ts'\n",
       [`${pended}/components/Motion.svelte`]: "<script lang=\"ts\">\n  import { useMotion } from '../hooks/useMotion.ts'\n</script>\n",
       [`${pended}/index.ts`]: "export * from './app/index.ts'\n",
     },
@@ -1106,7 +1106,7 @@ test('a plugin holds no commands, handlers or state', () => {
   const errors = tree({
     plugins: { 'motion-party': { at: org } },
     files: {
-      [`${at}/models/actions.ts`]: 'export const actions = {}\n',
+      [`${at}/models/commands.ts`]: 'export const actions = {}\n',
       [`${at}/api/propose.ts`]: declaring,
       [`${at}/handlers/propose.ts`]: 'export const propose = () => 1\n',
       [`${at}/drivers/db.ts`]: 'export const db = () => 1\n',
@@ -1115,7 +1115,7 @@ test('a plugin holds no commands, handlers or state', () => {
     },
   })
   const why = /a plugin holds no SQL, commands, handlers or state; a tie that must remember is a graft/
-  assert.match(errors, new RegExp(`${at}/models/actions\\.ts: declares a command; ${why.source}`))
+  assert.match(errors, new RegExp(`${at}/models/commands\\.ts: declares a command; ${why.source}`))
   assert.match(errors, new RegExp(`${at}/api/propose\\.ts: declares a command`))
   assert.match(errors, new RegExp(`${at}/handlers/propose\\.ts: is a handler`))
   assert.match(errors, new RegExp(`${at}/drivers/db\\.ts: keeps state`))

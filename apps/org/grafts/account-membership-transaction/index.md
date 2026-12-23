@@ -1,6 +1,6 @@
 +++
 title = "account-membership-transaction"
-updated = 2026-12-21
+updated = 2026-12-22
 +++
 
 Members' capital in the books: what a member subscribes on joining and
@@ -71,7 +71,7 @@ names its owning circle, `circle`, a foreign key into core's circles ([owning
 circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
 assembly's, unless the write that makes it names another.
 
-## Actions
+## Commands
 
 `account:account:draw` (bounded on the draw limit, `draw-account`, every member's right), served on a
 person's page: the bank pays the member, `455` debited and `512` credited,
@@ -295,7 +295,7 @@ what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
 logged the call. The graft has no label of its own: each command is
 the account feat's, atomic as its label in the account feat's
-`shared/models/actions.ts` declares: a payment in `false`, each
+`shared/models/commands.ts` declares: a payment in `false`, each
 member's payment of a call standing alone; a draw, a repayment, a
 subscription and a withdrawal, the associate's own among them, `true`,
 a call of several written whole or not. Its api names each write by

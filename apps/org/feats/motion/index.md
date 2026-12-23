@@ -9,7 +9,7 @@ Which actions a form offers together as one motion, a role with its mandates, a 
 
 A motion's page is laid out as `body` ([record page layout](../../../../_corpus/doc/architecture.md#record-page-layout)), its body its own text, never called its proposal, a word only the `proposal` feat's records carry: it reads as its body, in its proposer's words, drawn as prose by its `Text` block, since it is fixed as it is proposed and has no live document for core's `Body` to edit, then one Vote panel (`Panel`, [the UI core](../../core/libs/ui/index.md#panels)): its state's pill and deadline at its head, the tally of the roll, where it stands by its procedure, and what it decides, each action with its arguments as chips, by their labels as they read, a day as a date, a policy linking to the motion that made it, and a policy's legal wording as a sentence of its own below them, each value marked in it a chip (`Wording`, [the UI core](../../core/libs/ui/index.md#components)); its footer holds the stances its method takes as one run at its right end, the negative first and the positive last (the operator, 19 Nov): Object or Against `danger` with a raised hand, Abstain `quiet`, then Consent or For `positive` with a check, those but the reader's own stepping back to quiet once they have given one, and on its left the reader's stance or why they may not vote. The title is not repeated. Its turnout is the Vote's, never a property of the drawer.
 
-## Actions
+## Commands
 
 | Action | Label | Atomic | Why |
 |---|---|---|---|
@@ -24,7 +24,7 @@ Every command takes a list of items and answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry
-that logged the call. Its label in `shared/models/actions.ts` declares
+that logged the call. Its label in `shared/models/commands.ts` declares
 `atomic`, as the table says: motions proposed together stand or fall
 together, as a set of motions on one matter is put; a member's stances
 on several motions each stand alone, so a stance on a motion closed
@@ -833,7 +833,7 @@ transaction wrote, as the log keeps them (`effects`, read with the
 motion): every entry after the close's own and before the next
 decision's, since a write's entries are consecutive, in the order
 logged, each by its kind's label where `motion.carries` registers its
-op and by its action's words where none does (`Generate document`, `@cella/org-actions`), settled or forgone, and the entry it
+op and by its action's words where none does (`Generate document`, `@cella/org-commands`), settled or forgone, and the entry it
 follows, the close or an earlier effect. A forgone one is marked so,
 with the reason its entry keeps, which `motion.forgone` gives whoever
 reads the motion, by the motion's own reading rule, as `motion.tally`

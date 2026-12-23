@@ -1,6 +1,6 @@
 +++
 title = "Contact"
-updated = 2026-12-20
+updated = 2026-12-22
 +++
 
 The organisations and people the coop deals with: its CRM. Companies
@@ -73,7 +73,7 @@ contact is never deleted while an invoice names it. A person's contact
 details are erased on request, the core person's with them, which archives the contact and leaves the
 company and the invoices intact.
 
-## Actions
+## Commands
 
 | Action | Label | Atomic | Why |
 |---|---|---|---|
@@ -87,7 +87,7 @@ Every command takes a list of items and answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
-logged the call. Its label in `shared/models/actions.ts` declares
+logged the call. Its label in `shared/models/commands.ts` declares
 `atomic`, as the table says: an add, an archive or an erasure of
 several contacts applies each one its handler and guards let stand, an
 update of several is all or nothing unless its caller asks each item

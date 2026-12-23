@@ -1,12 +1,12 @@
-import type { Outcome } from '@cella/org-actions'
+import type { Outcome } from '@cella/org-commands'
 import { done, refusal, write, type Deps, type Done } from '@cella/org-db'
 import { adopt } from '@cella/org-proposal/api'
-import type { actions } from '../../shared/models/actions.ts'
+import type { actions } from '../../shared/models/commands.ts'
 import type { Consider, Considered } from '../../shared/models/consideration.ts'
 import type { Open } from '../ports/index.ts'
 import { loading } from './motion.ts'
 
-type Action = keyof typeof actions
+type Command = keyof typeof actions
 
 // Has a choice weigh a proposal among the others, at a revision, on
 // the verdict date, in the motion's circle, which the payload names for
@@ -17,7 +17,7 @@ type Action = keyof typeof actions
 // refused as it loads.
 export async function consider(input: Consider, deps: Deps, open: Open): Promise<Outcome<(typeof actions)['motion-proposal:proposal:consider'], Considered>> {
   return write(deps, {
-    op: 'motion-proposal:proposal:consider' satisfies Action,
+    op: 'motion-proposal:proposal:consider' satisfies Command,
     request: input,
     load: loading(input.motion, open),
     state: async (tx) => {

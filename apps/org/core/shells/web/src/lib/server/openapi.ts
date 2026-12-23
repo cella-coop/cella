@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { argument, shape, type FormFields, type Query, type Schema, type Shape } from '@cella/org-db'
 import { called, fielded, KEY } from './called.ts'
-import type { Command } from './slices.ts'
+import type { Served } from './slices.ts'
 
 // What the shell serves over HTTP, as the slice registry mounts it
 // (`served` in `slices.ts`), the schema of an item's read, whose `id` an
@@ -10,7 +10,7 @@ import type { Command } from './slices.ts'
 export interface Serving {
   collections: string[]
   queries: Map<string, Query>
-  commands: Map<string, Command[]>
+  commands: Map<string, Served[]>
   item: Schema<{ id: string }>
   powers: ReadonlyMap<string, string>
 }
@@ -166,7 +166,7 @@ export function openapi(s: Serving, cookie: string) {
       properties: { ...body.properties, form: { type: 'string', enum: names, description: 'the form that runs it' } },
       ...(forms.length > 1 ? { required: [...(body.required ?? []), 'form'] } : {}),
     })
-    const alike = new Map<string, Command[]>()
+    const alike = new Map<string, Served[]>()
     for (const f of forms) {
       const key = JSON.stringify(f.action.fields ?? null)
       alike.set(key, [...(alike.get(key) ?? []), f])

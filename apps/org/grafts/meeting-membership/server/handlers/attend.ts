@@ -1,12 +1,12 @@
 import { atomic, call, refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
 import { decide, words, type Declared } from '@cella/org-models'
-import { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/commands.ts'
 import { statuses, type Attend } from '../../shared/models/attendance.ts'
 import { attendee, event, evolve, versions } from '../../shared/models/evolve.ts'
 import { known, rules } from '../../shared/models/rules.ts'
 import type { Open } from '../ports/index.ts'
 
-type Action = keyof typeof actions
+type Command = keyof typeof actions
 
 // A refusal in a rule's words, its reason and its fix, each `{field}`
 // the value `state` holds, as its guard says them.
@@ -41,7 +41,7 @@ const loading = (meeting: string, open: Open) => async (db: Db): Promise<void> =
 // scope against. A call marks each item alone, every status checked
 // before it is signed, each item loading the mark the items before it
 // left.
-function marking<O extends Action>(op: O) {
+function marking<O extends Command>(op: O) {
   const one = (input: Attend, open: Open): Write<Attend & { circle?: string }> => ({
     op,
     request: input,

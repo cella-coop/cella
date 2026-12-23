@@ -1,6 +1,6 @@
 import { atomic, call, refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
 import { decide, words } from '@cella/org-models'
-import { actions, type Assign } from '../../shared/models/actions.ts'
+import { actions, type Assign } from '../../shared/models/commands.ts'
 import { event, evolve, versions } from '../../shared/models/evolve.ts'
 import { held, rules } from '../../shared/models/rules.ts'
 import type { OpenAssignments } from '../ports/index.ts'

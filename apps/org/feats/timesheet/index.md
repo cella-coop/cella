@@ -1,6 +1,6 @@
 +++
 title = "Timesheet"
-updated = 2026-12-20
+updated = 2026-12-22
 +++
 
 Time worked, by worker and day, member or not, and each worker's
@@ -38,7 +38,7 @@ has left restricts them; once their clock runs out `cella vault sweep`
 redacts them to NULL, the one change an approved month's entries take
 (`cella.redacting()`), and every sum passes them over.
 
-## Actions
+## Commands
 
 | Action | Label | Power | Atomic | Why |
 |---|---|---|---|---|
@@ -52,7 +52,7 @@ Every command takes a list of items and answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
-logged the call. Its label in `shared/models/actions.ts` declares
+logged the call. Its label in `shared/models/commands.ts` declares
 `atomic`, as the table says: an entry, a correction and a submission
 each stand alone, so a call of a week's entries applies each day that
 stands and names each refused one; a call of approvals is approved

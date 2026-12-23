@@ -1,6 +1,6 @@
 +++
 title = "Task"
-updated = 2026-12-20
+updated = 2026-12-22
 +++
 
 Assignable work items: the atomic unit of the coop's work. A task stands
@@ -37,7 +37,7 @@ Priorities are `urgent`, `high`, `normal` and `low`. Seedling's
 `cancelled` and subtasks are left out: a task no one will do goes back to
 the backlog, and subtasks wait for a need.
 
-## Actions
+## Commands
 
 | Action | Label | Power | Atomic | Why |
 |---|---|---|---|---|
@@ -54,7 +54,7 @@ Every command takes a list of items and answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
-logged the call. Its label in `shared/models/actions.ts` declares
+logged the call. Its label in `shared/models/commands.ts` declares
 `atomic`, as the table says: every write of a task's registers and of
 its comments is confluent, so a call of several applies each item that
 stands and names each refused one; a body's save is all or nothing.

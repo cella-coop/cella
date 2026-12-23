@@ -21,7 +21,7 @@ import { fixture, signer } from '@cella/org-sign'
 import { report as reading, reports, saving, slug } from '../server/api/index.ts'
 import { replay, type Entry, type Save } from '../shared/models/index.ts'
 import { save, saving as handled } from '../server/handlers/save.ts'
-import { actions } from '../shared/models/actions.ts'
+import { actions } from '../shared/models/commands.ts'
 import { postgres } from '../server/drivers/pg/reports.ts'
 import type { Open } from '../server/ports/index.ts'
 

@@ -1,6 +1,6 @@
 +++
 title = "Meeting"
-updated = 2026-12-19
+updated = 2026-12-22
 +++
 
 Circles meeting: when and where, what is on the agenda, and whether the
@@ -40,7 +40,7 @@ the UI kit draws it as the `status` kind
 completed, cancelled cancelled, wherever a meeting's status is shown, a
 document's card of it too.
 
-## Actions
+## Commands
 
 | Action | Label | Atomic | Why |
 |---|---|---|---|
@@ -70,7 +70,7 @@ Every command takes a list of items and answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
-logged the call. Its label in `shared/models/actions.ts` declares
+logged the call. Its label in `shared/models/commands.ts` declares
 `atomic`, as the table says: meetings scheduled, items added, moved or
 removed, meetings held, cancelled or minuted are each their own, so a
 call applies every one it can; a call of body saves stands or falls

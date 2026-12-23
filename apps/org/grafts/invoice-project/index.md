@@ -1,6 +1,6 @@
 +++
 title = "invoice-project"
-updated = 2026-12-20
+updated = 2026-12-22
 +++
 
 Which project an invoice bills work of. An invoice that names no project
@@ -42,7 +42,7 @@ Its reads of a charge read it through `circle.linked`, so a charge shows to a re
 
 Each reads only a charge whose own record its reader reads: an invoice's project only of an invoice they read, a project's invoices only of a project they read. The projects' Invoiced column, a select the shell joins to the list's rows, sums the invoices of each project its reader reads, through `circle.linked`: a project's whole is read through the port, on its page. `_tests/reads.test.ts` (`cella test slice invoice-project`) holds each read of a charge as a reader of the invoice alone, of the project alone and of both, and a project's Invoiced figure as the port's where it answers.
 
-## Actions
+## Commands
 
 | Action | Label | Power | Atomic | Why |
 |---|---|---|---|---|
@@ -68,7 +68,7 @@ Every command takes a list of items and answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
-logged the call. Its label in `shared/models/actions.ts` declares
+logged the call. Its label in `shared/models/commands.ts` declares
 `atomic`, as the table says: a link of several invoices charges each
 one it can, and an invoice named twice in a call ends charged as its
 later item says. A call of several is one entry, signed once; a call of

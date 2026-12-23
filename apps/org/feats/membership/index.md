@@ -1,6 +1,6 @@
 +++
 title = "Membership"
-updated = 2026-12-21
+updated = 2026-12-22
 +++
 
 A person's membership, from invited to exited, with the shares they hold.
@@ -10,7 +10,7 @@ who a member is, their name and their devices, is core's person's
 ([person](../../core/feats/person/index.md)), and the membership holds only
 what belonging adds.
 
-## Actions
+## Commands
 
 | Action | Label | Atomic | Why |
 |---|---|---|---|
@@ -29,7 +29,7 @@ Every command takes a list of items and answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry
-that logged the call. Its label in `shared/models/actions.ts` declares
+that logged the call. Its label in `shared/models/commands.ts` declares
 `atomic`, as the table says: an invitation, a link, an application, an
 admission, a suspension, a reinstatement or an exclusion of several
 applies each one that stands, each a person's own, as a list of

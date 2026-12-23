@@ -1,6 +1,6 @@
 import { atomic, call, personal, type Called, type Deps, type Write } from '@cella/org-db'
 import { day } from '@cella/org-models'
-import { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/commands.ts'
 import type { Enrol, Enrolled } from '../../shared/models/device.ts'
 import type { Open } from '../ports/index.ts'
 import { enrolledHere, forThemselves } from '../../shared/models/rules.ts'

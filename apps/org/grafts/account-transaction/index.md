@@ -1,6 +1,6 @@
 +++
 title = "account-transaction"
-updated = 2026-12-21
+updated = 2026-12-22
 +++
 
 A transaction's lines post to accounts. The graft resolves each line's
@@ -133,7 +133,7 @@ Every command takes a list of items and answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
-logged the call. Its label in `shared/models/actions.ts` declares
+logged the call. Its label in `shared/models/commands.ts` declares
 `atomic` `false`: a carry of several entries carries each one it can,
 each item an entry with the accounts it names. A call of several is one
 entry, signed once; a call of one is the entry it always was. Its api

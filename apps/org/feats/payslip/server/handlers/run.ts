@@ -1,12 +1,12 @@
 import { atomic, call, personal, refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
 import { day, decide, words } from '@cella/org-models'
-import { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/commands.ts'
 import { event, evolve, figures, versions, type Evolved } from '../../shared/models/evolve.ts'
 import type { Ran, Run } from '../../shared/models/payslip.ts'
 import { prepared, rules, salaried, type Running } from '../../shared/models/rules.ts'
 import type { By, Due, Open, Payslips } from '../ports/index.ts'
 
-type Action = keyof typeof actions
+type Command = keyof typeof actions
 
 // Each handler reaches the database only through the Payslips port,
 // which `open` opens on the reader's connection for its load and on the
@@ -44,7 +44,7 @@ const judged = (s: Evolved, by: By): Running => ({
 // decided by payslip's rules over what evolve leaves, so a write they
 // refuse is refused before anything is written, in the rule's words, its
 // reason and its fix with the values it read.
-const decided = (op: Action, s: Evolved | null, payload: Record<string, unknown>, actor: string, by: By): Evolved => {
+const decided = (op: Command, s: Evolved | null, payload: Record<string, unknown>, actor: string, by: By): Evolved => {
   const e = event({ n: 0, op, actor, date: by.today, payload, v: versions }, '')
   if (!e) {
     throw new Error(`payslip: ${op} is no event of a run`)
@@ -110,7 +110,7 @@ const committing = (dues: Due[]): Figures =>
 export const generating = (input: Run, open: Open): Write<Ran> => {
   let committed: Figures = []
   return {
-    op: 'payslip:run:generate' satisfies Action,
+    op: 'payslip:run:generate' satisfies Command,
     request: input,
     state: async (tx) => {
       const op = 'payslip:run:generate'
@@ -159,7 +159,7 @@ export async function timing(tx: Db, month: string, minutes: { member: string; m
 // circle, read from it, which the guards read; an approval of no run is
 // refused in the words of its guard.
 export const approving = (input: Run, actor: string, open: Open): Write<Ran, Evolved> => ({
-  op: 'payslip:run:approve' satisfies Action,
+  op: 'payslip:run:approve' satisfies Command,
   request: input,
   load: loading(input.month, open),
   state: async (tx, _, s) => {
@@ -190,7 +190,7 @@ export async function approve(items: readonly Run[], deps: Deps, open: Open, o: 
 // it, which the guards read; a payment of no run is refused in the words
 // of its guard.
 export const paying = (input: Run, open: Open): Write<Ran, Evolved> => ({
-  op: 'payslip:run:pay' satisfies Action,
+  op: 'payslip:run:pay' satisfies Command,
   request: input,
   load: loading(input.month, open),
   state: async (tx, _, s) => {

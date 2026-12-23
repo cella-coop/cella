@@ -1,5 +1,5 @@
 import { atomic, call, refusal, type Called, type Db, type Deps, type Write } from '@cella/org-db'
-import { actions } from '../../shared/models/actions.ts'
+import { actions } from '../../shared/models/commands.ts'
 import type { Freeze, Frozen } from '../../shared/models/account.ts'
 import type { Freezing } from '../../shared/models/rules.ts'
 import type { Held, Open } from '../ports/index.ts'

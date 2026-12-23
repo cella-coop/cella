@@ -8,15 +8,15 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import type { Permission } from '@cella/org-actions'
-import { action, DEEPEST, domainEvent, done, ensue, heard, on, wire, write, type Action, type Db, type Deps, type Done, type Event, type Slice } from '../src/index.ts'
+import type { Permission } from '@cella/org-commands'
+import { command, DEEPEST, domainEvent, done, ensue, heard, on, wire, write, type Command, type Db, type Deps, type Done, type Event, type Slice } from '../src/index.ts'
 
 const agreed: Permission = 'meeting:item:agree'
 const created: Permission = 'task:task:create'
-const create = action(created, (form) => ({ title: form.get('title') }), (request, d) => write(d, { op: created, request, state: async () => request.title, payload: () => ({}) }))
-const agree = action(agreed, (form) => ({ item: form.get('item') }), (request, d) => write(d, { op: agreed, request, state: async () => null, payload: () => ({}) }))
+const create = command(created, (form) => ({ title: form.get('title') }), (request, d) => write(d, { op: created, request, state: async () => request.title, payload: () => ({}) }))
+const agree = command(agreed, (form) => ({ item: form.get('item') }), (request, d) => write(d, { op: agreed, request, state: async () => null, payload: () => ({}) }))
 // A write the task feat serves but no slice of it publishes, though its op is task's.
-const hidden = action('task:task:archive', () => ({}), (request, d) => write(d, { op: 'task:task:archive', request, state: async () => null, payload: () => ({}) }))
+const hidden = command('task:task:archive', () => ({}), (request, d) => write(d, { op: 'task:task:archive', request, state: async () => null, payload: () => ({}) }))
 const slices: Slice[] = [
   { name: 'meeting', public: [agreed], collections: { meeting: { actions: { agree } } } },
   { name: 'meeting/circles' },
@@ -62,7 +62,7 @@ test('a plugin tying a feat no slice mounts, misnamed, named twice, or hooking a
 
 test("a cycle among plugins' subscriptions is refused as the shell loads, naming each plugin, the event it hooks and the write it calls", () => {
   const issued: Permission = 'invoice:invoice:issue'
-  const issue = action(issued, () => ({}), (request, d) => write(d, { op: issued, request, state: async () => null, payload: () => ({}) }))
+  const issue = command(issued, () => ({}), (request, d) => write(d, { op: issued, request, state: async () => null, payload: () => ({}) }))
   const three: Slice[] = [...slices, { name: 'invoice', public: [issued], collections: { invoice: { actions: { issue } } } }]
   // task's effect on an agreement calls task's create, which meeting's effect hooks and answers with an agreement.
   assert.throws(
@@ -160,7 +160,7 @@ test('a request carrying a $cause of its own is refused before it is signed, and
     /the request carries a \$cause of its own; only the registry names the entry a write follows/,
   )
   assert.deepEqual(signed, [])
-  const forging = action(created, () => ({ title: 'forged', $cause: 3 }), (request, x) => write(x, { op: created, request, state: async () => null, payload: () => ({}) }))
+  const forging = command(created, () => ({ title: 'forged', $cause: 3 }), (request, x) => write(x, { op: created, request, state: async () => null, payload: () => ({}) }))
   const owner: Slice[] = [slices[0], { name: 'task', public: [created], collections: { task: { actions: { forging } } } }]
   const r = wire(owner, [{ name: 'task-meeting', effects: [on(domainEvent(agreed), async (_e, call) => void (await call(forging)))] }])
   const [one] = await ensue(r, { op: agreed, state: 'settled', entry: 10, then: [] }, [{ op: agreed, entry: 10, request: {} }], d)
@@ -273,7 +273,7 @@ test('an entry an effect settles at the deepest an effect may go is heard, and i
 test('a call refused after effects of its own settled still hooks what they settled', async () => {
   const ran: number[] = []
   // task's write, refused after an effect of it, an agreement of meeting's, settled, as a week's entries stop part-way.
-  const refusing: Action = {
+  const refusing: Command = {
     op: created,
     run: async (_form, x) => {
       x.hear?.(agreed, { from: 'the refused write' }, 77)

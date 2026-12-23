@@ -1,6 +1,6 @@
 import type { Db } from '@cella/org-db'
 import { seatingHeld, unseatingHeld } from '@cella/org-circle/api'
-import { heldFor, roles } from '../../../shared/models/actions.ts'
+import { heldFor, roles } from '../../../shared/models/commands.ts'
 import type { By, Places, Held, OpenPlaces, Tenure } from '../../ports/index.ts'
 
 // Who writes, as the write's transaction reads (`write` sets it; the

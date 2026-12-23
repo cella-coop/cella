@@ -600,7 +600,7 @@ a member who joined after the rule was adopted, keeps each feat's floor
 on their own figures: a cell holding a part of theirs is released at
 the stricter of the rule's values and its floor, on every measure,
 unless they opted in themselves, one by one, by person's own command
-([person](../person/index.md#actions)), which no mandate, motion or role
+([person](../person/index.md#commands)), which no mandate, motion or role
 makes for them (the operator, 18 December). The motion feat keeps the
 electorate as it adopts each policy, by `circle.elect`, into
 `circle.electorate`, a row for each person who counted on it, and its
@@ -1417,7 +1417,7 @@ tenure changes who holds the role, never what it holds.
 | tenure | held → ended; a handover ends one and begins the next, and ends no mandate |
 | member of a circle | a person or a role, from → until |
 
-## Actions
+## Commands
 
 | Action | Label | Why |
 |---|---|---|
@@ -1498,7 +1498,7 @@ and `revoking`. Creating a circle places it nowhere: circles never nest.
   ordered, since the same motion's later actions seat people in the
   role and a cap counts the seats on the day.
 - **message**, a post to the channel, is planned, not built, so it is not
-  declared ([actions](../../../../../_corpus/doc/architecture.md#actions)): messages are to merge in any order.
+  declared ([commands](../../../../../_corpus/doc/architecture.md#commands)): messages are to merge in any order.
 - **seat.add** and **seat.remove** begin and end a tenure, where they
   name a role, or a person's membership of a circle, where they name
   none, and so change who may use the powers a mandate grants. A
@@ -1526,7 +1526,7 @@ a list of items and answers one shape, `Called`
 ([plural calls](../../../../../_corpus/doc/architecture.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
-logged the call. Its label in `shared/models/actions.ts` declares
+logged the call. Its label in `shared/models/commands.ts` declares
 `atomic`. An arrangement replaces the whole layout, so a call of
 several applies all or none. What a motion carries stands or falls
 together, so a call of a circle's, a role's or a seat's commands, each

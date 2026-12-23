@@ -1,6 +1,6 @@
 +++
 title = "File"
-updated = 2026-12-20
+updated = 2026-12-22
 +++
 
 The files the coop keeps: its own papers, members' receipts and members'
@@ -27,7 +27,7 @@ class into parts, each registering its name and bytes under its class
 for erasure ([storage](../../core/feats/blob/index.md#storage)). A file
 of a personal class is erased with its blob, its row kept.
 
-## Actions
+## Commands
 
 | Action | Label | Atomic | Why |
 |---|---|---|---|
@@ -38,7 +38,7 @@ items and answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry that
-logged the call. Its label in `shared/models/actions.ts` declares
+logged the call. Its label in `shared/models/commands.ts` declares
 `atomic`, as the table says: two uploads commute, so a call of several
 stores each one its guards let stand; a body's save is one body at a
 time, so a call of several saves all or none. A call of several is one

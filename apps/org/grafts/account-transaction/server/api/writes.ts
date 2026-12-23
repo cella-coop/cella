@@ -1,7 +1,7 @@
 import type { Deps } from '@cella/org-db'
 import { carry } from '../handlers/carry.ts'
 import { postgres } from '../drivers/pg/entries.ts'
-import type { Carryover } from '../../shared/models/actions.ts'
+import type { Carryover } from '../../shared/models/commands.ts'
 
 // The graft's write, its handler bound to the Entries port's pg driver,
 // so the import and a test call it by name and never see the port

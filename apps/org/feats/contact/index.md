@@ -1,6 +1,6 @@
 +++
 title = "Contact"
-updated = 2026-12-22
+updated = 2026-12-24
 +++
 
 The organisations and people the coop deals with: its CRM. Companies
@@ -192,6 +192,13 @@ Every record names its owning circle, `circle`, a foreign key into
 core's circles ([owning
 circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
 assembly's, unless the write that makes it names another.
+
+`contact:contact:archive`, `contact:contact:update` and
+`contact:contact:erase` judge their power over the contact's own
+circle, read by `contact.owning(jsonb)`, the one the body's save
+registers, never over a circle their payload names
+(`circle_person.register_owning`, [permission
+propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 ## Folds
 

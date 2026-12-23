@@ -11,7 +11,7 @@ import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { compare, FILE, GUARDED, read } from '../flows.mjs'
+import { compare, FILE, GUARDED, OWNED, read } from '../flows.mjs'
 
 const tool = new URL('../flows.mjs', import.meta.url).pathname
 
@@ -357,6 +357,9 @@ SELECT circle_person.register_binding('ledger-sale:line:post', 'sale', 'ledger_s
 CREATE FUNCTION ledger_sale.owning(line text) RETURNS text LANGUAGE sql STABLE BEGIN ATOMIC SELECT l.circle FROM ledger.lines l WHERE l.id = owning.line; END;
 SELECT circle_person.register_binding('ledger-sale:line:post', 'line', 'ledger_sale.owning(text)', 'keep-books', 'ledger-sale');
 `)
+    // Posting makes a line, so its tree lists it as judged over the circle
+    // its payload names.
+    writeFileSync(join(repo, OWNED), `export const named = new Map([["ledger-sale:line:post", "makes a line"]])\n`)
     const again = run(repo)
     assert.equal(again.status, 0, again.stderr)
     assert.equal(run(repo, '--check').status, 0)

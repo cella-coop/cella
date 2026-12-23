@@ -1,6 +1,6 @@
 +++
 title = "Meeting"
-updated = 2026-12-22
+updated = 2026-12-24
 +++
 
 Circles meeting: when and where, what is on the agenda, and whether the
@@ -158,6 +158,13 @@ assembly's, unless the write that makes it names another.
 `meeting.meeting.circle` is the circle that meets; its agenda items are
 in its circle, which `meeting.in_its_circle` copies into each as it is
 made. `meeting.setting` is keyed by its circle.
+
+`meeting:meeting:cancel`, `meeting:meeting:hold`, `meeting:meeting:minute`,
+`meeting:item:add`, `meeting:item:move` and `meeting:item:remove` judge
+their power over the meeting's own circle, read by
+`meeting.owning(jsonb)`, the one the body's save registers, never over a
+circle their payload names (`circle_person.register_owning`, [permission
+propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 An item's presenter names a person, so it is personal data of class
 `profile`, erased when asked, its subject the item, since no column

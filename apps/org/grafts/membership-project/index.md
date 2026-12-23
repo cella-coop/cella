@@ -1,6 +1,6 @@
 +++
 title = "membership-project"
-updated = 2026-12-22
+updated = 2026-12-24
 +++
 
 Shares of a project's budget: a right granted to a member to spend up to
@@ -161,6 +161,13 @@ record's own, as an end, the payload's `project` read by
 `project.portfolio`, by `manage-project`, so the project's circle is
 judged as the project holds it; a share registers none
 (`circle_person.register_unbound`, [permission
+propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+
+`membership-project:project:place` and `membership-project:project:share`
+judge their power over the project's own circle, read by
+`membership_project.owning_project(jsonb)`, the one
+`membership_project.owning(id)` reads, never over a circle their
+payload names (`circle_person.register_owning`, [permission
 propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 ## Invariants

@@ -249,6 +249,11 @@ each as it is made. `motion.cites`, `motion.cite_guard`,
 `motion.puts`, `motion.ask_guard`, `motion.stance_power`, `motion.carries` and `motion.procedure` are
 registries and name none.
 
+`motion:message:post` and `motion:motion:close` judge their power over
+the motion's own circle, read by `motion.owning(jsonb)`, never over a
+circle their payload names (`circle_person.register_owning`, [permission
+propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+
 ## Guards
 
 - `motion.proposes`, on `motion:motion:propose`: the write proposed the motion on the verdict date, open until a later deadline, with as many actions as its payload names. `motion.balloted`, on the same action: its ballot is the one the payload names. That each action applies is the guard of the graft registering its kind; that the actor sits in the circle, and that the proposal fixed its roll, this feat's own (`motion.sits`, `motion.fixed`, [the roll](#the-roll)).

@@ -1,6 +1,6 @@
 +++
 title = "account-membership-transaction"
-updated = 2026-12-22
+updated = 2026-12-24
 +++
 
 Members' capital in the books: what a member subscribes on joining and
@@ -124,6 +124,17 @@ a repayment not drawn up (`has no repayment`, naming its number), and a draw by 
 member who holds no capital account (`holds no capital account`); a repayment or a
 withdrawal by such a member is refused with that reason alone, which no
 guard of theirs says.
+
+`account:account:draw` judges its power over the circle of the capital
+account the draw is on, read by
+`account_membership_transaction.owning_draw(jsonb)`;
+`account:capital:pay` over the circle of the account the member's call
+is on, read by `account_membership_transaction.owning_call(jsonb)`; and
+`account:capital:repay` and `account:own:withdraw` over the circle of
+the member's capital accounts, read by
+`account_membership_transaction.owning_capital(jsonb)`; none over a
+circle its payload names (`circle_person.register_owning`, [permission
+propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 ## Reactions
 

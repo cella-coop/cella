@@ -1,6 +1,6 @@
 +++
 title = "Returns"
-updated = 2026-12-23
+updated = 2026-12-24
 +++
 
 The year-end cycle of a worker coop's surplus: the statutes' terms for
@@ -246,6 +246,12 @@ Every record names its owning circle, `circle`, a foreign key into
 core's circles ([owning
 circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
 assembly's, unless the write that makes it names another.
+
+`returns:distribution:draft` judges its power over the distribution's
+own circle, read by `returns.owning_distribution(jsonb)`, the one the
+body's save registers, never over a circle its payload names
+(`circle_person.register_owning`, [permission
+propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 ## Personal data
 

@@ -1,6 +1,6 @@
 +++
 title = "Bill"
-updated = 2026-12-23
+updated = 2026-12-24
 +++
 
 What the coop is billed: a supplier's bill recorded as it came, with its
@@ -148,6 +148,12 @@ assembly's, unless the write that makes it names another.
 record names; its lines are in its circle, which `bill.in_its_circle`
 copies into each as it is made, and a line made in the statement that
 makes its bill names it itself.
+
+`bill:bill:approve` and `bill:bill:pay` judge their power over the
+bill's own circle, read by `bill.owning(jsonb)`, the one the body's
+save registers, never over a circle their payload names
+(`circle_person.register_owning`, [permission
+propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 ## Body
 

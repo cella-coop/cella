@@ -1,6 +1,6 @@
 +++
 title = "account-membership-payslip-transaction"
-updated = 2026-12-22
+updated = 2026-12-24
 +++
 
 An associate's subscription paid in monthly instalments withheld from
@@ -80,6 +80,13 @@ into, the subscription's, read from it in the write's transaction,
 which the guards of power and enabling judge it over; it writes only
 this graft's plan. A member with no subscription is refused before any
 payload, as `spreads` says it, `owes nothing on a subscription`.
+
+`account:capital:spread` judges its power over the circle of the
+capital account the member's call is on, read by
+`account_membership_payslip_transaction.owning_call(jsonb)`, never over
+a circle its payload names (`circle_person.register_owning`,
+[permission
+propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 ## Guards
 

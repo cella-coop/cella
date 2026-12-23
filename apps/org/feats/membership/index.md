@@ -1,6 +1,6 @@
 +++
 title = "Membership"
-updated = 2026-12-22
+updated = 2026-12-24
 +++
 
 A person's membership, from invited to exited, with the shares they hold.
@@ -161,6 +161,12 @@ Every record names its owning circle, `circle`, a foreign key into
 core's circles ([owning
 circle](../../../../_corpus/doc/architecture.md#sql)): the root's,
 the assembly's, unless the write that makes it names another.
+
+`membership:member:apply`, `accept`, `link`, `withdraw` and `erase`
+judge their power over the member's own circle, read by
+`membership.owning(jsonb)`, never over a circle their payload names
+(`circle_person.register_owning`, [permission
+propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 ## Records on file
 

@@ -1,6 +1,6 @@
 +++
 title = "Document"
-updated = 2026-12-22
+updated = 2026-12-24
 +++
 
 The coop's texts: statutes, internal rules, rate cards, policies and
@@ -269,7 +269,14 @@ copies into each as it is made. `document.generated.circle` is the
 circle whose policies it reads, which it names always. An edit, a
 version and a comment name, in their payload, the circle of the row
 they make, the document's, read back from it as it is written, which
-core's guards of enabling and of the power read.
+core's guard of enabling reads.
+
+`document:document:edit` and `document:document:version` judge their
+power over the document's own circle, read by `document.owning(jsonb)`;
+`document:document:comment` judges its power over the version's own
+circle, read by `document.owning_version(jsonb)`; neither over a circle
+its payload names (`circle_person.register_owning`, [permission
+propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 ## Guards
 

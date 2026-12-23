@@ -1,6 +1,6 @@
 +++
 title = "contact-project"
-updated = 2026-12-22
+updated = 2026-12-24
 +++
 
 Whom a project is for: a client, a contact holding the client role
@@ -29,6 +29,11 @@ the commissions either of whose ends their reader reads
 ([reading](../../core/feats/circle/index.md#reading)), so a
 commission shows to a reader of either end, the other as Restricted
 ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+
+`contact-project:project:link` judges its power over the project's own
+circle, read by `contact_project.owning_project(jsonb)`, never over a
+circle its payload names (`circle_person.register_owning`, [permission
+propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 ## Reads
 

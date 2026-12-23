@@ -1,6 +1,6 @@
 +++
 title = "expense-file"
-updated = 2026-12-22
+updated = 2026-12-24
 +++
 
 The receipts on an expense: files of class `expense-receipt` about its
@@ -50,6 +50,12 @@ too, its record's own: the payload's
 `expense` read by `expense_file.owning(id)`, its circle through
 expense's `expense.claims`, by `claim-expense`, so the expense's circle
 is judged as the expense holds it ([permission
+propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+
+`expense-file:expense:attach` judges its power over the expense's own
+circle, read by `expense_file.owning_expense(jsonb)`, the one
+`expense_file.owning(id)` reads, never over a circle its payload names
+(`circle_person.register_owning`, [permission
 propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 A claim's form declares the expense feat's fields and `file`, the

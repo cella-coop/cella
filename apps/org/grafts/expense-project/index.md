@@ -1,6 +1,6 @@
 +++
 title = "expense-project"
-updated = 2026-12-22
+updated = 2026-12-24
 +++
 
 The project an expense was spent for, to bill on to its client; an
@@ -62,6 +62,12 @@ no project member of, or by an actor who neither is a project member of
 it nor holds the power over its circle, is refused, naming the project's
 circle and what would fix it
 ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+
+`expense-project:expense:rebill` judges its power over the expense's
+own circle, read by `expense_project.owning_expense(jsonb)`, the one
+`expense_project.owning(id)` reads, never over a circle its payload
+names (`circle_person.register_owning`, [permission
+propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 Every command takes a list of items and answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):

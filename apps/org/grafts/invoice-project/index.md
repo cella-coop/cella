@@ -1,6 +1,6 @@
 +++
 title = "invoice-project"
-updated = 2026-12-22
+updated = 2026-12-24
 +++
 
 Which project an invoice bills work of. An invoice that names no project
@@ -63,6 +63,11 @@ hold the role for alone, and one who neither is a project member of the
 project nor holds the power over its circle is refused, naming the
 project's circle and what would fix it
 ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+
+`invoice-project:invoice:link` judges its power over the invoice's own
+circle, read by `invoice_project.owning_invoice(jsonb)`, never over a
+circle its payload names (`circle_person.register_owning`, [permission
+propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 Every command takes a list of items and answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):

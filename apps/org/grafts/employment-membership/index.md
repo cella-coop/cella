@@ -1,6 +1,6 @@
 +++
 title = "employment-membership"
-updated = 2026-12-22
+updated = 2026-12-24
 +++
 
 The way from employee to member: a worker's candidacy, the probation
@@ -58,6 +58,13 @@ circle of their contract through employment's `employment.contracts`,
 by `apply-membership`, so the contract's circle is judged as the
 contract holds it, and declares the same `worker` a member by
 `circle_person.register_unbound`, which binds no membership ([permission
+propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+
+`employment-membership:candidacy:open` judges its power over the
+worker's own circle, read by
+`employment_membership.owning_worker(jsonb)`, the one
+`employment_membership.owning(id)` reads, never over a circle its
+payload names (`circle_person.register_owning`, [permission
 propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 Every command takes a list of items and answers one shape, `Called`

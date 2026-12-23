@@ -1757,6 +1757,9 @@ mod tests {
             ("shell", "its covers line says all"),
             // The description of every call the slices serve over HTTP.
             ("openapi", "its covers line says all"),
+            // Every op's owning resolver, each slice's own, on a record of
+            // each.
+            ("owned", "its covers line says all"),
             // Each names a collection through a function of its own, by a
             // value no literal spells.
             ("circle-views", "passes the shell's source a value"),

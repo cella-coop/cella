@@ -1,6 +1,6 @@
 +++
 title = "Payslip"
-updated = 2026-12-22
+updated = 2026-12-24
 +++
 
 Pay: each worker's salary, member or not, and a pay run each month, one
@@ -160,6 +160,11 @@ of a run names in its payload the run's circle, as its row holds it, read
 inside the write's transaction, which the guards read. An approval or a
 payment of a run not there is refused before its payload is built, in
 its guard's words: `no run for <month>. Prepare the month's run first.`
+
+`payslip:run:approve` and `payslip:run:pay` judge their power over the
+run's own circle, read by `payslip.owning_run(jsonb)`, never over a
+circle their payload names (`circle_person.register_owning`, [permission
+propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 ## Personal data
 

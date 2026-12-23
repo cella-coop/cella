@@ -1,6 +1,6 @@
 +++
 title = "Proposal"
-updated = 2026-12-22
+updated = 2026-12-24
 +++
 
 An idea put to the coop, apart from any motion that decides it: drafted
@@ -247,6 +247,13 @@ personal data of class `profile`, its subject the proposal, as a task's
 is (`002-powers.sql`); its body and revisions are the coop's text, as a
 document's content is, and its revisions' notes are commented not
 personal. `proposal.latest` reads each proposal's latest revision.
+
+`proposal:proposal:publish`, `revise`, `withdraw` and `proposal:author:add`
+judge their power over the proposal's own circle, read by
+`proposal.owning(jsonb)`, the one the body's save registers, never over
+a circle their payload names (`circle_person.register_owning`,
+[permission
+propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 ## Folds
 

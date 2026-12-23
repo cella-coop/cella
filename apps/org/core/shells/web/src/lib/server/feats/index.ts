@@ -15,7 +15,7 @@ export const root: Slice = {
   extends: {
     imports: {
       about: async () => ({ kinds: kinds().map(({ kind, title, formats }) => ({ kind, title, formats })) }),
-      actions: { run: { op: 'import:run:record', run: (form, deps, id) => run.run(form, deps, id) } },
+      actions: { run: { op: 'import:run:record', fields: run.fields, run: (form, deps, id) => run.run(form, deps, id) } },
     },
   },
 }

@@ -33,7 +33,10 @@ pub fn run(repo: &Repo, steps: &Steps, command: Docs) -> Result {
 /// Astro moves its assets there by rename, removed after, so the check
 /// leaves `dist` as it found it; then the link check over that build
 /// (`tools/docs-links.mjs`: every internal link of every page reaches a
-/// page or a file of it), then the docs' tools' tests
+/// page or a file of it), then the feats check (`tools/docs-feats.mjs`:
+/// every feat of the org app has a guide page naming it in its `feats` and
+/// a row of the features table, and every name a page's `feats` holds is a
+/// feat), then the docs' tools' tests
 /// (`tools/_tests/docs-*.test.mjs`), which the org's check and tests leave
 /// to it, so they read nothing of the docs shell.
 pub fn check(repo: &Repo, steps: &Steps) -> Result {
@@ -49,9 +52,12 @@ pub fn check(repo: &Repo, steps: &Steps) -> Result {
     build.arg("build").arg("--outDir").arg(&out);
     let mut links = repo.node("docs-links.mjs");
     links.arg(repo.docs_dir()).arg(&out);
+    let mut feats = repo.node("docs-feats.mjs");
+    feats.arg(&repo.root);
     let result = steps
         .run("docs", &mut [check, build], last_line)
-        .and_then(|()| steps.run("docs links", &mut [links], last_line));
+        .and_then(|()| steps.run("docs links", &mut [links], last_line))
+        .and_then(|()| steps.run("docs feats", &mut [feats], last_line));
     remove(&out)?;
     result?;
     let mut tests = repo.cmd("node");

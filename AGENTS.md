@@ -648,6 +648,17 @@ entries.**
   ([diagrams](packages/diagrams/index.md)); `.claude/settings.json`
   refuses an agent's edit of the text early
   ([whose words](apps/site/index.md#whose-words)).
+- **The guide's pages are agents' words.** The members' guide,
+  `apps/docs/src/content/docs/**`, is written by agents from what main
+  holds and says what main does. A version of it lands through the merge
+  queue by the reviewer's pass, never waiting on the operator's approve;
+  the operator reads it after merge and says what to change, which is
+  planned as a change. A change to a feat that a page names in its
+  `feats` updates that page in the same change, as it updates the feat's
+  `index.md`; review holds it, and no tool sees it. *Accepted*: the
+  framing pages, the welcome, the concepts and the coop's story, become
+  the operator's own words, as the site's text is
+  ([whose words](apps/docs/index.md#whose-words)).
 - **Docs are present-tense** and say what the thing is. A feat's doc is its
   `index.md`; when you change a feat, update its doc and its `updated`.
   No tool sees a doc's tense or its `updated`; review holds both.

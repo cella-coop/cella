@@ -5,7 +5,8 @@
 //! over its bound, or hashes the fold kept as it wrote that differ from its
 //! rows hashed from scratch. Run by `cella test scale`, never by `cella test`: it is
 //! ignored here, and takes its size from `CELLA_SCALE_MEMBERS` and
-//! `CELLA_SCALE_YEARS`. Needs the dev cluster (`cella db start`).
+//! `CELLA_SCALE_YEARS`. A month of it, which `cella test cli` runs, folds
+//! whole, each subscription with it. Needs the dev cluster (`cella db start`).
 //!
 //! The generator is TEST-ONLY and never a shipped path: it writes the
 //! scope's years straight into the log of a database founded as Lanterne,
@@ -211,8 +212,10 @@ struct Worker {
     circle: String,
 }
 
-/// The scope being generated: its chain, its counters, its members.
+/// The scope being generated: its database, its chain, its counters, its
+/// members.
 struct Scope {
+    db: String,
     scope: String,
     notary: SigningKey,
     device: SigningKey,
@@ -227,8 +230,14 @@ struct Scope {
     journal: u32,
     seat: i64,
     timesheet: i64,
+    /// The highest expense number Lanterne holds, past which each expense
+    /// claimed takes the next: its numbers are not one run, ex-0001 to
+    /// ex-0015 and ex-1001 on, so their count would reach one it holds.
     expense: u32,
     holders: u32,
+    /// The code of paid-up capital, the parent each member's capital
+    /// account opens under, which the subscription's handler reads.
+    capital: String,
     joined: u32,
     motions: (i32, u32),
     voters: Vec<String>,
@@ -276,7 +285,9 @@ impl Scope {
                 .map(str::to_owned)
                 .collect();
         let head = num("SELECT n FROM cella.head");
+        let capital = one("SELECT account.code('paid-capital')");
         Self {
+            db: db.to_owned(),
             scope: one("SELECT current_setting('cella.scope')"),
             notary: SigningKey::from_bytes(&NOTARY_SEED),
             device: SigningKey::from_bytes(&DEVICE_SEED),
@@ -294,11 +305,15 @@ impl Scope {
                 "SELECT greatest((SELECT max(id) FROM circle.tenure), (SELECT last_value FROM circle.seat_id))",
             ),
             timesheet: num("SELECT max(id) FROM timesheet.entry"),
-            expense: u32::try_from(num("SELECT count(*) FROM expense.expense")).expect("a count"),
-            holders: u32::try_from(num(
-                "SELECT count(*) FROM account.account WHERE parent = '1013'",
+            expense: u32::try_from(num(
+                "SELECT coalesce(max(substr(id, 4)::bigint), 0) FROM expense.expense",
             ))
+            .expect("a number"),
+            holders: u32::try_from(num(&format!(
+                "SELECT count(*) FROM account.account WHERE parent = '{capital}'"
+            )))
             .expect("a count"),
+            capital,
             joined: 0,
             motions: (0, 0),
             voters,
@@ -545,12 +560,12 @@ impl Scope {
                     (a, b)
                 });
         copy(
-            SOURCE,
+            &self.db,
             "cella.receipt (n, op, actor, device, nonce, request, signature, payload, at, hash, sig, key, salt, entry)",
             &receipts,
         );
         copy(
-            SOURCE,
+            &self.db,
             "cella.log (n, op, actor, date, payload, form, receipt, guards, prev, hash, sig, key, cause, cause_hash, settled)",
             &entries,
         );
@@ -653,13 +668,13 @@ impl Scope {
                 json!({ "seat": self.seat, "circle": "ag", "member": member, "motion": motion, "shares": 20 }),
             );
             self.holders += 1;
-            let account = format!("1013{:02}", self.holders);
+            let account = format!("{}{:02}", self.capital, self.holders);
             let (entry, label) = (self.je(), self.commit());
             self.effect(
                 "account:capital:subscribe",
                 admit,
                 json!({ "entry": entry, "label": label, "amount": 100_000, "member": member, "motion": motion,
-                        "shares": 20, "account": account,
+                        "shares": 20, "account": account, "parent": self.capital,
                         "posting": { "date": closed, "label": format!("Capital subscribed and called, {account}"),
                                      "lines": [{ "side": "debit", "cents": 100_000, "account": "4562" },
                                                { "side": "credit", "cents": 100_000, "account": "1012" }] } }),
@@ -822,7 +837,7 @@ impl Scope {
     fn finish(&mut self) {
         self.flush();
         psql(
-            SOURCE,
+            &self.db,
             &format!(
                 "UPDATE cella.head SET n = {}, hash = '\\x{}'",
                 self.n,
@@ -832,14 +847,14 @@ impl Scope {
     }
 }
 
-/// Generates the scope: Lanterne grown to `members` over `years` from
-/// January 2027, the months of the books Lanterne leaves open closed in
-/// the first.
-fn generate(members: usize, years: i32) -> i64 {
-    ok(&["db", "reset", "--db", SOURCE, "--seed", "lanterne"]);
-    let mut scope = Scope::read(SOURCE);
+/// Generates the scope into `db`: Lanterne grown to `members` over
+/// `months` from January 2027, the months of the books Lanterne leaves
+/// open closed in the first.
+fn generate(db: &str, members: usize, months: u32) -> i64 {
+    ok(&["db", "reset", "--db", db, "--seed", "lanterne"]);
+    let mut scope = Scope::read(db);
     psql(
-        SOURCE,
+        db,
         &format!(
             "INSERT INTO cella.signer (id, public, since) VALUES (2, '\\x{}', {})",
             hex(&scope.notary.verifying_key().to_bytes()),
@@ -847,13 +862,12 @@ fn generate(members: usize, years: i32) -> i64 {
         ),
     );
     let mut open: Vec<String> = psql(
-        SOURCE,
+        db,
         "SELECT month FROM account.period WHERE closed IS NULL ORDER BY month",
     )
     .lines()
     .map(str::to_owned)
     .collect();
-    let months = u32::try_from(years).expect("years") * 12;
     let start = scope.voters.len();
     let growth = members.saturating_sub(start);
     for i in 0..months {
@@ -871,13 +885,51 @@ fn generate(members: usize, years: i32) -> i64 {
     scope.entries
 }
 
+/// A month of the generated scope, Lanterne grown to twenty members in
+/// it, folds whole into a fresh database, each newcomer's capital account
+/// opened under paid-up capital by their subscription: every payload is
+/// one its fold reads, as the tier's run needs, held at a size `cella test
+/// cli` runs.
+#[test]
+fn a_generated_month_folds_with_each_subscription_it_writes() {
+    let id = std::process::id();
+    let [src, into] = ["src", "fold"].map(|n| format!("scale_{id}_{n}"));
+    let drop = || {
+        for db in [&src, &into] {
+            psql(
+                "postgres",
+                &format!("DROP DATABASE IF EXISTS {db} WITH (FORCE)"),
+            );
+        }
+    };
+    drop();
+    generate(&src, 20, 1);
+    let newcomers = psql(
+        &src,
+        "SELECT count(*) FROM cella.log WHERE op = 'account:capital:subscribe' AND form ->> 'member' LIKE 'm0%@lanterne.example'",
+    );
+    ok(&["fold", &src, "--into", &into]);
+    let subscribed = psql(
+        &into,
+        "SELECT count(*) FROM account_membership_transaction.subscription s
+         JOIN account.account a ON a.code = s.account AND a.holder = s.member
+         WHERE s.member LIKE 'm0%@lanterne.example' AND a.parent = account.code('paid-capital')",
+    );
+    drop();
+    assert_ne!(newcomers, "0", "the month admits newcomers");
+    assert_eq!(
+        subscribed, newcomers,
+        "each newcomer's subscription folds, opening their capital account under paid-up capital"
+    );
+}
+
 #[test]
 #[ignore = "the scale tier, run by `cella test scale`"]
 fn a_generated_scope_folds_in_bounded_memory_and_re_folds_from_its_latest_checkpoint() {
     let members = sized("CELLA_SCALE_MEMBERS", 10_000);
     let years = i32::try_from(sized("CELLA_SCALE_YEARS", 20)).expect("years");
     let generating = Instant::now();
-    let entries = generate(members, years);
+    let entries = generate(SOURCE, members, u32::try_from(years).expect("years") * 12);
     let generated = generating.elapsed().as_secs_f64();
     assert_eq!(
         psql(SOURCE, "SELECT cella.verify_log()"),

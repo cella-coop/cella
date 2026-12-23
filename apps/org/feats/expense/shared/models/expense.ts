@@ -1,5 +1,5 @@
 import type { Move, Moves, Upcasters, Versions } from '@cella/org-models'
-import { whole } from '@cella/org-db'
+import { minor as typedMinor, whole } from '@cella/org-db'
 import { upcast } from '@cella/org-models'
 import { status } from './status.ts'
 import { actions } from './commands.ts'
@@ -72,6 +72,28 @@ export interface Captured {
   amount: number
 }
 
+// A claimant's edit of their draft, as the shell's form sends it: every
+// field the draft is to hold, never a change from the one before. Its
+// label and receipt are their own words and stay out of the log; its
+// circle, claimant and currency stay the claim's.
+export interface Update {
+  expense: string
+  day: string
+  label: string
+  category: string
+  net: number
+  vat: number | null
+  // The currency its figures are in, the draft's own, which is all an
+  // edit may name; the draft's where it names none.
+  currency?: string | null
+  receipt: string | null
+}
+
+// An edit as its entry keeps it: the draft's id, circle, claimant and
+// currency, read from it, and the day, category and figures it sets, in
+// minor units, as a claim's entry keeps them.
+export type Updated = Captured
+
 export interface Act {
   expense: string
 }
@@ -118,6 +140,7 @@ export interface Committed {
 // each of their expenses, as its fold takes them (`cella.fold_erasures`).
 export type Event =
   | ({ type: 'captured'; n: number; label: Commitment; receipt: Commitment | null } & Captured)
+  | ({ type: 'updated'; n: number; label: Commitment; receipt: Commitment | null } & Updated)
   | { type: 'submitted'; expense: string; day: string }
   | { type: 'approved' | 'refused'; expense: string; day: string; decider: string }
   | { type: 'reimbursed'; expense: string; day: string }
@@ -125,7 +148,7 @@ export type Event =
 
 // Each domain event's version, frozen once written (architecture.md,
 // "Domain events over time").
-export const versions = { captured: 1, submitted: 1, approved: 1, refused: 1, reimbursed: 1, erased: 1 } as const satisfies Versions<Event>
+export const versions = { captured: 1, updated: 1, submitted: 1, approved: 1, refused: 1, reimbursed: 1, erased: 1 } as const satisfies Versions<Event>
 
 // Each domain event's steps from one version to the next, one pure
 // function each; none while every event is at v1.
@@ -162,6 +185,10 @@ export interface Evolved {
   decided: string | null
   decider: string | null
   reimbursed: string | null
+  // The commitments an edit replaced, each by its field, which the log
+  // keeps as the entry that made them did, until an erasure takes them;
+  // none on an expense never edited.
+  replaced?: { field: 'label' | 'receipt'; n: number; commitment: string }[]
 }
 
 const commitment = (value: unknown, n: number, what: string): Committed | null => {
@@ -192,6 +219,15 @@ export function event(entry: Entry, base: string): Event | null {
         label: p.label as Commitment,
         receipt: (p.receipt ?? null) as Commitment | null,
       }
+    case 'expense:expense:update':
+      return {
+        ...(p as unknown as Updated),
+        currency: typeof p.currency === 'string' ? p.currency : base,
+        type: 'updated',
+        n: entry.n,
+        label: p.label as Commitment,
+        receipt: (p.receipt ?? null) as Commitment | null,
+      }
     case 'expense:expense:submit':
       return { type: 'submitted', expense, day: entry.date }
     case 'expense:expense:approve':
@@ -205,10 +241,22 @@ export function event(entry: Entry, base: string): Event | null {
   }
 }
 
+// The figures an entry claims, refused where they do not make the total
+// it names, as its fold refuses them.
+const figures = (e: { n: number; expense: string; net: number; vat: number | null; amount: number; currency: string }, verb: string): void => {
+  const made = e.net + (e.vat ?? 0)
+  if (made !== e.amount) {
+    throw new Error(`expense: entry ${e.n} ${verb} ${e.expense} for ${e.amount} minor units of ${e.currency}, but its figures come to ${made}`)
+  }
+}
+
 // The expense after an event, from the one before it: a claim from none,
 // refused where its figures do not make its total, as its fold refuses
-// it, in its lifecycle's first status; any other event on an expense
-// that is there, a submission, a decision or a reimbursement by its
+// it, in its lifecycle's first status; an edit of one that is there, its
+// day, category, figures, label and receipt as the entry sets them,
+// refused as a claim is, and left a draft, an update no move, its guard
+// refusing one of an expense no longer a draft; any other event on an
+// expense that is there, a submission, a decision or a reimbursement by its
 // lifecycle's step, which refuses a move from a status not its, as its
 // trigger refuses it.
 export function evolve(s: Evolved | null, e: Event): Evolved {
@@ -216,10 +264,7 @@ export function evolve(s: Evolved | null, e: Event): Evolved {
     if (s) {
       throw new Error(`expense: entry ${e.n} claims ${e.expense}, which is already there`)
     }
-    const made = e.net + (e.vat ?? 0)
-    if (made !== e.amount) {
-      throw new Error(`expense: entry ${e.n} claims ${e.expense} for ${e.amount} minor units of ${e.currency}, but its figures come to ${made}`)
-    }
+    figures(e, 'claims')
     const label = commitment(e.label, e.n, 'label')
     if (!label) {
       throw new Error(`expense: entry ${e.n} claims ${e.expense} with no label`)
@@ -246,6 +291,21 @@ export function evolve(s: Evolved | null, e: Event): Evolved {
     throw new Error(`expense: an entry ${e.type} ${e.expense}, which no claim made`)
   }
   switch (e.type) {
+    case 'updated': {
+      figures(e, 'edits')
+      const label = commitment(e.label, e.n, 'label')
+      if (!label) {
+        throw new Error(`expense: entry ${e.n} edits ${e.expense} with no label`)
+      }
+      const was = (['label', 'receipt'] as const).flatMap((field) => {
+        const c = s[field]
+        return c?.commitment ? [{ field, n: c.n, commitment: c.commitment }] : []
+      })
+      return {
+        ...s, day: e.day, label, category: e.category, currency: e.currency, net: e.net, vat: e.vat, receipt: commitment(e.receipt, e.n, 'receipt'),
+        replaced: [...(s.replaced ?? []), ...was],
+      }
+    }
     case 'submitted':
       return status.step(s, 'expense:expense:submit', e.day)
     case 'approved':
@@ -254,8 +314,10 @@ export function evolve(s: Evolved | null, e: Event): Evolved {
       return { ...status.step(s, 'expense:expense:refuse', e.day), decider: e.decider }
     case 'reimbursed':
       return status.step(s, 'expense:expense:reimburse', e.day)
-    case 'erased':
-      return { ...s, label: { ...s.label, commitment: null }, receipt: s.receipt && { ...s.receipt, commitment: null } }
+    case 'erased': {
+      const { replaced: _, ...kept } = s
+      return { ...kept, label: { ...s.label, commitment: null }, receipt: s.receipt && { ...s.receipt, commitment: null } }
+    }
   }
 }
 
@@ -375,24 +437,58 @@ export function replay(entries: Iterable<Entry>, base: string): Map<string, Evol
 // applied to the expense shown by `evolve`, the same evolve replay
 // equality holds equal to the folds. The fields evolve keeps in their
 // own shape, the label and receipt as commitments and the circle the
-// page never shows, stay the page's. Null for a write that makes no
+// page never shows, stay the page's. An edit sets the fields its form
+// sends, read as its command reads them, its title, amounts, category,
+// day and receipt so; the label and receipt shown are the typed words,
+// which the log keeps as commitments. Null for a write that makes no
 // event of an expense it already holds, a claim or a body's save; for a
 // verdict, an approve, a refusal or a reimbursement, whose guard reads a
 // budget or a limit the page cannot see, so it shows once the notary
 // answers; and for a move its lifecycle does not make from the status
-// shown, whose refusal the write's answer brings. It keeps the expense's
-// own currency, which no lifecycle event changes. The server's guard
-// still decides whether the write may be made.
-export function intended(action: string, s: Expense, by: { actor: string; day: string }): Expense | null {
+// shown, whose refusal the write's answer brings; and for an edit whose
+// fields its command would refuse. It keeps the expense's own currency,
+// which no event of it changes. The server's guard still decides whether
+// the write may be made.
+export function intended(action: string, s: Expense, by: { actor: string; day: string; fields?: Record<string, string | string[]> }): Expense | null {
   const op = `expense:expense:${action}`
   if ((actions as Record<string, { verdict?: boolean }>)[op]?.verdict) {
     return null
   }
-  const e = event({ n: 0, op, actor: by.actor, date: by.day, payload: { expense: s.id }, v: versions }, s.currency)
+  const typed = (name: string) => {
+    const v = by.fields?.[name]
+    return typeof v === 'string' ? v : ''
+  }
+  const payload = op === 'expense:expense:update' ? edit(s, typed) : { expense: s.id }
+  if (!payload) {
+    return null
+  }
+  const e = event({ n: 0, op, actor: by.actor, date: by.day, payload, v: versions }, s.currency)
   const move: Move | undefined = (status.moves as Moves)[op]
   if (!e || e.type === 'captured' || (move && !move.from.includes(s.status))) {
     return null
   }
-  const { circle: _, label: __, receipt: ___, ...next } = evolve({ ...s, circle: '', label: { commitment: null, n: 0 }, receipt: null }, e)
-  return { ...s, ...next }
+  const { circle: _, label: __, receipt: ___, replaced: ____, ...next } = evolve({ ...s, circle: '', label: { commitment: null, n: 0 }, receipt: null }, e)
+  const words = e.type === 'updated' ? { label: typed('label'), receipt: typed('receipt').trim() || null } : {}
+  return { ...s, ...next, total: next.net + (next.vat ?? 0), ...words }
+}
+
+// The payload an edit's command would log from its form's fields, as its
+// reader reads them (`server/api/forms.ts`): amounts typed in the base
+// currency, by string, the VAT none where it is nothing; its words stand
+// as commitments, which the notary makes. Null where its command would
+// refuse the fields: a category that is none, an amount not typed so.
+function edit(s: Expense, typed: (name: string) => string): Record<string, unknown> | null {
+  const category = typed('category')
+  if (!categories.some((c) => c.code === category)) {
+    return null
+  }
+  try {
+    const net = typedMinor(typed('net'))
+    const v = typed('vat').trim()
+    const vat = v && !/^[\s0.,]*$/.test(v) ? typedMinor(v) : null
+    const receipt = typed('receipt').trim() ? { $commit: '' } : null
+    return { expense: s.id, circle: '', member: s.member, day: typed('day'), category, currency: s.currency, net, vat, amount: net + (vat ?? 0), label: { $commit: '' }, receipt }
+  } catch {
+    return null
+  }
 }

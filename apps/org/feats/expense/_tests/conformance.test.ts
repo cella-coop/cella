@@ -68,7 +68,7 @@ const people = ['sofia@lanterne.example', 'hugo@lanterne.example']
 const states = (op: string): Written[] => {
   const [sofia, hugo] = people
   const to = op === 'expense:expense:refuse' ? 'refused' : 'approved'
-  const status = { capture: 'draft', submit: 'submitted', approve: 'approved', refuse: 'refused', reimburse: 'reimbursed' }[op.split(':')[2]] as Written['status']
+  const status = { capture: 'draft', update: 'draft', submit: 'submitted', approve: 'approved', refuse: 'refused', reimburse: 'reimbursed' }[op.split(':')[2]] as Written['status']
   const decided = op.endsWith('approve') || op.endsWith('refuse') || op.endsWith('reimburse')
   const fitting: Written = {
     named: 'ex-0001',
@@ -208,6 +208,24 @@ const log: Logged<Event>[] = [
       receipt: null,
     },
   },
+  {
+    v: 1,
+    event: {
+      type: 'updated',
+      n: 2,
+      expense: 'ex-0001',
+      circle: 'root',
+      member: claimant,
+      day: '2026-10-22',
+      category: '6256',
+      currency: 'EUR',
+      net: 16000,
+      vat: 3200,
+      amount: 19200,
+      label,
+      receipt,
+    },
+  },
   { v: 1, event: { type: 'submitted', expense: 'ex-0001', day: '2026-10-24' } },
   { v: 1, event: { type: 'approved', expense: 'ex-0001', day: '2026-10-25', decider } },
   { v: 1, event: { type: 'reimbursed', expense: 'ex-0001', day: '2026-10-26' } },
@@ -238,6 +256,7 @@ test('its fixture log replays through every upcaster chain into evolve', () => {
   const fold = (events: readonly Event[]) => events.reduce((m, e) => m.set(e.expense, evolve(m.get(e.expense) ?? null, e)), new Map<string, Evolved>())
   const expenses = replays({ versions, upcasters, fold }, log)
   assert.equal(expenses.get('ex-0001')?.status, 'reimbursed')
+  assert.deepEqual([expenses.get('ex-0001')?.category, expenses.get('ex-0001')?.net, expenses.get('ex-0001')?.receipt?.commitment], ['6256', 16000, receipt.$commit], 'its edit stands')
   assert.equal(expenses.get('ex-0002')?.label.commitment, null)
 })
 

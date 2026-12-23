@@ -81,10 +81,28 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN e.id IS NULL THEN 'no expense ' || coalesce(x.expense::text, 'none') || '. Name an expense the coop holds.'
-    WHEN e.member IS DISTINCT FROM cella.actor() THEN coalesce(e.id::text, 'none') || ' is another member''s expense, and a member claims and submits only their own. Sign in as the member who spent it.'
+    WHEN e.member IS DISTINCT FROM cella.actor() THEN coalesce(e.id::text, 'none') || ' is another member''s expense, and a member claims, edits and submits only their own. Sign in as the member who spent it.'
     WHEN e.day > cella.verdict_date() THEN 'an expense on ' || coalesce(e.day::text, 'none') || ' is in the future. Date it ' || coalesce(cella.verdict_date()::text, 'none') || ' or earlier.'
   END
   FROM (SELECT payload ->> 'expense' AS expense) x
+  LEFT JOIN expense.expense e ON e.id = x.expense;
+END;
+
+-- expense:expense:update — a member edits their own draft in place,
+-- spent on a day that has come, in its currency and for the total the
+-- payload names.
+CREATE FUNCTION expense.updates(payload jsonb) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT CASE
+    WHEN e.id IS NULL THEN 'no expense ' || coalesce(x.expense::text, 'none') || '. Name an expense the coop holds.'
+    WHEN e.member IS DISTINCT FROM cella.actor() THEN coalesce(e.id::text, 'none') || ' is another member''s expense, and a member claims, edits and submits only their own. Sign in as the member who spent it.'
+    WHEN e.day > cella.verdict_date() THEN 'an expense on ' || coalesce(e.day::text, 'none') || ' is in the future. Date it ' || coalesce(cella.verdict_date()::text, 'none') || ' or earlier.'
+    WHEN e.status <> 'draft' THEN coalesce(e.id::text, 'none') || ' is ' || coalesce(e.status::text, 'none') || ', and only a draft is edited. Edit a draft: a submitted claim''s figures never change.'
+    WHEN x.currency <> e.currency THEN coalesce(e.id::text, 'none') || ' is in ' || coalesce(e.currency::text, 'none') || ', not ' || coalesce(x.currency::text, 'none') || '. Name the expense''s own currency.'
+    WHEN x.amount IS DISTINCT FROM expense.total(e) THEN coalesce(e.id::text, 'none') || ' comes to ' || coalesce(expense.total(e)::text, 'none') || ' in minor units of ' || coalesce(e.currency::text, 'none') || ', not ' || coalesce(x.amount::text, 'none') || '. Name its whole amount, VAT included.'
+  END
+  FROM (SELECT payload ->> 'expense' AS expense, coalesce(payload ->> 'currency', cella.base()) AS currency, (payload ->> 'amount')::bigint AS amount) x
   LEFT JOIN expense.expense e ON e.id = x.expense;
 END;
 
@@ -95,7 +113,7 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN e.id IS NULL THEN 'no expense ' || coalesce(x.expense::text, 'none') || '. Name an expense the coop holds.'
-    WHEN e.member IS DISTINCT FROM cella.actor() THEN coalesce(e.id::text, 'none') || ' is another member''s expense, and a member claims and submits only their own. Sign in as the member who spent it.'
+    WHEN e.member IS DISTINCT FROM cella.actor() THEN coalesce(e.id::text, 'none') || ' is another member''s expense, and a member claims, edits and submits only their own. Sign in as the member who spent it.'
     WHEN e.status <> 'submitted' OR e.submitted IS DISTINCT FROM cella.verdict_date() THEN coalesce(e.id::text, 'none') || ' was not submitted by this write. Submit a draft.'
   END
   FROM (SELECT payload ->> 'expense' AS expense) x
@@ -141,6 +159,7 @@ END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES
   ('expense:expense:capture', 'expense.captures(jsonb)', 'expense'),
+  ('expense:expense:update', 'expense.updates(jsonb)', 'expense'),
   ('expense:expense:submit', 'expense.submits(jsonb)', 'expense'),
   ('expense:expense:approve', 'expense.decides(jsonb)', 'expense'),
   ('expense:expense:refuse', 'expense.decides(jsonb)', 'expense'),

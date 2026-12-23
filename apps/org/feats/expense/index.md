@@ -1,6 +1,6 @@
 +++
 title = "Expense"
-updated = 2026-12-24
+updated = 2026-12-27
 +++
 
 What the coop's workers spend for it from their own pocket, to be paid back:
@@ -24,7 +24,11 @@ receipt are the claimant's own words and stay out of the log. Its total is
 draft → submitted → approved → reimbursed, or submitted → refused. Any
 other move is refused, whatever writes it, and a submitted expense's
 figures never change. A draft is edited in place: an update that leaves
-it a draft is no move, and is let stand.
+it a draft is no move, and is let stand. Its claimant edits it by
+`expense:expense:update`, which sets its day, label, category, figures
+and receipt whole, the state the claim is to hold, never a change from
+the one before, so sending it twice is the same as once; its circle,
+its claimant and its currency stay the claim's.
 
 Its statuses are its lifecycle in its models (`shared/models/status.ts`),
 a `lifecycle` ([lifecycles](../../../../_corpus/doc/architecture.md#lifecycles))
@@ -46,6 +50,7 @@ other column takes no drop.
 | Action | Label | Atomic | Why |
 |---|---|---|---|
 | `POST /api/expense/capture` | confluent, `claim-expense` | each item alone | a claim is a fact, the claimant's own; every employee's right |
+| `POST /api/expense/update` | confluent, `claim-expense` | each item alone | the claimant's own draft, set whole: the last edit wins, and one made once the draft is submitted is refused; every employee's right |
 | `POST /api/expense/submit` | confluent, `claim-expense` | each item alone | the claimant's own, once; every employee's right |
 | `POST /api/expense/approve` | bounded on the approver's budget | all or nothing | spends a budget granted in advance by the approver's mandate |
 | `POST /api/expense/refuse` | ordered | the caller's choice | decides the expense against an approval: only one stands |
@@ -56,8 +61,8 @@ Every command takes a list of items and answers one shape, `Called`
 what applied, the items' values in the call's order; what was refused,
 each item by its place with its reason and fix; and the one entry
 that logged the call. Its label in `shared/models/commands.ts` declares
-`atomic`, as the table says: a capture or a submission of several
-expenses applies each one its rules let stand, an approval or a
+`atomic`, as the table says: a capture, an edit or a submission of
+several expenses applies each one its rules let stand, an approval or a
 reimbursement of several applies all or none, and a refusal is all or
 nothing unless its caller asks each item alone; a body's save is all
 or nothing, one body at a time. A call of several is one entry, signed
@@ -69,10 +74,12 @@ and its body in the description, are those fields
 ([rest](../../../../_corpus/doc/architecture.md#rest)): a capture's `day`
 (a date), `label` (a text), `category` (one of the categories' codes),
 `net` (money in the base currency), each required, and `vat` (money in
-the base currency) and `receipt` (a text);
+the base currency) and `receipt` (a text); an edit's the same
+fields, its record the expense, each sent as the draft is to hold it;
 a body's save's `snapshot`, required, `base` and `contributor`, a list;
 and a submit and a refusal read none, their record the expense. So
-`cella expense capture --help` lists them, and a flag or a field none
+`cella expense capture --help` and `cella expense update --help` list
+them, and a flag or a field none
 declares is refused before anything is signed.
 
 Approving charges the expense to the books, and reimbursing pays it, so
@@ -89,7 +96,7 @@ so it only expands (`cella check public`): `expense:expense:approve`, `expense:e
 
 | Action | Power | Lanterne |
 |---|---|---|
-| capture, submit | `claim-expense`, every employee's right: the claimant's own | every worker, member or not |
+| capture, update, submit | `claim-expense`, every employee's right: the claimant's own | every worker, member or not |
 | approve | `approve-expense`, within the mandate's limit for the expense's total, and its budget for the month | each lead, 1 000 € a month; Camille, as manager, up to 2 000 € an expense |
 | refuse | `approve-expense` | as approve |
 | reimburse | `reimburse-expense`, within the mandate's limit | Julien, as finance, up to 3 000 € |
@@ -106,7 +113,8 @@ graft the budget.
 - its figures never change once submitted;
 - it is decided by someone other than its member, for its whole amount
   in its own currency;
-- it is the actor's own when claimed and submitted.
+- it is the actor's own when claimed, edited and submitted;
+- it is edited only while it is a draft.
 
 What it does not own: whose it is (`expense-membership`), what it charges and
 pays in the books (`expense-transaction`), the project it is billed on to
@@ -128,8 +136,9 @@ assembly's, unless the write that makes it names another.
 `expense.expense.circle` is the circle the expense was spent for, which
 its capture names.
 
-`expense:expense:submit`, `expense:expense:approve`,
-`expense:expense:refuse` and `expense:expense:reimburse` judge their
+`expense:expense:update`, `expense:expense:submit`,
+`expense:expense:approve`, `expense:expense:refuse` and
+`expense:expense:reimburse` judge their
 power over the expense's own circle, read by `expense.owning(jsonb)`,
 the one the body's save registers, never over a circle their payload
 names (`circle_person.register_owning`, [permission
@@ -141,7 +150,7 @@ What the member wrote of an expense and the text of its receipt are
 personal data of class `expense-receipt`, registered by the member
 (`003-personal.sql`): supporting vouchers, which the law keeps ten
 years (Code de commerce, art. L123-22). A capture's payload commits to
-them; erasing a member who has left restricts them until `cella vault
+them, and an edit's to them as it sets them; erasing a member who has left restricts them until `cella vault
 sweep` redacts them, the one change a submitted expense takes
 (`cella.redacting()` in `expense.moves`). Its figures are the books'.
 
@@ -157,6 +166,9 @@ An expense keeps a body, its free-form discussion, a Loro snapshot of core body'
 
 - `expense.captures`, on `expense:expense:capture`: the expense is the
   actor's own, spent on a day that has come.
+- `expense.updates`, on `expense:expense:update`: the actor's own, a
+  draft, spent on a day that has come, in the currency and for the
+  total the payload names.
 - `expense.submits`, on `expense:expense:submit`: the actor's own,
   submitted by this write.
 - `expense.decides`, on `expense:expense:approve` and `:refuse`: decided by
@@ -165,26 +177,29 @@ An expense keeps a body, its free-form discussion, a Loro snapshot of core body'
 - `expense.reimburses`, on `expense:expense:reimburse`: reimbursed by this
   write, for its total.
 
-A submission, decision or reimbursement of an expense not there is
+An edit, a submission, a decision or a reimbursement of an expense not
+there is
 refused by its handler before its payload is built, in its guards'
 words: `no expense <id>. Name an expense the coop holds.`
 
 Each guard's conditions are expense's rules, declared once as data in
 `shared/models/rules.ts` ([the builder,
 built](../../../../_corpus/doc/architecture.md#the-builder-built)): the
-expense exists; its member is the actor, for a claim and a submission;
-it was spent on a day that has come; the write submitted, decided or
-reimbursed it on the verdict date, a decision by its actor; no member
-decides their own; and the payload names the expense's currency, the
-coop's base where it names none, and its whole amount, compared only
-in like currencies. Its dates are
+expense exists; its member is the actor, for a claim, an edit and
+a submission; it was spent on a day that has come, for a claim and an
+edit; an edit leaves it a draft, so a submitted claim is never edited;
+the write submitted, decided or reimbursed it on the verdict date, a
+decision by its actor; no member decides their own; and the payload
+names the expense's currency, the coop's base where it names none, and
+its whole amount, compared only in like currencies, for an edit as for
+a decision and a reimbursement. Its dates are
 days, the builder's `Day`, and the driver names `day` and the verdict
 date as dates, the columns a rule orders. The guards
 stay hand-written SQL, the authority, and each says its rule's words,
 its reason and its fix with the values it read, the expense by its id,
 a day, a currency and an amount in minor units, so a refusal reads the
 same in the preview and from the notary; the pg driver, `server/drivers/pg/rules.ts`, lists each guard expense
-registers (`guards`), its four with the columns their rules read, and
+registers (`guards`), its five with the columns their rules read, and
 its body's three `sqlOnly`, and the conformance test holds each guard's
 `WHEN`s equal to its rules compiled and its `THEN`s to their words
 ([guards from
@@ -197,7 +212,10 @@ Each action folds by `server/drivers/pg/005-folds.sql`
 ([folds](../../../../_corpus/doc/architecture.md#folds)): a claim under
 the id and in the circle its entry names, its figures before VAT and
 its VAT as the entry keeps them, which must make the total it names,
-and its label and receipt as their commitments; a submission, a
+and its label and receipt as their commitments; an edit the same over the
+draft its entry names, in the currency it names, which its guard
+holds to the draft's, its circle and claimant kept; a
+submission, a
 refusal, an approval and a reimbursement on their entries' days, a
 decision by the entry's actor. expense-transaction folds the entries an
 approval and a reimbursement post, expense-file a receipt a claim
@@ -215,11 +233,13 @@ its body left out, each expense in the currency its claim names, the coop's base
 its caller hands it, where it names none, or its carried row names: a
 founding of an earlier shape, an amount not in minor units or a row with
 no currency, is refused, as `cella.fold_carried` refuses it, since until
-launch a log is rebuilt with `cella db reset`, never upgraded.
+launch a log is rebuilt with `cella db reset`, never upgraded. An
+edit keeps the commitments it replaced (`replaced`), as the log keeps
+each entry's, until an erasure takes them with the rest.
 The pg driver's `server/drivers/pg/replay.ts` reads a log's settled
 entries (`logged`) and names each way `expense.expense` and the
 commitments a fold applied differ from an evolved state (`against`),
-which `cella test e2e` checks after it folds each scenario.
+those an edit replaced among them, which `cella test e2e` checks after it folds each scenario.
 The same evolve makes the live write (see [Handlers](#handlers)), and
 predicts in the browser what a form's write leaves (see
 [Shell](#shell)). The folds stay the replay's engine: `cella fold` runs
@@ -241,7 +261,8 @@ whole coop, read every one.
 
 ## Handlers
 
-`capture`, `submit`, `approve`, `refuse` and `reimburse`, each
+`capture`, `update`, `submit`, `approve`, `refuse` and `reimburse`,
+each
 taking a list, and the specs `capturing`, `approving` and
 `reimbursing`, one item's write each, which the grafts wrap with their
 receipt and postings. A command maps each item to its spec and runs
@@ -258,8 +279,9 @@ load as its reader and the rest inside the notary's transaction
 
 - **Load** reads the expense the command names as evolve holds it, as
   the actor reads it, before the write's transaction, under every
-  row-level policy they read by ([reads](#reads)); a submission, a
-  decision, a reimbursement or a body's save of an expense not there,
+  row-level policy they read by ([reads](#reads)); an edit, a
+  submission, a decision, a reimbursement or a body's save of an
+  expense not there,
   or of one the actor cannot read, is refused here in the same words,
   `no expense <id>. Name an expense the coop holds.`, so a refusal
   never tells that an expense exists. Inside the transaction a move reads the write's verdict date. A
@@ -276,9 +298,13 @@ load as its reader and the rest inside the notary's transaction
   loaded is refused by evolve's step, in `expense.moves`'s words: `<id>
   is <status>, and cannot become <status>`, or `<id> is <status>
   already`.
-- **Evolve** gives the next expense, a claim's from none.
+- **Evolve** gives the next expense, a claim's from none, an edit's the
+  draft with the fields it sets.
 - **Append** writes it: a claim inserted, its label and receipt the
-  member's own words, which the payload commits to; a move updated only
+  member's own words, which the payload commits to; an edit updated
+  only where the expense is still a draft, its words the member's own
+  again, so one over a draft submitted since changes no row and is
+  refused, `<id> moved on since it was read`; a move updated only
   where the expense is still in the status it was loaded in, its
   version, so an append over an expense another write moved since
   changes no row and is refused, `<id> moved on since it was read`. It
@@ -294,7 +320,8 @@ opened on the reader's connection for `load` and on the write's
 transaction for the rest: `claim` reserves a claim's number,
 circle and currency, `load` reads an expense as the reader reads it,
 `by` who writes and the verdict date,
-`append` writes the next state, and `lock` and `save` its body. Its pg
+`append` writes the next state, `edit` a draft's fields and words, and
+`lock` and `save` its body. Its pg
 driver, `server/drivers/pg/expenses.ts`, holds their SQL; the api binds
 each handler to it, so `capturing`, `approving` and `reimbursing`, as
 the grafts call them, take no port. The collection's actions are
@@ -326,10 +353,10 @@ its folders are its layers. Its package sits at its own folder, its
 |---|---|---|
 | `shared/models/` | models | the expense, its domain events and their evolve, its body, its actions, its lifecycle and its rules; `./models` |
 | `server/ports/` | interfaces | `Expenses`, what its handlers need of storage |
-| `server/handlers/` | handlers | `capture`, `submit`, `refuse`, the specs and the body's save, each handed the port, each move and claim a load, decide, evolve and append |
+| `server/handlers/` | handlers | `capture`, `update`, `submit`, `refuse`, the specs and the body's save, each handed the port, each move, edit and claim a load, decide, evolve and append |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Expenses` port over `expense.*`, its reads of `expense.*` and its body's, its rules compiled to its guards' SQL, and its log read and compared for replay equality |
 | `server/api/` | api | its slice, forms, published queries and analytical contract; `./api` |
-| `client/components/` | components | `Capture`, `Claim` and `Status` |
+| `client/components/` | components | `Capture`, `Claim`, `Draft` and `Status` |
 | `client/api/` | bindings | the handle of its `expenses` collection, in `collections.ts`, by which other slices extend or list it and its views mount it, and its page's tabs, `expensesTabs`, by which a block names the tab it sits in; `./bindings` |
 | `client/api/views/` | app | its views by core's specs, the `expenses` collection, its page and its card, which the shell mounts by spec; `./app` |
 
@@ -339,8 +366,9 @@ and so their ids, `org:expense/001-expense.sql` and on.
 ## Tests
 
 `_tests/expense.test.ts` (`cella test slice expense`): an expense
-is numbered and totalled, moves only along its lifecycle, keeps its
-figures once submitted, and the guards refuse a write that did not do what
+is numbered and totalled, moves only along its lifecycle, is edited in
+place while a draft, by its claimant alone, its fields as the edit sets
+them, and keeps its figures once submitted, and the guards refuse a write that did not do what
 it says; each handler writes the expense evolve leaves, which its entry
 folds back to, row for row, refuses a move its lifecycle does not make
 and a write its rules refuse before it writes anything, and refuses an
@@ -353,7 +381,7 @@ refusals by place with their reasons and fixes, and a call where
 nothing applied is no entry.
 `_tests/folds.test.ts`: a claim folds under its id, its
 label and receipt as their commitments, refusing figures that do not
-make its total, and moves along its lifecycle on its entries' days.
+make its total, an edit over its draft the same way, and moves along its lifecycle on its entries' days.
 `_tests/evolve.test.ts`: a fixture log folded by the SQL folds
 and replayed by evolve gives the same expenses and commitments, row for
 row, the founding's carried rows among them, before and after an
@@ -364,7 +392,7 @@ make its total and an event on an expense not there, and a difference
 is named.
 `_tests/conformance.test.ts` (`cella test conformance
 expense`), core db's suite: every guard expense registers is one its pg
-driver lists, its four from rules and its body's three `sqlOnly`; each
+driver lists, its five from rules and its body's three `sqlOnly`; each
 guard's `WHEN`s are its rules compiled, token for token and in order;
 and over generated states the compiled SQL, run by Postgres, refuses
 and allows as `decide` does, by the same rule; and its lifecycle's
@@ -386,18 +414,28 @@ receipt; and an expense's page, its header's crumb its id, with its next
 write, laid out as `panels` ([record page
 layout](../../../../_corpus/doc/architecture.md#record-page-layout)): it
 opens on its Claim, its amounts with what is claimed ruled off and how
-far the claim has come, then the panels its extenders add and its Notes,
-its body; after its first, its Receipts and Postings tabs, which this
+far the claim has come; then, while it is a draft and to its claimant
+alone, its Draft, a form of the claim's fields as the New form asks
+them, What for, Spent on, Category, the amount before VAT, the
+deductible VAT and Receipt, each filled with what the draft holds,
+its key action, Change draft, in its footer, posting `update` with
+every field as the draft is to hold it, a refusal's reason behind a
+mark after its fields; then the
+panels its extenders add and its Notes, its body; after its first, its Receipts and Postings tabs, which this
 feat chooses and `expense-file` and `expense-transaction` fill.
 
-Its page's Submit shows its result at once ([immediate
+Its page's Submit and its Draft's Change draft show their result at once
+([immediate
 intent](../../../../_corpus/doc/architecture.md#immediate-intent)): the
 page's `intends` reads the entry the write's command would log as
 `event` reads it, by the acting member on the coop's day the page read, and
 applies it to the expense shown with `evolve` (`intended` in
 `shared/models/expense.ts`), so its status, its date and its next writes
-move as the write leaves; a move its lifecycle does not make from the
-status shown it predicts none of. Approve, Refuse and Reimburse are
+move as the write leaves, and an edit's title, amounts, category, day
+and receipt as its form sends them, its amounts read as its command
+reads them; a move its lifecycle does not make from the status shown,
+and an edit whose amount its command would refuse, it predicts none
+of. A submitted claim draws no Draft. Approve, Refuse and Reimburse are
 verdicts, marked `verdict` on their labels and their forms: their guards
 read a mandate's limit and a month's budget the browser cannot see, so
 the page predicts none of them, and each button is pending, the expense

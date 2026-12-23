@@ -167,7 +167,7 @@ eachBrowser((engine, launch) => {
       assert.equal(await tip.getAttribute('role'), 'tooltip')
       await mark.focus()
       await tip.waitFor({ timeout: 2_000 })
-      assert.match((await tip.textContent()) ?? '', new RegExp(`^Not done: ${id} is another member's expense, and a member claims and submits only their own\. Sign in as the member who spent it\.$`), `${engine}: the rule's reason`)
+      assert.match((await tip.textContent()) ?? '', new RegExp(`^Not done: ${id} is another member's expense, and a member claims, edits and submits only their own\. Sign in as the member who spent it\.$`), `${engine}: the rule's reason`)
       assert.equal(await status(id), 'draft')
       assert.equal(await logged(id), before, `${engine}: the refusal wrote nothing, and the approval behind it was never sent`)
       assert.ok(await until(his.answers, (a) => /is another member's expense/.test(a)), `${engine}: the post answered was the submission, refused by its rule: ${his.answers.join(' | ')}`)

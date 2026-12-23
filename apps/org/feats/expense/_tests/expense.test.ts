@@ -10,8 +10,8 @@ import assert from 'node:assert/strict'
 import pg from 'pg'
 import { atomic, holding, lending, lent, single, type Called, type Db, type Deps } from '@cella/org-db'
 import { fixture, signer } from '@cella/org-sign'
-import { actions, replay, type Acted, type Captured } from '../shared/models/index.ts'
-import { approve, capture, refuse, reimburse, submit } from '../server/handlers/expense.ts'
+import { actions, replay, type Acted, type Captured, type Updated } from '../shared/models/index.ts'
+import { approve, capture, refuse, reimburse, submit, update } from '../server/handlers/expense.ts'
 import { saveBody } from '../server/handlers/body.ts'
 import { postgres } from '../server/drivers/pg/expenses.ts'
 import { logged } from '../server/drivers/pg/replay.ts'
@@ -135,6 +135,10 @@ const counted = (after?: () => Promise<unknown>) => {
         seen.appends++
         return port.append(...args)
       },
+      edit: async (...args) => {
+        seen.appends++
+        return port.edit(...args)
+      },
     }
   }
   return { open, seen }
@@ -185,13 +189,54 @@ test('each handler writes the expense evolve leaves, which its entries replay to
   assert.deepEqual({ ...evolved, label: 'Train to Clairval', receipt: null }, rows[0])
 })
 
+test('a draft is edited in place by its claimant, every field as the edit sets it, which its entries replay to, row for row', async () => {
+  const { open } = counted()
+  const made = settledOf<Captured>(await once(capture, { member: claimant, day: '2026-10-20', label: 'Taxi', category: '6251', net: 20_00, vat: null, receipt: null }, as(claimant), open))
+  const edited = settledOf<Updated>(await once(update, { expense: made.expense, day: '2026-10-21', label: 'Taxi to the Nuvola workshop', category: '6256', net: 32_50, vat: 6_50, receipt: 'scan-12' }, as(claimant), open))
+  assert.deepEqual(edited, { ...made, day: '2026-10-21', category: '6256', net: 32_50, vat: 6_50, amount: 39_00 })
+  // Sent again, the same state: an edit is no delta, so a retry stands.
+  settledOf(await once(update, { expense: made.expense, day: '2026-10-21', label: 'Taxi to the Nuvola workshop', category: '6256', net: 32_50, vat: 6_50, receipt: 'scan-12' }, as(claimant), open))
+  const base = (await db.query<{ base: string }>('SELECT cella.base() AS base')).rows[0].base
+  const evolved = replay(await logged(db), base).get(made.expense)
+  const { rows } = await db.query(
+    `SELECT e.circle, e.id, e.member, to_char(e.day, 'YYYY-MM-DD') AS day, e.label, e.category, e.currency,
+       cella.minor(e.net)::float8 AS net, cella.minor(e.vat)::float8 AS vat, e.receipt, e.status,
+       to_char(e.submitted, 'YYYY-MM-DD') AS submitted, to_char(e.decided, 'YYYY-MM-DD') AS decided, e.decider,
+       to_char(e.reimbursed, 'YYYY-MM-DD') AS reimbursed
+     FROM expense.expense e WHERE e.id = $1`,
+    [made.expense],
+  )
+  assert.equal(rows[0].status, 'draft', 'an edit is no move')
+  assert.ok(evolved?.label.commitment && evolved.receipt?.commitment, 'the entry commits to the label and the receipt')
+  const { replaced, ...stands } = evolved
+  assert.deepEqual(replaced?.map((r) => r.field), ['label', 'label', 'receipt'], 'each edit keeps the commitments it replaced, as the log does: the claim\'s label, then the first edit\'s label and receipt')
+  assert.deepEqual({ ...stands, label: 'Taxi to the Nuvola workshop', receipt: 'scan-12' }, rows[0])
+})
+
+test('an edit of another member\'s draft, of a submitted claim, in another currency or of one submitted since its load is refused before the append', async () => {
+  const made = settledOf<Captured>(await once(capture, { member: claimant, day: '2026-10-20', label: 'Lunch', category: '6257', net: 15_00, vat: null, receipt: null }, as(claimant), postgres))
+  const edit = { expense: made.expense, day: '2026-10-20', label: 'Lunch with Nuvola', category: '6257', net: 18_00, vat: null, receipt: null }
+  const { open, seen } = counted()
+  assert.equal(reason(await once(update, edit, as(approver), open)), `${made.expense} is another member's expense, and a member claims, edits and submits only their own. Sign in as the member who spent it.`)
+  assert.match(reason(await once(update, { ...edit, day: '2026-10-30' }, as(claimant), open)), /^an expense on 2026-10-30 is in the future\. Date it 2026-10-2[0-9] or earlier\.$/)
+  assert.equal(reason(await once(update, { ...edit, currency: 'ISK' }, as(claimant), open)), `${made.expense} is in EUR, not ISK. Name the expense's own currency.`)
+  assert.equal(reason(await once(update, { ...edit, expense: 'ex-9999' }, as(claimant), open)), 'no expense ex-9999. Name an expense the coop holds.')
+  assert.equal(seen.appends, 0, 'no refused edit reached the append')
+  const moved = counted(() => db.query(`UPDATE expense.expense SET status = 'submitted', submitted = '2026-10-24' WHERE id = $1`, [made.expense]))
+  assert.equal(reason(await once(update, edit, as(claimant), moved.open)), `${made.expense} moved on since it was read`)
+  assert.equal(reason(await once(update, edit, as(claimant), open)), `${made.expense} is submitted, and only a draft is edited. Edit a draft: a submitted claim's figures never change.`)
+  const { rows } = await db.query<{ label: string; net: string }>('SELECT label, cella.minor(net)::text AS net FROM expense.expense WHERE id = $1', [made.expense])
+  assert.deepEqual(rows[0], { label: 'Lunch', net: '1500' }, 'the submitted claim keeps what it was submitted with')
+  assert.equal(seen.appends, 0)
+})
+
 test('a move its lifecycle does not make, and a write its rules refuse, are refused before the append', async () => {
   const { open, seen } = counted()
   const made = settledOf<Captured>(await once(capture, { member: claimant, day: '2026-10-21', label: 'Font licence', category: '626', net: 90_00, vat: null, receipt: null }, as(claimant), open))
   seen.appends = 0
   assert.equal(reason(await once(reimburse, { expense: made.expense }, as(approver), open)), `${made.expense} is draft, and cannot become reimbursed`)
-  assert.match(reason(await once(submit, { expense: made.expense }, as(approver), open)), /^[^ ]+ is another member's expense, and a member claims and submits only their own\. Sign in as the member who spent it\.$/)
-  assert.match(reason(await once(capture, { member: claimant, day: '2026-10-21', label: 'x', category: '626', net: 1, vat: null, receipt: null }, as(approver), open)), /^[^ ]+ is another member's expense, and a member claims and submits only their own\. Sign in as the member who spent it\.$/)
+  assert.match(reason(await once(submit, { expense: made.expense }, as(approver), open)), /^[^ ]+ is another member's expense, and a member claims, edits and submits only their own\. Sign in as the member who spent it\.$/)
+  assert.match(reason(await once(capture, { member: claimant, day: '2026-10-21', label: 'x', category: '626', net: 1, vat: null, receipt: null }, as(approver), open)), /^[^ ]+ is another member's expense, and a member claims, edits and submits only their own\. Sign in as the member who spent it\.$/)
   assert.match(reason(await once(capture, { member: claimant, day: '2026-10-30', label: 'x', category: '626', net: 1, vat: null, receipt: null }, as(claimant), open)), /^an expense on 2026-10-30 is in the future\. Date it 2026-10-2[0-9] or earlier\.$/)
   settledOf(await once(submit, { expense: made.expense }, as(claimant), open))
   seen.appends = 0
@@ -288,6 +333,7 @@ test('an atomic call with any item refused applies none, refuses every item by i
 
 test('a command declares whether a call is atomic, and only one leaving it to its caller takes the caller\'s word', () => {
   assert.equal(atomic(actions['expense:expense:capture']), false)
+  assert.equal(atomic(actions['expense:expense:update']), false)
   assert.equal(atomic(actions['expense:expense:approve']), true)
   assert.equal(atomic(actions['expense:expense:refuse']), true)
   assert.equal(atomic(actions['expense:expense:refuse'], false), false)

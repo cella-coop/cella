@@ -2,7 +2,7 @@ import type { Deps } from '@cella/org-db'
 import * as handlers from '../handlers/expense.ts'
 import { saveBody as saving } from '../handlers/body.ts'
 import { postgres } from '../drivers/pg/expenses.ts'
-import type { Act, Capture } from '../../shared/models/expense.ts'
+import type { Act, Capture, Update } from '../../shared/models/expense.ts'
 import type { BodySave } from '../../shared/models/body.ts'
 
 // The feat's writes, each handler bound to the Expenses port's pg driver,
@@ -21,6 +21,7 @@ export const reimbursing = (input: Act) => handlers.reimbursing(input, postgres)
 type Asked = { atomic?: boolean }
 
 export const capture = (items: Capture[], deps: Deps, o: Asked = {}) => handlers.capture(items, deps, postgres, o)
+export const update = (items: Update[], deps: Deps, o: Asked = {}) => handlers.update(items, deps, postgres, o)
 export const submit = (items: Act[], deps: Deps, o: Asked = {}) => handlers.submit(items, deps, postgres, o)
 export const approve = (items: Act[], deps: Deps, o: Asked = {}) => handlers.approve(items, deps, postgres, o)
 export const refuse = (items: Act[], deps: Deps, o: Asked = {}) => handlers.refuse(items, deps, postgres, o)

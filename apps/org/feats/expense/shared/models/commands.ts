@@ -6,6 +6,10 @@ export const actions = {
   // an employee's own claim, by their right; a fact, two claims do no harm,
   // so each item of a call stands alone
   'expense:expense:capture': confluent({ power: 'claim-expense', atomic: false }),
+  // the claimant's own draft, its fields set whole, so the last edit wins
+  // and a retry is the same as once; one made once the draft is submitted
+  // is refused; each item alone
+  'expense:expense:update': confluent({ power: 'claim-expense', atomic: false }),
   // the employee's own, by their right, and idempotent; each item alone
   'expense:expense:submit': confluent({ power: 'claim-expense', atomic: false }),
   // spends the approver's budget for the month, a right granted in advance

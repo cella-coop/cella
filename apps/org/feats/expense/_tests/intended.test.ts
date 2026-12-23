@@ -61,6 +61,17 @@ test('a claim and a body save are predicted by none, and nothing is judged: a re
   assert.equal(intended('submit', draft, hugo)?.status, 'submitted')
 })
 
+test('an edit shows the fields its form sends, read as its command reads them, the draft still a draft', () => {
+  const sofia = { actor: draft.member, day: '2041-02-01' }
+  const fields = { label: 'Train to Lyon and back', day: '2041-01-29', category: '6256', net: '160,50', vat: '32.10', receipt: '' }
+  assert.deepEqual(intended('update', draft, { ...sofia, fields }), {
+    ...draft, label: 'Train to Lyon and back', day: '2041-01-29', category: '6256', net: 160_50, vat: 32_10, total: 192_60, receipt: null,
+  })
+  assert.equal(intended('update', draft, { ...sofia, fields: { ...fields, vat: '0' } })?.vat, null, 'a VAT of nothing is none, as its command reads it')
+  assert.equal(intended('update', draft, { ...sofia, fields: { ...fields, net: 'lots' } }), null, 'an amount its command refuses is predicted by none')
+  assert.equal(intended('update', draft, { ...sofia, fields: { ...fields, category: '999' } }), null, 'a category that is none is predicted by none')
+})
+
 test('a move its lifecycle does not make from the status shown is predicted by none, its refusal the answer\'s', () => {
   assert.equal(intended('submit', { ...draft, status: 'refused' }, hugo), null)
   assert.equal(intended('submit', submitted, hugo), null)

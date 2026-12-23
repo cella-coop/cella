@@ -6,19 +6,21 @@ import { expenses, expensesTabs, category } from '../collections.ts'
 
 // Its components, each fetched only by a route that draws it.
 const Claim = lazy(() => import('../../components/Claim.svelte'))
+const Draft = lazy(() => import('../../components/Draft.svelte'))
 const Status = lazy(() => import('../../components/Status.svelte'))
 
 // Each card names who spent it, how much and when.
 const expenseCard = card(expenses, ['member', 'total', 'day'])
 
 // An expense's page with its next write, which opens on its claim, its
-// amounts and how far it has come, then its notes; its receipts and
+// amounts and how far it has come, then, while it is a draft, its
+// claimant's form editing it, then its notes; its receipts and
 // postings the tabs its extenders fill. What it reads, the expense with
 // its body, is untyped, as an App's page's is.
 const expensePage = page<any>(expenses, {
   layout: 'panels',
   body: Body,
-  blocks: [Claim],
+  blocks: [Claim, Draft],
   eyebrow: 'Expense',
   title: (e: Expense) => e.label,
   subtitle: (e: Expense) => e.id,
@@ -38,8 +40,8 @@ const expensePage = page<any>(expenses, {
   ],
   tabs: [expensesTabs.overview, expensesTabs.receipts, expensesTabs.postings],
   actions: Status,
-  // Its submit shows its result at once, by its own evolve; its verdicts
-  // wait for the notary.
+  // Its submit and a draft's edit show their result at once, by its own
+  // evolve; its verdicts wait for the notary.
   intends: intended,
 })
 

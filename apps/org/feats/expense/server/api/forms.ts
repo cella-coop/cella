@@ -1,5 +1,5 @@
 import { minor, type Form, type FormFields } from '@cella/org-db'
-import { categories, type Capture } from '../../shared/models/expense.ts'
+import { categories, type Capture, type Update } from '../../shared/models/expense.ts'
 
 // What the shell's forms send, read into the handlers' inputs, each
 // reader's fields declared beside it. Amounts are typed in the base
@@ -15,14 +15,14 @@ export const captured = {
   receipt: { kind: 'text' },
 } as const satisfies FormFields
 
-export function capture(form: Form, member: string): Capture {
+// What a claim's form holds, a new claim's and an edit's alike.
+function claimed(form: Form): Omit<Capture, 'member'> {
   const category = form.get('category')
   if (!categories.some((c) => c.code === category)) {
     throw new Error(`“${category}” is no category of expense`)
   }
   const vat = form.get('vat').trim()
   return {
-    member,
     day: form.get('day'),
     label: form.get('label'),
     category,
@@ -30,6 +30,19 @@ export function capture(form: Form, member: string): Capture {
     vat: vat && !/^[\s0.,]*$/.test(vat) ? minor(vat) : null,
     receipt: form.get('receipt').trim() || null,
   }
+}
+
+export function capture(form: Form, member: string): Capture {
+  return { member, ...claimed(form) }
+}
+
+// An edit of a draft sends the claim's fields, every one as the draft is
+// to hold it: its record is the expense, and its claimant, circle and
+// currency stay the claim's.
+export const updated = captured
+
+export function update(form: Form, expense: string): Update {
+  return { expense, ...claimed(form) }
 }
 
 // A submit or a refusal reads no field: its record is the expense.

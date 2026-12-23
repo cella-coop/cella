@@ -71,7 +71,8 @@ export function plain(v: unknown): Json {
   throw new Error(`a signed request holds no ${typeof v}`)
 }
 
-// Sorted keys, no whitespace: the same text the notary hashes.
+// Keys sorted by their UTF-16 code units, as the default sort orders them
+// and RFC 8785 asks, no whitespace: the same text the notary hashes.
 export function canonical(v: Json): string {
   if (Array.isArray(v)) {
     return `[${v.map(canonical).join(',')}]`

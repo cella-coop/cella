@@ -1,6 +1,6 @@
 +++
 title = "Signatures"
-updated = 2026-11-06
+updated = 2026-12-23
 +++
 
 # Signatures
@@ -45,8 +45,12 @@ make every signature made before it fail.
 - **request** is what the member asked for, the handler's input, not the
   payload the verdict commits to: the server fills the payload in (an
   invoice's number, a stance's receipt) after the member signed. Its
-  canonical JSON has sorted keys, no whitespace and integers only; bytes
-  travel as hex. It is hashed with a salt, 32 random bytes as hex that
+  canonical JSON is RFC 8785's over integers: keys sorted by their
+  UTF-16 code units, as RFC 8785 and a browser order strings, never by
+  their UTF-8 bytes, which order a key past U+FFFF apart from one high
+  in the Basic Multilingual Plane; no whitespace and integers only;
+  bytes travel as hex. The device and the notary write the same bytes,
+  which a differential test of the two holds on fuzzed values. It is hashed with a salt, 32 random bytes as hex that
   the device draws for each attempt and sends beside it, as
   `{"request": …, "salt": …}`. The notary keeps the digest in the
   receipt for everyone and the salt beside it for the owner alone: the

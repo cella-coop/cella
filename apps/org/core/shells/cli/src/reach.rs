@@ -944,7 +944,9 @@ impl Part {
 
 /// The parts a file the diff touches reaches: the workspace's manifest or
 /// lockfile, the flake or the guards' crate, which every part builds on,
-/// all of them; the notary every part but the guards'; a tool only a check
+/// all of them; the notary every part but the guards'; the device's signer,
+/// whose canonical JSON the guards' tests hold byte for byte against the
+/// crate's, the guards' beside what any core file reaches; a tool only a check
 /// runs or a tools' test the tools' alone; any other file outside a slice's
 /// package that a test reads the CLI's, whose tests migrate core and seed
 /// Lanterne, the tools', which read the tools and the fixtures, and the
@@ -966,6 +968,9 @@ pub fn parts(rel: &str) -> BTreeSet<Part> {
         Reach::Slices(_) => BTreeSet::new(),
         Reach::All(_) if in_core(rel, "notary") => {
             [Part::Cli, Part::Notary, Part::Tools, Part::Pruned].into()
+        }
+        Reach::All(_) if in_core(rel, "libs/sign") => {
+            [Part::Guards, Part::Cli, Part::Tools, Part::Pruned].into()
         }
         Reach::All(_) => [Part::Cli, Part::Tools, Part::Pruned].into(),
     }
@@ -1329,7 +1334,8 @@ mod tests {
     /// Each suite but the slice tests and the e2e is reached by the files
     /// it reads: a slice's file reaches none, a check's tool and a tools'
     /// test the tools' alone, the notary every one but the guards', the
-    /// guards' crate and the workspace's manifest every one.
+    /// device's signer the guards' too, the guards' crate and the
+    /// workspace's manifest every one.
     #[test]
     fn a_file_reaches_the_suites_that_read_it() {
         use Part::{Cli, Guards, Notary, Pruned, Tools};
@@ -1363,6 +1369,10 @@ mod tests {
         assert_eq!(
             reached("apps/org/core/notary/rs/src/lib.rs"),
             [Cli, Notary, Tools, Pruned]
+        );
+        assert_eq!(
+            reached("apps/org/core/libs/sign/ts/src/index.ts"),
+            [Guards, Cli, Tools, Pruned]
         );
         for f in [
             "apps/org/core/shells/cli/src/test.rs",

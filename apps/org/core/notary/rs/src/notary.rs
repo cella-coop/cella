@@ -1821,7 +1821,13 @@ pub fn verify_after(after: i64) -> bool {
             warning!("cella: entry {after}'s hash is unreadable");
             return false;
         };
-        chain = chain.after(after, prev);
+        chain = match chain.after(after, prev) {
+            Ok(chain) => chain,
+            Err(e) => {
+                warning!("cella: entry {after} has no entry after it to verify: {e}");
+                return false;
+            }
+        };
     }
     let mut at = after;
     let mut decisions = 0;

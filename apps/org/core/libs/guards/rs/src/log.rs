@@ -210,7 +210,10 @@ pub fn lacking<'a>(write: &'a [Written], follows: &'a [Follows]) -> Option<(&'a 
 }
 
 /// JSON with sorted keys, no whitespace and integers only, so the same
-/// payload hashes the same in every engine.
+/// payload hashes the same in every engine: RFC 8785's form over integers,
+/// its keys sorted by their UTF-16 code units (3.2.3), as a browser sorts
+/// strings, never by their UTF-8 bytes, which part from it where one key
+/// holds a character past U+FFFF and another one from U+E000 up.
 pub fn canonical(v: &Value) -> Result<String> {
     let mut out = String::new();
     write(v, &mut out)?;
@@ -234,7 +237,7 @@ fn write(v: &Value, out: &mut String) -> Result<()> {
         }
         Value::Object(map) => {
             let mut keys: Vec<&String> = map.keys().collect();
-            keys.sort();
+            keys.sort_by(|a, b| a.encode_utf16().cmp(b.encode_utf16()));
             out.push('{');
             for (i, k) in keys.into_iter().enumerate() {
                 if i > 0 {
@@ -414,12 +417,12 @@ impl Chain {
 
     /// The chain walked from entry `n`, whose hash is `hash`, as from a
     /// checkpoint at the end of a write: its next entry is `n + 1`, linked
-    /// to `hash`, and opens a write.
-    #[must_use]
-    pub fn after(mut self, n: i64, hash: [u8; 32]) -> Self {
-        self.next = n + 1;
+    /// to `hash`, and opens a write. An `n` with no next entry, `i64::MAX`,
+    /// is refused rather than overflow.
+    pub fn after(mut self, n: i64, hash: [u8; 32]) -> Result<Self> {
+        self.next = n.checked_add(1).ok_or(Error::Overflow)?;
         self.prev = hash;
-        self
+        Ok(self)
     }
 
     /// The chain, judging effects by `follows`, as `cella.follows` holds it.
@@ -613,6 +616,38 @@ mod tests {
         );
     }
 
+    /// A key past U+FFFF is two surrogates, U+D800 to U+DFFF, so it sorts
+    /// before a key from U+E000 up, as the device's signer sorts it, though
+    /// its UTF-8 bytes sort after.
+    #[test]
+    fn canonical_sorts_keys_by_utf16_code_units() {
+        let a = canonical(&json!({"\u{FFFD}": 2, "\u{1F600}": 1})).unwrap();
+        assert_eq!(a, "{\"\u{1F600}\":1,\"\u{FFFD}\":2}");
+        let b = canonical(&json!({
+            "\u{E000}": 1,
+            "\u{FF21}BC": 2,
+            "\u{20BB7}\u{91CE}": 3,
+            "z": 4,
+        }))
+        .unwrap();
+        assert_eq!(
+            b,
+            "{\"z\":4,\"\u{20BB7}\u{91CE}\":3,\"\u{E000}\":1,\"\u{FF21}BC\":2}"
+        );
+    }
+
+    /// Kani refuted `after` at `i64::MAX`, whose next entry overflowed.
+    #[test]
+    fn a_checkpoint_with_no_next_entry_is_refused() {
+        let key = Key::from_seed(&[7; 32]).unwrap();
+        let chain = || Chain::new(&[signer(1, &key, 1)]).unwrap();
+        assert_eq!(
+            chain().after(i64::MAX, [0; 32]).err(),
+            Some(Error::Overflow)
+        );
+        assert_eq!(chain().after(i64::MAX - 1, [0; 32]).unwrap().next, i64::MAX);
+    }
+
     #[test]
     fn chain_verifies_and_catches_tampering() {
         let key = Key::from_seed(&[7; 32]).unwrap();
@@ -634,12 +669,16 @@ mod tests {
         // and 3 from entry 1's hash, and refuses another hash there.
         let mut chain = Chain::new(&[signer(1, &key, 1)])
             .unwrap()
-            .after(1, log[0].2);
+            .after(1, log[0].2)
+            .unwrap();
         for (e, p, h, s) in &log[1..] {
             chain.check(e, 1, p, h, s).unwrap();
         }
         assert_eq!(chain.len(), 3);
-        let mut chain = Chain::new(&[signer(1, &key, 1)]).unwrap().after(1, [9; 32]);
+        let mut chain = Chain::new(&[signer(1, &key, 1)])
+            .unwrap()
+            .after(1, [9; 32])
+            .unwrap();
         let (e, p, h, s) = &log[1];
         assert_eq!(
             chain.check(e, 1, p, h, s),

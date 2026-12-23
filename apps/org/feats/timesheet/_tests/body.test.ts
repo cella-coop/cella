@@ -84,7 +84,7 @@ test('an entry\'s body is saved by its member or a power that reads time, never 
       return (await db.query<{ r: string | null }>('SELECT timesheet.legible($1) AS r', [{ timesheet: id }])).rows[0].r
     } finally {
       await db.query('RESET ROLE')
-      await db.query(`SELECT set_config('cella.actor', '', true), set_config('cella.writing', '', true)`)
+      await db.query(`SELECT set_config('cella.actor', '', true), set_config('cella.writing', 'off', true)`)
     }
   }
   assert.equal(await legible(lea), null, 'her own')

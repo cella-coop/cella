@@ -165,18 +165,16 @@ DELETE FROM cella.guard WHERE op LIKE 'circle:%';",
     /// One write on `day`: begun, its state, then submitted with the
     /// payload, an SQL expression read after the state is written.
     fn write(&mut self, day: &str, op: &str, request: &Value, state: &str, payload: &str) {
-        let signed = self.signed(op, request);
-        let device = hex(&self.key.verifying_key().to_bytes());
+        let signed = literal(&self.signed(op, request));
         psql(
             &self.db,
             &format!(
                 "BEGIN;
 SELECT set_config('cella.clock', '{day}', true);
-SELECT cella.begin('{op}', '{JULIEN}', '\\x{device}');
+SELECT cella.begin('{op}', '{JULIEN}', {signed});
 {state};
-SELECT cella.submit('{op}', {payload}, '{JULIEN}', {});
-COMMIT;",
-                literal(&signed)
+SELECT cella.submit('{op}', {payload}, '{JULIEN}', {signed});
+COMMIT;"
             ),
         );
     }

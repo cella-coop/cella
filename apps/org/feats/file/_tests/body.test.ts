@@ -34,13 +34,13 @@ const refused = async (run: () => Promise<unknown>, says: RegExp) => {
 // As the app's role reads and writes, for `actor`, in a write's
 // transaction or not, and as the role guards run as.
 const as = async <T>(role: string, actor: string, writing: boolean, run: () => Promise<T>) => {
-  await db.query(`SELECT set_config('cella.actor', $1, true), set_config('cella.writing', $2, true)`, [actor, writing ? 'on' : ''])
+  await db.query(`SELECT set_config('cella.actor', $1, true), set_config('cella.writing', $2, true)`, [actor, writing ? 'on' : 'off'])
   await db.query(`SET LOCAL ROLE ${role}`)
   try {
     return await run()
   } finally {
     await db.query('RESET ROLE')
-    await db.query(`SELECT set_config('cella.actor', '', true), set_config('cella.writing', '', true)`)
+    await db.query(`SELECT set_config('cella.actor', '', true), set_config('cella.writing', 'off', true)`)
   }
 }
 

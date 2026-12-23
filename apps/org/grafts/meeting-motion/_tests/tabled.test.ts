@@ -87,7 +87,7 @@ test('in a write, an item tables a motion its member reads, never one they do no
     )
     const tables = async (actor: string, writing: boolean) => {
       await db.query('SAVEPOINT tabling')
-      await db.query(`SELECT set_config('cella.actor', $1, true), set_config('cella.writing', $2, true)`, [actor, writing ? 'on' : ''])
+      await db.query(`SELECT set_config('cella.actor', $1, true), set_config('cella.writing', $2, true)`, [actor, writing ? 'on' : 'off'])
       try {
         await db.query(`INSERT INTO meeting_motion.tabled (item, meeting, motion) VALUES ($1, 'coordination-2026-10-12', 'm-2026-011')`, [item])
         return null

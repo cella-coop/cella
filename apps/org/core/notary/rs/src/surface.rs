@@ -16,7 +16,9 @@
 //! | `cella.share(member, stance, receipt, num, den)` | aggregate | `Tally::share` |
 //! | `cella.verdict_date()` | function | the transaction's verdict date |
 //! | `cella.receipt()` | function | the transaction's receipt number |
-//! | `cella.begin(op, actor, device)` | function | opens a write: the transaction may write the registered state tables and commits only with its verdict |
+//! | `cella.begin(op, actor, signed)` | function | opens a write once its signature and nonce check: the transaction may write the registered state tables, reads as a write's where the keyring holds its device and commits only with its verdict |
+//! | `cella.rehearse(op, actor, device)` | function | opens a dry run's write, unsigned: its state may be written, it reads as its reader and no `submit` settles it |
+//! | `cella.writing()` | function | whether this transaction reads as a write's: one `begin` opened, its signature checked and its device the keyring's |
 //! | `cella.submit(op, payload, actor, signed)` | function | checks the write was begun, the member's signature, that the payload restates the request where it carries the same field, the device and the nonce, runs the op's guards, signs the receipt and appends the verdict |
 //! | `cella.item(place)` | function | opens the item at `place` of the call begun, first in its own savepoint: the rows the trigger counts until it is judged are its |
 //! | `cella.judge(payload)` | function | judges the item its savepoint opened, last in that savepoint: under the head lock, commits its personal values and runs the op's guards on it |
@@ -34,6 +36,7 @@
 //! | `cella.signer` | table | every key the notary has signed with, by id, the algorithm each signs in and the first entry each signed |
 //! | `cella.guard`, `cella.guard_text`, `cella.keyring`, `cella.power`, `cella.follows`, `cella.lets_follow(cause, op, owner, required)` | tables, function | the registries: guards per op, the keyring, the power each op needs, which op may follow which as its effect and whether its cause requires it |
 //! | `cella.event_version`, `cella.lets_version(op, event, version)` | table, function | the version of each domain event an op makes, which the notary stamps on each entry of the op as `$v` |
+//! | `cella.enrols`, `cella.lets_enrol(op)` | table, function | the ops whose write enrols the device that signs it: begun with a device the keyring does not hold yet, it reads as its reader |
 //! | `cella.state`, `cella.notarise(tab)`, `cella.notarised()` | table, function, trigger | the registered state tables, each refusing a row no begun transaction writes |
 //! | `cella.span` | table | the registry of the one function naming the slices an entry may write, which the notary asks at commit |
 //! | `cella.retention`, `cella.personal` | tables | the retention classes and their clocks; the columns holding personal data, each feat's own |
@@ -678,13 +681,32 @@ fn submit_call(
 }
 
 /// Opens a write, after `BEGIN` and before its state: the op, the member it
-/// is for and the device that signs it. Until it commits, the transaction
-/// may write the registered state tables; it commits only with the verdict
-/// `submit` appends for the same op, actor and device, and a savepoint
+/// is for and the envelope `submit` takes, `{request, device, salt, nonce,
+/// sig}`, whose signature and nonce it checks first. Until it
+/// commits, the transaction may write the registered state tables and
+/// reads as a write's where the keyring holds its device, as its reader
+/// otherwise; it commits only with the verdict `submit` appends
+/// for the same op, actor, device, nonce and signature, and a savepoint
 /// rolled back past it undoes it. One per transaction.
 #[pg_extern(volatile)]
-fn begin(op: &str, actor: &str, device: &[u8]) {
-    notary::begin(op, actor, device);
+fn begin(op: &str, actor: &str, signed: JsonB) {
+    notary::begin(op, actor, &signed);
+}
+
+/// Opens a dry run's write, unsigned, as `begin` opens a write: its state
+/// may be written, but it reads as its reader and no `submit` settles it.
+#[pg_extern(volatile)]
+fn rehearse(op: &str, actor: &str, device: &[u8]) {
+    notary::rehearse(op, actor, device);
+}
+
+/// Whether this transaction reads as a write's: one `begin` opened, its
+/// signature checked and its device the keyring's, or where a superuser
+/// set `cella.writing`. Read in the backend that began it alone, so never
+/// in a parallel worker.
+#[pg_extern(stable, parallel_restricted)]
+fn writing() -> bool {
+    notary::writing()
 }
 
 /// The notary's trigger on every registered state table, row by row and
@@ -889,6 +911,32 @@ GRANT SELECT ON cella.span TO PUBLIC;
 SELECT pg_catalog.pg_extension_config_dump('cella.span', '');
 ",
     name = "span",
+    requires = ["notary_tables"],
+);
+
+// The ops whose write enrols the device that signs it, as an invitation's
+// take-up does, registered by the op's slice from its migration: begun with
+// a device the keyring does not hold yet, such a write opens, reading as
+// its reader to its end, and `submit` asks the keyring after its state;
+// any other op's is refused at begin. Its owner is the op's feat.
+extension_sql!(
+    r"
+CREATE TABLE cella.enrols (
+    op text PRIMARY KEY,
+    owner text NOT NULL
+);
+CREATE FUNCTION cella.lets_enrol(op text) RETURNS void
+LANGUAGE sql SET search_path = pg_catalog, pg_temp
+BEGIN ATOMIC
+  INSERT INTO cella.enrols (op, owner) VALUES (lets_enrol.op, split_part(lets_enrol.op, ':', 1))
+  ON CONFLICT ON CONSTRAINT enrols_pkey DO NOTHING;
+END;
+REVOKE ALL ON cella.enrols FROM PUBLIC;
+GRANT SELECT ON cella.enrols TO PUBLIC;
+REVOKE EXECUTE ON FUNCTION cella.lets_enrol(text) FROM PUBLIC;
+SELECT pg_catalog.pg_extension_config_dump('cella.enrols', '');
+",
+    name = "enrols",
     requires = ["notary_tables"],
 );
 

@@ -2173,8 +2173,9 @@ the record: each write the page offers whose op a slice's `verdicts`
 names, read from its labels (`verdicts` in `@cella/org-commands`), and
 whose power the reader holds, is made as a dry run the notary judges
 (`dry` with `judged` in `@cella/org-db`'s `Deps`): its load as the
-reader, its state in a transaction `cella.begin` opens as the session's
-device, the item opened by `cella.item` and judged by `cella.judge`, so
+reader, its state in a transaction `cella.rehearse` opens as the
+session's device, read as the reader too, the item opened by
+`cella.item` and judged by `cella.judge`, so
 every guard registered for the op runs on what the write would leave,
 as the notary runs them, then rolled back before any `cella.submit`,
 nothing signed or appended. The page draws the write available, or
@@ -3475,9 +3476,11 @@ every guard, but its proof outlives the run; *unsigned* is built. The
 shell takes a command's post with `?dry`, a name coined here, and runs
 its handler as the real call would: its load as its reader, before any
 transaction, then its decide and its state, in a transaction
-`cella.begin` opens as the session's device, then rolls it back before
-`cella.submit`, so nothing is signed or appended and the notary judges
-nothing (`dry` in `@cella/org-db`'s `Deps`). It
+`cella.rehearse` opens as the session's device, which reads as its
+reader, since only a signed write reads the whole
+([reading](#reading)), then rolls it back before `cella.submit`, which
+settles no rehearsal, so nothing is signed or appended and the notary
+judges nothing (`dry` in `@cella/org-db`'s `Deps`). It
 answers what would apply and what would be refused, each refused item
 by its place with its reason and fix, 200 or 422 as the real call
 would, and names each guard the notary registers for the op,
@@ -5250,7 +5253,7 @@ only to register ([SQL](#sql)). A node's core library is held to the
 same: its code changes only its own schema's rows, never another core
 library's, and it writes `cella.*` only to register. The notary alone
 writes the log, and `write` in `@cella/org-db` alone calls it to:
-`cella.begin`, `cella.submit` and `cella.follow`.
+`cella.begin`, `cella.rehearse`, `cella.submit` and `cella.follow`.
 
 What follows a passed motion is its carried commands, never a trigger.
 Each is its owner's published command, run in the close's transaction as
@@ -5338,7 +5341,7 @@ token by token with Postgres's scanner, and a write verb followed by a
 qualified target is found there just the same. A write or a trigger
 on a table of `cella.*` is found the same way in every package but the
 notary's, since a slice and a core library register there from their
-migrations alone, and so is a call of `cella.begin`, `cella.submit` or
+migrations alone, and so is a call of `cella.begin`, `cella.rehearse`, `cella.submit` or
 `cella.follow` in every package but `@cella/org-db`, read from the
 literal's parse tree, or its tokens where it does not parse whole, so
 the name in prose or a message is no call. The shell's TypeScript,
@@ -5369,6 +5372,26 @@ makes is held to it by tooling, never by hand:
   declares its ends, takes `ends`, which reads a row where every end
   reads ([link tables](#link-tables)); the guards role reads the whole
   of each. A slice never disables nor unforces it.
+- **Only a write the notary began, its signature checked, reads as
+  writing.** `cella.writing()`, which a write's transaction reads the
+  whole state by, is the notary's own begun state: true only inside a
+  transaction `cella.begin` opened after checking the write's signature
+  and that its nonce was never counted, its device a current key of the
+  actor as the keyring holds it then, and only until that transaction
+  commits or rolls back, a savepoint rolled back past the begin taking it
+  with it. `begin` refuses a device the keyring does not hold, but for an
+  op whose slice lists it as enrolling the device that signs it
+  (`cella.lets_enrol`), as membership's invitation take-up, which begins
+  and reads as its reader to its end, `submit` asking the keyring after
+  its state; on an empty log, where the founding enrols its signer's
+  device in its own state and nothing is yet written, no keyring is
+  asked and a write reads as a write's. It is
+  never read from a setting the app's role can set: `cella.writing` is a
+  superuser's, which the slice tests set to read as a write's below the
+  notary, as they set `cella.unbound` to write below it, and the app's
+  role setting it is refused. A dry run, which no one signs, opens with
+  `cella.rehearse`, which lets its state be written and rolled back and
+  reads as its reader ([trust](trust.md#one-server)).
 - **Every policy a slice makes that reads is of a known pattern.** A
   permissive policy for `SELECT` or `ALL`, but the guards role's, is an
   OR of terms that each open no more than a mandate, the reader's own
@@ -7765,7 +7788,7 @@ outside one, and a begun transaction commits only with its verdict, so
 authorisation and logging hold for every state change but a
 superuser's ([trust](trust.md#one-server)). `write` in `@cella/org-db`
 begins, writes and submits, and a handler writes through it alone:
-`cella check feats` refuses a call of `cella.begin`, `cella.submit` or
+`cella check feats` refuses a call of `cella.begin`, `cella.rehearse`, `cella.submit` or
 `cella.follow` in the TypeScript of any package but `@cella/org-db`,
 and a write of `cella.*` in any but the notary's, the shell's among
 them ([writes stay home](#writes-stay-home)).

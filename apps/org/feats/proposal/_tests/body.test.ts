@@ -60,5 +60,5 @@ test('a proposal\'s body is saved by whoever reads it, never by one who does not
     await legible(noa),
     `a body's save is by someone who does not read this proposal of ${circle}; a mandate there that reads it would allow it`,
   )
-  await db.query(`SELECT set_config('cella.actor', '', true), set_config('cella.writing', '', true)`)
+  await db.query(`SELECT set_config('cella.actor', '', true), set_config('cella.writing', 'off', true)`)
 })

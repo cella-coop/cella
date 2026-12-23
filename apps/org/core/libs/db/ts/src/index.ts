@@ -316,18 +316,18 @@ class Rehearsed extends Error {
 }
 
 // A dry run's state (`Deps.dry`) in a transaction borrowed for it alone,
-// reading as `actor` and opened by `cella.begin` as `device`, as a
-// write's is, so its state tables take its rows and a slice's trigger
-// judges them; then rolled back, what the state returned thrown out as
-// `Rehearsed`, before any `cella.submit`: nothing is signed or appended,
-// and no guard of the notary's runs. A refusal the state raises rolls
-// back with it and is thrown as it was.
+// reading as `actor` and opened by `cella.rehearse` as `device`, so its
+// state tables take its rows and a slice's trigger judges them, read as
+// its reader, since no one signed it; then rolled back, what the state
+// returned thrown out as `Rehearsed`, before any `cella.submit`: nothing
+// is signed or appended, and no guard of the notary's runs. A refusal the
+// state raises rolls back with it and is thrown as it was.
 async function rehearsed<R>(borrow: Borrow, actor: string, op: Permission, device: string, state: (db: Db, proof: Proof) => Promise<R>): Promise<never> {
   const proof: Proof = { device, salt: '', nonce: '', sig: '' }
   return retrying(() =>
     borrow(async (db) => {
-      await db.query(`SELECT set_config('cella.actor', $1, true), set_config('cella.writing', 'on', true)`, [actor])
-      await db.query(`SELECT cella.begin($1, $2, decode($3, 'hex'))`, [op, actor, device])
+      await db.query(`SELECT set_config('cella.actor', $1, true)`, [actor])
+      await db.query(`SELECT cella.rehearse($1, $2, decode($3, 'hex'))`, [op, actor, device])
       const value = await state(db, proof)
       await db.query('SET CONSTRAINTS ALL IMMEDIATE')
       throw new Rehearsed(value)
@@ -411,10 +411,11 @@ function operated(payload: Record<string, unknown>, operator: string | undefined
 
 async function transact<T, L>(db: Db, deps: Deps, w: Write<T, L>, l: Loaded<L>, request: unknown, proof: Proof): Promise<Settled<T>> {
   const { actor } = deps
-  // The transaction reads as the actor, and as a write's: its state
-  // change sees the whole state, as the guards do.
-  await db.query(`SELECT set_config('cella.actor', $1, true), set_config('cella.writing', 'on', true)`, [actor])
-  await db.query(`SELECT cella.begin($1, $2, decode($3, 'hex'))`, [w.op, actor, proof.device])
+  // The transaction reads as the actor, and as a write's once `begin` has
+  // checked its signature: its state change sees the whole state, as the
+  // guards do.
+  await db.query(`SELECT set_config('cella.actor', $1, true)`, [actor])
+  await db.query('SELECT cella.begin($1, $2, $3)', [w.op, actor, { request, ...proof }])
   const value = await stating(w, l, db, proof)
   // Deferred checks, such as an entry balancing, refuse before the
   // verdict rather than at commit, after it.
@@ -602,8 +603,8 @@ class Nothing extends Error {
 
 async function calling<T, L>(db: Db, deps: Deps, op: Permission, atomic: boolean, writes: readonly Write<T, L>[], loaded: Loaded<L>[], requests: unknown[], proof: Proof): Promise<Called<T>> {
   const { actor } = deps
-  await db.query(`SELECT set_config('cella.actor', $1, true), set_config('cella.writing', 'on', true)`, [actor])
-  await db.query(`SELECT cella.begin($1, $2, decode($3, 'hex'))`, [op, actor, proof.device])
+  await db.query(`SELECT set_config('cella.actor', $1, true)`, [actor])
+  await db.query('SELECT cella.begin($1, $2, $3)', [op, actor, { request: requests, ...proof }])
   const applied: T[] = []
   const no: Refusal[] = []
   const items: unknown[] = []

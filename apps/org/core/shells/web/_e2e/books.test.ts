@@ -361,7 +361,7 @@ async function probe(body: string, opts = '') {
     await su.query('GRANT USAGE ON SCHEMA probe TO cella_guards')
     await su.query(`CREATE FUNCTION probe.guard(payload jsonb) RETURNS text LANGUAGE sql STABLE ${opts} AS $$ ${body} $$`)
     await su.query(`INSERT INTO cella.guard (op, fn, owner) VALUES ('probe:probe:run', 'probe.guard(jsonb)', 'probe')`)
-    await su.query(`SELECT cella.begin('probe:probe:run', $1, decode($2, 'hex'))`, [julien, signed.device])
+    await su.query(`SELECT cella.begin('probe:probe:run', $1, $2)`, [julien, signed])
     await su.query(`SELECT * FROM cella.submit('probe:probe:run', '{}', $1, $2)`, [julien, signed])
     return ''
   } catch (e) {

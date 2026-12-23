@@ -3,8 +3,8 @@
 -- it is upgraded in place. Only the app opens a write, as only it submits.
 ALTER EXTENSION cella UPDATE;
 
-REVOKE EXECUTE ON FUNCTION cella.begin(text, text, bytea) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION cella.begin(text, text, bytea) TO cella_app;
+REVOKE EXECUTE ON FUNCTION cella.begin(text, text, jsonb), cella.rehearse(text, text, bytea) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION cella.begin(text, text, jsonb), cella.rehearse(text, text, bytea) TO cella_app;
 
 -- Every table a feat or a graft makes is state: registered as it is made,
 -- so the notary's trigger refuses any row no write changes. The notary's

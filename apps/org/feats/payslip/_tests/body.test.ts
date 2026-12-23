@@ -101,5 +101,5 @@ test('a body is saved by its member or a payroll power, never by a member of its
   assert.equal(await legible(chloe), null, 'her own')
   assert.equal(await legible(julien), null, 'whoever approves pay')
   assert.match((await legible(amina)) ?? '', /^a body's save is by someone who does not read this payslip of /)
-  await db.query(`SELECT set_config('cella.actor', '', true), set_config('cella.writing', '', true)`)
+  await db.query(`SELECT set_config('cella.actor', '', true), set_config('cella.writing', 'off', true)`)
 })

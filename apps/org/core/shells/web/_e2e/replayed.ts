@@ -9,12 +9,16 @@
 // register it the root's by design (`circle.rootward`): every powered
 // write of such a feat names its record's circle (architecture.md,
 // "Actions"), so a handler that forgets is found by its first real write.
+// Given the database alone, `node replayed.ts <db>`, it reads only what
+// needs no fold, the circles the log's writes name, as `cella test e2e`
+// does for a scenario whose file says why its log cannot fold
+// (`// unfolded:`), before it tries the fold all the same.
 import pg from 'pg'
 import { evolved } from './fold.ts'
 
 const [db, into] = process.argv.slice(2)
-if (!db || !into) {
-  console.error('replayed: name the scenario\'s database and its fold')
+if (!db) {
+  console.error('replayed: name the scenario\'s database, and its fold')
   process.exit(2)
 }
 // The ops of the scenario's settled entries that name no circle where
@@ -39,6 +43,10 @@ const uncircled = await unnamed()
 if (uncircled.length > 0) {
   console.error(`${db}'s log holds writes naming no circle, of ops not registered the root's by design: ${uncircled.join(', ')}; each handler names its record's circle, read from the record`)
   process.exit(1)
+}
+if (!into) {
+  console.log(`${db}'s log names a circle in every write that must`)
+  process.exit(0)
 }
 const { circles, roles, seats, expenses, bills, memberships, tasks, meetings, agenda, invoices, entries, months, runs, contacts, documents, projects, workers, motions, accounts, distributions, journal, files, imports, reports, fields, fills, blobs, attachments, people, devices, policies, receipts, rebills, postings, billPostings, invoicePostings, payslipPostings, distributionPostings, capital, carries, instalments, credits, replaced, readings, minutes, marks, tablings, adoptions, candidacies, approvals, mandates, copies, filings, bookings, timed, assignments, billings, commissions, charges, shares, placed, differ } = await evolved(db, into)
 if (differ.length > 0) {

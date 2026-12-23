@@ -1,6 +1,6 @@
 +++
 title = "Enforcement"
-updated = 2026-12-24
+updated = 2026-12-25
 +++
 
 # Enforcement
@@ -114,7 +114,7 @@ Short names: fc `tools/feat-check.mjs`, sc `tools/sql-check.mjs`, pw
 | A check is never a stance, a seat, a passed motion or the actor's own | [commands](architecture.md#commands) | pw | `T/powers.test.mjs`: a stance is no check; a seat is no check; a passed motion is no check; what is the actor's own is no check |
 | A mandate, collective mandate or right Lanterne adopts grants every power | [commands](architecture.md#commands) | pw | `T/powers.test.mjs`: a power no mandate grants |
 | Every circle of a fixture enables each feature it holds records of, a graft's row each feature the graft joins in the circle of the record it attaches to, every table of a judged feat's fixture file derived as its records; a row of an op the root's by design (`circle.rootward`) names no circle but the root's | [People and circles](../../apps/org/fixtures/lanterne/index.md#people-and-circles) | `tools/fixture-check.mjs`, by `tools/fixture/enabled.mjs`, naming the feature, the circle and a record | `T/enabled.test.mjs`: a circle holding a meeting with meeting taken off its enables; a receipt filed on an expense in a circle that does not enable files; a contact of Care's, Care enabling no contact; the root's accounts, entries, salaries, distribution and threshold with account, transaction, payslip, returns and report taken off its enables; a file naming Web, a file's upload being the root's |
-| Every action folds | [folds](architecture.md#folds) | pw; every e2e scenario's log folds into a fresh database, but one marked `// unfolded:` | `T/powers.test.mjs`: an action with no fold |
+| Every action folds | [folds](architecture.md#folds) | pw; every e2e scenario's log folds into a fresh database, but one marked `// unfolded:`, whose log is checked alone and whose fold fails it but where it fails as the line names, a write stopping it, its log not verifying or its rows differing | `T/powers.test.mjs`: an action with no fold; `apps/org/core/shells/cli/src/test.rs`: `an_unfolded_scenario_passes_only_failing_as_its_line_says`, run by `cella test cli` |
 | A slice's declared statuses list the values its column's CHECK does, each once and in a category the UI kit knows | [statuses](../../apps/org/core/libs/ui/index.md#statuses) | fc, by `tools/states.mjs` on each `models/status.ts` and the CHECKs sc collects | `T/states.test.mjs`: a state the CHECK refuses, or one it allows left out; a lifecycle whose column no CHECK lists; a state declared twice, an unknown category, a column declared twice |
 | A slice registers its folds and follows under its own name, in its own schema | [folds](architecture.md#folds) | sc | `T/writes.test.mjs`: a fold registered not as itself |
 | An `on:` cause is registered in `cella.follows` | [writes stay home](architecture.md#writes-stay-home) | fc, "reacts to" | `T/powers.test.mjs`: an `on:` cause no `cella.lets_follow` registers |

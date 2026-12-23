@@ -908,10 +908,19 @@ fn scenario(
     // carries less than it changed fails the day it is written
     // (architecture.md, "Folds"); unless the scenario stages, around the
     // notary, state its logged writes then build on, which no log can
-    // rebuild, and says so in an `// unfolded: <why>` line.
-    if let Some(why) = marked(file, "unfolded")? {
+    // rebuild, and says so in an `// unfolded: <how>: <why>` line. Such a
+    // scenario's log is still read for what needs no fold, every settled
+    // write naming its circle where it must (`replayed.ts` given no fold),
+    // and its fold is still tried: it passes only failing as its line
+    // says ([`unfolding`]).
+    let unfolded = marked(file, "unfolded")?;
+    if let Some(why) = &unfolded {
         println!("{:<22} {why}", format!("unfolded e2e/{name}"));
-        return Ok(());
+        let mut logged = dev.on(&worker.db, "node");
+        logged
+            .arg(file.with_file_name("replayed.ts"))
+            .arg(&worker.db);
+        steps.run(&format!("log e2e/{name}"), &mut [logged], last_line)?;
     }
     let folded = fold::fold_test(
         repo,
@@ -926,7 +935,11 @@ fn scenario(
             compare: true,
         },
     )
-    .and_then(|()| {
+    .and_then(|folded| {
+        // A log that failed to fold is replayed no further; one that matched is.
+        if !matches!(folded, fold::Folded::Matches) {
+            return Ok(folded);
+        }
         // Replay equality (architecture.md, "Replay equality"): expense's,
         // bill's, membership's, task's, invoice's, timesheet's, payslip's, contact's, document's, project's, employment's, motion's, account's, returns', transaction's, file's, import's and report's state, each evolved from the
         // same log by its model, matches the fold row for row, in every
@@ -935,12 +948,64 @@ fn scenario(
         replayed
             .arg(file.with_file_name("replayed.ts"))
             .args([&worker.db, &worker.fold]);
-        steps.run(&format!("replay e2e/{name}"), &mut [replayed], last_line)
+        steps
+            .run(&format!("replay e2e/{name}"), &mut [replayed], last_line)
+            .map(|()| folded)
     });
     let mut drop = dev.on("postgres", "dropdb");
     drop.args(["--if-exists", "--force", &worker.fold]);
     steps.run(&format!("unfold e2e/{name}"), &mut [drop], quiet)?;
-    folded
+    unfolding(name, unfolded.as_deref(), folded)
+}
+
+/// The ways a log that cannot rebuild its state fails to fold, as an
+/// `// unfolded:` line names the one it foresees, `// unfolded: <how>:
+/// <why>`, as [`fold::Folded`] tells them apart.
+const FORESEEN: [&str; 3] = [
+    "a write stops it",
+    "its log does not verify",
+    "its rows differ",
+];
+
+/// A scenario's fold judged by its `// unfolded:` line, if it has one.
+/// Only the failure the line names is what it foresees: a failed clone, a
+/// broken migration, another way of failing to fold than the one named or
+/// a replay that differs fails it as any other, and a fold that matches
+/// and replays row for row fails it too, since its line no longer holds.
+fn unfolding(name: &str, unfolded: Option<&str>, folded: Result<fold::Folded>) -> Result {
+    let Some(line) = unfolded else {
+        return folded?.held();
+    };
+    let Some((how, why)) = FORESEEN
+        .iter()
+        .find_map(|how| Some((*how, line.strip_prefix(how)?.strip_prefix(": ")?)))
+    else {
+        return Err(Fail::new(format!(
+            "e2e/{name}'s `// unfolded:` line names how its fold fails before why, one of: {}; it reads: {line}",
+            FORESEEN.join(", ")
+        )));
+    };
+    let (seen, fail) = match folded? {
+        fold::Folded::Matches => {
+            return Err(Fail::new(format!(
+                "e2e/{name} folds and replays row for row, so its `// unfolded:` line no longer holds: {why}; remove the line"
+            )));
+        }
+        fold::Folded::Stops(fail) => (FORESEEN[0], fail),
+        fold::Folded::Unverified(fail) => (FORESEEN[1], fail),
+        fold::Folded::Differs(fail) => (FORESEEN[2], fail),
+    };
+    if seen != how {
+        return Err(Fail::new(format!(
+            "e2e/{name}'s `// unfolded:` line says {how}, where {seen}: {}",
+            fail.msg.unwrap_or_else(|| "see above".into())
+        )));
+    }
+    println!(
+        "{:<22} {how}, as its line says",
+        format!("unfolded e2e/{name}")
+    );
+    Ok(())
 }
 
 /// The scenarios across `jobs` workers: the longest first, by the times the
@@ -1522,8 +1587,12 @@ pub fn tap(out: &str) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{JOBS, Kind, WALK, again, classify, contract, failed_in, jobs_for, named, walking};
+    use super::{
+        JOBS, Kind, WALK, again, classify, contract, failed_in, jobs_for, named, unfolding, walking,
+    };
+    use crate::fold::Folded;
     use crate::reach::Walked;
+    use crate::run::Fail;
     use std::path::Path;
     use std::process::Command;
 
@@ -1541,6 +1610,57 @@ mod tests {
         let out = scenario.output().expect("sh runs");
         assert!(out.status.success());
         String::from_utf8(out.stdout).expect("utf-8")
+    }
+
+    #[test]
+    fn an_unfolded_scenario_passes_only_failing_as_its_line_says() {
+        let fail = |msg: &str| Fail::new(msg);
+        let ways = || {
+            [
+                (
+                    "a write stops it",
+                    Folded::Stops(fail("the fold stopped in the write after entry 7")),
+                ),
+                (
+                    "its log does not verify",
+                    Folded::Unverified(fail("the log does not verify")),
+                ),
+                (
+                    "its rows differ",
+                    Folded::Differs(fail("compare: rows differ")),
+                ),
+            ]
+        };
+        for (how, _) in ways() {
+            let line = format!("{how}: it stages state around the notary");
+            for (seen, folded) in ways() {
+                let judged = unfolding("staged", Some(&line), Ok(folded));
+                assert_eq!(judged.is_ok(), seen == how, "{how}, where {seen}");
+            }
+            let matched = unfolding("staged", Some(&line), Ok(Folded::Matches)).unwrap_err();
+            assert!(matched.msg.unwrap().contains("no longer holds"));
+            for broken in ["a failed clone", "a broken migration", "the replay differs"] {
+                let failed = unfolding("staged", Some(&line), Err(fail(broken))).unwrap_err();
+                assert_eq!(failed.msg.as_deref(), Some(broken), "{broken} stays fatal");
+            }
+        }
+        let unnamed = unfolding(
+            "staged",
+            Some("it stages state around the notary"),
+            Ok(Folded::Matches),
+        );
+        assert!(
+            unnamed
+                .unwrap_err()
+                .msg
+                .unwrap()
+                .contains("names how its fold fails")
+        );
+        assert!(unfolding("folded", None, Ok(Folded::Matches)).is_ok());
+        for (_, folded) in ways() {
+            assert!(unfolding("folded", None, Ok(folded)).is_err());
+        }
+        assert!(unfolding("folded", None, Err(fail("a failed clone"))).is_err());
     }
 
     #[test]

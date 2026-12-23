@@ -103,17 +103,43 @@ fn literal(s: &str) -> String {
     format!("'{}'", s.replace('\'', "''"))
 }
 
+/// What folding a log found, where the fold was made and began: the fold
+/// matching its source row for row, or failing in one of the three ways a
+/// log that cannot rebuild its state fails, each the one a scenario's
+/// `// unfolded:` line may foresee. Every other failure, a clone, a
+/// migration, settling the scope or reading either side, is an `Err`.
+pub enum Folded {
+    Matches,
+    /// A write of the log the fold stopped in.
+    Stops(Fail),
+    /// The folded log, its effects among them, does not verify.
+    Unverified(Fail),
+    /// The fold's rows differ from its source's.
+    Differs(Fail),
+}
+
+impl Folded {
+    /// Any failure as one, for a fold that must match.
+    pub fn held(self) -> Result {
+        match self {
+            Self::Matches => Ok(()),
+            Self::Stops(fail) | Self::Unverified(fail) | Self::Differs(fail) => Err(fail),
+        }
+    }
+}
+
 pub fn fold(repo: &Repo, steps: &Steps, f: &Fold<'_>) -> Result {
-    fold_from(repo, steps, f, None)
+    fold_from(repo, steps, f, None)?.held()
 }
 
 /// A scenario's fold starts from the migrated, unseeded tree prepared once
 /// for the e2e run. The public `cella fold` still renews its destination.
-pub fn fold_test(repo: &Repo, steps: &Steps, template: &str, f: &Fold<'_>) -> Result {
+/// How its log failed to fold is told apart from every other failure.
+pub fn fold_test(repo: &Repo, steps: &Steps, template: &str, f: &Fold<'_>) -> Result<Folded> {
     fold_from(repo, steps, f, Some(template))
 }
 
-fn fold_from(repo: &Repo, steps: &Steps, f: &Fold<'_>, template: Option<&str>) -> Result {
+fn fold_from(repo: &Repo, steps: &Steps, f: &Fold<'_>, template: Option<&str>) -> Result<Folded> {
     let dev = Dev::new(repo);
     dev.up()?;
     if f.source == f.into {
@@ -234,14 +260,19 @@ fn fold_from(repo: &Repo, steps: &Steps, f: &Fold<'_>, template: Option<&str>) -
             "-c",
             PEAK,
         ]);
-        let called = Steps::read(&mut call).map_err(|e| Fail {
-            code: e.code,
-            msg: Some(format!(
-                "the fold stopped in the write after entry {done}: {}",
-                e.msg.unwrap_or_else(|| "see above".into())
-            )),
-            failed: e.failed,
-        })?;
+        let called = match Steps::read(&mut call) {
+            Ok(called) => called,
+            Err(e) => {
+                return Ok(Folded::Stops(Fail {
+                    code: e.code,
+                    msg: Some(format!(
+                        "the fold stopped in the write after entry {done}: {}",
+                        e.msg.unwrap_or_else(|| "see above".into())
+                    )),
+                    failed: e.failed,
+                }));
+            }
+        };
         sessions = sessions.max(peak(&called).unwrap_or(0));
         // The state hash from the kept hashes alone, so a checkpoint reads
         // no row of the state.
@@ -281,10 +312,10 @@ fn fold_from(repo: &Repo, steps: &Steps, f: &Fold<'_>, template: Option<&str>) -
     let verified = Steps::read(&mut verify)?;
     sessions = sessions.max(verified.lines().find_map(peak).unwrap_or(0));
     if verified.lines().next() != Some("t") {
-        return Err(Fail::new(format!(
+        return Ok(Folded::Unverified(Fail::new(format!(
             "the log folded into {} does not verify after entry {at}",
             f.into
-        )));
+        ))));
     }
     let latest = psql(
         &dev,
@@ -318,7 +349,7 @@ fn fold_from(repo: &Repo, steps: &Steps, f: &Fold<'_>, template: Option<&str>) -
     if f.compare {
         compare(&dev, f, &folded)
     } else {
-        Ok(())
+        Ok(Folded::Matches)
     }
 }
 
@@ -719,7 +750,8 @@ const SHOWN: usize = 3;
 /// in its canonical order and merged, and the rows only one side holds are
 /// shown, a few of each. A slice not folded is one the compare cannot
 /// cover, so it fails too, naming it, even where every folded row matches.
-fn compare(dev: &Dev, f: &Fold<'_>, folded: &[(String, bool, String)]) -> Result {
+/// Rows differing are [`Folded::Differs`]; every other failure an `Err`.
+fn compare(dev: &Dev, f: &Fold<'_>, folded: &[(String, bool, String)]) -> Result<Folded> {
     let schemas: Vec<&str> = folded
         .iter()
         .filter(|s| s.1)
@@ -764,7 +796,7 @@ fn compare(dev: &Dev, f: &Fold<'_>, folded: &[(String, bool, String)]) -> Result
             hex(&ours)
         );
         return if unfolded.is_empty() {
-            Ok(())
+            Ok(Folded::Matches)
         } else {
             Err(Fail::new(format!(
                 "compare: {} slices are not folded, so the compare covers none of their rows: {}",
@@ -788,12 +820,12 @@ fn compare(dev: &Dev, f: &Fold<'_>, folded: &[(String, bool, String)]) -> Result
         said.extend(only_source.1.iter().map(|r| format!("  - {r}")));
         said.extend(only_fold.1.iter().map(|r| format!("  + {r}")));
     }
-    Err(Fail::new(format!(
+    Ok(Folded::Differs(Fail::new(format!(
         "compare: {} differs from {}{not}\n{}",
         f.into,
         f.source,
         said.join("\n")
-    )))
+    ))))
 }
 
 /// How many rows only one side holds, and the first few of them.

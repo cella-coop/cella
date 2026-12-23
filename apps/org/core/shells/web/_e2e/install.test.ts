@@ -27,7 +27,7 @@
 // and still a feature, and reinstates it by an install. Run by
 // `cella test e2e install`.
 
-// unfolded: it stages feats available around the notary, which the log's founding installed and its install entry then says were not; founding folds an install on a fresh scope
+// unfolded: a write stops it: it stages feats available around the notary, which the log's founding installed and its install entry then says were not; founding folds an install on a fresh scope
 // covers: membership-motion motion
 
 import { after, before, test } from 'node:test'

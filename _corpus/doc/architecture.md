@@ -8439,12 +8439,21 @@ test e2e` folds each scenario's log after it and compares, so a write
 whose entry carries less than it changed fails the day it is written. A
 scenario that stages state around the notary, as only the host may,
 undoes it before it ends; one whose logged writes then build on what it
-staged, which no log can rebuild, says why in an `// unfolded:` line,
-and is not folded: today editor, which carries its documents in,
-notarised, which registers a test's effect, front, whose writes land
-on a cluster of its own that the run's fold cannot reach, and install,
-which stages feats available that Lanterne's founding installed, so a
-fresh scope's install, in founding, folds instead. A scenario that
+staged, which no log can rebuild, says how its fold fails and why in a
+line `// unfolded: <how>: <why>`, the how one of `a write stops it`,
+`its log does not verify` and `its rows differ`, and its log is still
+read: the run checks it alone, every write naming the circle it must
+(`_e2e/replayed.ts` with no fold), then tries its fold, and the scenario
+passes only where the fold fails as its line says. A fold that matches
+row for row fails it, since its line no longer holds, and so does a
+fold failing another way than its line names, a failed clone or
+migration, or a replay that differs. Today a write stops editor's, which carries its documents in,
+forms', which offers a form's new wordings as a release's migration
+would and folds its own log into a database holding them, and
+install's, which stages feats available that Lanterne's founding
+installed, so a fresh scope's install, in founding, folds instead; and
+notarised's log does not verify, since it registers a test's effect
+that its logged effects follow. A scenario that
 needs a role makes it and seats its holder by a motion it carries,
 `circle:role:make` and `circle:seat:add`, and ends a tenure by
 `circle:seat:remove`, as role-seat does, and folds: provenance and

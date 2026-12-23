@@ -72,6 +72,15 @@ test('a link table that names a circle is refused', async () => {
 `)), /ledger_sale\.billed is a link and names a circle: a link keeps no circle of its own/)
 })
 
+test('a link table that keeps a copy of a circle in a column of any name keyed into circle.circle is refused', async () => {
+  const said = `COMMENT ON TABLE ledger_sale.billed IS 'link: line = ledger.line.id';\n`
+  const refusal = /ledger_sale\.billed is a link and keeps a copy of a circle in owner, keyed into circle\.circle/
+  assert.match(await check(graft(`CREATE TABLE ledger_sale.billed (line text NOT NULL, owner text REFERENCES circle.circle);\n${said}`)), refusal, 'by the column')
+  assert.match(await check(graft(`CREATE TABLE ledger_sale.billed (line text NOT NULL, owner text, FOREIGN KEY (owner) REFERENCES circle.circle);\n${said}`)), refusal, 'by a constraint of the table')
+  assert.match(await check(graft(`${link}ALTER TABLE ledger_sale.billed ADD COLUMN owner text REFERENCES circle.circle;\n`)), refusal, 'by a column added after')
+  assert.match(await check(graft(`CREATE TABLE ledger_sale.billed (line text NOT NULL, owner text);\n${said}ALTER TABLE ledger_sale.billed ADD FOREIGN KEY (owner) REFERENCES circle.circle;\n`)), refusal, 'by a constraint added after')
+})
+
 test('a link table with a reading policy of its own is refused, and a guards role\'s is not', async () => {
   const errors = await check(graft(`${link}CREATE POLICY mine ON ledger_sale.billed FOR SELECT TO cella_app USING ((SELECT cella.sees('ledger')));
 CREATE POLICY whole ON ledger_sale.billed FOR SELECT TO cella_guards USING (true);

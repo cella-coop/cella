@@ -3006,11 +3006,12 @@ why'`. A **registry** names none and is commented `'registry: why'`
 ([ownership](#ownership)).
 
 *Enforced*: `sql-check` (`links`) refuses a graft's table that is none
-of the three, a link table that names a circle, one that carries a
-reading policy of its own, an end that names no column of its row or no
+of the three, a link table that names a circle or keeps a copy of one, a
+column of any name keyed into `circle.circle`, made with the table or
+added after, one that carries a reading policy of its own, an end that names no column of its row or no
 table of a feat the graft joins, and a link declared in a feat's or a
 core's SQL; and `circle.scoped` refuses, as the comment is made, a link
-declared on a table that names a circle. No link table keeps its
+declared on a table that names a circle or keeps a copy of one. No link table keeps its
 circle, and none is excepted: every graft's table is a link reading
 where its ends read, a record of its own or a registry.
 
@@ -5613,6 +5614,13 @@ among them, or an extension's beside its control file, and a `.sql` file
 outside one or a pg driver, which no check would read. A schema takes its owner's name;
 a graft's hyphens become underscores, so `contact-invoice` owns the schema
 `contact_invoice`.
+A slice's SQL makes, alters, renames, moves, gives away, comments on,
+drops and grants only what is in its own schema, by whatever form of
+DDL: `sql-check` reads a rename, a move to another schema, a change of
+owner, a type's, a domain's and a sequence's alteration as it reads a
+creation, and refuses a statement of a form it does not read, so none
+passes unread. Only the notary's SQL is exempt, and a node's core also
+makes event triggers and grants roles.
 
 A coop's customisations are custom feats: a feat of its own, with its own
 schema, SQL and grafts, built on the same primitives and enabled by

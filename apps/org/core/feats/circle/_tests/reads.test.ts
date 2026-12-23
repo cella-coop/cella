@@ -108,6 +108,8 @@ test('a link table takes core\'s policy ends, and a row reads where every end it
     await db.query(`INSERT INTO circle.circle (id, name, assembly) VALUES ('ag', 'ag', true) ON CONFLICT DO NOTHING`)
     await db.query(`CREATE TABLE ledger_sale.kept (circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle, line text NOT NULL)`)
     await refused(`COMMENT ON TABLE ledger_sale.kept IS 'link: line = ledger.line.id'`, /names a circle, so it is no link/)
+    await db.query(`CREATE TABLE ledger_sale.copied (line text NOT NULL, owner text REFERENCES circle.circle)`)
+    await refused(`COMMENT ON TABLE ledger_sale.copied IS 'link: line = ledger.line.id'`, /keeps a copy of a circle in owner, keyed into circle.circle, so it is no link/)
     await refused(`COMMENT ON TABLE ledger_sale.billed IS 'link: lines = ledger.line.id'`, /names its column lines, which it lacks/)
     await refused(`COMMENT ON TABLE ledger_sale.billed IS 'link: line to ledger.line'`, /declare each end as <column> = <schema>.<table>.<key>/)
     await refused(`COMMENT ON TABLE ledger_sale.billed IS 'the bills'`, /declares no ends would leave it read by none/)

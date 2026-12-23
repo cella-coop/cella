@@ -126,6 +126,66 @@ test('a slice keeps row-level policies and alters functions only in its own sche
   assert.match(path.errors.join('\n'), /invoice.total sets search_path beyond the catalog/)
 })
 
+test('a slice renames, moves, gives away, alters, comments and grants only in its own schema, by every DDL form', async () => {
+  const own = await check({
+    invoice: `ALTER TABLE invoice.invoice RENAME TO bill;
+      ALTER TABLE invoice.bill RENAME COLUMN total TO amount;
+      ALTER FUNCTION invoice.total(text) RENAME TO sum;
+      ALTER FUNCTION invoice.sum(text) OWNER TO cella_app;
+      ALTER SEQUENCE invoice.number RESTART;
+      CREATE DOMAIN invoice.cents AS bigint;
+      ALTER DOMAIN invoice.cents SET NOT NULL;
+      CREATE TYPE invoice.state AS ENUM ('draft');
+      ALTER TYPE invoice.state ADD VALUE 'sent';
+      ALTER TYPE invoice.state RENAME VALUE 'sent' TO 'issued';
+      COMMENT ON FUNCTION invoice.sum(text) IS 'the total';
+      DROP TYPE invoice.state;
+      GRANT USAGE ON TYPE invoice.cents TO cella_app;`,
+  })
+  assert.deepEqual(own.errors, [])
+  const forms = {
+    'ALTER TABLE invoice.invoice RENAME TO bill': /renames invoice.invoice: graft invoice-member creates and grants only in its own schema/,
+    'ALTER TABLE invoice.invoice RENAME COLUMN total TO amount': /renames invoice.invoice.total: graft/,
+    'ALTER FUNCTION invoice.total(text) RENAME TO sum': /renames invoice.total: graft/,
+    'ALTER SCHEMA invoice_member RENAME TO bills': /renames the schema invoice_member to bills: graft/,
+    'ALTER TABLE invoice.invoice SET SCHEMA invoice_member': /moves invoice.invoice: graft/,
+    'ALTER TABLE invoice_member.kept SET SCHEMA invoice': /moves invoice_member.kept to invoice: graft/,
+    'ALTER FUNCTION invoice.total(text) SET SCHEMA invoice_member': /moves invoice.total: graft/,
+    'ALTER TABLE invoice.invoice OWNER TO cella_app': /alters invoice.invoice: graft/,
+    'ALTER FUNCTION invoice.total(text) OWNER TO cella_app': /changes the owner of invoice.total: graft/,
+    'ALTER SCHEMA invoice OWNER TO cella_app': /changes the owner of invoice: graft/,
+    "ALTER TYPE invoice.state ADD VALUE 'void'": /alters invoice.state: graft/,
+    'ALTER TYPE invoice.pair ADD ATTRIBUTE note text': /alters invoice.pair: graft/,
+    'ALTER TYPE invoice.state SET (RECEIVE = NONE)': /alters invoice.state: graft/,
+    'ALTER SEQUENCE invoice.number RESTART': /alters invoice.number: graft/,
+    'CREATE DOMAIN invoice.cents AS bigint': /creates invoice.cents: graft/,
+    'ALTER DOMAIN invoice.cents SET NOT NULL': /alters invoice.cents: graft/,
+    'DROP TYPE invoice.state': /drops invoice.state: graft/,
+    "COMMENT ON FUNCTION invoice.total(text) IS 'audience: shared: why'": /comments on invoice.total: graft/,
+    "COMMENT ON VIEW invoice.open IS 'guard query: its open invoices'": /comments on invoice.open: graft/,
+    'GRANT USAGE ON TYPE invoice.cents TO cella_app': /grants on invoice: graft/,
+  }
+  for (const [form, refusal] of Object.entries(forms)) {
+    assert.match((await check({ 'invoice-member': `CREATE SCHEMA invoice_member;\n${form};` })).errors.join('\n'), refusal, form)
+  }
+})
+
+test('a statement the SQL check does not read is refused, in a slice and in a core library, and the notary\'s is not', async () => {
+  for (const form of [
+    'CREATE RULE keep AS ON INSERT TO invoice.invoice DO INSTEAD NOTHING',
+    'CREATE MATERIALIZED VIEW invoice.totals AS SELECT 1 AS one',
+    'ALTER DEFAULT PRIVILEGES IN SCHEMA invoice GRANT SELECT ON TABLES TO cella_app',
+    'CREATE STATISTICS invoice.s ON a, b FROM invoice.invoice',
+    'CREATE EVENT TRIGGER watch ON ddl_command_end EXECUTE FUNCTION invoice.watch()',
+  ]) {
+    const kind = form.split(' ').slice(0, 2).join(' ')
+    assert.match((await check({ invoice: `${form};` })).errors.join('\n'), /statement, which the SQL check does not read/, kind)
+  }
+  assert.match((await check({ 'core/feats/audit': 'CREATE SCHEMA audit;\nCREATE RULE keep AS ON INSERT TO audit.log DO INSTEAD NOTHING;' })).errors.join('\n'), /holds a Rule statement, which the SQL check does not read/)
+  assert.doesNotMatch((await check({ 'core/feats/audit': 'CREATE SCHEMA audit;\nCREATE EVENT TRIGGER watch ON ddl_command_end EXECUTE FUNCTION audit.watch();' })).errors.join('\n'), /does not read/)
+  assert.doesNotMatch((await check({ 'core/notary': 'CREATE EXTENSION IF NOT EXISTS pgcrypto;' })).errors.join('\n'), /does not read/)
+})
+
 test('a graft registers guards on ops of the feats it joins and of the lower-order grafts it builds on, and no others', async () => {
   const guard = (op, owner) => `INSERT INTO cella.guard (op, fn, owner) VALUES ('${op}', 'cella.action()', '${owner}');`
   const lower = await check({

@@ -1,5 +1,6 @@
 import type { Db } from '@cella/org-db'
 import type { Ballot, Stance } from '../../shared/models/motion.ts'
+import type { Started } from '../../shared/models/templates/index.ts'
 import type { BallotRow, Evolved, MessageRow, MotionRow, OptionRow, VoteRow } from '../../shared/models/evolve.ts'
 
 // Who writes, and the write's verdict date, as the notary reads them.
@@ -89,9 +90,9 @@ export interface Motions {
   // action's number, in that order.
   adopted(motion: string): Promise<{ policy: string; n: number }[]>
   // Appends a proposed motion as evolve made it, with its proposer's
-  // words, and its actions; false where its number was taken since it
-  // was read.
-  propose(next: MotionRow, words: { title: string; body: string }): Promise<boolean>
+  // words, and its actions, and the template it is proposed from, if
+  // any; false where its number was taken since it was read.
+  propose(next: MotionRow, words: { title: string; body: string }, template?: Started): Promise<boolean>
   // Records an option as evolve made it, its proposer's words, the
   // attachment it names already stored.
   offer(option: OptionRow, words: string): Promise<void>

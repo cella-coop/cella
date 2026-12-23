@@ -2,6 +2,7 @@ import { attachments, ref } from '@cella/org-blob/models'
 import type { Tone } from '@cella/org-ui'
 import type { Left } from '@cella/org-policy'
 import type { Message } from './thread.ts'
+import type { Started } from './templates/index.ts'
 
 export type Stance = 'for' | 'against' | 'abstain' | 'consent' | 'object'
 
@@ -100,6 +101,9 @@ export interface Motion {
   proposed: string
   deadline: string
   closed: string | null
+  // The template it was proposed from, by its name
+  // (`scop-sarl-fr/worker/medium/now@1`); none where it was from none.
+  template: string | null
 }
 
 // A stance given, by its receipt; the member's latest counts.
@@ -329,6 +333,10 @@ export interface Propose {
   // Its options, none, one or several, in the order offered.
   options?: Offer[]
   actions: Carried[]
+  // The template it is proposed from, if any: the generator's version,
+  // its parameters and the hash of the expansion it was offered
+  // (index.md, "Templates").
+  template?: Started
 }
 
 export interface Proposed {

@@ -14,6 +14,10 @@ CREATE TABLE motion.motion (
   proposed date NOT NULL,
   deadline date NOT NULL,
   body text NOT NULL DEFAULT '',
+  -- The template it was proposed from, as its entry names it: the
+  -- generator's version, its parameters and the hash of what it was
+  -- offered; none where it was from none.
+  template jsonb CHECK (jsonb_typeof(template) = 'object'),
   closed date,
   -- The receipt the close took: only stances received before it count.
   cutoff bigint,

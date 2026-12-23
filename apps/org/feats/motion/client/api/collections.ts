@@ -22,6 +22,7 @@ export const motions = collection<Motion>('motions', {
     { key: 'method', label: 'Method', role: 'hidden', value: (d: Motion) => d.method },
     { key: 'procedure', label: 'Procedure', kind: 'badge', role: 'hidden', value: (d: Motion) => d.procedure },
     { key: 'deadline', label: 'Deadline', kind: 'date', role: 'meta', value: (d: Motion) => d.deadline },
+    { key: 'template', label: 'Template', kind: 'mono', role: 'hidden', value: (d: Motion) => d.template },
   ],
   // By circle, the nearest deadline first; membership-motion's state
   // makes it a board.

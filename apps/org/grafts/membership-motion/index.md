@@ -395,7 +395,14 @@ generator makes of the parameters, on the form's defaults and the
 build's catalogue; and its slice serves the founding page by `founds`,
 the choices the generator takes, the template, the founder who signs
 and the founding ([the founding
-page](../../core/shells/web/index.md#the-founding-page)). `cella seed` founds a mock coop
+page](../../core/shells/web/index.md#the-founding-page)). A coop adopts
+a template later by one motion of its root circle, the motion feat's
+expansion of it against the coop's state ([adopting
+later](../../feats/motion/index.md#templates)), which this graft's
+`propose` takes as any proposal, its requirements fixing the procedure
+and its `template` kept as given; its close carries each action as an
+effect citing the motion, so the motion's page reads the adoption as
+one grouped change (`_e2e/adopted.test.ts`, on Lanterne). `cella seed` founds a mock coop
 from its fixture instead, signed by the first device in force it
 enrols, and that founding carries the state the mock coop held before
 its log, which the fixture's loader writes inside the write

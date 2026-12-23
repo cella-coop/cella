@@ -18,10 +18,10 @@
 CREATE FUNCTION motion.fold_proposal(n bigint, actor text, day date, p jsonb) RETURNS void
 LANGUAGE plpgsql AS $$
 BEGIN
-  INSERT INTO motion.motion (id, circle, author, proposer, title, method, procedure, ballot, proposed, deadline, body)
+  INSERT INTO motion.motion (id, circle, author, proposer, title, method, procedure, ballot, proposed, deadline, body, template)
   SELECT p ->> 'motion', p ->> 'circle', p ->> 'author', fold_proposal.actor,
          cella.commits('motion.motion.title', fold_proposal.actor, fold_proposal.n, p -> 'title'), x.method, x.id, p ->> 'ballot', fold_proposal.day,
-         (p ->> 'deadline')::date, cella.commits('motion.motion.body', fold_proposal.actor, fold_proposal.n, p -> 'body')
+         (p ->> 'deadline')::date, cella.commits('motion.motion.body', fold_proposal.actor, fold_proposal.n, p -> 'body'), p -> 'template'
   FROM motion.procedure x WHERE x.id = p ->> 'procedure';
   IF NOT FOUND THEN
     RAISE EXCEPTION 'motion: entry % proposes % by %, which is no procedure', n, p ->> 'motion', coalesce(p ->> 'procedure', 'none');

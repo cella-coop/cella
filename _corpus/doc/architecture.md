@@ -8706,6 +8706,16 @@ parameter and what the form offers
   parameters and its hash, and its guard refuses one whose parameters
   name another form than the founding's
   ([trust](trust.md#one-server)).
+- **Adopted later by one motion**: a coop founded from no template, or
+  an older version, proposes from one in its root circle, of the form
+  its founding names and no other; the template is expanded against the coop's state, an action already in force
+  dropped and a policy it would replace named in `replaces`, and the
+  motion names the generator's version, the parameters and the hash of
+  the expansion it was offered. Members amend it as any motion.
+- **An adoption reads as one grouped change**: every action a motion
+  carries cites it, so the motion's page shows the template it started
+  from and, once closed, every entry its close carried, in order: one
+  grouped change, with no entry kind of its own.
 - **A new version changes no coop**: a release that changes the
   generator gives it a new version; what a coop adopted stands.
 

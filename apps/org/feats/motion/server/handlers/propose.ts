@@ -91,7 +91,7 @@ export function proposing(input: Propose, open: Open): Write<Proposed> {
       const today = day(by.today)
       decided(proposes, op, { which: m.id, id: m.id, proposed: day(m.proposed), closed: null, deadline: day(m.deadline), actions: made, named: input.actions.length, today })
       decided(balloted, op, { id: m.id, ballot: m.ballot, named: ballot })
-      if (!(await motions.propose(m, { title: input.title, body: input.body }))) {
+      if (!(await motions.propose(m, { title: input.title, body: input.body }, input.template))) {
         throw refusal(`${motion} was taken since it was read`)
       }
       attached = []
@@ -128,6 +128,7 @@ export function proposing(input: Propose, open: Open): Write<Proposed> {
           ? { offered: offered.map((o, i) => ({ text: personal('motion.option.text', proposer, o.text), ...linked(o), attached: attached[i] ?? null, actions: carried[i] })) }
           : {}),
         actions: input.actions,
+        ...(input.template ? { template: input.template } : {}),
         ...(links.length ? { refs: [{ from: motionRef(v.motion), role: 'options', to: links }] } : {}),
       }
     },

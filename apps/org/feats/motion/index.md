@@ -1,6 +1,6 @@
 +++
 title = "Motion"
-updated = 2026-12-25
+updated = 2026-12-26
 +++
 
 How a circle acts as a whole: motions, proposed, voted on and closed, each carrying the actions it decides beyond its text, or none. A passed motion is a decision in plain speech, a passed motion of two or more options the option it carried ([the count](#the-count)); the code keeps no row and no name called decision. An outcome is computed from the signed votes, never claimed; each member's latest vote counts once. Each action a passed motion carries is an effect in the close's transaction, citing it, its actor whoever closed it, judged by its own guards, and what follows it, such as the capital a departure moves, is the reaction of the graft that knows it ([trust](../../../../_corpus/doc/trust.md#three-kinds-of-action)). A motion may adopt a policy, a sentence its circle binds itself by, which the register in org's core keeps ([policies](../../../../_corpus/doc/architecture.md#policies)). A motion of a circle holding `install-feats` may install feats, or a whole category, in the coop, an `install-feat` action carried out by core's `circle:circle:install`, and retire one, a `retire-feat` action carried out by core's `circle:circle:retire`; a coop installs or retires a feat no other way ([installing](../../core/feats/circle/index.md#installing)).
@@ -121,7 +121,7 @@ so it only expands (`cella check public`): `motion:ballot:cast`, `motion:message
 
 `motion` (`server/drivers/pg/`):
 
-- `motion.motion`: circle, its author, title, method (`consent` or `majority`), the procedure it is decided by, which its requirements fix as it is proposed and never its proposal ([requirements](#requirements)), whose method it keeps by a foreign key, its ballot (`open` or `secret`, [below](#ballots)), proposed, deadline and body; on close, the date it closed and its cutoff, the receipt the close took. Its author is the grantee it is proposed as, by one key into core's `circle.grantee`, the key a procedure's party is too: its circle, acting jointly, or a role its proposer holds by a tenure on the day it is proposed, acting alone. A motion proposed as no one named is its circle's (`motion.authored_by`), and its author is fixed. The person who proposed it, its `proposer`, is the actor of its log entry, as for every write. Its title and its body are its proposer's words, personal data of class `profile` whose subject is the proposer: the log keeps their commitments and the vault their values, and erasing the proposer redacts them.
+- `motion.motion`: circle, its author, title, method (`consent` or `majority`), the procedure it is decided by, which its requirements fix as it is proposed and never its proposal ([requirements](#requirements)), whose method it keeps by a foreign key, its ballot (`open` or `secret`, [below](#ballots)), proposed, deadline and body; the template it was proposed from, if any (`template`: the generator's version, its parameters and the hash of what it was offered, [templates](#templates)); on close, the date it closed and its cutoff, the receipt the close took. Its author is the grantee it is proposed as, by one key into core's `circle.grantee`, the key a procedure's party is too: its circle, acting jointly, or a role its proposer holds by a tenure on the day it is proposed, acting alone. A motion proposed as no one named is its circle's (`motion.authored_by`), and its author is fixed. The person who proposed it, its `proposer`, is the actor of its log entry, as for every write. Its title and its body are its proposer's words, personal data of class `profile` whose subject is the proposer: the log keeps their commitments and the vault their values, and erasing the proposer redacts them.
 - `motion.procedure`: how a motion is decided: its method; for a majority, the share of the votes cast it needs, at least `share_num` in every `share_den` of those for and against, or none for more for than against; and its quorum, at least `quorum_num` in every `quorum_den` of those counted giving a stance; and its ballot, `open` or `secret`, which a motion proposed under it takes unless the proposal names the other; its ranked method, `ranked-pairs` or `instant-runoff`, by which a motion of two or more options is counted ([ranked ballots](#ranked-ballots)); and the procedure policy whose values it holds (`policy`, [below](#procedures)). Who votes on a motion decided by it, who may veto it and who is consulted are its parties, in `motion.party`. Consent, majority and two thirds are built in, by open ballot, and election, a majority by secret ballot, each naming no policy until its scope adopts it; every other procedure is a policy's, as Lanterne's ordinary and extraordinary assemblies are. A procedure a motion is decided by is fixed (`motion.procedure_kept`), but for the policy a built-in one comes to name; a circle's procedure, by which its motions are decided where nothing asks another, names one, which this feat checks.
 - `motion.party`: a procedure's parties, each a grantee by one key into core's `circle.grantee`, the key a mandate's recipient is too ([circle](../../core/feats/circle/index.md#entities)), with its kind: `votes`, a role whose seats in the motion's circle vote, none for every seat; `vetoes`, a role whose seats on the roll may veto; `consulted`, the circle whose seats must have spoken on a motion before it closes. Only a procedure policy's adoption makes them, and they are fixed as its terms are (`motion.party_kept`); the built-in procedures have none.
 - `motion.vote`: a stance by receipt, the motion, the member's address and the day they give. Receipts order stances; only those received before the cutoff count. A stance is personal data of its member, of class `books`, so a secret one is logged by its commitment ([below](#ballots)); ten years after a former member's erasure, `cella vault sweep` redacts their stances to `redacted`, which counts as none given.
@@ -431,6 +431,27 @@ where a feat it installs holds no data for the form's country, as
 `circle.install_flaw` says it. Membership-motion's slice test holds each
 of its eight templates to `motion.carries`, the catalogue and the
 register (`policy.takes_flaw`).
+
+**Adopting later.** A coop founded from no template, or an older
+version, proposes from one later in its root circle. `templated(db,
+parameters)`, in this feat's api, generates the template of the
+parameters and **expands** it against the coop's state (`expand`, beside
+the generator): an action already in force is dropped, a policy taking
+the same default at the same wording and protection, or one taking none
+at the same wording, a circle of that id, an amendment of a circle to
+the procedure it decides by already, and an install's feats installed
+already, the install dropped where none is left; a policy taking a
+default the coop holds at another wording or protection names that
+policy in `replaces`; and the rest is kept in order. Its form must be
+the coop's, the form its founding names, read from the log's first
+entry, which no later entry changes; it is refused otherwise, naming the
+coop's, whatever defaults its root's policies take, none or another
+form's among them. Its hash is the expansion's, what the coop was offered, its name
+and version the generator's. The expansion is proposed as one motion,
+its `template` naming the version, the parameters and that hash, which
+its entry and `motion.motion` keep as given; members amend it as any
+motion, and its procedure is what its actions' requirements ask, as
+always.
 
 ### Ballots
 
@@ -1336,7 +1357,11 @@ core draws a change (`Diff`, [the UI](../../core/libs/ui/index.md#components)),
 on the Overview and again on Effects, a circle's features as their tree
 with its marks and a circle's or a role's terms from the value they
 replace, by `membership-motion`; a policy's text is the next. Who put it, by what procedure and in which
-circle are its properties.
+circle are its properties, and the template it was proposed from, by
+its name (`scop-sarl-fr/worker/medium/now@1`), where it was one: so its
+page is an adoption as one grouped change, the template, the actions it
+carries under it and, once closed, every entry citing it as its close
+carried them, on Effects.
 
 A motion drawn inside a body is one card, the feat's plug into core's
 embed socket, its page's `embed` (`components/Card.svelte`;

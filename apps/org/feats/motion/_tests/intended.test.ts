@@ -23,6 +23,7 @@ const open: Detail = {
   proposed: '2041-02-03',
   deadline: '2041-02-20',
   closed: null,
+  template: null,
   body: 'In green.',
   cutoff: null,
   terms: { id: 'majority', label: 'Majority', method: 'majority', share: null, quorum: [0, 1], ballot: 'open', consult: null, ranked: 'ranked-pairs' },

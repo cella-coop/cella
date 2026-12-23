@@ -81,4 +81,4 @@ is erased when they ask once they have left.
 - Membership: a member's records.
 - Employment: a worker's records.
 - Files: the coop's shared files, kept the same way.
-- Expenses: a receipt is kept the same way.
+- /: a receipt is kept the same way.

@@ -74,7 +74,7 @@ Under **Decides**, as the coop's features allow:
 - Features: **Install feats or categories**, **Retire feats or categories**, **Arrange the coop's features**, **Show a group of features in a circle**, **Hide a menu item in a circle**, **Enable a feature in a circle** (/).
 - Documents: **Adopt a document version** (documents).
 - Proposals: **Adopt a proposal**, **Choose among proposals** (/).
-- The year's surplus: **Approve a year's distribution** (returns).
+- The year's surplus: **Approve a year's distribution** (/).
 
 ## Who may
 
@@ -101,4 +101,4 @@ Under **Decides**, as the coop's features allow:
 - /: a meeting's agenda tables motions.
 - Membership and employment: admissions, applications to join, and seats.
 - Documents: adopting a version, and the statutes regenerated when a policy changes.
-- Accounts and returns: the capital terms and the work share's terms, adopted as rules; a year's distribution approved.
+- / and /: the capital terms and the work share's terms, adopted as rules; a year's distribution approved.

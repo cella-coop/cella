@@ -50,6 +50,26 @@ section, and writes nothing more.
 No public address serves it yet: it runs on a developer's machine, by
 the commands below.
 
+## Whose words
+
+The guide's pages, everything under `src/content/docs/`, are agents'
+words: an agent writes them from what main holds, and they say what main
+does, never what is planned. A version of them lands through the merge
+queue by the reviewer's pass, as any doc does, and never waits on the
+operator's approve; the operator reads the pages after merge and says
+what to change, and what they say is planned as a change.
+
+A page names the feats it describes in its frontmatter's `feats`, so a
+change to a feat finds its pages: the change that alters a feat updates
+each page naming it, in the same change, as it updates the feat's own
+`index.md`. Review holds that; no tool sees whether a page still tells
+the truth.
+
+*Accepted*, ruled and not yet built: the framing pages, the welcome, the
+concepts and the coop's story, become the operator's own words, as the
+site's text is ([whose words](../site/index.md#whose-words)). Until
+then agents write them too.
+
 ## Running it
 
 | Command | What |

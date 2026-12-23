@@ -210,7 +210,10 @@ pub fn lacking<'a>(write: &'a [Written], follows: &'a [Follows]) -> Option<(&'a 
 }
 
 /// JSON with sorted keys, no whitespace and integers only, so the same
-/// payload hashes the same in every engine.
+/// payload hashes the same in every engine: RFC 8785's form over integers,
+/// its keys sorted by their UTF-16 code units (3.2.3), as a browser sorts
+/// strings, never by their UTF-8 bytes, which part from it where one key
+/// holds a character past U+FFFF and another one from U+E000 up.
 pub fn canonical(v: &Value) -> Result<String> {
     let mut out = String::new();
     write(v, &mut out)?;
@@ -234,7 +237,7 @@ fn write(v: &Value, out: &mut String) -> Result<()> {
         }
         Value::Object(map) => {
             let mut keys: Vec<&String> = map.keys().collect();
-            keys.sort();
+            keys.sort_by(|a, b| a.encode_utf16().cmp(b.encode_utf16()));
             out.push('{');
             for (i, k) in keys.into_iter().enumerate() {
                 if i > 0 {
@@ -610,6 +613,26 @@ mod tests {
         assert_eq!(
             payload_digest(&json!({"b": 1, "a": 2})),
             payload_digest(&json!({"a": 2, "b": 1}))
+        );
+    }
+
+    /// A key past U+FFFF is two surrogates, U+D800 to U+DFFF, so it sorts
+    /// before a key from U+E000 up, as the device's signer sorts it, though
+    /// its UTF-8 bytes sort after.
+    #[test]
+    fn canonical_sorts_keys_by_utf16_code_units() {
+        let a = canonical(&json!({"\u{FFFD}": 2, "\u{1F600}": 1})).unwrap();
+        assert_eq!(a, "{\"\u{1F600}\":1,\"\u{FFFD}\":2}");
+        let b = canonical(&json!({
+            "\u{E000}": 1,
+            "\u{FF21}BC": 2,
+            "\u{20BB7}\u{91CE}": 3,
+            "z": 4,
+        }))
+        .unwrap();
+        assert_eq!(
+            b,
+            "{\"z\":4,\"\u{20BB7}\u{91CE}\":3,\"\u{E000}\":1,\"\u{FF21}BC\":2}"
         );
     }
 

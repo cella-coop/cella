@@ -1,6 +1,6 @@
 +++
 title = "Sign"
-updated = 2026-12-14
+updated = 2026-12-23
 +++
 
 The client side of a write's signature (`@cella/org-sign`): what a
@@ -11,8 +11,10 @@ message and its binding are in [signatures](../../../../../_corpus/doc/signature
 
 - `plain(request)`: the request as the notary reads it, bytes as hex,
   undefined fields dropped, integers only.
-- `canonical`, `digest(request, salt)`: canonical JSON, sorted keys and
-  no whitespace, and the SHA-256 in hex of `{"request", "salt"}`, which
+- `canonical`, `digest(request, salt)`: canonical JSON, keys sorted by
+  their UTF-16 code units and no whitespace, the bytes
+  `cella_guards::log::canonical` writes, which a differential test of
+  the two holds on fuzzed values, and the SHA-256 in hex of `{"request", "salt"}`, which
   hides the request from anyone holding the digest.
 - `message`: the exact text a device signs.
 - `generate(address)`: a fresh device key, its private half not

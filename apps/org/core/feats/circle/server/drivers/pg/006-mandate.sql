@@ -308,24 +308,30 @@ CREATE FUNCTION circle.issue(
   ref text, grantee text, issuer text, parent bigint, power text, "limit" cella.amount, budget cella.amount,
   per text, procedure text, scope text, "from" date, until date, currency text
 ) RETURNS bigint
-LANGUAGE sql
+LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp
 BEGIN ATOMIC
   INSERT INTO circle.mandate (grantee, issuer, parent, power, policy, currency, "limit", budget, per, procedure, scope, "from", until)
   VALUES (issue.grantee, issue.issuer, issue.parent, issue.power, issue.ref, coalesce(issue.currency, cella.base()),
           issue."limit", issue.budget, issue.per, issue.procedure, issue.scope, issue."from", issue.until)
   RETURNING id;
 END;
+COMMENT ON FUNCTION circle.issue(text, text, text, bigint, text, cella.amount, cella.amount, text, text, text, date, date, text) IS 'audience: the app''s writes: issues the mandate a policy grants, under the write''s own verdict, and returns only its id';
+REVOKE EXECUTE ON FUNCTION circle.issue(text, text, text, bigint, text, cella.amount, cella.amount, text, text, text, date, date, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION circle.issue(text, text, text, bigint, text, cella.amount, cella.amount, text, text, text, date, date, text) TO cella_app;
 
 -- Gives the right the policy `ref` gives, with its values, its limit in
 -- `currency`, the policy's, or the coop's base where it has none. Returns
 -- it.
 CREATE FUNCTION circle.give(ref text, "right" text, power text, "limit" cella.amount, "from" date, until date, currency text) RETURNS bigint
-LANGUAGE sql
+LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp
 BEGIN ATOMIC
   INSERT INTO circle.right ("right", power, policy, currency, "limit", "from", until)
   VALUES (give."right", give.power, give.ref, coalesce(give.currency, cella.base()), give."limit", give."from", give.until)
   RETURNING id;
 END;
+COMMENT ON FUNCTION circle.give(text, text, text, cella.amount, date, date, text) IS 'audience: the app''s writes: gives the right a policy gives, under the write''s own verdict, and returns only its id';
+REVOKE EXECUTE ON FUNCTION circle.give(text, text, text, cella.amount, date, date, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION circle.give(text, text, text, cella.amount, date, date, text) TO cella_app;
 
 -- Sets open books' disclosure values the rule `ref` marks, on its days:
 -- those for every view, null where it marks none, and each view's,
@@ -383,6 +389,22 @@ BEGIN ATOMIC
   RETURNING id;
 END;
 
+-- Revokes on `day` the right the policy `policy` gave, where it stands. Says
+-- whether it revoked one.
+CREATE FUNCTION circle.revoke_right(policy text, day date) RETURNS boolean
+LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+BEGIN ATOMIC
+  WITH gone AS (
+    UPDATE circle.right r SET revoked = revoke_right.day
+    WHERE r.policy = revoke_right.policy AND r.revoked IS NULL
+    RETURNING 1
+  )
+  SELECT EXISTS (SELECT FROM gone);
+END;
+COMMENT ON FUNCTION circle.revoke_right(text, date) IS 'audience: the app''s writes: revokes the right a policy gave, under the write''s own verdict, and returns only whether it did';
+REVOKE EXECUTE ON FUNCTION circle.revoke_right(text, date) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION circle.revoke_right(text, date) TO cella_app;
+
 -- Revokes on `day` what the policy `ref` granted that is not revoked
 -- yet: its right, its disclosure values, its publication, its
 -- particulars, its setting value and its human-only commands, and its
@@ -400,7 +422,7 @@ BEGIN
   UPDATE circle.particulars o SET revoked = day WHERE o.policy = ref AND o.revoked IS NULL;
   UPDATE circle.setting_value o SET revoked = day WHERE o.policy = ref AND o.revoked IS NULL;
   UPDATE circle.human_only o SET revoked = day WHERE o.policy = ref AND o.revoked IS NULL;
-  UPDATE circle.right r SET revoked = day WHERE r.policy = ref AND r.revoked IS NULL;
+  PERFORM circle.revoke_right(ref, day);
   SELECT m.id, circle.revoke(m.id, day) INTO made, gone FROM circle.mandate m WHERE m.policy = ref;
   RETURN QUERY SELECT made, coalesce(gone, '{}');
 END

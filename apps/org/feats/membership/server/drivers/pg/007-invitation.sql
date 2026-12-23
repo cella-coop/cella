@@ -37,12 +37,16 @@ INSERT INTO cella.guard (op, fn, owner) VALUES ('membership:member:invite', 'mem
 -- member is admitted unable to sign; a worker invited to join signs with
 -- the device their hire enrolled.
 CREATE FUNCTION membership.enrol() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+  i membership.invitation;
 BEGIN
-  INSERT INTO person.device (key, address, label, enrolled)
-  SELECT i.key, i.member, i.label, cella.verdict_date()
-  FROM membership.invitation i
-  WHERE i.member = NEW.address;
-  IF NOT FOUND AND NOT EXISTS (SELECT FROM person.device d WHERE d.address = NEW.address AND d.revoked IS NULL) THEN
+  SELECT * INTO i FROM membership.invitation v WHERE v.member = NEW.address;
+  IF i.member IS NOT NULL THEN
+    IF NOT person.enrol_device(i.key, i.member, i.label, cella.verdict_date(), NULL) THEN
+      RAISE EXCEPTION 'device % the invitation carries is enrolled already', left(encode(i.key, 'hex'), 16)
+        USING ERRCODE = 'triggered_action_exception';
+    END IF;
+  ELSIF NOT EXISTS (SELECT FROM person.device d WHERE d.address = NEW.address AND d.revoked IS NULL) THEN
     RAISE EXCEPTION 'the member invited has no first device: an invitation carries one'
       USING ERRCODE = 'triggered_action_exception';
   END IF;

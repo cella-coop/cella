@@ -159,8 +159,37 @@ GRANT USAGE ON SEQUENCE circle.seat_id TO cella_app;
 -- date, and ends by `circle:seat:remove`, on the verdict date; it keeps
 -- its row, so who sat where reads back. Both writes are decided: the
 -- membership-motion graft, which joins the motion, judges them.
-GRANT INSERT ON circle.member, circle.tenure TO cella_app;
-GRANT UPDATE (until) ON circle.member, circle.tenure TO cella_app;
+GRANT INSERT ON circle.member TO cella_app;
+GRANT UPDATE (until) ON circle.member TO cella_app;
+
+-- A tenure is seated and ended by these alone, which run as their
+-- owner: the app role holds no insert, update or delete on the tenures,
+-- so no write seats a role by a row of its own. The cap's trigger judges
+-- each as it would a row the app wrote. `end_tenure` says whether it
+-- ended one: a tenure ended already ends no other day.
+CREATE FUNCTION circle.seat_tenure(id bigint, holder text, role text, circle text, held text, since date) RETURNS void
+LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+BEGIN ATOMIC
+  INSERT INTO circle.tenure (id, holder, role, circle, held, since)
+  VALUES (seat_tenure.id, seat_tenure.holder, seat_tenure.role, seat_tenure.circle, seat_tenure.held, seat_tenure.since);
+END;
+COMMENT ON FUNCTION circle.seat_tenure(bigint, text, text, text, text, date) IS 'audience: the app''s writes: seats one tenure, under the write''s own verdict, and returns nothing';
+REVOKE EXECUTE ON FUNCTION circle.seat_tenure(bigint, text, text, text, text, date) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION circle.seat_tenure(bigint, text, text, text, text, date) TO cella_app;
+
+CREATE FUNCTION circle.end_tenure(id bigint, until date) RETURNS boolean
+LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+BEGIN ATOMIC
+  WITH gone AS (
+    UPDATE circle.tenure t SET until = end_tenure.until
+    WHERE t.id = end_tenure.id AND t.until IS NULL
+    RETURNING 1
+  )
+  SELECT EXISTS (SELECT FROM gone);
+END;
+COMMENT ON FUNCTION circle.end_tenure(bigint, date) IS 'audience: the app''s writes: ends one tenure, under the write''s own verdict, and returns only whether it did';
+REVOKE EXECUTE ON FUNCTION circle.end_tenure(bigint, date) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION circle.end_tenure(bigint, date) TO cella_app;
 
 -- Registers a role template a slice offers, from its migration: the role
 -- its tenures naming a record are held in (`held`), by its id, its name,

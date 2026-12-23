@@ -23,7 +23,11 @@ CREATE TRIGGER stays_granted BEFORE UPDATE ON circle.publication
 CREATE TRIGGER stays_granted BEFORE UPDATE ON circle.particulars
   FOR EACH ROW EXECUTE FUNCTION circle.stays_granted('particulars', 'policy');
 
-GRANT INSERT, UPDATE (revoked) ON circle.mandate, circle.right, circle.disclosure, circle.publication, circle.particulars TO cella_app;
+-- A mandate and a right are written by circle's own functions alone, which
+-- run as their owner (`circle.issue`, `circle.give`, `circle.copy`,
+-- `circle.revoke`, `circle.revoke_right`): the app role holds no insert,
+-- update or delete on either.
+GRANT INSERT, UPDATE (revoked) ON circle.disclosure, circle.publication, circle.particulars TO cella_app;
 -- A disclosure rule's values for a view end with its rule's row, and never change.
 GRANT INSERT ON circle.disclosure_view TO cella_app;
 -- Who counted on the motion that adopted a policy, kept once and never changed.

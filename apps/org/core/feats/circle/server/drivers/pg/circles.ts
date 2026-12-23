@@ -245,16 +245,21 @@ export const postgres = (tx: Db): Circles => ({
       const was = from.members.get(id)
       if (!was) {
         await tx.query(`INSERT INTO circle.member (id, circle, person, role, since) VALUES ($1, $2, $3, $4, $5)`, [id, m.circle, m.person, m.role, m.since])
-      } else if (m.until !== was.until && !(await ended(tx, 'circle.member', id, m.until))) {
+      } else if (m.until !== was.until && !(await ended(tx, id, m.until))) {
         return false
       }
     }
     for (const [id, t] of next.tenures) {
       const was = from.tenures.get(id)
+      // A tenure changes only by circle's own functions, which run as
+      // their owner: the app role holds no insert or update on it.
       if (!was) {
-        await tx.query(`INSERT INTO circle.tenure (id, holder, role, circle, held, since) VALUES ($1, $2, $3, $4, $5, $6)`, [id, t.holder, t.role, t.circle, t.held, t.since])
-      } else if (t.until !== was.until && !(await ended(tx, 'circle.tenure', id, t.until))) {
-        return false
+        await tx.query(`SELECT circle.seat_tenure($1, $2, $3, $4, $5, $6::date)`, [id, t.holder, t.role, t.circle, t.held, t.since])
+      } else if (t.until !== was.until) {
+        const { rows } = await tx.query<{ done: boolean }>(`SELECT circle.end_tenure($1, $2::date) AS done`, [id, t.until])
+        if (!rows[0].done) {
+          return false
+        }
       }
     }
     if (!same([...next.groups], [...from.groups]) || !same([...next.features], [...from.features]) || !same([...next.known], [...from.known])) {
@@ -303,10 +308,9 @@ export const postgres = (tx: Db): Circles => ({
   },
 })
 
-// Ends a seat of a table the append names, never a value, on its day,
-// only where it still runs.
-async function ended(tx: Db, table: 'circle.member' | 'circle.tenure', id: number, until: string | null): Promise<boolean> {
-  const { rowCount } = await tx.query(`UPDATE ${table} SET until = $2 WHERE id = $1 AND until IS NULL`, [id, until])
+// Ends a membership on its day, only where it still runs.
+async function ended(tx: Db, id: number, until: string | null): Promise<boolean> {
+  const { rowCount } = await tx.query(`UPDATE circle.member SET until = $2 WHERE id = $1 AND until IS NULL`, [id, until])
   return rowCount === 1
 }
 

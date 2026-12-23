@@ -1,6 +1,6 @@
 +++
 title = "Circle"
-updated = 2026-12-22
+updated = 2026-12-24
 +++
 
 Core's circles: the coop's structure and the authority that flows
@@ -1161,8 +1161,13 @@ record's owning circle keys into: each table of a feat or a graft has a
 ([architecture](../../../../../_corpus/doc/architecture.md#sql)). Triggers keep a
 mandate's grant fixed and a revocation standing, a right's as a mandate's,
 raising SQLSTATE `09000`. The app role and the guards role,
-`cella_guards`, may select; the app role may grant and revoke mandates
-and rights. A mandate is in force on a day from its `from`,
+`cella_guards`, may select; the app role holds no insert, update or
+delete on mandates and rights, which change only by circle's own
+functions, `circle.issue`, `circle.give`, `circle.copy`,
+`circle.revoke(mandate, day)` and `circle.revoke_right(policy, day)`,
+each running as its owner, declaring its audience and callable by the
+app role alone, so no write grants or ends authority by a row of its
+own ([trust](../../../../../_corpus/doc/trust.md#one-server)). A mandate is in force on a day from its `from`,
 before its `until` and before its `revoked`; `circle.holds(circle,
 power, day, about)` asks whether a circle holds a collective mandate in
 force for a power on a day over the circle `about`, one whose grantee is
@@ -1184,7 +1189,8 @@ by the circles' own writes alone, which circle-policy calls as a policy
 is adopted and ends: `circle.issue`, `circle.give`, `circle.disclose`,
 `circle.publish`, `circle.particularise` and `circle.set_setting` each make one by the policy's id and the values it
 marks, and `circle.withdraw(policy, day)` revokes what a policy granted
-on a day, its mandate with every mandate issued under it.
+on a day, its right by `circle.revoke_right` and its mandate with every
+mandate issued under it by `circle.revoke`.
 
 ## Seats
 
@@ -1298,9 +1304,15 @@ membership ([who may act](../../grafts/circle-person/index.md#who-may-act)).
 
 The app role and the guards role may select, the app role what [the
 structure's reading](#who-reads-the-structure) lets it; the app role may insert a
-  member or a tenure, through `seat.add`, and end one, through
+  member, through `seat.add`, and end one, through
 `seat.remove`, and a role's membership of a circle, through
-`role.seat`, and end it, through `role.unseat`. A tenure held for a
+`role.seat`, and end it, through `role.unseat`. It holds no insert,
+update or delete on `circle.tenure`: those writes seat and end a tenure
+only by circle's own functions, `circle.seat_tenure(id, holder, role,
+circle, held, since)` and `circle.end_tenure(id, until)`, each running
+as its owner, declaring its audience and callable by the app role
+alone, the cap's trigger judging each as it would a row the app wrote.
+A tenure held for a
 record is seated and ended by core's published tenure write,
 `seatingHeld(tx, { circle, member, role, held })` and
 `unseatingHeld(tx, …)` (`./api`), called from the handler of the slice

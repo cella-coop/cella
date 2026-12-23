@@ -234,7 +234,15 @@ sequenceDiagram
   refuses a row any other state table gained, lost or changed, naming
   the table, so the app's role cannot plant a device, a tenure, a
   mandate or a right beside a signed write of another feat
-  ([span](../../apps/org/core/notary/index.md#span)). The
+  ([span](../../apps/org/core/notary/index.md#span)). Within those
+  slices the keyring and authority change only through their owners:
+  the app's role holds no insert, update or delete on `person.device`,
+  `circle.tenure`, `circle.mandate` or `circle.right`, each changed only
+  by its owner's functions, which run as their owner and declare their
+  audience, so a handler enrols, revokes, seats, ends, issues and
+  withdraws only as those functions do
+  ([person](../../apps/org/core/feats/person/index.md#schema),
+  [circle](../../apps/org/core/feats/circle/index.md#schema)). The
   migrations, which change the schema and its registries, and the slice
   tests, which test a slice's SQL below the notary, write with
   `cella.unbound`, which only a superuser may set; erasure's redactions

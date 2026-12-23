@@ -163,7 +163,7 @@ END;
 -- left as it is. Returns those it revoked, the mandate first, then down
 -- the tree.
 CREATE FUNCTION circle.revoke(mandate bigint, day date) RETURNS bigint[]
-LANGUAGE plpgsql AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
   done bigint[];
 BEGIN
@@ -179,6 +179,9 @@ BEGIN
   RETURN done;
 END
 $$;
+COMMENT ON FUNCTION circle.revoke(bigint, date) IS 'audience: the app''s writes: revokes a mandate and those issued under it, under the write''s own verdict, and returns only their ids';
+REVOKE EXECUTE ON FUNCTION circle.revoke(bigint, date) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION circle.revoke(bigint, date) TO cella_app;
 
 -- The first mandate issued under `mandate`, down its tree, that still
 -- stands after `day`, as a reason; or NULL when none does, as revoking

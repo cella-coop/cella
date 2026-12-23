@@ -58,7 +58,7 @@ In the meeting's header, select **Hold** on or after its day, or **Cancel**. Whi
 ## How to keep the minutes
 
 1. On the meeting's Overview, select **Begin the minutes**. The app starts a document for them, opening with the meeting's card, a heading for who was present and one for each agenda item.
-2. Select **Write in the editor** and write them as any document, saving versions (documents).
+2. Select **Write in the editor** and write them as any document, saving versions ([documents](/work/documents/)).
 
 Minutes bind as written, unless the circle adopts its minutes by motion: then a motion of the circle carrying **Adopt a document version** adopts them. In Lanterne, the assembly adopts its minutes by motion and coordination keeps its as written. The minutes of the assembly of 20 June 2026 cite the two motions it decided, and the assembly of 31 October has them on its agenda.
 
@@ -83,6 +83,6 @@ Minutes bind as written, unless the circle adopts its minutes by motion: then a 
 
 ## Where it connects
 
-- /: the motions an agenda tables, each showing where it stands.
-- Documents: the minutes, written and adopted as a document.
-- Membership: who is expected and who attends.
+- [Motions](/deciding/motions/): the motions an agenda tables, each showing where it stands.
+- [Documents](/work/documents/): the minutes, written and adopted as a document.
+- [Membership](/work/membership/): who is expected and who attends.

@@ -82,14 +82,16 @@ run = ["nix", "develop", "-c", "sh", "-c", "pnpm fetch --silent && cella check s
 kind = "check"
 reads = ["apps/site", "packages/brand", "packages/diagrams", "apps/org/core/shells/cli", "apps/org/core/libs/guards/rs", "tools", ".claude/settings.json", "flake.nix", "flake.lock", "**/package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "tsconfig.json", "**/Cargo.toml", "Cargo.lock"]
 
-# The docs' check reads the docs shell, the brand it wears and what runs
-# it: the CLI and the crate it builds on, the tools and their tests, the
-# flake, every manifest the install and cargo read, and the lockfiles.
+# The docs' check reads the docs shell, the feats' manifests, whose
+# folders its feats check holds each to a guide page, the brand it wears
+# and what runs it: the CLI and the crate it builds on, the tools and
+# their tests, the flake, every manifest the install and cargo read, and
+# the lockfiles.
 [[op]]
 name = "docs-check"
 run = ["nix", "develop", "-c", "sh", "-c", "pnpm fetch --silent && cella check docs"]
 kind = "check"
-reads = ["apps/docs", "packages/brand", "apps/org/core/shells/cli", "apps/org/core/libs/guards/rs", "tools", "flake.nix", "flake.lock", "**/package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "**/Cargo.toml", "Cargo.lock"]
+reads = ["apps/docs", "apps/org/feats/*/feat.toml", "apps/org/core/feats/*/package.json", "packages/brand", "apps/org/core/shells/cli", "apps/org/core/libs/guards/rs", "tools", "flake.nix", "flake.lock", "**/package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "**/Cargo.toml", "Cargo.lock"]
 
 # The fold's scale tier (apps/org/core/shells/cli/index.md, Gates), which the
 # `scale` flow runs each night at a tenth of its size, about a million

@@ -78,7 +78,7 @@ is erased when they ask once they have left.
 
 ## Where it connects
 
-- Membership: a member's records.
-- Employment: a worker's records.
-- Files: the coop's shared files, kept the same way.
-- /: a receipt is kept the same way.
+- [Membership](/work/membership/): a member's records.
+- [Employment](/work/employment/): a worker's records.
+- [Files](/work/files/): the coop's shared files, kept the same way.
+- [Expenses](/books/expenses/): a receipt is kept the same way.

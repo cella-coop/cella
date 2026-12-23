@@ -6,7 +6,7 @@ sidebar:
   order: 4
 ---
 
-Invoices are what the coop bills its clients. You issue an invoice, mark it sent, record each payment against it, and void it if it is wrong. Every issue, payment and void also posts its entry in the /.
+Invoices are what the coop bills its clients. You issue an invoice, mark it sent, record each payment against it, and void it if it is wrong. Every issue, payment and void also posts its entry in the [journal](/books/journal/).
 
 ## What you see
 
@@ -70,7 +70,7 @@ In Lanterne, F-2026-0050 was voided the day after it was issued, before any paym
 - **Name the project**: **issue-invoice**, and **charge-project** over the project's circle.
 - **Write in Notes**: **discuss** in the invoice's circle.
 
-The coop grants these powers by a mandate it adopts by motion (see /). The invoices feature must also be enabled in the circle. In Lanterne, the finance role, held by Julien, holds issue-invoice, record-receipt, post-approved and charge-project.
+The coop grants these powers by a mandate it adopts by motion (see [motions](/deciding/motions/)). The invoices feature must also be enabled in the circle. In Lanterne, the finance role, held by Julien, holds issue-invoice, record-receipt, post-approved and charge-project.
 
 ## When it is refused
 
@@ -81,14 +81,14 @@ The coop grants these powers by a mandate it adopts by motion (see /). The invoi
 | "*(invoice)* is dated before an earlier number of *(series)*" | "Issue it on or after the day of the number before it." |
 | "*(invoice)* has a payment, so it is not voided" | "Refund or apply what was paid." |
 | "*(contact)* is no client, so no invoice bills it: set its client role on its page first" | Give the contact the client role on its page. |
-| "*(period)* is closed: *(entry)* cannot post into it" | The day falls in a closed period of the /; entries post only into an open one. |
+| "*(period)* is closed: *(entry)* cannot post into it" | The day falls in a closed period of the [books](/books/accounts/); entries post only into an open one. |
 | "no invoice *(number)*" | "Name an invoice the coop holds." You also see this for an invoice you cannot read. |
 | "*(invoice)* moved on since it was read" | Someone else changed it first; reload the page and try again. |
 | "the actor holds no mandate for *(power)* over *(circle)*'s records …" | The message ends with what would allow it, such as a tenure of a role holding the power or a motion granting it. |
 
 ## Where it connects
 
-- /: each issue, payment and void posts its entry, listed in the **Postings** tab and linked from the entry's page.
-- /: entries post only into an open period.
-- Contacts: a client's page has an **Invoices** tab and shows what it owes; the contacts list has **Owes** and **Credit** columns.
-- Projects: a project's **Budget** tab lists the invoices billing its work, with their net, and its page shows what was **Invoiced**.
+- [Journal](/books/journal/): each issue, payment and void posts its entry, listed in the **Postings** tab and linked from the entry's page.
+- [Accounts](/books/accounts/): entries post only into an open period.
+- [Contacts](/work/contacts/): a client's page has an **Invoices** tab and shows what it owes; the contacts list has **Owes** and **Credit** columns.
+- [Projects](/work/projects/): a project's **Budget** tab lists the invoices billing its work, with their net, and its page shows what was **Invoiced**.

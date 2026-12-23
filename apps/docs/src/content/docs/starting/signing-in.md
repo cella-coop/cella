@@ -95,7 +95,7 @@ From **People**, **New** offers **Agent**: its **Name**, its
 **Address**, its **Operator** (you, if left empty, or a role or a
 circle) and its **Circle**. Choose **Bring in**. You must answer for the
 operator you name: be that person, hold that role, or sit in that
-circle. See /.
+circle. See [Concepts](/starting/concepts/#agents).
 
 ## Who may
 
@@ -115,7 +115,7 @@ person's profile or revokes another person's device.
 
 ## Where it connects
 
-- Membership: invitations bring people in.
-- Employment: a hire brings a worker in.
-- /: the seats and powers on the Authority tab.
-- Contacts: a person contact is a person too.
+- [Membership](/work/membership/): invitations bring people in.
+- [Employment](/work/employment/): a hire brings a worker in.
+- [Circles](/starting/circles/): the seats and powers on the Authority tab.
+- [Contacts](/work/contacts/): a person contact is a person too.

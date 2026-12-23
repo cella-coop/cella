@@ -68,7 +68,7 @@ the coop's rule on sharing totals of members' own figures.
 
 ## How to adopt a policy
 
-1. From /, propose a new motion in the
+1. From [Motions](/deciding/motions/), propose a new motion in the
    circle that will adopt it.
 2. Under **Decides**, choose **Adopt a policy**.
 3. Choose its **Kind**, write the **Wording, each value marked {name:
@@ -81,7 +81,7 @@ the coop's rule on sharing totals of members' own figures.
 
 To end one, choose **End a policy** and the **Policy**. To grant,
 change or revoke a mandate, a circle's **Propose…** writes the sentence
-for you (see /).
+for you (see [Circles](/starting/circles/)).
 
 ## Who may
 
@@ -111,6 +111,6 @@ it is carried out.
 
 ## Where it connects
 
-- /: every policy is adopted and ended by one.
-- /: mandates and rights are policies.
-- Documents: the statutes are generated from the policies in force.
+- [Motions](/deciding/motions/): every policy is adopted and ended by one.
+- [Circles](/starting/circles/): mandates and rights are policies.
+- [Documents](/work/documents/): the statutes are generated from the policies in force.

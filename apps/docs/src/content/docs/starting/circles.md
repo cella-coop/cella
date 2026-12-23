@@ -9,7 +9,7 @@ sidebar:
 Circles are how the coop is organised: each has its members, its roles
 and the mandates that say what those roles may do. Every circle is
 always there, whatever features the coop installs. For the ideas behind
-them, read / first.
+them, read [Concepts](/starting/concepts/) first.
 
 ## What you see
 
@@ -27,7 +27,7 @@ it by mandates, and its open motions. Its tabs:
   **Issued by** and **State**; and who sits in it, with their roles and
   days.
 - **Policies**: the policies the circle adopted that are in force (see
-  /).
+  [Policies](/starting/policies/)).
 - **Settings**: its name, purpose and procedure, its roles, a link to
   its features and a link to its rules.
 
@@ -54,7 +54,7 @@ sidebar shows and whose records each list reads.
 ## How to see what you may do
 
 Your own page's **Authority** tab lists every power you hold and through
-what (/). A budget is shown but
+what ([Signing in](/starting/signing-in/#people)). A budget is shown but
 not yet enforced: the table marks it **unchecked**.
 
 ## How to grant, change or revoke a mandate
@@ -85,11 +85,11 @@ In the **Settings** tab, edit the circle's name, purpose or procedure,
 or a role's name, duty or cap; **Add a role…** composes a new role.
 Nothing saves directly: each edit opens a motion to the circle that
 decides about it. Creating a circle is a motion too, **Create a
-circle**, from /.
+circle**, from [Motions](/deciding/motions/).
 
 **Choose its features** opens the circle's features page: what its
 sidebar shows, and which features it enables. Installing and retiring
-features is covered in /.
+features is covered in [Installing features](/deciding/installing/).
 
 ## Who may
 
@@ -125,8 +125,8 @@ for, and never a person.
 
 ## Where it connects
 
-- /: every change to a circle is carried by a motion.
-- /: each mandate is a policy's sentence.
-- Membership: who sits in which circle.
-- /: how a circle meets.
-- /: what a circle enables.
+- [Motions](/deciding/motions/): every change to a circle is carried by a motion.
+- [Policies](/starting/policies/): each mandate is a policy's sentence.
+- [Membership](/work/membership/): who sits in which circle.
+- [Meetings](/deciding/meetings/): how a circle meets.
+- [Installing features](/deciding/installing/): what a circle enables.

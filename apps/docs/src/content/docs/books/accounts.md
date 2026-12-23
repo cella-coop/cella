@@ -6,7 +6,7 @@ sidebar:
   order: 1
 ---
 
-Accounts holds the coop's chart of accounts, the months its books are kept in, the statutes' capital terms, and each member's capital: what they subscribe, pay in and draw, and what they are repaid once they leave. An account keeps no balance of its own: its balance is the sum of the lines the / posts to it.
+Accounts holds the coop's chart of accounts, the months its books are kept in, the statutes' capital terms, and each member's capital: what they subscribe, pay in and draw, and what they are repaid once they leave. An account keeps no balance of its own: its balance is the sum of the lines the [journal](/books/journal/) posts to it.
 
 ## What you see
 
@@ -22,7 +22,7 @@ A member's page shows their **Draw limit** among its figures and, under **Member
 
 In Lanterne the chart is part of the French one: `512` is the bank at Crédit Coopératif, its one cash account; each member holds a capital account under `1013`, from `101301` to `101310`; Paul's `101311` is frozen since he left.
 
-There is no form to add an account by hand. A member's capital account opens when they subscribe, and books carried over from another tool open the accounts they name (imports).
+There is no form to add an account by hand. A member's capital account opens when they subscribe, and books carried over from another tool open the accounts they name ([imports](/work/imports/)).
 
 ## How to open a month
 
@@ -42,7 +42,7 @@ The page shows it closed on the day at once; if the close is refused, it returns
 
 ## How to adopt capital terms
 
-Members adopt capital terms as a rule, by /, like any /. The rule's wording marks a share's value, the fewest shares an associate subscribes, the most monthly instalments they pay them in, the months after leaving before the first repayment, and the number of yearly repayments; it may mark a highest rate of interest too. Once the motion passes, the app copies the rule into terms that govern from the day it applies. Adopted terms never change; later terms replace them from their own day.
+Members adopt capital terms as a rule, by [motion](/deciding/motions/), like any [policy](/starting/policies/). The rule's wording marks a share's value, the fewest shares an associate subscribes, the most monthly instalments they pay them in, the months after leaving before the first repayment, and the number of yearly repayments; it may mark a highest rate of interest too. Once the motion passes, the app copies the rule into terms that govern from the day it applies. Adopted terms never change; later terms replace them from their own day.
 
 Lanterne's founding assembly adopted rule `m-2021-001/43`: a share is worth 50 €; an associate subscribes at least 20 shares and pays them in at most 10 monthly instalments; one who leaves is repaid from 12 months after leaving, in 3 yearly repayments.
 
@@ -55,7 +55,7 @@ When a motion admitting a member passes, their subscription follows by itself: a
 1. Open the member's page, **Membership** tab.
 2. Under **Subscription**, enter the amount in **Paid in** and press **Record a payment**.
 
-The form shows while something is left to pay. An associate may instead pay from their pay: on their own page, under **Instalments from pay**, they enter a number of **Instalments**, at most what the statutes allow less those already withheld, and press **Spread from my pay** (payslips).
+The form shows while something is left to pay. An associate may instead pay from their pay: on their own page, under **Instalments from pay**, they enter a number of **Instalments**, at most what the statutes allow less those already withheld, and press **Spread from my pay** ([payslips](/work/payslips/)).
 
 ## How to draw on your account
 
@@ -72,7 +72,7 @@ To pay one, press **Pay repayment** *n* under **Repayments**. It shows repaid at
 
 ## Who may
 
-Each action needs a power, granted by a mandate, a collective mandate or a right the coop adopts by motion (/).
+Each action needs a power, granted by a mandate, a collective mandate or a right the coop adopts by motion ([circles](/starting/circles/)).
 
 - **Open or close a month**: `close-period`. In Lanterne, the finance role.
 - **Record a payment in**: `record-receipt`, and `record-entry` over the entry's circle. In Lanterne, the finance role.
@@ -107,9 +107,9 @@ A capital account, and its payments, draws and repayments, shows only to its mem
 
 ## Where it connects
 
-- /: every line posts to an account of the chart; money leaves a cash account only through the writes made for it, a supplier payment, a draw, an expense paid back or a pay run.
-- /: the financial statements, drawn from the chart over its months, quarters and years.
-- /: the rate of interest the capital earns, and the shares a worker's part of the work share buys, credited to their capital account.
-- Membership: admissions and exits, which open, freeze and empty capital accounts.
-- Payslips: instalments on a subscription withheld from pay.
-- Imports: books carried over from another tool, opening the accounts they name.
+- [Journal](/books/journal/): every line posts to an account of the chart; money leaves a cash account only through the writes made for it, a supplier payment, a draw, an expense paid back or a pay run.
+- [Reports](/books/reports/): the financial statements, drawn from the chart over its months, quarters and years.
+- [Returns](/books/returns/): the rate of interest the capital earns, and the shares a worker's part of the work share buys, credited to their capital account.
+- [Membership](/work/membership/): admissions and exits, which open, freeze and empty capital accounts.
+- [Payslips](/work/payslips/): instalments on a subscription withheld from pay.
+- [Imports](/work/imports/): books carried over from another tool, opening the accounts they name.

@@ -70,7 +70,7 @@ Each mandate, right, rule and procedure is a **policy**: one sentence a
 circle adopted by motion, its values marked in it. A **motion** is how
 a circle decides: someone seated in it proposes, the members take a
 stance, and when it closes the app carries out what it decided. See
-/ and /.
+[Policies](/starting/policies/) and [Motions](/deciding/motions/).
 
 ## How authority flows
 

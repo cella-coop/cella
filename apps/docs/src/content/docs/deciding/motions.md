@@ -19,7 +19,7 @@ Its tabs:
 - **Overview**: the text, the Vote panel, the outcome, what each action changes, the stances given over time, and the discussion under them.
 - **Stances**: the roll, each person's latest stance, whether the close counted them, and your own stance.
 - **Effects**: what its actions do to mandates and, once closed, each effect the close carried out.
-- **Proposals**: the proposals it weighs, in full (/).
+- **Proposals**: the proposals it weighs, in full ([proposals](/deciding/proposals/)).
 
 Your **Inbox** lists each open motion you are on the roll of and have given no stance on, and each message that mentions you.
 
@@ -34,7 +34,7 @@ Your **Inbox** lists each open motion you are on the roll of and have given no s
 
 You never choose the procedure. The app fixes it from what the motion does: a policy protected by a stricter procedure, or a mandate that names one, decides it; otherwise the circle's own procedure does. The motion's page shows which.
 
-You can also propose from where a thing lives: **Propose…** on a circle's page grants, changes or revokes a mandate, and **Change…** and **Revoke…** on a mandate's page do the same for that mandate. A person's page proposes admitting, suspending, reinstating or excluding a member (membership).
+You can also propose from where a thing lives: **Propose…** on a circle's page grants, changes or revokes a mandate, and **Change…** and **Revoke…** on a mandate's page do the same for that mandate. A person's page proposes admitting, suspending, reinstating or excluding a member ([membership](/work/membership/)).
 
 ## How to discuss a motion
 
@@ -67,14 +67,14 @@ On or after the deadline, select **Close motion** in its header, or drag its car
 
 Under **Decides**, as the coop's features allow:
 
-- Policies: **Adopt a policy**, **End a policy** (/).
+- Policies: **Adopt a policy**, **End a policy** ([policies](/starting/policies/)).
 - Members: **Admit a member**, **Suspend a member**, **Reinstate a member**, **Exclude a member**.
-- Circles: **Create a circle**, **Change a circle**, **Make a role**, **Change a role**, **Seat a member**, **End a seat**, **Seat a role in a circle**, **End a role's seat** (/).
+- Circles: **Create a circle**, **Change a circle**, **Make a role**, **Change a role**, **Seat a member**, **End a seat**, **Seat a role in a circle**, **End a role's seat** ([circles](/starting/circles/)).
 - Outside help: **Grant support** gives a named outside person one role in one circle for at most 30 days; **End support** ends it.
-- Features: **Install feats or categories**, **Retire feats or categories**, **Arrange the coop's features**, **Show a group of features in a circle**, **Hide a menu item in a circle**, **Enable a feature in a circle** (/).
-- Documents: **Adopt a document version** (documents).
-- Proposals: **Adopt a proposal**, **Choose among proposals** (/).
-- The year's surplus: **Approve a year's distribution** (/).
+- Features: **Install feats or categories**, **Retire feats or categories**, **Arrange the coop's features**, **Show a group of features in a circle**, **Hide a menu item in a circle**, **Enable a feature in a circle** ([installing](/deciding/installing/)).
+- Documents: **Adopt a document version** ([documents](/work/documents/)).
+- Proposals: **Adopt a proposal**, **Choose among proposals** ([proposals](/deciding/proposals/)).
+- The year's surplus: **Approve a year's distribution** ([returns](/books/returns/)).
 
 ## Who may
 
@@ -97,8 +97,8 @@ Under **Decides**, as the coop's features allow:
 
 ## Where it connects
 
-- /: what a motion weighs and adopts.
-- /: a meeting's agenda tables motions.
-- Membership and employment: admissions, applications to join, and seats.
-- Documents: adopting a version, and the statutes regenerated when a policy changes.
-- / and /: the capital terms and the work share's terms, adopted as rules; a year's distribution approved.
+- [Proposals](/deciding/proposals/): what a motion weighs and adopts.
+- [Meetings](/deciding/meetings/): a meeting's agenda tables motions.
+- [Membership](/work/membership/) and [employment](/work/employment/): admissions, applications to join, and seats.
+- [Documents](/work/documents/): adopting a version, and the statutes regenerated when a policy changes.
+- [Accounts](/books/accounts/) and [returns](/books/returns/): the capital terms and the work share's terms, adopted as rules; a year's distribution approved.

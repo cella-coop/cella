@@ -82,5 +82,5 @@ those who read it there.
 
 ## Where it connects
 
-- Tasks: the records custom fields go on.
-- /: each field belongs to a circle.
+- [Tasks](/work/tasks/): the records custom fields go on.
+- [Circles](/starting/circles/): each field belongs to a circle.

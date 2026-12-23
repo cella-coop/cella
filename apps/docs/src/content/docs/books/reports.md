@@ -64,6 +64,6 @@ The report's id is made from its title, so saving again under the same title rep
 
 ## Where it connects
 
-- / and the /: the statements read the journal by account over the spans the books hold.
-- Projects, Timesheets, / and /: the margins read each project's invoicing, time and expenses.
-- /: the federation figures read a distributed year; a member's own statement stays on Statements, never in a report.
+- [Accounts](/books/accounts/) and the [Journal](/books/journal/): the statements read the journal by account over the spans the books hold.
+- [Projects](/work/projects/), [Timesheets](/work/timesheets/), [Invoices](/books/invoices/) and [Expenses](/books/expenses/): the margins read each project's invoicing, time and expenses.
+- [Returns](/books/returns/): the federation figures read a distributed year; a member's own statement stays on Statements, never in a report.

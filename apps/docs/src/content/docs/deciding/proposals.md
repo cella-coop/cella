@@ -40,7 +40,7 @@ For one proposal:
 
 1. In **Motions**, open the New form and choose the circle.
 2. Under **Decides**, choose **Adopt a proposal** and pick it; the list offers the latest revision of each open proposal no open motion weighs.
-3. Propose. Members consent or object, or vote for or against, as on any motion (/). If it passes, the close adopts the proposal at that revision.
+3. Propose. Members consent or object, or vote for or against, as on any motion ([motions](/deciding/motions/)). If it passes, the close adopts the proposal at that revision.
 
 For several competing proposals:
 
@@ -77,4 +77,4 @@ In Lanterne, the four-day week (`p-3`) was rejected at its first revision by `m-
 
 ## Where it connects
 
-- /: the motion that weighs and adopts a proposal.
+- [Motions](/deciding/motions/): the motion that weighs and adopts a proposal.

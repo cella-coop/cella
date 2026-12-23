@@ -41,7 +41,7 @@ Drafting the same year again replaces the draft until it is approved. The law's 
 
 ## How to approve and distribute
 
-1. Propose a motion in the assembly with the action **Approve a year's distribution**, choosing the **Distribution**. See /.
+1. Propose a motion in the assembly with the action **Approve a year's distribution**, choosing the **Distribution**. See [Motions](/deciding/motions/).
 2. Once it closes and passes, open the distribution, pick the motion under **Decided by** and press **Approve**. The page shows it approved at once.
 3. Approving fixes each worker's part. The split is then posted to the books on its own, and each associate's part buys whole shares, credited to their capital account and blocked for five years; the rest stays owed in cash.
 
@@ -76,9 +76,9 @@ If the posting is refused, for example because the month is not open, the page o
 
 ## Where it connects
 
-- /: the terms and each approval are decided by motion.
-- /: every period of the year must be closed, and the capital's terms set the interest rate.
-- /: distributing posts the split, and each credit of shares is an entry.
-- Payslips: the work share divides by pay and in equal parts from the year's salaries.
-- Timesheets: the work share divides by time worked from approved months.
-- Membership: associates' parts buy shares added to what they hold.
+- [Motions](/deciding/motions/): the terms and each approval are decided by motion.
+- [Accounts](/books/accounts/): every period of the year must be closed, and the capital's terms set the interest rate.
+- [Journal](/books/journal/): distributing posts the split, and each credit of shares is an entry.
+- [Payslips](/work/payslips/): the work share divides by pay and in equal parts from the year's salaries.
+- [Timesheets](/work/timesheets/): the work share divides by time worked from approved months.
+- [Membership](/work/membership/): associates' parts buy shares added to what they hold.

@@ -17,30 +17,30 @@ When the app refuses a change, it says why and what would allow it.
 
 ## How the guide is laid out
 
-- /: the ideas every coop shares, signing in, and
+- [Starting](/starting/): the ideas every coop shares, signing in, and
   what every coop has whatever it installs.
-- /: motions, proposals, meetings, and
+- [Deciding together](/deciding/): motions, proposals, meetings, and
   installing the features a coop uses.
-- /: accounts, the journal, bills, invoices,
+- [The books](/books/): accounts, the journal, bills, invoices,
   expenses, returns and reports.
-- /: membership, employment, time, pay,
+- [Work and people](/work/): membership, employment, time, pay,
   projects, tasks, contacts, documents and files.
-- /: every feature in one
+- [The features a coop installs](/features/): every feature in one
   table, and which are always there.
 
 ## In this section
 
-- /: circles, roles, mandates, rights,
+- [Concepts](/starting/concepts/): circles, roles, mandates, rights,
   policies and motions, and how authority flows between them.
-- /: your devices, your profile and
+- [Signing in](/starting/signing-in/): your devices, your profile and
   what you see of yourself and others.
-- /: the coop's circles, their roles and
+- [Circles](/starting/circles/): the coop's circles, their roles and
   mandates, and viewing the app as a circle.
-- /: the sentences your coop adopted by
+- [Policies](/starting/policies/): the sentences your coop adopted by
   motion, and where to read them.
-- /: files filed on a member's or a
+- [Attachments](/starting/attachments/): files filed on a member's or a
   worker's record.
-- /: extra fields a circle adds to its
+- [Custom fields](/starting/fields/): extra fields a circle adds to its
   tasks.
 
 The examples come from Lanterne, the example coop the app ships with: a

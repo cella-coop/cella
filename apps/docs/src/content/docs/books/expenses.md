@@ -6,7 +6,7 @@ sidebar:
   order: 5
 ---
 
-Expenses are what the coop's workers spend for it from their own pocket and claim back. You claim an expense as a draft and submit it; someone with the power approves or refuses it; finance reimburses it from the bank. Approving and reimbursing each post an entry in the /.
+Expenses are what the coop's workers spend for it from their own pocket and claim back. You claim an expense as a draft and submit it; someone with the power approves or refuses it; finance reimburses it from the bank. Approving and reimbursing each post an entry in the [journal](/books/journal/).
 
 ## What you see
 
@@ -28,7 +28,7 @@ An expense's page is titled by what it was for, with its number (such as ex-0001
 2. Fill in **What for** and **Spent on** (today by default; it cannot be a future day).
 3. Pick the **Category**: Travel, Missions, Receptions, Supplies, or Post, telecoms and software. Each is the account the expense is charged to.
 4. Give the **Amount before VAT** and any **Deductible VAT**.
-5. Attach the **Receipt**, a photo or PDF, if you have it to hand. Where the coop has not installed files, you type a reference to the receipt instead.
+5. Attach the **Receipt**, a photo or PDF, if you have it to hand. Where the coop has not installed [files](/work/files/), you type a reference to the receipt instead.
 6. Select **Add expense**. It is saved as a draft.
 7. When it is ready, open it and select **Submit**, or drag its card to **submitted**.
 
@@ -61,7 +61,7 @@ Approving charges the expense to its category and records what is owed to the me
 - **Reimburse**: **reimburse-expense** within its mandate's limit, and **post-approved**.
 - **See an expense**: whoever reads its circle, and whoever holds approve-expense or reimburse-expense over it. A receipt opens to the member it is about, who uploaded it, and holders of those two powers.
 
-The coop grants powers by a mandate or a right it adopts by motion (see /), and the expenses feature must be enabled in the circle. In Lanterne:
+The coop grants powers by a mandate or a right it adopts by motion (see [motions](/deciding/motions/)), and the expenses feature must be enabled in the circle. In Lanterne:
 
 - every employee claims their own expenses by right, member or not;
 - each circle's lead approves within 1 000 € a month of their own; Camille, as manager, approves up to 2 000 € an expense;
@@ -89,8 +89,8 @@ For example, Chloé's taxi back from the Nuvola workshop was refused by Malik, M
 
 ## Where it connects
 
-- /: approval and reimbursement post their entries, listed in the **Postings** tab and linked from the entry's page.
-- /: each category is an account, and entries post only into an open period.
-- Membership: the board names who claimed each expense, and a person's expenses are a jump from their page.
-- Files: receipts are kept as files.
-- Projects: a project's **Budget** tab lists **Expenses to bill on**, with their **Approved** and **Pending** totals, which are withheld when too few people spent for the project for open books to share them.
+- [Journal](/books/journal/): approval and reimbursement post their entries, listed in the **Postings** tab and linked from the entry's page.
+- [Accounts](/books/accounts/): each category is an account, and entries post only into an open period.
+- [Membership](/work/membership/): the board names who claimed each expense, and a person's expenses are a jump from their page.
+- [Files](/work/files/): receipts are kept as files.
+- [Projects](/work/projects/): a project's **Budget** tab lists **Expenses to bill on**, with their **Approved** and **Pending** totals, which are withheld when too few people spent for the project for open books to share them.

@@ -131,10 +131,10 @@ adopts by motion, each over the circles it names.
 
 ## Where it connects
 
-- /: approving a bill posts its charge
+- [The journal](/books/journal/): approving a bill posts its charge
   and paying it posts the payment, each in the same step; the bill's
   **Postings** tab lists them, and each entry's page names the bill it
   charges or pays.
-- /: the category, deductible VAT, the
+- [Accounts](/books/accounts/): the category, deductible VAT, the
   suppliers' account and the bank are accounts in the chart, and an
   approval or payment posts only into an open period.

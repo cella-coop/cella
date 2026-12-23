@@ -19,10 +19,10 @@ that is always the coop's base currency: the forms take amounts in it,
 and the journal refuses an entry in any other until foreign exchange is
 built.
 
-- /: the chart of accounts and members' capital accounts.
-- /: how an entry reaches the journal, and who may post one.
-- /: what the coop owes its suppliers, and paying it.
-- /: what the coop's customers owe it, from issuing to payment.
-- /: claiming back what you spent for the coop.
-- /: sharing out the coop's surplus among its members.
-- /: the statements and reports read from the journal.
+- [Accounts](/books/accounts/): the chart of accounts and members' capital accounts.
+- [The journal](/books/journal/): how an entry reaches the journal, and who may post one.
+- [Bills](/books/bills/): what the coop owes its suppliers, and paying it.
+- [Invoices](/books/invoices/): what the coop's customers owe it, from issuing to payment.
+- [Expenses](/books/expenses/): claiming back what you spent for the coop.
+- [Returns](/books/returns/): sharing out the coop's surplus among its members.
+- [Reports](/books/reports/): the statements and reports read from the journal.

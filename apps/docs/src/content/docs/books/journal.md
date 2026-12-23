@@ -50,16 +50,16 @@ posting there. Each entry is posted by the feature whose event it
 records, in the same step as that event:
 
 - approving a bill charges it, and paying it pays the supplier from
-  the bank (/);
+  the bank ([Bills](/books/bills/));
 - issuing an invoice, recording its payment or voiding it
-  (/);
-- approving an expense, and reimbursing it (/);
-- approving a pay run, and paying it (Payslips);
-- distributing a year's surplus (/);
+  ([Invoices](/books/invoices/));
+- approving an expense, and reimbursing it ([Expenses](/books/expenses/));
+- approving a pay run, and paying it ([Payslips](/work/payslips/));
+- distributing a year's surplus ([Returns](/books/returns/));
 - a member's subscription, payments in, draws and capital repaid
-  (/);
+  ([Accounts](/books/accounts/));
 - entries carried over from the coop's previous tool by an import
-  (Imports).
+  ([Imports](/work/imports/)).
 
 If the entry is refused, the event is refused with it: a bill is never
 approved without its charge in the books.
@@ -127,16 +127,16 @@ feature it is.
 
 ## Where it connects
 
-- /: each line posts to an account in the
+- [Accounts](/books/accounts/): each line posts to an account in the
   chart; the journal checks the account exists and its period is open,
   and feeds every balance and the trial balance.
-- /: a bill's approval and payment.
-- /: an invoice's issue, payments and void.
-- /: an expense's approval and
+- [Bills](/books/bills/): a bill's approval and payment.
+- [Invoices](/books/invoices/): an invoice's issue, payments and void.
+- [Expenses](/books/expenses/): an expense's approval and
   reimbursement.
-- /: a year's distribution, and the shares a
+- [Returns](/books/returns/): a year's distribution, and the shares a
   member's part buys.
-- Payslips: a pay run's accrual and payment, and
+- [Payslips](/work/payslips/): a pay run's accrual and payment, and
   instalments of capital withheld from pay.
 - Members' capital: subscriptions, payments in, draws and repayments,
-  on their /.
+  on their [capital accounts](/books/accounts/).

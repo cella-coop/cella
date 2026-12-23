@@ -81,5 +81,5 @@ The same page sets what the circle's sidebar shows. The root circle arranges the
 
 ## Where it connects
 
-- /: every install, retire and enabling passes through one.
-- /: who holds the mandates that install and arrange features.
+- [Motions](/deciding/motions/): every install, retire and enabling passes through one.
+- [Circles](/starting/circles/): who holds the mandates that install and arrange features.

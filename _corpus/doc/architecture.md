@@ -6197,12 +6197,15 @@ file anywhere else fails `cella test`:
   shows, never on a guess at how long the page takes nor on a load
   event, which a navigation within the document does not fire in every
   browser, so an address the page's router sets is awaited as the
-  address read in the page or the rows it draws; a timeout that
-  passes on a rerun is a fault, fixed in the scenario or in the page
-  where it lies, never retried. A page error is the same fault: a
-  navigation the page starts is awaited or handled where it starts, so
-  one the next navigation abandons rejects nothing the page leaves
-  unhandled.
+  address read in the page or the rows it draws, and a write it makes
+  as what the page draws once the write settles, a comment as the
+  comment its thread draws, never as text the page holds anywhere,
+  which the field it was typed into still holds until it settles; a
+  timeout that passes on a rerun is a fault, fixed in the scenario or
+  in the page where it lies, never retried. A page error is the same
+  fault: a navigation the page starts is awaited or handled where it
+  starts, so one the next navigation abandons rejects nothing the page
+  leaves unhandled.
 
 Both run on the dev cluster (`cella db start`): a slice's tests on
 `cella_test`, renewed for each slice, and a scenario on the database of

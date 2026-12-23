@@ -87,8 +87,9 @@ eachBrowser((name, launch) => {
       assert.equal(await field.locator('[data-token]').textContent(), '@Thomas Nguyen', `${name}: the picker puts Thomas's name in the box, as a chip`)
       await a.keyboard.type('before Friday?')
       await box(a).getByRole('button', { name: 'Comment' }).click()
-      await threads(a).first().waitFor({ timeout: 20_000 })
-      await shows(a, '@Thomas Nguyen', `${name}: Léa's thread draws the mention by name`)
+      // Her thread draws the mention by name once it settles, never read
+      // in main's text, whose box holds the chip until then.
+      await threads(a).first().locator('[data-comment]', { hasText: '@Thomas Nguyen' }).waitFor({ timeout: 20_000 })
       const root = await su.query<{ id: string; text: string; mentions: string[] }>(
         `SELECT c.id, c.text, ARRAY(SELECT m.person FROM task.mention m WHERE m.comment = c.id ORDER BY m.n) AS mentions
          FROM task.comment c WHERE c.task = $1 AND c.author = $2`,
@@ -110,7 +111,9 @@ eachBrowser((name, launch) => {
       await threads(b2).first().locator('[data-comment]').first().getByRole('button', { name: 'Reply' }).click()
       await b2.keyboard.type('Checked: it reads well.')
       await threads(b2).first().locator('[data-box-field]').getByRole('button', { name: 'Reply' }).click()
-      await shows(b2, 'Checked: it reads well.', `${name}: Thomas's reply`)
+      // His reply is the comment the thread draws once it settles: main's
+      // text holds it in the box until then, and his Inbox with it.
+      await threads(b2).first().locator('[data-comment]', { hasText: 'Checked: it reads well.' }).waitFor({ timeout: 20_000 })
       assert.equal(await threads(b2).count(), 1, `${name}: the reply sits in Léa's thread`)
       const b3 = await visit(b.context(), '/inbox')
       await shows(b3, `Léa Bernard mentioned you on ${title}`, `${name}: Thomas's Inbox after his reply`, false)

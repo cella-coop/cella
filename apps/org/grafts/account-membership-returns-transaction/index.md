@@ -1,6 +1,6 @@
 +++
 title = "account-membership-returns-transaction"
-updated = 2026-12-20
+updated = 2026-12-22
 +++
 
 The work share employed in the associates' capital: once a year's
@@ -94,7 +94,8 @@ that approved the split, which `motion-returns` checks.
   this graft's as the lowest existing graft that sees account, returns
   and the journal: the guard needs no membership. That the rate is
   within art. 14's ceiling, the TMO plus
-  two points, is not checked: the TMO is not known here.
+  two points, is not checked: the TMO is the account feat's French
+  data, and no guard reads it.
 
 The employ guard's conditions are this graft's rules, declared once as
 data in `shared/models/rules.ts` ([guards from

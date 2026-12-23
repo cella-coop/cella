@@ -2,7 +2,8 @@
 // code of each account the chart keeps by role, in the jurisdiction's
 // chart, for the grafts that join it without the journal.
 // `account.code(role)` reads it from the data the build wrote, and
-// refuses a role it does not map.
+// refuses a role it does not map. France's holds the TMO beside them, the
+// rate art. 14's ceiling on the capital's interest is drawn from.
 
 // The roles the chart keeps an account for.
 export const chartRoles = [
@@ -13,7 +14,34 @@ export const chartRoles = [
 
 export type ChartRole = (typeof chartRoles)[number]
 
-// A jurisdiction's data: each role's code in its chart.
+// Where a figure was published: who published it, the publication's
+// title, its address and the day it appeared (`YYYY-MM-DD`).
+export type Notice = {
+  publisher: string
+  title: string
+  url: string
+  published: string
+}
+
+// A rate as it was published, in percent, an exact decimal written as a
+// string (`'3.525'`), and the notice that published it.
+export type Published = {
+  rate: string
+  notice: Notice
+}
+
+// A civil year's TMO, the taux moyen de rendement des obligations des
+// sociétés privées: the rate of its first half and of its second, each
+// as the minister published it.
+export type TmoYear = {
+  first: Published
+  second: Published
+}
+
+// A jurisdiction's data: each role's code in its chart, and, in France,
+// the TMO by civil year (`'2025'`), each year once both its halves are
+// published.
 export type ChartJurisdiction = {
   codes: Record<ChartRole, string>
+  tmo?: Record<string, TmoYear>
 }

@@ -42,6 +42,7 @@ import { slice as accountMembershipTransaction } from '@cella/org-graft-account-
 import { slice as accountMembershipPayslipTransaction } from '@cella/org-graft-account-membership-payslip-transaction/api'
 import { slice as accountMembershipReturnsTransaction } from '@cella/org-graft-account-membership-returns-transaction/api'
 import { slice as accountMembershipReturns } from '@cella/org-graft-account-membership-returns/api'
+import { slice as accountReturns } from '@cella/org-graft-account-returns/api'
 import { slice as motionReturns } from '@cella/org-graft-motion-returns/api'
 import { slice as returnsTransaction } from '@cella/org-graft-returns-transaction/api'
 import { slice as payslipReturns } from '@cella/org-graft-payslip-returns/api'
@@ -107,6 +108,7 @@ export const installed: Slice[] = [
   accountMembershipPayslipTransaction,
   accountMembershipReturnsTransaction,
   accountMembershipReturns,
+  accountReturns,
   motionReturns,
   returnsTransaction,
   payslipReturns,

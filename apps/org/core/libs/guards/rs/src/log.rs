@@ -518,6 +518,10 @@ impl Chain {
         if e.n != self.next {
             return Err(broken("gap in numbering"));
         }
+        let next = self
+            .next
+            .checked_add(1)
+            .ok_or_else(|| broken("no entry may follow this one"))?;
         if prev != self.prev {
             return Err(broken("wrong prev"));
         }
@@ -532,7 +536,7 @@ impl Chain {
         }
         self.place(e, want)?;
         self.prev = want;
-        self.next += 1;
+        self.next = next;
         Ok(())
     }
 
@@ -646,6 +650,30 @@ mod tests {
             Some(Error::Overflow)
         );
         assert_eq!(chain().after(i64::MAX - 1, [0; 32]).unwrap().next, i64::MAX);
+    }
+
+    #[test]
+    fn chain_never_overflows_its_numbering() {
+        // An entry numbered i64::MAX has none after it: a walk refuses it,
+        // never an overflow, and counts no entry for it.
+        let key = Key::from_seed(&[7; 32]).unwrap();
+        let mut last = Chain::new(&[signer(1, &key, 1)])
+            .unwrap()
+            .after(i64::MAX - 1, GENESIS)
+            .unwrap();
+        let e = Entry {
+            n: i64::MAX,
+            ..entry(1)
+        };
+        let h = hash(&GENESIS, &e).unwrap();
+        assert_eq!(
+            last.check(&e, 1, &GENESIS, &h, &key.sign(&h)),
+            Err(Broken {
+                n: i64::MAX,
+                why: "no entry may follow this one"
+            })
+        );
+        assert_eq!(last.len(), i64::MAX - 1);
     }
 
     #[test]

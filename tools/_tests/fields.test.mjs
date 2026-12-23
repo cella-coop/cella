@@ -1,9 +1,9 @@
 // The rule "A field socket names only core's field types, and one of its
 // own feat's powers" (tools/fields.mjs): a socket naming `percent` is
 // refused, one naming its types by a variable, one naming another feat's
-// power or none, one its SQL does not plug, a plug naming other types
-// than its socket and a plug its models do not declare; task's, naming
-// four of core's and edit-task, passes. Run by
+// power, one no slice registers, or none, one its SQL does not plug, a
+// plug naming other types than its socket and a plug its models do not
+// declare; task's, naming four of core's and edit-task, passes. Run by
 // `cella test tools`.
 
 import { test } from 'node:test'
@@ -59,6 +59,13 @@ test('a socket naming another feat\'s power is refused', () => {
   const problems = plugged('task', sockets, [plug('task', 'tasks', 'approve-expense')], powers)
   assert.equal(problems.length, 1)
   assert.match(problems[0], /approve-expense is expense's, not task's/)
+})
+
+test('a socket naming a power no slice registers, as a right, is refused', () => {
+  const { sockets } = socketed('t.ts', source(`fields('tasks', ['text'], 'file-record')`), types)
+  const problems = plugged('task', sockets, [plug('task', 'tasks', 'file-record')], powers)
+  assert.equal(problems.length, 1)
+  assert.match(problems[0], /one its SQL registers: no slice registers file-record/)
 })
 
 test('a socket its SQL does not plug, and a plug its models do not declare, are refused', () => {

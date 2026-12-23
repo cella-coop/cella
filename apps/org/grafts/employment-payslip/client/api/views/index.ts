@@ -15,7 +15,16 @@ export const app: App = mounted('employment-payslip', [], [
     columns: [{ key: 'name', label: 'Worker name', role: 'hidden', value: (r: { name?: string }) => r.name ?? '' }],
   }),
   extend(people, {
-    columns: [{ key: 'salary', label: 'Gross salary', kind: 'money', role: 'hidden', currency: base, value: (r: { salary?: number }) => r.salary ?? null }],
+    // Each salary in its own currency, never the base: two workers paid
+    // in two currencies read as two units.
+    columns: [{
+      key: 'salary',
+      label: 'Gross salary',
+      kind: 'money',
+      role: 'hidden',
+      currency: (r: { salary_currency?: string | null }) => r.salary_currency ?? undefined,
+      value: (r: { salary?: number }) => r.salary ?? null,
+    }],
     page: {
       figures: (p: Pay) => (p.salary ? [{ label: 'Gross salary', currency: p.currency ?? base, value: p.salary, kind: 'money' }] : []),
       blocks: [{ tab: peopleTabs.work, block: Payslips }],

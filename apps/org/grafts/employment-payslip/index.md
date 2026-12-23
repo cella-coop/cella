@@ -1,6 +1,6 @@
 +++
 title = "employment-payslip"
-updated = 2026-12-20
+updated = 2026-12-24
 +++
 
 Whose pay is: a worker's, member or not. The payslip feat holds the
@@ -58,7 +58,9 @@ calls](../../../../_corpus/doc/architecture.md#plural-calls)).
 ## Shell
 
 Adds each payslip's worker by name, and to the people collection each
-one's salary in force, with its own currency, `salary_currency`; to a person's page, their gross salary among its
+one's salary in force in its own currency, `salary_currency`, never the
+base, so two workers paid in two currencies read as two units; to a
+person's page, their gross salary among its
 figures, a `Stat` of the overview, and, in their
 Work tab, their payslips.
 

@@ -23,4 +23,16 @@ export const queries: Record<string, Query> = {
     columns: ['document', 'version', 'adopted', 'receipt'],
     order: ['document'],
   },
+  adoptions: {
+    view: 'document.adoptions',
+    by: [],
+    columns: ['circle', 'n', 'receipt', 'document', 'version', 'base', 'adopted'],
+    order: ['document', 'receipt', 'n'],
+  },
+  generating: {
+    view: 'document.generating',
+    by: [],
+    columns: ['document', 'circle', 'template'],
+    order: ['document'],
+  },
 }

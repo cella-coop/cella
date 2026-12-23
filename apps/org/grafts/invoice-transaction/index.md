@@ -1,6 +1,6 @@
 +++
 title = "invoice-transaction"
-updated = 2026-12-22
+updated = 2026-12-24
 +++
 
 An issued invoice, its payments and its void post balanced transactions,
@@ -194,7 +194,7 @@ credit note behind.
 
 ## Reads
 
-It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)), never their tables: an invoice and a payment through invoice's `invoice.booked` and `invoice.received`, and an entry and its lines through transaction's `transaction.entries` and `transaction.lines`, each reading as its reader, so `lines`, `payment_lines` and `unposted` answer for a reader only what they read. Its guards, `issued` and `voided`, ask `unposted`, run as `cella_guards`, which the journal's and the invoice's row-level policies let read every entry, line and invoice.
+It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)), never their tables: an invoice and a payment through invoice's `invoice.booked` and `invoice.received`, and an invoice's currency, which the Books port's `load` reads, through `invoice.billing`, and an entry and its lines through transaction's `transaction.entries` and `transaction.lines`, each reading as its reader, so `lines`, `payment_lines` and `unposted` answer for a reader only what they read. Its guards, `issued` and `voided`, ask `unposted`, run as `cella_guards`, which the journal's and the invoice's row-level policies let read every entry, line and invoice.
 
 Its read of an invoice's postings reads them through `circle.linked`, so a posting shows to a reader of either end, the end they cannot read as Restricted, by its role's words alone, never its id or its title: an invoice's postings, on its page, show an entry its reader cannot read as one Restricted row after those they read, its event alone, its id, day, account, side and amount null, drawn in its Postings tab as a Restricted row linking nowhere and in its Related as Restricted, its issue, a payment or its void; none of its amounts shows. It reads only the postings of an invoice its reader reads, through `invoice.booked`, and each entry and its lines through transaction's `transaction.entries` and `transaction.lines`, as their reader reads them. Its read of an entry's postings, `posts`, reads them from the entry's side through `circle.linked` too, each of an entry its reader reads, through `transaction.entries`, and the invoice each posts through `invoice.booked`, as its reader reads it: an entry's page shows, in its Related, the invoice it posts, linked to its page, and an invoice its reader cannot read as Restricted, linking nowhere, its issue, a payment or its void alone, its id null; no title, party or amount of it shows. So a reader of the books alone reads the invoice an entry posts as Restricted, and a reader of the invoice alone, who reads no posting of the invoice from the entry's side, since they cannot read the entry, reads its entry as Restricted on the invoice's page. `_tests/reads.test.ts` (`cella test slice invoice-transaction`) holds both sides as a reader of the invoice alone, of the books alone and of both.
 
@@ -251,7 +251,7 @@ Invoices to issue from a spreadsheet, a CSV with a row for each line,
 rows sharing an `invoice` making one and an `address` column giving the
 address billed, without which an invoice is refused at issue: the
 importer `invoices`, each issued now, a call of one, as the importing
-member, numbered in the coop's current series, the latest with numbers left, and posted.
+member, numbered in the coop's current series, the latest with numbers left, as the invoice feat's published `invoice.numbering` reads it, and posted.
 Invoices issued before cella are in the old books and come in through the
 FEC as entries, so nothing is posted twice
 ([import](../../feats/import/index.md)). A unit price is read by string into

@@ -124,7 +124,7 @@ Julien, as finance, opens Sofia's receipt; Thomas does not.
 
 ## Reads
 
-It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)), never their tables: an expense through expense's `expense.claims` and a file through file's `file.kept`, each reading as its reader, but for a receipt's blob, which `file.kept` does not publish: its reads read the blob from file's table, under the same row-level policy, only of a file `file.kept` shows them, and its name, type, size and day by core's `blob.held`. Its guard runs as `cella_guards`, which reads every expense, so it judges the claim the write names, and needs no guard query; `opens` reads the receipt as the app reads it, and a receipt the reader may not read opens to no one.
+It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)), never their tables: an expense through expense's `expense.claims` and a file through file's `file.kept`, each reading as its reader, a receipt's blob by the one `file.kept` names for a file it shows them, and its name, type, size and day by core's `blob.held`. Its guard runs as `cella_guards`, which reads every expense, so it judges the claim the write names, and needs no guard query; `opens` reads the receipt as the app reads it, and a receipt the reader may not read opens to no one.
 
 Its reads of a receipt read it through `circle.linked`, so a receipt shows to a reader of either end, the end they cannot read as Restricted, by its role's words alone, never its id or its name:
 

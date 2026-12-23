@@ -64,8 +64,11 @@ Only a slice's own commands write its data, each through the notary.**
   query: …`, in a guard the graft registers, which its migration grants
   to `cella_guards` alone; and a graft's contributions read the feat's
   contributions, which only the port reads. The check refuses every
-  other read of a joined feat's table, naming the queries, the guard
-  query and the contract views the feat publishes, with no exception.
+  other read of a joined feat's table, in the graft's SQL and in what
+  its server TypeScript sends, by file and line, naming the queries, the guard
+  query and the contract views the feat publishes, with no exception, and
+  a relation its TypeScript builds at run time from no constant, which no
+  check reads.
 - *enforced* (`circle.linked`, `circle_person.empowered`, `sql-check`):
   **A graft's permissions come from the records it links**: a query
   needs read access on every end it shows, an end its reader cannot

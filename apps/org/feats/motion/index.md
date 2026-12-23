@@ -1345,7 +1345,7 @@ The grafts joining motion read it only through the queries its server api declar
 
 Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `motion.motions` and `motion.procedures` to the analytics shell: each motion, its procedure and its days. Stances are not shared: a secret ballot's roll is never shown, and an open one's is on the motion's page. `motion.motions` is scoped by `circle`, the circle that owns the motion, and `motion.procedures` is shared by `id`, as the legal form's. Each of its views is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
 
-It declares one [query](../../../../_corpus/doc/architecture.md#queries-in-sql) of its own beside them, `motion.readable`, in `server/drivers/pg/readable.ts`: each motion its reader reads, its id, its circle and its title, reading as its reader, by which a command that names a motion loads it as its reader ([handlers](../../../../_corpus/doc/architecture.md#handlers)).
+It declares one [query](../../../../_corpus/doc/architecture.md#queries-in-sql) of its own beside them, `motion.readable`, in `server/api/readable.ts`: each motion its reader reads, its id, its circle and its title, reading as its reader, by which a command that names a motion loads it as its reader ([handlers](../../../../_corpus/doc/architecture.md#handlers)), and a graft joining it reads it ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 ## Becoming decision
 

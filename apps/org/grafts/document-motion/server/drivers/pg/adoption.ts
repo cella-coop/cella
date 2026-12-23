@@ -7,7 +7,7 @@ import type { Adopting, Asked, OnMotion, OnDocument, Pinned } from '../../../sha
 export async function asked(db: Db, by: 'motion' | 'document', ids: readonly string[]): Promise<Asked[][]> {
   const { rows } = await db.query<Asked>(
     `SELECT a.motion || '/' || a.document AS id, a.motion, d.title, a.document, a.version, encode(a.hash, 'hex') AS hash,
-            (SELECT to_char(x.adopted, 'YYYY-MM-DD') FROM document.adoption x
+            (SELECT to_char(x.adopted, 'YYYY-MM-DD') FROM document.adoptions x
              JOIN document.versions v ON v.id = x.version
              WHERE x.document = a.document AND v.hash = a.hash
              ORDER BY x.receipt DESC LIMIT 1) AS adopted

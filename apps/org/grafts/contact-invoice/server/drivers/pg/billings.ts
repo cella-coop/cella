@@ -8,7 +8,7 @@ import type { Billings, By, Held, Open } from '../../ports/index.ts'
 const by = `current_setting('cella.actor') AS actor, to_char(cella.verdict_date(), 'YYYY-MM-DD') AS today`
 
 // The Billings port over `contact_invoice.billing`, reading the invoice
-// and its circle from `invoice.invoice`, on the reader's connection for
+// and its circle from `invoice.readable`, on the reader's connection for
 // the ends and on a write's transaction for the rest.
 export const postgres: Open = (tx: Db): Billings => ({
   // Through the joined feat's published query, under the row-level policies
@@ -23,7 +23,7 @@ export const postgres: Open = (tx: Db): Billings => ({
 
   async load(invoice) {
     const { rows } = await tx.query<{ i: Held | null; b: Billing | null } & By>(
-      `SELECT (SELECT row_to_json(r) FROM (SELECT i.circle, i.id FROM invoice.invoice i WHERE i.id = $1) r) AS i,
+      `SELECT (SELECT row_to_json(r) FROM (SELECT i.circle, i.id FROM invoice.readable i WHERE i.id = $1) r) AS i,
          (SELECT row_to_json(r) FROM (SELECT b.invoice, b.contact FROM contact_invoice.billing b WHERE b.invoice = $1) r) AS b,
          ${by}`,
       [invoice],

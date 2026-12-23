@@ -15,4 +15,10 @@ FROM invoice.payment p;
 
 COMMENT ON VIEW invoice.received IS 'query: each payment received against an invoice, and its amount';
 
-GRANT SELECT ON invoice.booked, invoice.received TO cella_app, cella_guards;
+CREATE VIEW invoice.numbering WITH (security_invoker = true) AS
+SELECT s.name, s.next, s.until, s.circle
+FROM invoice.series s;
+
+COMMENT ON VIEW invoice.numbering IS 'query: each numbering series, the next number it spends and the last its right covers, if it ends';
+
+GRANT SELECT ON invoice.booked, invoice.received, invoice.numbering TO cella_app, cella_guards;

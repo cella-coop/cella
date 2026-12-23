@@ -23,7 +23,7 @@ export async function ledger(db: Db, codes: readonly string[]): Promise<Ledger[]
   const total = await db.query<{ code: string; debit: unknown; credit: unknown; balance: unknown }>('SELECT code, debit, credit, balance FROM account_transaction.balance WHERE code = ANY($1::text[])', [codes])
   const { rows } = await db.query<Movement & { account: string }>(
     `SELECT l.account, l.entry || '/' || l.n AS id, l.entry, to_char(e.date, 'YYYY-MM-DD') AS date, e.label, l.side, cella.minor(l.amount) AS cents
-     FROM transaction.line l JOIN transaction.entry e ON e.id = l.entry
+     FROM transaction.lines l JOIN transaction.entries e ON e.id = l.entry
      WHERE l.account = ANY($1::text[]) ORDER BY e.date DESC, ${numbered('e.id', 'DESC')}, l.n`,
     [codes],
   )
@@ -40,7 +40,7 @@ export async function ledger(db: Db, codes: readonly string[]): Promise<Ledger[]
 export async function entries(db: Db, months: readonly string[]): Promise<Dated[][]> {
   const { rows } = await db.query<Dated & { month: string }>(
     `SELECT to_char(e.date, 'YYYY-MM') AS month, e.id, to_char(e.date, 'YYYY-MM-DD') AS date, e.label, transaction.amount(e.id) AS amount
-     FROM transaction.entry e WHERE to_char(e.date, 'YYYY-MM') = ANY($1::text[]) ORDER BY e.date, ${numbered('e.id')}`,
+     FROM transaction.entries e WHERE to_char(e.date, 'YYYY-MM') = ANY($1::text[]) ORDER BY e.date, ${numbered('e.id')}`,
     [months],
   )
   return months.map((m) => rows.filter((r) => r.month === m).map(({ month: _, ...r }) => ({ ...r, amount: whole(r.amount) })))

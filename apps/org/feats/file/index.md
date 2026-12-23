@@ -1,6 +1,6 @@
 +++
 title = "File"
-updated = 2026-12-22
+updated = 2026-12-24
 +++
 
 The files the coop keeps: its own papers, members' receipts and members'
@@ -308,7 +308,7 @@ pointing at its blob ([the fixture](../../fixtures/lanterne/index.md)).
 
 ## Queries
 
-Its published query ([queries in SQL](../../../../_corpus/doc/architecture.md#queries-in-sql)), `server/drivers/pg/007-queries.sql`, `file.kept`, reads each file the coop keeps, its id and retention class, as its reader reads it, under its row-level policy, so a file its reader may not read is none to it. A graft joining the file feat reads it only through it, never its table ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)). It is declared among its calls, in `server/api/queries.ts`, and the web shell serves it as any query.
+Its published query ([queries in SQL](../../../../_corpus/doc/architecture.md#queries-in-sql)), `server/drivers/pg/007-queries.sql`, `file.kept`, reads each file the coop keeps, its id, retention class and blob, as its reader reads it, the blob's particulars served behind it by core's `blob.held`, under its row-level policy, so a file its reader may not read is none to it. A graft joining the file feat reads it only through it, never its table ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)). It is declared among its calls, in `server/api/queries.ts`, and the web shell serves it as any query.
 
 ## Analytics
 

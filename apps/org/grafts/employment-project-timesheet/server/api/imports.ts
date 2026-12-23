@@ -30,8 +30,8 @@ const yes = (typed: string | undefined) => /^(yes|true|oui|1)$/i.test((typed ?? 
 // refused, as their own grid would refuse it: each worker imports their
 // own export. A line is labelled by its day, its project and its hours.
 async function booked(stretches: Stretch[], db: Db): Promise<Imported[]> {
-  const { rows: projects } = await db.query<{ id: string; title: string }>('SELECT id, title FROM project.project WHERE archived IS NULL')
-  const { rows: workers } = await db.query<{ address: string; name: string | null }>('SELECT w.address, p.name FROM employment.worker w JOIN person.person p ON p.address = w.address')
+  const { rows: projects } = await db.query<{ id: string; title: string }>('SELECT id, title FROM project.portfolio WHERE archived IS NULL')
+  const { rows: workers } = await db.query<{ address: string; name: string | null }>('SELECT w.address, p.name FROM employment.contracts w JOIN person.person p ON p.address = w.address')
   const titled = new Map(projects.map((p) => [p.title.trim().toLowerCase(), p]))
   return stretches.map((s) => {
     const p = titled.get(s.project.trim().toLowerCase())

@@ -40,8 +40,14 @@ function targets(tree) {
 
 // TypeScript syntax determines which text is a literal, so a SQL-looking
 // comment, regex or prose outside a literal is never read as a query.
-// Each is its text and the line of the file it starts on.
-export function literals(text, file) {
+// Each is its text and the line of the file it starts on. With `bound`, a
+// span or a part naming what its file binds by `const`, in the nearest
+// scope declaring that name, to a string, a choice of strings or an object
+// literal whose string property it reads, renders as that string, and a
+// choice as a literal for each of its strings, so SQL kept in a constant
+// is read where it is sent; any other span stands in as a parameter.
+const CHOICES = 16
+export function literals(text, file, { bound = false } = {}) {
   const out = []
   const collect = (source, before = 0) => {
     const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
@@ -51,26 +57,56 @@ export function literals(text, file) {
       // chain stands in as a parameter, just like a template span.
       let parameter = 0
       let literal = false
-      const render = (part) => {
+      const resolving = new Set()
+      const joined = (a, b) => a.flatMap((x) => b.map((y) => x + y))
+      // Each rendering of the constant a span or a part reads, or none
+      // where it reads none, or one whose renderings would be too many.
+      const resolve = (part) => {
+        const value = bound ? constantOf(part) : null
+        if (!value || resolving.has(value)) {
+          return null
+        }
+        resolving.add(value)
+        const said = render(value, false)
+        resolving.delete(value)
+        return said && said.length <= CHOICES ? said : null
+      }
+      // Each rendering of a part; a part of a + chain that is no literal
+      // stands in as a parameter at the top, and within a constant makes it
+      // unread.
+      const render = (part, top = true) => {
         if (ts.isBinaryExpression(part) && part.operatorToken.kind === ts.SyntaxKind.PlusToken) {
-          return render(part.left) + render(part.right)
+          const [left, right] = [render(part.left, top), render(part.right, top)]
+          return left && right && left.length * right.length <= CHOICES ? joined(left, right) : null
         }
         if (ts.isStringLiteral(part) || ts.isNoSubstitutionTemplateLiteral(part)) {
           literal = true
-          return part.text
+          return [part.text]
         }
         if (ts.isTemplateExpression(part)) {
           literal = true
-          return part.head.text + part.templateSpans.map((span) => `$${++parameter}${span.literal.text}`).join('')
+          let said = [part.head.text]
+          for (const span of part.templateSpans) {
+            const value = resolve(span.expression)
+            said = joined(said, value && said.length * value.length <= CHOICES ? value : [`$${++parameter}`]).map((s) => s + span.literal.text)
+          }
+          return said
         }
-        return ` $${++parameter} `
+        if (bound && ts.isConditionalExpression(part)) {
+          const [yes, no] = [render(part.whenTrue, false), render(part.whenFalse, false)]
+          return yes && no ? [...yes, ...no] : null
+        }
+        if (bound && (ts.isParenthesizedExpression(part) || ts.isAsExpression(part) || ts.isSatisfiesExpression(part))) {
+          return render(part.expression, top)
+        }
+        return resolve(part) ?? (top ? [` $${++parameter} `] : null)
       }
       if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken) {
         const sql = render(node)
-        if (literal) out.push({ text: sql, line: line(node) })
+        if (literal && sql) sql.forEach((text) => out.push({ text, line: line(node) }))
         else ts.forEachChild(node, visit)
       } else if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node) || ts.isTemplateExpression(node)) {
-        out.push({ text: render(node), line: line(node) })
+        render(node).forEach((text) => out.push({ text, line: line(node) }))
       } else {
         ts.forEachChild(node, visit)
       }
@@ -86,6 +122,64 @@ export function literals(text, file) {
     collect(text)
   }
   return out
+}
+
+// The value a name, or a property of one, reads where the nearest scope
+// declaring the name binds it by `const`: its initializer, or the
+// initializer of the property it reads of an object literal; none where
+// that scope binds the name otherwise, by a parameter, a `let`, a
+// destructuring, a function or an import.
+const unwrapped = (e) => (e && (ts.isParenthesizedExpression(e) || ts.isAsExpression(e) || ts.isSatisfiesExpression(e)) ? unwrapped(e.expression) : e)
+function constantOf(part) {
+  if (ts.isIdentifier(part)) {
+    return unwrapped(boundAt(part, part.text))
+  }
+  if (ts.isPropertyAccessExpression(part) && ts.isIdentifier(part.expression) && ts.isIdentifier(part.name)) {
+    const object = unwrapped(boundAt(part, part.expression.text))
+    const property = object && ts.isObjectLiteralExpression(object)
+      ? object.properties.find((p) => ts.isPropertyAssignment(p) && (ts.isIdentifier(p.name) || ts.isStringLiteral(p.name)) && p.name.text === part.name.text)
+      : null
+    return unwrapped(property?.initializer) ?? null
+  }
+  return null
+}
+function boundAt(node, name) {
+  const names = (b) => (ts.isIdentifier(b) ? [b.text] : (b.elements ?? []).flatMap((e) => (ts.isOmittedExpression(e) ? [] : names(e.name))))
+  const declared = (list) => {
+    for (const d of list.declarations) {
+      if (names(d.name).includes(name)) {
+        return ts.isIdentifier(d.name) && list.flags & ts.NodeFlags.Const ? (d.initializer ?? null) : null
+      }
+    }
+    return undefined
+  }
+  for (let at = node.parent; at; at = at.parent) {
+    if (ts.isFunctionLike(at) && (at.parameters ?? []).some((p) => names(p.name).includes(name))) {
+      return null
+    }
+    if ((ts.isForStatement(at) || ts.isForOfStatement(at) || ts.isForInStatement(at)) && at.initializer && ts.isVariableDeclarationList(at.initializer)) {
+      const found = declared(at.initializer)
+      if (found !== undefined) return found
+    }
+    if (ts.isCatchClause(at) && at.variableDeclaration && names(at.variableDeclaration.name).includes(name)) {
+      return null
+    }
+    for (const s of at.statements ?? []) {
+      if (ts.isVariableStatement(s)) {
+        const found = declared(s.declarationList)
+        if (found !== undefined) return found
+      }
+      if ((ts.isFunctionDeclaration(s) || ts.isClassDeclaration(s) || ts.isEnumDeclaration(s)) && s.name?.text === name) {
+        return null
+      }
+      const clause = ts.isImportDeclaration(s) ? s.importClause : null
+      const imported = clause?.namedBindings ? (ts.isNamespaceImport(clause.namedBindings) ? [clause.namedBindings] : clause.namedBindings.elements) : []
+      if (clause && (clause.name?.text === name || imported.some((e) => e.name.text === name))) {
+        return null
+      }
+    }
+  }
+  return null
 }
 
 // When an interpolation replaces SQL syntax rather than a value, the

@@ -8,7 +8,7 @@ import { employments, today, worker } from '../drivers/pg/worker.ts'
 import { contracts, workerRef, type Contract, type Hire } from '../../shared/models/worker.ts'
 import { contract } from './contract.ts'
 import { queries } from './queries.ts'
-import { readable } from '../drivers/pg/readable.ts'
+import { readable } from './readable.ts'
 
 export { hireWorker, hiring } from './writes.ts'
 export { employments, today, worker } from '../drivers/pg/worker.ts'

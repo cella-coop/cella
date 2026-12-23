@@ -30,8 +30,9 @@ CREATE TABLE sale.sale (circle text NOT NULL DEFAULT circle.assembly() REFERENCE
 // The check's errors and the read path's, over a feat ledger publishing
 // `ledger.lines`, a feat sale, and the graft ledger-sale joining them;
 // `contracts`, each owner's analytical contract by its folder, the
-// ledger's published views `ledger.totals`.
-async function check(ledger, graft, contracts = {}) {
+// ledger's published views `ledger.totals`; `server`, the graft's
+// TypeScript, each source by its path in its `server/`.
+async function check(ledger, graft, contracts = {}, server = {}) {
   const repo = mkdtempSync(join(tmpdir(), 'cella-joined-'))
   try {
     const at = (p) => join(repo, 'apps/org', p)
@@ -43,6 +44,10 @@ async function check(ledger, graft, contracts = {}) {
       if (contracts[name]) {
         writeFileSync(at(`${name}/server/drivers/pg/analytics.sql`), contracts[name])
       }
+    }
+    for (const [path, ts] of Object.entries(server)) {
+      mkdirSync(join(at('grafts/ledger-sale/server'), path, '..'), { recursive: true })
+      writeFileSync(join(at('grafts/ledger-sale/server'), path), ts)
     }
     writeFileSync(at('app.toml'), 'name = "org"\n')
     writeFileSync(at('feats/ledger/server/api/contract.ts'), `export const queries = { lines: { view: 'ledger.lines', by: [], columns: ['id'], order: [] }, totals: { view: 'ledger.totals', published: true, by: [], columns: ['id', 'amount'], order: [] } }\n`)
@@ -183,4 +188,98 @@ COMMENT ON VIEW ledger.whole IS 'guard query: every line, for a guard that judge
   assert.match(await check(feat(`${invoker}${grant}`), graft('')), refused)
   assert.match(await check(feat(`${whole}ALTER VIEW ledger.whole SET (security_invoker = true);\n${grant}`), graft('')), refused)
   assert.doesNotMatch(await check(feat(`${whole}${grant}`), graft('')), refused)
+})
+
+// A graft's server TypeScript, its drivers and its api, sends SQL the
+// migrations never hold: each literal is read as its .sql files are, by
+// file and line, but its tests'.
+test('a graft\'s driver or api reading a joined feat\'s table is refused by file and line, and one reading its published query passes', async () => {
+  const through = await check(feat(), graft(''), {}, {
+    'drivers/pg/billed.ts': `import type { Db } from '@cella/org-db'
+
+const by = \`current_setting('cella.actor') AS actor\`
+
+export async function billed(db: Db, sale: string) {
+  return db.query(\`SELECT l.id, l.amount, \${by} FROM ledger_sale.billed b JOIN ledger.lines l ON l.id = b.line WHERE b.sale = $1\`, [sale])
+}
+`,
+    'drivers/pg/_tests/billed.test.ts': "const rows = 'SELECT * FROM ledger.line'\n",
+    'drivers/pg/billed.test.ts': "const rows = 'SELECT * FROM sale.sale'\n",
+  })
+  assert.doesNotMatch(through, /ledger\.lines|a table of/)
+  const errors = await check(feat(), graft(''), {}, {
+    'drivers/pg/billed.ts': `import type { Db } from '@cella/org-db'
+
+export async function billed(db: Db, sale: string) {
+  return db.query(
+    \`SELECT l.id, l.amount FROM ledger_sale.billed b
+     JOIN ledger.line l ON l.id = b.line WHERE b.sale = $1\`,
+    [sale],
+  )
+}
+
+export async function sales(db: Db, filter: string) {
+  return db.query(\`SELECT s.id FROM sale.sale s \${filter}\`)
+}
+`,
+    'api/imports.ts': "export const read = (db) => db.query('SELECT id FROM ledger.line WHERE amount > 0')\n",
+  })
+  assert.match(errors, /grafts\/ledger-sale\/server\/drivers\/pg\/billed\.ts:5: ledger-sale reads ledger\.line, a table of ledger, which it joins: a graft reads a feat only through its published queries, ledger\.lines/)
+  assert.match(errors, /grafts\/ledger-sale\/server\/drivers\/pg\/billed\.ts:12: ledger-sale reads sale\.sale, a table of sale, which it joins/)
+  assert.match(errors, /grafts\/ledger-sale\/server\/api\/imports\.ts:1: ledger-sale reads ledger\.line, a table of ledger, which it joins/)
+})
+
+// A span naming a relation reads as the constant its file binds it to,
+// in the nearest scope declaring its name, a choice as each of its
+// strings; one naming a value no constant binds builds the relation at
+// run time, which no check reads, and is refused, but in a schema no feat
+// it joins owns.
+test('a graft\'s driver interpolating a joined feat\'s table is refused, by the table a constant binds and as built at run time where none does', async () => {
+  const errors = await check(feat(), graft(''), {}, {
+    'drivers/pg/billed.ts': `import type { Db } from '@cella/org-db'
+
+const table = 'ledger.line'
+const tables = { lines: 'ledger.line' } as const
+
+export async function billed(db: Db) {
+  return db.query(\`SELECT * FROM \${table}\`)
+}
+
+export async function chosen(db: Db, paid: boolean) {
+  const source = paid ? 'ledger_sale.billed' : 'ledger.line'
+  return db.query(\`SELECT b.line FROM ledger_sale.billed b JOIN \${tables.lines} l ON l.id = b.line, \${source} s\`)
+}
+
+export async function built(db: Db, name: string) {
+  return db.query(\`SELECT * FROM \${name}\`)
+}
+
+export async function schema(db: Db, name: string) {
+  return db.query(\`SELECT * FROM ledger.\${name} WITH ORDINALITY\`)
+}
+
+export async function shadowed(db: Db, table: string) {
+  return db.query('SELECT * FROM ' + table)
+}
+`,
+  })
+  assert.match(errors, /billed\.ts:7: ledger-sale reads ledger\.line, a table of ledger, which it joins/)
+  assert.match(errors, /billed\.ts:12: ledger-sale reads ledger\.line, a table of ledger, which it joins/)
+  assert.match(errors, /billed\.ts:16: ledger-sale reads \$1, a relation its TypeScript builds at run time, which no check reads/)
+  assert.match(errors, /billed\.ts:20: ledger-sale reads ledger\.\$1, a relation its TypeScript builds at run time/)
+  assert.match(errors, /billed\.ts:24: ledger-sale reads \$1, a relation its TypeScript builds at run time/)
+  const through = await check(feat(), graft(''), {}, {
+    'drivers/pg/billed.ts': `import type { Db } from '@cella/org-db'
+
+const own = 'ledger_sale.billed'
+const lines = { view: 'ledger.lines' }
+const said = (c: { from: string; to: string }) => \`from \${c.from} to \${c.to}, and so on\`
+
+export async function billed(db: Db, column: string, name: string) {
+  await db.query(\`SELECT \${column} FROM \${own} b JOIN \${lines.view} l ON l.id = b.line\`)
+  return db.query(\`SELECT * FROM ledger_sale.\${name}\`)
+}
+`,
+  })
+  assert.doesNotMatch(through, /a table of|builds at run time/)
 })

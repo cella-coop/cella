@@ -1,6 +1,6 @@
 +++
 title = "Architecture"
-updated = 2026-12-25
+updated = 2026-12-26
 +++
 
 # Architecture
@@ -2738,7 +2738,7 @@ over a circle, by a mandate on a role seated in it ([commands](#commands)).
 | A query | Needs read access on every end it shows. A link reads where every end reads; it shows to whoever reads one of its ends, an end they cannot read as Restricted, by its role alone, as a Ref resolves ([references](#references)). A graft's query reads its link through core's `circle.linked`, the link's rows any end of which its reader reads, and each end through its feat's published query, as its reader; a count over a link counts what its list shows ([reading](../../apps/org/core/feats/circle/index.md#reading)). |
 | A command | Needs power over every circle it changes or binds: the circle of each record it writes and of each record its link binds, each by the power its feat names. A command on a record that exists is judged over the circle that record sits in, read from the record itself by the owning resolver its slice registers for the op (`circle_person.register_owning`), which `cella check flows` holds every op with a power registers but those `tools/owned.mjs` lists, never over a circle its payload names: a payload naming another circle, however it was signed, is judged over the record's own circle all the same and refused where the actor holds no power there, naming that circle. Only a command making a record is judged over the circle its payload names, where the record will sit, and one whose record is a circle, or is keyed by the circle it names, as a member's month of time is, over that circle; an op its feat registers the root's by design (`circle.rootward`) is judged over the root, whatever circle its payload names. A graft registers each end its command binds with the power that end's feat names, and the kind of record there (`circle_person.register_binding`); core's guard on every command judges the actor's power over each circle in turn and refuses at the first they lack, naming it and what would fix it ([who may act](../../apps/org/core/grafts/circle-person/index.md#who-may-act)). It loads what it decides on as its reader, outside the write's transaction, and a record its reader cannot read is refused as a missing one is, in the same words, so a refusal never tells that a record exists ([handlers](#handlers)). An end is bound too under a mandate scoped `held`, on a role whose tenure is held for that very record: the project member role's mandate lets a member held for project A file onto A, and onto no other project of A's circle ([seats](../../apps/org/core/feats/circle/index.md#seats)). |
 | A move | A link binding a record that moves to another circle stands. Nothing is copied or moved with it: each read of it is judged again as its reader, against the circle the record holds now. |
-| Its reads | A graft's SQL reads a feat it joins only through that feat's published queries, the views the feat declares among its calls, each reading as its reader ([queries in SQL](#queries-in-sql)), never its tables, so a graft's query reads each end as its reader does. |
+| Its reads | A graft's SQL, in its migrations and in what its server TypeScript sends, its drivers and its api alike, reads a feat it joins only through that feat's published queries, the views the feat declares among its calls in its server api, each reading as its reader ([queries in SQL](#queries-in-sql)), never its tables. A relation its TypeScript names by a template's span reads as the string its file binds that span's value to by `const`, in the nearest scope naming it, a choice of strings as each of them and an object literal's property as its string; a relation it builds at run time from anything else, which no check reads, is refused, but in a schema no feat it joins owns. So a graft's query reads each end as its reader does. |
 | Its guards | A guard that must judge the whole, past what any reader reads, reads the feat's guard query: an unfiltered view the feat publishes beside its published queries, which its migration grants to `cella_guards` alone. |
 
 What a command binds is derived, never declared: a link binds an end
@@ -5521,7 +5521,8 @@ at run time; and a server that reads past the port, since the host sets
 the reader ([trust](trust.md#current-limits)).
 
 A graft reads the feats it joins only through their published queries,
-which read as their reader, never their tables, and a guard that must
+which read as their reader, never their tables, in its migrations and in
+the SQL its server TypeScript sends alike, and a guard that must
 judge the whole reads a feat's guard query, which only `cella_guards`
 may read (*enforced*, with no exception,
 [permission propagation](#permission-propagation)), so a graft's query shows each end only

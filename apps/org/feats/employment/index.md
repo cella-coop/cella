@@ -1,6 +1,6 @@
 +++
 title = "Employment"
-updated = 2026-12-22
+updated = 2026-12-24
 +++
 
 A person's employment, member or not: the job, the contract, the days it
@@ -358,5 +358,5 @@ Its published queries ([queries in SQL](../../../../_corpus/doc/architecture.md#
 
 Its [analytical contract](../../../../_corpus/doc/architecture.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `employment.workers` to the analytics shell: each worker's job, contract and days, by address; their name is core's person's. It is scoped by `circle`, the circle that owns the worker's row, and by `address`, whose row it is. Its view is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
 
-It declares one [query](../../../../_corpus/doc/architecture.md#queries-in-sql) of its own beside it, `employment.readable`, in `server/drivers/pg/readable.ts`: each worker its reader reads, their address and their circle, reading as its reader, by which a command that names a worker loads them as its reader ([handlers](../../../../_corpus/doc/architecture.md#handlers)).
+It declares one [query](../../../../_corpus/doc/architecture.md#queries-in-sql) of its own beside it, `employment.readable`, in `server/api/readable.ts`: each worker its reader reads, their address and their circle, reading as its reader, by which a command that names a worker loads them as its reader ([handlers](../../../../_corpus/doc/architecture.md#handlers)), and a graft joining it reads it ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 Under the worker's row-level policies, as `employment.staff`, a person who has left reads their own row through it and no other.

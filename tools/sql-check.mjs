@@ -86,7 +86,8 @@
 //   - a graft's, reads a feat it joins only through the queries the feat
 //     declares, and in a guard it registers through the feat's guard
 //     query, a view commented 'guard query: …' granted to cella_guards
-//     alone, which it must be, with no exception (`joined`).
+//     alone, which it must be, with no exception (`joined`); and so in
+//     the SQL its server TypeScript sends (`driven`).
 //   - never disables nor unforces row-level security, which core's
 //     circles put every table under as it is made; reads a table that
 //     drops core's policy `circle` by a policy of its own; and makes no
@@ -155,10 +156,11 @@
 // PL/pgSQL bodies are parsed statement by statement; LANGUAGE sql bodies,
 // atomic or quoted, are parsed whole.
 
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { home } from './layers.mjs'
 import { besideSql, PG, sqlOf } from './slices.mjs'
+import { literals } from './writes.mjs'
 
 const catalog = new Set(['pg_catalog', 'pg_temp', 'information_schema'])
 const clock = new Set([
@@ -2612,6 +2614,104 @@ function readsIn(tree, bodies, sigs, o, found) {
   }
 }
 
+// The SQL a graft's server TypeScript sends, each literal of a source in
+// its `server/`, its drivers and its api alike, but its tests, read as its .sql files are for
+// what it reads of the feats it joins (`joined`), by file and line: a
+// template's span naming a constant its file binds to a string reads as
+// that string (`literals`), any other stands in as a parameter, and a
+// literal that does not parse whole, a fragment or one whose span stands
+// in for SQL, is parsed again with each span a name, then read by
+// Postgres's own lexer for each relation it names after a FROM or a JOIN.
+// A relation whose schema or name a span stands in for, of no schema but
+// a feat's, is built at run time, which no check reads (`found.unread`).
+const tested = (name) => name === '_tests' || name.endsWith('.test.ts')
+function sources(dir) {
+  return (existsSync(dir) ? readdirSync(dir) : []).filter((n) => !tested(n)).flatMap((n) => {
+    const path = join(dir, n)
+    return statSync(path).isDirectory() ? sources(path) : n.endsWith('.ts') ? [path] : []
+  })
+}
+const SPAN = /__span_(\d+)__/
+const spanned = (sql) => sql.replace(/\$\$?(\d+)/g, '__span_$1__')
+const shown = (name) => name.replace(/__span_(\d+)__/g, '$$$1')
+function driven(repo, lib, o, s, found) {
+  const feats = new Set(s.feats)
+  const pkg = join(repo, besideSql(o.dir))
+  for (const path of sources(join(pkg, 'server'))) {
+    const file = path.slice(repo.length + 1)
+    for (const { text, line } of literals(readFileSync(path, 'utf8'), file, { bound: true })) {
+      const add = (schema, relname) => feats.has(schema) && found.joined.push({ graft: o.name, table: `${schema}.${relname}`, fn: null, view: null, path: `${file}:${line}` })
+      const unread = (schema, name) => (!schema || feats.has(schema)) && found.unread.push({ graft: o.name, relation: name, path: `${file}:${line}` })
+      let tree
+      try {
+        tree = lib.parseSync(text)
+      } catch {
+        try {
+          tree = lib.parseSync(spanned(text))
+        } catch {
+          const { relations, built } = named(lib, text)
+          relations.forEach(([schema, relname]) => add(schema, relname))
+          built.forEach(([schema, name]) => unread(schema, name))
+          continue
+        }
+      }
+      walk(tree, (key, n) => {
+        if (key === 'RangeVar' && (SPAN.test(n.schemaname ?? '') || SPAN.test(n.relname))) {
+          unread(SPAN.test(n.schemaname ?? '') ? null : n.schemaname, shown([n.schemaname, n.relname].filter(Boolean).join('.')))
+        } else if (key === 'RangeVar') {
+          add(n.schemaname, n.relname)
+        }
+      })
+    }
+  }
+}
+
+// The relations a fragment of SQL names after a FROM or a JOIN, each its
+// schema and name, read by Postgres's lexer, so a comment or a string
+// value is never read as one; a qualified name before a parenthesis is a
+// function's call. And those a span builds, `built`, whose schema or name
+// a parameter stands in for, each its schema where a literal names it and
+// how it reads.
+function named(lib, sql) {
+  let tokens
+  try {
+    // A span renders as `$<n>`, and `$$<n>` where the literal writes the
+    // parameter's own `$` before it, which the lexer reads as a quote.
+    tokens = lib.scanSync(sql.replace(/\$\$\d+/g, ' $1 ')).tokens
+  } catch {
+    return { relations: [], built: [] }
+  }
+  const word = (i) => tokens[i]?.text?.toUpperCase()
+  const identifier = (i) => {
+    const t = tokens[i]
+    if (!t || (t.tokenName !== 'IDENT' && ![1, 2, 3].includes(t.keywordKind))) {
+      return null
+    }
+    return t.text.startsWith('"') ? t.text.slice(1, -1).replaceAll('""', '"') : t.text.toLowerCase()
+  }
+  // A parameter, or a name a span is part of, as `line_$1`.
+  const span = (i) => tokens[i]?.tokenName === 'PARAM' || (tokens[i]?.tokenName === 'IDENT' && /\$\d/.test(tokens[i].text))
+  const after = (i) => {
+    let j = i + 1
+    while (['ONLY', 'LATERAL'].includes(word(j))) j++
+    return j
+  }
+  const keywords = tokens.flatMap((_, i) => (['FROM', 'JOIN'].includes(word(i)) ? [i] : []))
+  const starts = keywords.map(after)
+  // A relation is built in SQL: a literal that starts as a statement does,
+  // or writes its FROM or JOIN in capitals, as no sentence does.
+  const statement = ['SELECT', 'WITH', 'INSERT', 'UPDATE', 'DELETE', 'MERGE', 'TABLE', 'VALUES', '('].includes(word(0))
+  return {
+    relations: starts.flatMap((j) => (identifier(j) && !span(j) && word(j + 1) === '.' && identifier(j + 2) && !span(j + 2) && word(j + 3) !== '(' ? [[identifier(j), identifier(j + 2)]] : [])),
+    built: keywords.filter((i) => statement || /^(FROM|JOIN)$/.test(tokens[i].text)).map(after).flatMap((j) => {
+      if (span(j)) {
+        return [[null, word(j + 1) === '.' ? `${tokens[j].text}.${tokens[j + 2]?.text ?? ''}` : tokens[j].text]]
+      }
+      return identifier(j) && word(j + 1) === '.' && span(j + 2) ? [[identifier(j), `${identifier(j)}.${tokens[j + 2].text}`]] : []
+    }),
+  }
+}
+
 // A graft reads a feat it joins only through the feat's published
 // queries, the views it declares among its calls, each reading as its
 // reader, never its tables; and a guard that must judge the whole,
@@ -2631,6 +2731,12 @@ export function joined(found) {
   const guardQueries = new Map([...(found.views?.values() ?? [])].filter((v) => GUARD_QUERY.test(v.comment ?? '')).map((v) => [v.name, v]))
   const guards = new Set((found.guards ?? []).filter((g) => g.fn).map((g) => `${schemaOf(g.owner)}:${g.fn.split('(')[0]}`))
   const guardOf = (feat) => [...guardQueries.keys()].filter((v) => v.startsWith(`${feat}.`)).join(', ')
+  // A relation a graft's TypeScript names by a span its file binds to no
+  // constant string is built at run time, which no check reads, so it may
+  // be any feat's table.
+  for (const r of found.unread ?? []) {
+    say(`${r.path}: ${r.graft} reads ${r.relation}, a relation its TypeScript builds at run time, which no check reads: name the relation in the SQL, or bind it by const to a string in the same file, so the check reads it (architecture.md, "Permissions")`)
+  }
   for (const r of found.joined ?? []) {
     const feat = r.table.split('.')[0]
     const queries = [...(found.queries?.get(feat) ?? [])]
@@ -3269,6 +3375,7 @@ export async function checkSql(repo, apps, known, found = { powers: [], guards: 
   found.circles ??= new Set()
   found.summed ??= new Map()
   found.joined ??= []
+  found.unread ??= []
   found.queries ??= new Map()
   found.grants ??= []
   found.bodies ??= new Map()
@@ -3378,6 +3485,9 @@ export async function checkSql(repo, apps, known, found = { powers: [], guards: 
     s.triggers = new Set()
     for (const file of readdirSync(join(repo, o.dir)).filter((f) => f.endsWith('.sql')).sort()) {
       file === CONTRACT ? contracts.push({ o, s }) : one(o, s, file, foreign)
+    }
+    if (o.kind === 'graft') {
+      driven(repo, lib, o, s, found)
     }
     found.foreign.push(...foreign.values())
   }

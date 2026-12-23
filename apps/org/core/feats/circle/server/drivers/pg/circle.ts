@@ -204,3 +204,12 @@ export async function retired(db: Db): Promise<string[]> {
   const { rows } = await db.query<{ feat: string }>('SELECT f AS feat FROM circle.retired() f')
   return rows.map((r) => r.feat)
 }
+
+// The feats the build holds, in the order of their names, each with the
+// countries it holds jurisdiction data for, none where it keeps none, as
+// `cella migrate` writes the catalogue: what the motion feat's template
+// generator installs from.
+export async function catalogue(db: Db): Promise<{ feat: string; countries: string[] | null }[]> {
+  const { rows } = await db.query<{ feat: string; countries: string[] | null }>('SELECT feat, countries FROM circle.catalogue ORDER BY feat')
+  return rows
+}

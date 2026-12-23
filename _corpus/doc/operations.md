@@ -1,6 +1,6 @@
 +++
 title = "Operations"
-updated = 2026-12-25
+updated = 2026-12-26
 +++
 
 # Operations
@@ -375,7 +375,7 @@ Otherwise it copies the system to the host and dumps the host's cluster
 before the switch by the new system's own `/etc/cella/dump`, run from
 the system's store before the system is active, to
 `/root/pre-deploy-<UTC time>.sql.zst`, every database but a demo's own,
-its template and its visitors' copies, keeping the newest three, and
+its templates and its visitors' copies, keeping the newest three, and
 refusing a system that has no such dump, whose cella predates the
 command. The dump is a link in the system's `etc` to a script the store
 holds executable, never a file given a mode, which NixOS makes
@@ -501,8 +501,8 @@ indexes be rebuilt, each coop scope's database then runs
 `REINDEX INDEX CONCURRENTLY cella.log_about`, the log's one GIN index, as
 the cluster's superuser (`postgres`, as the setup unit connects) and
 outside a transaction block, which `CONCURRENTLY` needs. The demo's
-template takes no connection and needs none: `cella demo template`
-rebuilds it on a new build, and its copies are made from it.
+templates take no connection and need none: `cella demo template`
+rebuilds each on a new build, and its copies are made from them.
 A host on the module's default Postgres, its own `pkgs.postgresql_18`,
 takes 18.7 only when its own nixpkgs carries it.
 
@@ -562,15 +562,16 @@ No check boots a VM: a host is proven by `cella smoke`
 | `scopes.<name>.address`, `.timezone` | `cella.scope` and `cella.timezone`, set on its database; unset, left to its founding |
 | `scopes.<name>.port`, `.analyticsPort` | its server's port on 127.0.0.1 and its analytics shell's on localhost, each the host's own |
 | `scopes.<name>.environment` | more of its server's settings, such as `CELLA_PATIENCE` |
-| `release` | the commit of cella the host runs, the flake's own unset (`self.rev`, else `self.dirtyRev`, else `unknown`): each server's and front's `CELLA_RELEASE`, which `/_cella/release` answers, and the system's `/etc/cella/release`, beside `/etc/cella/names`, each name its Caddy serves, a virtual host's and its aliases, on a line, none where Caddy is off, and `/etc/cella/addresses`, each address the system gives its interfaces statically, IPv4 and IPv6, without its prefix length, on a line, none where it declares none, and `/etc/cella/dump`, root's dump of the cluster into the file it is given, compressed by zstd, a script the store holds executable so a deploy runs it from a system not yet active, every database but a demo's own, its template and its visitors' copies, which a deploy takes before it switches ([releases](#releases)) |
+| `release` | the commit of cella the host runs, the flake's own unset (`self.rev`, else `self.dirtyRev`, else `unknown`): each server's and front's `CELLA_RELEASE`, which `/_cella/release` answers, and the system's `/etc/cella/release`, beside `/etc/cella/names`, each name its Caddy serves, a virtual host's and its aliases, on a line, none where Caddy is off, and `/etc/cella/addresses`, each address the system gives its interfaces statically, IPv4 and IPv6, without its prefix length, on a line, none where it declares none, and `/etc/cella/dump`, root's dump of the cluster into the file it is given, compressed by zstd, a script the store holds executable so a deploy runs it from a system not yet active, every database but a demo's own, its templates and its visitors' copies, which a deploy takes before it switches ([releases](#releases)) |
 | `scopes.<name>.demo.enable`, `.scenario` | a demo's scope ([the demo](#the-demo)), its template played with `authority-walk` unset |
 
 Each scope is three units. `cella-<name>-setup`, a oneshot as
 `postgres`, makes its database if it is missing, sets its address and
 timezone, and migrates it with `cella migrate --url`, so a restart after
-an upgrade migrates it; a demo's builds its template and its copy
-instead. `cella-<name>-analytics` runs its [analytics
-shell](#the-analytics-shell). `cella-<name>`, its server, runs
+an upgrade migrates it; a shared demo's builds its template and its
+copy instead, and a visiting demo's both its templates, Lanterne's and
+the unfounded one, and its front's role. `cella-<name>-analytics` runs
+its [analytics shell](#the-analytics-shell). `cella-<name>`, its server, runs
 `cella-server` as the `cella` user, which logs in as `cella_app` over
 Postgres's socket (`pg_hba` maps the `cella` user to `cella_app` and
 `cella_analytics` on the scopes' databases alone), on `127.0.0.1:<port>`,
@@ -585,9 +586,10 @@ shell run as the one `cella` user, so a demo host serves demos only, and
 a coop's scope is never on a host anyone may sign in to as a demo.
 
 The module refuses as well two scopes naming one database, counting a
-demo's `<database>_template` among them, and a scope's `environment`
-setting `CELLA_DEMO`, `CELLA_DEV` or `HOST`: only `demo.enable` makes a
-demo, and a server listens on 127.0.0.1 alone. A demo never drops a
+demo's `<database>_template` and a visiting demo's
+`<database>_unfounded` among them, and a scope's `environment` setting
+`CELLA_DEMO`, `CELLA_DEV` or `HOST`: only `demo.enable` makes a demo,
+and a server listens on 127.0.0.1 alone. A demo never drops a
 database that is not its own: `cella demo template` renews only a
 database its comment marks a template `cella demo template` made, and
 `cella demo copy --replace` drops only one its comment marks a copy of
@@ -632,6 +634,23 @@ again by the same build with the same story it does nothing, and
 first start and again after each upgrade, and no copy is older than the
 build that serves it.
 
+`cella demo template --unfounded --url URL` builds the unfounded
+template the same way, but for its story: the database made afresh and
+migrated, never seeded and never founded, so its log is empty, and a
+server on a copy of it shows the founding page. Since the notary
+refuses every write while `cella.scope` is unset, the founding's among
+them, its database is set, as a seed sets a founded scope's, to the
+scope's address `new.example` and the timezone `Europe/Paris`, which
+every copy carries: a founding room's scope is `new.example` until a
+host names it otherwise, and the module has no option for it. It
+carries no story's clock. It is closed to every connection as Lanterne's is and labelled
+with the tree that built it, `unfounded` and that address, so run again
+by the same build it does nothing, and a template built with a story is
+never taken for it. A visiting demo's setup builds it as
+`<database>_unfounded` beside `<database>_template`, each time it
+starts, and its front copies it at `/found` ([the founding
+door](#the-founding-door)); a shared demo builds none.
+
 ### A copy of the template
 
 A demo scope is served from a copy of the template, never from the
@@ -659,7 +678,8 @@ own: it is closed to every connection and labelled, a copy of it
 labelled one, a coop's database refused as a copy and as a template,
 and the template, built again from nothing, holds the same log, a copy
 of each verifying; the module's check reads that a shared demo's setup
-builds the template and copies it ([the module](#the-module)).
+builds the template and copies it, and a visiting demo's builds both
+its templates ([the module](#the-module)).
 
 ## A visitor's scope
 
@@ -763,6 +783,27 @@ database is Postgres, not the front:
 - The front's unit, as a user of its own (`cella-visitors`), reaches no
   address but localhost and holds no capability: no copy sends mail or
   calls anything outside the host.
+
+### The founding door
+
+The front has a second door, `/found`, which gives a visitor a room
+copied from the unfounded template in place of Lanterne's, so anyone
+tries founding a coop in a scope of their own. The front is given it
+by `--unfounded <database>_unfounded`, which the module passes; with
+none, `/found` says the demo founds no coop. Opening `/found` shows
+the same loading page, whose script asks `/_demo/found`, a same-origin
+POST as `/_demo/start` is, and goes on to the room's first page once it
+answers. Such a room is a room as any other: the same server, the same
+cap, limits, idle span, lifetime, Share this copy and Reset now, which
+gives a fresh room of the same template. What sets it apart is the
+template it was copied from, which the front keeps on the room and its
+database's comment names, `a copy of <database>_unfounded: <label>`, so
+the front never takes a founding room for a Lanterne room, nor drops a
+database marked a copy of neither. A browser already in a founding room
+opening `/found` goes on to it; one in a Lanterne room is given a fresh
+founding room, its Lanterne room ending where it was alone in it, as
+Reset now ends one, and kept for the browsers still in it where it was
+not.
 
 ### Its limits
 

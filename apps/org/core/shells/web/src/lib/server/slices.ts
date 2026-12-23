@@ -1,4 +1,4 @@
-import { malformed, wire, type Command, type Collection, type Db, type Deps, type Done, type Extension, type Joining, type Query, type Reaction, type SettingsPage, type Slice, type Source } from '@cella/org-db'
+import { malformed, wire, type Command, type Collection, type Db, type Deps, type Done, type Extension, type Founds, type Joining, type Query, type Reaction, type SettingsPage, type Slice, type Source } from '@cella/org-db'
 import type { Permission } from '@cella/org-commands'
 import { slice as log } from '@cella/org-log/api'
 import { slice as person } from '@cella/org-person/api'
@@ -273,6 +273,15 @@ if (joins.length > 1) {
   throw new Error(`${joins.map((s) => s.name).join(' and ')} both serve invitations`)
 }
 export const joining: Joining | undefined = joins[0]?.joins
+
+// How a scope whose log is empty is founded from its founding page, from
+// the one slice that serves it, membership-motion; none where no slice
+// does, as in a scope of core alone, whose founding page founds nothing.
+const founders = slices.filter((s) => s.founds)
+if (founders.length > 1) {
+  throw new Error(`${founders.map((s) => s.name).join(' and ')} both serve the founding page`)
+}
+export const founding: Founds | undefined = founders[0]?.founds
 
 // The queries the slices write in SQL, by slice and name, each a view of
 // its slice's own schema, its names plain (`malformed`), refused as the

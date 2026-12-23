@@ -1,6 +1,7 @@
 import type { Handle } from '@sveltejs/kit/hooks'
 import { CELLA_RELEASE } from '$app/env/private'
 import { reading } from '#lib/server/db.ts'
+import { entered } from '@cella/org-log/api'
 import { copy } from '#lib/server/device.ts'
 import { ends, holds, renew, touch } from '#lib/server/leases.ts'
 import { safe } from '#lib/server/back.ts'
@@ -9,19 +10,26 @@ import { fingerprint } from '#lib/server/described.ts'
 
 const themes = ['light', 'dark', 'system'] as const
 
+// Whether the scope's log is empty, as before its founding.
+const empty = async () => (await reading(null, entered)) === 0
+
 // What a person reaches before signing in: the sign-in page, the way to
 // it once a session ended under a page (`/sign-in/ended/now`) and its
 // session, an invitation's link, the theme, and the remote functions those
 // pages call (`#lib/remote/session.remote.ts`): what the shell reads,
 // the scope alone for them, what the sign-in page offers, whom a link
-// invites, and its acceptance, which the link's holder signs.
+// invites, and its acceptance, which the link's holder signs; and the
+// founding page, what it offers and the template it shows, and the
+// founding it posts (`#lib/remote/founding.remote.ts`), which refuse
+// once the log holds an entry.
 const open = (path: string) =>
   path === '/sign-in' ||
+  path === '/found' ||
   path === '/sign-in/ended/now' ||
   path === '/session' ||
   path === '/theme' ||
   path.startsWith('/join/') ||
-  /^\/_app\/remote\/[0-9a-z]+\/(shell|signing|invited|accept)$/.test(path)
+  /^\/_app\/remote\/[0-9a-z]+\/(shell|signing|invited|accept|founding|template|found)$/.test(path)
 
 // A record page's presence, its beat (`here`), its pointer (`point`)
 // and its caret (`caret`), posts to the record's presence stream's own
@@ -84,7 +92,10 @@ export const handle: Handle = async ({ event, resolve }) => {
     const get = event.request.method === 'GET'
     const page = get && (event.request.headers.get('accept') ?? '').includes('text/html')
     if (page) {
-      headers.set('location', `/sign-in?back=${encodeURIComponent(event.url.pathname + event.url.search)}`)
+      // A scope whose log is empty has no one to sign in: its founding
+      // page founds it.
+      const where = (await empty()) ? '/found' : `/sign-in?back=${encodeURIComponent(event.url.pathname + event.url.search)}`
+      headers.set('location', where)
       return new Response(null, { status: 303, headers })
     }
     // In a demo's room, a query a page's script asks, as its next click
@@ -99,6 +110,15 @@ export const handle: Handle = async ({ event, resolve }) => {
       return Response.json({ type: 'result', data: JSON.stringify([{ redirect: 1 }, '/sign-in/ended/now']) }, { headers })
     }
     return new Response('Sign in first', { status: 401, headers })
+  }
+  // Signed out, the sign-in page of a scope whose log is empty is passed
+  // by for its founding page, and the founding page of one founded for
+  // its sign-in.
+  if (!event.locals.session && event.request.method === 'GET' && (event.url.pathname === '/sign-in' || event.url.pathname === '/found')) {
+    const unfounded = await empty()
+    if (unfounded !== (event.url.pathname === '/found')) {
+      return new Response(null, { status: 303, headers: { location: unfounded ? '/found' : '/sign-in' } })
+    }
   }
   // Signed in, the sign-in page is passed by: a tab left on it once a
   // session ended, reloaded after the member signed in again, goes where

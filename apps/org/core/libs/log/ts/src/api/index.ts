@@ -3,7 +3,7 @@
 import type { Slice } from '@cella/org-db'
 import { detail, entries, head, listing } from '../drivers/log.ts'
 
-export { about, detail, entries, head, named, scope } from '../drivers/log.ts'
+export { about, detail, entered, entries, head, named, scope } from '../drivers/log.ts'
 
 export const slice: Slice = {
   name: 'log',

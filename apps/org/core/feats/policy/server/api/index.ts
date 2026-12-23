@@ -8,7 +8,7 @@ import { postgres } from '../drivers/pg/found.ts'
 import type { Found } from '../../shared/models/index.ts'
 
 export { against } from '../drivers/pg/replay.ts'
-export { adopting, defaults, departures, ending, inForce, inOrder, leftBy, register, sentences, standing } from '../drivers/pg/policy.ts'
+export { adopting, defaults, departures, ending, forms, inForce, inOrder, leftBy, offered, register, sentences, standing } from '../drivers/pg/policy.ts'
 export { slice } from './slice.ts'
 
 type Asked = { atomic?: boolean }

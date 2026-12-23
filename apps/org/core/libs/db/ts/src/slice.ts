@@ -339,10 +339,32 @@ export interface Joining {
   accept(input: { member: string; secret: string; key: string; label: string }, deps: Deps): Promise<Settled<unknown> | Pending | Refused>
 }
 
+// How a scope whose log is empty is founded from its founding page,
+// `/found`: the choices the template generator takes, each form offered
+// by its id and name with the kinds its law admits, the sizes and the
+// books values; the template it makes of the parameters, or why it makes
+// none; the founder who signs a founding the page posts, its `chosen` as
+// posted, by their address and device label, or none where it names
+// none; and the founding itself, each founder's device as `keys` names
+// it, signed by that first founder. The shell serves the page and knows
+// no feat; membership-motion serves this, and with no slice serving it
+// no page founds a coop.
+export interface Founds {
+  op: Permission
+  choices(db: Db): Promise<{ forms: { id: string; name: string; kinds: string[] }[]; sizes: string[]; books: string[] }>
+  template(
+    db: Db,
+    p: { form: string; kind: string; size: string; books: string },
+  ): Promise<{ template: { name: string; hash: string; actions: { kind: string; args: Record<string, unknown> }[] } } | { refused: { reason: string; fix: string } }>
+  signer(chosen: string): { address: string; label: string } | null
+  found(chosen: string, keys: ReadonlyMap<string, string>, deps: Deps): Promise<Settled<unknown> | Pending | Refused>
+}
+
 // A slice's server side, which the root mounts: the collections it owns,
 // what it adds to the collections of the feats it joins or nests in, its reactions,
 // the kinds of file it imports, the settings pages it serves, how an
-// invitation's link is taken up, and whether a person holds a power.
+// invitation's link is taken up, how a scope is founded from its
+// founding page, and whether a person holds a power.
 export interface Slice {
   // The feat's or graft's name, or `<name>/<part>` for one part of a
   // slice mounted in parts, as a feat a graft of the circles dissolved
@@ -367,6 +389,7 @@ export interface Slice {
   imports?: Record<string, Importer>
   settings?: Record<string, SettingsPage>
   joins?: Joining
+  founds?: Founds
   may?: May
   judges?: Judge
   // Its queries written in SQL, by name, each a view of its own schema,

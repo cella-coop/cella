@@ -21,17 +21,19 @@ let
   kept = lib.filterAttrs (_: s: !s.demo.enable) cfg.scopes;
   template = s: "${s.database}_template";
   # A demo serving each visitor a copy of its own (no `demo.shared`): its
-  # front's role, and the name every copy and its role share.
+  # unfounded template, which its front's `/found` copies, its front's
+  # role, and the name every copy and its role share.
   visiting = s: s.demo.enable && !s.demo.shared;
+  unfounded = s: "${s.database}_unfounded";
   visited = lib.filterAttrs (_: visiting) cfg.scopes;
   front = s: "${s.database}_front";
   copies = s: "/^${s.database}_v_[0-9a-f]{16}\$";
   home = name: "${cfg.stateDir}/${name}";
-  # The databases no dump before a deploy keeps: a demo's, its template's
+  # The databases no dump before a deploy keeps: a demo's, its templates'
   # and its visitors' copies'.
   unbacked = lib.concatMapStringsSep " " (s: lib.concatMapStringsSep " " (d: "--exclude-database=${lib.escapeShellArg d}")
-    [ s.database (template s) "${s.database}_v_*" ]) (lib.attrValues demos);
-  databases = lib.concatMap (s: [ s.database ] ++ lib.optional s.demo.enable (template s)) (lib.attrValues cfg.scopes);
+    ([ s.database (template s) ] ++ lib.optional (visiting s) (unfounded s) ++ [ "${s.database}_v_*" ])) (lib.attrValues demos);
+  databases = lib.concatMap (s: [ s.database ] ++ lib.optional s.demo.enable (template s) ++ lib.optional (visiting s) (unfounded s)) (lib.attrValues cfg.scopes);
   # What a scope's environment may not set: the module's own.
   reserved = [ "CELLA_DEMO" "CELLA_DEV" "HOST" ];
   ports = lib.concatMap (s: [ s.port s.analyticsPort ]) (lib.attrValues cfg.scopes);
@@ -187,7 +189,10 @@ in
                 serve --prod --demo` does, made afresh each night at `resetAt`:
                 the fallback for a demo a presenter leads. Unset, `cella demo
                 serve`, the demo's front on `port`, serves each visitor a copy of
-                the template and a server of their own, made at their first visit.
+                the template and a server of their own, made at their first visit,
+                and one opening `/found` a copy of the unfounded template,
+                `<database>_unfounded`, migrated and never founded, which the
+                setup builds beside it.
               '';
             };
             resetAt = mkOption {
@@ -410,7 +415,9 @@ in
       {
         # The scope's database, made if it is not there and migrated, or a
         # demo's template built and its copy made afresh where the template
-        # was; as the cluster's superuser.
+        # was, or, a visiting demo's, both its templates built, Lanterne's
+        # and the unfounded one its front's `/found` copies; as the
+        # cluster's superuser.
         "cella-${name}-setup" = {
           description = "cella: the ${name} scope's database";
           after = [ "postgresql.service" ];
@@ -430,6 +437,7 @@ in
           script =
             if visiting s then ''
               ${cella} demo template --url ${url "postgres" (template s)} --scenario ${lib.escapeShellArg s.demo.scenario}
+              ${cella} demo template --unfounded --url ${url "postgres" (unfounded s)}
               # The front's role: it makes databases from the template and
               # roles that may act as `cella_app`, and sets the settings a
               # copy carries, but is never `cella_app` itself, nor a superuser.
@@ -552,7 +560,8 @@ in
         };
       } // lib.optionalAttrs (visiting s) {
         # A visiting demo's front, `cella demo serve` on the scope's port:
-        # each visitor's copy of the template made at their first visit,
+        # each visitor's copy of the template made at their first visit, or
+        # of the unfounded template where they open `/found`,
         # with a role reaching it alone and a server of its own on a socket
         # in the unit's runtime directory, ended after it is idle. The
         # front and every copy's server share this unit's limits: no
@@ -576,7 +585,7 @@ in
             RuntimeDirectoryMode = "0700";
             WorkingDirectory = "/run/cella-${name}";
             ExecStart = lib.concatStringsSep " " ([
-              "${cella} demo serve --template ${template s}"
+              "${cella} demo serve --template ${template s} --unfounded ${unfounded s}"
               "--server ${cfg.package}/share/cella/apps/org/core/shells/web/build --"
               "--port ${toString s.port}"
               "--sockets /run/cella-${name}"

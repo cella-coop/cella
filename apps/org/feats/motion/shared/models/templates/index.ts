@@ -40,6 +40,11 @@ export interface Feat {
   countries: readonly string[] | null
 }
 
+// What the generator takes, as its tables give it: each form it has
+// tables for, with its country and the kinds its law admits, the sizes and
+// the books values, as the founding page offers them.
+export const choices = { forms: tables.forms, sizes: tables.sizes, books: tables.books }
+
 // What a founding or a motion names of the template it started from.
 export interface Started {
   version: number

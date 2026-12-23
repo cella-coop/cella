@@ -1,6 +1,6 @@
 +++
 title = "UI"
-updated = 2026-12-25
+updated = 2026-12-26
 +++
 
 The shell's design system (`@cella/org-ui`): the tokens, the one shell,
@@ -287,6 +287,16 @@ draws.
   hold sits under its own disclosure too. Their buttons are pending as
   any write's are, past 100 ms of the browser taking the invitation
   up.
+- `Found`: a coop's founding page, on a scope whose log is empty, in the
+  gate across its width: the legal form, kind, size and books chosen,
+  each generating the template again by the page's `load`; the
+  founders, each a name, an address and a device's label; and the
+  template's actions grouped by what each does, each kept by its
+  checkbox, struck drawn through, a policy's wording edited in place
+  and marked edited. Found derives the first founder's TEST-ONLY key
+  and keeps it in this browser, posts the founding by the page's
+  write, which that device signs, and loads the new coop's Inbox
+  afresh (`FoundState`).
 - `Popover`: the one popover and menu, opened from its trigger in the
   top layer (native `popover`), so nothing clips it: Escape and a click
   outside close it and focus returns to the trigger; anchored by CSS

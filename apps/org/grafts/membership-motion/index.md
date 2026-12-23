@@ -382,7 +382,20 @@ lane's reading of that ruling, not a ruling, as the legal sources of
 A fresh scope is founded from its terms alone (`tools/seed/founding.mjs`):
 its founders, the assembly `ag`, and a founding motion they consent
 to, taking every default of the form, signed by the first founder's
-device; the seed writes no row of it. `cella seed` founds a mock coop
+device; the seed writes no row of it. A coop is founded from a template
+the same way, its founding motion carrying the template's actions as
+generated (`templated`, `_e2e/templates.test.ts` founding each of the
+eight); and the founding page builds its terms by this graft's
+`chosen`, from the template's parameters, the actions its founders
+struck and the wordings they edited, a policy edited taking no default,
+and the founders with their devices, the assembly deciding by consent
+until the template amends it and its founding motion the year's first,
+which every founder consents to; `template` answers the template the
+generator makes of the parameters, on the form's defaults and the
+build's catalogue; and its slice serves the founding page by `founds`,
+the choices the generator takes, the template, the founder who signs
+and the founding ([the founding
+page](../../core/shells/web/index.md#the-founding-page)). `cella seed` founds a mock coop
 from its fixture instead, signed by the first device in force it
 enrols, and that founding carries the state the mock coop held before
 its log, which the fixture's loader writes inside the write

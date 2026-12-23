@@ -698,7 +698,9 @@ jurisdiction data for, a file each in its models' `jurisdictions/`,
 none where it keeps none ([jurisdictions in the
 feats](../../../../../_corpus/doc/architecture.md#jurisdictions-in-the-feats)). What the coop installed is
 `circle.installed_feat`, a row a feat, which keeps a retired feat with
-the day it retired, `retired`. `circle.installed()` reads both: core's
+the day it retired, `retired`. Circle's `catalogue(db)` reads the
+catalogue's feats and their countries, as the motion feat's template
+generator installs from them. `circle.installed()` reads both: core's
 three, and every feat of the catalogue `builtin`, installed or retired,
 since a retired feat stays a feature, its rows and its place in the
 layout kept; `circle.live()` reads the feats the coop installed and has

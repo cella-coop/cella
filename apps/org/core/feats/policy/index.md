@@ -1,6 +1,6 @@
 +++
 title = "Policy"
-updated = 2026-12-25
+updated = 2026-12-26
 +++
 
 The register of policies (`@cella/org-policy`): every binding sentence a
@@ -315,6 +315,10 @@ is a motion's, which adopts and ends a policy in its transaction.
 - `defaults(db)`: every default the register offers, form by form in its
   order, each with its form in words, its sentence as it reads, its source
   and the day it was reviewed, as the New motion form offers them.
+- `forms(db)`: each legal form the register offers, by its id, label and
+  region; `offered(db, form)`: the form's defaults in its order, by
+  their keys, kinds, wordings and protection, as the motion feat's
+  template generator takes them for the founding page.
 - `standing(db, circle, day?)`: `policy.standing`, today unless a day is
   named; `departures(db, circle, day?)`, the defaults among them the
   circle left, let lapse or never took, as its page lists them and the

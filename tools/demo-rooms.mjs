@@ -11,7 +11,10 @@
 // which Reset now requires. It also holds a room's lifetime: the clamp
 // that keeps a copy's own signal from buying it more than this front's
 // `--lifetime` allows, and the age cap that ends one however busy, never
-// signed into or not, past twice `--lifetime`.
+// signed into or not, past twice `--lifetime`. And it holds the front's
+// doors: which template a room was copied from, Lanterne's or the
+// unfounded one `/found` gives, read from its database's comment, and
+// what a browser in a room of one does at the other's door.
 //
 // Every function here is pure: it reads and writes the maps it is given
 // and nothing else, so it is tested without a server, a socket or
@@ -188,4 +191,32 @@ export function joining(current, target) {
     return 'same'
   }
   return current ? 'switch' : 'fresh'
+}
+
+// --- a front's doors ---------------------------------------------------
+
+// What a copy's database comment opens with, naming the template it was
+// made from: `a copy of demo_template: `, or of the unfounded template.
+export function markOf(template) {
+  return `a copy of ${template}: `
+}
+
+// The template among `templates` a copy's comment says it was made from,
+// or null where it names none of them: a room copied from one is never
+// taken for a room of another, and a database marked by neither is never
+// dropped as a copy.
+export function copiedFrom(comment, templates) {
+  return templates.find((t) => String(comment ?? '').startsWith(markOf(t))) ?? null
+}
+
+// Where a browser in `current`, a room or none, opens a door giving a
+// room copied from `template`, `/found` giving the unfounded template's:
+// one already in a room of that template enters it, 'enter'; one in a
+// room of another is given a fresh room of this one, leaving its own,
+// 'switch'; one in none, 'fresh'.
+export function door(current, template) {
+  if (!current) {
+    return 'fresh'
+  }
+  return current.template === template ? 'enter' : 'switch'
 }

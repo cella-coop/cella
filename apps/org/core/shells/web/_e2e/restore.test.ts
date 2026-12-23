@@ -23,7 +23,8 @@ import pg from 'pg'
 import * as personApi from '@cella/org-person/api'
 import { eraseMember } from '@cella/org-membership/api'
 import * as motionApi from '@cella/org-motion/api'
-import { carried, close, put } from '@cella/org-graft-membership-motion/api'
+import { put } from '@cella/org-graft-membership-motion/api'
+import { closed } from './closed.ts'
 import { single, type Deps } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
 import { cella, cluster, started, type Cluster } from './cluster.ts'
@@ -309,8 +310,7 @@ async function excluded(member: string, until: string) {
     settled(await vote({ motion, member: voter, stance: 'consent' }, by(voter)))
   }
   await on(until)
-  settled(await close({ motion }, by(camille)))
-  const exit = await carried(motion, by(camille))
+  const exit = await closed(motion, by(camille))
   assert.deepEqual(exit.map((d) => [d.op, d.state]), [['membership:member:exclude', 'settled']])
 }
 

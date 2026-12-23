@@ -14,7 +14,8 @@ import assert from 'node:assert/strict'
 import pg from 'pg'
 import * as motionApi from '@cella/org-motion/api'
 import { circles } from '@cella/org-motion/api'
-import { carried, close, propose } from '@cella/org-graft-membership-motion/api'
+import { propose } from '@cella/org-graft-membership-motion/api'
+import { closed } from './closed.ts'
 import { type Deps, single } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
 
@@ -101,8 +102,7 @@ test('an adoption before the motion has passed is refused', async () => {
 
 test('the close carries it: the register keeps the policy with its motion, the day it applies and its value once', async () => {
   await on('2026-11-21')
-  settled(await close({ motion }, as(camille)))
-  const out = await carried(motion, as(camille))
+  const out = await closed(motion, as(camille))
   assert.deepEqual(out.map((d) => [d.op, d.state, d.reason ?? '']), [['motion:policy:adopt', 'settled', '']])
 
   const id = `${motion}/1`
@@ -168,8 +168,7 @@ test('a motion closed so late its policies would end on or before the day they a
     settled(await vote({ motion: late, member, stance: 'consent' }, as(member)))
   }
   await on('2026-12-01')
-  settled(await close({ motion: late }, as(camille)))
-  const out = await carried(late, as(camille))
+  const out = await closed(late, as(camille))
   assert.deepEqual(out.map((d) => [d.op, d.state]), [
     ['motion:policy:adopt', 'refused'],
     ['motion:policy:adopt', 'refused'],
@@ -203,10 +202,8 @@ test('two passed motions replace the same policy: the first close replaces it, a
   const first = await replacing('25 %')
   const second = await replacing('30 %')
   await on('2026-12-12')
-  settled(await close({ motion: first }, as(camille)))
-  assert.deepEqual((await carried(first, as(camille))).map((d) => [d.op, d.state, d.reason ?? '']), [['motion:policy:adopt', 'settled', '']])
-  settled(await close({ motion: second }, as(camille)))
-  const out = await carried(second, as(camille))
+  assert.deepEqual((await closed(first, as(camille))).map((d) => [d.op, d.state, d.reason ?? '']), [['motion:policy:adopt', 'settled', '']])
+  const out = await closed(second, as(camille))
   assert.deepEqual(out.map((d) => [d.op, d.state]), [['motion:policy:adopt', 'refused']])
   assert.match(out[0].reason ?? '', new RegExp(`action 1 of motion ${second} does not replace ${motion}/1: ${first}/1 replaces ${motion}/1 already, from 2026-12-12`))
   assert.notEqual((await one<{ closed: string | null }>('SELECT closed FROM motion.motion WHERE id = $1', [second])).closed, null, 'the close stands')

@@ -30,7 +30,8 @@ import pg from 'pg'
 import type { BrowserContext, Page, Request } from 'playwright-core'
 import { type Deps, single } from '@cella/org-db'
 import * as motionApi from '@cella/org-motion/api'
-import { carried, close, propose } from '@cella/org-graft-membership-motion/api'
+import { close, propose } from '@cella/org-graft-membership-motion/api'
+import { closed } from './closed.ts'
 import { browsers, inBrowsers, serve, signIn } from './browser.ts'
 import { reader, sign } from './lanterne.ts'
 
@@ -316,8 +317,7 @@ test('a reader who stops reading a record mid-stream is told it ended, and refus
       for (const member of coordination) {
         settled(await vote({ motion, member, stance: 'consent' }, as(member)))
       }
-      settled(await close({ motion }, as(coordination[0], closing)))
-      assert.deepEqual((await carried(motion, as(coordination[0], closing))).map((d) => [d.op, d.state]), [['circle:seat:remove', 'settled']], 'her seat in Web ended')
+      assert.deepEqual((await closed(motion, as(coordination[0], closing))).map((d) => [d.op, d.state]), [['circle:seat:remove', 'settled']], 'her seat in Web ended')
 
       await hear('ended', 30_000)
       assert.match(said.slice(said.lastIndexOf('event: heard')), /"people":\[\]/, 'and as it ends it names no one')

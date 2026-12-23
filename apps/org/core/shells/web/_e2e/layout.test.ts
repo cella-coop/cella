@@ -17,7 +17,8 @@ import pg from 'pg'
 import type { Page } from 'playwright-core'
 import * as motionApi from '@cella/org-motion/api'
 import * as circleApi from '@cella/org-circle/api'
-import { carried, close, propose } from '@cella/org-graft-membership-motion/api'
+import { close, propose } from '@cella/org-graft-membership-motion/api'
+import { closed } from './closed.ts'
 import { single, type Deps, type Done } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
 import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
@@ -67,8 +68,7 @@ async function laid(features: string) {
   }
   const { deadline } = await one<{ deadline: string }>(`SELECT to_char(deadline, 'YYYY-MM-DD') AS deadline FROM motion.motion WHERE id = $1`, [motion])
   await on(deadline)
-  settled(await close({ motion }, as(camille)))
-  assert.deepEqual(states(await carried(motion, as(camille))), [['circle:circle:arrange', 'settled', '']])
+  assert.deepEqual(states(await closed(motion, as(camille))), [['circle:circle:arrange', 'settled', '']])
 }
 
 // The sidebar's middle as drawn through `circle`, every group opened, as

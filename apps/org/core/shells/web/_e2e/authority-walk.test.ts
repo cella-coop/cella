@@ -34,7 +34,8 @@ import type { BrowserContext, Page } from 'playwright-core'
 import * as motionApi from '@cella/org-motion/api'
 import { circles } from '@cella/org-motion/api'
 import type { circles as circleMotions } from '@cella/org-motion/models'
-import { carried, close, propose } from '@cella/org-graft-membership-motion/api'
+import { close, propose } from '@cella/org-graft-membership-motion/api'
+import { closed } from './closed.ts'
 import * as billApi from '@cella/org-bill/api'
 import * as billTransactionApi from '@cella/org-graft-bill-transaction/api'
 import { type Deps, single } from '@cella/org-db'
@@ -363,16 +364,14 @@ unseeded('the grant, the change and m-2026-013 close, Sofia may record and appro
   // Each closed by a member seated where it was put: the change by
   // Julien, Operations' one seat.
   for (const [motion, by] of [[grant, camille], [change, julien], ['m-2026-013', camille]]) {
-    settled(await close({ motion }, as(by)))
-    assert.deepEqual((await carried(motion, as(by))).map((d) => [d.op, d.state]), [['motion:policy:adopt', 'settled']], motion)
+    assert.deepEqual((await closed(motion, as(by))).map((d) => [d.op, d.state]), [['motion:policy:adopt', 'settled']], motion)
   }
   const may = async (power: string, amount: number | null) =>
     (await one<{ may: boolean }>(`SELECT circle_person.may($1, $2, $3::bigint, 'brand', '2026-10-31') AS may`, [sofia, power, amount])).may
   assert.deepEqual([await may('record-bill', null), await may('approve-bill', 1440_00)], [true, true])
   const changed = await mandate('print-buyer', 'approve-bill')
   assert.equal(changed.limit, 150000)
-  settled(await close({ motion: 'm-2026-014' }, as(camille)))
-  assert.deepEqual((await carried('m-2026-014', as(camille))).map((d) => [d.op, d.state]), [['motion:policy:end', 'settled']])
+  assert.deepEqual((await closed('m-2026-014', as(camille))).map((d) => [d.op, d.state]), [['motion:policy:end', 'settled']])
   assert.deepEqual(
     await all(`SELECT grantee FROM circle.mandate WHERE power = 'approve-bill' AND revoked = '2026-10-31' ORDER BY id`),
     [{ grantee: 'coordination' }, { grantee: 'operations' }, { grantee: 'print-buyer' }, { grantee: 'print-buyer' }, { grantee: 'finance' }],

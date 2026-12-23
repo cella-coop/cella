@@ -10,7 +10,8 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import * as motionApi from '@cella/org-motion/api'
-import { carried, close, put } from '@cella/org-graft-membership-motion/api'
+import { put } from '@cella/org-graft-membership-motion/api'
+import { closed } from './closed.ts'
 import * as contactApi from '@cella/org-contact/api'
 import * as expenseApi from '@cella/org-expense/api'
 import * as timesheetApi from '@cella/org-timesheet/api'
@@ -81,8 +82,7 @@ async function excluded(from: string, until: string) {
     settled(await vote({ motion: proposed.motion, member, stance: 'consent' }, as(member)))
   }
   await on(until)
-  settled(await close({ motion: proposed.motion }, as(camille)))
-  return carried(proposed.motion, as(camille))
+  return closed(proposed.motion, as(camille))
 }
 
 before(async () => {

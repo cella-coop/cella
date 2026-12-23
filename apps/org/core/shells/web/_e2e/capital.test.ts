@@ -9,8 +9,8 @@
 // first is refused before its day and by anyone without the power, then
 // paid once on it. Malik's exclusion, which the assembly carries, is followed
 // by the freeze and the withdrawal of his capital, each an effect citing it,
-// its actor Camille; neither he nor Yusuf, whose exclusion is made alone,
-// freezes or withdraws his capital as his own, before the exclusion's
+// its actor Camille; neither he nor Yusuf, whose exclusion its close
+// carries with none of its follow-ups, freezes or withdraws his capital as his own, before the exclusion's
 // freeze and withdrawal or after them. Amina withdraws by her own right,
 // and her own freeze and withdrawal of her capital follow as its effects,
 // hers; no one withdraws another, nor excludes a member without the
@@ -23,7 +23,9 @@
 // admission with 8 shares is refused when it is proposed, its reason the
 // minimum, the rule and the shares asked; put with 10 while the assembly
 // raises the minimum to 12, it is forgone at its close with her
-// subscription, which the new terms refuse, the close standing. The statutes, the assembly's policies in
+// subscription, which the new terms refuse, the close standing, and
+// her admission sent again on its own is refused, since its motion
+// carries it out only in its close. The statutes, the assembly's policies in
 // order, are generated anew once the new terms are adopted, their sentence
 // where the founding one read, and adopted under the same motion; the
 // version before still reads, and no hand edits them. The books balance
@@ -34,7 +36,8 @@ import assert from 'node:assert/strict'
 import pg from 'pg'
 import { close, propose, put } from '@cella/org-graft-membership-motion/api'
 import * as motionApi from '@cella/org-motion/api'
-import { acceptMember, excludeMember, inviteMember, withdrawMember } from '@cella/org-membership/api'
+import { acceptMember, admitting as admits, excludeMember, inviteMember, withdrawMember } from '@cella/org-membership/api'
+import { seating } from '@cella/org-circle/api'
 import * as capitalApi from '@cella/org-graft-account-membership-transaction/api'
 import * as accountApi from '@cella/org-account/api'
 import { plan, spreadCapital, withheld } from '@cella/org-graft-account-membership-payslip-transaction/api'
@@ -44,7 +47,7 @@ import * as timesheetApi from '@cella/org-timesheet/api'
 import { merged } from '@cella/org-document/api'
 import * as documentApi from '@cella/org-document/api'
 import { createDoc, edits, hash, order } from '@cella/org-body/models'
-import { done, type Deps, single } from '@cella/org-db'
+import { done, type Deps, single, write } from '@cella/org-db'
 import { fixture, random, sha256, signer } from '@cella/org-sign'
 import { reader, scope, sign } from './lanterne.ts'
 import { reacting } from '../src/lib/server/slices.ts'
@@ -117,6 +120,12 @@ const as = (actor: string): Deps => reacting({ db: reader(app, actor), actor, si
 // The same deps with no reactions: a write alone, none of its effects
 // following it, as an action made directly is.
 const alone = (actor: string): Deps => ({ ...as(actor), react: undefined })
+// The same deps reacting to a close alone: what it decides is carried
+// out in it, and nothing follows what it carried.
+const closing = (actor: string): Deps => {
+  const deps = as(actor)
+  return { ...deps, react: (op, request, d) => (op === 'motion:motion:close' && deps.react ? deps.react(op, request, d) : Promise.resolve([])) }
+}
 const all = async <R>(sql: string, values: unknown[] = []) => (await su.query(sql, values)).rows as R[]
 
 // The app's connection reading as `actor`, as the server reads for the
@@ -278,8 +287,9 @@ test('November\'s run pays Inès, a member now, and its payment withholds her fi
 
 // A motion of the assembly asking `kind` of `args`, put on `from`: every
 // active member on its roll consents, and it closes on `until`, signed by
-// Camille, who closes it; it carries what it passed unless not `carries`.
-async function passed(kind: 'admit' | 'exclude', args: Record<string, string | number>, from: string, until: string, carries = true) {
+// Camille, who closes it; it carries what it passed, and what follows
+// that unless not `follows`.
+async function passed(kind: 'admit' | 'exclude', args: Record<string, string | number>, from: string, until: string, follows = true) {
   await on(from)
   const proposed = settled(await put({ kind, args, deadline: until, body: '' }, as(camille))) as { motion: string }
   const roll = await all<{ member: string }>(
@@ -291,7 +301,7 @@ async function passed(kind: 'admit' | 'exclude', args: Record<string, string | n
     settled(await vote({ motion: proposed.motion, member, stance: 'consent' }, as(member)))
   }
   await on(until)
-  const closed = await close({ motion: proposed.motion }, carries ? as(camille) : alone(camille))
+  const closed = await close({ motion: proposed.motion }, follows ? as(camille) : closing(camille))
   settled(closed)
   return { motion: proposed.motion, closed }
 }
@@ -336,10 +346,10 @@ test('an exclusion the assembly carries is followed by the freeze and the withdr
 test('an excluded member neither freezes nor withdraws their capital as their own before the exclusion\'s follow-ups: Yusuf\'s moves only through the motion that excluded him', async () => {
   const before = await balance('101302')
   assert.ok(before < 0, 'Yusuf\'s account holds his capital')
-  // The motion passes, and its exclusion is made alone, its effects not
-  // following it.
-  const { motion } = await passed('exclude', { member: yusuf }, '2026-12-02', '2026-12-08', false)
-  settled(await exclude({ member: yusuf, motion }, alone(camille)))
+  // The motion passes, and its close carries the exclusion, its effects
+  // not following it.
+  const { motion, closed } = await passed('exclude', { member: yusuf }, '2026-12-02', '2026-12-08', false)
+  assert.deepEqual(done('motion:motion:close', closed).then.map((d) => [d.op, d.state, d.then.length]), [['membership:member:exclude', 'settled', 0]])
   assert.equal((await one<{ exit: string }>('SELECT exit FROM membership.member WHERE address = $1', [yusuf])).exit, 'excluded')
   assert.match(reason(await freezeOwn({ holder: yusuf }, alone(yusuf))), own)
   assert.match(reason(await withdrawOwn({ member: yusuf }, alone(yusuf))), own)
@@ -576,6 +586,23 @@ test('the close judges the terms again: Nadia, put sound with 10 shares while th
   assert.equal((await one<{ status: string }>('SELECT status FROM membership.member WHERE address = $1', [nadia])).status, 'invited', 'no one is admitted without the capital the statutes ask')
   assert.equal((await one<{ n: string }>('SELECT count(*) AS n FROM circle.seat WHERE member = $1', [nadia])).n, '0', 'nor seated')
   assert.equal((await one<{ n: string }>('SELECT count(*) AS n FROM account.account WHERE holder = $1', [nadia])).n, '0', 'and holds no capital account')
+  // Sent again on its own, citing the motion that put it, the admission
+  // and its seat written as its close writes them, as a crafted payload
+  // through the REST or the cli shell would: the motion carries it out
+  // only in its close, which is past.
+  const request = { member: nadia, shares: 10, motion: admitting }
+  const replayed = await write(alone(camille), {
+    op: 'membership:member:admit',
+    request,
+    state: async (tx) => {
+      await admits(tx, request)
+      return (await seating(tx, { circle: 'ag', member: nadia, role: 'member', motion: admitting })).seat
+    },
+    payload: (seat) => ({ ...request, circle: 'ag', seat }),
+  })
+  assert.equal(replayed.state, 'refused')
+  assert.match(reason(replayed), new RegExp(`motion ${admitting} carries out membership:member:admit only in its close`))
+  assert.equal((await one<{ status: string }>('SELECT status FROM membership.member WHERE address = $1', [nadia])).status, 'invited')
   assert.equal((await one<{ v: boolean }>('SELECT cella.verify_log() AS v')).v, true)
   await balanced()
 })

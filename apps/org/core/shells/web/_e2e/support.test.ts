@@ -4,7 +4,9 @@
 // there, each of its mandates clamped to Tools' records, whatever its
 // scope, so nothing over Web's; she sits in no circle and votes on nothing; her
 // last day holds and the day it ends does not; and a later motion ends
-// it, from its verdict. Support for an active member, in the assembly,
+// it, from its verdict, each carried by its motion's close alone: the
+// grant sent again on its own, citing the motion that granted it, is
+// refused, so an ended grant is never replayed. Support for an active member, in the assembly,
 // past 30 days and an end of none held are refused at the proposal, each
 // naming no person; for an agent, circle-person's own test refuses it. Run by `cella test e2e support`.
 
@@ -14,10 +16,12 @@ export const { before, after, test, story } = createStory()
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import * as motionApi from '@cella/org-motion/api'
-import { carried, close, propose } from '@cella/org-graft-membership-motion/api'
-import { type Deps, single } from '@cella/org-db'
+import { close, propose } from '@cella/org-graft-membership-motion/api'
+import { grantSupport } from '@cella/org-graft-circle-person/api'
+import { done, type Deps, single } from '@cella/org-db'
 import * as contactApi from '@cella/org-contact/api'
 import { reader, sign } from './lanterne.ts'
+import { reacting } from '../src/lib/server/slices.ts'
 
 // Motion's commands, each called with one item, answering its write's outcome.
 const vote = single(motionApi.vote)
@@ -38,7 +42,7 @@ async function on(date: string) {
   await app.connect()
 }
 
-const as = (actor: string): Deps => ({ db: reader(app, actor), actor, sign: sign(actor) })
+const as = (actor: string): Deps => reacting({ db: reader(app, actor), actor, sign: sign(actor) })
 const all = async <R>(sql: string, values: unknown[] = []) => (await su.query(sql, values)).rows as R[]
 const reason = (out: { state: string; reason?: string }) => (out.state === 'refused' ? (out.reason ?? '') : '')
 const settled = <T>(out: { state: string; value?: T; reason?: string }): T => {
@@ -66,15 +70,17 @@ const holds = async (about: string, day: string) =>
 type Action = { kind: string; args: Record<string, string> }
 
 // Coordination decides, every one of its seats consenting, and the
-// motion is closed and carried on its deadline: what it carried, by op.
+// motion is closed on its deadline, its close carrying what it decides:
+// the motion, and what its close carried, by op.
 async function decided(title: string, actions: Action[], deadline: string) {
   const { motion } = settled(await propose({ circle: 'coordination', title, procedure: 'consent', deadline, body: '', actions }, as(camille)))
   for (const member of coordination) {
     settled(await vote({ motion, member, stance: 'consent' }, as(member)))
   }
   await on(deadline)
-  settled(await close({ motion }, as(camille)))
-  return (await carried(motion, as(camille))).map((d) => [d.op, d.state])
+  const closed = await close({ motion }, as(camille))
+  assert.equal(closed.state, 'settled', reason(closed))
+  return { motion, carried: done('motion:motion:close', closed).then.map((d) => [d.op, d.state]) }
 }
 
 before(async () => {
@@ -111,10 +117,8 @@ test('a motion grants Aide support as Tools\' lead until its end, no seat and no
   assert.ok(lead.length, 'Tools\' lead holds powers there')
   assert.deepEqual(await holds('tools', '2026-10-24'), [])
 
-  assert.deepEqual(
-    await decided('Helpdesk supports Tools', [{ kind: 'support', args: { circle: 'tools', member: aide, role: 'lead', organisation: 'Helpdesk', until: '2026-11-20' } }], '2026-10-27'),
-    [['circle-person:support:grant', 'settled']],
-  )
+  const granted = await decided('Helpdesk supports Tools', [{ kind: 'support', args: { circle: 'tools', member: aide, role: 'lead', organisation: 'Helpdesk', until: '2026-11-20' } }], '2026-10-27')
+  assert.deepEqual(granted.carried, [['circle-person:support:grant', 'settled']])
   assert.deepEqual(
     await all(`SELECT circle, person, role, organisation, to_char(granted, 'YYYY-MM-DD') AS granted, to_char(until, 'YYYY-MM-DD') AS until, revoked FROM circle_person.support_mandate`),
     [{ circle: 'tools', person: aide, role: 'lead', organisation: 'Helpdesk', granted: '2026-10-27', until: '2026-11-20', revoked: null }],
@@ -126,11 +130,23 @@ test('a motion grants Aide support as Tools\' lead until its end, no seat and no
   assert.equal((await all(`SELECT FROM circle.seated('tools', '2026-10-27') s WHERE s = $1`, [aide])).length, 0, 'she sits in no circle')
 
   assert.deepEqual(
-    await decided('Helpdesk is done', [{ kind: 'end-support', args: { circle: 'tools', member: aide, role: 'lead' } }], '2026-11-03'),
+    (await decided('Helpdesk is done', [{ kind: 'end-support', args: { circle: 'tools', member: aide, role: 'lead' } }], '2026-11-03')).carried,
     [['circle-person:support:end', 'settled']],
   )
   assert.deepEqual(await holds('tools', '2026-11-02'), lead, 'it held the day before its end')
   assert.deepEqual(await holds('tools', '2026-11-03'), [], 'and holds nothing from it')
+
+  // The grant sent again on its own, citing the motion that granted it,
+  // as a crafted payload through the REST or the cli shell would: the
+  // motion carries it out only in its close, so the ended grant stands
+  // ended.
+  const replayed = await single(grantSupport)(
+    { circle: 'tools', person: aide, role: 'lead', organisation: 'Helpdesk', until: '2026-11-20', motion: granted.motion },
+    as(camille),
+  )
+  assert.equal(replayed.state, 'refused')
+  assert.match(reason(replayed), new RegExp(`motion ${granted.motion} carries out circle-person:support:grant only in its close`))
+  assert.deepEqual(await holds('tools', '2026-11-03'), [], 'the replay grants nothing')
 })
 
 if (!process.env.CELLA_STORY) runTest('support story', async (t) => story((name, step) => t.test(name, step)))

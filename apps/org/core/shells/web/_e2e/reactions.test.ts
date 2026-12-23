@@ -20,7 +20,8 @@ import { mkdirSync } from 'node:fs'
 import pg from 'pg'
 import type { BrowserContext, Page } from 'playwright-core'
 import * as motionApi from '@cella/org-motion/api'
-import { carried, close } from '@cella/org-graft-membership-motion/api'
+import { close } from '@cella/org-graft-membership-motion/api'
+import { closed } from './closed.ts'
 import { reactComment } from '@cella/org-task/api'
 import { single, type Deps, type Done } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
@@ -73,8 +74,7 @@ async function decided(motion: string) {
   }
   const { deadline } = await one<{ deadline: string }>(`SELECT to_char(deadline, 'YYYY-MM-DD') AS deadline FROM motion.motion WHERE id = $1`, [motion])
   await on(deadline)
-  settled(await close({ motion }, as(camille)))
-  return carried(motion, as(camille))
+  return closed(motion, as(camille))
 }
 
 // Waits until `ready` holds, or fails saying what never came.

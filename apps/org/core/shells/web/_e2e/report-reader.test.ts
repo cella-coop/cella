@@ -17,7 +17,8 @@ import pg from 'pg'
 import { scoped } from '@cella/org-analytics/api'
 import * as expenseApi from '@cella/org-expense/api'
 import * as motionApi from '@cella/org-motion/api'
-import { carried, close, propose } from '@cella/org-graft-membership-motion/api'
+import { propose } from '@cella/org-graft-membership-motion/api'
+import { closed } from './closed.ts'
 import { custom } from '@cella/org-report/api'
 import { type Deps, single } from '@cella/org-db'
 import { reading as opened, type Reading } from './port.ts'
@@ -138,8 +139,7 @@ test('the assembly ends the member role\'s mandate to read every circle', async 
     settled(await vote({ motion, member, stance: 'consent' }, as(member)))
   }
   await on('2026-11-07')
-  settled(await close({ motion }, as(camille)))
-  const out = await carried(motion, as(camille))
+  const out = await closed(motion, as(camille))
   assert.deepEqual(out.map((d) => [d.op, d.state, d.reason ?? '']), [['motion:policy:end', 'settled', '']])
   const [{ revoked }] = (await su.query<{ revoked: string }>(`SELECT to_char(revoked, 'YYYY-MM-DD') AS revoked FROM circle.mandate WHERE policy = $1`, [policy])).rows
   assert.equal(revoked, '2026-11-07')

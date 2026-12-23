@@ -292,8 +292,17 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
   ('motion:motion:vote', 'motion.on_roll(jsonb)', 'motion');
 
 -- Every write in motion.cites — the cited motion closed, and passes on
--- its roll. Registered as every guard covering the list is, so it
--- attaches to the actions listed before and after.
+-- its roll. An op the close carries out, of a kind motion.carries names
+-- that cella.follows lets follow the close, `c`, settles only as an
+-- effect of that motion's own close: the entry cella.cause() names is
+-- the decision whose receipt is the motion's cutoff, so a write sent on
+-- its own, or after a later motion ended what it granted, is refused.
+-- And the close carries such an op no more often than the motion holds
+-- actions it carries out: once the close's effects of it, `e` the last,
+-- number as many, one more is refused, naming that entry. The close's
+-- effects are the log's entries after it citing it, read by number from
+-- there. Registered as every guard covering the list is, so it attaches
+-- to the actions listed before and after.
 CREATE FUNCTION motion.carried(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -301,9 +310,31 @@ BEGIN ATOMIC
     WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion::text, 'none') || '. Name a motion the coop holds.'
     WHEN d.closed IS NULL THEN 'motion ' || coalesce(d.id::text, 'none') || ' is not closed. Close the motion first.'
     WHEN NOT motion.passes(d.id) THEN 'motion ' || coalesce(d.id::text, 'none') || ' does not pass by ' || coalesce(d.method::text, 'none') || '. Cite a motion that passed.'
+    WHEN c.carried AND NOT EXISTS (
+      SELECT FROM cella.log l
+      WHERE l.n = cella.cause() AND l.op = 'motion:motion:close' AND l.receipt = d.cutoff
+    ) THEN 'motion ' || coalesce(d.id::text, 'none') || ' carries out ' || coalesce(cella.action()::text, 'none') || ' only in its close. Propose a motion that carries it, and close it.'
+    WHEN c.carried AND e.n IS NOT NULL THEN 'motion ' || coalesce(d.id::text, 'none') || ' carries ' || coalesce(cella.action()::text, 'none') || ' no more: entry ' || coalesce(e.n::text, 'none') || ' carried the last. Propose a motion that carries it again, and close it.'
   END
   FROM (SELECT payload ->> 'motion' AS motion) p
-  LEFT JOIN motion.motion d ON d.id = p.motion;
+  LEFT JOIN motion.motion d ON d.id = p.motion
+  CROSS JOIN LATERAL (
+    SELECT EXISTS (
+      SELECT FROM motion.carries k
+      JOIN cella.follows f ON f.op = k.op AND f.cause = 'motion:motion:close'
+      WHERE k.op = cella.action()
+    ) AS carried
+  ) c
+  LEFT JOIN LATERAL (
+    SELECT max(l.n) AS n
+    FROM cella.log l
+    WHERE l.n > cella.cause() AND l.cause = cella.cause() AND l.op = cella.action()
+    HAVING count(*) >= (
+      SELECT count(*) FROM motion.action m
+      JOIN motion.carries k ON k.kind = m.kind
+      WHERE m.motion = d.id AND k.op = cella.action()
+    )
+  ) e ON true;
 END;
 
 SELECT motion.register_cite_guard('motion.carried(jsonb)', 'motion');

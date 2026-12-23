@@ -1304,7 +1304,12 @@ if (sql) {
       const mounts = existsSync(api)
         ? readdirSync(api).filter((f) => statSync(join(api, f)).isFile()).reduce((n, f) => n + (readFileSync(join(api, f), 'utf8').match(/^\s+body:\s*[{\w]/gm) ?? []).length, 0)
         : 0
-      return { name: basename(p.node), dir: d, file: declaring(d), mounts }
+      // Its server's TypeScript outside its `_tests/`, whose SQL saves its
+      // body through core body's `cella.body_logged`.
+      const server = sources(d)
+        .filter((f) => /\.(ts|mts)$/.test(f) && relative(d, f).split('/')[0] === 'server' && !f.split('/').includes('_tests'))
+        .map((path) => ({ path, text: readFileSync(join(repo, path), 'utf8') }))
+      return { name: basename(p.node), dir: d, file: declaring(d), mounts, sources: server }
     })
   errors.push(...whole(feats, ops, found))
   errors.push(...embodied(repo, feats))

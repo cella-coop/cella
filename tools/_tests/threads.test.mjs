@@ -3,7 +3,8 @@
 // feat that has them already; and the feat check refuses a feat that
 // keeps a body or threads without their commands, powers, folds, the
 // guard on a save's base, the session's mount, the mention table or the
-// reaction guard, each by name.
+// reaction guard, each by name, and a body saved or folded past core
+// body's `cella.body_logged` and `cella.body_folded`, by file.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -13,7 +14,8 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
-import { whole } from '../powers.mjs'
+import { sealed, whole } from '../powers.mjs'
+import { checkSql } from '../sql-check.mjs'
 import { Refused, scaffold, threads } from '../scaffold.mjs'
 
 const tool = join(dirname(fileURLToPath(import.meta.url)), '..', 'scaffold.mjs')
@@ -73,6 +75,100 @@ test('threads with no post, resolve or react, with no mention table, and with no
 test("a body of text, as a motion's, and comments with no replies, as a document's anchored ones, are not core body's and are not held", () => {
   const other = { columns: [col('note.note.body', 'text'), col('note.comment.quote', 'text')], tables: [{ key: 'note.note' }, { key: 'note.comment' }], guards: [], folds: [] }
   assert.deepEqual(whole(feats(false), [], other), [])
+})
+
+// What the SQL check reads of a note feat whose body's fold sets it to
+// `set`, in BEGIN ATOMIC, or in plpgsql where `pl`.
+async function folding(set, pl = false) {
+  const repo = mkdtempSync(join(tmpdir(), 'cella-sealed-'))
+  try {
+    const dir = join(repo, 'apps/org/feats/note/server/drivers/pg')
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(join(repo, 'apps/org/feats/note/feat.toml'), 'name = "note"\n')
+    writeFileSync(join(repo, 'apps/org/app.toml'), 'name = "org"\n')
+    const update = `UPDATE note.note SET body = ${set} WHERE id = entry -> 'payload' ->> 'note'`
+    writeFileSync(
+      join(dir, '001-note.sql'),
+      `CREATE SCHEMA note;
+CREATE TABLE note.note (id text PRIMARY KEY, circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle, body bytea);
+${pl ? `CREATE FUNCTION note.fold_body_save(entry jsonb) RETURNS void LANGUAGE plpgsql AS $$ BEGIN ${update}; END $$;` : `CREATE FUNCTION note.fold_body_save(entry jsonb) RETURNS void LANGUAGE sql BEGIN ATOMIC ${update}; END;`}
+`,
+    )
+    const found = { powers: [], guards: [], cites: [], stances: [], personal: [], impersonal: [], columns: [], foreign: [] }
+    await checkSql(repo, ['apps/org'], new Set(['cella', 'note', 'circle']), found)
+    return found
+  } finally {
+    rmSync(repo, { recursive: true, force: true })
+  }
+}
+
+const driver = 'apps/org/feats/note/server/drivers/pg/notes.ts'
+const returning = (columns) => [{ path: driver, text: `export const save = (tx) => ({\n  async save(note, snapshot) {\n    return tx.query(\n      \`UPDATE note.note SET body = $2 WHERE id = $1 RETURNING ${columns}\`,\n      [note, snapshot],\n    )\n  },\n})\n` }]
+const saving = (snapshot) => returning(`circle, ${snapshot} AS snapshot`)
+const folded = "cella.body_folded('note.note', 'id', entry -> 'payload' ->> 'note', (entry ->> 'n')::bigint, entry -> 'payload' -> 'snapshot')"
+const logged = "cella.body_logged('note.note', 'id', id::text, body)"
+const why = `so a body its slice registers personal would enter the log as written (core body's doc, "Personal bodies")`
+
+test("a body saved and folded through core body's functions, as the scaffold writes them, passes", async () => {
+  assert.deepEqual(sealed('note', 'note.note', await folding(folded), saving(logged)), [])
+  assert.deepEqual(sealed('note', 'note.note', await folding(folded, true), saving(logged)), [])
+})
+
+test('a fold setting a body otherwise than to cella.body_folded naming its table is refused by file, in BEGIN ATOMIC and in plpgsql', async () => {
+  for (const [set, pl] of [["decode(entry -> 'payload' ->> 'snapshot', 'hex')", false], ["decode(entry -> 'payload' ->> 'snapshot', 'hex')", true], [folded.replace("'note.note'", "'task.task'"), false]]) {
+    const refused = sealed('note', 'note.note', await folding(set, pl), saving(logged))
+    assert.equal(refused.length, 1, set)
+    assert.match(refused[0], /^apps\/org\/feats\/note\/server\/drivers\/pg\/001-note\.sql:\d+: note\.fold_body_save sets the body of note\.note otherwise than to cella\.body_folded\('note\.note', …\)/)
+    assert.ok(refused[0].includes(why))
+  }
+})
+
+test("a save setting a body with no cella.body_logged naming its table, and a server setting it nowhere through one, are refused by file", async () => {
+  const found = await folding(folded)
+  const unlogged = `${driver}:4: sets the body of note.note but returns as its snapshot something other than cella.body_logged('note.note', …), or the body by another column, ${why}: return cella.body_logged('note.note', <key>, <id>::text, body) AS snapshot, and the body by no other column`
+  const nowhere = `note: keeps a body in note.note.body but its server sets it nowhere through cella.body_logged('note.note', …), ${why}: save it by an UPDATE returning cella.body_logged('note.note', <key>, <id>::text, body) as the entry's snapshot`
+  assert.deepEqual(sealed('note', 'note.note', found, saving("encode(body, 'hex')")), [unlogged, nowhere])
+  assert.deepEqual(sealed('note', 'note.note', found, saving(logged.replace("'note.note'", "'task.task'"))), [unlogged, nowhere])
+  // The call beside the snapshot it should be, its answer ignored, logs
+  // the body as written; so does a snapshot joined to more than the call.
+  for (const columns of [
+    `encode(body, 'hex') AS snapshot, ${logged} AS ignored`,
+    `circle, ${logged} AS snapshot, encode(body, 'hex') AS raw`,
+    `circle, ${logged} || encode(body, 'hex') AS snapshot`,
+    `${logged} AS snapshot, *`,
+    `circle, ${logged}`,
+    'circle',
+  ]) {
+    assert.deepEqual(sealed('note', 'note.note', found, returning(columns)), [unlogged, nowhere], columns)
+  }
+  assert.deepEqual(sealed('note', 'note.note', found, returning(`circle, ${logged} AS "snapshot"`)), [])
+  // Every write setting the body is judged, and only at its statement's
+  // top level: an inert one in a WITH returning the call while the outer
+  // write returns the body as written, a logged write in a WITH under a
+  // select returning another snapshot, and a second statement after the
+  // logged one are each refused.
+  const nested = `${driver}:4: sets the body of note.note in a statement nested in a WITH or a subquery, whose snapshot is not the one its handler logs, ${why}: set it by a statement of its own returning cella.body_logged('note.note', <key>, <id>::text, body) AS snapshot`
+  const statement = (sql) => [{ path: driver, text: `export const save = (tx) => ({\n  async save(note, snapshot) {\n    return tx.query(\n      \`${sql}\`,\n      [note, snapshot],\n    )\n  },\n})\n` }]
+  const inert = `WITH inert AS (UPDATE note.note SET body = body WHERE false RETURNING ${logged} AS snapshot) UPDATE note.note SET body = $2 WHERE id = $1 RETURNING encode(body, 'hex') AS snapshot`
+  assert.deepEqual(sealed('note', 'note.note', found, statement(inert)), [nested, unlogged, nowhere])
+  // The review's statement as it was written, on proposal's own table:
+  // the outer UPDATE's raw snapshot is judged, never the inert CTE's call.
+  const proposal = 'apps/org/feats/proposal/server/drivers/pg/proposals.ts'
+  const verbatim = "WITH inert AS (UPDATE proposal.proposal SET body = body WHERE false RETURNING cella.body_logged('proposal.proposal', 'id', id::text, body) AS snapshot) UPDATE proposal.proposal SET body = $2 WHERE id = $1 RETURNING encode(body, 'hex') AS snapshot"
+  const proposed = (sql) => [{ path: proposal, text: `export const save = (tx) => ({\n  async save(proposal, snapshot) {\n    return tx.query(\n      \`${sql}\`,\n      [proposal, snapshot],\n    )\n  },\n})\n` }]
+  const named = (s) => s.replaceAll(driver, proposal).replaceAll('note.note', 'proposal.proposal').replace(/^note:/, 'proposal:')
+  assert.deepEqual(sealed('proposal', 'proposal.proposal', { written: [] }, proposed(verbatim)), [nested, unlogged, nowhere].map(named))
+  // Its outer UPDATE returning the call instead passes: the check reads
+  // the snapshot the statement answers.
+  assert.deepEqual(sealed('proposal', 'proposal.proposal', { written: [] }, proposed(`UPDATE proposal.proposal SET body = $2 WHERE id = $1 RETURNING cella.body_logged('proposal.proposal', 'id', id::text, body) AS snapshot`)), [])
+  const under = `WITH saved AS (UPDATE note.note SET body = $2 WHERE id = $1 RETURNING ${logged} AS snapshot) SELECT encode(n.body, 'hex') AS snapshot FROM saved, note.note n`
+  assert.deepEqual(sealed('note', 'note.note', found, statement(under)), [nested, nowhere])
+  const after = `UPDATE note.note SET body = $2 WHERE id = $1 RETURNING ${logged} AS snapshot; SELECT encode(body, 'hex') AS snapshot FROM note.note`
+  assert.deepEqual(sealed('note', 'note.note', found, statement(after)), [unlogged, nowhere])
+  // A WITH that sets no body leaves the write after it its own.
+  assert.deepEqual(sealed('note', 'note.note', found, statement(`WITH prior AS (SELECT 1) UPDATE note.note SET body = $2 WHERE id = $1 RETURNING circle, ${logged} AS snapshot`)), [])
+  assert.deepEqual(sealed('note', 'note.note', found, [{ path: driver, text: 'export const none = 1\n' }]), [nowhere])
+  assert.deepEqual(whole([{ ...feats()[0], sources: saving("encode(body, 'hex')") }], ops(), { ...kept(), written: found.written }), [unlogged, nowhere])
 })
 
 // A feat as the scaffold reads it, its record keyed by `id`: its folders

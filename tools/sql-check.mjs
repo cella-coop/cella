@@ -580,12 +580,23 @@ export function folded(parse, trees, pl, param) {
   const nil = (e) =>
     !e || e.A_Const?.isnull || (e.TypeCast && nil(e.TypeCast.arg)) ||
     (e.CaseExpr && (e.CaseExpr.args ?? []).every((w) => nil(w.CaseWhen?.result)) && nil(e.CaseExpr.defresult))
+  // The call a value is, its function and its first argument where that
+  // is a literal, `cella.body_folded('task.task', …)`; null for any
+  // other value.
+  const call = (e) => {
+    const c = e?.FuncCall
+    const first = c?.args?.[0]
+    return c ? { fn: strings(c.funcname).join('.'), first: lit(first) ?? lit(first?.TypeCast?.arg) ?? null } : null
+  }
   const write = (table, set) => {
     const given = set.filter(([, vals]) => vals.some((v) => !nil(v)))
     return {
       table,
       cols: given.map(([c]) => c),
       keys: Object.fromEntries(given.map(([c, vals]) => [c, [...new Set(vals.flatMap((v) => [...keys(v)]))]])),
+      // What sets each column, but NULL: the call each value is, which
+      // a body's fold is read by (`whole` in tools/powers.mjs).
+      sets: Object.fromEntries(given.map(([c, vals]) => [c, vals.filter((v) => !nil(v)).map(call)])),
       currency: given.some(([c, vals]) => c === 'currency' && vals.some((v) => has(v, entry))),
     }
   }

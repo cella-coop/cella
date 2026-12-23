@@ -5,6 +5,7 @@ packages:
   - "apps/*/core/shells/web"
   - "apps/*/core/shells/mcp"
   - "apps/site"
+  - "apps/docs"
   - "packages/*"
 minimumReleaseAgeExclude:
   - libpg-query@18.2.0

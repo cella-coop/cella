@@ -1,6 +1,7 @@
 use std::path::Path;
 
 use crate::cli::Part;
+use crate::docs;
 use crate::pruned;
 use crate::repo::Repo;
 use crate::run::{Result, Steps, last_line, quiet};
@@ -8,10 +9,10 @@ use crate::site;
 use crate::test;
 
 /// What a commit must pass, or one part of it; no database. `org` is every
-/// part but the site's, so the gates run the org's check and the site's
-/// apart, each kept by what it reads.
+/// part but the site's and the docs', so the gates run the org's check, the
+/// site's and the docs' apart, each kept by what it reads.
 pub fn run(repo: &Repo, steps: &Steps, part: Option<Part>, no_sql: bool) -> Result {
-    let org = |site: bool| {
+    let org = |apart: bool| {
         let mut parts = vec![
             Part::Feats,
             Part::Fixtures,
@@ -24,8 +25,8 @@ pub fn run(repo: &Repo, steps: &Steps, part: Option<Part>, no_sql: bool) -> Resu
             Part::Brand,
             Part::Spelling,
         ];
-        if site {
-            parts.push(Part::Site);
+        if apart {
+            parts.extend([Part::Site, Part::Docs]);
         }
         parts.push(Part::Rust);
         parts
@@ -108,6 +109,7 @@ pub fn run(repo: &Repo, steps: &Steps, part: Option<Part>, no_sql: bool) -> Resu
                 steps.run("spelling", &mut [cmd], last_line)?;
             }
             Part::Site => site::check(repo, steps)?,
+            Part::Docs => docs::check(repo, steps)?,
             Part::Org => unreachable!("org is its parts, listed above"),
             Part::Rust => {
                 let mut check = repo.cmd("cargo");

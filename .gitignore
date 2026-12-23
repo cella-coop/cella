@@ -7,3 +7,5 @@ result
 apps/org/core/shells/web/build/
 apps/site/dist/
 apps/site/.astro/
+apps/docs/dist/
+apps/docs/.astro/

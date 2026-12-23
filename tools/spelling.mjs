@@ -11,12 +11,13 @@
 // spelling, as do the proper names in NAMES and any "co-operative", which
 // the hyphenated word is not.
 //
-// The site and the diagrams are the site's check's, which the org's never
-// reads (apps/org/core/shells/cli/index.md, Gates), so each reads its own half: by
-// default every path but apps/site/ and packages/diagrams/, with --site
-// those alone.
+// The site and the diagrams are the site's check's, and the docs shell the
+// docs' check's, which the org's never reads (apps/org/core/shells/cli/index.md,
+// Gates), so each reads its own part: by default every path but
+// apps/site/, packages/diagrams/ and apps/docs/, with --site the site's
+// two alone and with --docs apps/docs/ alone.
 //
-//   node tools/spelling.mjs [--site] <repo root>
+//   node tools/spelling.mjs [--site|--docs] <repo root>
 
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
@@ -37,12 +38,16 @@ export const NAMES = ['Co' + '-op Group', 'Co' + '-op Bank', 'Co' + '-op Party']
 const HISTORY = ['_corpus/change/', '_corpus/review/', '_corpus/turn/']
 const DATED = /(^|\/)\d{2}(\d{2})?-\d{2}-\d{2}/
 const LOCKS = ['Cargo.lock', 'pnpm-lock.yaml', 'flake.lock']
-const SITE = ['apps/site/', 'packages/diagrams/']
+const PARTS = { site: ['apps/site/', 'packages/diagrams/'], docs: ['apps/docs/'] }
 
-/** Whether the check reads a path, by where it sits: the org's half, or
- * with `site` the site's. */
-export function read(path, site = false) {
-  if (SITE.some((dir) => path.startsWith(dir)) !== site) {
+/** The part of the checkout a path sits in: `site`, `docs` or `org`. */
+const part = (path) =>
+  Object.keys(PARTS).find((name) => PARTS[name].some((dir) => path.startsWith(dir))) ?? 'org'
+
+/** Whether the check reads a path, by where it sits: in the org's part,
+ * or the part named, `site` or `docs`. */
+export function read(path, of = 'org') {
+  if (part(path) !== of) {
     return false
   }
   if (path.startsWith('apps/site/src/content/')) {
@@ -73,14 +78,14 @@ export function refused(text) {
 }
 
 /** Every refusal in a checkout's tracked text, `{ path, line, word }`, in
- * the org's half or the site's. */
-export function check(root, site = false) {
+ * the org's part, the site's or the docs'. */
+export function check(root, of = 'org') {
   const ls = spawnSync('git', ['-C', root, 'ls-files', '-z'], { encoding: 'utf8', maxBuffer: 1 << 28 })
   if (ls.status !== 0) {
     throw new Error(`git ls-files: ${ls.stderr.trim()}`)
   }
   const out = []
-  for (const path of ls.stdout.split('\0').filter(Boolean).filter((path) => read(path, site))) {
+  for (const path of ls.stdout.split('\0').filter(Boolean).filter((path) => read(path, of))) {
     let bytes
     try {
       bytes = readFileSync(join(root, path))
@@ -105,9 +110,9 @@ export const reason = ({ path, line, word }) =>
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const args = process.argv.slice(2)
-  const site = args.includes('--site')
-  const root = args.find((arg) => arg !== '--site') ?? '.'
-  const out = check(root, site)
+  const of = args.includes('--site') ? 'site' : args.includes('--docs') ? 'docs' : 'org'
+  const root = args.find((arg) => !arg.startsWith('--')) ?? '.'
+  const out = check(root, of)
   for (const hit of out) {
     console.error(reason(hit))
   }
@@ -116,5 +121,5 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     console.error(`spelling: ${out.length} word${out.length === 1 ? '' : 's'} in ${files} file${files === 1 ? '' : 's'} spelled with a hyphen`)
     process.exit(1)
   }
-  console.log(`spelling: every tracked text file of the ${site ? 'site' : 'org'} writes coop`)
+  console.log(`spelling: every tracked text file of the ${of} writes coop`)
 }

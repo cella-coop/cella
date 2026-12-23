@@ -16,6 +16,8 @@ mod demo;
 #[cfg(feature = "dev")]
 mod deploy;
 mod device;
+#[cfg(feature = "dev")]
+mod docs;
 pub mod fold;
 mod key;
 mod keychain;
@@ -151,6 +153,8 @@ pub fn dispatch(command: Command, verbose: bool) -> Result {
         Command::Flows => check::flows(&Repo::find()?, &steps),
         #[cfg(feature = "dev")]
         Command::Brand => check::brand(&Repo::find()?, &steps),
+        #[cfg(feature = "dev")]
+        Command::Docs { command } => docs::run(&Repo::find()?, &steps, command),
         #[cfg(feature = "dev")]
         Command::Site { command } => site::run(&Repo::find()?, &steps, command),
         #[cfg(feature = "dev")]

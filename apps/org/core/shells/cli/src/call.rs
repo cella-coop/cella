@@ -235,7 +235,8 @@ pub fn flags(op: &Value, form: Option<&str>) -> Option<Vec<Flag>> {
 /// a call must give it and a choice's values; or that they are free.
 fn listing(slice: &str, flags: Option<&[Flag]>) -> String {
     let Some(flags) = flags else {
-        return "flags: its scope's server declares none, so they are free, --<field> <value>".into();
+        return "flags: its scope's server declares none, so they are free, --<field> <value>"
+            .into();
     };
     let mut out = format!("flags:\n  --{slice} <id>  the record it is on; repeated, one item each");
     for f in flags {

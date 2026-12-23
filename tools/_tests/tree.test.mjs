@@ -353,14 +353,30 @@ test('any package may depend on one outside the tree, the brand, which depends o
 test('the site depends on the brand alone, and no package depends on the site', () => {
   const brand = JSON.stringify({ name: '@t/brand', exports: { '.': './src/index.ts' } })
   const site = (deps) => JSON.stringify({ name: '@t/site', dependencies: deps })
+  const kit = JSON.stringify({ name: '@t/kit', exports: { '.': './src/index.ts' } })
   const ok = tree({ files: { 'packages/brand/package.json': brand, 'apps/site/package.json': site({ '@t/brand': 'workspace:*' }) } })
   assert.equal(ok, '')
   const errors = tree({
     deps: { party: ['site'] },
-    files: { 'packages/brand/package.json': brand, 'apps/site/package.json': site({ '@t/motion': 'workspace:*' }) },
+    files: { 'packages/brand/package.json': brand, 'packages/kit/package.json': kit, 'apps/site/package.json': site({ '@t/motion': 'workspace:*', '@t/kit': 'workspace:*' }) },
   })
   assert.match(errors, /apps\/site: depends on apps\/org\/feats\/motion; the site depends on no package of the repository but one outside the tree/)
+  assert.match(errors, /apps\/site: depends on packages\/kit; the site depends on the brand and the diagrams alone among the packages outside the tree/)
   assert.match(errors, /apps\/org\/feats\/party: depends on apps\/site; no package depends on the site/)
+})
+
+test('the docs shell depends on the brand alone, and no package depends on it', () => {
+  const brand = JSON.stringify({ name: '@t/brand', exports: { '.': './src/index.ts' } })
+  const diagrams = JSON.stringify({ name: '@t/diagrams', dependencies: { '@t/brand': 'workspace:*' } })
+  const docs = (deps) => JSON.stringify({ name: '@t/docs', dependencies: deps })
+  const kit = JSON.stringify({ name: '@t/kit', exports: { '.': './src/index.ts' } })
+  const files = (deps) => ({ 'packages/brand/package.json': brand, 'packages/diagrams/package.json': diagrams, 'packages/kit/package.json': kit, 'apps/docs/package.json': docs(deps) })
+  assert.equal(tree({ files: files({ '@t/brand': 'workspace:*' }) }), '')
+  const errors = tree({ deps: { party: ['docs'] }, files: files({ '@t/diagrams': 'workspace:*', '@t/kit': 'workspace:*', '@t/motion': 'workspace:*' }) })
+  assert.match(errors, /apps\/docs: depends on packages\/diagrams; only the site depends on the diagrams, and the docs shell on the brand alone/)
+  assert.match(errors, /apps\/docs: depends on packages\/kit; the docs shell depends on the brand alone among the packages outside the tree/)
+  assert.match(errors, /apps\/docs: depends on apps\/org\/feats\/motion; the docs shell depends on no package of the repository but one outside the tree/)
+  assert.match(errors, /apps\/org\/feats\/party: depends on apps\/docs; no package depends on the docs shell/)
 })
 
 test('a feat\'s name is unique in its app', () => {

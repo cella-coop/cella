@@ -1,0 +1,21 @@
+---
+// The brand's lockup inline, so its name takes the theme's ink by
+// currentColor, linking the docs' home; it stands in for Starlight's own
+// site title, which would draw it as an image in one ink.
+import lockup from '@cella/brand/lockup.svg?raw'
+const { siteTitle, siteTitleHref } = Astro.locals.starlightRoute
+---
+
+<a href={siteTitleHref} class="site-title" aria-label={siteTitle} set:html={lockup} />
+
+<style>
+  .site-title {
+    display: flex;
+    align-items: center;
+    color: var(--sl-color-white);
+  }
+  .site-title :global(svg) {
+    height: calc(var(--sl-nav-height) - 2.5 * var(--sl-nav-pad-y));
+    width: auto;
+  }
+</style>

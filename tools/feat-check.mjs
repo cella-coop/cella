@@ -40,7 +40,9 @@
 // no package of the repository, and any package may depend on it; the
 // diagrams depend on the brand alone, and only the site depends on them.
 // The site, apps/site, stands outside it too: it depends on the brand and
-// the diagrams alone, and no package depends on it.
+// the diagrams alone, and no package depends on it. The docs shell,
+// apps/docs, stands outside it as the site does, and depends on the brand
+// alone.
 //
 // Every feat sits flat in its app's feats/, never in another feat's, so a
 // feat imports only core. A graft sits at the lowest node whose feats hold
@@ -350,11 +352,15 @@ const dirs = existsSync(join(repo, 'apps')) ? walk('apps') : []
 const shared = existsSync(join(repo, 'packages'))
   ? readdirSync(join(repo, 'packages')).map((n) => join('packages', n)).filter((d) => existsSync(join(repo, d, 'package.json')))
   : []
-// The site: an app with its package.json at its root and no app.toml, which
-// depends on the packages outside the tree alone, and on which none may.
+// The site and the docs shell: an app with its package.json at its root and
+// no app.toml, which depends on what it wears of the packages outside the
+// tree alone, the site on the brand and the diagrams, any other on the
+// brand, and on which none may.
 const sites = existsSync(join(repo, 'apps'))
   ? readdirSync(join(repo, 'apps')).map((a) => join('apps', a)).filter((d) => !isNode(d) && existsSync(join(repo, d, 'package.json')))
   : []
+const site = (dir) => (dir === 'apps/docs' ? 'the docs shell' : 'the site')
+const wears = (dir) => (dir === 'apps/site' ? ['packages/brand', 'packages/diagrams'] : ['packages/brand'])
 
 // Edges from each ecosystem's manifests.
 const edges = []
@@ -399,11 +405,17 @@ for (const dir of dirs) {
 }
 for (const [a, b] of edges) {
   if (sites.includes(b)) {
-    fail(`${a}: depends on ${b}; no package depends on the site`)
+    fail(`${a}: depends on ${b}; no package depends on ${site(b)}`)
     continue
   }
   if (sites.includes(a)) {
-    shared.includes(b) || fail(`${a}: depends on ${b}; the site depends on no package of the repository but one outside the tree`)
+    if (!shared.includes(b)) {
+      fail(`${a}: depends on ${b}; ${site(a)} depends on no package of the repository but one outside the tree`)
+    } else if (b === 'packages/diagrams' && !wears(a).includes(b)) {
+      fail(`${a}: depends on ${b}; only the site depends on the diagrams, and ${site(a)} on the brand alone`)
+    } else if (!wears(a).includes(b)) {
+      fail(`${a}: depends on ${b}; ${site(a)} depends on ${a === 'apps/site' ? 'the brand and the diagrams' : 'the brand'} alone among the packages outside the tree`)
+    }
     continue
   }
   if (shared.includes(a)) {

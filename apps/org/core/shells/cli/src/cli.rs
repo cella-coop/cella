@@ -22,7 +22,7 @@ pub struct Cli {
 #[derive(Subcommand)]
 pub enum Command {
     #[cfg(feature = "dev")]
-    /// What a commit must pass: feat check, fixture check, types, svelte-check, the pruned build of core alone, the brand check, the site check, cargo check and clippy
+    /// What a commit must pass: feat check, fixture check, types, svelte-check, the pruned build of core alone, the brand check, the site check, the docs check, cargo check and clippy
     Check {
         /// Run one part alone
         part: Option<Part>,
@@ -207,6 +207,13 @@ pub enum Command {
     Brand,
 
     #[cfg(feature = "dev")]
+    /// The docs shell in apps/docs: its dev server or its static build
+    Docs {
+        #[command(subcommand)]
+        command: Docs,
+    },
+
+    #[cfg(feature = "dev")]
     /// The landing site in apps/site: its dev server, its static build, or its release to cella.coop
     Site {
         #[command(subcommand)]
@@ -340,9 +347,11 @@ pub enum Part {
     Spelling,
     /// The landing site's copy check, astro check over it, its build, the figure fixture's, the diagrams' type check, then the site's tools' tests
     Site,
+    /// The docs shell's spelling, astro check over it, its build and its internal links, then the docs' tools' tests
+    Docs,
     /// cargo check and clippy over the workspace
     Rust,
-    /// Every part but the site's
+    /// Every part but the site's and the docs'
     Org,
 }
 
@@ -418,6 +427,18 @@ pub enum Analytics {
         #[arg(long)]
         port: Option<u16>,
     },
+}
+
+#[derive(Subcommand)]
+pub enum Docs {
+    /// Astro's dev server, reloading on every change, until stopped
+    Dev {
+        /// The port it listens on, on localhost
+        #[arg(long, default_value_t = 4322)]
+        port: u16,
+    },
+    /// Build the docs shell static into apps/docs/dist
+    Build,
 }
 
 #[derive(Subcommand)]

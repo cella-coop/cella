@@ -79,6 +79,11 @@ impl Repo {
         self.root.join("apps/org/core/shells/web")
     }
 
+    /// The docs shell, a Starlight site outside the feat tree.
+    pub fn docs_dir(&self) -> PathBuf {
+        self.root.join("apps/docs")
+    }
+
     /// The landing site, an Astro site outside the feat tree.
     pub fn site_dir(&self) -> PathBuf {
         self.root.join("apps/site")

@@ -139,7 +139,7 @@ pub fn check(repo: &Repo, steps: &Steps) -> Result {
     if !steps.verbose {
         tests.arg("--test-reporter=tap");
     }
-    tests.args(test::tool_tests(repo, true)?);
+    tests.args(test::tool_tests(repo, Some("site"))?);
     steps.run("site tools", &mut [tests], test::tap)
 }
 
@@ -386,7 +386,7 @@ fn rename(from: &Path, to: &Path) -> Result {
 }
 
 /// Removes a build directory the site's steps made, if they made it.
-fn remove(out: &Path) -> Result {
+pub(crate) fn remove(out: &Path) -> Result {
     if out.exists() {
         fs::remove_dir_all(out).map_err(|e| Fail::new(format!("{}: {e}", out.display())))?;
     }

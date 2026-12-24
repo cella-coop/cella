@@ -1,6 +1,6 @@
 import type { Db } from '@cella/org-db'
 import { kept, type Replaced } from '../../../shared/models/evolve.ts'
-import type { Founded } from '../../../shared/models/founding.ts'
+import type { Carried } from '../../../shared/models/founding.ts'
 import type { Applying, Carrying, Deciding, Motions, Open } from '../../ports/index.ts'
 
 // The Motions port over the motion feat's motions and actions, core's
@@ -85,7 +85,7 @@ export const postgres: Open = (tx: Db): Motions => ({
 
   // `cella.carry` and `cella.carried_refs`.
   async carried() {
-    const { rows } = await tx.query<{ carried: Founded['carried']; refs: Founded['refs'] }>(
+    const { rows } = await tx.query<{ carried: Carried['carried']; refs: Carried['refs'] }>(
       'SELECT c AS carried, cella.carried_refs(c) AS refs FROM cella.carry() c',
     )
     return rows[0]

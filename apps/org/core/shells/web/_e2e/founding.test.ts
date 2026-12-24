@@ -1,17 +1,20 @@
 // The founding, end to end on a fresh scope beside the seeded Lanterne: a
 // database migrated and empty, as a new coop's is, founded as a SCOP SARL
-// in France by three founders, as the log's first entry. A founding with
-// no procedure for its root, one naming no founding motion, one whose
-// motion a founder gave no stance on and one with a founder seated
-// nowhere are refused first, each saying which and leaving the log
-// empty; the founding settles, its founders seated in the assembly with a vote
-// and every default of the form taken; a founder's next write passes the
-// guards its policies set; a second founding is refused; and the
-// assembly, which installed nothing at its founding, installs the finance
-// category by motion, then retires returns by motion. The log, an install
-// and a retire among its entries, folds into a
-// fresh database holding the installs the live write left. Run by
-// `cella test e2e founding`.
+// in France by three founders, as the log's first entry, from its terms,
+// each slice writing its own part. A founding with no procedure for its
+// root, one naming no founding motion, one whose action takes a default
+// it does not read as and one whose motion a founder gave no stance on
+// are refused first, on the database it then founds, each saying which
+// and leaving the log empty; the founding settles, its founders seated in
+// the assembly with a vote, one clause the founders edited adopted as
+// they worded it and taking no default, and every other default of the
+// form taken; a founder's next write passes the guards its policies set;
+// a second founding is refused; and the assembly, which installed nothing
+// at its founding, installs the finance category by motion, then retires
+// returns by motion. The log, an install and a retire among its entries,
+// folds into a fresh database holding the installs the live write left,
+// row for row, though a refused founding's grant moved the rights'
+// sequence before it. Run by `cella test e2e founding`.
 // tier: smoke
 
 import { after, before, test } from 'node:test'
@@ -20,7 +23,7 @@ import pg from 'pg'
 import * as personApi from '@cella/org-person/api'
 import * as motionApi from '@cella/org-motion/api'
 import { fixture, signer } from '@cella/org-sign'
-import { close, foundScope, propose } from '@cella/org-graft-membership-motion/api'
+import { close, foundScope, propose, type Founding } from '@cella/org-graft-membership-motion/api'
 import { done, single, type Deps } from '@cella/org-db'
 import { reacting } from '../src/lib/server/slices.ts'
 import { cella } from './cluster.ts'
@@ -46,19 +49,47 @@ const day = '2026-10-01'
 // The founding, called with one item, answering its write's outcome.
 const found = single(foundScope)
 
-// The seed's founding, from a fixture built from the form's defaults.
+// The seed's founding of a fresh scope, from terms built from the form's
+// defaults, which writes no row itself.
+type Terms = Founding & {
+  founders: { address: string }[]
+  root: { circle: string }
+  decides: { stances: { member: string }[] }
+}
 const tools = new URL('../../../../../../tools/seed/', import.meta.url).href
-const { seed } = (await import(`${tools}found.mjs`)) as {
-  seed: (db: pg.Client, read: (file: string) => unknown, at: { from: string }) => Promise<{ outcome: { state: string; entry?: number; reason?: string } }>
+const seeded = (await import(`${tools}founding.mjs`)) as {
+  founding: (db: pg.Client, of: Record<string, unknown>) => Promise<Terms>
+  found: (db: pg.Client, terms: Terms, at: Record<string, unknown>) => Promise<{ outcome: { state: string; entry?: number; reason?: string } }>
 }
-const { founding } = (await import(`${tools}founding.mjs`)) as {
-  founding: (db: pg.Client, of: Record<string, unknown>) => Promise<(file: string) => unknown>
-}
+const terms = (keep?: (d: { kind: string }) => boolean) => seeded.founding(su, { scope, founders, day, from: 'atelier', ...(keep ? { keep } : {}) })
+const seed = (t: Terms, db = su) => seeded.found(db, t, { scope, founders, day })
+
+// The terms with the founding motion's action taking `takes` worded as
+// the founders edited it, a sentence of their own added: still naming the
+// default, as `keeps`, or taking none, as a clause they edited does.
+const edit = ' The founders review it each year.'
+type Action = { kind: string; args: Record<string, string | number | null> }
+const actions = (t: Terms) => (t.decides as unknown as { actions: Action[] }).actions
+const reword = (t: Terms, takes: string, keeps: boolean): Terms =>
+  ({
+    ...t,
+    decides: {
+      ...t.decides,
+      actions: actions(t).map((a) => {
+        if (a.args.takes !== takes) {
+          return a
+        }
+        const args = Object.fromEntries(Object.entries(a.args).filter(([k]) => keeps || k !== 'takes'))
+        return { ...a, args: { ...args, wording: `${a.args.wording}${edit}` } }
+      }),
+    },
+  }) as Terms
 
 let su: pg.Client
 let app: pg.Client
-const one = async <R>(sql: string, values: unknown[] = []) => (await su.query(sql, values)).rows[0] as R
-const head = async () => Number((await one<{ n: string }>('SELECT n FROM cella.head')).n)
+const one = async <R>(sql: string, values: unknown[] = [], db = su) => (await db.query(sql, values)).rows[0] as R
+const head = async (db = su) => Number((await one<{ n: string }>('SELECT n FROM cella.head', [], db)).n)
+const people = async (db = su) => Number((await one<{ n: string }>('SELECT count(*) AS n FROM person.person', [], db)).n)
 const as = (db: pg.Client, f = ines): Deps => ({ db: reader(db, f.address), actor: f.address, sign: signer(scope.address, f.address, fixture(f.address, f.label)) })
 
 before(async () => {
@@ -78,54 +109,48 @@ after(async () => {
 
 test('a founding with no procedure for its root is refused, and leaves the log empty', async () => {
   assert.equal(await head(), 0)
-  const read = await founding(su, { scope, founders, day, keep: (d: { kind: string }) => d.kind !== 'procedure' })
-  const { outcome } = await seed(su, read, { from: 'no procedure' })
+  const { outcome } = await seed(await terms((d) => d.kind !== 'procedure'))
   assert.equal(outcome.state, 'refused')
-  assert.match(outcome.reason ?? '', /the root, ag, decides by consent, which no policy in force there makes. Found it with the procedure its root decides by./)
+  assert.match(outcome.reason ?? '', /the root, ag, decides by consent, which none of the founding's policies makes/)
   assert.equal(await head(), 0)
-  assert.equal(Number((await one<{ n: string }>('SELECT count(*) AS n FROM person.person')).n), 0)
+  assert.equal(await people(), 0)
 })
 
-// A founding of the fixture `read` reads, with one file changed by `change`.
-const altered = (read: (file: string) => unknown, file: string, change: (v: unknown) => unknown) => (f: string) =>
-  f === file ? change(read(f)) : read(f)
 const mina = founders[2]
 
-for (const [what, file, change, reason] of [
+// Each a founding's terms changed in one place. Its terms seat every
+// founder in the root, so none founds a founder seated nowhere, which
+// `founds` refuses of a founding carrying state, as membership-motion's
+// conformance test holds. The last is refused by `founds` once every
+// part has run, its policies' rights given and their sequence moved past
+// them, which the founding after it folds past by the ids its entry
+// carries.
+for (const [what, change, reason] of [
+  ['naming no founding motion', (t: Terms) => ({ ...t, motion: '' }), /the founding names no founding motion/],
   [
-    'naming no founding motion',
-    'scope',
-    (s: Record<string, unknown>) => ({ ...s, founding: undefined }),
-    /the founding names no founding motion. Name the motion of ag that adopted the form's defaults./,
+    'one of whose actions takes a default it does not read as',
+    (t: Terms) => reword(t, 'scop-sarl-fr:majority', true),
+    /action 2 of m-2026-001 takes scop-sarl-fr:majority, and does not read as it: a policy takes scop-sarl-fr:majority worded as it reads/,
   ],
   [
     'whose motion a founder gave no stance on',
-    'motion',
-    ({ motion }: { motion: { vote: { member: string }[] }[] }) => ({
-      motion: motion.map((d) => ({ ...d, vote: d.vote.filter((v) => v.member !== mina.address) })),
-    }),
+    (t: Terms) => ({ ...t, decides: { ...t.decides, stances: t.decides.stances.filter((v) => v.member !== mina.address) } }),
     /1 of the 3 founders gave no stance on motion m-2026-001. Have each founder decide it before it closes./,
-  ],
-  [
-    'with a founder seated nowhere',
-    'circle',
-    (c: { member: { person: string }[] }) => ({ ...c, member: c.member.filter((m) => m.person !== mina.address) }),
-    /1 of the 3 founders had no seat with a vote in ag on 2026-10-01. Seat every founder in the root, in a role that votes by consent./,
   ],
 ] as const) {
   test(`a founding ${what} is refused, saying so, and leaves the log empty`, async () => {
-    const read = altered(await founding(su, { scope, founders, day }), file, change as (v: unknown) => unknown)
-    const { outcome } = await seed(su, read, { from: what })
+    const { outcome } = await seed(change(await terms()) as Terms)
     assert.equal(outcome.state, 'refused')
     assert.match(outcome.reason ?? '', reason)
     assert.doesNotMatch(outcome.reason ?? '', /@atelier\.example/)
     assert.equal(await head(), 0)
-    assert.equal(Number((await one<{ n: string }>('SELECT count(*) AS n FROM person.person')).n), 0)
+    assert.equal(await people(), 0)
   })
 }
 
 test('a fresh scope is founded as a SCOP SARL in France by three founders, as the log\'s first entry', async () => {
-  const { outcome } = await seed(su, await founding(su, { scope, founders, day }), { from: 'atelier' })
+  const t = reword(await terms(), 'scop-sarl-fr:work-share', false)
+  const { outcome } = await seed(t)
   assert.equal(outcome.state, 'settled', outcome.reason)
   assert.equal(outcome.entry, 1)
   const first = await one<{ op: string; actor: string; form: string; motion: string }>(
@@ -151,17 +176,27 @@ test('a fresh scope is founded as a SCOP SARL in France by three founders, as th
   for (const f of founded.rows) {
     assert.deepEqual({ seated: f.seated, decided: f.decided }, { seated: true, decided: true }, f.member)
   }
-  // The root decides by consent, a policy of its founding motion makes it,
-  // and every default of the form is taken.
+  // The root decides by consent, a policy of its founding motion makes it;
+  // the work share the founders edited reads as they worded it and takes
+  // no default; and every other default of the form is taken.
   const root = await one<{ procedure: string; policy: string }>(
     `SELECT c.procedure, p.policy FROM circle.circle c JOIN motion.procedure p ON p.id = c.procedure WHERE c.assembly`,
   )
   assert.deepEqual(root, { procedure: 'consent', policy: 'm-2026-001/1' })
+  const n = actions(t).findIndex((a) => String(a.args.wording).endsWith(edit)) + 1
+  const share = await one<{ takes: string | null; legal: string; action: string }>(
+    `SELECT p.takes, w.legal, a.args ->> 'wording' AS action FROM policy.policy p JOIN policy.wording w ON w.policy = p.id
+     JOIN motion.action a ON a.motion = p.motion AND a.n = p.n WHERE p.id = $1`,
+    [`m-2026-001/${n}`],
+  )
+  assert.equal(share.takes, null)
+  assert.ok(share.legal.endsWith(edit), share.legal)
+  assert.equal(share.legal, share.action)
   const standing = await su.query<{ standing: string; n: string }>(
-    `SELECT standing, count(*) AS n FROM policy.standing('ag', cella.verdict_date()) GROUP BY standing`,
+    `SELECT standing, count(*) AS n FROM policy.standing('ag', cella.verdict_date()) GROUP BY standing ORDER BY standing`,
   )
   const defaults = Number((await one<{ n: string }>(`SELECT count(*) AS n FROM policy.default WHERE form = 'scop-sarl-fr'`)).n)
-  assert.deepEqual(standing.rows, [{ standing: 'taken', n: String(defaults) }])
+  assert.deepEqual(standing.rows, [{ standing: 'not taken', n: '1' }, { standing: 'taken', n: String(defaults - 1) }])
 })
 
 test('a founder\'s next write passes the guards the founding\'s policies set', async () => {

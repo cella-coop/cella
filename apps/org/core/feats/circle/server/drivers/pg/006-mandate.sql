@@ -436,6 +436,14 @@ BEGIN ATOMIC
   SELECT setval(pg_get_serial_sequence('circle.mandate', 'id'), pin_mandate.id, false);
 END;
 
+-- Pins the id the next right given takes, as a fold replaying an entry
+-- that gave one takes its id from the entry.
+CREATE FUNCTION circle.pin_right(id bigint) RETURNS void
+LANGUAGE sql
+BEGIN ATOMIC
+  SELECT setval(pg_get_serial_sequence('circle.right', 'id'), pin_right.id, false);
+END;
+
 -- Registers a setting a slice offers, from its migration: its name, its
 -- default, `on` or `off`, and the slice. The first slice to register a
 -- name owns it: registered again by that slice, it takes the default

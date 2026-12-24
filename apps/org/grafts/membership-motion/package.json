@@ -15,8 +15,10 @@
     "@cella/org-motion": "workspace:*",
     "@cella/org-membership": "workspace:*",
     "@cella/org-person": "workspace:*",
+    "@cella/org-policy": "workspace:*",
     "svelte": "5.57.2",
     "@cella/org-circle": "workspace:*",
-    "@cella/org-graft-circle-person": "workspace:*"
+    "@cella/org-graft-circle-person": "workspace:*",
+    "@cella/org-graft-circle-policy": "workspace:*"
   }
 }

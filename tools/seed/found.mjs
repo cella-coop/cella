@@ -25,8 +25,8 @@
 //
 // `read(file)` answers a fixture's file, such as `person` for
 // person.toml, or `{}`; `dir` is where its files' bytes are, if any. A
-// fixture is a directory (tools/seed.mjs) or a founding built in memory
-// (`founding.mjs`).
+// fixture is a directory (tools/seed.mjs); a fresh scope, which carries no
+// state before its log, is founded from its terms (`founding.mjs`).
 
 import { anchor, canonical, createDoc, edits, outline } from '../../apps/org/core/libs/body/ts/src/models/index.ts'
 import { fill } from '../../apps/org/feats/document/shared/models/index.ts'
@@ -84,28 +84,32 @@ export function particulars(scope, motions) {
   })
 }
 
-// Founds the fixture `read` reads on `db`, an empty log, named `from`;
-// answers the founding's outcome and what it wrote, in words.
-export async function seed(db, read0, { from, dir }) {
-  // The years before the fixture's own files, generated, if it has them.
-  const read = history(read0)
-  // Every write signature names the scope; a new connection reads it. Its
-  // timezone rides beside it, whose day the notary dates every verdict
-  // by. What the coop is called and what its papers print are no
-  // setting: they are its particulars, which its founding motion adopts.
-  const scope = read('scope')
+// Names the scope on `db`'s database: every write signature names it,
+// and a new connection reads it, its timezone beside it, whose day the
+// notary dates every verdict by. What the coop is called and what its
+// papers print are no setting: they are its particulars, which its
+// founding motion adopts. The seed's own connection reads them too, so
+// the founding names the scope and dates its verdicts by its day.
+export async function scoped(db, scope) {
   const settings = {
     'cella.scope': scope.address,
     'cella.timezone': scope.timezone,
   }
-  // The seed's own connection reads them too, so the founding names the
-  // scope and dates its verdicts by its day.
   for (const [setting, value] of Object.entries(settings)) {
     if (value) {
       await db.query(`ALTER DATABASE ${db.escapeIdentifier(db.database)} SET ${setting} = ${db.escapeLiteral(value)}`)
       await db.query('SELECT set_config($1, $2, false)', [setting, value])
     }
   }
+}
+
+// Founds the fixture `read` reads on `db`, an empty log, named `from`;
+// answers the founding's outcome and what it wrote, in words.
+export async function seed(db, read0, { from, dir }) {
+  // The years before the fixture's own files, generated, if it has them.
+  const read = history(read0)
+  const scope = read('scope')
+  await scoped(db, scope)
 
   // The founding is one write, the log's first entry, which the first
   // device the fixture enrols in force signs, as its founder:

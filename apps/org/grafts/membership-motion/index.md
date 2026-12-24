@@ -1,6 +1,6 @@
 +++
 title = "membership-motion"
-updated = 2026-12-24
+updated = 2026-12-25
 +++
 
 What a motion decides of a membership: admitting someone invited,
@@ -111,9 +111,22 @@ compiled and its `THEN`s to their words, and refusing and allowing as
 ## Folds
 
 The founding (`membership_motion.fold_found`, `server/drivers/pg/018-folds.sql`,
-[folds](../../../../_corpus/doc/architecture.md#folds)) carries every row of the state
-the coop held before its log, which the fold applies before it runs; a
-founding that carries none refuses to fold. An
+[folds](../../../../_corpus/doc/architecture.md#folds)) from its terms
+carries each slice's part of it under `parts`, by the slice's name,
+and the fold hands each part to that slice's own fold as the entry's
+payload, in the order its handler ran them: `circle.fold_root`,
+`person.fold_founders`, `policy.fold_founded`, circle-policy's
+`circle_policy.fold_granting` for each first policy, as an adoption's
+fold grants it, `membership.fold_founders` and `motion.fold_founding`.
+Each part carries the ids its slice's write took, the rights its first
+policies grant among them, and each fold writes those ids and refuses a
+result other than its part's, naming both, never numbering from a
+sequence: a founding `founds` refused after its policies granted their
+rights leaves `circle.right`'s sequence past them, and a founding after
+it folds to the same rights all the same. A mock coop's founding carries every row of
+the state it held before its log instead, which `cella.fold_log`
+applies before the fold runs; a founding that carries neither refuses
+to fold. An
 application (`membership_motion.fold_apply`) proposes the motion its
 entry carries by the motion feat's `motion.fold_proposal`, after the
 membership feat's fold has the applicant, which fixes its roll as a
@@ -176,12 +189,25 @@ payload its entry logs as `replaced`, evolves it on them and appends
 the row evolve made (`keep`), or none where an
 earlier change of the motion's kept that row; a row is kept once, so
 its append checks no version, and a change refused and forgone rolls
-its row back with it. The founding (`server/handlers/found.ts`) loads
-its founders, root and motion by its `load` and the rows it carries by
-`cella.carry`, reads them as evolve reads a founding (`carried`), the
-state every later entry evolves on, refusing one that carries none as
-its fold does, and appends; `membership_motion.founds` judges it as the
-notary settles it.
+its row back with it. The founding (`server/handlers/found.ts`) from
+its terms runs each slice's part of a founding, the write that slice
+publishes, inside its own, as an application runs the motion feat's
+proposal: core's circle's, person's and policy's, then the membership
+and motion feats', in that order, each loading, deciding and appending
+by its own code and logging its payload under its name, and once
+policy's has adopted the first policies, core's circle-policy's
+`granting` for each, in the motion's order, which grants what it grants
+as the motion feat's adoption has it grant, logged under
+`circle-policy`; a founding
+naming no founding motion is refused before any runs, as is one whose
+motion carries an action of any kind but a policy; each policy action
+goes to policy's part on its own terms, its kind, wordings, protection
+and the default it names, if any. A mock coop's founding
+loads its founders, root and motion by its `load` and the rows it
+carries by `cella.carry`, reads them as evolve reads a founding
+(`carried`), the state every later entry evolves on, refusing one that
+carries none as its fold does, and appends. `membership_motion.founds`
+judges either as the notary settles it.
 
 ## Code
 
@@ -191,9 +217,9 @@ and no `src/`.
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | its labels, what a motion asks of members, an asking, the changes a motion shows, the founding, the roll, its rules, and its evolve |
+| `shared/models/` | models | its labels, what a motion asks of members, an asking, the changes a motion shows, the founding from its terms or carrying a mock coop's state, the roll, its rules, and its evolve |
 | `server/ports/` | interfaces | `Motions`, what its handlers need of storage |
-| `server/handlers/` | handlers | `apply`, `carried`, `close`, `found`, `propose` and `put`, each handed the port, `found` taking a list, and `founding`, its one item's write |
+| `server/handlers/` | handlers | `apply`, `carried`, `close`, `found`, `propose` and `put`, each handed the port, `found` taking a list, and `founding`, its one item's write, which composes the slices' parts of a founding |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations among it; the `Motions` port (`motions.ts`): the procedure a motion's requirements fix, a made role's id, the circle that decides, the circles a close locks, what a passing motion carries, what a motion's changes replaced and the row evolve made, and the rows a founding carries; replay equality's `against` (`replay.ts`); its reads of admissions, askings, stances, changes, the inbox and the roll; and its rules compiled to its guards' SQL |
 | `server/api/` | api | its two slices, its forms and its writes bound to the pg driver (`writes.ts`); `./api` |
 | `client/hooks/` | hooks | the asking and stance state classes and their hooks |
@@ -205,7 +231,7 @@ on the write's transaction, or on the connection they are handed where
 a read decides what to write: whose circle decides, which role ids a
 proposal takes and what a passing motion carries
 ([ports and drivers](../../../../_corpus/doc/architecture.md#ports-and-drivers-laid-out)).
-The seed founds a coop by the bound `foundScope`, a call of one (`tools/seed/found.mjs`).
+The seed founds a coop by the bound `foundScope`, a call of one: a mock coop from its fixture (`tools/seed/found.mjs`), a fresh scope from its terms (`tools/seed/founding.mjs`).
 A coop is founded once, so a call of several foundings founds none: it
 answers each refused by its place, saying to call with one, and signs
 nothing.
@@ -285,17 +311,49 @@ A coop is founded once, by the log's first entry, the founding
 (`found`, `membership-motion:scope:found`), which a founder signs
 from a device it enrols. It lives here because it is what this graft
 joins: the founders' memberships, the assembly they sit in, and the
-founding motion by which they decide. It names the legal form the coop
-chose ([legal forms](../../../../_corpus/doc/forms.md)) and writes,
-inside its transaction as any write's state, the founders as persons
-with their devices and their memberships, the assembly with each
-founder seated in it, and the assembly's founding motion, which its founders
-decided and which adopts the first policies, each a default of that
-form, the procedure the assembly decides by among them. Its writes are the
-fixture's loader's, the seed's (`tools/seed/found.mjs`), never this
-graft's SQL. The log keeps the form, where the founding came from and
-how many rows of each kind, never the rows. A state table refuses rows
-written outside a write
+founding motion by which they decide.
+
+It takes the founding's terms: the legal form the coop chose
+([legal forms](../../../../_corpus/doc/forms.md)), by its id; the
+founding motion's id, the year's first; where the founding came from;
+the founders, each by their address and name with the one device they
+sign with, its key, algorithm and label, and the shares they hold; the
+root, the one assembly, by the id, display name and purpose its
+founders set and the procedure it decides by; and what the founding
+motion decides, in the founders' words: its title, its text, its
+actions, each a policy as the founders kept, edited or struck a
+default of the form, one kept taking it and one edited taking none,
+those taking one in the form's order, and each founder's stance.
+It writes them in one write, the log's first entry, by calling each
+slice's own part of a founding inside it, as an application runs the
+motion feat's proposal: core's circle's, which writes the root with
+each founder seated in it ([circle](../../core/feats/circle/index.md#founding));
+person's, the founders as persons with their devices, each owned by the
+root ([person](../../core/feats/person/index.md#founding)); policy's, the
+first policies as the actions carry them, adopted by the founding
+motion, an action taking a default it does not read as refused, the
+procedure the root decides by among them
+([policy](../../core/feats/policy/index.md#founding)), each granting
+what it grants by core's circle-policy, so the root holds the form's
+mandates from the founding day
+([circle-policy](../../core/grafts/circle-policy/index.md#founding));
+membership's,
+the founders as members ([membership](../../feats/membership/index.md#founding));
+and motion's, the founding motion with the founders' stances, closed and
+carried that day ([motion](../../feats/motion/index.md#founding)).
+Each part is that slice's code and SQL, never this graft's, so writes
+stay home; its entry logs each part's payload under the slice's name
+(`parts`), and its fold hands each to that slice's fold
+([folds](#folds)). A part is never a write of its own: settled alone,
+whatever the log holds, its slice's guard refuses it, saying to found
+the coop through `membership-motion:scope:found`, so nothing a part
+writes comes in past the refusals of `founds`. The proposer of the founding motion is the founder
+who signs the founding. A founding naming no founding motion is refused
+before any part runs, its policies being adopted by it, and so is one
+whose motion carries an action of any kind but a policy, which a
+motion after the founding carries instead; the coop's particulars come in that
+way too ([the coop's particulars](../../core/feats/circle/index.md#the-coops-particulars)).
+A state table refuses rows written outside a write
 ([the notary](../../core/notary/index.md#bound)), so a founding is a
 write like any other, judged by its guard, `founds`, and every later
 write by the guards its policies set.
@@ -310,23 +368,34 @@ motion and its stances, and what `founds` holds it to, is the building
 lane's reading of that ruling, not a ruling, as the legal sources of
 [legal forms](../../../../_corpus/doc/forms.md) are.
 
-`cella seed` founds a mock coop from its fixture so, signed by the
-first device in force it enrols, and the founding carries the state the
-mock coop held before its log too: Lanterne's founding motion, the
-assembly of 1 March 2021, and everything since. A fresh scope is founded
-from its form alone (`tools/seed/founding.mjs`): its founders, the
-assembly `ag`, and a founding motion they consent to, taking every
-default of the form. Books come in after the founding, by the import
-feat's imports under the importer's mandates
+A fresh scope is founded from its terms alone (`tools/seed/founding.mjs`):
+its founders, the assembly `ag`, and a founding motion they consent
+to, taking every default of the form, signed by the first founder's
+device; the seed writes no row of it. `cella seed` founds a mock coop
+from its fixture instead, signed by the first device in force it
+enrols, and that founding carries the state the mock coop held before
+its log, which the fixture's loader writes inside the write
+(`tools/seed/found.mjs`): Lanterne's founding motion, the assembly of
+1 March 2021, and everything since. Its entry keeps the form, where the
+founding came from, how many rows of each kind and the rows themselves.
+Books come in after the founding, by the import feat's imports under
+the importer's mandates
 ([import](../../feats/import/index.md#after-the-founding)).
 
-The e2e scenario `founding` founds a fresh scope as a SCOP SARL in France
-by three founders, whose next write passes the guards its policies set,
-and refuses, each leaving the log empty, a founding with no procedure
-for its root, one naming no founding motion, one whose motion a founder
-cast no stance on, one with a founder seated nowhere, and a second
-founding; `notarised` finds Lanterne's seed founded
-as entry 1.
+The e2e scenario `founding` founds a fresh scope as a SCOP SARL in
+France by three founders from its terms, one clause the founders
+edited adopted as they worded it and taking no default, whose next
+write passes the guards its policies set, and whose log folds into a
+fresh database row for row; it refuses, each leaving the log empty, a
+founding with no procedure for its root, by policy's part, one naming
+no founding motion, one whose action takes a default it does not read
+as, naming the default, one whose motion a founder cast no stance on,
+and a second founding, each on the one database it then founds, so a
+log a refused founding left gaps behind still folds row for row. A
+founding's terms seat every founder in the root, so none
+founds a founder seated nowhere, which `founds` refuses of a founding
+carrying state, as `_tests/conformance.test.ts` holds. `notarised`
+finds Lanterne's seed founded as entry 1.
 
 | Action | Label | Atomic | Why |
 |---|---|---|---|

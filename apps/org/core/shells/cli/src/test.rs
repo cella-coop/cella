@@ -439,10 +439,9 @@ fn slices(
 }
 
 /// Each e2e scenario's file on a database migrated whole and seeded with
-/// Lanterne, through the handlers on the dev cluster: one at a time on this
-/// process at one worker, else across workers at once, each a child of
-/// this binary running one scenario at a time on its own database
-/// (`WORKER`). Given `since`, only those the diff from it reaches
+/// Lanterne, through the handlers on the dev cluster: across workers, one
+/// as many, each a child of this binary running one scenario at a time on
+/// its own database (`WORKER`), every scenario run to its end. Given `since`, only those the diff from it reaches
 /// ([`reach`]); given `overlaps`, every one traced and the overlaps written
 /// ([`overlap`]); given `smoke`, a diff reaching every scenario runs the
 /// smoke set in their place ([`reached`]).
@@ -538,15 +537,7 @@ fn e2e(
         return Err(e);
     }
     let trace = trace.as_deref();
-    let ran = if jobs == 1 {
-        let worker = Worker::new(1);
-        chosen.iter().try_for_each(|(name, file)| {
-            let walk = walks.get(name).map(String::as_str);
-            scenario(repo, steps, &dev, &worker, (name, file), walk, trace)
-        })
-    } else {
-        workers(repo, steps, &chosen, &walks, jobs, trace)
-    };
+    let ran = workers(repo, steps, &chosen, &walks, jobs, trace);
     // The overlaps are written only from a whole run that passed, the
     // relations a read may name read from the seeded template.
     let written = match (&ran, trace) {
@@ -928,8 +919,9 @@ fn scenario(
 
 /// The scenarios across `jobs` workers: the longest first, by the times the
 /// last run kept, each worker taking the next as it ends one and printing
-/// its output whole; a failure is named with its worker, the others run to
-/// their end, and the run fails naming each that failed. A scenario whose
+/// its output whole; a failure is named with its worker and each browser it
+/// failed in, the others run to their end, and the run fails naming each
+/// that failed, which its `Fail` carries. A scenario whose
 /// file has a line `// alone: <why>` disturbs what every worker shares, the
 /// cluster or the build, so it runs after the others, by itself. A walking
 /// scenario walks what `walks` names it, and keeps no time, since the
@@ -998,7 +990,11 @@ fn workers(
         return Ok(());
     }
     failed.sort();
-    Err(Fail::new(format!("e2e failed: {}", failed.join(", "))))
+    let msg = format!("e2e failed: {}", failed.join("; "));
+    Err(Fail {
+        failed,
+        ..Fail::new(msg)
+    })
 }
 
 /// The workers of a run, each a child of this binary running one scenario
@@ -1013,6 +1009,7 @@ struct Pool<'a> {
     walks: &'a Walks,
     /// Each scenario that passed, and the seconds it took.
     ended: Mutex<Vec<(String, f64)>>,
+    /// Each scenario that failed, with the browsers it failed in.
     failed: Mutex<Vec<String>>,
 }
 
@@ -1063,10 +1060,74 @@ impl Pool<'_> {
         if passed {
             lock(&self.ended).push((name.to_owned(), secs));
         } else {
-            let _ = writeln!(stdout, "{:<22} FAIL on worker {w}", format!("e2e/{name}"));
-            lock(&self.failed).push(name.to_owned());
+            let failed = named(name, &failed_in(&String::from_utf8_lossy(&out)));
+            let _ = writeln!(
+                stdout,
+                "{:<22} FAIL on worker {w}: {failed}",
+                format!("e2e/{name}")
+            );
+            lock(&self.failed).push(failed);
         }
         let _ = stdout.flush();
+    }
+}
+
+/// The browsers the scenarios drive, in the order a failure names them.
+const BROWSERS: [&str; 3] = ["chromium", "firefox", "webkit"];
+
+/// The browsers a failed scenario's output says it failed in: a failed
+/// test named for its browser, as `eachBrowser` names each browser's tests,
+/// by TAP's `not ok` or the spec reporter's `✖`, or a failure's message its
+/// browser begins, as `inBrowsers` says what failed in each, on a line of
+/// its own or after the `error:` or `Error:` its reporter writes first.
+fn failed_in(out: &str) -> Vec<&'static str> {
+    let mut found = [false; BROWSERS.len()];
+    for line in out.lines().map(str::trim_start) {
+        let said = message(line);
+        let test = line
+            .strip_prefix("not ok ")
+            .and_then(|l| l.split_once(" - "))
+            .map(|(_, t)| t)
+            .or_else(|| line.strip_prefix("✖ "));
+        for (seen, browser) in found.iter_mut().zip(BROWSERS) {
+            let named = test.is_some_and(|t| {
+                t.strip_prefix(browser)
+                    .is_some_and(|r| r.is_empty() || r.starts_with(' '))
+            });
+            if named || said.starts_with(&format!("{browser}: ")) {
+                *seen = true;
+            }
+        }
+    }
+    BROWSERS
+        .into_iter()
+        .zip(found)
+        .filter_map(|(b, f)| f.then_some(b))
+        .collect()
+}
+
+/// A failure's message where its line begins one: TAP's `error:`, its value
+/// quoted where it fits on one line, `error: 'firefox: timed out'`, or the
+/// spec reporter's `Error:`, `Error [AggregateError]:` naming its kind; any
+/// other line whole, as a message's later lines stand alone.
+fn message(line: &str) -> &str {
+    if let Some(value) = line.strip_prefix("error: ") {
+        return value.strip_prefix(['\'', '"']).unwrap_or(value);
+    }
+    let kind = line.strip_prefix("Error").and_then(|rest| {
+        rest.strip_prefix(": ")
+            .or_else(|| rest.strip_prefix(" [")?.split_once("]: ").map(|(_, m)| m))
+    });
+    kind.unwrap_or(line)
+}
+
+/// A failed scenario by its name, and the browsers it failed in where its
+/// output says them.
+fn named(name: &str, browsers: &[&str]) -> String {
+    if browsers.is_empty() {
+        name.to_owned()
+    } else {
+        format!("{name} ({})", browsers.join(", "))
     }
 }
 
@@ -1356,7 +1417,7 @@ pub fn tap(out: &str) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{JOBS, Kind, WALK, classify, contract, jobs_for, walking};
+    use super::{JOBS, Kind, WALK, classify, contract, failed_in, jobs_for, named, walking};
     use crate::reach::Walked;
     use std::path::Path;
     use std::process::Command;
@@ -1375,6 +1436,43 @@ mod tests {
         let out = scenario.output().expect("sh runs");
         assert!(out.status.success());
         String::from_utf8(out.stdout).expect("utf-8")
+    }
+
+    #[test]
+    fn a_failed_scenario_is_named_with_the_browsers_it_failed_in() {
+        // TAP of `eachBrowser`'s nested tests, WebKit's failing.
+        let tap = "# Subtest: in each browser\n    # Subtest: chromium\n    ok 1 - chromium\n    # Subtest: webkit\n        not ok 1 - signs in\n    not ok 2 - webkit\nnot ok 1 - in each browser\n";
+        assert_eq!(failed_in(tap), ["webkit"]);
+        // `inBrowsers`'s failure in two browsers at once, each browser's
+        // line in TAP's block, as Node writes a message of many lines.
+        let yaml = "not ok 3 - drafts a page\n  ---\n  error: |-\n    firefox: timed out\n    chromium: expected 2\n";
+        assert_eq!(failed_in(yaml), ["chromium", "firefox"]);
+        // Its failure in one browser, at once or one at a time: Node quotes
+        // a one-line message on TAP's `error:` line, in double quotes where
+        // it holds a single one, as `in-browsers.test.mjs` holds it does.
+        let one = "not ok 1 - sees each other\n  ---\n  duration_ms: 31.2\n  error: 'firefox: timed out'\n  code: 'ERR_TEST_FAILURE'\n  ...\n";
+        assert_eq!(failed_in(one), ["firefox"]);
+        assert_eq!(
+            failed_in("  error: \"webkit: can't see 'Ada'\"\n"),
+            ["webkit"]
+        );
+        // The spec reporter's, under `--verbose`: a browser's test, and
+        // `inBrowsers`'s message after the `Error:` naming its kind.
+        assert_eq!(failed_in("  ✖ firefox (812ms)\n"), ["firefox"]);
+        let spec = "✖ drafts a page (9ms)\n  Error: webkit: timed out\n";
+        assert_eq!(failed_in(spec), ["webkit"]);
+        let both = "  Error [AggregateError]: chromium: timed out\n  firefox: expected 2\n";
+        assert_eq!(failed_in(both), ["chromium", "firefox"]);
+        // A message that names a browser but not first.
+        assert!(failed_in("  error: 'expected firefox: 2'\n").is_empty());
+        // A failure no browser's, and a passing browser.
+        assert!(failed_in("ok 1 - chromium\nnot ok 2 - folds the year\n").is_empty());
+        assert!(failed_in("not ok 1 - chromiums\n").is_empty());
+        assert_eq!(
+            named("perf", &["firefox", "webkit"]),
+            "perf (firefox, webkit)"
+        );
+        assert_eq!(named("fold", &[]), "fold");
     }
 
     #[test]

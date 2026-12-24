@@ -47,6 +47,7 @@ fn usage(msg: impl Into<String>) -> Fail {
     Fail {
         code: 2,
         msg: Some(msg.into()),
+        failed: Vec::new(),
     }
 }
 
@@ -661,7 +662,11 @@ pub fn printed(answer: &Answer, labels: &[String], dry: bool) -> Result {
         );
     }
     if refused {
-        Err(Fail { code: 1, msg: None })
+        Err(Fail {
+            code: 1,
+            msg: None,
+            failed: Vec::new(),
+        })
     } else {
         Ok(())
     }

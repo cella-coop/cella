@@ -2,12 +2,14 @@ use std::io::{self, Write};
 use std::process::{Command, ExitStatus, Output};
 use std::time::Instant;
 
-/// A failed command: the exit code to leave with, and what to say, if the
-/// failing tool has not said it already.
+/// A failed command: the exit code to leave with, what to say if the
+/// failing tool has not said it already, and what failed within it by
+/// name, such as each e2e scenario a run failed.
 #[derive(Debug)]
 pub struct Fail {
     pub code: u8,
     pub msg: Option<String>,
+    pub failed: Vec<String>,
 }
 
 impl Fail {
@@ -15,6 +17,7 @@ impl Fail {
         Self {
             code: 1,
             msg: Some(msg.into()),
+            failed: Vec::new(),
         }
     }
 
@@ -26,6 +29,7 @@ impl Fail {
         Self {
             code: code.unwrap_or(1),
             msg: None,
+            failed: Vec::new(),
         }
     }
 
@@ -37,6 +41,7 @@ impl Fail {
                 msg: Some(format!(
                     "`{program}` is not on PATH; run cella inside `nix develop`"
                 )),
+                failed: Vec::new(),
             };
         }
         Self::new(format!("{program}: {e}"))

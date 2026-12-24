@@ -76,7 +76,11 @@ pub fn run(repo: &Repo, steps: &Steps, command: Release) -> Result {
                     if passed(&text) {
                         Ok(())
                     } else {
-                        Err(Fail { code: 1, msg: None })
+                        Err(Fail {
+                            code: 1,
+                            msg: None,
+                            failed: Vec::new(),
+                        })
                     }
                 }
                 None => Err(Fail::new(format!("no verdict is recorded against {sha}"))),
@@ -182,6 +186,7 @@ fn qualify(repo: &Repo, steps: &Steps, q: &Qualify) -> Result {
         against: against.clone(),
         preview: q.preview.map(str::to_owned),
         failed: None,
+        scenarios: Vec::new(),
     };
     let judged = clustered(repo, steps, || {
         judge(parts(repo, steps, against.as_deref(), q.preview))
@@ -199,8 +204,8 @@ fn qualify(repo: &Repo, steps: &Steps, q: &Qualify) -> Result {
 }
 
 /// Records a judgement as the candidate's note, naming the part that
-/// failed, pushes it where a remote is named, and answers as `settle`
-/// does.
+/// failed and each scenario that failed in it, pushes it where a remote is
+/// named, and answers as `settle` does.
 fn conclude(
     root: &Path,
     head: &str,
@@ -209,8 +214,9 @@ fn conclude(
     judged: Judged,
     follow: Option<impl FnOnce() -> Result>,
 ) -> Result {
-    if let Err((part, _)) = &judged {
+    if let Err((part, fail)) = &judged {
         record.failed = Some((*part).to_owned());
+        record.scenarios.clone_from(&fail.failed);
     }
     let text = record.text(&stamp()?);
     write_note(root, head, &text)?;
@@ -316,6 +322,8 @@ struct Record {
     against: Option<String>,
     preview: Option<String>,
     failed: Option<String>,
+    /// Each e2e scenario that failed, with the browsers it failed in.
+    scenarios: Vec<String>,
 }
 
 impl Record {
@@ -335,6 +343,12 @@ impl Record {
         );
         if let Some(part) = &self.failed {
             text.push_str(&format!("failed: {part}\n"));
+        }
+        if !self.scenarios.is_empty() {
+            text.push_str(&format!(
+                "failed scenarios: {}\n",
+                self.scenarios.join("; ")
+            ));
         }
         text.push_str(&format!("at: {at}\n"));
         text
@@ -561,6 +575,7 @@ mod tests {
             against: None,
             preview: None,
             failed: failed.map(str::to_owned),
+            scenarios: Vec::new(),
         }
         .text("2026-11-22T00:00:00Z")
     }
@@ -656,7 +671,17 @@ mod tests {
         let failed = settle(Err(Fail::new("module")), Some(follow)).unwrap_err();
         assert_eq!(failed.msg.as_deref(), Some("module"));
         assert_eq!(ran.get(), 1, "a failure runs no follow");
-        let fell = settle(Ok(()), Some(|| Err(Fail { code: 1, msg: None }))).unwrap_err();
+        let fell = settle(
+            Ok(()),
+            Some(|| {
+                Err(Fail {
+                    code: 1,
+                    msg: None,
+                    failed: Vec::new(),
+                })
+            }),
+        )
+        .unwrap_err();
         assert_eq!(fell.code, 1, "a pass answers as its follow does");
         settle(Ok(()), None::<fn() -> crate::run::Result>).unwrap();
     }
@@ -681,6 +706,7 @@ mod tests {
             against: Some("abc".into()),
             preview: Some("http://127.0.0.1:4173".into()),
             failed: None,
+            scenarios: Vec::new(),
         }
         .text("2026-11-22T00:00:00Z");
         assert!(passed(&text));
@@ -725,6 +751,7 @@ mod tests {
             against: None,
             preview: None,
             failed: None,
+            scenarios: Vec::new(),
         };
         let follow = || {
             ran.set(ran.get() + 1);
@@ -737,6 +764,45 @@ mod tests {
         assert!(!passed(&text), "{text}");
         assert!(text.contains("verdict: fail\n"), "{text}");
         assert!(text.contains("failed: package\n"), "{text}");
+        assert!(!text.contains("failed scenarios:"), "{text}");
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_failed_verdict_names_every_scenario_that_failed() {
+        let root = scratch("scenarios");
+        let head = commit(&root, "a");
+        let record = Record {
+            against: None,
+            preview: None,
+            failed: None,
+            scenarios: Vec::new(),
+        };
+        let fail = Fail {
+            failed: vec!["fold".into(), "perf (firefox, webkit)".into()],
+            ..Fail::new("e2e failed: fold; perf (firefox, webkit)")
+        };
+        let judged = judge(vec![
+            ("check", Box::new(|| Ok(()))),
+            ("test", Box::new(move || Err(fail))),
+        ]);
+        assert!(
+            conclude(
+                &root,
+                &head,
+                record,
+                None,
+                judged,
+                None::<fn() -> crate::run::Result>
+            )
+            .is_err()
+        );
+        let text = note(&root, &head).unwrap().unwrap();
+        assert!(text.contains("failed: test\n"), "{text}");
+        assert!(
+            text.contains("failed scenarios: fold; perf (firefox, webkit)\n"),
+            "{text}"
+        );
         let _ = fs::remove_dir_all(&root);
     }
 }

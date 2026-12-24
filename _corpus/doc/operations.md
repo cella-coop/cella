@@ -1,6 +1,6 @@
 +++
 title = "Operations"
-updated = 2026-12-22
+updated = 2026-12-24
 +++
 
 # Operations
@@ -280,10 +280,14 @@ which boots no VM, runs where the package changed; the release's package itself,
 sign-in is smoke-checked, by the
 `Test accounts` list it shows Lanterne's fixture members under. A
 nightly full run, `--full`, judges main's head by every scenario, so
-the timing and engine flakes a selection misses still show. Each
+the timing and engine flakes a selection misses still show. A
+qualify's e2e runs every scenario it chose to its end, one failing
+stopping none after it, and names each that failed with the browser
+it failed in, so one run shows every blocker rather than the first in
+the alphabet. Each
 verdict, pass or fail, is a git note on the candidate's commit under
-`refs/notes/qualify`, naming the green commit it was judged against,
-and pushed to the forge with `--remote`, where `cella release` reads
+`refs/notes/qualify`, naming the green commit it was judged against
+and, for a failure, each scenario that failed, and pushed to the forge with `--remote`, where `cella release` reads
 it. A failure on main is fixed first, as a red main is.
 
 A preview of main is reached through an SSH tunnel, never published:

@@ -1,6 +1,6 @@
 +++
 title = "project-task"
-updated = 2026-12-22
+updated = 2026-12-24
 +++
 
 Which project a task is in, and which of its milestones. A task in no
@@ -65,6 +65,11 @@ circle: `002-powers.sql` registers that end on both ops, the payload's
 circle, with `circle_person.register_binding`, and core's guard on the
 power judges both circles, the task's first ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 A task created in no project names none, and binds nothing.
+
+`project-task:task:file` judges its power over the task's own circle,
+read by `project_task.owning_task(jsonb)`, never over a circle its
+payload names (`circle_person.register_owning`, [permission
+propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 Its own command takes a list of items and answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):

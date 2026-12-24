@@ -373,6 +373,9 @@ function inspect(tree, o, s, known, fail, found) {
         fail(`calls ${f.join('.')}(): guards read cella.verdict_date(), never the clock or randomness`)
       }
     }
+    if (n.SelectStmt) {
+      found.unnested = unnested(n.SelectStmt)
+    }
     if (n.FuncCall) {
       registersBy(n.FuncCall, o, fail, found)
     }
@@ -1690,6 +1693,10 @@ function registersBy(call, o, fail, found) {
     registersEnd(call, o, fail, found)
     return
   }
+  if (f === 'circle_person.register_owning' || f === 'circle.register_rootward') {
+    registersOwning(f, call, o, fail, found)
+    return
+  }
   if (f === 'circle_person.register_unbound') {
     registersMember(call, o, fail, found)
     return
@@ -1868,6 +1875,51 @@ function registersEnd(call, o, fail, found) {
     fail(`registers the end ${fn} of ${op}: an end is read by a function in its graft's own schema, ${schemaOf(o.name)}`)
   }
   ;(found.bindings ??= []).push({ op, member: args[1], fn, power: args[3], owner: o.name, at: found.at })
+}
+
+// `circle_person.register_owning(op, fn, owner)`: how an op on a record
+// that exists reads that record's circle from the record, and
+// `circle.register_rootward(op, owner)`: an op whose record is the root's
+// by design, each registered under its owner's own name, its op a literal
+// or each word of the `unnest(ARRAY[…])` its SELECT reads it from, so
+// `cella check flows` sees how every op's circle is judged
+// (architecture.md, "Permission propagation").
+function registersOwning(f, call, o, fail, found) {
+  const args = call.args ?? []
+  const literal = (a) => a?.A_Const?.sval?.sval
+  const alias = (args[0]?.ColumnRef?.fields ?? []).map((x) => x.String?.sval)
+  const ops = literal(args[0]) !== undefined ? [literal(args[0])] : alias.length === 1 ? found.unnested?.get(alias[0]) : undefined
+  const rest = args.slice(1).map(literal)
+  if (args.length !== (f === 'circle.register_rootward' ? 2 : 3) || !ops || rest.includes(undefined)) {
+    fail(`calls ${f} with an argument that is neither a literal string nor a word of the unnest(ARRAY[…]) it selects from, which the check cannot see`)
+    return
+  }
+  const name = o.name ?? o.lib
+  if (rest.at(-1) !== name) {
+    fail(`registers by ${f} as ${rest.at(-1)}, not as itself, ${name}`)
+  }
+  for (const op of ops) {
+    if (f === 'circle.register_rootward') {
+      ;(found.rootward ??= []).push({ op, owner: name, at: found.at })
+    } else {
+      ;(found.owning ??= []).push({ op, fn: rest[0], owner: name, at: found.at })
+    }
+  }
+}
+
+// The words an `unnest(ARRAY['a', …]) AS x` in a SELECT's FROM gives its
+// alias, by the alias: `SELECT f(x, …) FROM unnest(ARRAY[…]) AS x` calls
+// `f` once for each word.
+function unnested(select) {
+  const out = new Map()
+  for (const r of (select.fromClause ?? []).map((f) => f.RangeFunction).filter(Boolean)) {
+    const call = r.functions?.[0]?.List?.items?.[0]?.FuncCall
+    const words = call && strings(call.funcname).at(-1) === 'unnest' ? call.args?.[0]?.A_ArrayExpr?.elements?.map((e) => e.A_Const?.sval?.sval) : undefined
+    if (r.alias?.aliasname && words && !words.includes(undefined)) {
+      out.set(r.alias.aliasname, words)
+    }
+  }
+  return out
 }
 
 // `circle_person.register_unbound(op, member, owner)`: a payload member

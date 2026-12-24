@@ -1,6 +1,6 @@
 +++
 title = "membership-task"
-updated = 2026-12-22
+updated = 2026-12-24
 +++
 
 Who does a task. A task without an assignee is unassigned, not invalid.
@@ -57,6 +57,12 @@ the payload's `task` read by `membership_task.owning(id)`, its circle
 through task's `task.worklist`, by `edit-task`, so the task's circle is
 judged as the task holds it, and `002-powers.sql` declares its
 `member` a member (`circle_person.register_unbound`, [permission
+propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+
+`membership-task:task:assign` judges its power over the task's own
+circle, read by `membership_task.owning_task(jsonb)`, the one
+`membership_task.owning(id)` reads, never over a circle its payload
+names (`circle_person.register_owning`, [permission
 propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 Every command takes a list of items and answers one shape, `Called`

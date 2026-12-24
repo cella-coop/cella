@@ -1,6 +1,6 @@
 +++
 title = "Timesheet"
-updated = 2026-12-22
+updated = 2026-12-24
 +++
 
 Time worked, by worker and day, member or not, and each worker's
@@ -264,6 +264,13 @@ which core's guard on every power reads a mandate's scope against: a
 lead approves their own circle's months and is refused another's, the
 refusal naming the circle
 ([who may act](../../core/grafts/circle-person/index.md#who-may-act)).
+
+`timesheet:entry:correct` judges its power over the entry's own circle,
+read by `timesheet.owning_entry(jsonb)`, never over a circle its
+payload names (`circle_person.register_owning`, [permission
+propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+A month's submission and approval stay keyed by the circle they name,
+and judged over it.
 
 ## Folds
 

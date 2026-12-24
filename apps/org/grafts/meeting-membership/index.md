@@ -1,6 +1,6 @@
 +++
 title = "meeting-membership"
-updated = 2026-12-22
+updated = 2026-12-24
 +++
 
 Who came to a meeting, who was expected, the circle's seats on its day,
@@ -68,6 +68,14 @@ by `meeting_membership.owning(id)`, its circle through meeting's
 `meeting.calendar`, by `keep-minutes`, so the keeper is judged over the
 circle the meeting is in, not only the one the payload names
 ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+
+`meeting-membership:attendance:mark` and
+`meeting-membership:attendance:record` judge their power over the
+meeting's own circle, read by
+`meeting_membership.owning_meeting(jsonb)`, the one
+`meeting_membership.owning(id)` reads, never over a circle their
+payload names (`circle_person.register_owning`, [permission
+propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 Every command takes a list of items and answers one shape, `Called`
 ([plural calls](../../../../_corpus/doc/architecture.md#plural-calls)):

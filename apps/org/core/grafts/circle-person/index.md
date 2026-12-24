@@ -546,13 +546,30 @@ and removing one changes no other slice's authorization.
   `circle_person.owning` how an action of its reads the owning circle of
   the record it concerns from the record itself: `fn`, `(payload) →
   text`, the circle of the record the payload names by its id, read
-  from the record's own table, or null where there is none. Every
-  body's save registers one, `<feat>.owning`, and every comment's post,
-  resolve and react one, `<feat>.owning_comment`, which reads the circle
-  of the record the comment is on, so a body's save and a comment are
-  judged over their record's own circle and never over one a handler
-  put in their payload; a body's guard on its contributors reads the
-  same function ([body](../../libs/body/index.md#the-live-session)).
+  from the record's own table, or null where there is none. Every op
+  with a power on a record that exists registers one, so its power is
+  judged over its record's own circle and never over one a handler, or
+  a payload crafted and signed, put in its payload: every body's save,
+  `<feat>.owning`, and every comment's post, resolve and react,
+  `<feat>.owning_comment`, which reads the circle of the record the
+  comment is on; every other op on a feat's record, as archiving a
+  project, moving a task or approving an expense, by the feat's
+  resolver of its record, a graft's own op by its own resolver, which
+  reads the record through its feat's published query, and an op of
+  the account feat's that the account-membership grafts handle, as a
+  draw or a repayment, by theirs, which read the member's capital
+  accounts as the handler does. Core's person registers none, using no
+  other core feat, so this graft registers its ops on a person and a
+  device (`owning_person`, `owning_device`) beside its own on an agent
+  (`owning_agent`). An op making a record, or whose record is a circle
+  or keyed by one, registers none and is judged over the circle its
+  payload names; `tools/owned.mjs` lists which, each with why, and
+  `cella check flows` refuses any other op with a power registering
+  none and not the root's by design, naming it, and a listed op that
+  registers one. `cella test e2e owned` holds the list equal to what
+  the database registers, and that each resolver reads a record's own
+  circle whatever circle its payload names. A body's guard on its contributors reads the same
+  function ([body](../../libs/body/index.md#the-live-session)).
 - `circle_person.register_binding(op, member, fn, power, owner, kind)`:
   a graft registers in `circle_person.binding` each end its action's
   link binds past the record it writes: `member`, the payload's member
@@ -633,9 +650,12 @@ and removing one changes no other slice's authorization.
   `circle_person.owning_circle(payload)`'s: where the action's slice
   registered how to read it from the record, what that reads, and the
   payload's `circle` is never read; a write that reads no record there
-  is refused, saying so. Otherwise the payload names it, `circle`, as
-  its handler reads it from the record or writes it there, and one
-  naming none concerns the root's, the assembly's. An end's is what its
+  is refused, saying so. An op its feat registers the root's by design
+  (`circle.rootward`) concerns the root's, the assembly's, whatever
+  circle its payload names. Otherwise, for a write making a record or
+  one whose record is a circle or keyed by one, the payload names it,
+  `circle`, as its handler writes it there, and one naming none
+  concerns the root's. An end's is what its
   function reads of the record its payload names there, and a write
   binding a record that is not there is refused, saying so; an end its
   payload names nothing at is not in the set. An op that binds nothing keeps its one circle, a

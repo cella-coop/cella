@@ -1,6 +1,6 @@
 +++
 title = "Expense"
-updated = 2026-12-23
+updated = 2026-12-24
 +++
 
 What the coop's workers spend for it from their own pocket, to be paid back:
@@ -127,6 +127,13 @@ circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
 assembly's, unless the write that makes it names another.
 `expense.expense.circle` is the circle the expense was spent for, which
 its capture names.
+
+`expense:expense:submit`, `expense:expense:approve`,
+`expense:expense:refuse` and `expense:expense:reimburse` judge their
+power over the expense's own circle, read by `expense.owning(jsonb)`,
+the one the body's save registers, never over a circle their payload
+names (`circle_person.register_owning`, [permission
+propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 ## Personal data
 

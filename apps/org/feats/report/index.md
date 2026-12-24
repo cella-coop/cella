@@ -1,6 +1,6 @@
 +++
 title = "Report"
-updated = 2026-12-22
+updated = 2026-12-24
 +++
 
 The coop's reports: what the books and the work add up to, read through
@@ -318,6 +318,12 @@ circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
 assembly's, unless the write that makes it names another.
 `report.drawn`, the four reports the feat draws itself, is a registry
 and names none; `report.listed` lists them with the members' own.
+
+`report:report:save` judges its power over the report's own circle,
+read by `report.owning(jsonb)`, the one the body's save registers,
+never over a circle its payload names (`circle_person.register_owning`,
+[permission
+propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 ## Tests
 

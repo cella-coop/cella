@@ -1,6 +1,6 @@
 +++
 title = "document-membership"
-updated = 2026-12-22
+updated = 2026-12-24
 +++
 
 Who has read the coop's texts: a member marks a document's binding
@@ -53,6 +53,12 @@ its record's own: `001-document-membership.sql` registers the payload's
 document's `document.versions`, by `mark-read`, so the version's circle
 is judged as the version holds it, and declares its `member` by
 `circle_person.register_unbound` ([permission
+propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+
+`document-membership:version:read` judges its power over the version's
+own circle, read by `document_membership.owning_version(jsonb)`, the
+one `document_membership.owning(id)` reads, never over a circle its
+payload names (`circle_person.register_owning`, [permission
 propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 Every command takes a list of items and answers one shape, `Called`

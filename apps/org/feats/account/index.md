@@ -1,6 +1,6 @@
 +++
 title = "Account"
-updated = 2026-12-23
+updated = 2026-12-24
 +++
 
 The coop's accounts and what its members own: the chart of accounts,
@@ -372,6 +372,13 @@ A period, capital terms and an account each keep a body, its free-form discussio
 - `account.owns`, on `account:own:freeze` and `account:own:withdraw`:
   the holder, or the member, the payload names is the actor. That they
   left by their own withdrawal is the grafts' guards'.
+
+`account:period:close` and `account:own:freeze` judge their power over
+the record's own circle, the period's or the accounts', read by
+`account.owning_month(jsonb)` and `account.owning_accounts(jsonb)`,
+never over a circle their payload names (`circle_person.register_owning`,
+[permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+The capital's ops are registered by the account-membership grafts.
 
 A close or an open of a month the books do not hold is refused by its
 handler before its payload is built, in its guards' words: `no period

@@ -321,10 +321,16 @@ sequenceDiagram
   to every such op that the actor holds, on the verdict date, a seat
   (core's, read from the circles' members and the roles' tenures) whose role has a mandate granting the power,
   whose scope covers the owning circle of the record the write's
-  payload names, read from the record itself where its slice registers
-  how, as every body's save and every comment does, so a handler's
-  payload never chooses it, else the circle the payload names, the
-  root's where it names none, within its limit for
+  payload names, read from the record itself by the owning resolver its
+  slice registers for every op on a record that exists, so neither a
+  handler's payload nor a crafted one chooses it: a payload naming
+  another circle than the record's, signed by the member as it is, is
+  judged over the record's own circle and refused where the actor holds
+  no power there, naming that circle. A write making a record is judged
+  over the circle the payload names, where the record will sit, as is
+  one whose record is a circle or keyed by the circle it names, the
+  root's where it names none, and an op registered the root's by design
+  over the root's, whatever circle its payload names; within its limit for
   the write's amount, or a right granting it, which reaches the whole
   coop: every person,
   every member or every employee, as core's person says the actor is one

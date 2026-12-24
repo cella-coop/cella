@@ -435,9 +435,10 @@ END;
 -- record itself: `fn`, `(payload) → text`, the circle of the record the
 -- payload names, read from the record's own table by its id, or null
 -- where there is none. A slice's migration registers it by
--- `register_owning`, and never inserts the row itself; every body's save
--- and every comment registers one, so their power is never judged over a
--- circle their payload names.
+-- `register_owning`, and never inserts the row itself; every op on a
+-- record that exists registers one, every body's save and every comment
+-- among them, so its power is never judged over a circle its payload
+-- names.
 CREATE TABLE circle_person.owning (
   op text PRIMARY KEY,
   fn regprocedure NOT NULL,
@@ -537,9 +538,11 @@ REVOKE EXECUTE ON FUNCTION circle_person.register_unbound(text, text, text) FROM
 -- The owning circle of the record a write of `op` concerns, by its
 -- payload: where its op registered how to read it from the record, what
 -- that reads, null where there is no such record, and the payload's
--- `circle` never read; otherwise the payload's `circle`, as its handler
--- reads it from the record or writes it there, and the root's, the
--- assembly's, where it names none.
+-- `circle` never read; where its feat registers it the root's by design
+-- (`circle.rootward`), the root's, the assembly's, whatever circle the
+-- payload names; otherwise, for a write making a record or one whose
+-- record is a circle or keyed by one, the payload's `circle`, as its
+-- handler writes it there, and the root's where it names none.
 CREATE FUNCTION circle_person.owned(op text, payload jsonb) RETURNS text
 LANGUAGE plpgsql STABLE SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
@@ -550,6 +553,9 @@ BEGIN
   FROM circle_person.owning o
   CROSS JOIN LATERAL (SELECT p.proname, n.nspname FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace WHERE p.oid = o.fn OFFSET 0) p
   WHERE o.op = owned.op;
+  IF call IS NULL AND EXISTS (SELECT FROM circle.rootward r WHERE r.op = owned.op) THEN
+    RETURN circle.assembly();
+  END IF;
   IF call IS NULL THEN
     RETURN coalesce(payload ->> 'circle', circle.assembly());
   END IF;

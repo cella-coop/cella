@@ -1,6 +1,6 @@
 +++
 title = "Task"
-updated = 2026-12-22
+updated = 2026-12-24
 +++
 
 Assignable work items: the atomic unit of the coop's work. A task stands
@@ -262,6 +262,12 @@ Every record names its owning circle, `circle`, a foreign key into
 core's circles ([owning
 circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
 assembly's, unless the write that makes it names another.
+
+Moving, completing and setting a task, `task:task:move`, `complete` and
+`set`, judge their power over the task's own circle, read by
+`task.owning(jsonb)`, the body's save's, never over a circle their
+payload names (`circle_person.register_owning`, [permission
+propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 A task's title may name a person, so it is personal data of class
 `profile`, erased when asked, its subject the task, since no column

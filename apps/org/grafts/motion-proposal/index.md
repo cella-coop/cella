@@ -1,6 +1,6 @@
 +++
 title = "motion-proposal"
-updated = 2026-12-22
+updated = 2026-12-24
 +++
 
 Motions weighing proposals: which proposals a motion weighs, at which
@@ -305,6 +305,12 @@ propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 A ballot
 needs `vote`, which the motion's procedure gives the seats on its roll,
 as a stance does.
+
+`motion-proposal:proposal:consider` judges its power over the motion's
+own circle, read by `motion_proposal.owning_motion(jsonb)`, the one
+`motion_proposal.owning(id)` reads, never over a circle its payload
+names (`circle_person.register_owning`, [permission
+propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 Its forms declare their fields beside their readers, and a command's
 flags, and its body in the description, are those fields

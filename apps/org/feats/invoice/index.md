@@ -1,6 +1,6 @@
 +++
 title = "Invoice"
-updated = 2026-12-23
+updated = 2026-12-24
 +++
 
 What the coop bills: issue an invoice, send it, record what is paid
@@ -272,6 +272,12 @@ Every record names its owning circle, `circle`, a foreign key into
 core's circles ([owning
 circle](../../../../_corpus/doc/architecture.md#sql)): the root's, the
 assembly's, unless the write that makes it names another.
+
+`invoice:invoice:send`, `invoice:invoice:payment` and
+`invoice:invoice:void` judge their power over the invoice's own circle,
+read by `invoice.owning(jsonb)`, the one the body's save registers,
+never over a circle their payload names (`circle_person.register_owning`,
+[permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 ## Body
 

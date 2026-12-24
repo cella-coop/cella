@@ -255,6 +255,21 @@ notary.**
   value as its commitment; every e2e scenario's log folds into a fresh
   database that matches it row for row, but one whose file says why it
   cannot (`// unfolded:`) ([folds](_corpus/doc/architecture.md#folds)).
+- *enforced* (`circle_person.empowered` at run time; `cella check
+  flows`, `tools/owned.mjs`; `cella test e2e owned`): **A command on a
+  record that exists judges its power over that record's own circle**,
+  read from the record by the owning resolver its slice registers for
+  the op (`circle_person.register_owning`), never over a circle its
+  payload names: a payload naming another circle is refused where the
+  actor holds no power over the record's, naming it. A command making a
+  record, or whose record is a circle or keyed by one, is judged over
+  the circle it names, and one registered the root's by design over the
+  root. The check refuses an op with a power that registers no owning
+  resolver and is not the root's by design, naming it, but those
+  `tools/owned.mjs` lists, each making a record or keyed by a circle,
+  with why, and a listed op that registers one, is the root's or holds
+  no power ([permission
+  propagation](_corpus/doc/architecture.md#permission-propagation)).
 - *enforced* (`sql-check`, `cella migrate`, `cella test e2e denial`):
   who may read a row is held by row-level security, every table's
   enabled and forced ([reading](_corpus/doc/architecture.md#reading)).

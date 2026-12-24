@@ -1,6 +1,6 @@
 +++
 title = "Project"
-updated = 2026-12-22
+updated = 2026-12-24
 +++
 
 The coop's initiatives: a piece of work a client commissioned, or one of
@@ -246,6 +246,15 @@ assembly's, unless the write that makes it names another.
 milestones are in its circle, which `project.in_its_circle` copies into
 each as it is made, as `project.in_its_thread` copies it into each
 comment, mention and reaction.
+
+`project:project:archive`, `project:project:budget`,
+`project:project:icon`, `project:milestone:add` and
+`project:milestone:complete` judge their power over the project's own
+circle, read by `project.owning(jsonb)`, the one the body's save
+registers, never over a circle their payload names
+(`circle_person.register_owning`, [permission
+propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+
 Each write on a project, a milestone, its budget or its archive names
 the project's circle in its payload, which core's guard on every power
 reads a mandate's scope against, so a lead runs their own circle's

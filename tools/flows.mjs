@@ -20,7 +20,11 @@
 // those it binds (`registered`), every op a graft guards among them, a
 // feat's as its own, but the feats' ops `tools/guarded.mjs` lists, a list
 // that only shrinks, and the grafts' ops it lists apart as holding no
-// power of their own, each with why.
+// power of their own, each with why. It refuses, too, an op with a power
+// that registers no owning resolver and is not the root's by design
+// (`owned`), so its power would be judged over a circle its payload
+// names, but those `tools/owned.mjs` lists, each making a record or keyed
+// by a circle, with why.
 //
 //   node tools/flows.mjs [--check] [<repo>]
 
@@ -34,6 +38,10 @@ export const FILE = 'apps/org/flows.json'
 // The feats' ops a graft guards that register no end yet, a list that
 // only shrinks, and apart the grafts' ops that hold no power of their own.
 export const GUARDED = 'tools/guarded.mjs'
+
+// The ops with a power that register no owning resolver, each making a
+// record or keyed by a circle, with why.
+export const OWNED = 'tools/owned.mjs'
 
 // What a guard reads to judge authority, never a record it binds: core's
 // circles and people, which feat-check refuses a graft joining.
@@ -214,6 +222,35 @@ export function registered(found, flows, feats, pending = new Set(), unpowered =
   return out.sort()
 }
 
+// Where an op with a power would be judged over a circle its payload
+// names (architecture.md, "Permission propagation"): it registers no
+// owning resolver (`circle_person.register_owning`), is not the root's by
+// design (`circle.register_rootward`) and `named`, `tools/owned.mjs`'s
+// list, does not hold it as making a record or keyed by a circle. A
+// listed op that registers a resolver, is the root's or holds no power is
+// refused too, so the list says only what is so.
+export function owned(found, named = new Map()) {
+  const out = []
+  const powers = new Map((found.powers ?? []).map((p) => [p.op, p]))
+  const owning = new Set((found.owning ?? []).map((o) => o.op))
+  const rootward = new Set((found.rootward ?? []).map((r) => r.op))
+  for (const [op, p] of powers) {
+    if (!owning.has(op) && !rootward.has(op) && !named.has(op)) {
+      out.push(`${p.path ?? p.owner}: ${op} needs ${p.power} and registers no owning resolver, so its power would be judged over the circle its payload names: register how it reads its record's circle from the record by circle_person.register_owning, or, where it makes a record or its record is a circle or keyed by one, list it in ${OWNED} with why`)
+    }
+  }
+  for (const op of named.keys()) {
+    if (!powers.has(op)) {
+      out.push(`${op} is listed in ${OWNED}, and it holds no power, so core's guard on the power never judges it: drop it from the list`)
+    } else if (owning.has(op)) {
+      out.push(`${op} is listed in ${OWNED}, and it registers an owning resolver, so it is judged over its record's own circle: drop it from the list`)
+    } else if (rootward.has(op)) {
+      out.push(`${op} is listed in ${OWNED}, and it is the root's by design, so it is judged over the root: drop it from the list`)
+    }
+  }
+  return out.sort()
+}
+
 // What the guards read, from the tree's SQL. A tree the SQL check refuses
 // is one whose guards it may not have read whole, so its refusals are
 // this check's too.
@@ -227,7 +264,15 @@ export async function read(repo) {
   const found = { powers: [], guards: [], cites: [], stances: [], puts: [], personal: [], impersonal: [], columns: [], foreign: [], follows: [] }
   const errors = await checkSql(repo, ['apps/org'], known, found)
   const flows = derive(found, feats(repo))
-  return { flows, errors, registered: registered(found, flows, feats(repo), ...(await listed(repo))) }
+  return { flows, errors, registered: registered(found, flows, feats(repo), ...(await listed(repo))), owned: owned(found, await unowned(repo)) }
+}
+
+// The ops the repository checked lists as holding a power and registering
+// no owning resolver, each with why (`tools/owned.mjs`), none where it
+// holds no list.
+async function unowned(repo) {
+  const file = join(repo, OWNED)
+  return existsSync(file) ? ((await import(`${pathToFileURL(file).href}?${statSync(file).mtimeMs}`)).named ?? new Map()) : new Map()
 }
 
 // The ops the repository checked lists as guarded and registering no end
@@ -264,7 +309,7 @@ async function main(argv) {
   const check = argv.includes('--check')
   const repo = argv.filter((a) => !a.startsWith('--'))[0] ?? join(fileURLToPath(import.meta.url), '../..')
   const file = join(repo, FILE)
-  const { flows, errors, registered } = await read(repo)
+  const { flows, errors, registered, owned } = await read(repo)
   if (errors.length) {
     console.error(errors.join('\n'))
     console.error(`flows: ${errors.length} refused by the SQL check`)
@@ -273,6 +318,11 @@ async function main(argv) {
   if (registered.length) {
     console.error(registered.join('\n'))
     console.error(`flows: ${registered.length} ops register ends other than those they bind (architecture.md, "Permission propagation")`)
+    process.exit(1)
+  }
+  if (owned.length) {
+    console.error(owned.join('\n'))
+    console.error(`flows: ${owned.length} ops would judge their power over a circle their payload names (architecture.md, "Permission propagation")`)
     process.exit(1)
   }
   const count = `${Object.keys(flows).length} ops bind ${Object.values(flows).reduce((n, e) => n + Object.keys(e).length, 0)} ends`

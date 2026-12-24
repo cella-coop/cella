@@ -1,6 +1,6 @@
 +++
 title = "contact-invoice"
-updated = 2026-12-22
+updated = 2026-12-24
 +++
 
 Who an invoice bills: a client, a contact holding the client role
@@ -42,6 +42,11 @@ the one its power is asked over. Its reads read it through core's
 reads ([reading](../../core/feats/circle/index.md#reading)), so a
 billing shows to a reader of either end, the other as Restricted
 ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
+
+`contact-invoice:billing:link` judges its power over the invoice's own
+circle, read by `contact_invoice.owning_invoice(jsonb)`, never over a
+circle its payload names (`circle_person.register_owning`, [permission
+propagation](../../../../_corpus/doc/architecture.md#permission-propagation)).
 
 ## Commands
 

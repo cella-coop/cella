@@ -2,13 +2,16 @@
 // business's customary four-digit codes, as the United States' are,
 // assets in the 1000s, liabilities in the 2000s, the members' equity in
 // the 3000s, revenue in the 4000s and expenses from the 6000s. What a
-// sale collects is the GST or the HST, and in Quebec the QST beside it,
-// owed to the governments; what a purchase paid of them is an input tax
-// credit or refund the governments owe back. A line carries the sum of
-// the rates its province levies, so one account holds what it collects
-// and one what it may claim back. The members' patronage refunds are
-// their work share, and their equity holds the capital, under 31. No
-// province's code differs from the country's.
+// sale collects of the GST, or of the HST in its place, is owed to the
+// federal government and what a purchase paid of it is an input tax
+// credit it owes back, both on the GST/HST return: the VAT's roles. A
+// province that stacks its own levy on the GST keeps it in accounts of
+// its own, returned apart: Quebec's QST, payable and recovered as an
+// input tax refund on Revenu Québec's return; and British Columbia's,
+// Saskatchewan's and Manitoba's retail sales tax, payable, which no
+// credit recovers, so what a purchase paid of it is its cost. The
+// members' patronage refunds are their work share, and their equity
+// holds the capital, under 31.
 import type { Levels } from '@cella/org-models'
 import type { JournalJurisdiction } from '../jurisdiction.ts'
 
@@ -19,9 +22,9 @@ export default {
       supplier: '2000',
       customer: '1200',
       sales: '4000',
-      // GST, HST and QST payable.
+      // GST/HST payable.
       'vat-collected': '2200',
-      // Input tax credits and refunds receivable.
+      // GST/HST input tax credits receivable.
       'vat-deductible': '1250',
       // Net tax a filed return leaves owed, or owed back.
       'vat-due': '2230',
@@ -47,4 +50,10 @@ export default {
       'member-current': '2500',
     },
   },
+  // QST payable, and QST input tax refunds receivable.
+  'CA-QC': { taxes: { qst: { collected: '2210', deductible: '1260' } } },
+  // PST payable, which no input credit recovers, and Manitoba's RST.
+  'CA-BC': { taxes: { pst: { collected: '2220' } } },
+  'CA-SK': { taxes: { pst: { collected: '2220' } } },
+  'CA-MB': { taxes: { pst: { collected: '2220' } } },
 } satisfies Levels<'CA', JournalJurisdiction>

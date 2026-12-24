@@ -30,7 +30,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { BARRELS, BASES, BUILT, CLIENT, DATA, RECORD, SERVER, based, countriesOf, currencies, edged, follows, handle, judged, jurisdictionData, lacking, parse, read, registry, unmatched } from '../registry.mjs'
-import { rates } from '../../apps/org/core/libs/vat/ts/src/index.ts'
+import { levies } from '../../apps/org/core/libs/vat/ts/src/index.ts'
 
 const tool = new URL('../registry.mjs', import.meta.url).pathname
 
@@ -539,7 +539,7 @@ test('Telar\'s app.toml makes a build of its own, refused nothing, its libraries
   const lib = based(telar.jurisdiction.currency, telar.jurisdiction.rounding, shown, telar.jurisdiction.country)
   assert.match(lib, /^export const country = 'ES'$/m)
   assert.match(lib, /^export const base = 'EUR'$/m)
-  assert.equal(rates[telar.jurisdiction.country].standard, '21')
+  assert.equal(levies[telar.jurisdiction.country][0].standard, '21')
 })
 
 test('Arbor\'s app.toml makes a build of its own, refused nothing, its libraries\' country the United States and its base the dollar, the ledger\'s data the US codes', () => {
@@ -590,7 +590,7 @@ test('Kiln\'s app.toml makes a build of its own, refused nothing, its libraries\
   const lib = based(kiln.jurisdiction.currency, kiln.jurisdiction.rounding, shown, kiln.jurisdiction.country)
   assert.match(lib, /^export const country = 'GB'$/m)
   assert.match(lib, /^export const base = 'GBP'$/m)
-  assert.equal(rates[kiln.jurisdiction.country].standard, '20')
+  assert.equal(levies[kiln.jurisdiction.country][0].standard, '20')
 })
 
 test('Ruche\'s app.toml makes a build of its own, refused nothing, its libraries\' country Canada and province Quebec, its base the Canadian dollar, the ledger\'s data the Canadian codes', () => {
@@ -605,11 +605,12 @@ test('Ruche\'s app.toml makes a build of its own, refused nothing, its libraries
   assert.match(lib, /^export const country = 'CA'$/m)
   assert.match(lib, /^export const subdivision: string \| null = 'CA-QC'$/m)
   assert.match(lib, /^export const base = 'CAD'$/m)
-  assert.equal(rates['CA-QC'].standard, '14.975')
+  assert.deepEqual(levies['CA-QC'].map((l) => [l.levy, l.standard]), [['vat', '5'], ['qst', '9.975']])
   const ca = jurisdictionData(repo, ruche)
   assert.deepEqual(ca.errors, [])
   assert.equal(ca.data.transaction.codes.bank, '1010')
   assert.equal(ca.data.transaction.codes['vat-collected'], '2200')
+  assert.deepEqual(ca.data.transaction.taxes, { qst: { collected: '2210', deductible: '1260' } }, 'Quebec\'s level names the accounts of the QST it stacks')
   assert.equal(ca.data.account.codes['paid-capital'], '3100')
   assert.deepEqual(ca.data.invoice, { mentions: ['name', 'seat'], taxed: ['vat'], rates: null })
   assert.match(based('EUR', 'half-away-from-zero', 'apps/org/app.toml', 'FR'), /^export const subdivision: string \| null = null$/m)

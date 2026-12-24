@@ -1,5 +1,5 @@
 import { whole, type Db, type Read } from '@cella/org-db'
-import type { Taxed } from '@cella/org-vat'
+import { named, stack, type Taxed } from '@cella/org-vat'
 import type { Detail, Issuing, Lined, Listed, Printed, Rated, Received, Seller } from '../../../shared/models/invoice.ts'
 
 // An invoice is overdue when something is owed past its due date, the
@@ -18,6 +18,11 @@ const cents = <T extends object>(row: T, keys: (keyof T)[]): T =>
 
 const money: (keyof Listed)[] = ['total', 'paid', 'owed', 'credit']
 
+// The jurisdiction whose levies its invoices bear, as the database's
+// record holds it, the VAT core library's `stack` and `named` read by.
+const levying = async (db: Db): Promise<string> =>
+  (await db.query<{ at: string }>('SELECT coalesce(subdivision, country) AS at FROM cella.jurisdiction')).rows[0].at
+
 // The invoices as the collection lists them, the latest first, each
 // standing as its badge shows it: overdue where it is.
 export const listing: Read = {
@@ -32,8 +37,9 @@ export async function invoices(db: Db): Promise<Listed[]> {
   return rows.map((r) => cents(r, money))
 }
 
-// The invoices by id, each with its lines and its payments, in the order
-// asked; one the reader cannot read or that is not there is left out.
+// The invoices by id, each with its lines, its tax by levy, the VAT first
+// and each named as the VAT core library names it, and its payments, in
+// the order asked; one the reader cannot read or that is not there is left out.
 export async function invoice(db: Db, ids: readonly string[]): Promise<Detail[]> {
   const found = await db.query<Detail>(
     `SELECT ${listed}, i.series, i.number, i.bill_address, cella.minor(i.net) AS net, cella.minor(i.vat) AS vat, i.reason
@@ -41,11 +47,20 @@ export async function invoice(db: Db, ids: readonly string[]): Promise<Detail[]>
     [ids],
   )
   const lines = await db.query<Lined & { invoice: string }>(
-    `SELECT invoice, n::text AS id, n, description, quantity::text AS quantity, cella.minor(unit_price) AS unit_price,
-            cella.minor(amount) AS amount, invoice.percent(vat_rate)::text AS vat_rate
-     FROM invoice.line WHERE invoice = ANY($1::text[]) ORDER BY invoice, n`,
+    `SELECT l.invoice, l.n::text AS id, l.n, l.description, l.quantity::text AS quantity, cella.minor(l.unit_price) AS unit_price,
+            cella.minor(l.amount) AS amount, invoice.percent(l.vat_rate)::text AS vat_rate,
+            coalesce((SELECT jsonb_agg(jsonb_build_object('levy', s.levy, 'rate', invoice.percent(s.rate)::text) ORDER BY s.levy)
+                      FROM invoice.stacked s WHERE s.invoice = l.invoice AND s.n = l.n), '[]') AS stacked
+     FROM invoice.line l WHERE l.invoice = ANY($1::text[]) ORDER BY l.invoice, l.n`,
     [ids],
   )
+  const levied = await db.query<{ invoice: string; levy: string; tax: string }>(
+    `SELECT invoice, levy, sum(tax)::bigint AS tax FROM invoice.taxed WHERE invoice = ANY($1::text[]) GROUP BY invoice, levy`,
+    [ids],
+  )
+  const at = await levying(db)
+  const order = stack(at).map((l) => l.levy)
+  const rank = (levy: string) => (order.includes(levy) ? order.indexOf(levy) : order.length)
   const payments = await db.query<Received & { invoice: string }>(
     `SELECT invoice, id::text AS id, receipt::int AS receipt, to_char(at, 'YYYY-MM-DD') AS at, cella.minor(amount) AS amount, method, reference
      FROM invoice.payment WHERE invoice = ANY($1::text[]) ORDER BY invoice, at, id`,
@@ -60,6 +75,10 @@ export async function invoice(db: Db, ids: readonly string[]): Promise<Detail[]>
   const by = new Map(found.rows.map((r): [string, Detail] => [r.id, {
     ...cents(r, [...money, 'net', 'vat']),
     lines: lines.rows.filter((l) => l.invoice === r.id).map(({ invoice: _, ...l }) => cents(l, ['unit_price', 'amount'])),
+    levied: levied.rows
+      .filter((t) => t.invoice === r.id)
+      .sort((a, b) => rank(a.levy) - rank(b.levy) || a.levy.localeCompare(b.levy))
+      .map((t) => ({ levy: t.levy, name: named(t.levy, at), tax: whole(t.tax) })),
     payments: payments.rows.filter((p) => p.invoice === r.id).map(({ invoice: _, ...p }) => cents(p, ['amount'])),
     rated: rates.get(r.id) ?? null,
   }]))
@@ -70,22 +89,26 @@ export async function offered(db: Db): Promise<Issuing> {
   const series = await db.query<{ name: string; next: number }>('SELECT name, next FROM invoice.series ORDER BY name DESC')
   const billed = await db.query<{ bill_to: string }>('SELECT DISTINCT bill_to FROM invoice.invoice ORDER BY bill_to')
   const taxing = await db.query<{ destination: boolean }>(`SELECT cella.jurisdiction_data('invoice') ->> 'rates' IS NOT NULL AS destination`)
-  return { series: series.rows, billed: billed.rows.map((r) => r.bill_to), destination: taxing.rows[0].destination }
+  const levies = stack(await levying(db)).map(({ levy, name, standard }) => ({ levy, name, standard }))
+  return { series: series.rows, billed: billed.rows.map((r) => r.bill_to), destination: taxing.rows[0].destination, levies }
 }
 
 // What the invoices' PDFs print, by id, in the order asked: each invoice,
-// its VAT by rate from `invoice.taxed`, and the seller as the invoice
-// issued it; one the reader cannot read or that is not there is left out.
+// its tax by levy and rate from `invoice.taxed`, the VAT first, and the
+// seller as the invoice issued it; one the reader cannot read or that is
+// not there is left out.
 export async function printed(db: Db, ids: readonly string[]): Promise<Printed[]> {
   const found = await invoice(db, ids)
+  const at = await levying(db)
   const taxed = await db.query<Taxed & { invoice: string }>(
-    'SELECT invoice, rate::text AS rate, base::bigint AS base, tax::bigint AS tax FROM invoice.taxed WHERE invoice = ANY($1::text[]) ORDER BY invoice, rate',
+    `SELECT invoice, levy, rate::text AS rate, base::bigint AS base, tax::bigint AS tax FROM invoice.taxed WHERE invoice = ANY($1::text[])
+     ORDER BY invoice, levy <> 'vat', levy, rate`,
     [ids],
   )
   const sellers = await db.query<{ id: string; seller: Seller }>('SELECT id, seller FROM invoice.invoice WHERE id = ANY($1::text[])', [ids])
   const seller = new Map(sellers.rows.map((r) => [r.id, r.seller]))
   return found.flatMap((i) => {
     const sold = seller.get(i.id)
-    return sold ? [{ invoice: i, taxed: taxed.rows.filter((t) => t.invoice === i.id).map(({ invoice: _, ...t }) => cents(t, ['base', 'tax'])), seller: sold }] : []
+    return sold ? [{ invoice: i, taxed: taxed.rows.filter((t) => t.invoice === i.id).map(({ invoice: _, ...t }) => ({ ...cents(t, ['base', 'tax']), name: named(t.levy, at) })), seller: sold }] : []
   })
 }

@@ -14,7 +14,7 @@ names its supplier as text; what it charges and pays in the books is the
 | Entity | Fields | Notes |
 |---|---|---|
 | bill | `id`, `supplier`, `reference`, `issued`, `due`, `label`, `category`, `currency`, `lines[]`, `net`, `vat?`, `total`, `status`, `recorded`, `recorder`, `approved?`, `approver?`, `paid?` | `id` is `bi-0001` and up, its number four digits or more, so `bi-10000` follows `bi-9999`, in every list too, which orders ids by their number, never as text; `reference` is the supplier's own number for it; `category` the account of class 6 it is charged to; `currency` the bill's, the coop's base unless it says otherwise, its amounts and its lines' in that currency's minor units, and the entries recording, approving and paying it carry it |
-| line | `description`, `quantity`, `unit_price`, `amount`, `vat_rate` | `amount` = quantity × unit price, as an invoice's line |
+| line | `description`, `quantity`, `unit_price`, `amount`, `vat_rate`, `stacked[]` | `amount` = quantity × unit price, as an invoice's line; `vat_rate` its VAT's rate and `stacked` each levy its jurisdiction stacks on it, as an invoice's ([stacked taxes](../invoice/index.md#stacked-taxes)) |
 
 A bill's lines, their amounts and their VAT are counted as an invoice's
 are, by the [VAT core library](../../core/libs/vat/index.md): the two feats
@@ -131,9 +131,12 @@ waits on a contact feat.
   (`cella.line_amount`) and VAT rate, a percent with up to three decimals,
   read out with two where it has no third, `20.00`, and its three where
   it has, `8.875` (`bill.percent`).
-- `bill.taxed`: each bill's VAT by rate, the net of its lines at the rate
-  and the tax on it in cents (`cella.line_vat`), adding up to the bill's
-  `vat`. It reads as its reader, so it shows only the records its reader reads.
+- `bill.stacked`: each levy stacked on a line's VAT, its key, never
+  `vat`, and its rate in percent, one row per line and levy, kept with
+  its line.
+- `bill.taxed`: each bill's tax by levy and rate, the net of its lines
+  at the rate and the tax on it in cents (`cella.line_vat`), the VAT,
+  `vat`, and each levy stacked on it, adding up to the bill's `vat`. It reads as its reader, so it shows only the records its reader reads.
 
 Triggers raise SQLSTATE `09000`: a deferred one checks that the lines add
 up to the net and the VAT; `bill.moves` keeps the lifecycle, a bill's
@@ -245,7 +248,10 @@ transaction `write` opens:
   refusal never tells that a bill exists. Inside the transaction a move
   reads the write's verdict date. A record has no state to load: inside
   the transaction it prices its lines
-  by the VAT core library's `priced`, as an invoice's are, sums its
+  by the VAT core library's `priced`, as an invoice's are, each levy
+  stacked on a line by the request's `stacked`, refused first where its
+  jurisdiction, the one its database's record names, does not stack it
+  (`unstacked`), sums its
   amounts, fills in its due day thirty days after the day it bears
   where the supplier named none, reserves its number from `bill.number`
   and names its circle, the root's where it names none, and its
@@ -370,7 +376,8 @@ command's flags, and its body in the description, are those fields
 its `supplier`, `reference`, `issued`, a date, `label` and `category`,
 one of the categories, each required, `due`, a date, and its lines, the
 VAT core library's `lined`, each of `description`, `quantity`,
-`unit_price` and `vat_rate` a list of texts, one per line, which
+`unit_price` and `vat_rate` a list of texts, one per line, and a rate
+for each levy the build's jurisdiction stacks, `qst_rate`, which
 `recorded` declares; an approval and a payment none, their record the
 bill, `acted`, which bill-transaction's declare too; and a body's save
 core body's `saved`. So `cella bill record --help` lists them, and a
@@ -389,7 +396,8 @@ intent](../../core/libs/ui/index.md#immediate-intent)) until the write's answer
 reads the bill again; refused, the bill returns as read. It is laid out as
 `panels` ([record page
 layout](../../../../_corpus/doc/architecture/the-shell.md#record-page-layout)): it
-opens on its Lines, its lines, its VAT by rate where it has several, and
+opens on its Lines, its lines, a column for each levy stacked on them,
+its tax by levy and rate where it has several, and
 its totals ruled off, then its Notes, its body; its postings are its
 Postings tab.
 
@@ -407,8 +415,8 @@ rent for October, 900 € and 180 €.
 
 ## Queries
 
-Its published query ([queries in SQL](../../../../_corpus/doc/architecture/package.md#queries-in-sql)), `server/drivers/pg/007-queries.sql`, `bill.booked`, reads each bill as the books post it, its category, net, VAT and total and the days it was approved and paid, as its reader reads it, under its row-level policy. A graft joining the bill feat reads it only through it, never its table ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)). It is declared among its calls, in `server/api/queries.ts`, and the web shell serves it as any query.
+Its published query ([queries in SQL](../../../../_corpus/doc/architecture/package.md#queries-in-sql)), `server/drivers/pg/007-queries.sql`, `bill.booked`, reads each bill as the books post it, its category, net, VAT and total and the days it was approved and paid, and `bill.levied`, each bill's tax by levy in cents, which bill-transaction posts each to its own account, or with the charge where no credit recovers it, as their reader reads them, under its row-level policy. A graft joining the bill feat reads them only through them, never its table ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)). It is declared among its calls, in `server/api/queries.ts`, and the web shell serves it as any query.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture/sql.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `bill.bills` and `bill.taxes` to the analytics shell: each supplier's bill with its figures and lifecycle, and its VAT by rate. Both are scoped by `circle`, the circle that owns the bill. Each of its views is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture/sql.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `bill.bills` and `bill.taxes` to the analytics shell: each supplier's bill with its figures and lifecycle, and its tax by levy and rate, `levy` its key. Both are scoped by `circle`, the circle that owns the bill. Each of its views is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.

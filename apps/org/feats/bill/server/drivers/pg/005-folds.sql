@@ -3,8 +3,8 @@
 
 -- bill:bill:record: the bill under the id the entry names, in its circle,
 -- in the currency the entry names, the coop's base where it names none,
--- recorded on the entry's day by its actor, and its lines, as the entry
--- keeps them; the feat's trigger puts each line in its bill's circle. A
+-- recorded on the entry's day by its actor, and its lines and each levy
+-- stacked on a line's VAT, as the entry keeps them, in its circle. A
 -- record that merged into a bill recorded before adds nothing.
 CREATE FUNCTION bill.fold_record(entry jsonb) RETURNS void
 LANGUAGE plpgsql AS $$
@@ -21,6 +21,10 @@ BEGIN
   INSERT INTO bill.line (bill, circle, n, description, quantity, unit_price, amount, vat_rate)
   SELECT p ->> 'bill', p ->> 'circle', x.n, x.description, x.quantity, cella.amount(x.unit_price), cella.amount(x.amount), x.vat_rate
   FROM jsonb_to_recordset(p -> 'priced') AS x (n integer, description text, quantity numeric, unit_price bigint, amount bigint, vat_rate numeric);
+  INSERT INTO bill.stacked (bill, circle, n, levy, rate)
+  SELECT p ->> 'bill', p ->> 'circle', x.n, s.levy, s.rate
+  FROM jsonb_to_recordset(p -> 'priced') AS x (n integer, stacked jsonb)
+  CROSS JOIN LATERAL jsonb_to_recordset(coalesce(x.stacked, '[]')) AS s (levy text, rate numeric);
 END
 $$;
 

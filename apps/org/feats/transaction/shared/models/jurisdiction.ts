@@ -13,7 +13,8 @@ export const roles = [
   'customer',
   // What it earns by its services.
   'sales',
-  // The VAT it charges on its sales, owed to the state.
+  // The VAT it charges on its sales, owed to the state: its
+  // jurisdiction's first levy's, `vat`.
   'vat-collected',
   // The VAT it paid on its purchases, owed back by the state.
   'vat-deductible',
@@ -84,11 +85,25 @@ export type AccountsCodes = {
   retained: string[]
 }
 
-// A jurisdiction's data: each role's code in its chart, the codes its VAT
-// return sums where it files one from the journal, and the codes its
-// accounts gather where it draws them from the journal.
+// The accounts of a levy the jurisdiction stacks on its VAT (`qst`, `pst`,
+// the VAT library's `Levy`): what a sale collects of it, owed to its
+// government, and what a purchase paid of it, owed back, which a levy no
+// credit recovers names none of, so what a purchase paid of it is its
+// cost.
+export type LevyAccounts = {
+  collected: string
+  deductible?: string
+}
+
+// A jurisdiction's data: each role's code in its chart; each levy it
+// stacks on its VAT, by its key, with its accounts, the VAT's own, its
+// first levy's, `vat`, being the roles `vat-collected` and
+// `vat-deductible`; the codes its VAT return sums where it files one from
+// the journal; and the codes its accounts gather where it draws them from
+// the journal.
 export type JournalJurisdiction = {
   codes: Record<Role, string>
+  taxes?: Record<string, LevyAccounts>
   vatReturn?: VatReturnCodes
   accounts?: AccountsCodes
 }

@@ -1,5 +1,5 @@
 import type { Form, FormFields } from '@cella/org-db'
-import { lined, lines } from '@cella/org-vat'
+import { lined, taxed } from '@cella/org-vat'
 import { categories, type Act, type Incoming } from '../../shared/models/bill.ts'
 
 // What the shell's forms send, read into the handlers' inputs. A bill's
@@ -8,8 +8,9 @@ import { categories, type Act, type Incoming } from '../../shared/models/bill.ts
 // declared beside it.
 
 // A bill's fields: its supplier, their reference, the day it was issued
-// and the day it is due, a label, its category and its lines, the VAT core
-// library's `lined`.
+// and the day it is due, a label, its category and its lines and the
+// levies stacked on them, the VAT core library's `lined` read by its
+// `taxed`.
 export const recorded = {
   supplier: { kind: 'text', required: true },
   reference: { kind: 'text', required: true },
@@ -25,6 +26,7 @@ export function record(form: Form): Incoming {
   if (!categories.some((c) => c.code === category)) {
     throw new Error(`“${category}” is no category of bill`)
   }
+  const { lines, stacked } = taxed(form)
   return {
     supplier: form.get('supplier').trim(),
     reference: form.get('reference').trim(),
@@ -32,7 +34,8 @@ export function record(form: Form): Incoming {
     due: form.get('due') || undefined,
     label: form.get('label'),
     category,
-    lines: lines(form),
+    lines,
+    ...(stacked.length ? { stacked } : {}),
   }
 }
 

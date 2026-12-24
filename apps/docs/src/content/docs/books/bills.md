@@ -37,7 +37,9 @@ its **Category**, the day it is **Dated** and the day it is **Due**. Its
 **Overview** tab opens on its **Lines**: each line's **Description**,
 **Quantity**, **Unit price**, **VAT** rate and **Amount**, then its VAT
 by rate where it has more than one, and its totals, **Before VAT**,
-**VAT** and **Total**. Below them are its **Notes**, where members
+**VAT** and **Total**; where the coop's province adds a second sales
+tax, as Quebec's QST on the GST, each tax has its own rate column and
+its own total. Below them are its **Notes**, where members
 discuss it. Its activity shows who recorded it, who approved it and
 when it was paid. Its **Postings** tab lists the journal entries it
 posted.
@@ -60,7 +62,9 @@ approved: among them Imprimerie du Parc's paper stock for Brand
    telecoms and software (626), Travel (6251) or Receptions (6257).
 5. For each line, fill in its description, **Quantity**, **Unit price**
    and **VAT %** (20 by default). Use **Add a line** for more, and
-   **Remove line** to drop one.
+   **Remove line** to drop one. In Quebec the rate field is **GST %**
+   (5 by default), and each line also has **QST %** (9.975 by default);
+   clear it on a line that bears no tax.
 6. Choose **Record bill**.
 
 The app works out each line's amount, the VAT by rate, the net and the
@@ -79,7 +83,10 @@ recorded with this form belongs to the assembly.
 The bill is approved today, for its whole total, and its charge is
 posted to the journal in the same step: its category is debited by the
 net and deductible VAT by the VAT, against what the coop owes its
-suppliers (in France, `6xx` and `44566` against `401`). The page shows
+suppliers (in France, `6xx` and `44566` against `401`). Each tax is
+owed back in its own account: in Quebec the GST in `1250` and the QST
+in `1260`. A tax nothing claims back, such as British Columbia's PST,
+is charged to the category with the net. The page shows
 the bill approved at once; if the approval is refused, it returns as it
 was and says why.
 
@@ -128,6 +135,7 @@ adopts by motion, each over the circles it names.
 | The total is above your mandate's limit, or you lack the power in the bill's circle | Someone whose mandate covers the total, in that circle, approves or pays it. |
 | "*period* is closed: *entry* cannot post into it" | The month is closed in the books; the period has to be open on the day you approve or pay. |
 | "“*category*” is no category of bill" | Pick one of the listed categories. |
+| "the jurisdiction stacks no levy *tax* on its VAT" | The coop's province adds no such tax; give the line only the taxes it does. |
 
 ## Where it connects
 

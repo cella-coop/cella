@@ -53,6 +53,22 @@ CREATE TABLE invoice.line (
   CHECK (cella.minor(amount) = cella.line_amount(quantity, cella.minor(unit_price)))
 );
 
+-- Each levy a line bears beside its VAT, where its jurisdiction stacks one
+-- on it (the VAT library's levies): Quebec's QST beside the GST, by its key,
+-- `qst`, and its rate in percent to the thousandth. Its tax is the line's
+-- amount at that rate, rounded by `cella.line_vat` on its own, and the
+-- invoice's `vat` holds every levy's. A line's VAT, the first levy, is its
+-- own `vat_rate`, never a row here.
+CREATE TABLE invoice.stacked (
+  circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
+  invoice text NOT NULL,
+  n integer NOT NULL,
+  levy text NOT NULL CHECK (levy ~ '^[a-z]+$' AND levy <> 'vat'),
+  rate numeric(6, 3) NOT NULL CHECK (rate >= 0),
+  PRIMARY KEY (invoice, n, levy),
+  FOREIGN KEY (invoice, n) REFERENCES invoice.line
+);
+
 -- Money received, a fact from the bank, ordered by its receipt. The bank's
 -- reference names the transfer: the same one recorded twice is one payment.
 CREATE TABLE invoice.payment (
@@ -182,6 +198,17 @@ CREATE TRIGGER stays_issued BEFORE UPDATE ON invoice.invoice
 CREATE TRIGGER stays_issued BEFORE UPDATE OR DELETE ON invoice.line
   FOR EACH ROW EXECUTE FUNCTION invoice.stays_issued();
 
+-- A line's stacked levies are issued with it and never change either.
+CREATE FUNCTION invoice.stays_stacked() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  RAISE EXCEPTION 'the levies on the lines of % never change once issued', OLD.invoice
+    USING ERRCODE = 'triggered_action_exception';
+END
+$$;
+
+CREATE TRIGGER stays_stacked BEFORE UPDATE OR DELETE ON invoice.stacked
+  FOR EACH ROW EXECUTE FUNCTION invoice.stays_stacked();
+
 -- An invoice is voided once. It fires by the columns an update sets, not
 -- by the values it changes, so voiding it again on the day of the first,
 -- for the same reason, is refused too; the reason's redaction sets no
@@ -305,7 +332,7 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
 
 GRANT USAGE ON SCHEMA invoice TO cella_app, cella_guards;
 GRANT SELECT ON ALL TABLES IN SCHEMA invoice TO cella_app, cella_guards;
-GRANT INSERT ON invoice.invoice, invoice.line, invoice.payment, invoice.delivery TO cella_app;
+GRANT INSERT ON invoice.invoice, invoice.line, invoice.stacked, invoice.payment, invoice.delivery TO cella_app;
 GRANT UPDATE (sent, voided, reason) ON invoice.invoice TO cella_app;
 GRANT UPDATE (at) ON invoice.delivery TO cella_app;
 GRANT UPDATE (next) ON invoice.series TO cella_app;

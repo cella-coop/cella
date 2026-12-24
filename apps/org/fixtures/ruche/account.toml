@@ -19,7 +19,12 @@ kind = "asset"
 
 [[account]]
 code = "1250"
-label = "Input tax credits and refunds"
+label = "GST/HST input tax credits"
+kind = "asset"
+
+[[account]]
+code = "1260"
+label = "QST input tax refunds"
 kind = "asset"
 
 [[account]]
@@ -44,7 +49,12 @@ kind = "liability"
 
 [[account]]
 code = "2200"
-label = "GST and QST payable"
+label = "GST/HST payable"
+kind = "liability"
+
+[[account]]
+code = "2210"
+label = "QST payable"
 kind = "liability"
 
 [[account]]

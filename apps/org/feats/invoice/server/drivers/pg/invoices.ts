@@ -36,6 +36,13 @@ const unread = { commitment: null, n: 0 }
 // `invoice.payment` and `invoice.delivery`, on the reader's connection for a load and on a
 // write's transaction for the rest.
 export const postgres: Open = (tx: Db): Invoices => ({
+  // The jurisdiction whose levies a line bears, as the database's record
+  // holds it.
+  async levying() {
+    const { rows } = await tx.query<{ at: string }>('SELECT coalesce(subdivision, country) AS at FROM cella.jurisdiction')
+    return rows[0].at
+  },
+
   // The rate service the build's data names, null where it names none,
   // and the verdict date, as the connection reads them.
   async taxing() {
@@ -56,8 +63,8 @@ export const postgres: Open = (tx: Db): Invoices => ({
     const { number } = spent.rows[0]
     const { rows } = await tx.query<Figures<Omit<Claim, 'number'>> & By>(
       `WITH lines AS (
-         SELECT p.n, p.description, p.quantity, p.unit_price, p.amount, t.rate AS vat_rate, cella.line_vat(p.amount, t.rate) AS vat
-         FROM (${priced('$3')}) p
+         SELECT p.n, p.description, p.quantity, p.unit_price, p.amount, t.rate AS vat_rate, cella.line_vat(p.amount, t.rate) + p.levied AS vat, p.stacked
+         FROM (${priced('$3', '$7')}) p
          CROSS JOIN LATERAL (SELECT CASE WHEN p.n = ANY($5::integer[]) THEN $6::numeric ELSE p.vat_rate END AS rate) t
        ),
        sums AS (SELECT sum(amount)::bigint AS net, sum(vat)::bigint AS vat FROM lines)
@@ -67,10 +74,14 @@ export const postgres: Open = (tx: Db): Invoices => ({
               sums.net::text AS net, (CASE WHEN sums.vat > 0 THEN sums.vat END)::text AS vat, (sums.net + sums.vat)::text AS total,
               (SELECT jsonb_agg(jsonb_build_object('n', l.n, 'description', l.description,
                  'quantity', l.quantity::numeric(12, 3)::text, 'unit_price', l.unit_price, 'amount', l.amount,
-                 'vat_rate', invoice.percent(l.vat_rate)::text) ORDER BY l.n) FROM lines l) AS priced,
+                 'vat_rate', invoice.percent(l.vat_rate)::text)
+                 || CASE WHEN l.stacked IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('stacked',
+                      (SELECT jsonb_agg(jsonb_build_object('levy', s.levy, 'rate', invoice.percent(s.rate)::text) ORDER BY s.levy)
+                       FROM jsonb_to_recordset(l.stacked) AS s (levy text, rate numeric))) END
+                 ORDER BY l.n) FROM lines l) AS priced,
               ${by}
        FROM sums`,
-      [input.series, number, JSON.stringify(input.lines), input.due ?? null, taxed?.lines ?? [], taxed?.rate ?? null],
+      [input.series, number, JSON.stringify(input.lines), input.due ?? null, taxed?.lines ?? [], taxed?.rate ?? null, JSON.stringify(input.stacked ?? [])],
     )
     const { actor, today, ...claim } = rows[0]
     return { claim: { ...figures<Omit<Claim, 'number'>>(claim), number }, by: { actor, today } }
@@ -120,6 +131,12 @@ export const postgres: Open = (tx: Db): Invoices => ({
            INSERT INTO invoice.line (invoice, circle, n, description, quantity, unit_price, amount, vat_rate)
            SELECT made.id, made.circle, l.n, l.description, l.quantity::numeric, cella.amount(l.unit_price), cella.amount(l.amount), l.vat_rate::numeric
            FROM made, jsonb_to_recordset($15::jsonb) AS l (n integer, description text, quantity text, unit_price bigint, amount bigint, vat_rate text)
+         ),
+         stacked AS (
+           INSERT INTO invoice.stacked (invoice, circle, n, levy, rate)
+           SELECT made.id, made.circle, l.n, s.levy, s.rate::numeric
+           FROM made, jsonb_to_recordset($15::jsonb) AS l (n integer, stacked jsonb)
+           CROSS JOIN LATERAL jsonb_to_recordset(coalesce(l.stacked, '[]')) AS s (levy text, rate text)
          ),
          rated AS (
            INSERT INTO invoice.rated (invoice, circle, service, jurisdiction, code, rate, day)

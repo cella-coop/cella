@@ -1,6 +1,6 @@
 +++
 title = "bill-transaction"
-updated = 2026-12-22
+updated = 2026-12-24
 +++
 
 A bill's approval and its payment post balanced entries, in the same
@@ -23,8 +23,17 @@ For a French SCOP's chart:
 | approval (charge) | its category (`6xx`), the net; `44566` deductible VAT, the VAT | `401` suppliers, the total |
 | payment | `401`, the total | `512` the bank, the total |
 
-The charge moves the income statement by the bill's net, the day it is
-approved; the payment moves only the balance sheet.
+The charge debits the tax levy by levy, from bill's `bill.levied`, each
+to the account the journal's data names it owed back in,
+`transaction.levy_code(levy, 'deductible')`: the VAT to `vat-deductible`,
+and in Quebec the GST to `1250` and the QST to `1260`, each apart
+([taxes](../../feats/transaction/index.md#taxes)). A levy no credit
+recovers, British Columbia's PST, names no such account: its tax is
+charged with the category, a cost.
+
+The charge moves the income statement by the bill's net and any tax no
+credit recovers, the day it is approved; the payment moves only the
+balance sheet.
 
 ## Schema
 

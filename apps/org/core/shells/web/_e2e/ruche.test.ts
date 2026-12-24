@@ -4,15 +4,21 @@
 // ledger's feats hold their data, and seeded from its fixture, founded as
 // a worker cooperative under Quebec's Cooperatives Act with every default
 // of the form taken. Its books post to the Canadian chart, a sale's GST
-// and QST owed in one account, and a member pays a supplier within their
-// mandate's limit, the entry the supplier role debited and the bank
-// credited in the Canadian codes, while a payment beyond it is refused. A
-// member issues an invoice at Quebec's 14.975 %, the province's sum the
-// VAT library holds, its tax posted to 2200, and its GST/HST number
-// printed, since a line carries tax; a line delivered in Ontario names
-// the HST there. The tree's build, Lanterne's, refuses to migrate its
-// database, so the tree's shell never serves it: a shell serves Ruche
-// once built from its own app.toml. Run by `cella test e2e ruche`.
+// and the QST stacked on it each owed in its own account, and a member
+// pays a supplier within their mandate's limit, the entry the supplier
+// role debited and the bank credited in the Canadian codes, while a
+// payment beyond it is refused. A member issues an invoice, a line's GST
+// and the QST stacked on it each its own tax, posted to 2200 and 2210,
+// and its GST/HST number printed, since a line carries tax; a line
+// delivered in Ontario names the HST there, in the GST's account, and
+// stacks no QST; a levy Quebec does not stack is refused. A member
+// records a supplier's bill taxed alike and another approves it, its GST
+// and QST each posted to its own input credit, 1250 and 1260; and the
+// return reads each levy apart, month by month, what it collected, what
+// is owed back of it and what is owed. The tree's build, Lanterne's,
+// refuses to migrate its database, so the tree's shell never serves it: a
+// shell serves Ruche once built from its own app.toml. Run by `cella test
+// e2e ruche`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -21,25 +27,33 @@ import pg from 'pg'
 import { fixture, signer } from '@cella/org-sign'
 import * as transactionApi from '@cella/org-transaction/api'
 import * as postedApi from '@cella/org-graft-invoice-transaction/api'
+import * as billApi from '@cella/org-bill/api'
+import * as billTransactionApi from '@cella/org-graft-bill-transaction/api'
 import { single, type Deps } from '@cella/org-db'
 import { cella } from './cluster.ts'
+import { reader } from './lanterne.ts'
 
 const repo = new URL('../../../../../../', import.meta.url).pathname
 const name = `${process.env.PGDATABASE ?? 'cella'}_ruche`
 const youssef = 'youssef@ruche.example'
+const camille = 'camille@ruche.example'
 
 // Transaction's command, called with one item, answering its write's outcome.
 const pay = single(transactionApi.pay)
 // An invoice issued and posted to the books in one write, as the shell's
 // form issues it where the books are installed.
 const issue = single(postedApi.issue)
+// A supplier's bill recorded, and approved, which charges it to the books.
+const record = single(billApi.record)
+const approve = single(billTransactionApi.approve)
 
 let su: pg.Client
 let app: pg.Client
 const all = async <R>(sql: string, values: unknown[] = []) => (await su.query(sql, values)).rows as R[]
 const one = async <R>(sql: string, values: unknown[] = []) => (await all<R>(sql, values))[0]
 const head = async () => Number((await one<{ n: string }>('SELECT n FROM cella.head')).n)
-const as = (actor: string, label = 'laptop'): Deps => ({ db: app, actor, sign: signer('ruche.example', actor, fixture(actor, label)) })
+// Its load reads as the actor, as the shell's reader does.
+const as = (actor: string, label = 'laptop'): Deps => ({ db: reader(app, actor), actor, sign: signer('ruche.example', actor, fixture(actor, label)) })
 const reason = (o: { state: string }) => (o as { reason?: string }).reason ?? ''
 
 before(async () => {
@@ -81,8 +95,16 @@ test('Ruche\'s database holds its jurisdiction record, Canada, Quebec and Montr�
     'member-current': '2500',
   })
   assert.deepEqual(await one(`SELECT account.code('paid-capital') AS code`), { code: '3100' })
-  // Quebec's GST and QST on a line, 14.975 %: 599 CAD on 4 000 CAD.
-  assert.deepEqual(await one('SELECT cella.line_vat(400000, 14.975) AS vat'), { vat: '59900' })
+  // Each levy in its own accounts: the GST's the VAT's roles, the QST
+  // stacked on it its own.
+  assert.deepEqual(await all('SELECT levy, kind, code FROM transaction.levies() ORDER BY levy, kind'), [
+    { levy: 'qst', kind: 'collected', code: '2210' },
+    { levy: 'qst', kind: 'deductible', code: '1260' },
+    { levy: 'vat', kind: 'collected', code: '2200' },
+    { levy: 'vat', kind: 'deductible', code: '1250' },
+  ])
+  // Each levy rounded on its own: 200 CAD of GST and 399 CAD of QST on 4 000 CAD.
+  assert.deepEqual(await one('SELECT cella.line_vat(400000, 5) AS gst, cella.line_vat(400000, 9.975) AS qst'), { gst: '20000', qst: '39900' })
 })
 
 test('Ruche is founded as a worker cooperative, every default of its form taken', async () => {
@@ -96,7 +118,7 @@ test('Ruche is founded as a worker cooperative, every default of its form taken'
   assert.deepEqual(await one(`SELECT c.procedure FROM circle.circle c WHERE c.assembly`), { procedure: 'consent' })
 })
 
-test('its books post to the Canadian chart: the members\' capital under 3100, a sale\'s GST and QST owed in 2200', async () => {
+test('its books post to the Canadian chart: the members\' capital under 3100, a sale\'s GST owed in 2200 and its QST in 2210', async () => {
   assert.deepEqual(
     await all(`SELECT code, holder FROM account.account WHERE parent = account.code('paid-capital') ORDER BY code`),
     [
@@ -113,7 +135,8 @@ test('its books post to the Canadian chart: the members\' capital under 3100, a 
     '1010': 759900,
     '1200': 0,
     '2000': -60000,
-    '2200': -59900,
+    '2200': -20000,
+    '2210': -39900,
     '3101': -100000,
     '3102': -100000,
     '3103': -100000,
@@ -140,37 +163,91 @@ test('a member pays the illustrator within their mandate\'s 2 000 CAD, posted to
   assert.equal(await head(), before)
 })
 
-test('a member issues an invoice at Quebec\'s 14.975 %, posted to 2200 and printing the GST/HST number, and a line delivered in Ontario names the HST there', async () => {
+test('a member issues an invoice, its GST posted to 2200 and the QST stacked on it to 2210, printing the GST/HST number, and a line delivered in Ontario names the HST there', async () => {
   const sold = {
     series: 'A-2026',
     bill_to: 'Coopérative d\'habitation du Plateau',
     bill_address: '1200 avenue du Mont-Royal Est\nMontréal (Québec) H2J 1Y1',
     label: 'Website and printed brochures',
     lines: [
-      { description: 'Website build', quantity: '1', unit_price: 4000_00, vat_thousandths: 14_975 },
+      { description: 'Website build', quantity: '1', unit_price: 4000_00, vat_thousandths: 5_000 },
       { description: 'Brochures for the Ottawa office', quantity: '2', unit_price: 150_00, vat_thousandths: 13_000 },
     ],
+    stacked: [{ line: 1, levy: 'qst', thousandths: 9_975 }],
   }
+  // A levy Quebec does not stack is refused before a number is spent.
+  const before = await head()
+  const stray = await issue({ ...sold, stacked: [{ line: 1, levy: 'pst', thousandths: 7_000 }] }, as(youssef))
+  assert.equal(stray.state, 'refused')
+  assert.match(reason(stray), /the jurisdiction stacks no levy pst on its VAT/)
+  assert.equal(await head(), before)
   const out = await issue(sold, as(youssef))
   assert.equal(out.state, 'settled', reason(out))
   const made = out.state === 'settled' ? out.value : null
-  // 599 CAD on the website, 39 CAD of HST on 300 CAD of brochures.
+  // 200 CAD of GST and 399 CAD of QST on the website, 39 CAD of HST on
+  // 300 CAD of brochures.
   assert.deepEqual({ invoice: made?.invoice, currency: made?.currency, net: made?.net, vat: made?.vat, total: made?.total }, {
     invoice: 'A-2026-0001', currency: 'CAD', net: 4300_00, vat: 638_00, total: 4938_00,
   })
   assert.deepEqual(
     await all(`SELECT n, invoice.percent(vat_rate)::text AS rate FROM invoice.line WHERE invoice = 'A-2026-0001' ORDER BY n`),
-    [{ n: 1, rate: '14.975' }, { n: 2, rate: '13.00' }],
+    [{ n: 1, rate: '5.00' }, { n: 2, rate: '13.00' }],
   )
+  assert.deepEqual(await all(`SELECT n, levy, invoice.percent(rate)::text AS rate FROM invoice.stacked WHERE invoice = 'A-2026-0001' ORDER BY n`), [
+    { n: 1, levy: 'qst', rate: '9.975' },
+  ])
+  assert.deepEqual(await all(`SELECT levy, rate::text AS rate, base, tax FROM invoice.taxed WHERE invoice = 'A-2026-0001' ORDER BY levy, rate`), [
+    { levy: 'qst', rate: '9.975', base: '400000', tax: '39900' },
+    { levy: 'vat', rate: '13.00', base: '30000', tax: '3900' },
+    { levy: 'vat', rate: '5.00', base: '400000', tax: '20000' },
+  ])
   assert.deepEqual(await one(`SELECT seller ->> 'vat' AS vat FROM invoice.invoice WHERE id = 'A-2026-0001'`), { vat: '000000000 RT0001' })
   assert.deepEqual(
     await all('SELECT account, side, cella.minor(amount) AS cents FROM transaction.line WHERE entry = $1 ORDER BY account', [made?.entry]),
     [
       { account: '1200', side: 'debit', cents: '493800' },
-      { account: '2200', side: 'credit', cents: '63800' },
+      { account: '2200', side: 'credit', cents: '23900' },
+      { account: '2210', side: 'credit', cents: '39900' },
       { account: '4000', side: 'credit', cents: '430000' },
     ],
   )
+})
+
+test('a member records a printer\'s bill, its GST and the QST stacked on it, and another approves it, each tax posted to its own input credit', async () => {
+  const recorded = await record({
+    supplier: 'Imprimerie du Mile End',
+    reference: 'IME-2026-0412',
+    issued: '2026-10-20',
+    label: 'Brochures printed for the housing coop',
+    category: '6200',
+    lines: [{ description: 'Brochures, 500 copies', quantity: '1', unit_price: 1000_00, vat_thousandths: 5_000 }],
+    stacked: [{ line: 1, levy: 'qst', thousandths: 9_975 }],
+  }, as(youssef))
+  assert.equal(recorded.state, 'settled', reason(recorded))
+  const bill = recorded.state === 'settled' ? recorded.value : null
+  // 50 CAD of GST and 99.75 CAD of QST on 1 000 CAD.
+  assert.deepEqual({ net: bill?.net, vat: bill?.vat, total: bill?.total }, { net: 1000_00, vat: 149_75, total: 1149_75 })
+  const approved = await approve({ bill: bill?.bill ?? '' }, as(camille))
+  assert.equal(approved.state, 'settled', reason(approved))
+  const entry = (await one<{ entry: string }>(`SELECT entry FROM bill_transaction.posting WHERE bill = $1 AND event = 'charge'`, [bill?.bill])).entry
+  assert.deepEqual(
+    await all('SELECT account, side, cella.minor(amount) AS cents FROM transaction.line WHERE entry = $1 ORDER BY account', [entry]),
+    [
+      { account: '1250', side: 'debit', cents: '5000' },
+      { account: '1260', side: 'debit', cents: '9975' },
+      { account: '2000', side: 'credit', cents: '114975' },
+      { account: '6200', side: 'debit', cents: '100000' },
+    ],
+  )
+})
+
+test('the return reads each levy apart, by month: what it collected, what is owed back of it and what is owed', async () => {
+  assert.deepEqual(await all('SELECT month, levy, collected, deductible, owed FROM transaction.taxes ORDER BY month, levy'), [
+    { month: '2026-09', levy: 'qst', collected: '39900', deductible: '0', owed: '39900' },
+    { month: '2026-09', levy: 'vat', collected: '20000', deductible: '0', owed: '20000' },
+    { month: '2026-10', levy: 'qst', collected: '39900', deductible: '9975', owed: '29925' },
+    { month: '2026-10', levy: 'vat', collected: '23900', deductible: '5000', owed: '18900' },
+  ])
 })
 
 test('the tree\'s build, Lanterne\'s, refuses to migrate Ruche\'s database, so its shell, which migrates first, never serves it', async () => {

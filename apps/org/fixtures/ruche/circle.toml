@@ -28,7 +28,8 @@ since = 2026-09-01
 [install]
 feats = "finance, invoice"
 
-# What the assembly enables: the books, and the invoices they post.
+# What the assembly enables: the books, and the invoices and bills they
+# post.
 [[enable]]
 circle = "ag"
-features = "account, transaction, invoice"
+features = "account, transaction, invoice, bill"

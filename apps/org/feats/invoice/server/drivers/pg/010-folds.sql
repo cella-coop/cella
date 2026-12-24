@@ -5,7 +5,8 @@
 -- handler runs, `invoice.spend`, which must make the invoice the entry
 -- names; then the invoice and its lines as the entry keeps them, in the
 -- currency the entry names, the coop's base where it names none, issued
--- on its day, the seller's mentions as they were kept, the sales tax a
+-- on its day, each levy stacked on a line's VAT as the line keeps it
+-- (`stacked`), the seller's mentions as they were kept, the sales tax a
 -- rate service gave it where it was taxed at its destination, and the
 -- name and address it bills as their commitments.
 CREATE FUNCTION invoice.fold_issue(entry jsonb) RETURNS void
@@ -29,6 +30,10 @@ BEGIN
   INSERT INTO invoice.line (invoice, n, description, quantity, unit_price, amount, vat_rate)
   SELECT p ->> 'invoice', x.n, x.description, x.quantity, cella.amount(x.unit_price), cella.amount(x.amount), x.vat_rate
   FROM jsonb_to_recordset(p -> 'priced') AS x (n integer, description text, quantity numeric, unit_price bigint, amount bigint, vat_rate numeric);
+  INSERT INTO invoice.stacked (invoice, n, levy, rate)
+  SELECT p ->> 'invoice', x.n, s.levy, s.rate
+  FROM jsonb_to_recordset(p -> 'priced') AS x (n integer, stacked jsonb)
+  CROSS JOIN LATERAL jsonb_to_recordset(coalesce(x.stacked, '[]')) AS s (levy text, rate numeric);
   INSERT INTO invoice.rated (invoice, service, jurisdiction, code, rate, day)
   SELECT p ->> 'invoice', r.service, r.jurisdiction, r.code, r.rate, r.day
   FROM jsonb_to_record(p -> 'rated') AS r (service text, jurisdiction text, code text, rate numeric, day date)

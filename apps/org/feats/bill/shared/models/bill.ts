@@ -1,5 +1,5 @@
 import type { Tone } from '@cella/org-ui'
-import type { Line, Taxed } from '@cella/org-vat'
+import type { Line, Stacked, Taxed } from '@cella/org-vat'
 import { status } from './status.ts'
 
 // In the lifecycle's order.
@@ -52,18 +52,25 @@ export interface Lined {
   unit_price: number
   amount: number
   vat_rate: string
+  // Each levy stacked on its VAT, by its key, and its rate in percent.
+  stacked: { levy: string; rate: string }[]
 }
 
 export interface Detail extends Listed {
   lines: Lined[]
-  taxed: Taxed[]
+  // Its tax by levy and rate, the VAT first, each levy with the name it
+  // prints.
+  taxed: (Taxed & { name: string })[]
 }
 
 // What recording a bill offers: the suppliers already billing the coop,
-// and the day.
+// the day, and the levies a line bears.
 export interface Recording {
   suppliers: string[]
   today: string
+  // The levies the coop's jurisdiction taxes a line with, the VAT first,
+  // each by its key, the name a form labels it by and its standard rate.
+  levies: { levy: string; name: string; standard: string }[]
 }
 
 // A supplier's bill as it comes, to record.
@@ -78,6 +85,10 @@ export interface Incoming {
   label: string
   category: string
   lines: Line[]
+  // Each levy its jurisdiction stacks on a line's VAT that the line bears,
+  // Quebec's QST beside the GST, by the line's number from 1; a line bears
+  // none it is not named for.
+  stacked?: Stacked[]
   // The circle whose purchase it is, by id; the root's, the assembly's,
   // when none is named.
   circle?: string | null

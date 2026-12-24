@@ -70,13 +70,14 @@ a society holds no legal reserve the law requires, so `legal-reserve` is
 its general reserve, and `work-share` is the dividend it owes its
 members of a year's profits. Canada fills it in
 `shared/models/jurisdictions/ca.ts` with the United States' customary
-codes: no law sets its chart either; `vat-collected` is the GST and HST,
-and in Quebec the QST, a sale collects, one account for both, as a line
-carries their sum, and `vat-deductible` the input tax credits and
-refunds the state owes, `vat-due` the net tax a filed return
-leaves owed or owed back; `work-share` is the patronage refunds payable,
-and `social` the source deductions withheld and the employer's own. No
-province's code differs from the country's. A
+codes: no law sets its chart either; `vat-collected` is the GST or the
+HST a sale collects, `vat-deductible` the input tax credits the state
+owes and `vat-due` the net tax a filed return leaves owed or owed back;
+`work-share` is the patronage refunds payable, and `social` the source
+deductions withheld and the employer's own. No province's code for a
+role differs from the country's; Quebec, British Columbia, Saskatchewan
+and Manitoba each name the accounts of the levy they stack on the GST
+([taxes](#taxes)). A
 country's file is its `Levels` (`@cella/org-models`), keyed by level:
 the country, by its ISO 3166-1 code, whole in the shape; a state or
 province, by its ISO 3166-2 code, and a locality, by its name after its
@@ -108,6 +109,34 @@ United States', the UK's and Canada's:
 | `capital-called` | what the members owe of the capital called | `4562` | `5580` | `1400` | `1150` | `1400` |
 | `capital-repayable` | what the coop owes a departed member of their capital | `4567` | `502` | `2400` | `2320` | `2400` |
 | `member-current` | members' current accounts, their draws | `455` | `551` | `2500` | `1170` | `2500` |
+
+### Taxes
+
+Each tax a jurisdiction levies is a levy, keyed as the [VAT core
+library](../../core/libs/vat/index.md#levies) keys it. Its value-added
+tax, `vat`, posts to the roles `vat-collected` and `vat-deductible`;
+each levy it stacks on it names its own accounts in the data, `taxes`,
+by its key: `collected`, the account a sale's tax is owed in, and
+`deductible`, the one a purchase's is owed back in, or none where no
+credit recovers it, so a purchase's tax of it is its cost and its bill
+charges it with its category. `transaction.levy_code(levy, kind)` gives
+a levy's code, its `vat` the roles' and any other's from `taxes`,
+refusing a levy the data maps no `collected` account to, and a null
+`deductible` where it has none; `transaction.levies()` lists each levy's
+codes. Every graft that posts a document's tax posts each levy to its
+own account by it, as invoice-transaction posts a sale's and
+bill-transaction a purchase's.
+
+| Province | Levy | `collected` | `deductible` |
+|---|---|---|---|
+| `CA-QC` | `qst`, the QST | `2210` | `1260`, input tax refunds |
+| `CA-BC`, `CA-SK`, `CA-MB` | `pst`, the PST or RST | `2220` | none |
+
+The return, `transaction.taxes`, reads what each levy's accounts moved
+by month: what it `collected` on sales, what is `deductible`, owed back
+on purchases, and what is `owed`, the first less the second, one row
+per month and levy, each levy filed apart, the GST's to the Canada
+Revenue Agency and the QST's to Revenu Québec.
 
 ## Lifecycle
 
@@ -756,7 +785,7 @@ its folders are its layers. Its package sits at its own folder, its
 
 ## Queries
 
-The journal's published queries ([queries in SQL](../../../../_corpus/doc/architecture/package.md#queries-in-sql)), `server/drivers/pg/012-queries.sql`, read each entry and each line as their reader reads them, under their row-level policies: `transaction.entries`, each entry, its date and its label, and `transaction.lines`, each line, its account, side and amount. A graft joining the journal reads it only through them, never its tables ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)). Its guard queries, `transaction.journal_entries` and `transaction.journal_lines`, read every entry and every line as their owner, for a guard that judges the books past what any actor reads, as a correction's cash or the legal reserve, and only `cella_guards` reads them. The queries are declared among its calls, in `server/api/queries.ts`, and the web shell serves each as any query.
+The journal's published queries ([queries in SQL](../../../../_corpus/doc/architecture/package.md#queries-in-sql)), `server/drivers/pg/012-queries.sql`, read each entry and each line as their reader reads them, under their row-level policies: `transaction.entries`, each entry, its date and its label, and `transaction.lines`, each line, its account, side and amount; and `transaction.taxes`, the return, each levy's tax collected, deductible and owed by month ([taxes](#taxes)). A graft joining the journal reads it only through them, never its tables ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)). Its guard queries, `transaction.journal_entries` and `transaction.journal_lines`, read every entry and every line as their owner, for a guard that judges the books past what any actor reads, as a correction's cash or the legal reserve, and only `cella_guards` reads them. The queries are declared among its calls, in `server/api/queries.ts`, and the web shell serves each as any query.
 
 A graft calls `transaction.amount` too, an entry's amount, what its debits add up to, whole for whoever calls it: a function that runs as its owner and declares what it shares, `'audience: shared by entry: …'`, which the app alone may call ([queries in SQL](../../../../_corpus/doc/architecture/package.md#queries-in-sql)).
 

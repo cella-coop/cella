@@ -16,7 +16,7 @@ export const contract: Record<string, Query> = {
     view: 'bill.taxes',
     published: true,
     by: [],
-    columns: ['bill', 'rate', 'base', 'tax', 'circle', 'currency'],
+    columns: ['bill', 'rate', 'base', 'tax', 'circle', 'currency', 'levy'],
     order: [],
   },
 }

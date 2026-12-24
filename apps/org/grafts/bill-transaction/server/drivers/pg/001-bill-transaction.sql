@@ -15,23 +15,36 @@ COMMENT ON TABLE bill_transaction.posting IS 'link: entry = transaction.entry.id
 
 -- The lines a bill's event posts, each role to its code in the
 -- jurisdiction's chart (`transaction.code`): its approval charges its
--- category by the net and deductible VAT (`vat-deductible`, 44566 in
--- France) by the VAT, owed to the supplier (`supplier`, 401) in all; its
+-- category by the net, and each levy's deductible account by its tax
+-- (`transaction.levy_code`), the deductible VAT (`vat-deductible`, 44566
+-- in France) by the VAT and each levy the jurisdiction stacks on it,
+-- Quebec's QST beside the GST, its own, but a levy no credit recovers,
+-- whose tax is charged to the category with the net, as British
+-- Columbia's PST is; owed to the supplier (`supplier`, 401) in all; its
 -- payment settles what is owed them from the bank (`bank`, 512). It
--- reads the bill through bill's published `bill.booked`, as its reader
--- reads it, and an entry's lines through the journal's `transaction.lines`.
+-- reads the bill through bill's published `bill.booked` and
+-- `bill.levied`, as its reader reads them, and an entry's lines through
+-- the journal's `transaction.lines`.
 CREATE FUNCTION bill_transaction.lines(ref text, event text)
 RETURNS TABLE (account text, side text, cents bigint)
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT x.account, x.side, x.cents
   FROM bill.booked b
-  CROSS JOIN LATERAL (VALUES
-    ('charge', b.category, 'debit', cella.minor(b.net)),
-    ('charge', transaction.code('vat-deductible'), 'debit', cella.minor(b.vat)),
-    ('charge', transaction.code('supplier'), 'credit', cella.minor(b.total)),
-    ('payment', transaction.code('supplier'), 'debit', cella.minor(b.total)),
-    ('payment', transaction.code('bank'), 'credit', cella.minor(b.total))
+  CROSS JOIN LATERAL (
+    SELECT 'charge', b.category, 'debit', cella.minor(b.net) + coalesce((
+      SELECT sum(t.cents) FROM bill.levied t WHERE t.id = b.id AND transaction.levy_code(t.levy, 'deductible') IS NULL
+    ), 0)::bigint
+    UNION ALL
+    SELECT 'charge', transaction.levy_code(t.levy, 'deductible'), 'debit', t.cents
+    FROM bill.levied t
+    WHERE t.id = b.id AND t.cents > 0 AND transaction.levy_code(t.levy, 'deductible') IS NOT NULL
+    UNION ALL
+    SELECT * FROM (VALUES
+      ('charge', transaction.code('supplier'), 'credit', cella.minor(b.total)),
+      ('payment', transaction.code('supplier'), 'debit', cella.minor(b.total)),
+      ('payment', transaction.code('bank'), 'credit', cella.minor(b.total))
+    ) v
   ) x (event, account, side, cents)
   WHERE b.id = ref AND x.event = lines.event AND x.cents IS NOT NULL;
 END;

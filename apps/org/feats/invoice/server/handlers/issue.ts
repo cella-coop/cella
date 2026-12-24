@@ -1,4 +1,5 @@
 import { atomic, call, personal, refusal, type Called, type Deps, type Write } from '@cella/org-db'
+import { unstacked } from '@cella/org-vat'
 import type { Issue, Issued, Rated } from '../../shared/models/invoice.ts'
 import { actions } from '../../shared/models/commands.ts'
 import type { Claim, Invoices, Open, Services, Taxing } from '../ports/index.ts'
@@ -20,14 +21,24 @@ type Loaded = { rated: Rated; taxing: Taxing } | null
 
 const unserved = 'Leave the destination out and type each line\'s rate.'
 
-// Reads the sales tax at the destination an issue names, before its
-// transaction, so none waits on the network (index.md, "Sales tax"): the
-// lines it falls on, every line where it names none, each one the invoice
-// holds, and nothing read where it names no line; the rate service the
-// coop's data names and the verdict date, as the reader reads them; then
-// the rate that service gives there, refused where the day it read it for
-// is not the verdict date. Each refusal says what would fix it.
+// Refuses a levy stacked on a line the issue does not hold, one its
+// jurisdiction does not stack, the one its database's record names, or one
+// named twice on a line, as the VAT core library's `unstacked` reads
+// them; then reads the sales tax at the destination an issue names,
+// before its transaction, so none waits on the network (index.md, "Sales
+// tax"): the lines it falls on, every line where it names none, each one
+// the invoice holds, and nothing read where it names no line; the rate
+// service the coop's data names and the verdict date, as the reader reads
+// them; then the rate that service gives there, refused where the day it
+// read it for is not the verdict date. Each refusal says what would fix
+// it.
 async function rating(input: Issue, port: Invoices, services: Services): Promise<Loaded> {
+  if (input.stacked?.length) {
+    const wrong = unstacked(input.stacked, input.lines.length, await port.levying())
+    if (wrong) {
+      throw refusal(wrong.reason, wrong.fix)
+    }
+  }
   const at = input.destination
   if (!at) {
     return null

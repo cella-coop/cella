@@ -21,8 +21,9 @@ Montréal, its seat; the Canadian dollar, a calendar year and money
 rounded to the cent half away from zero.
 `cella db reset --seed ruche` migrates its database under that file, so
 the database holds that record and the ledger's feats' data for it,
-`transaction`'s, `account`'s and `invoice`'s, Canada's, which no province
-changes
+`transaction`'s, `account`'s and `invoice`'s, Canada's, which Quebec
+changes only by naming the accounts of the QST it stacks on the GST,
+`transaction`'s `taxes`
 ([the jurisdiction record](../../../../_corpus/doc/architecture/locales.md#the-jurisdiction-record)).
 
 The tree's build is Lanterne's: its record is France's. That build
@@ -30,7 +31,8 @@ refuses to migrate Ruche's database, naming both records, so the tree's
 shell never serves it. A shell serves Ruche once built from its own
 file, `cella registry --app apps/org/fixtures/ruche/app.toml`, which
 writes Canada and Quebec into the libraries, so a line left without a
-rate takes Quebec's 14.975 %, the GST and the QST summed, and the shell
+rate takes the GST's 5 % and the QST's 9.975 % stacked on it, each its
+own tax, and the shell
 writes days and amounts in Canada's English, 2026-10-16 and $1,234.56;
 `cella registry` writes Lanterne's build back. The language a province's
 law asks of a coop's papers, French in Quebec, is not yet the build's.
@@ -44,18 +46,20 @@ law asks of a coop's papers, French in Quebec, is not yet the build's.
   `worker-coop-qc`
   ([legal forms](../../../../_corpus/doc/forms.md#worker-cooperative-quebec)),
   a capital clause (a share is worth 100 CAD, each member holds at least
-  ten), a mandate letting any member pay a supplier up to 2 000 CAD a
-  write, one granting them `post-approved`, so the payment's entry
-  posts in the books with it, and one letting any member issue invoices.
+  ten), mandates letting any member record a supplier's bill, approve
+  one and pay a supplier up to 2 000 CAD a write, one granting them
+  `post-approved`, so the entry of a bill they approve or pay posts in
+  the books with it, and one letting any member issue invoices.
 - **Its installs**: the finance category and the invoices, `invoice`,
   and the assembly enables the books, `account` and `transaction`, and
-  the invoices they post.
+  the invoices and bills they post.
 - **Its books**: a chart in the four-digit numbering Canadian small
   businesses keep, each code the one Canada's data maps a role to, the
   members' capital accounts under the members' capital, `3100`, and a
   journal of four entries: the members' capital paid in, a website sold
-  with its GST and QST owed in `2200`, its payment, and an
-  illustrator's bill left owed.
+  with its GST owed in `2200` and its QST in `2210`, its payment, and an
+  illustrator's bill left owed. Each levy's input credit is its own
+  account too, the GST's `1250` and the QST's `1260`.
 - **Its invoices**: the series `A-2026`, none issued yet. Its invoices
   carry the mentions Canada's data asks, its legal name and seat, and
   its GST/HST registration number where a line carries tax
@@ -68,11 +72,17 @@ Lanterne's alone (`tools/fixture-check.mjs`).
 
 `cella test e2e ruche` resets a database of its own and seeds Ruche into
 it, then reads its record, Canada, Quebec and Montréal, in Canadian
-dollars, and its codes from it, and a line's tax at Quebec's 14.975 %;
-its founding on `worker-coop-qc` with every default taken, and its
-books in the Canadian chart; a member pays the illustrator, posted to `2000` and `1010`, and a payment past
-their mandate's limit is refused; a member issues an invoice, its
-website at Quebec's 14.975 % and its brochures delivered in Ontario at
-the HST's 13 %, the tax posted to `2200` and the seller's GST/HST
-number kept with it; the tree's build's migration of its database is
-refused, naming both records; and its log verifies.
+dollars, and its codes from it, each levy's accounts and a line's GST
+and QST, each rounded on its own; its founding on `worker-coop-qc` with
+every default taken, and its books in the Canadian chart; a member pays
+the illustrator, posted to `2000` and `1010`, and a payment past their
+mandate's limit is refused; a member issues an invoice, its website at
+the GST's 5 % with the QST's 9.975 % stacked on it and its brochures
+delivered in Ontario at the HST's 13 %, the GST and HST posted to `2200`
+and the QST to `2210`, and the seller's GST/HST number kept with it,
+after a levy Quebec does not stack is refused; a member records a
+printer's bill taxed alike and another approves it, its GST posted to
+`1250` and its QST to `1260`; the return reads each levy apart by month,
+what it collected, what is owed back and what is owed; the tree's
+build's migration of its database is refused, naming both records; and
+its log verifies.

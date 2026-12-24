@@ -1,5 +1,5 @@
 import { base, minor, type Form, type FormFields } from '@cella/org-db'
-import { lined, lines } from '@cella/org-vat'
+import { lined, taxed } from '@cella/org-vat'
 import type { Destination, Issue, Payment, Send, Void } from '../../shared/models/invoice.ts'
 
 // What the shell's forms send, read into the handlers' inputs, each
@@ -10,7 +10,8 @@ import type { Destination, Issue, Payment, Send, Void } from '../../shared/model
 // bill's are.
 
 // An invoice's fields: its series, whom it bills and at what address, a
-// label, the day it is due, its lines, the VAT core library's `lined`, and
+// label, the day it is due, its lines and the levies stacked on them, the
+// VAT core library's `lined` read by its `taxed`, and
 // where the sale is delivered, its street, city and ZIP code, where the
 // coop's data taxes a sale at its destination (index.md, "Sales tax").
 export const issued = {
@@ -44,13 +45,15 @@ function destination(form: Form): Destination | undefined {
 
 export const issue = (form: Form): Issue => {
   const at = destination(form)
+  const { lines, stacked } = taxed(form)
   return {
     series: form.get('series'),
     bill_to: form.get('bill_to'),
     bill_address: form.get('bill_address').replace(/\r\n?/g, '\n'),
     label: form.get('label'),
     due: form.get('due') || undefined,
-    lines: lines(form),
+    lines,
+    ...(stacked.length ? { stacked } : {}),
     ...(at ? { destination: at } : {}),
   }
 }

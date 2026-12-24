@@ -17,6 +17,9 @@ export interface Priced {
   unit_price: number
   amount: number
   vat_rate: string
+  // Each levy stacked on its VAT, by its key and its rate as its text,
+  // where it bears any.
+  stacked?: { levy: string; rate: string }[]
 }
 
 // What a record needs before evolve makes it: its number, reserved, its
@@ -40,6 +43,11 @@ export interface Claim {
 // never by how a system does it (architecture/package.md, "Ports and drivers, laid out").
 // Its pg driver, `drivers/pg/bills.ts`, implements it.
 export interface Bills {
+  // The jurisdiction whose levies a line bears, by its province's ISO
+  // 3166-2 code where the coop's record names one, else its country's, as
+  // the database's jurisdiction record holds it (the VAT core library's
+  // `stack`).
+  levying(): Promise<string>
   // Prices a supplier's bill from its lines, reserves its number and
   // names its circle and currency, with who writes and the verdict date;
   // or, where the supplier's reference was recorded already, returns the

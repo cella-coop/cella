@@ -24,6 +24,13 @@ For a French SCOP's chart:
 | payment | `512` the bank, the amount | `411` clients, the amount |
 | void | `706`, the net; `44571`, the VAT | `411`, the total: the credit note |
 
+The tax is posted levy by levy, from invoice's `invoice.levied`, each to
+the account the journal's data names it, `transaction.levy_code(levy,
+'collected')`: the VAT to `vat-collected`, and in Quebec the GST to
+`2200` and the QST stacked on it to `2210`, each apart
+([taxes](../../feats/transaction/index.md#taxes)); a levy of no tax
+posts no line. A void reverses each.
+
 A payment beyond what is owed leaves the client's `411` in credit: the
 credit owed to them. A merged payment, a bank reference already recorded,
 posts nothing.

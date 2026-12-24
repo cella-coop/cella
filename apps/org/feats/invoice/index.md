@@ -15,7 +15,7 @@ it posts are the `invoice-transaction` graft's.
 | Entity | Fields | Notes |
 |---|---|---|
 | invoice | `id`, `issued`, `due`, `bill_to`, `bill_address?`, `seller`, `label`, `currency`, `lines[]`, `net`, `vat`, `total`, `rated?`, `voided?`, `reason?` | `id` is the series and its number, four digits or more, `F-2026-0056`, and `F-2026-10000` after `F-2026-9999`, in every list too, which orders ids by their number, never as text; `currency` the invoice's, the coop's base unless it says otherwise, its amounts, its lines' and its payments' in that currency's minor units, and the entries issuing it and recording its payments carry it |
-| line | `description`, `quantity`, `unit_price`, `amount`, `vat_rate` | `amount` = quantity × unit price; `vat_rate` its tax's rate, a VAT or a US sales tax |
+| line | `description`, `quantity`, `unit_price`, `amount`, `vat_rate`, `stacked[]` | `amount` = quantity × unit price; `vat_rate` its VAT's rate, its jurisdiction's first levy, a VAT, the GST or HST, or a US sales tax; `stacked` each levy the jurisdiction stacks on it, its key and rate, Quebec's QST ([stacked taxes](#stacked-taxes)) |
 | rated | `service`, `jurisdiction`, `rate`, `day` | the sales tax a rate service gave at the sale's destination, kept with the invoice it taxed ([sales tax](#sales-tax)) |
 | payment | `at`, `amount`, `method`, `reference` | many per invoice; `reference` is the bank's |
 | delivery | `key`, `access`, `receiver`, `profile`, `at?` | a send's delivery over Peppol, one per receiver, under its message's key; `at` its receipt, none while pending ([delivery](#delivery)) |
@@ -153,6 +153,31 @@ fills it. Its SQL reads the build's data through
 | `US-CA` | the country's | the country's | `cdtfa` | California's tax agency gives each address's rate |
 | `CA` | name, seat | VAT number (its GST/HST registration number) | none | Input Tax Credit Information (GST/HST) Regulations, s. 3; each line names its rate, the province's sum where left empty |
 
+## Stacked taxes
+
+A jurisdiction that levies more than one tax on a sale stacks the
+others on its VAT, each a levy of the [VAT core
+library](../../core/libs/vat/index.md#levies): Quebec the QST on the
+GST, British Columbia, Saskatchewan and Manitoba their retail sales tax.
+A line's own rate is its VAT's; an issue names each levy stacked on its
+lines in a member of its own, `stacked`, each the line by its number
+from 1, the levy's key and its rate in thousandths of a percent
+(`{ line: 1, levy: 'qst', thousandths: 9975 }`), and a line bears only
+the levies named for it. Each levy is taxed on the line's net, rounded on
+its own by `cella.line_vat`, and the invoice's `vat` is the sum of every
+levy's tax. Its form reads a rate for each levy the build's jurisdiction
+stacks beside each line's VAT rate, `qst_rate`, its standard rate where
+it is left empty on a line that bears VAT, and none on a zero-rated one.
+`issue` refuses, before a number is spent, a levy stacked on a line the
+invoice does not hold, one its jurisdiction does not stack, the one its
+database's record names, its VAT's key among them, and one named twice
+on a line, saying what would fix it. Each levy is posted to its own
+account and filed in its own place in the return
+([taxes](../transaction/index.md#taxes)), and its tax is printed apart,
+"GST 5% on …" and "QST 9.975% on …". A jurisdiction that stacks nothing
+holds no `stacked` member in an issue's payload, so a French or US
+invoice's entry is what it was.
+
 ## Sales tax
 
 A US sale owes the sales tax of the place it is delivered to: its
@@ -247,6 +272,9 @@ refused in their words; and the `given` driver.
   rounding mode, `cella.line_amount`) and tax rate, a
   percent with up to three decimals (5,50, or a Californian 9,375),
   read out with two where it has no third (`invoice.percent`).
+- `invoice.stacked`: each levy stacked on a line's VAT, its key, never
+  `vat`, and its rate in percent, one row per line and levy, kept with
+  its line and never changed ([stacked taxes](#stacked-taxes)).
 - `invoice.rated`: the sales tax a rate service gave an invoice taxed
   at its destination, one row at most per invoice: the `service`, the
   `jurisdiction` it named, its own `code` for it, the `rate` in percent
@@ -275,10 +303,11 @@ refused in their words; and the `given` driver.
   `voided`). The excess of a payment beyond the total is `credit`, owed
   to the client; a voided invoice owes nothing and holds no credit, since
   it takes no payment and one paid is never voided. It carries the invoice's `currency`, the one its cents are in. It reads as its reader, so it shows only the records its reader reads.
-- `invoice.taxed`: each invoice's VAT by rate, the net of its lines at
-  the rate and the tax on it in cents, each line's tax rounded by
-  `cella.line_vat` as `issue` rounds it, so the rates add up to the
-  invoice's `vat`. It reads as its reader, so it shows only the records its reader reads.
+- `invoice.taxed`: each invoice's tax by levy and rate, the net of its
+  lines at the rate and the tax on it in cents, the VAT, `vat`, at each
+  line's own rate and each levy stacked on it at its own, each line's tax
+  rounded by `cella.line_vat` as `issue` rounds it, so the levies and
+  rates add up to the invoice's `vat`. It reads as its reader, so it shows only the records its reader reads.
 
 Triggers raise SQLSTATE `09000`: a deferred one checks that the lines add
 up to the net; another keeps an issued invoice and its lines unchanged,
@@ -365,7 +394,7 @@ spends the series' next number by the SQL its handler runs,
 `invoice.spend`, which must make the invoice its entry names, then
 issues it on its day as the entry keeps it: its series, due day, label,
 the seller's mentions as they were kept, its amounts and its lines, each
-quantity and tax rate as their text, the sales tax a rate service gave
+quantity and tax rate as their text, each levy stacked on a line, the sales tax a rate service gave
 it where it was taxed at its destination, and the name and address billed as
 their commitments. A send marks it sent on the day its entry names,
 once, and never a voided one, and asks the delivery its entry carries,
@@ -431,8 +460,10 @@ invoice moved since its load.
   5,5 %, 8875 for 8,875 %), since a signed request holds integers only,
   the contract's member added beside the one in hundredths, which a
   line still sending only that is read by
-  ([`Line`](../../core/libs/vat/index.md#typescript)), and a line taxed
-  at the sale's destination the rate its rate service gave
+  ([`Line`](../../core/libs/vat/index.md#typescript)), each levy stacked
+  on a line by the request's `stacked`, refused first where the
+  jurisdiction does not stack it ([stacked taxes](#stacked-taxes)), and a
+  line taxed at the sale's destination the rate its rate service gave
   ([sales tax](#sales-tax)); the payload holds
   the number, the amounts and what the fold issues again, the sales tax
   read among it, the name and address billed as their commitments.
@@ -657,9 +688,12 @@ the slice's `content` makes on the server from the invoice as issued
 and whoever reads the invoice may open. It is in English, since the
 prototype is not bound to French law (the operator, 2026-10-25): its
 amounts read in the invoice's currency, `€1,500.00` in the euro and
-`ISK 5,000` in another, written from its minor units by string, its dates `24 October 2026`, its rates `5.5%`,
-and its words "Net amount", "VAT 20% on …", "Total incl. VAT", "Payment
-terms". It prints, in English, the mentions a client's accountant
+`ISK 5,000` in another, written from its minor units by string, its
+dates `24 October 2026`, its rates `5.5%`, and its words "Net amount",
+"VAT 20% on …", each levy by the name the jurisdiction gives it, "GST 5%
+on …" and "QST 9.975% on …" in Quebec, "Total incl. VAT", "Payment
+terms". A line's rate reads its VAT's and each levy stacked on it, "5% +
+9.975%". It prints, in English, the mentions a client's accountant
 checks: the list is the customs' control sheet of March 2026, which
 cites each article (code de commerce L441-9; CGI, annexe II, art. 242
 nonies A), and the registry's sheet on business papers (code de commerce
@@ -673,7 +707,7 @@ R123-237).
 | buyer's name and address | `bill_to`, `bill_address` | L441-9; 242 nonies A, I, 1° |
 | number, in one gapless series, and date of issue | `id`, `issued` | 242 nonies A, I, 6° and 7° |
 | each line's quantity, description, unit price before tax and VAT rate | `invoice.line` | 242 nonies A, I, 8° bis |
-| net, VAT at each rate on its base, total | `net`, `invoice.taxed`, `total` | 242 nonies A, I, 10° bis |
+| net, VAT at each rate on its base, each levy stacked on it apart, total | `net`, `invoice.taxed`, `total` | 242 nonies A, I, 10° bis |
 | due date; no discount for paying early; late penalties at the ECB's rate plus ten points; the 40 € recovery indemnity owed by a professional | `due`, and the code's terms | L441-9, I, al. 5; L441-10; D441-5 |
 
 The seller's mentions close every page, with its number; a voided
@@ -932,10 +966,10 @@ own binding, which names no access point.
 
 ## Queries
 
-Its published queries ([queries in SQL](../../../../_corpus/doc/architecture/package.md#queries-in-sql)) read as their reader reads them, under its row-level policies: `invoice.booked`, `server/drivers/pg/012-queries.sql`, each invoice as the books post it, its net, VAT and total and the days it was issued and voided; `invoice.received`, in the same file, each payment against an invoice and its amount; `invoice.numbering`, in the same file, each numbering series, the next number it spends and the last its right covers, by which the invoice-transaction graft's import numbers in the current series; `invoice.billing`, `server/drivers/pg/013-billing.sql`, each invoice, its label, the day it was issued, its currency and net, and the day it was voided; and `invoice.standing`, in `server/drivers/pg/001-invoice.sql`, where each invoice stands, its total, paid, owed and credit in cents of its currency and its state. A graft joining the invoice feat reads it only through them, never its tables ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)): contact-invoice, invoice-project and invoice-transaction do. They are declared among its calls, in `server/api/queries.ts`, and the web shell serves each as any query.
+Its published queries ([queries in SQL](../../../../_corpus/doc/architecture/package.md#queries-in-sql)) read as their reader reads them, under its row-level policies: `invoice.booked`, `server/drivers/pg/012-queries.sql`, each invoice as the books post it, its net, VAT and total and the days it was issued and voided; `invoice.received`, in the same file, each payment against an invoice and its amount; `invoice.numbering`, in the same file, each numbering series, the next number it spends and the last its right covers, by which the invoice-transaction graft's import numbers in the current series; `invoice.levied`, in the same file, each invoice's tax by levy in cents, its VAT and each levy stacked on it, which invoice-transaction posts each to its own account; `invoice.billing`, `server/drivers/pg/013-billing.sql`, each invoice, its label, the day it was issued, its currency and net, and the day it was voided; and `invoice.standing`, in `server/drivers/pg/001-invoice.sql`, where each invoice stands, its total, paid, owed and credit in cents of its currency and its state. A graft joining the invoice feat reads it only through them, never its tables ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)): contact-invoice, invoice-project and invoice-transaction do. They are declared among its calls, in `server/api/queries.ts`, and the web shell serves each as any query.
 
 ## Analytics
 
-Its [analytical contract](../../../../_corpus/doc/architecture/sql.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `invoice.invoices`, `invoice.taxes` and `invoice.payments` to the analytics shell: each invoice with its figures and standing, its VAT by rate, and its payments. Whom it is billed to is contact-invoice's. All three are scoped by `circle`, the circle that owns the invoice or the payment. An invoice's net is what a client is charged, no person's figure, so the contract publishes no contributions beside it: a total of it, as invoice-project's `invoiced`, what each project was invoiced, is counted by no one and released with no floor ([one release path](../../../../_corpus/doc/26-12-18-one-release-path.md)). Each of its views is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
+Its [analytical contract](../../../../_corpus/doc/architecture/sql.md#analytical-contracts), `server/drivers/pg/analytics.sql`, publishes `invoice.invoices`, `invoice.taxes` and `invoice.payments` to the analytics shell: each invoice with its figures and standing, its tax by levy and rate, `levy` its key, and its payments. Whom it is billed to is contact-invoice's. All three are scoped by `circle`, the circle that owns the invoice or the payment. An invoice's net is what a client is charged, no person's figure, so the contract publishes no contributions beside it: a total of it, as invoice-project's `invoiced`, what each project was invoiced, is counted by no one and released with no floor ([one release path](../../../../_corpus/doc/26-12-18-one-release-path.md)). Each of its views is declared a published query, in `server/api/contract.ts`, which the web shell serves through the port as the analytics shell reads it.
 
 It declares one [query](../../../../_corpus/doc/architecture/package.md#queries-in-sql) of its own beside them, `invoice.readable`, in `server/api/readable.ts`: each invoice its reader reads, its id and its circle, reading as its reader, by which a command that names an invoice loads it as its reader ([handlers](../../../../_corpus/doc/architecture/code.md#handlers)), and a graft joining it reads it ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).

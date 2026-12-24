@@ -136,7 +136,8 @@ export function pdf(p: Printed): Uint8Array {
     y -= 13
   }
 
-  // Each line: what, how many, at what price and VAT rate, and its amount
+  // Each line: what, how many, at what price and VAT rate, and each levy
+  // stacked on it at its own, and its amount
   // (242 nonies A, I, 8°).
   y = header(page, y - 12)
   for (const l of i.lines) {
@@ -149,17 +150,18 @@ export function pdf(p: Printed): Uint8Array {
     text.forEach((t, n) => page.text(columns.description, y - n * 12, t, { size: 9.5 }))
     page.text(columns.quantity, y, decimal(l.quantity), { size: 9.5, align: 'right' })
     page.text(columns.price, y, money(l.unit_price, i.currency), { size: 9.5, align: 'right' })
-    page.text(columns.rate, y, `${decimal(l.vat_rate)}%`, { size: 9.5, align: 'right' })
+    page.text(columns.rate, y, [l.vat_rate, ...l.stacked.map((s) => s.rate)].map((r) => `${decimal(r)}%`).join(' + '), { size: 9.5, align: 'right' })
     page.text(columns.amount, y, money(l.amount, i.currency), { size: 9.5, align: 'right' })
     y -= tall
     page.rule(margin, y + 8, right, y + 8, 0.3, 0.8)
   }
 
-  // The totals: net, the VAT at each rate on its base, and the total due
+  // The totals: net, the VAT at each rate on its base, then each levy
+  // stacked on it, each by the name it prints, and the total due
   // (242 nonies A, I, 10° bis).
   const sums: [string, string, boolean][] = [
     ['Total excl. VAT', money(i.net, i.currency), false],
-    ...p.taxed.map((t): [string, string, boolean] => [`VAT ${decimal(t.rate)}% on ${money(t.base, i.currency)}`, money(t.tax, i.currency), false]),
+    ...p.taxed.map((t): [string, string, boolean] => [`${t.name} ${decimal(t.rate)}% on ${money(t.base, i.currency)}`, money(t.tax, i.currency), false]),
     ['Total incl. VAT', money(i.total, i.currency), true],
   ]
   const lines = terms(p).flatMap((t) => wrap(t, room, { size: 8.5 }))

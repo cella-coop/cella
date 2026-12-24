@@ -53,7 +53,11 @@ the country, by its ISO 3166-1 code, whole in the shape; a state or
 province, by its ISO 3166-2 code, and a locality, by its name after its
 state's or its country's code and a slash, each setting only what it
 changes of the level above. The registry merges the levels a coop's
-record names, the most specific winning.
+record names, the most specific winning. A coop's chart holds the
+accounts the journal's data names for each tax its jurisdiction levies,
+each levy its own: a Quebec coop's, its GST's, `2200` and `1250`, and its
+QST's, `2210` and `1260`, apart
+([taxes](../transaction/index.md#taxes)).
 The grafts that keep or read capital accounts name it so; what an entry
 posts to is the journal's roles, `transaction`'s.
 

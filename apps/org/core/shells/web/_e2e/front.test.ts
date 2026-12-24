@@ -60,6 +60,9 @@ let su: pg.Client
 let port = 0
 let front = ''
 let server: ChildProcess | undefined
+// What the running front has said, its log and its copies' servers', so
+// a refusal it answers is read beside the reason it logged.
+let said = ''
 // The variables every tool run here reaches the cluster by, its socket
 // and its superuser, never the worker's.
 let env: Record<string, string> = {}
@@ -185,7 +188,7 @@ async function startFront() {
       '--cap', '2', '--per-address', '1', '--idle', '90', '--lifetime', '150', '--evict-after', '1', '--min-age', '1', '--browser-idle', '300', '--memory', '512', '--storage', '4'],
     { env: { ...process.env, ...env, PGUSER: 'demo_front', CELLA_RELEASE: 'e2e-release' }, stdio: ['ignore', 'pipe', 'pipe'], detached: true },
   )
-  let said = ''
+  said = ''
   child.stdout!.on('data', (d: Buffer) => (said += d.toString()))
   child.stderr!.on('data', (d: Buffer) => (said += d.toString()))
   server = child
@@ -290,7 +293,8 @@ async function visit(who: string, ip: string) {
   IP[who] = ip
   const before = new Set(await copies())
   assert.match(await page(who, '/'), /Loading demo environment/, 'no page saying the copy is loading')
-  assert.equal(await start(who), 200, 'no copy was made')
+  const started = await post(who, '/_demo/start')
+  assert.equal(kept(who, started), 200, `no copy was made: ${started.status} ${started.text.trim()}\nthe front said, last:\n${said.slice(-4000)}`)
   const signin = await page(who, '/sign-in')
   const made = (await copies()).filter((c) => !before.has(c))
   assert.equal(made.length, 1, `${made} made, not one copy`)
@@ -325,6 +329,9 @@ async function password(db: string) {
 // device, and writes, as `_e2e/probe.ts` does; or opens a session alone
 // and returns its cookie, as `_e2e/session-probe.ts` does.
 async function probe(db: string, who: string, script = probeTs) {
+  // With no copy named, the PG* variables reach the cluster's own
+  // database, and the probe fails there for a reason not the scenario's.
+  assert.ok(db, `${who} has no copy to probe: the test that made it failed first`)
   const { stdout } = await run(process.execPath, [script, front], { env: { ...process.env, ...env, PGDATABASE: db, PROBE_COOKIE: `__Host-cella-visitor=${jar.get(who)}` } })
   return stdout.trim()
 }

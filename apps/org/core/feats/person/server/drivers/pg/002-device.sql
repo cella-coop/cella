@@ -86,7 +86,42 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
   ('person:device:enrol', 'person.enrols(jsonb)', 'person'),
   ('person:device:revoke', 'person.revokes(jsonb)', 'person');
 
-GRANT SELECT, INSERT, UPDATE ON person.device TO cella_app;
+-- A device is enrolled and revoked by these alone, which run as their
+-- owner: the app role holds no insert, update or delete on the keyring,
+-- so no write plants a device by a row of its own, and every enrolment,
+-- a person's, a first device's and an agent's, calls `enrol_device`.
+-- Each says whether it changed a row: a key enrolled already, a device
+-- revoked already, changes none.
+CREATE FUNCTION person.enrol_device(key bytea, address text, label text, enrolled date, enrolled_by bytea) RETURNS boolean
+LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+BEGIN ATOMIC
+  WITH made AS (
+    INSERT INTO person.device (key, address, label, enrolled, enrolled_by)
+    VALUES (enrol_device.key, enrol_device.address, enrol_device.label, enrol_device.enrolled, enrol_device.enrolled_by)
+    ON CONFLICT (key) DO NOTHING
+    RETURNING 1
+  )
+  SELECT EXISTS (SELECT FROM made);
+END;
+COMMENT ON FUNCTION person.enrol_device(bytea, text, text, date, bytea) IS 'audience: the app''s writes: enrols one device, under the write''s own verdict, and returns only whether it did';
+REVOKE EXECUTE ON FUNCTION person.enrol_device(bytea, text, text, date, bytea) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION person.enrol_device(bytea, text, text, date, bytea) TO cella_app;
+
+CREATE FUNCTION person.revoke_device(key bytea, revoked date) RETURNS boolean
+LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+BEGIN ATOMIC
+  WITH gone AS (
+    UPDATE person.device d SET revoked = revoke_device.revoked
+    WHERE d.key = revoke_device.key AND d.revoked IS NULL
+    RETURNING 1
+  )
+  SELECT EXISTS (SELECT FROM gone);
+END;
+COMMENT ON FUNCTION person.revoke_device(bytea, date) IS 'audience: the app''s writes: revokes one device, under the write''s own verdict, and returns only whether it did';
+REVOKE EXECUTE ON FUNCTION person.revoke_device(bytea, date) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION person.revoke_device(bytea, date) TO cella_app;
+
+GRANT SELECT ON person.device TO cella_app;
 GRANT SELECT ON person.device TO cella_guards;
 COMMENT ON COLUMN person.device.address IS 'not personal: the holder''s pseudonymous address';
 

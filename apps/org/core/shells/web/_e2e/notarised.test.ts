@@ -3,10 +3,13 @@
 // settled. The seed founded Lanterne as the log's first entry, and
 // every table a feat or a graft made is registered. A psql insert, as the
 // app or as a superuser, is refused; a handler that skips submit, or rolls
-// its verdict back to a savepoint, commits nothing; a verdict settles only
-// the write begun; a decision commits with its effects and never without
-// one it requires; an effect cites only an entry its own write appended
-// and `cella.follows` lets it follow, and one citing anything else, or
+// its verdict back to a savepoint, commits nothing; the app writes no row of
+// the keyring or authority but by their owners' functions, and a device
+// planted by one beside a signed write, in a slice it does not span,
+// commits nothing, its table named; a verdict settles only the write
+// begun; a decision commits with its effects and never without one it
+// requires; an effect cites only an entry its own write appended and
+// `cella.follows` lets it follow, and one citing anything else, or
 // appended with no write begun, uses no number; and only a superuser
 // unbinds. Run by `cella test e2e notarised`.
 // unfolded: it registers a test's effect around the notary, which no migration registers and its logged effects then follow
@@ -132,6 +135,53 @@ test('a verdict rolled back to a savepoint commits nothing', async () => {
   await app.query('RELEASE SAVEPOINT verdict')
   await app.query('COMMIT')
   assert.deepEqual({ head: await head(), runs: await runs() }, { head: before.head + 1, runs: before.runs + 1 })
+})
+
+test('a device planted beside a signed write commits nothing, the table it planted in named', async () => {
+  const devices = async () => Number((await one<{ n: string }>('SELECT count(*) AS n FROM person.device')).n)
+  const before = { head: await head(), runs: await runs(), devices: await devices() }
+  const other = await one<{ address: string }>('SELECT address FROM person.device WHERE address <> $1 LIMIT 1', [camille])
+  await app.query('BEGIN')
+  const w = await recording(app)
+  await app.query(`SELECT person.enrol_device(decode(repeat('ab', 32), 'hex'), $1, 'planted', cella.verdict_date(), NULL)`, [other.address])
+  await w.submit()
+  await assert.rejects(app.query('COMMIT'), (e: Error & { code?: string }) => {
+    assert.equal(e.code, '09000', e.message)
+    assert.match(e.message, /import:run:record changed 1 row\(s\) of person\.device, a slice no entry of its write spans \(it spans import\)/)
+    return true
+  })
+  assert.deepEqual({ head: await head(), runs: await runs(), devices: await devices() }, before)
+})
+
+test('the app writes no device, tenure, mandate or right but by their owners\' functions', async () => {
+  const other = await one<{ address: string }>('SELECT address FROM person.device WHERE address <> $1 LIMIT 1', [camille])
+  const tenure = await one<{ id: string }>('SELECT id FROM circle.tenure LIMIT 1')
+  const mandate = await one<{ id: string }>('SELECT id FROM circle.mandate LIMIT 1')
+  const right = await one<{ id: string }>('SELECT id FROM circle.right LIMIT 1')
+  const writes: [string, unknown[]][] = [
+    [`INSERT INTO person.device (key, address, label, enrolled) VALUES (decode(repeat('ab', 32), 'hex'), $1, 'planted', cella.verdict_date())`, [other.address]],
+    [`UPDATE person.device SET revoked = cella.verdict_date() WHERE address = $1`, [other.address]],
+    [`DELETE FROM person.device WHERE address = $1`, [other.address]],
+    [`INSERT INTO circle.tenure (holder, role, circle) VALUES ($1, 'lead', circle.assembly())`, [other.address]],
+    [`UPDATE circle.tenure SET until = cella.verdict_date() WHERE id = $1`, [tenure.id]],
+    [`INSERT INTO circle.mandate (grantee, issuer, power, policy, "from") VALUES (circle.assembly(), circle.assembly(), 'adopt-policy', 'planted', cella.verdict_date())`, []],
+    [`UPDATE circle.mandate SET revoked = cella.verdict_date() WHERE id = $1`, [mandate.id]],
+    [`INSERT INTO circle.right ("right", power, policy, "from") VALUES ('person', 'adopt-policy', 'planted', cella.verdict_date())`, []],
+    [`UPDATE circle.right SET revoked = cella.verdict_date() WHERE id = $1`, [right.id]],
+  ]
+  for (const [sql, values] of writes) {
+    await app.query('BEGIN')
+    try {
+      await recording(app)
+      await assert.rejects(app.query(sql, values), (e: Error & { code?: string }) => {
+        assert.equal(e.code, '42501', `${sql}: ${e.message}`)
+        assert.match(e.message, /permission denied for table (device|tenure|mandate|right)/)
+        return true
+      })
+    } finally {
+      await app.query('ROLLBACK')
+    }
+  }
 })
 
 test('a verdict settles only the write begun, and one write is one transaction', async () => {

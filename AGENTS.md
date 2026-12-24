@@ -218,7 +218,10 @@ notary.**
   through `write`, which opens its transaction with `cella.begin` and
   calls `cella.submit` inside it, and never writes the log or settles
   an ordered command itself. Every table a feat or a graft makes
-  refuses a row written outside such a transaction. The notary changes
+  refuses a row written outside such a transaction, and at commit the
+  notary refuses a row of a slice no entry of the write spans: its ops'
+  own slices, which register their folds, and those whose published
+  writes their folds call. The notary changes
   by a new version's upgrade script and a migration that updates the
   extension, never by dropping it, which `sql-check` refuses
   ([operations](_corpus/doc/operations.md#upgrades)).

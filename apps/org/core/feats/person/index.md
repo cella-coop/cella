@@ -1,6 +1,6 @@
 +++
 title = "Person"
-updated = 2026-12-22
+updated = 2026-12-24
 +++
 
 Everyone the coop knows, by the address they sign with, and their
@@ -232,8 +232,16 @@ what they keep is theirs.
   label, the day it was enrolled, the device that signed its enrolment
   (none for a first device) and the day it was revoked. A trigger keeps a
   device's key, address and enrolment fixed and a revocation standing,
-  raising SQLSTATE `09000`. The app role may select, insert and update;
-  the guards role may select.
+  raising SQLSTATE `09000`. The app role may select, and holds no
+  insert, update or delete on it: a device is enrolled and revoked only
+  by person's own functions, `person.enrol_device(key, address, label,
+  enrolled, enrolled_by)` and `person.revoke_device(key, revoked)`, each
+  running as its owner, declaring its audience and callable by the app
+  role alone, which every enrolment and revocation calls, membership's
+  and employment's first devices and an agent's among them, so no write
+  plants a device by a row of its own
+  ([trust](../../../../../_corpus/doc/trust.md#one-server)); the guards
+  role may select.
 - `person.rights`, who holds each right, one row a right with the
   function `(address, day) → boolean` that says whether an address is
   one of its people on a day: `person.known` for every person, which

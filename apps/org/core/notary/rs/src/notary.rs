@@ -68,8 +68,10 @@ struct Opened {
 /// when they changed, none where none was, and the subtransaction they
 /// were changed in, which a released savepoint hands to its parent and a
 /// rolled-back one takes with it; and whether their item's judgment
-/// claims them.
+/// claims them. The table is named with its schema, the slice whose rows
+/// they are, which the span judges at commit.
 struct Changed {
+    schema: String,
     table: String,
     sub: pg_sys::SubTransactionId,
     item: Option<usize>,
@@ -496,6 +498,112 @@ pub(crate) fn settled() {
             "refused at commit by the notary",
         );
     }
+    spanned(&write);
+}
+
+/// The rows a begun write changed, summed by table, each with its schema.
+fn changed_tables() -> Vec<(String, String, u64)> {
+    CHANGED.with(|c| {
+        let mut by: Vec<(String, String, u64)> = Vec::new();
+        for c in c.borrow().iter() {
+            match by.iter_mut().find(|(_, table, _)| *table == c.table) {
+                Some(b) => b.2 += c.rows,
+                None => by.push((c.schema.clone(), c.table.clone(), c.rows)),
+            }
+        }
+        by
+    })
+}
+
+/// The function that names the slices an entry may write: `(op text, n
+/// bigint) → text[]`, the schemas entry `n` of `op` spans. The org core
+/// registers it in `cella.span`; the notary calls it as the transaction's
+/// own user.
+fn span(c: &SpiClient<'_>) -> String {
+    let rows = spi(c.select(
+        "SELECT r.fn::text, quote_ident(p.nspname) || '.' || quote_ident(p.proname), p.provolatile = 'v',
+                p.prorettype = 'text[]'::regtype AND p.proargtypes = '25 20'::oidvector, p.prosecdef
+         FROM cella.span r
+         CROSS JOIN LATERAL (SELECT p.proname, p.provolatile, p.prorettype, p.proargtypes, p.prosecdef, n.nspname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE p.oid = r.fn OFFSET 0) p",
+        Some(1),
+        &[],
+    ));
+    if rows.is_empty() {
+        refuse(
+            "no span is registered, so no write commits a row of a state table: the org core registers its own in cella.span",
+            "refused at commit by the notary",
+        );
+    }
+    let row = rows.first();
+    let function = spi(row.get::<String>(1)).unwrap_or_default();
+    let shaped = spi(row.get::<bool>(3)) == Some(false)
+        && spi(row.get::<bool>(4)) == Some(true)
+        && spi(row.get::<bool>(5)) == Some(false);
+    if !shaped {
+        fail(format!(
+            "cella: span {function} must be a stable (op text, n bigint) → text[], not security definer"
+        ));
+    }
+    spi(row.get::<String>(2)).unwrap_or_default()
+}
+
+/// Before a begun transaction commits, after `settled`'s checks: every row
+/// it changed is of a slice an entry it appended spans, the decision's,
+/// an item's of its call or an effect's, as the span names them, or it
+/// rolls back, naming the table. A write that changed no state row asks
+/// nothing.
+fn spanned(write: &[Written]) {
+    let changed = changed_tables();
+    let Some(open) = begun().filter(|_| !changed.is_empty()) else {
+        return;
+    };
+    // At commit no statement holds a snapshot, so the span is read under
+    // the transaction's own; an abort pops it with the rest.
+    // SAFETY: plain calls of the snapshot manager, balanced below.
+    let pushed = unsafe {
+        let unset = !pg_sys::ActiveSnapshotSet();
+        if unset {
+            pg_sys::PushActiveSnapshot(pg_sys::GetTransactionSnapshot());
+        }
+        unset
+    };
+    let slices = Spi::connect(|c| {
+        let call = span(c);
+        let mut slices: Vec<String> = Vec::new();
+        for e in write {
+            let rows = spi(c.select(
+                &format!("SELECT {call}($1, $2)"),
+                Some(1),
+                &[e.op.clone().into(), e.n.into()],
+            ));
+            let named = first::<Vec<Option<String>>>(rows).unwrap_or_default();
+            for slice in named.into_iter().flatten() {
+                if !slices.contains(&slice) {
+                    slices.push(slice);
+                }
+            }
+        }
+        slices.sort();
+        slices
+    });
+    if pushed {
+        // SAFETY: pops the snapshot pushed above.
+        unsafe { pg_sys::PopActiveSnapshot() };
+    }
+    if let Some((schema, table, rows)) = changed.iter().find(|(s, _, _)| !slices.contains(s)) {
+        let spanned = if slices.is_empty() {
+            "none".to_string()
+        } else {
+            slices.join(", ")
+        };
+        refuse(
+            format!(
+                "{} changed {rows} row(s) of {table}, a slice no entry of its write spans (it spans {spanned}): a write commits only rows of its ops' own slices and of those whose published writes they call, so {schema}'s rows change by a write of its own",
+                open.op
+            ),
+            "refused at commit by the notary",
+        );
+    }
 }
 
 /// The notary's trigger on every registered state table: a row changes
@@ -504,11 +612,13 @@ pub(crate) fn settled() {
 /// counted against the item open in it, for `judge` to claim; once a call
 /// opened an item, a row its items' savepoints do not hold is refused
 /// until the call is submitted, and one written after its verdict is an
-/// effect's, for `follow` to claim, or the call is refused at commit.
-pub fn notarised(table: &str) {
+/// effect's, for `follow` to claim, or the call is refused at commit;
+/// every row is counted by its table's schema, for the span to judge.
+pub fn notarised(schema: &str, tab: &str) {
     if vault::redacting() || UNBOUND.get() {
         return;
     }
+    let table = format!("{schema}.{tab}");
     if let Some(open) = begun() {
         let (sub, item) = (subtransaction(), open_item_now());
         let settled = BEGUN.with(|b| b.borrow().as_ref().is_some_and(|b| b.settled.is_some()));
@@ -528,7 +638,8 @@ pub fn notarised(table: &str) {
                     l.rows += 1
                 }
                 _ => c.push(Changed {
-                    table: table.into(),
+                    schema: schema.into(),
+                    table: table.clone(),
                     sub,
                     item,
                     claimed: false,

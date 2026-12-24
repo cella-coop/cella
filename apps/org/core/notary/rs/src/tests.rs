@@ -63,7 +63,8 @@ mod tests {
 
     /// The scope, a fixed verdict date, the guards role as the org core
     /// grants it, a keyring over
-    /// `t.device`, Julien's device 1 and Camille's device 2 enrolled, and
+    /// `t.device`, Julien's device 1 and Camille's device 2 enrolled, a
+    /// span naming `t` alone, and
     /// `t.attempt`, which begins a write and submits it, and `t.tries`,
     /// which runs a statement, each answering the error it raised, if
     /// any, as `SQLSTATE message`.
@@ -84,6 +85,15 @@ CREATE FUNCTION t.keyring(actor text, device bytea) RETURNS text LANGUAGE sql ST
 $f$;
 GRANT USAGE ON SCHEMA cella, t TO cella_guards;
 GRANT SELECT ON t.device TO cella_guards;
+CREATE FUNCTION t.span(op text, n bigint) RETURNS text[] LANGUAGE sql STABLE AS $f$
+  SELECT ARRAY['t']
+$f$;
+DO $$ BEGIN
+  -- A version before 0.17.0, which an upgrade test stays at, asks no span.
+  IF to_regclass('cella.span') IS NOT NULL THEN
+    INSERT INTO cella.span (fn, owner) VALUES ('t.span(text, bigint)', 't');
+  END IF;
+END $$;
 INSERT INTO cella.keyring (fn, owner) VALUES ('t.keyring(text, bytea)', 't');
 INSERT INTO t.device (actor, device) VALUES ('{JULIEN}', '\x{julien}'), ('{CAMILLE}', '\x{camille}');
 CREATE FUNCTION t.attempt(op text, payload jsonb, actor text, signed jsonb) RETURNS text LANGUAGE plpgsql AS $f$
@@ -519,6 +529,107 @@ $f$;
             Spi::get_one::<i64>("SELECT count(*) FROM t.thing").expect("the rows"),
             Some(3)
         );
+    }
+
+    /// A table of the write's own slice, `t.made`, and one of another,
+    /// `person.device`, both registered; and `t.writes`, which begins a
+    /// write, runs `rows` and submits it, keeping its state uncommitted for
+    /// the commit's checks.
+    fn slices() {
+        Spi::run(
+            r"
+CREATE TABLE t.made (cents bigint NOT NULL);
+SELECT cella.notarise('t.made');
+CREATE SCHEMA person;
+CREATE TABLE person.device (actor text NOT NULL, device bytea NOT NULL);
+SELECT cella.notarise('person.device');
+CREATE FUNCTION t.writes(op text, payload jsonb, actor text, signed jsonb, rows text) RETURNS void LANGUAGE plpgsql AS $f$
+BEGIN
+  PERFORM cella.begin(op, actor, decode(signed->>'device', 'hex'));
+  EXECUTE rows;
+  PERFORM cella.submit(op, payload, actor, signed);
+END
+$f$;",
+        )
+        .expect("two slices");
+    }
+
+    /// A signed write submitted with `rows` run before its verdict.
+    fn writes(rows: &str) {
+        let request = json!({ "cents": 100 });
+        Spi::run_with_args(
+            "SELECT t.writes($1, $2, $3, $4, $5)",
+            &[
+                OP.into(),
+                JsonB(request.clone()).into(),
+                JULIEN.into(),
+                JsonB(signed(&device(1), JULIEN, &request, NONCE)).into(),
+                rows.into(),
+            ],
+        )
+        .expect("the write settles, its rows unjudged until commit");
+        assert_eq!(head(), 1);
+    }
+
+    #[pg_test(
+        error = "test:thing:make changed 1 row(s) of person.device, a slice no entry of its write spans (it spans t): a write commits only rows of its ops' own slices and of those whose published writes they call, so person's rows change by a write of its own"
+    )]
+    fn a_device_planted_beside_a_signed_write_is_refused_at_commit() {
+        beside();
+        scope();
+        slices();
+        writes(&format!(
+            "INSERT INTO t.made VALUES (100); INSERT INTO person.device VALUES ('{CAMILLE}', '\\x00')"
+        ));
+        // What the transaction's commit runs.
+        crate::notary::settled();
+    }
+
+    #[pg_test]
+    fn a_write_of_its_own_slices_commits() {
+        beside();
+        scope();
+        slices();
+        writes("INSERT INTO t.made VALUES (100)");
+        crate::notary::settled();
+        // The span names both slices: a row of each commits.
+        Spi::run(
+            "CREATE FUNCTION t.both(op text, n bigint) RETURNS text[] LANGUAGE sql STABLE AS $f$ SELECT ARRAY['person', 't'] $f$;
+             UPDATE cella.span SET fn = 't.both(text, bigint)'",
+        )
+        .expect("a wider span");
+        assert_eq!(
+            tries(&format!(
+                "INSERT INTO person.device VALUES ('{CAMILLE}', '\\x00')"
+            )),
+            None
+        );
+        crate::notary::settled();
+        let public = Spi::get_one::<bool>(
+            "SELECT has_table_privilege('public', 'cella.span', 'INSERT') OR has_table_privilege('public', 'cella.span', 'UPDATE')",
+        );
+        assert_eq!(public.expect("a privilege"), Some(false));
+    }
+
+    #[pg_test]
+    fn a_write_of_no_state_row_asks_no_reach() {
+        beside();
+        scope();
+        Spi::run("DELETE FROM cella.span").expect("no span");
+        settle(100);
+        crate::notary::settled();
+    }
+
+    #[pg_test(
+        error = "no span is registered, so no write commits a row of a state table: the org core registers its own in cella.span"
+    )]
+    fn no_span_no_row() {
+        beside();
+        scope();
+        slices();
+        Spi::run("DELETE FROM cella.span").expect("no span");
+        writes("INSERT INTO t.made VALUES (100)");
+        crate::notary::settled();
     }
 
     #[pg_test]
@@ -1150,7 +1261,7 @@ $f$;"#,
     /// Each earlier version the notary ships, which `cella test notary`
     /// stages beside the current one, and the function its guards read the
     /// action through: `cella.op()` before 0.6.0.
-    const EARLIER: [(&str, &str); 15] = [
+    const EARLIER: [(&str, &str); 16] = [
         ("0.1.0-alpha", "op"),
         ("0.2.0", "op"),
         ("0.3.0", "op"),
@@ -1166,6 +1277,7 @@ $f$;"#,
         ("0.13.0", "action"),
         ("0.14.0", "action"),
         ("0.15.0", "action"),
+        ("0.16.0", "action"),
     ];
 
     fn version() -> Option<String> {
@@ -1185,7 +1297,7 @@ $f$;"#,
         let current = version();
         for (earlier, reads) in EARLIER {
             // The minor units of an amount, `cella.cents` before 0.14.0.
-            let minor = if matches!(earlier, "0.14.0" | "0.15.0") {
+            let minor = if matches!(earlier, "0.14.0" | "0.15.0" | "0.16.0") {
                 "minor"
             } else {
                 "cents"
@@ -1269,6 +1381,12 @@ ALTER EXTENSION cella UPDATE;"
                 versions.expect("the versions"),
                 Some(true),
                 "{earlier} upgrades to a log that keeps each entry's versions"
+            );
+            let span = Spi::get_one::<bool>("SELECT to_regclass('cella.span') IS NOT NULL");
+            assert_eq!(
+                span.expect("the span"),
+                Some(true),
+                "{earlier} upgrades to a notary that asks a span at commit"
             );
             scope();
             Spi::run(
@@ -2478,8 +2596,12 @@ CREATE FUNCTION t.once(payload jsonb) RETURNS text LANGUAGE sql STABLE AS $f$
 $f$;
 GRANT USAGE ON SCHEMA cella, t TO cella_guards;
 GRANT SELECT ON t.device, t.seat TO cella_guards;
+CREATE FUNCTION t.span(op text, n bigint) RETURNS text[] LANGUAGE sql STABLE AS $f$
+  SELECT ARRAY['t']
+$f$;
 INSERT INTO cella.keyring (fn, owner) VALUES ('t.keyring(text, bytea)', 't');
 INSERT INTO cella.guard (op, fn, owner) VALUES ('{OP}', 't.once(jsonb)', 't');
+INSERT INTO cella.span (fn, owner) VALUES ('t.span(text, bigint)', 't');
 INSERT INTO t.device VALUES ('{JULIEN}', '\x{julien}'), ('{CAMILLE}', '\x{camille}');
 SET cella.unbound = off;
 ",

@@ -74,21 +74,21 @@ export const postgres = (tx: Db): People => ({
     return rowCount === 1
   },
 
+  // The keyring changes only by person's own functions, which run as
+  // their owner: the app role holds no insert or update on it.
   async enrol(next, label) {
-    const { rowCount } = await tx.query(
-      `INSERT INTO person.device (key, address, label, enrolled, enrolled_by)
-       VALUES (decode($1, 'hex'), $2, $3, $4::date, decode($5, 'hex'))
-       ON CONFLICT (key) DO NOTHING`,
+    const { rows } = await tx.query<{ done: boolean }>(
+      `SELECT person.enrol_device(decode($1, 'hex'), $2, $3, $4::date, decode($5, 'hex')) AS done`,
       [next.key, next.address, label, next.enrolled, next.enrolled_by],
     )
-    return rowCount === 1
+    return rows[0].done
   },
 
   async revoke(next) {
-    const { rowCount } = await tx.query(
-      `UPDATE person.device SET revoked = $2::date WHERE key = decode($1, 'hex') AND revoked IS NULL`,
+    const { rows } = await tx.query<{ done: boolean }>(
+      `SELECT person.revoke_device(decode($1, 'hex'), $2::date) AS done`,
       [next.key, next.revoked],
     )
-    return rowCount === 1
+    return rows[0].done
   },
 })

@@ -36,7 +36,7 @@ RETURN ARRAY(
 -- circle alone, and no policy of its own, naming the template instead.
 -- Returns it.
 CREATE FUNCTION circle.copy(circle text, template bigint) RETURNS bigint
-LANGUAGE sql
+LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp
 BEGIN ATOMIC
   INSERT INTO circle.mandate (grantee, issuer, parent, power, policy, template, currency, "limit", budget, per, procedure, scope, "from", until)
   SELECT circle.circle_role(copy.circle, t.grantee), circle.assembly(), NULL, t.power, NULL, t.id, t.currency,
@@ -45,6 +45,9 @@ BEGIN ATOMIC
   WHERE t.id = copy.template
   RETURNING id;
 END;
+COMMENT ON FUNCTION circle.copy(text, bigint) IS 'audience: the app''s writes: issues a circle its copy of one mandate of the default bundle, under the write''s own verdict, and returns only its id';
+REVOKE EXECUTE ON FUNCTION circle.copy(text, bigint) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION circle.copy(text, bigint) TO cella_app;
 
 -- A circle's copies of the default bundle, each by its id and the
 -- template's mandate it was copied from, in the template's order.

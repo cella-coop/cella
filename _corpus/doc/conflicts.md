@@ -1,6 +1,6 @@
 +++
 title = "Conflicts"
-updated = 2026-12-22
+updated = 2026-12-24
 +++
 
 # Conflicts
@@ -65,11 +65,11 @@ state is that of 24 October 2026.
 | `membership.invite`, `person.profile` | confluent | right; **applied**: an invitation is taken up by its link; erasure wins |
 | `membership.link` | confluent | right: links are facts; the first taken up ends them all |
 | `membership.accept` | ordered | right: it enrols a first device, ordered against revoke as `person.enrol` is ([membership](#membership-changes-are-decided)) |
-| `membership.admit`, `.suspend`, `.exclude`, `.withdraw` | ordered | right; **applied**: each decided but the withdrawal, the member's own right; an admission settles inside its decision's close ([admission](#an-admission-settles-with-its-close)) |
-| `decision.propose` | confluent | right; **applied**: what it decides is fixed with it, before any stance |
-| `decision.vote` | confluent | right at rung 1; **needs a parent at rung 2** |
-| `decision.close` | ordered | right; **applied**: a passing close admits and seats in its own verdict |
-| `decision:message.post` | confluent | right: messages commute, each its author's, ordered by receipt; a closed decision takes none, as it takes no stance ([who votes](#who-votes)) |
+| `membership.admit`, `.suspend`, `.exclude`, `.withdraw` | ordered | right; **applied**: each decided but the withdrawal, the member's own right; an admission settles inside its motion's close ([admission](#an-admission-settles-with-its-close)) |
+| `motion.propose` | confluent | right; **applied**: what it decides is fixed with it, before any stance |
+| `motion.vote` | confluent | right at rung 1; **needs a parent at rung 2** |
+| `motion.close` | ordered | right; **applied**: a passing close admits and seats in its own verdict |
+| `motion:message.post` | confluent | right: messages commute, each its author's, ordered by receipt; a closed motion takes none, as it takes no stance ([who votes](#who-votes)) |
 | `project.create`, `project:milestone.add`, `.complete`, `project.archive` | confluent | right; rung 2 numbers milestones by device ([work](#work-is-registers)) |
 | `project.budget` | ordered | right: against the shares ([shares](#a-share-never-exceeds-the-budget)) |
 | `membership-project:project.share` | bounded on the budget | right |
@@ -110,7 +110,7 @@ subscription that follows it is refused, saying so.
 |---|---|---|---|
 | any post vs `period.close` | the entry is in the period, which then closes with it | the entry is refused for that period | an entry lands in a period already closed and declared; the VAT return and the books disagree |
 
-`period.close` works like `decision.close`: it fixes, by receipt order,
+`period.close` works like `motion.close`: it fixes, by receipt order,
 which entries made the period. That lets every post stay confluent or
 bounded while the close alone is ordered. At rung 1 the graft's trigger
 reads the period row `FOR SHARE` and the close updates it, so Postgres
@@ -205,27 +205,27 @@ void settled and posted the credit note `je-0026`.
 
 ## Who votes
 
-Owners: the `decision-membership` graft for membership (admitted, suspended,
-exited); the roll of a circle's decision needs seats too, which are
-core's, counting as the membership feat says. The roll, and whether a decision passes on it, are
-the `circle-decision-membership` graft's, which the decision feat declares.
+Owners: the `membership-motion` graft for membership (admitted, suspended,
+exited); the roll of a circle's motion needs seats too, which are
+core's, counting as the membership feat says. The roll, and whether a motion passes on it, are
+the `motion` feat's ([the roll](../../apps/org/feats/motion/index.md#the-roll)).
 
 | Pair | A first | B first | Both confluent |
 |---|---|---|---|
-| `decision.vote` vs `decision.close` | the vote counts | the vote is too late | the outcome changes after it was announced |
-| `decision.vote` vs `membership.suspend` / `.exit` | the vote counts if suspension follows close | the vote is dropped | a suspended member's vote decides |
-| `decision.close` vs `membership.admit` | the new member was not on the roll | the new member is on the roll | the roll depends on which server saw what |
-| `decision.close` vs `circle:seat.add` / `.remove` | as admit | as admit | as admit |
-| `decision.vote` vs `decision.vote`, same member | the later receipt counts | the later receipt counts | — |
-| `decision:message.post` vs `decision.close` | the message is part of the deliberation | the message is refused: the deliberation is over | — |
+| `motion.vote` vs `motion.close` | the vote counts | the vote is too late | the outcome changes after it was announced |
+| `motion.vote` vs `membership.suspend` / `.exit` | the vote counts if suspension follows close | the vote is dropped | a suspended member's vote decides |
+| `motion.close` vs `membership.admit` | the new member was not on the roll | the new member is on the roll | the roll depends on which server saw what |
+| `motion.close` vs `circle:seat.add` / `.remove` | as admit | as admit | as admit |
+| `motion.vote` vs `motion.vote`, same member | the later receipt counts | the later receipt counts | — |
+| `motion:message.post` vs `motion.close` | the message is part of the deliberation | the message is refused: the deliberation is over | — |
 
 **Applied.** The roll is fixed at the proposal: the members holding a
-seat in the decision's circle on the day it was proposed, of whom
+seat in the motion's circle on the day it was proposed, of whom
 those active at the close count. It is closer to a ballot list and harder
 to game than a roll read at the close. The labels hold: votes confluent,
 close, admit, suspend, exit and seats ordered. The procedure, its
 share of the votes cast and its quorum, is fixed with the proposal too,
-and a procedure any decision names cannot change, so the close counts
+and a procedure any motion names cannot change, so the close counts
 by the terms the members saw. Messages are confluent: the close orders
 them as it orders stances, and none outlives it.
 
@@ -248,7 +248,7 @@ cents, about, day)`, which reads mandates (the `circle` feat's), seats (its own)
 and whether the member is active (the `membership` feat's). It spans every
 feat that spends, but org's core may read no feat's schema; each feat
 names the power its actions need in `cella.power`, a core registry, and the
-graft attaches its guard to every action listed, as `decision.cites` does for
+graft attaches its guard to every action listed, as `motion.cites` does for
 the roll.
 
 | Pair | Spend first | Revoke first | Both confluent |
@@ -323,14 +323,14 @@ current label.
 
 ## An adoption names what was read
 
-Owner: the `document` feat for the base; that a decision approved the
-adoption is the `decision-document` graft's.
+Owner: the `document` feat for the base; that a motion approved the
+adoption is the `document-motion` graft's.
 
 | Pair | A first | B first | Both confluent |
 |---|---|---|---|
 | `document.edit` vs `document.adopt` | the edit is in the draft, not the version | the edit is in the draft, not the version | no conflict: a version is an immutable frontier |
 | `adopt` @2 vs `adopt` @3, same base | @3 refused: base moved | @2 refused | the adopted text depends on arrival order |
-| `adopt` vs `decision.close` | adopt waits on the outcome | adopt settles if the outcome passed | adopted without consent |
+| `adopt` vs `motion.close` | adopt waits on the outcome | adopt settles if the outcome passed | adopted without consent |
 
 The labels are right. The `commands.ts` comment "refused if that moved on" read
 as if editing the draft refuses an adoption; it does not, and must not, or
@@ -380,7 +380,7 @@ year; the `motion-returns` graft for the approval.
 | Pair | A first | B first | Both confluent |
 |---|---|---|---|
 | `distribution.approve` vs `distribution.approve`, one year | the second refused | the first refused | the surplus is split twice |
-| `distribution.approve` vs `decision.close` | waits for the outcome | settles if it passed | split without the assembly |
+| `distribution.approve` vs `motion.close` | waits for the outcome | settles if it passed | split without the assembly |
 | `distribution.approve` vs the year's last `period.close` | refused: the year is open | settles | a split of a surplus not yet final |
 | `distribution.approve` vs a post to `1061` or to capital | the floor was read before it | the floor reads it | the legal reserve's 15 % waived on a reserve or a capital that moved |
 | `distribution.distribute` vs `distribution.distribute` | the second refused | the first refused | the split posted twice |
@@ -437,7 +437,7 @@ pay and employ half of each associate's part in shares at 50 €.
 
 ## Membership changes are decided
 
-Owners: the `membership` feat for status; the `decision-membership` graft for the
+Owners: the `membership` feat for status; the `membership-motion` graft for the
 deciding vote.
 
 | Pair | A first | B first | Both confluent |
@@ -447,7 +447,7 @@ deciding vote.
 | `membership.exit` vs the capital account | — | — | the freeze follows the exit as a write of its own, and a draw between them is refused, the member no longer active |
 | `membership.accept` vs `membership.accept`, one invitation | the second refused: taken up | the first refused | one invitation enrols two first devices |
 | `membership.accept` vs `membership.admit` | admitted, signing with the device | refused: no device signs for them | a member admitted unable to sign |
-| `membership.suspend` vs `decision.vote` by that member | the stance refused: not active | the stance stands; if before the close, it is counted only if they are active at the close | a suspended member's stance decides |
+| `membership.suspend` vs `motion.vote` by that member | the stance refused: not active | the stance stands; if before the close, it is counted only if they are active at the close | a suspended member's stance decides |
 
 `invite` and `profile` are rightly confluent; `admit`, `suspend` and `exit`
 rightly ordered (an exit is a withdrawal or an exclusion). **Applied**: suspension and exclusion are decided, citing the
@@ -456,25 +456,25 @@ they needed a power no mandate granted.
 
 ## An admission settles with its close
 
-Owners: the `circle-decision-membership` graft, which counts the roll; the
-`membership` feat, which refuses an admission of someone holding no device, and core's circles
+Owners: the `motion` feat, which counts the roll; the `membership-motion`
+graft, which admits and seats; the `membership` feat, which refuses an admission of someone holding no device, and core's circles
 for the state each admission changes.
 
 | Pair | A first | B first | Both confluent |
 |---|---|---|---|
 | close admitting M vs `circle:seat.add` of M | the seat refused: M sits there | the close refused, all of it: M already sits | an admitted member twice seated, or seated and not admitted |
 | close admitting M vs the admission alone | — | — | an active member with no seat and no device, who cannot vote or sign |
-| `decision.propose` vs `decision.vote` on it | the motion is fixed before the stance | no motion is added after it | members consent to one thing and are counted for another |
+| `motion.propose` vs `motion.vote` on it | the motion is fixed before the stance | no motion is added after it | members consent to one thing and are counted for another |
 
 The close, the admissions it makes and their seats settle in one
 transaction under one verdict, or not at all. Before, the close settled and each admission and seat followed as
 writes of their own, and a refused seat left an active member with none.
-**Applied**: the decision feat's close is a write a graft extends, and
-`circle-decision-membership` extends it; the guards of each slice run on the
-close (`decision_membership.closes`, `circle_decision_membership.settles`, and
-`membership`'s trigger). What else a decision decides, a suspension, a
+**Applied**: the motion feat's close is a write a graft extends, and
+`membership-motion` extends it; the guards of each slice run on the
+close (`motion.counted_roll`, `membership_motion.closes`, and
+`membership`'s trigger). What else a motion decides, a suspension, a
 seat, a nesting, a mandate, is carried out after the close, each its own
-decided write: a refusal there leaves the decision passed and the motion
+decided write: a refusal there leaves the motion passed and its action
 undone, which its outcome shows.
 
 **Lanterne.** d-2026-012 closes on 31 October: Inès is admitted with her
@@ -775,7 +775,7 @@ nothing.
 |---|---|
 | `circle.message`, `document.comment` | appended; no guard reads them |
 | `invoice.send` | idempotent; a send that races a void is followed by the void's credit note |
-| `decision.propose` | a fact; the roll and the motions are fixed when the server receives it, and the cutoff by `close` |
+| `motion.propose` | a fact; the roll and the motions are fixed when the server receives it, and the cutoff by `close` |
 | `membership.invite` | two invitations do no harm, unless they carry one device key, which is refused |
 | `contact.add` | duplicates are merged by hand |
 | `project.create`, `task.create` | facts; a project's slug taken twice is refused, a task's number is the server's |
@@ -816,7 +816,7 @@ The matrix found writes no `commands.ts` declares:
 4. **Applied.** `invoice.payment` stays confluent; **its invariant
    changes** from a refusal to an overpaid credit, and payments merge by
    bank reference.
-5. **Not yet.** `decision.vote` stays confluent; **at rung 2 a stance
+5. **Not yet.** `motion.vote` stays confluent; **at rung 2 a stance
    names its parent**, since receipt order is not signing order across a
    member's devices.
 6. **Applied.** No other label changes. `document.adopt`'s comment now says

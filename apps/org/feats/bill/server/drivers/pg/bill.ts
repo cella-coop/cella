@@ -39,7 +39,7 @@ export async function bill(db: Db, ids: readonly string[]): Promise<Detail[]> {
   const found = await db.query<Listed>(`SELECT ${columns} FROM bill.bill b WHERE b.id = ANY($1::text[])`, [ids])
   const lines = await db.query<Lined & { bill: string }>(
     `SELECT bill, n::text AS id, n, description, quantity::text AS quantity, cella.minor(unit_price) AS unit_price,
-            cella.minor(amount) AS amount, vat_rate::text AS vat_rate
+            cella.minor(amount) AS amount, bill.percent(vat_rate)::text AS vat_rate
      FROM bill.line WHERE bill = ANY($1::text[]) ORDER BY bill, n`,
     [ids],
   )

@@ -18,7 +18,9 @@
 // timesheet-employment. It writes the feats the build carries, which migrate
 // holds the installs to, and --check refuses a stale list. The tree's
 // own feats hold France's data and Spain's, each read under its record,
-// and Telar's app.toml makes a build of its own, its country Spain.
+// Telar's app.toml makes a build of its own, its country Spain, and
+// Arbor's one of the United States, California and Oakland, its books in
+// the US codes.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -486,12 +488,12 @@ test('a slice\'s data is the levels the record names merged, the most specific w
   }
 })
 
-test('the tree\'s feats under Spain\'s record hold Spain\'s data, the journal\'s and the chart\'s, and France\'s under France\'s', () => {
+test('the tree\'s feats under Spain\'s record hold Spain\'s data, the journal\'s and the chart\'s, invoice\'s mentions, and France\'s under France\'s', () => {
   const repo = fileURLToPath(new URL('../..', import.meta.url))
   const app = parse(readFileSync(join(repo, 'apps/org/app.toml'), 'utf8'))
   const spain = jurisdictionData(repo, { ...app, jurisdiction: { country: 'ES', currency: 'EUR', fiscal_year: '01-01' } })
   assert.deepEqual(spain.errors, [])
-  assert.deepEqual(Object.keys(spain.data).sort(), ['account', 'transaction'])
+  assert.deepEqual(Object.keys(spain.data).sort(), ['account', 'invoice', 'transaction'])
   assert.deepEqual(spain.data.account, { codes: { 'paid-capital': '100' } })
   assert.equal(spain.data.transaction.codes.bank, '572')
   assert.equal(spain.data.transaction.codes['vat-collected'], '477')
@@ -500,7 +502,7 @@ test('the tree\'s feats under Spain\'s record hold Spain\'s data, the journal\'s
   assert.deepEqual(france.data, JSON.parse(readFileSync(join(repo, DATA), 'utf8')))
   const view = spawnSync(process.execPath, [tool, '--view', 'ES', repo], { encoding: 'utf8' })
   assert.equal(view.status, 0, view.stderr)
-  assert.deepEqual(Object.keys(JSON.parse(view.stdout)).sort(), ['account', 'transaction'])
+  assert.deepEqual(Object.keys(JSON.parse(view.stdout)).sort(), ['account', 'invoice', 'transaction'])
 })
 
 test('Telar\'s app.toml makes a build of its own, refused nothing, its libraries\' country Spain, whose standard VAT rate a line left without one takes', () => {
@@ -514,6 +516,25 @@ test('Telar\'s app.toml makes a build of its own, refused nothing, its libraries
   assert.match(lib, /^export const country = 'ES'$/m)
   assert.match(lib, /^export const base = 'EUR'$/m)
   assert.equal(rates[telar.jurisdiction.country].standard, '21')
+})
+
+test('Arbor\'s app.toml makes a build of its own, refused nothing, its libraries\' country the United States and its base the dollar, the ledger\'s data the US codes', () => {
+  const repo = fileURLToPath(new URL('../..', import.meta.url))
+  const shown = 'apps/org/fixtures/arbor/app.toml'
+  const arbor = parse(readFileSync(join(repo, shown), 'utf8'))
+  assert.equal(arbor.coop, 'Arbor')
+  assert.deepEqual(registry(read(repo), arbor, shown).errors, [])
+  assert.deepEqual(judged(arbor.jurisdiction, shown, currencies(repo)), [])
+  assert.deepEqual([arbor.jurisdiction.subdivision, arbor.jurisdiction.locality], ['US-CA', 'Oakland'])
+  const lib = based(arbor.jurisdiction.currency, arbor.jurisdiction.rounding, shown, arbor.jurisdiction.country)
+  assert.match(lib, /^export const country = 'US'$/m)
+  assert.match(lib, /^export const base = 'USD'$/m)
+  const us = jurisdictionData(repo, arbor)
+  assert.deepEqual(us.errors, [])
+  assert.equal(us.data.transaction.codes.bank, '1010')
+  assert.equal(us.data.transaction.codes.supplier, '2000')
+  assert.equal(us.data.account.codes['paid-capital'], '3100')
+  assert.deepEqual(us.data.invoice, { mentions: ['name', 'seat'], taxed: [], rates: 'cdtfa' }, 'California\'s level names its rate service over the country\'s none')
 })
 
 test('an app.toml installing a feat that keeps jurisdiction data and holds none for its country is refused, naming the feat and the country, and one keeping none passes', () => {
@@ -554,7 +575,7 @@ test('the tree\'s feats keeping jurisdiction data hold France\'s and Spain\'s, a
   const app = parse(readFileSync(join(repo, 'apps/org/app.toml'), 'utf8'))
   assert.deepEqual(lacking(repo, app, 'FR'), [])
   assert.deepEqual(lacking(repo, app, 'ES'), [])
-  assert.deepEqual(lacking(repo, app, 'DE').map((e) => e.split(' ')[0]), ['account', 'transaction'])
+  assert.deepEqual(lacking(repo, app, 'DE').map((e) => e.split(' ')[0]), ['invoice', 'account', 'transaction'])
 })
 
 // The plugin task-motion's tie, its source as written: its plugs, each

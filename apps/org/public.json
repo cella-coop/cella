@@ -216,9 +216,10 @@
   "invoice:invoice:issue": {
     "bill_address": "88706b0dcfee6fdb",
     "bill_to": "b65d0bd3cfc06894",
+    "destination": "457474903aa1a66f",
     "due": "ae8a3bb7227ff900",
     "label": "c0b77ae60478203b",
-    "lines": "d1be452462f8a191",
+    "lines": "06c762aa386b06d0",
     "series": "2b08beb217cb6270"
   },
   "invoice:invoice:payment": {

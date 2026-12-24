@@ -16,7 +16,7 @@ CREATE VIEW bill.taxes AS
 SELECT t.bill, t.rate, t.base, t.tax, b.circle, b.currency::text AS currency
 FROM bill.bill b
 CROSS JOIN LATERAL (
-  SELECT l.bill, l.vat_rate AS rate, sum(cella.minor(l.amount))::bigint AS base,
+  SELECT l.bill, bill.percent(l.vat_rate) AS rate, sum(cella.minor(l.amount))::bigint AS base,
          sum(cella.line_vat(cella.minor(l.amount), l.vat_rate))::bigint AS tax
   FROM bill.line l
   WHERE l.bill = b.id

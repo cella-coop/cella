@@ -1,0 +1,209 @@
+# The founding assembly, on 1 September 2026, adopted the articles and
+# bylaws: every default of its legal form, California's worker cooperative
+# corporation (`worker-coop-ca`), each worded as the form offers it and
+# taking it, and mandates and a rule of its own: a member pays suppliers
+# up to 2 000 USD a write, any member issues invoices, and a share is
+# worth 100 USD, ten of them each member's least.
+
+[[motion]]
+id = "m-2026-001"
+circle = "ag"
+proposer = "dana@arbor.example"
+title = "Found Arbor and adopt its articles and bylaws"
+procedure = "consent"
+proposed = 2026-09-01
+deadline = 2026-09-01
+closed = 2026-09-01
+body = """
+The founders adopt the articles and bylaws of Arbor, a worker cooperative \
+corporation under California's Cooperative Corporation Law, as its legal \
+form's defaults read, let any member pay a supplier up to 2 000 USD \
+without asking first, and let any member issue the coop's invoices.
+"""
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "procedure", wording = "By {procedure: consent}, a motion is decided by {method: consent}, with a quorum of {quorum: none}: it passes if no member on its roll objects at its close", friendly = "A motion passes if no one objects.", takes = "worker-coop-ca:consent" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "procedure", wording = "By {procedure: majority}, a motion is decided by a {method: majority} of the votes cast, with a quorum of {quorum: none}: it passes with more for than against", friendly = "A motion passes with more for than against.", takes = "worker-coop-ca:majority" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "procedure", wording = "By {procedure: two-thirds}, a motion is decided by a {method: majority} of {share: 2/3} of the votes cast, with a quorum of {quorum: none}", takes = "worker-coop-ca:two-thirds" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "procedure", wording = "By {procedure: election}, a person is elected or removed by a {method: majority} of the votes cast, with a quorum of {quorum: none}, by {ballot: secret} ballot", takes = "worker-coop-ca:election" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "procedure", wording = "By the {label: ordinary assembly}'s procedure, {procedure: ordinary}, a motion is decided by a {method: majority} of the votes cast, with a quorum of {quorum: 1/3} of the members on its roll", takes = "worker-coop-ca:ordinary" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "procedure", wording = "By the {label: extraordinary assembly}'s procedure, {procedure: extraordinary}, which amends the statutes, a motion is decided by a {method: majority} of {share: 2/3} of the votes cast, with a quorum of {quorum: 1/2} of the members on its roll", takes = "worker-coop-ca:extraordinary" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {role: participant} role holds {power: propose}, to propose a motion of the circle and close it", takes = "worker-coop-ca:propose" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {role: participant} role holds {power: discuss}, to discuss the circle's motions, write in its channel and draw up its meetings' agendas", takes = "worker-coop-ca:discuss" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {role: participant} role holds {power: read}, to read the records of its {scope: own} circle", takes = "worker-coop-ca:read" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: admit-member}, to admit members, by motion", takes = "worker-coop-ca:admit-member" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: suspend-member}, to suspend a member or reinstate one, by motion", takes = "worker-coop-ca:suspend-member" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: exclude-member}, to exclude a member, by motion", takes = "worker-coop-ca:exclude-member" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: adopt-policy}, to adopt policies, the statutes' among them, by motion", protected = "extraordinary", takes = "worker-coop-ca:adopt-policy" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: end-policy}, to end policies, by motion", protected = "extraordinary", takes = "worker-coop-ca:end-policy" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: approve-distribution}, to approve a year's distribution, by motion", takes = "worker-coop-ca:approve-distribution" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: adopt-document}, to adopt a document's version, by motion", takes = "worker-coop-ca:adopt-document" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: seat-member}, to give and end seats, by motion", protected = "extraordinary", takes = "worker-coop-ca:seat-member" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: create-circle}, to create a circle, by motion", takes = "worker-coop-ca:create-circle" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: amend-circle}, to change a circle's name, purpose or procedure, by motion", takes = "worker-coop-ca:amend-circle" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: arrange-features}, to arrange any circle's features, by motion", takes = "worker-coop-ca:arrange-features" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: install-feats}, to install feats in the coop, by motion", takes = "worker-coop-ca:install-feats" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: person} holds {power: withdraw-membership}, to withdraw their own membership", protected = "extraordinary", takes = "worker-coop-ca:withdraw-membership" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: person} holds {power: erase-own-data}, to erase their own personal data once they have left", protected = "extraordinary", takes = "worker-coop-ca:erase-own-data" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: person} holds {power: keep-profile}, to keep their own profile and contact details", protected = "extraordinary", takes = "worker-coop-ca:keep-profile" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: person} holds {power: keep-devices}, to enrol and revoke their own devices", protected = "extraordinary", takes = "worker-coop-ca:keep-devices" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: person} holds {power: upload-file}, to upload a file of the coop's", protected = "extraordinary", takes = "worker-coop-ca:upload-file" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: person} holds {power: accept-invitation}, to take up their invitation to join", protected = "extraordinary", takes = "worker-coop-ca:accept-invitation" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: person} holds {power: file-record}, to file a record of their own", protected = "extraordinary", takes = "worker-coop-ca:file-record" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: person} holds {power: mark-read}, to mark a text the coop adopted read", protected = "extraordinary", takes = "worker-coop-ca:mark-read" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: person} holds {power: record-import}, to record an import of their own", protected = "extraordinary", takes = "worker-coop-ca:record-import" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: member} holds {power: draw-account}, to draw on their own account within its draw limit", protected = "extraordinary", takes = "worker-coop-ca:draw-account" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: member} holds {power: spread-capital}, to spread what they owe for their shares over their pay", protected = "extraordinary", takes = "worker-coop-ca:spread-capital" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: member} holds {power: mark-attendance}, to mark their own attendance at a meeting", protected = "extraordinary", takes = "worker-coop-ca:mark-attendance" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: member} holds {power: save-report}, to save a report of their own", protected = "extraordinary", takes = "worker-coop-ca:save-report" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: employee} holds {power: log-time}, to log, correct and submit their own time", protected = "extraordinary", takes = "worker-coop-ca:log-time" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: employee} holds {power: claim-expense}, to claim their expenses and file their receipts", protected = "extraordinary", takes = "worker-coop-ca:claim-expense" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: employee} holds {power: apply-membership}, to apply to join once they have worked a year, which the assembly must rule on", protected = "extraordinary", takes = "worker-coop-ca:apply-membership" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "rule", wording = "A share is worth {account_share: 100 USD | more is stricter}. Each member subscribes at least {account_minimum: 10 | more is stricter} shares, and may pay them in at most {account_instalments: 12 | less is stricter} monthly instalments. A member who leaves is repaid their shares at their nominal value from {account_delay: 12 | more is stricter} months after the exit, in {account_repayments: 1 | more is stricter} repayment", friendly = "A share costs 100 USD; each member holds at least 10, and one who leaves is repaid a year after." }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {role: participant} role holds {power: pay-supplier}, to pay suppliers, up to {limit: 2 000 USD} a write" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "right", wording = "Every {right: person} holds {power: keep-agents}, to grant, renew and revoke the mandates of the agents they answer for", protected = "extraordinary", takes = "worker-coop-ca:keep-agents" }
+
+# Whoever pays a supplier posts the payment's entry in the books with it,
+# on the assembly's behalf, which post-approved lets them do and no more.
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {role: participant} role holds {power: post-approved}, to post in the books the entries of the bills it pays" }
+
+# Any member issues the coop's invoices, and the issue posts its entry in
+# the books with it.
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The {role: participant} role holds {power: issue-invoice}, to issue invoices" }
+
+[[motion.vote]]
+member = "dana@arbor.example"
+stance = "consent"
+at = 2026-09-01
+
+[[motion.vote]]
+member = "mateo@arbor.example"
+stance = "consent"
+at = 2026-09-01
+
+[[motion.vote]]
+member = "keiko@arbor.example"
+stance = "consent"
+at = 2026-09-01

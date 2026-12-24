@@ -6,7 +6,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { currencies, decimal, exponent, hundredths, minor, minutes } from '../src/money.ts'
+import { currencies, decimal, exponent, hundredths, minor, minutes, thousandths } from '../src/money.ts'
 
 test('an amount is read into its currency\'s minor units by string', () => {
   assert.equal(minor('12,50'), 1250)
@@ -35,6 +35,16 @@ test('a percentage is read in hundredths', () => {
   assert.equal(decimal('2.1', 2), 210)
   assert.throws(() => hundredths('5.555'), /more than the 2/)
   assert.throws(() => hundredths('-1'), /not a number/)
+})
+
+test('a rate is read in thousandths, to three decimals and no further', () => {
+  assert.equal(thousandths('9,375'), 9375)
+  assert.equal(thousandths('8.875'), 8875)
+  assert.equal(thousandths('5,5'), 5500)
+  assert.equal(thousandths('20'), 20000)
+  assert.equal(thousandths('0'), 0)
+  assert.throws(() => thousandths('9.3755'), /more than the 3/)
+  assert.throws(() => thousandths('-1'), /not a number/)
 })
 
 test('hours are read in whole minutes, past two decimals refused', () => {

@@ -84,7 +84,9 @@ units by its `exponent`, `base`, the coop's base currency, which `cella registry
 unless it names another, refused unless it is more than nothing where
 `positive` holds, as every slice's form reads one; `hundredths(typed)`,
 a percentage, `5,5` or `20`, in whole hundredths of a percent (550,
-2000), as a VAT rate rides in a signed request; `plus(...amounts)`, a sum of them refused past 2^53; `whole(v, nullable?)`, money
+2000), and `thousandths(typed)`, one of up to three decimals, `9,375` or
+`8.875`, in whole thousandths of a percent (9375, 8875), refused past
+three, as a VAT rate rides in a signed request; `plus(...amounts)`, a sum of them refused past 2^53; `whole(v, nullable?)`, money
 read back from SQL, a `bigint` or a `numeric` sum `pg` gives as text, as a
 number, refused for a fraction or past 2^53, never `Number()`, as every slice reads an amount an entry or a row holds; none of it reaches past the language, so a slice's shared models, which run in a browser too, read by it as its handlers do; the
 exponents those of `cella.currency`, which a slice test checks ([money](../../../../../_corpus/doc/architecture.md#money)); and `Done`, a write's outcome made plain:

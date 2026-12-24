@@ -40,10 +40,12 @@ The parent the members' capital accounts sit under is named by its
 account role, `paid-capital`, never by its code
 ([account roles](../../../../_corpus/doc/architecture.md#account-roles)):
 `account.code(role)` (`server/drivers/pg/016-roles.sql`) gives its code in the
-jurisdiction's chart, `1013` in France and `100`, the capital social, in
-Spain, from the feat's jurisdiction data, the shape in
-`models/jurisdiction.ts`, France's in `models/jurisdictions/fr.ts` and
-Spain's in `models/jurisdictions/es.ts`, and refuses a role the data does not map.
+jurisdiction's chart, `1013` in France, `100`, the capital social, in
+Spain, and `3100` in the United States, whose chart no law sets, from
+the feat's jurisdiction data, the shape in
+`models/jurisdiction.ts`, France's in `models/jurisdictions/fr.ts`,
+Spain's in `models/jurisdictions/es.ts` and the United States' in
+`models/jurisdictions/us.ts`, and refuses a role the data does not map.
 A country's file is its `Levels` (`@cella/org-models`), keyed by level:
 the country, by its ISO 3166-1 code, whole in the shape; a state or
 province, by its ISO 3166-2 code, and a locality, by its name after its
@@ -67,6 +69,13 @@ appeared. It holds 2023 to 2025: 3.14 and 3.37 %, 3.18 and 3.26 %,
 each January or February, as one figure and its notice for each half,
 a small yearly change. Spain's data holds none.
 
+The United States' holds California's ceiling at its `US-CA` level
+(`ceiling`): its Cooperative Corporation Law caps a fiscal year's
+distributions at 15 % of the contributions to capital (Corporations
+Code § 12451), patronage distributions not among them (§ 12235). The
+data holds the rate and the law that sets it, by its title and its
+address; no federal law sets one, so the country's level holds none.
+
 The ceiling is drawn from it, `account.ceiling(assembly)`
 (`server/drivers/pg/018-ceiling.sql`): for a general assembly held in a
 civil year, the average of the six half-yearly rates of the three civil
@@ -74,8 +83,10 @@ years before it, plus 2 points, in Postgres' exact decimals, never a
 float, the average to sixteen places: 5.3633333333333333 % for an
 assembly in 2026, from 2023 to 2025. Where one of the three years is
 not held it computes no ceiling and names the first year missing, 2022
-for an assembly in 2025 and 2026 for one in 2027; in a jurisdiction
-whose data holds no TMO, Spain's, it gives neither. It refuses nothing:
+for an assembly in 2025 and 2026 for one in 2027. Where the data holds
+a ceiling a law sets outright, California's, it is that rate at every
+assembly, 15 %; in a jurisdiction whose data holds neither, Spain's,
+it gives nothing. It refuses nothing:
 whether a rate above the ceiling is refused is not ruled, and the
 rate is the members' to adopt within it.
 
@@ -576,7 +587,9 @@ refused whole, each by its place, and freezes neither.
 its rate and its notice, the years follow one another, and the build
 holds them as the file writes them; the ceiling at an assembly in 2026
 is 5.3633333333333333 %, at one in 2025 none, naming 2022, at one in
-2027 none, naming 2026, and with no TMO held, neither. The e2e scenario
+2027 none, naming 2026, and with no TMO held, neither; with California's
+data merged over the country's it is 15 % at every assembly, and with
+the country's alone, nothing. The e2e scenario
 `returns` opens 2027's first month.
 
 ## Reads
@@ -637,7 +650,7 @@ its folders are its layers. Its package sits at its own folder, its
 
 | Folder | Layer | Holds |
 |---|---|---|
-| `shared/models/` | models | the account, the period, the capital terms and the statements' spans, its actions, its three bodies' saves, its rules, and the chart's roles with each jurisdiction's codes for them and France's TMO, `jurisdictions/`, and its domain events and their evolve; `./models` |
+| `shared/models/` | models | the account, the period, the capital terms and the statements' spans, its actions, its three bodies' saves, its rules, and the chart's roles with each jurisdiction's codes for them, France's TMO and California's ceiling, `jurisdictions/`, and its domain events and their evolve; `./models` |
 | `server/ports/` | interfaces | `Books`, what its handlers need of storage |
 | `server/handlers/` | handlers | `openPeriod`, `closePeriod`, `adoptTerms`, `freeze` and `freezeOwn`, each a call of items, `freezing`, `opening` and `holding`, and the three bodies' saves, each handed its port |
 | `server/drivers/pg/` | drivers | all of its SQL, its migrations and its analytical contract; the `Books` port over `account.*`, its reads of the chart, the periods, the terms and the statements' spans, its bodies' reads, its rules compiled to its guards' SQL, and its folded chart, periods and terms compared for replay equality |

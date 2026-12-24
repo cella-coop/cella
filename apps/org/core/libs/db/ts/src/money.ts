@@ -132,6 +132,13 @@ export function hundredths(typed: string): number {
   return decimal(typed, 2)
 }
 
+// A percentage typed to the thousandth, `9,375`, `8.875` or `20`, in whole
+// thousandths of a percent, as a signed request holds a VAT or sales-tax
+// rate: 9375 for 9,375 %. Refused below nothing or past three decimals.
+export function thousandths(typed: string): number {
+  return decimal(typed, 3)
+}
+
 // Hours typed, `7,5` or `1.25`, as whole minutes: read in hundredths of
 // an hour, refused below nothing or past two decimals, never through a
 // float. A hundredth is 0.6 of a minute, so the nearest minute is never a

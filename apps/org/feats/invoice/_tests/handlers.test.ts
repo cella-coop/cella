@@ -8,7 +8,13 @@
 // refused, and a command on an invoice its actor cannot read is refused as
 // one on an invoice not there. An issue of several is one entry, each
 // invoice numbered in its place; a void of several stands or falls whole.
-// Run by `cella test slice invoice`.
+// An issue naming a destination, under data naming the `given` service,
+// taxes the lines it names at the rate given there, keeps the rate read
+// and replays to it; one under data naming no service, or naming a line
+// the invoice lacks, or whose service read its rate for a day other than
+// the verdict date, is refused before anything is written. A line typed
+// at 8,875 % issues at it, and one sending only hundredths prices as
+// before. Run by `cella test slice invoice`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -23,6 +29,7 @@ import { annul } from '../server/handlers/void.ts'
 import { saveBody } from '../server/handlers/body.ts'
 import { postgres } from '../server/drivers/pg/invoices.ts'
 import { logged } from '../server/drivers/pg/replay.ts'
+import { given } from '../server/drivers/given/rates.ts'
 import type { Open } from '../server/ports/index.ts'
 
 const db = new pg.Client()
@@ -129,7 +136,7 @@ test('each handler writes the invoice evolve leaves, which its entries replay to
   }
   assert.equal(rows[0].due, '2026-11-23', 'due thirty days after issue')
   const lines = await db.query(`SELECT n, quantity::text AS quantity, vat_rate::text AS vat_rate, cella.minor(amount)::float8 AS amount FROM invoice.line WHERE invoice = $1`, [first.invoice])
-  assert.deepEqual(lines.rows, [{ n: 1, quantity: '2.500', vat_rate: '20.00', amount: 3000 }])
+  assert.deepEqual(lines.rows, [{ n: 1, quantity: '2.500', vat_rate: '20.000', amount: 3000 }])
   const kept = await db.query<{ bill_to: string; reason: string | null }>('SELECT bill_to, reason FROM invoice.invoice ORDER BY id')
   assert.deepEqual(kept.rows, [{ bill_to: 'Les Halles Paysannes', reason: null }, { bill_to: 'Les Halles Paysannes', reason: 'Wrong rate' }])
 })
@@ -235,4 +242,79 @@ test('a command declares whether a call is atomic, and a caller asking otherwise
   assert.equal(atomic(actions['invoice:body:save']), true)
   await assert.rejects(annul([{ invoice: 'H-2026-9999', reason: 'None' }], as(clerk), postgres, { atomic: false }), /declares atomic true, not its caller's choice/)
   await assert.rejects(issue([issuing], as(clerk), postgres, { atomic: true }), /declares atomic false, not its caller's choice/)
+})
+
+test('an issue naming a destination taxes the lines it names at the rate given there, keeps it, and replays to it', async () => {
+  const rates = { given: given({ '94607': { rate: '9.375', jurisdiction: 'OAKLAND', code: '01060D100000' } }) }
+  const sold: Issue = {
+    ...issuing,
+    lines: [
+      { description: 'Posters', quantity: '2.5', unit_price: 1200, vat_rate: 0 },
+      { description: 'Design', quantity: '1', unit_price: 1000, vat_rate: 0 },
+    ],
+    destination: { street: '1418 Linden Street', city: 'Oakland', zip: '94607', taxed: [1] },
+  }
+  const refusedOf = (out: Called<Issued>) => out.refused.map((r) => `${r.reason}. ${r.fix}`)
+  const served = async (service: string | null) =>
+    db.query(`UPDATE cella.jurisdiction_data SET data = jsonb_set(data, '{rates}', $1::jsonb) WHERE slice = 'invoice'`, [JSON.stringify(service)])
+  const head = async () => (await db.query<{ n: string }>('SELECT count(*) AS n FROM invoice.invoice')).rows[0].n
+
+  const held = await head()
+  assert.deepEqual(refusedOf(await issue([sold], as(clerk), postgres, {}, rates)), [
+    'the coop\'s jurisdiction reads no sale\'s tax at its destination. Leave the destination out and type each line\'s rate.',
+  ])
+  await served('given')
+  try {
+    assert.deepEqual(refusedOf(await issue([sold], as(clerk), postgres, {}, {})), [
+      'this build serves no rate service given. Leave the destination out and type each line\'s rate.',
+    ])
+    assert.deepEqual(refusedOf(await issue([{ ...sold, destination: { ...sold.destination!, taxed: [3] } }], as(clerk), postgres, {}, rates)), [
+      'no line 3 on this invoice, which has 2. Name the lines its sales tax falls on by their number, from 1.',
+    ])
+    assert.deepEqual(refusedOf(await issue([{ ...sold, destination: { ...sold.destination!, zip: '93721' } }], as(clerk), postgres, {}, rates)), [
+      'given gives no rate at this address. Check the street, city and ZIP code.',
+    ])
+    // A service reading for its own day, as California's does, off the
+    // scope's fixed clock.
+    const behind = { given: { rate: async () => ({ service: 'given', rate: '9.375', jurisdiction: 'OAKLAND', code: '01060D100000', day: '2026-10-23' }) } }
+    assert.deepEqual(refusedOf(await issue([sold], as(clerk), postgres, {}, behind)), [
+      'the rate service read its rate for 2026-10-23, and the invoice issues on 2026-10-24. Issue it on the day the service reads, or leave the destination out and type each line\'s rate.',
+    ])
+    assert.equal(await head(), held, 'a refused issue writes nothing')
+
+    const { applied: [made] } = await issue([sold], as(clerk), postgres, {}, rates)
+    // 2.5 × 12 $ at 9.375 % is 2.8125, rounded to 2.81; the design untaxed.
+    assert.deepEqual({ net: made.net, vat: made.vat, total: made.total }, { net: 4000, vat: 281, total: 4281 })
+    const lines = await db.query(`SELECT n, invoice.percent(vat_rate)::text AS rate FROM invoice.line WHERE invoice = $1 ORDER BY n`, [made.invoice])
+    assert.deepEqual(lines.rows, [{ n: 1, rate: '9.375' }, { n: 2, rate: '0.00' }])
+    const rated = { service: 'given', jurisdiction: 'OAKLAND', code: '01060D100000', rate: '9.375', day: '2026-10-24' }
+    const kept = await db.query(`SELECT service, jurisdiction, code, invoice.percent(rate)::text AS rate, to_char(day, 'YYYY-MM-DD') AS day FROM invoice.rated WHERE invoice = $1`, [made.invoice])
+    assert.deepEqual(kept.rows, [rated])
+    const entry = (await logged(db)).find((e) => e.op === 'invoice:invoice:issue' && e.payload.invoice === made.invoice)!
+    assert.deepEqual(entry.payload.rated, rated, 'the entry carries the rate read, so its fold never asks the service')
+    assert.ok(!JSON.stringify(entry.payload).includes('Linden'), 'the destination is not logged')
+    const state = replay(await logged(db), base).get(made.invoice)!
+    assert.deepEqual([state.net, state.vat, state.total], [4000, 281, 4281])
+  } finally {
+    await served(null)
+  }
+})
+
+test('a line typed at 8,875 % issues at it, sent in thousandths, and a line sending only hundredths prices as before', async () => {
+  const { applied: [made], refused } = await issue([{
+    ...issuing,
+    lines: [
+      { description: 'Signs', quantity: '1', unit_price: 8000, vat_thousandths: 8875 },
+      { description: 'Posters', quantity: '2.5', unit_price: 1200, vat_rate: 2000 },
+    ],
+  }], as(clerk), postgres)
+  assert.deepEqual(refused, [])
+  // 80 $ at 8.875 % is 7.10; 30 $ at 20 % is 6.
+  assert.deepEqual({ net: made.net, vat: made.vat, total: made.total }, { net: 11000, vat: 1310, total: 12310 })
+  const lines = await db.query(`SELECT n, invoice.percent(vat_rate)::text AS rate FROM invoice.line WHERE invoice = $1 ORDER BY n`, [made.invoice])
+  assert.deepEqual(lines.rows, [{ n: 1, rate: '8.875' }, { n: 2, rate: '20.00' }])
+  const entry = (await logged(db)).find((e) => e.op === 'invoice:invoice:issue' && e.payload.invoice === made.invoice)!
+  assert.deepEqual((entry.payload.priced as { vat_rate: string }[]).map((l) => l.vat_rate), ['8.875', '20.00'])
+  const state = replay(await logged(db), base).get(made.invoice)!
+  assert.deepEqual([state.net, state.vat, state.total], [11000, 1310, 12310])
 })

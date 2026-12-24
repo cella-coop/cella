@@ -1,8 +1,11 @@
 -- invoice:invoice:issue — the invoice issued names whom it bills and their
--- address, and its seller as `invoice.seller()` kept it: its legal name,
--- form, seat, SIREN and registry, and its VAT number where a line carries
--- VAT, none of them blank, holding nothing but white space (VAT directive
--- 2006/112/EC, art. 226; code de commerce L441-9 and R123-237). An issued
+-- address, and its seller as `invoice.seller()` kept it, by the particulars
+-- the build's jurisdiction data asks: in France its legal name, form, seat,
+-- SIREN and registry, and its VAT number where a line carries VAT (VAT
+-- directive 2006/112/EC, art. 226; code de commerce L441-9 and R123-237),
+-- in the United States its legal name and seat; none of them blank,
+-- holding nothing but white space. Each particular's words and their order
+-- are the same whichever data asks it. An issued
 -- invoice is corrected only by a void, so a missing mention is kept out
 -- here or not at all; the refusal names each, and for the seller's the
 -- value of the coop's particulars that marks it.
@@ -21,19 +24,25 @@ BEGIN ATOMIC
   END
   FROM (SELECT payload ->> 'invoice' AS id) x
   LEFT JOIN invoice.invoice i ON i.id = x.id
+  CROSS JOIN (SELECT cella.jurisdiction_data('invoice') AS data) d
   LEFT JOIN LATERAL (
     SELECT array_remove(ARRAY[
       CASE WHEN coalesce(i.bill_to, '') !~ '\S' THEN 'the name it bills' END,
-      CASE WHEN coalesce(i.bill_address, '') !~ '\S' THEN 'the address it bills' END,
-      CASE WHEN coalesce(i.seller ->> 'name', '') !~ '\S' THEN 'the seller''s legal name (particulars_legal_name)' END,
-      CASE WHEN coalesce(i.seller ->> 'form', '') !~ '\S' THEN 'the seller''s legal form (particulars_form)' END,
-      CASE WHEN coalesce(i.seller ->> 'seat', '') !~ '\S' THEN 'the seller''s seat (particulars_seat)' END,
-      CASE WHEN coalesce(i.seller ->> 'siren', '') !~ '\S' THEN 'the seller''s SIREN (particulars_siren)' END,
-      CASE WHEN coalesce(i.seller ->> 'rcs', '') !~ '\S' THEN 'the seller''s registry (particulars_rcs)' END,
-      CASE WHEN coalesce(i.seller ->> 'vat', '') !~ '\S'
-        AND EXISTS (SELECT FROM invoice.line l WHERE l.invoice = i.id AND l.vat_rate > 0)
-        THEN 'the seller''s VAT number (particulars_vat), as a line carries VAT' END
-    ], NULL) AS missing
+      CASE WHEN coalesce(i.bill_address, '') !~ '\S' THEN 'the address it bills' END
+    ], NULL) || coalesce((
+      SELECT array_agg(w.words || CASE WHEN d.data -> 'mentions' ? w.key THEN '' ELSE ', as a line carries VAT' END ORDER BY w.n)
+      FROM (VALUES
+        (1, 'name', 'the seller''s legal name (particulars_legal_name)'),
+        (2, 'form', 'the seller''s legal form (particulars_form)'),
+        (3, 'seat', 'the seller''s seat (particulars_seat)'),
+        (4, 'siren', 'the seller''s SIREN (particulars_siren)'),
+        (5, 'rcs', 'the seller''s registry (particulars_rcs)'),
+        (6, 'vat', 'the seller''s VAT number (particulars_vat)')
+      ) AS w (n, key, words)
+      WHERE coalesce(i.seller ->> w.key, '') !~ '\S'
+        AND (d.data -> 'mentions' ? w.key
+          OR d.data -> 'taxed' ? w.key AND EXISTS (SELECT FROM invoice.line l WHERE l.invoice = i.id AND l.vat_rate > 0))
+    ), '{}') AS missing
   ) m ON true;
 END;
 

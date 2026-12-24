@@ -1,6 +1,6 @@
 +++
 title = "Policy"
-updated = 2026-12-22
+updated = 2026-12-23
 +++
 
 The register of policies (`@cella/org-policy`): every binding sentence a
@@ -22,12 +22,13 @@ and graft reads it. What joins it to the circles is core's graft
 - `policy.default`: a default policy of a form, `scop-sarl-fr:ordinary`,
   in the form's order: its kind, its legal wording and its friendly one,
   their hash as `policy.hash` makes it, the procedure that alone changes
-  it, if any, the law it states, by its article (`source`), or none where
+  it, if any, the law it states, by its article or section (`source`), or none where
   it is cella's practice, and the day a coop lawyer reviewed it
   (`reviewed`), empty until one has. Each form's own migration offers its
-  defaults, `server/drivers/pg/002-scop-sarl-fr.sql` the SCOP SARL's
-  and `server/drivers/pg/004-cta-es.sql` the Spanish cooperativa de
-  trabajo asociado's.
+  defaults, `server/drivers/pg/002-scop-sarl-fr.sql` the SCOP SARL's,
+  `server/drivers/pg/004-cta-es.sql` the Spanish cooperativa de
+  trabajo asociado's and `server/drivers/pg/005-worker-coop-ca.sql`
+  California's worker cooperative corporation's.
 - `policy.offering`: every wording each default was offered with, by the
   day it is in force from (`since`), with its kind, its hash and the
   procedure protecting it; the newest is the default as it reads. A

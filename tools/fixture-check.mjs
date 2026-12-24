@@ -10,8 +10,9 @@
 // every circle a slice of its own (`fixture/rich.mjs`), and every circle
 // enables each feature it holds records of (`fixture/enabled.mjs`). A
 // fixture coop that holds its own `app.toml` proves its jurisdiction, as
-// Telar proves Spain's, and is held to every check but the richness, which
-// is the tree's coop's, the one the app is shown on.
+// Telar proves Spain's and Arbor the United States', and is held to every
+// check but the richness, which is the tree's coop's, the one the app is
+// shown on.
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'

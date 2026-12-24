@@ -5,6 +5,8 @@ import * as payer from '../handlers/payment.ts'
 import * as voider from '../handlers/void.ts'
 import { saveBody as saving } from '../handlers/body.ts'
 import { postgres } from '../drivers/pg/invoices.ts'
+import { cdtfa } from '../drivers/cdtfa/rates.ts'
+import type { Services } from '../ports/index.ts'
 import type { Issue, Payment, Send, Void } from '../../shared/models/invoice.ts'
 import type { BodySave } from '../../shared/models/body.ts'
 
@@ -16,13 +18,18 @@ import type { BodySave } from '../../shared/models/body.ts'
 // signed where its caller asks otherwise; each spec is one item's write,
 // which a graft wraps.
 
-export const issuing = (input: Issue) => issuer.issuing(input, postgres)
+// The rate services the build serves, by the names the coop's data gives
+// them, made at each issue so a stand-in named by the environment serves
+// a suite (index.md, "Sales tax").
+const served = (): Services => ({ cdtfa: cdtfa() })
+
+export const issuing = (input: Issue) => issuer.issuing(input, postgres, served())
 export const paying = (input: Payment) => payer.paying(input, postgres)
 export const voiding = (input: Void) => voider.voiding(input, postgres)
 
 type Asked = { atomic?: boolean }
 
-export const issue = (items: Issue[], deps: Deps, o: Asked = {}) => issuer.issue(items, deps, postgres, o)
+export const issue = (items: Issue[], deps: Deps, o: Asked = {}) => issuer.issue(items, deps, postgres, o, served())
 export const send = (items: Send[], deps: Deps, o: Asked = {}) => sender.send(items, deps, postgres, o)
 export const payment = (items: Payment[], deps: Deps, o: Asked = {}) => payer.payment(items, deps, postgres, o)
 export const annul = (items: Void[], deps: Deps, o: Asked = {}) => voider.annul(items, deps, postgres, o)

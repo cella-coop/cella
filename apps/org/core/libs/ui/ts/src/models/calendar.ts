@@ -1,3 +1,4 @@
+import { locale } from './format.ts'
 import { nth } from './ink.ts'
 import type { Field } from './query.ts'
 
@@ -36,9 +37,9 @@ const plus = (d: Date, n: number) => new Date(d.getTime() + n * 86_400_000)
 // The Monday on or before a day.
 const monday = (d: Date) => plus(d, -((d.getUTCDay() + 6) % 7))
 
-const months = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })
-const short = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
-const long = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+const months = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' })
+const short = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' })
+const long = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 
 export function period(at: string, span: Span, today: string): Period {
   const d = utc(at)

@@ -1,6 +1,6 @@
 +++
 title = "VAT"
-updated = 2026-12-19
+updated = 2026-12-23
 +++
 
 A document's lines, their amounts and their VAT (`@cella/org-vat`), the
@@ -36,6 +36,7 @@ first, in percent as a form types them.
 |---|---|---|---|
 | `FR` | 20 | 10, 5.5, 2.1 | Code général des impôts, art. 278 to 281 nonies |
 | `ES` | 21 | 10, 4 | Ley 37/1992 del IVA, art. 90 and 91 |
+| `US` | 0 | none | no federal or state VAT |
 
 Spain's are the state's VAT, in the peninsula and the Balearic Islands;
 the Canary Islands, Ceuta and Melilla levy their own taxes in its place,
@@ -43,12 +44,25 @@ and the library holds none of them. Both countries round a line's VAT
 to the cent, a half cent away from zero (in Spain by Ley 46/1998, art.
 11), which is the coop's rounding mode unless its record names another.
 
+The United States levies no VAT, so a line in a coop there carries a
+rate of 0 unless it names another, and its VAT is nothing; what a sale
+owes is its state's and locality's sales tax, which no table of the
+library holds: an invoice reads it from a rate service at the sale's
+destination, through invoice's `Rates` port
+([sales tax](../../../feats/invoice/index.md#sales-tax)), and its line
+carries it as its rate.
+
 ## TypeScript
 
 - `Line`: a line as a write's request holds it: its description, its
   quantity as a decimal in text (`2.5`), its unit price in cents and its
-  VAT rate in hundredths of a percent (`550` for 5,5 %), since a signed
-  request holds integers only.
+  VAT rate in thousandths of a percent, `vat_thousandths` (`5500` for
+  5,5 %, `9375` for a Californian 9,375 %), since a signed request holds
+  integers only. It is a member each command's contract added beside the
+  one in hundredths it held before, `vat_rate` (`550`), which a line
+  still sending only that is read by, until every caller has moved and
+  a later change retires it; where a line sends both, the thousandths
+  are its rate ([V. Evolution](../../../../../_corpus/doc/architecture.md#v-evolution)).
 - `Taxed`: the net at one rate and the tax on it, in cents, as a
   document's VAT by rate reads.
 - `rates` and `standard(country)`: each country's rates, and its
@@ -56,14 +70,17 @@ to the cent, a half cent away from zero (in Spain by Ley 46/1998, art.
   country the library holds no rates for by its code.
 - `lines(form, rate)`: the lines a form types, each field repeated once
   per line in order (`description`, `quantity`, `unit_price` in euros,
-  `vat_rate` in percent, `rate` where it is left empty, the build's
-  country's standard rate unless it names another); a line without a
+  `vat_rate` in percent with up to three decimals, read by
+  `thousandths`, so a typed 8,875 % holds, `rate` where it is left
+  empty, the build's country's standard rate unless it names another); a
+  line without a
   description is dropped, and no line at all is refused. The fields it
   reads are `lined`, each a list of texts, which a slice whose form
   reads its lines by it declares beside its own
   ([rest](../../../../../_corpus/doc/architecture.md#rest)).
 - `priced(param)`: the SQL that reads the lines a write's request holds,
   passed as JSON in the parameter named, into rows numbered from 1 with
-  each line's `amount` and `vat` in cents and its rate in percent, by
+  each line's `amount` and `vat` in cents and its rate in percent, its
+  thousandths divided by 1000, by
   `cella.line_amount` and `cella.line_vat`. A handler inserts its lines
   and sums its document's net and VAT from it, inside its own write.

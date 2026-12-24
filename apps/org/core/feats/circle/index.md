@@ -1,6 +1,6 @@
 +++
 title = "Circle"
-updated = 2026-12-26
+updated = 2026-12-27
 +++
 
 Core's circles: the coop's structure and the authority that flows
@@ -2238,28 +2238,34 @@ under it opens its own page.
 A circle's page has a Settings tab, a `Settings` form ([settings](../../libs/ui/index.md#settings)) of its name, its purpose and its procedure, from those in force, and below them its roles, each its name, duty and cap, and Add a role…. None saves directly: an edit, as it commits, opens the dialog proposing an `amend-circle` or `amend-role` motion of the circle that decides about it, the assembly unless another holding `amend-circle` may (`motion.decider`), its reason the guard's, why no write of the reader's changes it. A role's cap emptied proposes lifting it, the `amend-role` motion giving its cap as none. Add a role… opens a dialog composing a new role whole, its name, duty and cap, its id taken from the name as it is proposed, proposed as one `role` motion of that circle.
 
 Each circle has a features page in Settings, `/settings/features/<id>`,
-which its Settings tab links to under its terms: a `Settings` form of
-one setting, the circle's features ([features](#features)), drawn as an
-arrangement ([settings](../../libs/ui/index.md#settings)): the tree of the
-features the circle shows, in its order, each at the top level or in an
-accordion, and under it every other feature the coop installed
-(`circle.installed`), not shown. Where a feature sits is all there is
-to say of it, with no toggle and no field naming its accordion: it is
-dragged, by the pointer or the keyboard, into an accordion or out of
-one, along the tree, or down among those not shown; an accordion is
-dragged as a whole, its heading renames it, and New accordion makes one
-to drag features into. A reader holding `arrange-features` over the
-circle by a seat, as its lead, saves each drop at once, and the field
-wears no icon. For anyone else the drop joins the changes to propose to
-the circle whose motion arranges them (`circle.arranger`), the circle
-itself where it holds the power over itself, never the assembly for
-that alone, as one `arrange-features` action carrying the listing as
-arranged, its title saying what it enables and disables, or that it
-rearranges the circle's features where it does neither; the icon beside
-the field names that circle and its tooltip says why their own write
-changes nothing ([features](#features)), and the dialog proposing the
-basket shows the change as the tree with its marks. Once the motion
-passes the page reads the new set. The Settings tab says which circle arranges them. Membership-motion serves it
+which its Settings tab links to under its terms: `Settings` forms
+([settings](../../libs/ui/index.md#settings)) of the two things a circle
+says of its features, apart ([features](#features)): what its sidebar
+shows, and what it enables. At the root the first is the coop's layout,
+drawn as an arrangement: its groups in order, each an accordion of its
+menu items, and the default group of those installed since it was last
+arranged. Where an item sits is all there is to say of it, with no
+toggle: it is dragged, by the pointer or the keyboard, along the tree,
+into a group or out of one; a group is dragged as a whole, its heading
+renames it, and New group makes one to drag items into. Every other
+circle's page draws the root's layout as it stands, in its order and
+under its groups' names, which only the root's arrangement changes
+(`circle.listing_flaw`): a switch on each group, whether the circle
+shows it, and on each menu item of a group it shows, whether it hides
+it. Below, on every circle's page, a switch on each feature the guard
+judges (`circle.judged()`) says whether the circle enables it; showing a
+feature enables nothing, and enabling one shows nothing. A reader
+holding `arrange-features` over the circle by a seat, as its lead, saves
+each drop and each switch at once, and the field wears no icon. For
+anyone else the change joins the changes to propose to the circle whose
+motion arranges them (`circle.arranger`), the circle itself where it
+holds the power over itself, never the assembly for that alone, as one
+action each, `arrange-features` carrying the layout as arranged,
+`show-group`, `hide-item` or `enable-feature`, its title saying what it
+changes; the icon beside the field names that circle and its tooltip
+says why their own write changes nothing ([features](#features)), and
+the dialog proposing the basket shows each change with its marks. Once
+the motion passes the page reads the new state. The Settings tab says which circle arranges them. Membership-motion serves it
 ([membership-motion](../../../grafts/membership-motion/index.md#shell-of-the-roll)).
 
 Who sits in a circle is the membership feat's, which names people.

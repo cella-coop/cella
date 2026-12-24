@@ -19,7 +19,7 @@ import pg from 'pg'
 import type { Locator, Page } from 'playwright-core'
 import { page as read, type Sort, type Source } from '@cella/org-db'
 import { source } from '#lib/server/slices.ts'
-import { eachBrowser, serve, signIn } from './browser.ts'
+import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 import { choose, chosen } from './controls.ts'
 
 const julien = 'julien@lanterne.example'
@@ -116,9 +116,12 @@ eachBrowser((browserName, launch) => {
         await page.goto(`${base}${path}${path.includes('?') ? '&' : '?'}across=1`)
         // Not `networkidle` alone: no browser promises a quiet network
         // within the window a test can wait. The View panel is what
-        // every caller reads next.
+        // every caller reads next, and hydrated, so the order chosen in
+        // it reaches its listener: one chosen on the server-rendered
+        // panel moves no address for `sorting` to wait on.
         await panel(page).waitFor()
         await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+        await hydrated(page)
       }
       const sort = () => new URL(page.url()).searchParams.get('sort')
       const sorted = async (want: string) => {

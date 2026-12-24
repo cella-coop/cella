@@ -55,7 +55,8 @@ keeps its number, and the void posts a credit note.
   they add up in any order, and the same bank reference recorded twice
   merges into one payment. An invoice paid beyond its total is not
   refused: the excess shows as a credit owed to the client, refunded or
-  applied elsewhere.
+  applied elsewhere. A voided invoice takes none: what its client pays is
+  recorded against the invoice reissued in its place.
 - **void** is ordered against the payments: it settles only if no payment
   was received before it, and posts the credit note.
 
@@ -255,7 +256,8 @@ refused in their words; and the `given` driver.
 - `invoice.standing`: each invoice's total, paid, `owed` and `credit` in
   cents, and its state (`unpaid`, `partial`, `paid`, `overpaid`,
   `voided`). The excess of a payment beyond the total is `credit`, owed
-  to the client; on a voided invoice everything paid is. It carries the invoice's `currency`, the one its cents are in. It reads as its reader, so it shows only the records its reader reads.
+  to the client; a voided invoice owes nothing and holds no credit, since
+  it takes no payment and one paid is never voided. It carries the invoice's `currency`, the one its cents are in. It reads as its reader, so it shows only the records its reader reads.
 - `invoice.taxed`: each invoice's VAT by rate, the net of its lines at
   the rate and the tax on it in cents, each line's tax rounded by
   `cella.line_vat` as `issue` rounds it, so the rates add up to the
@@ -298,6 +300,9 @@ An invoice keeps a body, its free-form discussion, a Loro snapshot of core body'
   marking it, and the refusal names what is missing and the value that
   marks it; an issued invoice is corrected only by a void, so a missing
   mention is kept out here or not at all.
+- `invoice.payable`, on `invoice:invoice:payment`: the invoice paid is
+  not voided; a voided invoice takes no payment, and the refusal says to
+  record it against the invoice reissued in its place, or refund it.
 - `invoice.voids`, on `invoice:invoice:void`: the write voided the invoice
   on the verdict date, and no payment exists; a paid invoice is not voided,
   and the void uses no verdict number.
@@ -310,14 +315,14 @@ Each guard's conditions are invoice's rules, declared once as data in
 `shared/models/rules.ts` ([guards from
 rules](../../../../_corpus/doc/architecture.md#guards-from-rules)), the
 list above in that order; `numbered` and `identified`, both on issue,
-each name their own, the invoice there the first of each. That no
-number before it is missing nor dated after it, and that the invoice
-holds no payment, read several records and are `sqlOnly`, as is that
+and `payable`, on a payment, each name their own, the invoice there the
+first of each. That no number before it is missing nor dated after it,
+and that the invoice holds no payment, read several records and are `sqlOnly`, as is that
 each mention is there, since a blank mention is a pattern the builder
 has no term for, the mentions asked are the build's data and the VAT number is due by the invoice's lines. The
 driver, `server/drivers/pg/rules.ts`, lists each guard invoice
-registers: `numbered`, `identified` and `voids` with the columns their
-rules read, and its body's three `sqlOnly`. Each guard says its rule's
+registers: `numbered`, `identified`, `payable` and `voids` with the
+columns their rules read, and its body's three `sqlOnly`. Each guard says its rule's
 words, its reason and its fix with the values it read, a `sqlOnly`
 rule's among them: the invoice by its id, its series, the number before
 it where there is a gap, and each mention it finds blank, so a refusal
@@ -410,16 +415,17 @@ invoice moved since its load.
 - `send` (confluent): dates it sent once; a voided invoice is left
   unsent, and its send returns no day.
 - `payment` (confluent): records the payment with a receipt, in its
-  invoice's currency; a payment naming another is refused before
-  anything is written, `<id> is owed in <currency>, and this payment is
+  invoice's currency; a payment of a voided invoice is refused before
+  anything is written, in `invoice.payable`'s words, and one naming
+  another currency too, `<id> is owed in <currency>, and this payment is
   in <currency>`, as its fold refuses it. A reference already recorded
   for the invoice merges and returns `merged`.
 - `annul`, the void write (ordered; `void` is a keyword): dates it
   voided with its reason; the payload holds the reason as its
   commitment.
 
-Issue and payment can still be refused at rung 1, by a gap or by a closed
-period, so a call of them names its refused items beside those that
+Issue and payment can still be refused at rung 1, by a gap, a void or
+a closed period, so a call of them names its refused items beside those that
 applied although their labels never wait.
 
 Each item writes by load, decide, evolve and append

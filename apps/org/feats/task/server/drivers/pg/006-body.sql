@@ -45,3 +45,21 @@ BEGIN ATOMIC
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES ('task:body:save', 'task.based(jsonb)', 'task');
+
+-- task:body:save: the saver reads the task, by the terms its row-level
+-- policy reads it by, but for the whole state a write's transaction
+-- sees, so that `discuss` in its circle alone saves no body its holder
+-- cannot read: a mandate covering its circle for `read`, or for a power
+-- that reads the feat. A write's transaction reads as its actor. Refused,
+-- it names the circle and what would let them.
+CREATE FUNCTION task.legible(payload jsonb) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT 'a body''s save is by someone who does not read this task of ' || r.circle
+      || '; a mandate there that reads it would allow it'
+  FROM task.task r
+  WHERE r.id = (legible.payload ->> 'task')
+    AND (r.circle = ANY ((SELECT circle.reads('{task}'))::text[])) IS NOT TRUE;
+END;
+
+INSERT INTO cella.guard (op, fn, owner) VALUES ('task:body:save', 'task.legible(jsonb)', 'task');

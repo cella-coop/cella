@@ -1,6 +1,6 @@
 +++
 title = "circle-policy"
-updated = 2026-12-19
+updated = 2026-12-24
 +++
 
 Core's graft joining the circles to the policy register, two of org's
@@ -90,7 +90,10 @@ Only a person, never an agent, votes: {human_only: motion:motion:vote}
   write that adopts it: refuses an unsound one (SQLSTATE `09000`) and
   copies each command into `circle.human_only` on the rule's days
   (`circle.reserve`), in the order of their ids; `circle.withdraw`
-  revokes them as it ends or is replaced. Its rows have no ids in the
+  revokes them as it ends or is replaced. `circle_policy.grants` and
+  `circle_policy.revokes` judge both again as the notary settles them
+  ([guards](#guards)), reading what the rule marks by
+  `circle_policy.human_only_of(policy)`, each command on its days. Its rows have no ids in the
   entry, so a fold takes them from their sequence.
 
 The refusal of an agent is circle-person's
@@ -150,14 +153,18 @@ The motion feat attaches each to its own actions:
   by the circle that adopted it under the mandate it holds; a right
   policy its right; no policy of another kind has one; a disclosure rule
   has its values in `circle.disclosure`, a publication its parts in
-  `circle.publication` and the particulars their values in
-  `circle.particulars`; and what the policy it replaces granted is
-  revoked the day it applies, with every mandate issued under it
+  `circle.publication`, the particulars their values in
+  `circle.particulars` and a human-only rule exactly the commands it
+  marks in `circle.human_only`, on its days
+  (`circle_policy.human_only_of`), so the copies an agent is refused by
+  are the authority's and not only the handler's; and what the policy
+  it replaces granted is revoked the day it applies, its human-only
+  commands among it, with every mandate issued under it
   (`circle.outlives`, the first still standing, as a reason).
 - `circle_policy.revokes`, on `motion:policy:end`: the mandate, the
-  right, the disclosure values, the publication or the particulars of a
-  policy the write
-  ended are revoked by the day it ends, and with the mandate every
+  right, the disclosure values, the publication, the particulars or the
+  human-only commands of a policy the write ended are revoked by the day
+  it ends, and with the mandate every
   mandate issued under it.
 - `circle_policy.sovereign`, on both: a write that ends, or adopts a
   policy replacing, one that grants the assembly a collective

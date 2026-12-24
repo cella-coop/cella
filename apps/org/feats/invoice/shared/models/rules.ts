@@ -33,11 +33,12 @@ export interface Invoiced {
 
 const issue = 'invoice:invoice:issue'
 const void_ = 'invoice:invoice:void'
+const payment = 'invoice:invoice:payment'
 
 // That the payload names an invoice: the first rule of each guard, and
 // the words its handlers refuse a write of no invoice in, before evolve.
 export const there = rule<Invoiced>({
-  on: [issue, void_],
+  on: [issue, payment, void_],
   when: (s) => s.id.exists(),
   refuse: { reason: 'no invoice {named}', fix: 'Name an invoice the coop holds.' },
 })
@@ -79,11 +80,23 @@ export const identified: Declared[] = [
   }),
 ]
 
-// Every rule of invoice's guards: `numbered`'s, `identified`'s, which
-// each names as its own on issue, and `invoice.voids`'.
+// `invoice.payable`'s, on a payment: the invoice there, and not voided,
+// since a voided invoice takes no payment.
+export const payable: Declared[] = [
+  there,
+  rule<Invoiced>({
+    on: payment,
+    when: (s) => s.voided.exists().not(),
+    refuse: { reason: '{id} was voided on {voided}, so it takes no payment', fix: 'Record it against the invoice reissued in its place, or refund it.' },
+  }),
+]
+
+// Every rule of invoice's guards: `numbered`'s, `identified`'s and
+// `payable`'s, which each names as its own, and `invoice.voids`'.
 export const rules: Declared[] = [
   ...numbered,
   ...identified.filter((r) => !numbered.includes(r)),
+  ...payable.filter((r) => !numbered.includes(r)),
   rule<Invoiced>({
     on: void_,
     when: (s) => s.voided.eq(s.today),

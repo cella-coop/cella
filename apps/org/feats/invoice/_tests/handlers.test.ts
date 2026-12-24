@@ -2,8 +2,8 @@
 // each a write signed by a member who holds its power in the root: an
 // issue, a send, a payment and a void write the invoice evolve leaves,
 // which their entries replay to, row for row; a send of a voided invoice
-// appends nothing, a write of no invoice and a second void are refused
-// before the append, a payment in another currency than its invoice's is
+// appends nothing, a write of no invoice, a second void and a payment of
+// a voided invoice are refused before the append, a payment in another currency than its invoice's is
 // refused, an append over an invoice another write sent since its load is
 // refused, and a command on an invoice its actor cannot read is refused as
 // one on an invoice not there. An issue of several is one entry, each
@@ -141,12 +141,16 @@ test('each handler writes the invoice evolve leaves, which its entries replay to
   assert.deepEqual(kept.rows, [{ bill_to: 'Les Halles Paysannes', reason: null }, { bill_to: 'Les Halles Paysannes', reason: 'Wrong rate' }])
 })
 
-test('a write of no invoice, and a second void, are refused before the append', async () => {
+test('a write of no invoice, a second void and a payment of a voided invoice are refused before the append', async () => {
   const { open, seen } = counted()
   const made = settledOf<Issued>(await once(issue, issuing, as(clerk), open))
   settledOf(await once(annul, { invoice: made.invoice, reason: 'Wrong client' }, as(clerk), open))
   seen.appends = 0
   assert.equal(reason(await once(annul, { invoice: made.invoice, reason: 'Again' }, as(clerk), open)), `${made.invoice} was voided on 2026-10-24`)
+  assert.equal(
+    reason(await once(payment, { invoice: made.invoice, at: '2026-10-24', amount: 100, reference: 'VIR-VOIDED' }, as(clerk), open)),
+    `${made.invoice} was voided on 2026-10-24, so it takes no payment. Record it against the invoice reissued in its place, or refund it.`,
+  )
   assert.equal(reason(await once(send, { invoice: 'H-2026-9999' }, as(clerk), open)), 'no invoice H-2026-9999. Name an invoice the coop holds.')
   assert.equal(reason(await once(annul, { invoice: 'H-2026-9999', reason: 'None' }, as(clerk), open)), 'no invoice H-2026-9999. Name an invoice the coop holds.')
   assert.equal(reason(await once(payment, { invoice: 'H-2026-9999', at: '2026-10-24', amount: 100, reference: 'VIR-NONE' }, as(clerk), open)), 'no invoice H-2026-9999. Name an invoice the coop holds.')

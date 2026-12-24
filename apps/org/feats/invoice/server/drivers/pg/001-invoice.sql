@@ -183,12 +183,13 @@ CREATE TRIGGER voided_once BEFORE UPDATE OF voided ON invoice.invoice
 
 -- Where each invoice stands, read from its payments, in cents. A payment
 -- beyond the total is not refused: the excess is a credit owed to the
--- client. On a voided invoice everything paid is owed back.
+-- client. A voided invoice owes nothing and holds no credit: it takes no
+-- payment, and one paid is never voided.
 CREATE VIEW invoice.standing WITH (security_invoker = true) AS
 SELECT i.id, i.bill_to, i.due, cella.minor(i.total) AS total, coalesce(p.paid, 0) AS paid,
   CASE WHEN i.voided IS NOT NULL THEN 0
        ELSE greatest(cella.minor(i.total) - coalesce(p.paid, 0), 0) END AS owed,
-  CASE WHEN i.voided IS NOT NULL THEN coalesce(p.paid, 0)
+  CASE WHEN i.voided IS NOT NULL THEN 0
        ELSE greatest(coalesce(p.paid, 0) - cella.minor(i.total), 0) END AS credit,
   CASE WHEN i.voided IS NOT NULL THEN 'voided'
        WHEN coalesce(p.paid, 0) = 0 THEN 'unpaid'
@@ -247,8 +248,23 @@ BEGIN ATOMIC
   LEFT JOIN invoice.invoice i ON i.id = x.id;
 END;
 
+-- invoice:invoice:payment — the invoice paid is there and not voided: a
+-- voided invoice takes no payment, and what its client pays goes to the
+-- invoice reissued in its place.
+CREATE FUNCTION invoice.payable(payload jsonb) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT CASE
+    WHEN i.id IS NULL THEN 'no invoice ' || coalesce(x.id::text, 'none') || '. Name an invoice the coop holds.'
+    WHEN i.voided IS NOT NULL THEN coalesce(i.id::text, 'none') || ' was voided on ' || coalesce(i.voided::text, 'none') || ', so it takes no payment. Record it against the invoice reissued in its place, or refund it.'
+  END
+  FROM (SELECT payload ->> 'invoice' AS id) x
+  LEFT JOIN invoice.invoice i ON i.id = x.id;
+END;
+
 INSERT INTO cella.guard (op, fn, owner) VALUES
   ('invoice:invoice:issue', 'invoice.numbered(jsonb)', 'invoice'),
+  ('invoice:invoice:payment', 'invoice.payable(jsonb)', 'invoice'),
   ('invoice:invoice:void', 'invoice.voids(jsonb)', 'invoice');
 
 GRANT USAGE ON SCHEMA invoice TO cella_app, cella_guards;

@@ -1,6 +1,6 @@
 import type { Columns, Guard } from '@cella/org-db'
 import { bodyGuards } from '@cella/org-body/api'
-import { identified, numbered, type Invoiced } from '../../../shared/models/rules.ts'
+import { identified, numbered, payable, type Invoiced } from '../../../shared/models/rules.ts'
 
 // Where each field a rule reads sits in invoice's guards
 // (`server/drivers/pg/001-invoice.sql`, `007-identified.sql`): the invoice as `i`,
@@ -21,12 +21,13 @@ const columns: Columns<Invoiced> = {
   today: { sql: 'cella.verdict_date()', notNull: true, type: 'date' },
 }
 
-// Every guard invoice registers: its three from rules, `numbered` and
-// `identified` on issue each naming its own, and its body's three, SQL's
-// alone, as every body's are.
+// Every guard invoice registers: its four from rules, `numbered` and
+// `identified` on issue and `payable` on a payment each naming its own,
+// and its body's three, SQL's alone, as every body's are.
 export const guards: Guard<Invoiced>[] = [
   { fn: 'invoice.numbered', on: ['invoice:invoice:issue'], columns, rules: numbered },
   { fn: 'invoice.identified', on: ['invoice:invoice:issue'], columns, rules: identified },
+  { fn: 'invoice.payable', on: ['invoice:invoice:payment'], columns, rules: payable },
   { fn: 'invoice.voids', on: ['invoice:invoice:void'], columns },
   ...bodyGuards('invoice'),
 ]

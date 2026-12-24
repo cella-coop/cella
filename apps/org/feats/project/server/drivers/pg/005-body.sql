@@ -57,6 +57,24 @@ END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES ('project:body:save', 'project.based(jsonb)', 'project');
 
+-- project:body:save: the saver reads the project, by the terms its row-level
+-- policy reads it by, but for the whole state a write's transaction
+-- sees, so that `discuss` in its circle alone saves no body its holder
+-- cannot read: a mandate covering its circle for `read`, or for a power
+-- that reads the feat. A write's transaction reads as its actor. Refused,
+-- it names the circle and what would let them.
+CREATE FUNCTION project.legible(payload jsonb) RETURNS text
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT 'a body''s save is by someone who does not read this project of ' || r.circle
+      || '; a mandate there that reads it would allow it'
+  FROM project.project r
+  WHERE r.id = (legible.payload ->> 'project')
+    AND (r.circle = ANY ((SELECT circle.reads('{project}'))::text[])) IS NOT TRUE;
+END;
+
+INSERT INTO cella.guard (op, fn, owner) VALUES ('project:body:save', 'project.legible(jsonb)', 'project');
+
 -- project:body:save: the body set to the snapshot its entry carries, in hex,
 -- or null where its body is personal and the entry keeps its commitment
 -- (`cella.body_folded`).

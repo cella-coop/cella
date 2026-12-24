@@ -1,4 +1,5 @@
 import type { Columns, Guard } from '@cella/org-db'
+import { bodyGuards } from '@cella/org-body/api'
 import type { Posting, Reacting, Resolving } from '../../../shared/models/rules.ts'
 
 // Where each field a rule reads sits in task's guards
@@ -43,12 +44,10 @@ const reacted: Columns<Reacting> = {
 }
 
 // Every guard task registers: its comments' three from rules, and its
-// body's two, SQL's alone, as every body's are; a task's body has no
-// guard of whether its saver reads it.
+// body's three, SQL's alone, as every body's are, core body's `bodyGuards`.
 export const guards = [
   { fn: 'task.posts', on: ['task:comment:post'], columns: posted } satisfies Guard<Posting>,
   { fn: 'task.resolves', on: ['task:comment:resolve'], columns: resolved } satisfies Guard<Resolving>,
   { fn: 'task.reacts', on: ['task:comment:react'], columns: reacted } satisfies Guard<Reacting>,
-  { fn: 'task.contributed', sqlOnly: 'authority: each contributor holds discuss in the record\'s circle, as the notary reads it' } satisfies Guard,
-  { fn: 'task.based', sqlOnly: 'concurrency: the save merged the body the record held, read under its row\'s lock' } satisfies Guard,
+  ...bodyGuards('task'),
 ]

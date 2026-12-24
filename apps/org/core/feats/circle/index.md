@@ -1672,12 +1672,14 @@ know no policy ([its doc](../../grafts/circle-policy/index.md#guards)):
   every mandate issued under it (`circle.outlives`, the first still
   standing, as a reason); and no policy of another kind has one; a
   disclosure rule has its values in `circle.disclosure`, and a
-  publication its parts in `circle.publication`, and the particulars
-  their values in `circle.particulars`, and those of the rule it
-  replaces are revoked the day it applies.
+  publication its parts in `circle.publication`, the particulars
+  their values in `circle.particulars`, and a human-only rule exactly
+  the commands it marks in `circle.human_only`, on its days, and those
+  of the rule it replaces are revoked the day it applies.
 - `circle_policy.revokes`, which the motion feat attaches to `motion:policy:end`:
-  the mandate, the right, the disclosure values, the publication or the
-  particulars of a policy the write ended are revoked by the verdict date, and with the mandate every
+  the mandate, the right, the disclosure values, the publication, the
+  particulars or the human-only commands of a policy the write ended are
+  revoked by the verdict date, and with the mandate every
   mandate issued under it, down its provenance tree (`circle.outlives`).
 
 The circles' own:

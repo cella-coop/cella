@@ -487,6 +487,19 @@ BEGIN
 END
 $$;
 
+-- The commands a human-only rule marks, each on its policy's days, as
+-- `circle.human_only` holds their copies once it is adopted; none for a
+-- policy that marks none. The guards read it to judge those copies.
+CREATE FUNCTION circle_policy.human_only_of(ref text) RETURNS TABLE (command text, "from" date, until date)
+LANGUAGE sql STABLE
+BEGIN ATOMIC
+  SELECT c, p.applies, p.ends
+  FROM policy.policy p
+  JOIN policy.value v ON v.policy = p.id AND v.name = 'human_only'
+  CROSS JOIN LATERAL unnest(circle_policy.commands(v.literal)) c
+  WHERE p.id = human_only_of.ref AND p.kind = 'rule';
+END;
+
 -- Copies a mandate policy's values into the mandate they grant, with its
 -- issuer and the mandate it is issued under (`circle.issue`), or a right
 -- policy's into the right (`circle.give`), in the write that adopts it.
@@ -579,7 +592,9 @@ $$;
 -- power, capped and on the days its values and its policy say, and a
 -- right policy its right; the mandate or the right of the policy it
 -- replaces is revoked by the day it applies, and with that mandate every
--- mandate issued under it; and a policy of another kind has neither.
+-- mandate issued under it; a policy of another kind has neither; and a
+-- rule's copies, its human-only commands among them, are exactly what
+-- it marks, on its days, and the replaced one's revoked with it.
 CREATE FUNCTION circle_policy.grants(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -633,12 +648,21 @@ BEGIN ATOMIC
     ) THEN r.id || ' sets no setting a circle reads: its value is copied as it is adopted'
     WHEN EXISTS (SELECT FROM circle.setting_value s WHERE s.policy = r.id) AND NOT EXISTS (SELECT FROM circle_policy.setting_marked(r.id))
       THEN r.id || ' marks no setting, and sets one'
+    WHEN r.kind = 'rule' AND EXISTS (SELECT FROM circle_policy.human_only_of(r.id)) AND (
+      EXISTS (SELECT v.command, v."from", v.until FROM circle_policy.human_only_of(r.id) v
+              EXCEPT SELECT s.command, s."from", s.until FROM circle.human_only s WHERE s.policy = r.id)
+      OR EXISTS (SELECT s.command, s."from", s.until FROM circle.human_only s WHERE s.policy = r.id
+              EXCEPT SELECT v.command, v."from", v.until FROM circle_policy.human_only_of(r.id) v)
+    ) THEN r.id || ' does not make human-only the commands it marks: its commands are copied as it is adopted'
+    WHEN EXISTS (SELECT FROM circle.human_only s WHERE s.policy = r.id) AND NOT EXISTS (SELECT FROM circle_policy.human_only_of(r.id))
+      THEN r.id || ' marks no human-only command, and makes some'
     WHEN EXISTS (SELECT FROM circle.mandate o WHERE o.policy = r.replaces AND (o.revoked IS NULL OR o.revoked > r.applies))
       OR EXISTS (SELECT FROM circle.right o WHERE o.policy = r.replaces AND o.revoked IS DISTINCT FROM r.applies)
       OR EXISTS (SELECT FROM circle.disclosure o WHERE o.policy = r.replaces AND o.revoked IS DISTINCT FROM r.applies)
       OR EXISTS (SELECT FROM circle.publication o WHERE o.policy = r.replaces AND o.revoked IS DISTINCT FROM r.applies)
       OR EXISTS (SELECT FROM circle.particulars o WHERE o.policy = r.replaces AND o.revoked IS DISTINCT FROM r.applies)
       OR EXISTS (SELECT FROM circle.setting_value o WHERE o.policy = r.replaces AND o.revoked IS DISTINCT FROM r.applies)
+      OR EXISTS (SELECT FROM circle.human_only o WHERE o.policy = r.replaces AND o.revoked IS DISTINCT FROM r.applies)
       THEN 'what ' || r.replaces || ' granted is not revoked the day ' || r.id || ' applies'
     ELSE (SELECT circle.outlives(o.id, r.applies) FROM circle.mandate o WHERE o.policy = r.replaces)
   END
@@ -650,7 +674,8 @@ END;
 
 -- motion:policy:end, which the motion feat attaches it to — the mandate or
 -- the right of a policy the write ended is revoked by the day it ends,
--- and with the mandate every mandate issued under it.
+-- and with the mandate every mandate issued under it, as are its copies,
+-- its human-only commands among them.
 CREATE FUNCTION circle_policy.revokes(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -667,7 +692,9 @@ BEGIN ATOMIC
     (SELECT 'the particulars of ' || r.id || ' are not revoked the day it ends'
      FROM circle.particulars s WHERE s.policy = r.id AND s.revoked IS DISTINCT FROM r.ends),
     (SELECT 'the setting value of ' || r.id || ' is not revoked the day it ends'
-     FROM circle.setting_value s WHERE s.policy = r.id AND s.revoked IS DISTINCT FROM r.ends)
+     FROM circle.setting_value s WHERE s.policy = r.id AND s.revoked IS DISTINCT FROM r.ends),
+    (SELECT 'the human-only commands of ' || r.id || ' are not revoked the day it ends'
+     FROM circle.human_only s WHERE s.policy = r.id AND s.revoked IS DISTINCT FROM r.ends LIMIT 1)
   )
   FROM policy.policy r
   WHERE r.id = payload ->> 'policy';

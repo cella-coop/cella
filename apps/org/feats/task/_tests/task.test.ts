@@ -2,8 +2,8 @@
 // feat: tasks number in order, a task is done exactly when it has its
 // day, and each field is its own register; and its handlers write what
 // evolve leaves, refusing a move to done and a task not there before the
-// append, and an append over a task moved since its load. Run by
-// `cella test slice task`.
+// append, and an append over a task moved since its load; and a body is
+// saved only by whoever reads the task. Run by `cella test slice task`.
 
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -232,4 +232,20 @@ test('each command declares whether a call is atomic, and none leaves it to its 
   }
   assert.equal(atomic(actions['task:body:save']), true)
   assert.throws(() => atomic(actions['task:task:move'], true), /declares atomic false, not its caller's choice/)
+})
+
+test('a task\'s body is saved by whoever reads the task, never by one who discusses in its circle alone', async () => {
+  const legible = async (actor: string, task: string) => {
+    await db.query('BEGIN')
+    try {
+      await db.query(`SELECT set_config('cella.actor', $1, true), set_config('cella.writing', 'on', true)`, [actor])
+      await db.query('SET LOCAL ROLE cella_guards')
+      return (await db.query<{ r: string | null }>('SELECT task.legible($1) AS r', [{ task }])).rows[0].r
+    } finally {
+      await db.query('ROLLBACK')
+    }
+  }
+  const { rows } = await db.query<{ id: string }>(`INSERT INTO task.task (title, created) VALUES ('Read before saving', '2026-10-24') RETURNING id`)
+  assert.equal(await legible(editor, rows[0].id), null, 'edit-task in its circle reads it')
+  assert.match((await legible('nobody@handlers.example', rows[0].id)) ?? '', /^a body's save is by someone who does not read this task of ag; a mandate there that reads it would allow it$/)
 })

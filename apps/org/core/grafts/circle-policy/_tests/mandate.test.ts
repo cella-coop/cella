@@ -446,7 +446,9 @@ test('a human-only rule is the assembly\'s, names commands by their ids, and is 
     const commands = async () =>
       (await db.query(`SELECT policy, command, to_char(revoked, 'YYYY-MM-DD') AS revoked FROM circle.human_only ORDER BY id`)).rows
     const first = await adopt('rule', keeps('payslip:run:pay, bill:bill:pay, bill:bill:pay'), 'm-2026-022', 1)
+    assert.match((await guard('grants', first)) ?? '', /does not make human-only the commands it marks: its commands are copied as it is adopted/)
     await db.query('SELECT circle_policy.mandate_from($1)', [first])
+    assert.equal(await guard('grants', first), null)
     assert.deepEqual(await commands(), [
       { policy: first, command: 'bill:bill:pay', revoked: null },
       { policy: first, command: 'payslip:run:pay', revoked: null },
@@ -457,9 +459,31 @@ test('a human-only rule is the assembly\'s, names commands by their ids, and is 
     assert.equal(await by('expense:expense:approve'), null)
 
     await db.query(`SELECT policy.end($1, 'm-2026-023', 1)`, [first])
+    assert.match((await guard('revokes', first)) ?? '', /the human-only commands of .* are not revoked the day it ends/)
     await db.query('SELECT circle_policy.mandate_ended($1)', [first])
+    assert.equal(await guard('revokes', first), null)
     assert.deepEqual((await commands()).map((c) => c.revoked), ['2026-11-21', '2026-11-21'])
     assert.equal(await by('bill:bill:pay'), null, 'ended, it keeps nothing from an agent')
+  } finally {
+    await db.query('ROLLBACK')
+  }
+})
+
+test('a human-only rule replacing another makes its own commands human-only and revokes the other\'s the day it applies, as its guard holds', async () => {
+  await staged()
+  try {
+    const first = await adopt('rule', keeps('bill:bill:pay'), 'm-2026-024', 1)
+    await db.query('SELECT circle_policy.mandate_from($1)', [first])
+    const second = await adopt('rule', keeps('payslip:run:pay'), 'm-2026-025', 1, first)
+    assert.match((await guard('grants', second)) ?? '', /does not make human-only the commands it marks/)
+    await db.query('SELECT circle_policy.mandate_from($1)', [second])
+    assert.equal(await guard('grants', second), null)
+    const kept = async () =>
+      (await db.query(`SELECT policy, command, to_char(revoked, 'YYYY-MM-DD') AS revoked FROM circle.human_only WHERE policy IN ($1, $2) ORDER BY id`, [first, second])).rows
+    assert.deepEqual(await kept(), [
+      { policy: first, command: 'bill:bill:pay', revoked: '2026-11-21' },
+      { policy: second, command: 'payslip:run:pay', revoked: null },
+    ])
   } finally {
     await db.query('ROLLBACK')
   }

@@ -1,6 +1,6 @@
 +++
 title = "circle-policy"
-updated = 2026-12-24
+updated = 2026-12-25
 +++
 
 Core's graft joining the circles to the policy register, two of org's
@@ -69,6 +69,22 @@ another kind, and every mandate it revoked.
 `circle_policy.mandate_ended(policy)`, in the write that ends a
 policy: what it granted is revoked the day it ends (`circle.withdraw`),
 and returns the same.
+
+## Founding
+
+The founding's first policies, which the register's own part of the
+founding adopts ([policy](../../feats/policy/index.md#founding)), are
+the root circle's, and this graft joins them to it as it joins any
+policy adopted: the register's row-level policies here let read them
+whoever reads the root's structure, and what each grants, a mandate, a
+right or a copy, is made by `granting`, which the founding calls for
+each policy in its motion's order, as the motion feat's adoption
+calls it, so the root holds the form's mandates from the founding day.
+The procedure the root decides by is one of them, a procedure policy
+the register keeps by its kind and the motion feat makes its procedure
+from; the graft grants nothing for it, as for any procedure, and the
+founding's guard, membership-motion's `founds`, reads it in force in
+the root by `policy.in_force`.
 
 ## Human-only commands
 

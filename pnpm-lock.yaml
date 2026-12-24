@@ -152,12 +152,19 @@ importers:
 
   apps/org/core/feats/policy:
     dependencies:
+      '@cella/org-commands':
+        specifier: workspace:*
+        version: link:../../libs/commands/ts
       '@cella/org-db':
         specifier: workspace:*
         version: link:../../libs/db/ts
       '@cella/org-models':
         specifier: workspace:*
         version: link:../../libs/models/ts
+    devDependencies:
+      '@cella/org-sign':
+        specifier: workspace:*
+        version: link:../../libs/sign/ts
 
   apps/org/core/grafts/circle-person:
     dependencies:

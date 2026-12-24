@@ -169,6 +169,63 @@ slice's SQL that reads `policy.wording` is refused by `cella check
 feats`: a guard reads a policy's values from its own columns, never its
 sentence, which it may only quote, by `circle_policy.says`.
 
+## Founding
+
+A coop's first policies come in with its founding, the log's first
+entry ([founding](../../../grafts/membership-motion/index.md#founding)),
+and policy publishes its part of it: `found` (`policy:policy:found`)
+adopts them, each as the founding motion's action carries it, by the
+action's number there: of its kind, worded, friendly and protected as
+the action holds them, the founders' terms as they struck or edited
+them, applying from that day and ending never, those taking a default
+in the form's order, as an adoption adopts what its action carries.
+An action that takes a
+default of the coop's legal form (`policy.default`) names it, and is
+refused where it does not read as that default reads on the founding
+day (`policy.takes_flaw`, by its wording in force then,
+`policy.offering`), naming the default, as an adoption taking one
+worded or protected otherwise is; a clause the founders edited takes
+none. The procedure the root circle decides by is among them: the
+founding names it, and `found` refuses one whose policies make no
+procedure of that name, a procedure policy marking it
+(`{procedure: consent}`). It is policy's own code and SQL, each policy
+adopted by `policy.adopt` and folded by policy's own fold,
+`policy.fold_founded`; the founding's write runs its state and logs its
+payload inside its own, as an application runs the motion feat's
+proposal, and the founding's fold calls policy's, so the notary spans
+policy's schema as it settles. `found` is a part of the founding's
+write (`membership-motion:scope:found`) and never a write of its own:
+settled alone, its guard, `policy.founds`, refuses it, whatever the
+log holds, saying it is a part of the founding and to found the coop
+through `membership-motion:scope:found`, so no first policy is adopted
+but by the founding motion its other parts carry and under its guard.
+Inside the founding's write, a founding being the log's first entry,
+its state reads the log empty before it writes, and refuses a log that
+holds one. What a
+founding policy makes beyond the register, a procedure, a mandate or a
+right, is the slices' that read its kind, as for any policy adopted:
+the motion feat's procedures, and what circle-policy copies to the root
+([circle-policy](../../grafts/circle-policy/index.md#founding)).
+
+Its request, `{ circle, form, motion, procedure, defaults: [{ n, takes,
+kind, legal, friendly, protected }] }`, each item's terms the action's
+own and its `takes` left out where it takes no default, is public
+([V. Evolution](../../../../../_corpus/doc/architecture.md#v-evolution)):
+the founding composes it, so it only expands, fingerprinted member by
+member in `apps/org/public.json`. It refuses, each naming what it read
+and what would fix it: a log that holds an entry; a founding naming no
+policy; a form cella offers no default of; an action's number that is
+not after the one before it; a default taken that is no default of the
+founding's form, naming the form and the policy; a default taken
+twice; a default taken before the one before it in the form's order;
+an action taking a default it does not read as, naming the action, the
+default and what `policy.takes_flaw` found; and a root's procedure
+none of its policies makes.
+
+| Action | Label | Atomic | Why |
+|---|---|---|---|
+| `found`, from the founding | ordered, `first` | all or nothing | the first policies, once, in the log's first entry, before any policy grants a power |
+
 ## Folds
 
 The register changes only by `policy.adopt` and `policy.end`, which
@@ -176,8 +233,13 @@ the motion feat's handlers call and its folds again
 (`server/drivers/pg/003-folds.sql`, [folds](../../../../../_corpus/doc/architecture.md#folds)); policy's own
 folds of `motion:policy:adopt` and `motion:policy:end` check, after
 them, that the register holds the policy the entry adopted with its
-hash, or ended on the day it says. Policy registers no command of its
-own: its state is a passed motion's to carry out.
+hash, or ended on the day it says. Its one command is its part of a
+founding, `policy:policy:found` (`policy.fold_founded`,
+`server/drivers/pg/006-found.sql`), which adopts each policy its entry
+carries under `policies` by `policy.adopt`, on its terms, from the
+entry's day, and refuses where the register holds it under another id
+or hash than the entry's; the founding's own fold calls it. Every
+other change of the register is a passed motion's to carry out.
 
 Its evolve (`shared/models/evolve.ts`: `event`, `evolve`, `carried`,
 `replay`) makes the register from its domain events as these folds
@@ -194,7 +256,9 @@ Evolve reads what an entry carries by policy's own keys, through what
 the caller hands it (`Carries`), so it names no other feat's op: the
 shell reads an adoption's terms from the action of the motion that
 carried it, as the motion feat's evolve holds it, and an end's from its
-entry. It refuses a policy adopted twice, one ending on or before the
+entry; a founding's policies, `founded`, it reads from its own part of
+the entry, under `policies`, each `registered` from the entry's day.
+It refuses a policy adopted twice, one ending on or before the
 day it applies, a replacement of no policy of its circle and kind in
 force that day or of one replaced already, and an end of a policy not
 in force on its day, as `policy.adopt` and `policy.end` refuse them. It
@@ -202,7 +266,8 @@ replays a log from the policies, wordings and values its founding
 carried, each event upcast from the version its entry was written at
 to the latest: `registered` and `ended` are each at v1, registered by
 `cella.lets_version` in the motion feat's `014-folds.sql`, whose folds
-make them, and fingerprinted in `apps/org/events.json` ([domain events
+make them, and `registered` on `policy:policy:found` in policy's own
+`006-found.sql`, and fingerprinted in `apps/org/events.json` ([domain events
 over
 time](../../../../../_corpus/doc/architecture.md#domain-events-over-time)).
 Every e2e scenario folded holds it equal to `policy.policy`,
@@ -220,8 +285,12 @@ its types, `Policy`, `Adopting`, `Default`, `Standing` and the rest,
 `kinds` and its evolve in `shared/models/`, its `.`; every statement it runs on the
 register in its pg driver, `server/drivers/pg/policy.ts`; and its
 `./api`, `server/api/`, those of them a motion's handler, a graft or
-the shell calls by name. It holds no handlers of its own: a motion's
-write adopts and ends a policy in its transaction.
+the shell calls by name, and its slice, which marks
+`policy:policy:found` public and which the shell mounts. Its one
+handler, `server/handlers/found.ts`, is its part of a founding, which
+reaches the database only through its `Founding` port, `server/ports/`,
+bound to the pg driver `server/drivers/pg/found.ts`; every other write
+is a motion's, which adopts and ends a policy in its transaction.
 
 - `kinds` (`.`): the kinds, as the New motion form offers them. The
   rest are `./api`'s.
@@ -253,11 +322,26 @@ write adopts and ends a policy in its transaction.
 - `leftBy(db, motion)`: `policy.left_by`, as a motion's page lists them.
 - `against(db, state)`: each way the register a folded scope holds
   differs from the one its log evolved to, as replay equality reads it.
+- `found(items, deps)` (ordered, `first`, `atomic: true`): its part of
+  a founding, a call of one, all or nothing, as the founding is. Its
+  write, `founding`, whose state and payload the founding's write runs
+  inside its own, reads the log empty, a log holding an entry refused;
+  loads the form's defaults in its order, each as its wording in force
+  on the verdict date reads; decides each action's number ascending,
+  each default taken one of the form, in its order and read as it
+  (`policy.takes_flaw`), and the root's procedure among them by a
+  procedure policy's marks (`marked`); and appends each on its action's
+  terms by `policy.adopt`, reading the id and the hash it keeps. It submits `{
+  policies: [{ policy, circle, kind, legal, friendly, motion, n,
+  applies, protected, takes, hash }] }`, under `policies`, so the
+  founding's payload carries it beside the other slices' parts.
 
 ## Calls
 
-Policy declares no command: what writes the register is a motion's
-handlers, calling its writes in their transaction. Its read by motion,
+Policy declares one command, its part of a founding, `found`, which
+takes a list of items and answers `Called`, all or nothing as its label
+declares; every other write of the register is a motion's handlers',
+calling its writes in their transaction. Its read by motion,
 `leftBy`, takes the motions it reads and answers the defaults each left,
 in their order, in one query for the call, as motion's page reads them
 for every motion together; `sentences` takes the policies it words. Its
@@ -280,11 +364,24 @@ replays their entries by evolve and finds the same policies, wordings
 and values, row for row, a protected policy's replacement and an
 amount, a share, a day and a role among them; it holds that evolve
 refuses what `policy.adopt` and `policy.end` refuse, and that replay
-starts from what the founding carried. `_tests/conformance.test.ts`
+starts from what the founding carried. `_tests/found.test.ts` refuses
+`found` settled alone on an empty log, leaving it empty; founds an
+empty scope's policies through a wrapping write, as the founding's
+write runs it, each on its action's terms, those kept taking their
+default as it reads, one the founders edited taking none, the root's
+procedure among them; refuses a policy taking what is no default of
+the founding's form, naming the form and the policy, one taken twice,
+one out of the form's order, one worded or protected otherwise than
+the default it takes, naming it, and a root's procedure none of its
+policies makes, each leaving the log empty; refuses it on a log that holds an entry, by its guard
+and, run inside another write, by its state, each leaving no row; and
+folds the founding's entry into a register with none, and replays it
+by evolve, row for row. `_tests/conformance.test.ts`
 replays a fixture log holding each of its domain events at every
 version through its upcaster chain (`cella test conformance policy`),
-and holds its guards' words to its rules' by core db's `unsaid`, over
-none: policy registers no guard and declares no rule, since what it
-refuses, `policy.adopt` and `policy.end` raise as a passed motion
-carries them out
+and lists its one guard, `policy.founds`, `sqlOnly` in its pg driver's
+`rules.ts`, since it reads no term at all, refusing policy's part of
+a founding settled alone; policy declares no rule, since what else it refuses,
+`policy.adopt` and `policy.end` raise as a passed motion carries them
+out
 ([conformance](../../../../../_corpus/doc/architecture.md#conformance)).

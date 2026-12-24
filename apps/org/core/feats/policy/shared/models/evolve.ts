@@ -5,10 +5,12 @@ import { upcast } from '@cella/org-models'
 // "Replay equality"): a policy registered, as an adopting motion's entry
 // carries it for policy, with its wordings and the values its legal
 // wording marks, a replacement ending the policy it replaces the day it
-// applies; and a policy ended, as an ending motion's entry ends it. Policy
-// registers no command of its own: its writes are a passed motion's, and
-// what an entry carries for it the caller hands evolve (`Carries`), read
-// by policy's own keys, since a feat names no other feat's op. The folds
+// applies; and a policy ended, as an ending motion's entry ends it. Its
+// one command is its part of a founding, whose first policies its entry
+// carries under `policies` (`founded`); every other write of the register
+// is a passed motion's, and what an entry carries for it the caller hands
+// evolve (`Carries`), read by policy's own keys, since a feat names no
+// other feat's op. The folds
 // stay the authority: its slice test holds the register `policy.adopt`
 // and `policy.end` leave and the one this evolve replays equal, row for
 // row, as every e2e scenario folded holds its log (`_e2e/fold.ts`).
@@ -225,6 +227,45 @@ export function marked(policy: string, legal: string, exponent: Exponent): Value
   return out
 }
 
+// A policy an entry adopts, `a`, its terms by policy's own keys, as the
+// register keeps it from the entry's day, with its wordings and the
+// values its legal wording marks.
+function registered(entry: Entry, a: Record<string, unknown>, exponent: Exponent): Event {
+  const id = named(a.policy, entry.n, 'policy')
+  const friendly = text(a.friendly) === null ? null : btrim(String(a.friendly)) || null
+  const legal = named(a.legal, entry.n, 'legal wording')
+  return {
+    type: 'registered',
+    n: entry.n,
+    policy: {
+      id,
+      circle: named(a.circle, entry.n, 'circle'),
+      kind: named(a.kind, entry.n, 'kind'),
+      motion: named(a.motion, entry.n, 'motion'),
+      n: Number(a.n),
+      hash: named(a.hash, entry.n, 'hash'),
+      adopted: entry.date,
+      applies: named(a.applies, entry.n, 'day it applies'),
+      ends: text(a.until),
+      replaces: text(a.replaces),
+      ended_by: null,
+      protected: text(a.protected),
+      takes: text(a.takes),
+    },
+    wording: { policy: id, legal, friendly },
+    values: marked(id, legal, exponent),
+  }
+}
+
+// The policies a founding adopted, under `policies` by policy's own keys,
+// as `policy.fold_founded` adopts them: each registered from the entry's
+// day, in the order the entry carries them. The founding's own entry
+// carries them as policy's part of it, so its shell reads them by this.
+export function founded(entry: Entry, exponent: Exponent = () => null): Event[] {
+  const policies = (Array.isArray(entry.payload.policies) ? entry.payload.policies : []) as Record<string, unknown>[]
+  return policies.map((a) => registered(entry, a, exponent))
+}
+
 // The domain event an entry of the log is, or null for one that changes
 // no policy: an adoption or an end that adopted or ended none, or another
 // feat's. What the entry carries for the register `carries` reads.
@@ -232,30 +273,7 @@ export function event(entry: Entry, carries: Carries = () => null, exponent: Exp
   const c = carries(entry)
   const a = c?.adopts
   if (a && text(a.policy) !== null) {
-    const id = named(a.policy, entry.n, 'policy')
-    const friendly = text(a.friendly) === null ? null : btrim(String(a.friendly)) || null
-    const legal = named(a.legal, entry.n, 'legal wording')
-    return {
-      type: 'registered',
-      n: entry.n,
-      policy: {
-        id,
-        circle: named(a.circle, entry.n, 'circle'),
-        kind: named(a.kind, entry.n, 'kind'),
-        motion: named(a.motion, entry.n, 'motion'),
-        n: Number(a.n),
-        hash: named(a.hash, entry.n, 'hash'),
-        adopted: entry.date,
-        applies: named(a.applies, entry.n, 'day it applies'),
-        ends: text(a.until),
-        replaces: text(a.replaces),
-        ended_by: null,
-        protected: text(a.protected),
-        takes: text(a.takes),
-      },
-      wording: { policy: id, legal, friendly },
-      values: marked(id, legal, exponent),
-    }
+    return registered(entry, a, exponent)
   }
   const e = c?.ends
   if (e && text(e.policy) !== null) {
@@ -352,8 +370,9 @@ export function carried(entry: Entry): Evolved {
 }
 
 // The register a log's settled entries make, in order: from the rows its
-// founding carried, each adoption and end an entry carries for it
-// (`carries`) upcast from the version its entry was written at to the
+// founding carried, each policy policy's own part of a founding adopted
+// (`founded`), and each adoption and end an entry carries for it
+// (`carries`), upcast from the version its entry was written at to the
 // latest and evolved, an amount read by its currency's `exponent`.
 export function replay(entries: Iterable<Entry>, carries: Carries = () => null, exponent: Exponent = () => null): Evolved {
   let state: Evolved = { policies: new Map(), wordings: new Map(), values: new Map() }
@@ -366,9 +385,11 @@ export function replay(entries: Iterable<Entry>, carries: Carries = () => null, 
         values: new Map([...state.values, ...c.values]),
       }
     }
-    const was = event(entry, carries, exponent)
-    if (was) {
-      state = evolve(state, upcast<Event>(versions, upcasters, was, written(entry, was.type)))
+    const was = entry.op === 'policy:policy:found' ? founded(entry, exponent) : [event(entry, carries, exponent)]
+    for (const e of was) {
+      if (e) {
+        state = evolve(state, upcast<Event>(versions, upcasters, e, written(entry, e.type)))
+      }
     }
   }
   return state

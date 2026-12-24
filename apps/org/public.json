@@ -332,6 +332,13 @@
   "person:person:found": {
     "founders": "b3a94300b6076f89"
   },
+  "policy:policy:found": {
+    "circle": "51c1583386809e63",
+    "defaults": "7780eef6edd7a4e7",
+    "form": "dc894d08ac29fc3b",
+    "motion": "1e38aaa933af042b",
+    "procedure": "3a1484caec526bcb"
+  },
   "project:project:budget": {
     "amount": "4da8f772f028c983",
     "currency": "6b68015991a9d04d",

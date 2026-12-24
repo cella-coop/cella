@@ -8,8 +8,17 @@
 
 use pgrx::prelude::*;
 
-/// The notary's TEST-ONLY seed: never a scope's key.
-pub const NOTARY_SEED: [u8; 32] = [7; 32];
+/// The notary's TEST-ONLY key file: its Ed25519 seed, then an ML-DSA-65
+/// seed apart from it; never a scope's key.
+pub const NOTARY_KEY: [u8; 64] = {
+    let mut file = [7; 64];
+    let mut i = 32;
+    while i < 64 {
+        file[i] = 9;
+        i += 1;
+    }
+    file
+};
 
 /// The vault's TEST-ONLY key.
 pub const VAULT_KEY: [u8; 32] = [9; 32];
@@ -24,7 +33,8 @@ fn op() -> Option<String> {
 
 #[pg_schema]
 mod tests {
-    use super::NOTARY_SEED;
+    use super::NOTARY_KEY;
+    use cella_guards::head;
     use cella_guards::hex::hex;
     use cella_guards::log::{self, Basis, Entry, Key, Receipt};
     use cella_guards::sign::{self, Alg, Request};
@@ -227,12 +237,7 @@ $f$;
         );
         assert_eq!(
             signer.expect("the signer"),
-            Some(
-                Key::from_seed(&NOTARY_SEED)
-                    .expect("the seed")
-                    .public()
-                    .to_vec()
-            )
+            Some(Key::read(&NOTARY_KEY).expect("the seed").public().to_vec())
         );
         let kept = |n: i64, request: Value| {
             Spi::get_one_with_args::<bool>(
@@ -1526,7 +1531,7 @@ $f$;"#,
     /// Each earlier version the notary ships, which `cella test notary`
     /// stages beside the current one, and the function its guards read the
     /// action through: `cella.op()` before 0.6.0.
-    const EARLIER: [(&str, &str); 18] = [
+    const EARLIER: [(&str, &str); 19] = [
         ("0.1.0-alpha", "op"),
         ("0.2.0", "op"),
         ("0.3.0", "op"),
@@ -1545,6 +1550,7 @@ $f$;"#,
         ("0.16.0", "action"),
         ("0.17.0", "action"),
         ("0.18.0", "action"),
+        ("0.19.0", "action"),
     ];
 
     fn version() -> Option<String> {
@@ -1566,7 +1572,7 @@ $f$;"#,
             // The minor units of an amount, `cella.cents` before 0.14.0.
             let minor = if matches!(
                 earlier,
-                "0.14.0" | "0.15.0" | "0.16.0" | "0.17.0" | "0.18.0"
+                "0.14.0" | "0.15.0" | "0.16.0" | "0.17.0" | "0.18.0" | "0.19.0"
             ) {
                 "minor"
             } else {
@@ -1679,6 +1685,14 @@ ALTER EXTENSION cella UPDATE;"
                 begun.expect("the begin"),
                 Some(true),
                 "{earlier} upgrades to a begin that checks its signature and a writing the notary keeps"
+            );
+            let heads = Spi::get_one::<bool>(
+                "SELECT to_regclass('cella.signed_head') IS NOT NULL AND to_regclass('cella.signer_key') IS NOT NULL",
+            );
+            assert_eq!(
+                heads.expect("the heads"),
+                Some(true),
+                "{earlier} upgrades to a log whose heads are signed"
             );
             scope();
             Spi::run(
@@ -1805,6 +1819,130 @@ ALTER EXTENSION cella UPDATE;"
             Some(false),
             "only a migration registers a version"
         );
+    }
+
+    /// The effect a decision carries in the heads' test, as many as it takes.
+    const MARK: &str = "test:thing:mark";
+
+    /// The signed heads: `(n, alg)` of each, in order.
+    fn heads() -> Vec<(i64, String)> {
+        Spi::connect(|c| {
+            c.select(
+                "SELECT n, alg FROM cella.signed_head ORDER BY n, alg",
+                None,
+                &[],
+            )
+            .expect("the heads")
+            .map(|row| {
+                (
+                    row.get::<i64>(1).expect("n").expect("a number"),
+                    row.get::<String>(2).expect("alg").expect("a name"),
+                )
+            })
+            .collect()
+        })
+    }
+
+    /// A log of 2,500 entries, a decision and the 2,499 effects it carries,
+    /// since a test is one transaction and a transaction one write, holds a
+    /// head at 1,000 and at 2,000, each signed in Ed25519 and ML-DSA-65 by
+    /// the key in office, each signature checking on its own over the
+    /// chain's hash there; an altered head breaks the log, one in an
+    /// algorithm the notary knows no name for is left unchecked, and
+    /// dropping every head leaves each entry's hash as it was and the log
+    /// verifying.
+    #[pg_test]
+    fn the_scope_signs_its_chain_s_head_every_thousand_entries() {
+        beside();
+        scope();
+        Spi::run(&format!("SELECT cella.lets_follow('{OP}', '{MARK}', 't')")).expect("the effect");
+        let request = json!({ "cents": 1 });
+        assert_eq!(
+            attempt(
+                &request,
+                JULIEN,
+                &signed(&device(1), JULIEN, &request, NONCE)
+            ),
+            None
+        );
+        for cents in 2..=2500_i64 {
+            Spi::run_with_args(
+                "SELECT cella.follow($1, $2, 1)",
+                &[MARK.into(), JsonB(json!({ "cents": cents })).into()],
+            )
+            .expect("an effect");
+        }
+        assert_eq!(head(), 2500);
+        let named = |n: i64| [(n, "ed25519".to_owned()), (n, "ml-dsa-65".to_owned())];
+        assert_eq!(heads(), [named(1000), named(2000)].concat());
+        assert!(verifies());
+
+        let key = Key::read(&NOTARY_KEY).expect("the notary's key");
+        for n in [1000_i64, 2000] {
+            let hash: [u8; 32] = Spi::get_one_with_args::<Vec<u8>>(
+                "SELECT hash FROM cella.log WHERE n = $1",
+                &[n.into()],
+            )
+            .expect("the entry")
+            .and_then(|h| h.try_into().ok())
+            .expect("its hash");
+            let digest = head::digest(SCOPE, n, &hash);
+            for alg in [Alg::Ed25519, Alg::MlDsa65] {
+                let sig = Spi::get_one_with_args::<Vec<u8>>(
+                    "SELECT sig FROM cella.signed_head WHERE n = $1 AND alg = $2",
+                    &[n.into(), alg.name().into()],
+                )
+                .expect("the head")
+                .expect("its signature");
+                assert_eq!(
+                    head::verify(alg, Some(&key.public_in(alg)), &digest, &sig),
+                    Ok(()),
+                    "the head at {n} in {}",
+                    alg.name()
+                );
+            }
+        }
+        let kept = Spi::get_one::<Vec<u8>>(
+            "SELECT public FROM cella.signer_key WHERE signer = 1 AND alg = 'ml-dsa-65'",
+        )
+        .expect("the signer's key");
+        assert_eq!(
+            kept,
+            Some(key.public_in(Alg::MlDsa65)),
+            "kept once, as its key file holds it"
+        );
+
+        let breaks = |tamper: &str| {
+            Spi::get_one_with_args::<bool>("SELECT t.breaks($1)", &[tamper.into()])
+                .expect("a tamper")
+                == Some(true)
+        };
+        for tamper in [
+            "UPDATE cella.signed_head SET sig = set_byte(sig, 100, get_byte(sig, 100) # 1) WHERE n = 2000 AND alg = 'ml-dsa-65'",
+            "UPDATE cella.signed_head SET sig = set_byte(sig, 10, get_byte(sig, 10) # 1) WHERE n = 1000 AND alg = 'ed25519'",
+            "UPDATE cella.signer_key SET public = set_byte(public, 0, get_byte(public, 0) # 1)",
+            "DELETE FROM cella.signer_key",
+            "UPDATE cella.log SET form = '{\"cents\": 0}' WHERE n = 1500",
+        ] {
+            assert!(breaks(tamper), "the log verified after: {tamper}");
+        }
+        assert!(
+            !breaks(
+                "UPDATE cella.signed_head SET alg = 'slh-dsa-shake-128s' WHERE n = 1000 AND alg = 'ml-dsa-65'"
+            ),
+            "a signature in an algorithm the notary knows no name for is left to a checker that does"
+        );
+
+        let hashes = || {
+            Spi::get_one::<Vec<u8>>(
+                "SELECT cella.digest(string_agg(hash, '' ORDER BY n)) FROM cella.log",
+            )
+            .expect("the hashes")
+        };
+        let before = hashes();
+        Spi::run("DELETE FROM cella.signed_head").expect("the heads dropped");
+        assert_eq!(hashes(), before, "the heads change no entry's hash");
+        assert!(verifies(), "a log verifies without its heads");
     }
 
     #[pg_test]
@@ -2156,7 +2294,7 @@ END $$"#
     /// `actor`, hashed and signed again under the notary's key in office,
     /// as only a holder of that key could.
     fn pay_resigned_for(actor: &str) {
-        let notary = Key::from_seed(&NOTARY_SEED).expect("the seed");
+        let notary = Key::read(&NOTARY_KEY).expect("the seed");
         let one = |column: &str| {
             Spi::get_one::<Vec<u8>>(&format!("SELECT {column} FROM cella.log WHERE n = 3"))
                 .expect("entry 3")
@@ -2219,7 +2357,7 @@ END $$"#
     /// Entry 2 made by hand as `submit` makes one, under the notary's key
     /// in office, chained to entry 1 by `prev`.
     fn entry_after(prev: [u8; 32]) {
-        let notary = Key::from_seed(&NOTARY_SEED).expect("the seed");
+        let notary = Key::read(&NOTARY_KEY).expect("the seed");
         let request = json!({ "cents": 200 });
         let nonce = "fedcba9876543210fedcba9876543210";
         let s = signed(&device(1), JULIEN, &request, nonce);

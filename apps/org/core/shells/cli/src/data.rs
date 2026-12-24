@@ -21,9 +21,35 @@ pub fn on(dev: &Dev, url: Option<&str>, program: &str) -> Result<Command> {
 
 pub fn migrate(repo: &Repo, steps: &Steps, url: Option<&str>) -> Result {
     repo.install(steps)?;
-    let mut cmd = on(&Dev::new(repo), url, "node")?;
+    let dev = Dev::new(repo);
+    extend_key(&dev, url)?;
+    let mut cmd = on(&dev, url, "node")?;
     cmd.arg(repo.root.join("tools/migrate.mjs"));
     steps.run("migrate", &mut [cmd], last_line)
+}
+
+/// Extends the notary's key file where it holds an Ed25519 seed alone, as
+/// one made before signed heads does, so a deploy needs no step by hand: it
+/// gains an ML-DSA-65 seed of its own and keeps its Ed25519 seed, so the
+/// signer in office stays the one the log names. A file of any other length
+/// is left as it is, and one this machine cannot see, a remote cluster's,
+/// is its own host's migrate's to extend.
+fn extend_key(dev: &Dev, url: Option<&str>) -> Result {
+    let mut cmd = on(dev, url, "psql")?;
+    if let Some(url) = url {
+        cmd.args(["-d", url]);
+    }
+    cmd.args(["-X", "-q", "-t", "-A", "-v", "ON_ERROR_STOP=1", "-c"])
+        .arg("SELECT coalesce(current_setting('cella.key_file', true), '')");
+    let path = Steps::read(&mut cmd)?;
+    let path = Path::new(path.trim());
+    if path.as_os_str().is_empty() {
+        return Ok(());
+    }
+    match fs::metadata(path) {
+        Ok(m) if m.len() == 32 => crate::key::extend(path),
+        _ => Ok(()),
+    }
 }
 
 /// Runs `cella.vault_rewrap()` as the cluster's superuser: every vault key

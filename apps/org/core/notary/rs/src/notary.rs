@@ -5,10 +5,11 @@
 //! pass is its guards', both in SQL.
 
 use crate::vault;
-use crate::{CLOCK, KEY_FILE, SCOPE, TIMEZONE, UNBOUND, WRITING};
+use crate::{CLOCK, HEAD_EVERY, KEY_FILE, SCOPE, TIMEZONE, UNBOUND, WRITING};
 use cella_guards::hex::{hex, unhex};
 use cella_guards::log::{
-    self, Basis, Chain, DEEPEST, Entry, Follows, Guard, Key, Receipt, Signer, Unfollowed, Written,
+    self, Basis, Chain, DEEPEST, Entry, Follows, Guard, Key, Receipt, Signer, SignerKey,
+    Unfollowed, Written,
 };
 use cella_guards::sign::{self, Alg, Request};
 use pgrx::prelude::*;
@@ -150,7 +151,7 @@ fn scope() -> String {
     })
 }
 
-/// The scope's signing key, from the seed in the key file. The vault's
+/// The scope's signing key, from the two seeds of its key file. The vault's
 /// wrap key comes from a file of its own (`vault::wrap`).
 fn with_key<T>(f: impl FnOnce(&Key) -> T) -> T {
     let path = setting(&KEY_FILE).unwrap_or_else(|| fail("cella.key_file is not set"));
@@ -159,8 +160,8 @@ fn with_key<T>(f: impl FnOnce(&Key) -> T) -> T {
         if stale {
             let seed = std::fs::read(&path)
                 .unwrap_or_else(|e| fail(format!("cella.key_file {path}: {e}")));
-            let key = Key::from_seed(&seed)
-                .unwrap_or_else(|e| fail(format!("cella.key_file {path}: {e}")));
+            let key =
+                Key::read(&seed).unwrap_or_else(|e| fail(format!("cella.key_file {path}: {e}")));
             *cell.borrow_mut() = Some((path, key));
         }
         let held = cell.borrow();
@@ -1764,7 +1765,54 @@ fn append(c: &mut SpiClient<'_>, a: Appended<'_>) -> [u8; 32] {
         None,
         &[a.n.into(), hash.to_vec().into()],
     ));
+    if a.n % i64::from(HEAD_EVERY.get()) == 0 {
+        sign_head(c, a.n, &hash, a.key);
+    }
     hash
+}
+
+/// Signs the head at entry `n`, whose hash is `hash`, with the key in
+/// office, signer `key`, in every algorithm it holds, beside the log:
+/// its keys beside its own Ed25519 one are kept the first time each signs,
+/// and refused where the one kept is another than its key file holds.
+fn sign_head(c: &mut SpiClient<'_>, n: i64, hash: &[u8; 32], key: i32) {
+    let scope = scope();
+    let (heads, held) = with_key(|k| {
+        let heads = k
+            .head(&scope, n, hash)
+            .unwrap_or_else(|e| fail(format!("cella: the head at {n}: {e}")));
+        let held: Vec<(Alg, Vec<u8>)> = Alg::SIGNED
+            .iter()
+            .filter(|&&a| a != Alg::Ed25519)
+            .map(|&a| (a, k.public_in(a)))
+            .collect();
+        (heads, held)
+    });
+    for (alg, public) in held {
+        spi(c.update(
+            "INSERT INTO cella.signer_key (signer, alg, public) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING",
+            None,
+            &[key.into(), alg.name().into(), public.clone().into()],
+        ));
+        let kept = spi(c.select(
+            "SELECT public = $3 FROM cella.signer_key WHERE signer = $1 AND alg = $2",
+            Some(1),
+            &[key.into(), alg.name().into(), public.into()],
+        ));
+        if first::<bool>(kept) != Some(true) {
+            fail(format!(
+                "cella: signer {key}'s {} key is not the one its key file holds: a key file changes whole, by a new key, never one seed of it",
+                alg.name()
+            ));
+        }
+    }
+    for (alg, sig) in heads {
+        spi(c.update(
+            "INSERT INTO cella.signed_head (n, alg, key, sig) VALUES ($1, $2, $3, $4)",
+            None,
+            &[n.into(), alg.name().into(), key.into(), sig.into()],
+        ));
+    }
 }
 
 /// The entry `op` would follow, its hash, and the depth the effect would
@@ -2023,6 +2071,31 @@ pub(crate) fn listed_guards(v: &Value) -> Option<Vec<Guard>> {
         .collect()
 }
 
+/// The keys every signer holds beside its own, as `cella.signer_key`
+/// keeps them, which the heads are checked by.
+fn signer_keys(c: &SpiClient<'_>) -> Vec<SignerKey> {
+    let rows = spi(c.select(
+        "SELECT signer, alg, public FROM cella.signer_key ORDER BY signer, alg",
+        None,
+        &[],
+    ));
+    rows.map(|row| {
+        let (Some(signer), Some(alg), Some(public)) = (
+            spi(row.get::<i32>(1)),
+            spi(row.get::<String>(2)),
+            spi(row.get::<Vec<u8>>(3)),
+        ) else {
+            fail("cella: a signer's key is unreadable");
+        };
+        SignerKey {
+            signer,
+            alg,
+            public,
+        }
+    })
+    .collect()
+}
+
 /// Every key the notary has signed with, in the order they took office.
 fn signers(c: &SpiClient<'_>) -> Vec<Signer> {
     let rows = spi(c.select(
@@ -2049,6 +2122,14 @@ fn signers(c: &SpiClient<'_>) -> Vec<Signer> {
     .collect()
 }
 
+/// A signature on a head, as `cella.signed_head` keeps it.
+struct Head {
+    n: Option<i64>,
+    alg: String,
+    signer: Option<i32>,
+    sig: Vec<u8>,
+}
+
 /// How many entries `verify_log` reads at a time. Each page is read in an
 /// SPI connection of its own, its rows in a child of SPI's context, which
 /// frees what it read before the next, so a verification holds one page
@@ -2069,7 +2150,7 @@ pub fn verify_log() -> bool {
 /// write is checked whole.
 pub fn verify_after(after: i64) -> bool {
     let scope = scope();
-    let (signers, follows, start) = Spi::connect(|c| {
+    let (signers, keys, follows, start) = Spi::connect(|c| {
         let start = if after == 0 {
             Some(log::GENESIS.to_vec())
         } else {
@@ -2084,14 +2165,14 @@ pub fn verify_after(after: i64) -> bool {
                 spi(rows.first().get_one::<Vec<u8>>())
             }
         };
-        (signers(c), follows(c), start)
+        (signers(c), signer_keys(c), follows(c), start)
     });
     let Some(mut last) = start else {
         warning!("cella: the log holds no entry {after} to verify after");
         return false;
     };
     let mut chain = match Chain::new(&signers) {
-        Ok(chain) => chain.following(follows),
+        Ok(chain) => chain.following(follows).holding(keys),
         Err(e) => {
             warning!("cella: the signers are out of order: {e}");
             return false;
@@ -2125,6 +2206,13 @@ pub fn verify_after(after: i64) -> bool {
                 None,
                 &[at.into(), PAGE.into()],
             ));
+            // The signed heads at the page's entries, which run on from `at`
+            // with no gap, each checked once the walk reaches its entry.
+            let heads = spi(c.select(
+                "SELECT n, alg, key, sig FROM cella.signed_head WHERE n > $1 AND n <= $1 + $2 ORDER BY n, alg",
+                None,
+                &[at.into(), PAGE.into()],
+            ));
             // pgrx copies each value a row gives into the parent of the
             // context it is read in. Read in SPI's own, that parent is the
             // transaction's, which keeps every page's values until the call
@@ -2136,6 +2224,15 @@ pub fn verify_after(after: i64) -> bool {
             // it, which makes SPI's current again before it frees the page:
             // nothing read in it outlives its row, each value copied into Rust.
             unsafe { page.set_as_current() };
+            let heads: Vec<Head> = heads
+                .map(|row| Head {
+                    n: spi(row.get::<i64>(1)),
+                    alg: spi(row.get::<String>(2)).unwrap_or_default(),
+                    signer: spi(row.get::<i32>(3)),
+                    sig: spi(row.get::<Vec<u8>>(4)).unwrap_or_default(),
+                })
+                .collect();
+            let mut heads = heads.into_iter().peekable();
             let mut count = 0;
             for row in rows {
                 count += 1;
@@ -2238,8 +2335,30 @@ pub fn verify_after(after: i64) -> bool {
                     warning!("cella: log broken at {}: {}", b.n, b.why);
                     return None;
                 }
+                while let Some(Head {
+                    alg, signer, sig, ..
+                }) = heads.next_if(|h| h.n == Some(n))
+                {
+                    let Some(signer) = signer else {
+                        warning!(
+                            "cella: log broken at {n}: its head's {alg} signature names no signer"
+                        );
+                        return None;
+                    };
+                    if let Err(b) = chain.check_head(&scope, n, &alg, signer, &sig) {
+                        warning!("cella: log broken at {}: {}", b.n, b.why);
+                        return None;
+                    }
+                }
                 last = hash;
                 at = n;
+            }
+            if let Some(Head { n, alg, .. }) = heads.next() {
+                warning!(
+                    "cella: a head's {alg} signature names entry {}, which the walk did not reach",
+                    n.map_or_else(|| "none".to_owned(), |n| n.to_string())
+                );
+                return None;
             }
             Some(count)
         });

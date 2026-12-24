@@ -480,9 +480,9 @@ fn since(dev: &Dev, f: &Fold<'_>, head: i64, to: i64) -> Result {
     .map(|_| ())
 }
 
-/// Streams the source's signers, receipts and entries after `at` up to
-/// `to` into the database folded into, by `COPY` from one psql into the
-/// other, each receipt with the entry it keeps, and moves its head to
+/// Streams the source's signers, receipts, entries and signed heads after
+/// `at` up to `to` into the database folded into, by `COPY` from one psql
+/// into the other, each receipt with the entry it keeps, and moves its head to
 /// `to`. A receipt's salt stays behind: it is the owner's, and the fold
 /// reads no request.
 fn copy(dev: &Dev, f: &Fold<'_>, at: i64, to: i64) -> Result {
@@ -501,6 +501,21 @@ fn copy(dev: &Dev, f: &Fold<'_>, at: i64, to: i64) -> Result {
                 "SELECT n, op, actor, date, payload, form, receipt, guards, prev, hash, sig, key, cause, cause_hash, settled
                  FROM cella.log WHERE n > {at} AND n <= {to} ORDER BY n"
             ),
+        ),
+        // A signer's key beside its own is kept the first time it signs a
+        // head, so it streams with that head.
+        (
+            "cella.signer_key (signer, alg, public)",
+            format!(
+                "SELECT k.signer, k.alg, k.public FROM cella.signer_key k
+                 WHERE (SELECT min(h.n) FROM cella.signed_head h WHERE h.key = k.signer AND h.alg = k.alg) > {at}
+                   AND (SELECT min(h.n) FROM cella.signed_head h WHERE h.key = k.signer AND h.alg = k.alg) <= {to}
+                 ORDER BY k.signer, k.alg"
+            ),
+        ),
+        (
+            "cella.signed_head (n, alg, key, sig)",
+            format!("SELECT n, alg, key, sig FROM cella.signed_head WHERE n > {at} AND n <= {to} ORDER BY n, alg"),
         ),
     ];
     for (table, rows) in tables {

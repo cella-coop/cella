@@ -74,7 +74,7 @@ fn key_init_is_owner_only_and_never_overwrites() {
     };
     assert!(run().status.success());
     let meta = std::fs::metadata(&path).unwrap();
-    assert_eq!(meta.len(), 32);
+    assert_eq!(meta.len(), 64);
     assert_eq!(meta.permissions().mode() & 0o777, 0o600);
     let again = run();
     assert!(!again.status.success());

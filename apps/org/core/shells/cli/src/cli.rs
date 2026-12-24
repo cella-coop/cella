@@ -668,6 +668,11 @@ pub enum Key {
         #[arg(long)]
         vault: bool,
     },
+    /// Add an ML-DSA-65 seed of its own to a scope signing key file made before signed heads, keeping its Ed25519 seed
+    Extend {
+        /// The key file, an Ed25519 seed alone; any other file is refused
+        path: PathBuf,
+    },
 }
 
 #[derive(Subcommand)]

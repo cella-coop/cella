@@ -38,7 +38,7 @@ pub mod pg_test {
     pub fn setup(_options: Vec<&str>) {
         let dir = dir();
         std::fs::create_dir_all(&dir).expect("the test directory");
-        write_whole(&dir, "notary.key", &crate::tests::NOTARY_SEED);
+        write_whole(&dir, "notary.key", &crate::tests::NOTARY_KEY);
         write_whole(&dir, "vault.key", &crate::tests::VAULT_KEY);
     }
 
@@ -129,6 +129,12 @@ pub(crate) static UNBOUND: GucSetting<bool> = GucSetting::<bool>::new(false);
 /// set it.
 pub(crate) static WRITING: GucSetting<bool> = GucSetting::<bool>::new(false);
 
+/// How many entries apart the notary signs the chain's head: at every
+/// entry whose number is a multiple of it, in each algorithm its key
+/// holds. A superuser's, on the database; changed, the heads after fall
+/// on its new multiples, and those before stand.
+pub(crate) static HEAD_EVERY: GucSetting<i32> = GucSetting::<i32>::new(1000);
+
 /// Whether a fold is redacting: a superuser's, set by `cella.fold_erasures`
 /// around the redaction it replays, so the fold's redaction is the
 /// notary's (`cella.redacting()`), as the write it folds redacted.
@@ -197,6 +203,16 @@ pub extern "C-unwind" fn _PG_init() {
         c"Whether state may be written outside a write",
         c"a superuser's, for migrations and slice tests; off, a registered state table refuses a row no submitting transaction writes",
         &UNBOUND,
+        GucContext::Suset,
+        GucFlags::default(),
+    );
+    GucRegistry::define_int_guc(
+        c"cella.head_every",
+        c"How many entries apart the notary signs the chain's head",
+        c"a superuser's, on the database; the head is signed at each entry whose number is a multiple of it, 1000 unset",
+        &HEAD_EVERY,
+        1,
+        i32::MAX,
         GucContext::Suset,
         GucFlags::default(),
     );

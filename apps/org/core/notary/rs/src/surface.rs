@@ -27,13 +27,14 @@
 //! | `cella.forgo(op, cause, why)` | function | records an effect forgone, citing an entry the write appended |
 //! | `cella.cause()` | function | the entry the effect being judged follows, for guards |
 //! | `cella.action()`, `cella.actor()`, `cella.device()` | functions | the action being judged, for guards |
-//! | `cella.verify_log()` | function | `log::Chain` over the whole log and its receipts, each under the signer that names it, and each write's effects, a page at a time |
+//! | `cella.verify_log()` | function | `log::Chain` over the whole log and its receipts, each under the signer that names it, and each write's effects, and each signed head by the signatures whose algorithms it knows, a page at a time |
 //! | `cella.verify_log(after)` | function | the same from entry `after`'s hash, a checkpoint's, over the entries after it |
 //! | `cella.signed(n, request)` | function, the owner's | `sign::request_digest`: whether a request is what receipt `n`'s member signed, under the salt it keeps |
 //! | `cella.notary_key()` | function | the scope's public key, from `cella.key_file` |
 //! | `cella.head`, `cella.log`, `cella.receipt`, `cella.receipt_seq` | tables, sequence | the log and its signed receipts |
 //! | `cella.about(op, form)`, `log_about` | function, index | the ids of the records an entry is about, as text, and the log's index of them |
 //! | `cella.signer` | table | every key the notary has signed with, by id, the algorithm each signs in and the first entry each signed |
+//! | `cella.signer_key`, `cella.signed_head` | tables | the keys a signer holds beside its own Ed25519 key, each named by its algorithm, its ML-DSA-65 key among them; and every `cella.head_every` entries, the chain's head signed by the key in office in each algorithm it holds, beside the log and outside its hashes |
 //! | `cella.guard`, `cella.guard_text`, `cella.keyring`, `cella.power`, `cella.follows`, `cella.lets_follow(cause, op, owner, required)` | tables, function | the registries: guards per op, the keyring, the power each op needs, which op may follow which as its effect and whether its cause requires it |
 //! | `cella.event_version`, `cella.lets_version(op, event, version)` | table, function | the version of each domain event an op makes, which the notary stamps on each entry of the op as `$v` |
 //! | `cella.enrols`, `cella.lets_enrol(op)` | table, function | the ops whose write enrols the device that signs it: begun with a device the keyring does not hold yet, it reads as its reader |
@@ -937,6 +938,37 @@ REVOKE EXECUTE ON FUNCTION cella.lets_enrol(text) FROM PUBLIC;
 SELECT pg_catalog.pg_extension_config_dump('cella.enrols', '');
 ",
     name = "enrols",
+    requires = ["notary_tables"],
+);
+
+// The signed heads. Every `cella.head_every` entries the notary signs the
+// chain's head, the hash of the entry it has reached, in each algorithm it
+// holds a key in, a row per signature, named by its algorithm and its
+// signer; beside the log and outside every entry's hash, so a head added
+// later, or in an algorithm added later, changes no entry. A signer's
+// keys beside its own Ed25519 one, its ML-DSA-65 key among them, are kept
+// once, the first time each signs a head.
+extension_sql!(
+    r"
+CREATE TABLE cella.signer_key (
+    signer integer NOT NULL REFERENCES cella.signer,
+    alg text NOT NULL CHECK (alg ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
+    public bytea NOT NULL,
+    PRIMARY KEY (signer, alg)
+);
+CREATE TABLE cella.signed_head (
+    n bigint NOT NULL REFERENCES cella.log,
+    alg text NOT NULL CHECK (alg ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
+    key integer NOT NULL REFERENCES cella.signer,
+    sig bytea NOT NULL,
+    PRIMARY KEY (n, alg)
+);
+REVOKE ALL ON cella.signer_key, cella.signed_head FROM PUBLIC;
+GRANT SELECT ON cella.signer_key, cella.signed_head TO PUBLIC;
+SELECT pg_catalog.pg_extension_config_dump('cella.signer_key', '');
+SELECT pg_catalog.pg_extension_config_dump('cella.signed_head', '');
+",
+    name = "signed_heads",
     requires = ["notary_tables"],
 );
 

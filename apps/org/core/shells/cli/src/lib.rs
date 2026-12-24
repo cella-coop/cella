@@ -64,6 +64,9 @@ pub fn dispatch(command: Command, verbose: bool) -> Result {
         Command::Key {
             command: Key::Init { path, vault: true },
         } => key::vault(&path),
+        Command::Key {
+            command: Key::Extend { path },
+        } => key::extend(&path),
         Command::Scope { command } => scope::run(command),
         Command::Device { command } => device::run(command),
         #[cfg(feature = "dev")]

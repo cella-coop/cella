@@ -29,11 +29,14 @@ pub const WRITE: &str = "cella org 2026-10 write";
 /// of its own.
 pub const WRITE_P256: &str = "cella org 2026-12 write p256";
 
-/// The algorithm a device's key is on.
+/// An algorithm a key signs in, by the name the log keeps: a device's,
+/// Ed25519 or P-256, and the notary's, Ed25519 and, for its signed heads,
+/// ML-DSA-65 ([`crate::head`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Alg {
     Ed25519,
     P256,
+    MlDsa65,
 }
 
 impl Alg {
@@ -47,6 +50,8 @@ impl Alg {
         match self {
             Self::Ed25519 => key.len() == 32,
             Self::P256 => key.len() == 33 && matches!(key.first(), Some(2 | 3)),
+            // No device signs in ML-DSA-65; only the notary's heads do.
+            Self::MlDsa65 => false,
         }
     }
 
@@ -66,6 +71,7 @@ impl Alg {
         match self {
             Self::Ed25519 => "ed25519",
             Self::P256 => "p256",
+            Self::MlDsa65 => "ml-dsa-65",
         }
     }
 
@@ -75,15 +81,17 @@ impl Alg {
         match self {
             Self::Ed25519 => "Ed25519",
             Self::P256 => "P-256",
+            Self::MlDsa65 => "ML-DSA-65",
         }
     }
 
-    /// The first line of a write signed on it.
+    /// The first line of a write signed on it, where a device signs in it.
     #[must_use]
-    pub fn write(self) -> &'static str {
+    pub fn write(self) -> Option<&'static str> {
         match self {
-            Self::Ed25519 => WRITE,
-            Self::P256 => WRITE_P256,
+            Self::Ed25519 => Some(WRITE),
+            Self::P256 => Some(WRITE_P256),
+            Self::MlDsa65 => None,
         }
     }
 }
@@ -201,7 +209,7 @@ impl Request<'_> {
         }
         Ok(format!(
             "{}\nscope {}\nop {}\nactor {}\ndevice {}\nrequest {}\nnonce {}\n",
-            alg.write(),
+            alg.write().ok_or(Error::Field("device"))?,
             self.scope,
             self.op,
             self.actor,
@@ -240,6 +248,8 @@ impl Request<'_> {
                 key.verify(message.as_bytes(), &sig)
                     .map_err(|_| Error::Signature("the signature does not verify"))
             }
+            // `message` refuses it first: no device signs in ML-DSA-65.
+            Alg::MlDsa65 => Err(Error::Field("device")),
         }
     }
 }

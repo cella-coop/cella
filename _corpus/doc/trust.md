@@ -580,9 +580,25 @@ makes no claim that the host cannot forge a vote.
   which keeps every key the notary has signed with, each naming its
   algorithm: the log verifies from
   what it stores after its key file is rotated or lost, and a retired
-  key never signs again ([operations](operations.md#keys)). Org's `core/libs/crypto`
-  holds ML-DSA-44 behind the same signing seam, and hybrid X25519 +
-  ML-KEM-768 encryption; no rung adopts post-quantum signing yet.
+  key never signs again ([operations](operations.md#keys)).
+- **Every thousand entries the scope signs its chain's head in Ed25519
+  and ML-DSA-65.** At each entry whose number is a multiple of
+  `cella.head_every`, 1,000 unset, the notary signs the hash of the entry
+  it has reached with the key in office, in each algorithm it holds, a
+  set of signatures each named by its algorithm, kept beside the log and
+  outside every entry's hash, so heads add to the log and rewrite
+  nothing. A head covers every entry beneath it through the chain: one
+  signed in ML-DSA-65 before a curve breaks keeps each entry under it, and
+  each Ed25519 signature in it, good evidence, at about 3.4 KB a thousand
+  entries. Anyone checking the log checks each head by the signatures
+  whose algorithms they know. The scope's ML-DSA-65 key derives from
+  nothing: its seed is drawn on its own beside the Ed25519 seed, so a
+  break that recovers the Ed25519 key learns nothing of it and the heads
+  stand. Both seeds are held in one key file under one protection, and
+  rotate together by a new file ([signatures](signatures.md#a-signed-head)). The key in
+  office still signs each receipt and entry in Ed25519, and members' keys
+  are Ed25519 for now; org's `core/libs/crypto` holds ML-DSA-44 behind its
+  signing seam, and hybrid X25519 + ML-KEM-768 encryption.
 - Every signed artifact names its binding (parent, sequence, audience or
   freshness), and each signed type is domain-separated; the register of
   signed types, their tags and bindings is [signatures](signatures.md).

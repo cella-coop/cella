@@ -652,6 +652,28 @@ mod tests {
         assert_eq!(chain().after(i64::MAX - 1, [0; 32]).unwrap().next, i64::MAX);
     }
 
+    /// `after` over the whole `i64` range, its bounds and generated values
+    /// alike: every `n` steps to `n + 1`, but `i64::MAX`, which is refused.
+    #[test]
+    fn after_steps_or_refuses_over_the_whole_range() {
+        let check = |n: i64| match Chain::new(&[]).unwrap().after(n, [0; 32]) {
+            Ok(c) => assert!(n < i64::MAX && c.next == n + 1, "{n}"),
+            Err(e) => assert!(n == i64::MAX && e == Error::Overflow, "{n}"),
+        };
+        for n in [i64::MIN, i64::MIN + 1, -1, 0, 1, i64::MAX - 1, i64::MAX] {
+            check(n);
+        }
+        // SplitMix64: the same values every run, with no dependency.
+        let mut state = 0u64;
+        for _ in 0..100_000 {
+            state = state.wrapping_add(0x9e37_79b9_7f4a_7c15);
+            let mut z = state;
+            z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+            z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+            check(i64::from_ne_bytes((z ^ (z >> 31)).to_ne_bytes()));
+        }
+    }
+
     #[test]
     fn chain_never_overflows_its_numbering() {
         // An entry numbered i64::MAX has none after it: a walk refuses it,
@@ -1094,5 +1116,21 @@ mod tests {
     #[test]
     fn key_needs_32_bytes() {
         assert!(Key::from_seed(&[1; 31]).is_err());
+    }
+}
+
+/// Proofs for Kani, which checks each for every value: `cargo kani` in this
+/// crate. Kani refuted `after` at `i64::MAX` before its step was checked.
+#[cfg(kani)]
+mod proofs {
+    use super::*;
+
+    #[kani::proof]
+    fn after_never_overflows() {
+        let n: i64 = kani::any();
+        match Chain::new(&[]).unwrap().after(n, [0; 32]) {
+            Ok(c) => assert!(n < i64::MAX && c.next == n + 1),
+            Err(e) => assert!(n == i64::MAX && e == Error::Overflow),
+        }
     }
 }

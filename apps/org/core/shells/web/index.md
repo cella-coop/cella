@@ -10,6 +10,16 @@ page reads and writes ([web](../../../../../_corpus/doc/architecture.md#web),
 [remote functions](../../../../../_corpus/doc/architecture.md#remote-functions)).
 Its end-to-end scenarios are in `_e2e/` ([tests](../../../../../_corpus/doc/architecture.md#tests)).
 
+Its document, `src/app.html`, marks on its root that the browser has
+started to leave the page, `html[data-leaving]`, from its first byte,
+before the page's script runs: set as the browser starts to leave it
+(`beforeunload`, or `pagehide`), and cleared once there is evidence the
+page stayed, a pointer or key pressed in the window or the page shown
+again from the back-forward cache. A record page's presence reads it as it starts
+([presence](../../libs/ui/index.md#presence)), so a page left before
+its script has hydrated it opens no stream the browser would cut off
+as the document goes.
+
 ## Over HTTP
 
 A client with no page reaches the same calls under `/api/`, as JSON and

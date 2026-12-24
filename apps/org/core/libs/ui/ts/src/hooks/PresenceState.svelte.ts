@@ -43,12 +43,15 @@ export interface At {
 
 // How a record's page is present on it, which its route names: the record
 // it shows, the address of its stream (server-sent events of `Heard`),
-// how its browser says it is on the page and where it points there, how
+// whether the browser has started to leave the page, which it may have
+// before the page's script ran, how its browser says it is on the page
+// and where it points there, how
 // an editor open on it says where its caret is, each call aborted by
 // the signal it is handed, and how the page reads the record again.
 export interface Presence {
   at: () => At
   stream: (at: At) => string
+  leaving: () => boolean
   here: (at: At, signal: AbortSignal) => Promise<unknown>
   point: (at: At, point: Point, signal: AbortSignal) => Promise<unknown>
   caret: (at: At, caret: Caret | null, signal: AbortSignal) => Promise<unknown>
@@ -84,9 +87,12 @@ const stayed = 5000
 // a caret, and says nothing more: a request the browser itself cuts off
 // as the document goes is reported by WebKit as an error of the page's
 // own, however its rejection is handled, where an abort is the page's
-// own and reported by no browser. It opens the stream again once it has
+// own and reported by no browser. Where the browser started to leave
+// before this state heard it, as from a page left before its script
+// hydrated it, whose every request opened after WebKit cuts off at once,
+// it starts as though it had heard it. It opens the stream again once it has
 // evidence the page stayed: a pointer or key pressed in the window, the
-// page shown again or the document turning visible, or `stayed` passing
+// page shown again from the back-forward cache or the document turning visible, or `stayed` passing
 // with no such sign at all, so a navigation still uncommitted after
 // `stayed` may still cut off the stream it opened again.
 export class PresenceState {
@@ -194,7 +200,7 @@ export class PresenceState {
       unleaveTimer = undefined
       window.removeEventListener('pointerdown', unleave, { capture: true })
       window.removeEventListener('keydown', unleave, { capture: true })
-      window.removeEventListener('pageshow', unleave)
+      window.removeEventListener('pageshow', shown)
       calls.abort()
       source?.close()
       source = null
@@ -252,12 +258,12 @@ export class PresenceState {
       leaving = true
       window.addEventListener('pointerdown', unleave, { capture: true })
       window.addEventListener('keydown', unleave, { capture: true })
-      window.addEventListener('pageshow', unleave)
+      window.addEventListener('pageshow', shown)
       unleaveTimer = setTimeout(unleave, stayed)
     }
     // Evidence the page stayed past its leaving: a pointer or key
     // (captured, so a handler that stops propagation can't hide it),
-    // the page shown again, or `stayed` having passed with no such sign;
+    // the page shown again from the back-forward cache, or `stayed` having passed with no such sign;
     // `turned` reaches `open` itself on a document that turns visible.
     const unleave = () => {
       if (!leaving) {
@@ -270,7 +276,17 @@ export class PresenceState {
         leaving = false
       }
     }
-    if (document.visibilityState === 'visible') {
+    // Shown again, restored from the back-forward cache; a first load's
+    // own pageshow, which may come after a leaving it did not end, is no
+    // such sign.
+    const shown = (e: PageTransitionEvent) => {
+      if (e.persisted) {
+        unleave()
+      }
+    }
+    if (p.leaving()) {
+      leave()
+    } else if (document.visibilityState === 'visible') {
       open()
     }
     document.addEventListener('visibilitychange', turned)

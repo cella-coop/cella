@@ -4,6 +4,25 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
+    <script>
+      // Whether the browser has started to leave the page, marked on the
+      // root from the first byte, before the page's script runs, so what
+      // that script opens once hydrated knows of a start it never heard
+      // (`#lib/presence.ts`): set as it starts to leave, cleared on
+      // evidence the page stayed, a pointer or key pressed or the page
+      // shown again from the back-forward cache, never by a first load's
+      // own pageshow.
+      {
+        const root = document.documentElement
+        const leave = () => root.setAttribute('data-leaving', '')
+        const stay = () => root.removeAttribute('data-leaving')
+        addEventListener('beforeunload', leave)
+        addEventListener('pagehide', leave)
+        addEventListener('pageshow', (e) => e.persisted && stay())
+        addEventListener('pointerdown', stay, { capture: true })
+        addEventListener('keydown', stay, { capture: true })
+      }
+    </script>
     %sveltekit.head%
   </head>
   <body data-sveltekit-preload-data="hover">

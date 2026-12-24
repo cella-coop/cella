@@ -2,6 +2,7 @@ use std::path::Path;
 
 use crate::cli::Part;
 use crate::docs;
+use crate::pnpm;
 use crate::pruned;
 use crate::repo::Repo;
 use crate::run::{Result, Steps, last_line, quiet};
@@ -14,6 +15,7 @@ use crate::test;
 pub fn run(repo: &Repo, steps: &Steps, part: Option<Part>, no_sql: bool) -> Result {
     let org = |apart: bool| {
         let mut parts = vec![
+            Part::Lock,
             Part::Feats,
             Part::Fixtures,
             Part::Registry,
@@ -36,7 +38,7 @@ pub fn run(repo: &Repo, steps: &Steps, part: Option<Part>, no_sql: bool) -> Resu
         Some(Part::Org) => org(false),
         Some(p) => vec![p],
     };
-    if parts.iter().any(|p| !matches!(p, Part::Rust)) {
+    if parts.iter().any(|p| !matches!(p, Part::Rust | Part::Lock)) {
         repo.install(steps)?;
     }
     for part in parts {
@@ -108,6 +110,7 @@ pub fn run(repo: &Repo, steps: &Steps, part: Option<Part>, no_sql: bool) -> Resu
                 cmd.arg(&repo.root);
                 steps.run("spelling", &mut [cmd], last_line)?;
             }
+            Part::Lock => pnpm::check(repo)?,
             Part::Site => site::check(repo, steps)?,
             Part::Docs => docs::check(repo, steps)?,
             Part::Org => unreachable!("org is its parts, listed above"),

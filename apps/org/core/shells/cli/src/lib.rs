@@ -24,6 +24,8 @@ mod keychain;
 #[cfg(feature = "dev")]
 mod overlap;
 #[cfg(feature = "dev")]
+mod pnpm;
+#[cfg(feature = "dev")]
 mod preview;
 #[cfg(feature = "dev")]
 mod pruned;

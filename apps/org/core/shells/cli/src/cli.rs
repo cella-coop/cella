@@ -325,6 +325,8 @@ pub enum Scaffolded {
 
 #[derive(Clone, Copy, ValueEnum)]
 pub enum Part {
+    /// The flake's pnpm dependencies build to the hash flake.nix names, where the lockfile, a manifest or the flake changed below main
+    Lock,
     /// The feat tree's dependencies, imports, actions and SQL boundaries, and that the smoke set reaches every feat
     Feats,
     /// The mock coops balance, their links resolve, and they show every feature and every circle a slice of its own

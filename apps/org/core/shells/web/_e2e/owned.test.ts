@@ -22,7 +22,7 @@ import assert from 'node:assert/strict'
 import pg from 'pg'
 import type { Permission } from '@cella/org-commands'
 import { write, type Borrow, type Deps } from '@cella/org-db'
-import { generate, signer } from '@cella/org-sign'
+import { generate, signer, type Device } from '@cella/org-sign'
 import { scope, sign } from './lanterne.ts'
 
 const su = new pg.Client()
@@ -212,11 +212,12 @@ const nested: Borrow = async (fn) => {
 // Margaux, a supplier's buyer the coop knows and no member, worker or
 // holder of any seat: staged with a device and a support mandate for one
 // power in one circle alone, she holds it there and nowhere else, whatever
-// Lanterne's own mandates reach.
+// Lanterne's own mandates reach. Her device's line names its algorithm, as
+// every device's does.
 const margaux = 'margaux.roux@halles-paysannes.example'
-const supported = async (power: string, circle: string, key: string) => {
+const supported = async (power: string, circle: string, device: Device) => {
   await su.query(`SET LOCAL session_replication_role = replica`)
-  await su.query(`INSERT INTO person.device (key, address, label, enrolled) VALUES (decode($1, 'hex'), $2, 'owned', cella.verdict_date())`, [key, margaux])
+  await su.query(`INSERT INTO person.device (key, alg, address, label, enrolled) VALUES (decode($1, 'hex'), $2, $3, 'owned', cella.verdict_date())`, [device.key, device.alg, margaux])
   await su.query(`INSERT INTO circle.role (id, circle, name) VALUES ('owned', $1, 'Owned')`, [circle])
   await su.query(`INSERT INTO circle.grantee (id, kind) VALUES ('owned', 'role')`)
   await su.query(`INSERT INTO circle.mandate (grantee, issuer, power, policy, "from") VALUES ('owned', $1, $2, 'owned', cella.verdict_date() - 1)`, [circle, power])
@@ -263,7 +264,7 @@ test('in every slice registering a resolver, a write signed by one holding its p
     const said = await staged(t.stage, async (): Promise<'own' | 'judged' | string> => {
       const { payload, circle } = (await su.query<{ payload: Record<string, unknown>; circle: string }>(`${t.sql} LIMIT 1`)).rows[0]
       const named = decoy(circle)
-      await supported(r.power, named, device.key)
+      await supported(r.power, named, device)
       const cents = r.amount ? 100 : null
       const { rows: acting } = await su.query<{ there: string | null; here: string | null }>(
         `SELECT circle_person.acting($1, $2, $3::bigint, $4, cella.verdict_date()) AS there, circle_person.acting($1, $2, $3::bigint, $5, cella.verdict_date()) AS here`,

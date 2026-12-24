@@ -562,7 +562,8 @@ pub fn proof(ask: &Value, slice: &str, call: &str, actor: &str, key: &SigningKey
         scope: said("scope"),
         op: said("op"),
         actor,
-        device: key.verifying_key().to_bytes(),
+        device: &key.verifying_key().to_bytes(),
+        alg: cella_guards::sign::Alg::Ed25519,
         digest,
         nonce: &nonce,
     }
@@ -1070,7 +1071,8 @@ mod tests {
             scope: "lanterne.example",
             op: "expense:expense:submit",
             actor,
-            device: key.verifying_key().to_bytes(),
+            device: &key.verifying_key().to_bytes(),
+            alg: cella_guards::sign::Alg::Ed25519,
             digest,
             nonce: p["nonce"].as_str().unwrap(),
         }

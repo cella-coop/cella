@@ -86,7 +86,7 @@ before(async () => {
   // its own slice test holds, would refuse every issue.
   await db.query(`DELETE FROM cella.guard WHERE fn = 'invoice.identified(jsonb)'::regprocedure`)
   await db.query(`INSERT INTO person.person (address, name) VALUES ($1, 'Clerk')`, [clerk])
-  await db.query(`INSERT INTO person.device (key, address, label, enrolled) VALUES (decode($1, 'hex'), $2, 'laptop', '2025-01-01')`, [(await fixture(clerk, 'laptop')).key, clerk])
+  await db.query(`INSERT INTO person.device (key, alg, address, label, enrolled) VALUES (decode($1, 'hex'), 'ed25519', $2, 'laptop', '2025-01-01')`, [(await fixture(clerk, 'laptop')).key, clerk])
   const root = (await db.query<{ id: string }>('SELECT circle.assembly() AS id')).rows[0].id
   await db.query(`INSERT INTO circle.role (id, circle, name) VALUES ('handlers-clerk', $1, 'Clerk')`, [root])
   for (const power of ['issue-invoice', 'record-receipt']) {

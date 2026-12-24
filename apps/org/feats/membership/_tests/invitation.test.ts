@@ -40,7 +40,7 @@ before(async () => {
   await db.query(`SET cella.scope = '${scope}'`)
   // Camille invites, from the laptop her hire enrolled.
   await db.query(`INSERT INTO person.person (address, name) VALUES ($1, 'Camille Martin')`, [camille])
-  await db.query(`INSERT INTO person.device (key, address, label, enrolled) VALUES (decode($1, 'hex'), $2, 'laptop', '2025-01-01')`, [(await fixture(camille, 'laptop')).key, camille])
+  await db.query(`INSERT INTO person.device (key, alg, address, label, enrolled) VALUES (decode($1, 'hex'), 'ed25519', $2, 'laptop', '2025-01-01')`, [(await fixture(camille, 'laptop')).key, camille])
   // She invites by a mandate of the recruiting circle's, where she holds
   // its one role: the feat's guard on every power finds it.
   await db.query(`INSERT INTO circle.circle (id, name, assembly) VALUES ('ag', 'ag', true) ON CONFLICT DO NOTHING`)

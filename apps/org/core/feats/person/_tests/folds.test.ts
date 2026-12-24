@@ -39,8 +39,8 @@ test('an invitation enters a person new to the scope by their name\'s commitment
 })
 
 test('a device enrolled by another is named by it, a profile writes its fields\' commitments, and a revocation holds', async () => {
-  await fold('fold_enrol', 4, 'person:device:enrol', { address: camille, key: phone, label: commit('4'), by: laptop, enrolled: '2026-10-26' }, '2026-10-26')
-  await fold('fold_enrol', 5, 'person:device:enrol', { address: camille, key: phone, label: commit('5'), by: laptop, enrolled: '' }, '2026-10-26')
+  await fold('fold_enrol', 4, 'person:device:enrol', { address: camille, key: phone, alg: 'ed25519', label: commit('4'), by: laptop, enrolled: '2026-10-26' }, '2026-10-26')
+  await fold('fold_enrol', 5, 'person:device:enrol', { address: camille, key: phone, alg: 'ed25519', label: commit('5'), by: laptop, enrolled: '' }, '2026-10-26')
   assert.deepEqual(await one(`SELECT encode(enrolled_by, 'hex') AS by FROM person.device WHERE key = decode($1, 'hex')`, [phone]), { by: laptop })
   await fold('fold_profile', 6, 'person:person:profile', { person: camille, fields: ['email', 'phone'], values: { email: commit('6'), phone: null } })
   assert.deepEqual(await one('SELECT name, email, phone FROM person.person WHERE address = $1', [camille]), { name: 'redacted', email: 'redacted', phone: null })
@@ -51,7 +51,7 @@ test('a device enrolled by another is named by it, a profile writes its fields\'
 test('an agent\'s device its operator enrols folds as a first device does, and its operator\'s revocation holds', async () => {
   const scribe = 'scribe@lanterne.example'
   const key = 'cc'.repeat(32)
-  await fold('fold_enrolling', 9, 'circle-person:device:enrol', { agent: scribe, circle: 'assembly', key, label: commit('9') }, '2026-10-28')
+  await fold('fold_enrolling', 9, 'circle-person:device:enrol', { agent: scribe, circle: 'assembly', key, alg: 'ed25519', label: commit('9') }, '2026-10-28')
   assert.deepEqual(await one(`SELECT address, label, to_char(enrolled, 'YYYY-MM-DD') AS enrolled, enrolled_by FROM person.device WHERE key = decode($1, 'hex')`, [key]), {
     address: scribe,
     label: 'redacted',

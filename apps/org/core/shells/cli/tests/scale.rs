@@ -416,7 +416,8 @@ impl Scope {
                                         scope,
                                         op: &e.op,
                                         actor: &e.actor,
-                                        device,
+                                        device: &device,
+                                        alg: cella_guards::sign::Alg::Ed25519,
                                         digest: request,
                                         nonce: &nonce,
                                     }
@@ -455,10 +456,11 @@ impl Scope {
                         n: r,
                         op: e.op.clone(),
                         actor: e.actor.clone(),
-                        device,
+                        device: device.to_vec(),
+                        alg: cella_guards::sign::Alg::Ed25519,
                         nonce: m.nonce.clone(),
                         request: m.request,
-                        signature: m.signature,
+                        signature: m.signature.to_vec(),
                         payload: m.payload,
                         time: at,
                     }
@@ -511,7 +513,7 @@ impl Scope {
                                 .unwrap_or_default();
                             if let (Some(r), Some(rh)) = (e.receipt, receipt_hash) {
                                 receipts.push_str(&format!(
-                                    "{r}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}T09:00:00.000000Z\t{}\t{}\t2\t\\N\t{}\n",
+                                    "{r}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}T09:00:00.000000Z\t{}\t{}\t2\t\\N\t{}\ted25519\n",
                                     text(&e.op),
                                     text(&e.actor),
                                     bytea(&device),
@@ -561,7 +563,7 @@ impl Scope {
                 });
         copy(
             &self.db,
-            "cella.receipt (n, op, actor, device, nonce, request, signature, payload, at, hash, sig, key, salt, entry)",
+            "cella.receipt (n, op, actor, device, nonce, request, signature, payload, at, hash, sig, key, salt, entry, alg)",
             &receipts,
         );
         copy(
@@ -856,7 +858,7 @@ fn generate(db: &str, members: usize, months: u32) -> i64 {
     psql(
         db,
         &format!(
-            "INSERT INTO cella.signer (id, public, since) VALUES (2, '\\x{}', {})",
+            "INSERT INTO cella.signer (id, public, algorithm, since) VALUES (2, '\\x{}', 'ed25519', {})",
             hex(&scope.notary.verifying_key().to_bytes()),
             scope.n + 1
         ),
@@ -1060,8 +1062,8 @@ fn a_generated_scope_folds_in_bounded_memory_and_re_folds_from_its_latest_checkp
         psql(
             FOLD,
             &format!(
-                "INSERT INTO cella.receipt (n, op, actor, device, nonce, request, signature, payload, at, hash, sig, key, entry)
-                 SELECT {n}, op, actor, device, nonce || '-planted', request, signature, payload, at, hash, sig, key, {entry}
+                "INSERT INTO cella.receipt (n, op, actor, device, nonce, request, signature, payload, at, hash, sig, key, entry, alg)
+                 SELECT {n}, op, actor, device, nonce || '-planted', request, signature, payload, at, hash, sig, key, {entry}, alg
                  FROM cella.receipt WHERE n = (SELECT min(n) FROM cella.receipt)"
             ),
         );

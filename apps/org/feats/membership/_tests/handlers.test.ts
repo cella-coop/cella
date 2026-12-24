@@ -86,7 +86,7 @@ before(async () => {
   ])
   // Camille signs, and Nora holds a device, as admitting someone invited asks.
   for (const who of [camille, nora]) {
-    await db.query(`INSERT INTO person.device (key, address, label, enrolled) VALUES (decode($1, 'hex'), $2, 'laptop', '2025-01-01')`, [(await fixture(who, 'laptop')).key, who])
+    await db.query(`INSERT INTO person.device (key, alg, address, label, enrolled) VALUES (decode($1, 'hex'), 'ed25519', $2, 'laptop', '2025-01-01')`, [(await fixture(who, 'laptop')).key, who])
   }
   await db.query(
     `INSERT INTO membership.member (address, status, since, shares, invited, suspended) VALUES

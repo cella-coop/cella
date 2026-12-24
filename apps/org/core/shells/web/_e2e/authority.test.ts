@@ -251,7 +251,7 @@ let phone: Device
 
 test('Chloé enrols a phone, signed by her laptop, and it signs her writes', async () => {
   phone = await generate(chloe)
-  const enrolled = await enrol({ address: chloe, label: 'phone', key: phone.key }, as(chloe))
+  const enrolled = await enrol({ address: chloe, label: 'phone', key: phone.key, alg: 'ed25519' }, as(chloe))
   assert.equal(enrolled.state, 'settled')
   const row = await one<{ by: string; enrolled: string }>(
     `SELECT encode(enrolled_by, 'hex') AS by, to_char(enrolled, 'YYYY-MM-DD') AS enrolled FROM person.device WHERE key = decode($1, 'hex')`,
@@ -266,9 +266,9 @@ test('Chloé enrols a phone, signed by her laptop, and it signs her writes', asy
 test('an enrolment signed by another member\'s device is refused', async () => {
   const before = await head()
   const stray = await generate(chloe)
-  const forOther = await enrol({ address: chloe, label: 'tablet', key: stray.key }, as(hugo))
+  const forOther = await enrol({ address: chloe, label: 'tablet', key: stray.key, alg: 'ed25519' }, as(hugo))
   assert.match(reason(forOther), /^a person enrols a device for their own address alone/)
-  const borrowed = await enrol({ address: chloe, label: 'tablet', key: stray.key }, { db: reader(app, chloe), actor: chloe, sign: sign(chloe, undefined, hugo) })
+  const borrowed = await enrol({ address: chloe, label: 'tablet', key: stray.key, alg: 'ed25519' }, { db: reader(app, chloe), actor: chloe, sign: sign(chloe, undefined, hugo) })
   assert.match(reason(borrowed), /device [0-9a-f]{16} signs for another person than the actor: sign with a device of the actor's own/)
   assert.equal(await head(), before)
   assert.equal((await all('SELECT FROM person.device WHERE key = decode($1, \'hex\')', [stray.key])).length, 0)

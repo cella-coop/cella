@@ -52,7 +52,7 @@ export class SignInState {
     if (!this.made) {
       return ''
     }
-    const q = new URLSearchParams({ enrol: this.made.key, label: this.made.label })
+    const q = new URLSearchParams({ enrol: this.made.key, alg: this.made.alg, label: this.made.label })
     return `${location.origin}/settings/account?${q}`
   }
 

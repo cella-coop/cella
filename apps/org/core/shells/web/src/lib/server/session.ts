@@ -70,17 +70,18 @@ export async function current(db: Db, actor: string, device: string): Promise<bo
   return (await devices(db, actor)).some((d) => d.key === device && !d.revoked)
 }
 
-// Opens a session from a device's signature over a challenge, or says
-// why not.
+// Opens a session from a device's signature over a challenge, verified
+// on the algorithm the device's line in the keyring names, or says why not.
 export async function opens(db: Db, scope: string, o: Session & { challenge: string; sig: string }): Promise<Session | string> {
   if (!answers(o.challenge)) {
     return 'the sign-in took too long, or was answered already; try again'
   }
-  if (!(await verify(o.device, opening({ scope, actor: o.actor, device: o.device, challenge: o.challenge }), o.sig))) {
-    return 'the signature does not verify'
-  }
-  if (!(await current(db, o.actor, o.device))) {
+  const line = (await devices(db, o.actor)).find((d) => d.key === o.device && !d.revoked)
+  if (!line) {
     return 'this device is not a current device of ' + o.actor
+  }
+  if (!(await verify(o.device, opening({ scope, actor: o.actor, device: o.device, challenge: o.challenge, alg: line.alg }), o.sig, line.alg))) {
+    return 'the signature does not verify'
   }
   return { actor: o.actor, device: o.device }
 }

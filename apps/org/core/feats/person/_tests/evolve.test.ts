@@ -33,11 +33,11 @@ const hosts: Hosts = (e) => {
     case 'membership:member:invite':
       return p.name === undefined ? null : { entered: { address: String(p.member), name: p.name } }
     case 'membership:member:accept':
-      return { enrolled: { address: String(p.member), key: String(p.key), label: p.device } }
+      return { enrolled: { address: String(p.member), key: String(p.key), alg: 'ed25519', label: p.device } }
     case 'employment:worker:hire':
       return {
         entered: p.entered === undefined ? null : { address: String(p.worker), name: p.entered },
-        enrolled: { address: String(p.worker), key: String(p.key), label: p.label },
+        enrolled: { address: String(p.worker), key: String(p.key), alg: 'ed25519', label: p.label },
       }
     case 'contact:contact:add': {
       const entered = p.entered as Record<string, unknown> | undefined
@@ -60,7 +60,7 @@ const log = (): Logged[] => [
   entry(3, 'membership:member:accept', { member: camille, key: laptop, device: commit('2') }, '2041-02-02'),
   entry(4, 'employment:worker:hire', { worker: sacha, name: 'Sacha', entered: commit('3'), key: sachas, label: commit('4') }, '2041-02-02'),
   entry(5, 'contact:contact:add', { values: { person: margaux }, entered: { name: commit('5'), email: commit('6'), phone: null } }),
-  entry(6, 'person:device:enrol', { address: camille, key: phone, label: commit('7'), by: laptop, enrolled: '2041-02-03' }),
+  entry(6, 'person:device:enrol', { address: camille, key: phone, alg: 'ed25519', label: commit('7'), by: laptop, enrolled: '2041-02-03' }),
   entry(7, 'person:person:profile', { person: camille, fields: ['email', 'phone'], values: { email: commit('8'), phone: commit('9') } }),
   entry(8, 'person:person:profile', { person: camille, fields: ['name'], values: { name: commit('a') } }),
   entry(9, 'person:device:revoke', { key: phone, revoked: '2041-02-04' }, '2041-02-04'),
@@ -120,7 +120,7 @@ test('a log folded by the SQL folds and replayed by evolve gives the same people
   assert.deepEqual([...state.people.keys()].sort(), [camille, margaux, sacha])
   assert.deepEqual([...state.devices.keys()].sort(), [laptop, phone, sachas])
   assert.deepEqual(state.devices.get(phone), {
-    key: phone, address: camille, label: { commitment: '7'.repeat(64), n: 6 }, enrolled: '2041-02-03', enrolled_by: laptop, revoked: '2041-02-04',
+    key: phone, alg: 'ed25519', address: camille, label: { commitment: '7'.repeat(64), n: 6 }, enrolled: '2041-02-03', enrolled_by: laptop, revoked: '2041-02-04',
   })
   // Camille's erasure took her email's and phone's commitments, and left
   // her name's; Sacha's took his name's and his device's label's.
@@ -161,7 +161,7 @@ test('a disclosure folds and replays alike, in and out, off for everyone until t
 })
 
 test('replay equality names a device the log enrols that the fold left out, and a revocation it did not fold', async () => {
-  const more = [...log(), entry(14, 'person:device:enrol', { address: camille, key: 'c4'.repeat(32), label: commit('b'), by: laptop, enrolled: '2041-02-06' }, '2041-02-06')]
+  const more = [...log(), entry(14, 'person:device:enrol', { address: camille, key: 'c4'.repeat(32), alg: 'ed25519', label: commit('b'), by: laptop, enrolled: '2041-02-06' }, '2041-02-06')]
   assert.match((await against(db, replay(more, hosts))).join('\n'), new RegExp(`^device ${'c4'.repeat(32)}: evolved .*, folded nothing$`, 'm'))
   const unrevoked = log().filter((e) => e.op !== 'person:device:revoke')
   assert.match((await against(db, replay(unrevoked, hosts))).join('\n'), new RegExp(`^device ${phone}: evolved .*"revoked":null.*, folded .*"revoked":"2041-02-04"`, 'm'))
@@ -170,11 +170,11 @@ test('replay equality names a device the log enrols that the fold left out, and 
 test('evolve refuses what person.person and person.device refuse: a person or a device made twice, a device enrolled by none there is', () => {
   assert.throws(() => replay([...log(), entry(14, 'membership:member:invite', { member: camille, name: commit('b') })], hosts), /entry 14 enters camille@evolved.example, who is already there/)
   assert.throws(
-    () => replay([...log(), entry(14, 'person:device:enrol', { address: sacha, key: laptop, label: commit('b'), by: sachas, enrolled: '2041-02-06' })], hosts),
+    () => replay([...log(), entry(14, 'person:device:enrol', { address: sacha, key: laptop, alg: 'ed25519', label: commit('b'), by: sachas, enrolled: '2041-02-06' })], hosts),
     /entry 14 enrols device c1c1c1c1c1c1c1c1, which is already there/,
   )
   assert.throws(
-    () => replay([...log(), entry(14, 'person:device:enrol', { address: sacha, key: 'c5'.repeat(32), label: commit('b'), by: 'c6'.repeat(32), enrolled: '2041-02-06' })], hosts),
+    () => replay([...log(), entry(14, 'person:device:enrol', { address: sacha, key: 'c5'.repeat(32), alg: 'ed25519', label: commit('b'), by: 'c6'.repeat(32), enrolled: '2041-02-06' })], hosts),
     /entry 14 enrols device c5c5c5c5c5c5c5c5 by device c6c6c6c6c6c6c6c6, which is not there/,
   )
   assert.throws(() => replay([...log(), entry(14, 'person:person:profile', { person: sacha, fields: ['phone'], values: { phone: '+33 6' } })], hosts), /not as its commitment/)
@@ -189,7 +189,7 @@ test('replay starts from the people and devices the founding carried', async () 
   // commitment and a key as `\x…` (`cella.carry`).
   const ines = 'ines@evolved.example'
   const person = { circle: 'ci-0001', address: ines, kind: 'person', name: commit('d'), email: null, phone: commit('e'), discloses: false }
-  const device = { circle: 'ci-0001', key: `\\x${'c7'.repeat(32)}`, address: ines, label: commit('f'), enrolled: '2040-12-01', enrolled_by: null, revoked: null }
+  const device = { circle: 'ci-0001', key: `\\x${'c7'.repeat(32)}`, alg: 'ed25519', address: ines, label: commit('f'), enrolled: '2040-12-01', enrolled_by: null, revoked: null }
   const founding = entry(1, 'membership-motion:scope:found', {
     carried: { tables: [{ table: 'person.person', rows: [person] }, { table: 'person.device', rows: [device] }] },
   })

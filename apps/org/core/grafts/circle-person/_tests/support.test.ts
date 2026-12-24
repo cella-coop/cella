@@ -48,7 +48,7 @@ before(async () => {
   await db.query(`SET cella.scope = '${scope}'`)
   await db.query(`INSERT INTO person.person (address, kind, name) VALUES ($1, 'person', 'Ana'), ($2, 'person', 'Aide'), ($3, 'agent', 'Scribe')`, [ana, aide, scribe])
   for (const who of [ana, aide]) {
-    await db.query(`INSERT INTO person.device (key, address, label, enrolled) VALUES (decode($1, 'hex'), $2, 'laptop', '2025-01-01')`, [(await fixture(who, 'laptop')).key, who])
+    await db.query(`INSERT INTO person.device (key, alg, address, label, enrolled) VALUES (decode($1, 'hex'), 'ed25519', $2, 'laptop', '2025-01-01')`, [(await fixture(who, 'laptop')).key, who])
   }
   await db.query(`INSERT INTO circle.circle (id, name, assembly) VALUES ('ag', 'Assembly', true) ON CONFLICT DO NOTHING`)
   await db.query(`INSERT INTO circle.circle (id, name) VALUES ('web', 'Web'), ('brand', 'Brand') ON CONFLICT DO NOTHING`)

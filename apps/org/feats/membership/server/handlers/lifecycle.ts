@@ -178,7 +178,8 @@ export function accepting(input: Accept, open: Open): Write<Accepted> {
       if (await members.accepted(input.member)) {
         throw new Error(`${input.member} has taken up their invitation already`)
       }
-      await enrolling(tx, { key, address: input.member, label })
+      // A first device is a browser's, which makes it in Ed25519.
+      await enrolling(tx, { key, alg: 'ed25519', address: input.member, label })
       const accepted = await members.accept(input.member, key, label)
       return { member: input.member, link, key, accepted }
     },

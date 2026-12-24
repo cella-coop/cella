@@ -486,11 +486,11 @@ fn since(dev: &Dev, f: &Fold<'_>, head: i64, to: i64) -> Result {
 /// reads no request.
 fn copy(dev: &Dev, f: &Fold<'_>, at: i64, to: i64) -> Result {
     let tables = [
-        ("cella.signer (id, public, since)", format!("SELECT id, public, since FROM cella.signer WHERE since > {at} AND since <= {to} ORDER BY id")),
+        ("cella.signer (id, public, algorithm, since)", format!("SELECT id, public, algorithm, since FROM cella.signer WHERE since > {at} AND since <= {to} ORDER BY id")),
         (
-            "cella.receipt (n, op, actor, device, nonce, request, signature, payload, at, hash, sig, key, entry)",
+            "cella.receipt (n, op, actor, device, nonce, request, signature, payload, at, hash, sig, key, entry, alg)",
             format!(
-                "SELECT r.n, r.op, r.actor, r.device, r.nonce, r.request, r.signature, r.payload, r.at, r.hash, r.sig, r.key, r.entry
+                "SELECT r.n, r.op, r.actor, r.device, r.nonce, r.request, r.signature, r.payload, r.at, r.hash, r.sig, r.key, r.entry, r.alg
                  FROM cella.receipt r JOIN cella.log l ON l.receipt = r.n WHERE l.n > {at} AND l.n <= {to} ORDER BY l.n"
             ),
         ),

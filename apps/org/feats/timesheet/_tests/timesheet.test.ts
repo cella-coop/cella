@@ -283,7 +283,7 @@ test('the handlers sign in as a worker holding log-time and an approver holding 
   root = (await db.query<{ id: string }>('SELECT circle.assembly() AS id')).rows[0].id
   for (const [who, power] of [[worker, 'log-time'], [approver, 'approve-time']] as const) {
     await db.query(`INSERT INTO person.person (address, name) VALUES ($1, $1)`, [who])
-    await db.query(`INSERT INTO person.device (key, address, label, enrolled) VALUES (decode($1, 'hex'), $2, 'laptop', '2025-01-01')`, [(await fixture(who, 'laptop')).key, who])
+    await db.query(`INSERT INTO person.device (key, alg, address, label, enrolled) VALUES (decode($1, 'hex'), 'ed25519', $2, 'laptop', '2025-01-01')`, [(await fixture(who, 'laptop')).key, who])
     await db.query(`INSERT INTO circle.role (id, circle, name) VALUES ($1, $2, $1)`, [`handlers-${power}`, root])
     await db.query(`INSERT INTO circle.mandate (grantee, issuer, power, policy, "from") VALUES ($1, $2, $3, $4, '2025-01-01')`, [`handlers-${power}`, root, power, `m-test/${power}`])
     await db.query(`INSERT INTO circle.tenure (circle, holder, role) VALUES ($1, $2, $3)`, [root, who, `handlers-${power}`])

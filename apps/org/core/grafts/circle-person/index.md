@@ -278,10 +278,13 @@ keystore keeps where the agent runs and `cella mcp` names as it starts
 answers for its operator enrols it, as a person's current key enrols
 their own next one, since an agent has no key of its own to enrol by,
 and revokes it, as a person revokes theirs from another of their own.
+The keystore's key is Ed25519, and its enrolment names it so, `alg
+ed25519`; the notary verifies the agent's signatures by the algorithm its
+line names ([signatures](../../../../../_corpus/doc/signatures.md#a-devices-algorithm)).
 
 | Command | Who | What it does |
 |---|---|---|
-| `circle-person:device:enrol` | whoever answers for the agent's operator on the verdict date, never an agent (`circle_person.enrols`, by `unanswered`) | enrols the key it names, 32 bytes in hex, under the agent's address, on the day and by no device, its label `cella mcp` unless it names one, by person's published write (`enrolling`); a key enrolled already, to anyone, is refused |
+| `circle-person:device:enrol` | whoever answers for the agent's operator on the verdict date, never an agent (`circle_person.enrols`, by `unanswered`) | enrols the key it names, in hex, in the algorithm it names, `alg`, `ed25519` or `p256`, an enrolment naming none or a key not of that algorithm refused, under the agent's address, on the day and by no device, its label `cella mcp` unless it names one, by person's published write (`enrolling`); a key enrolled already, to anyone, is refused |
 | `circle-person:device:unenrol` | as an enrolment (`circle_person.unenrols`) | revokes the agent's device the key names on the day, by person's published write (`revoking`), so the keyring refuses the next write it signs and every session it would open; a key that is not the agent's, or revoked already, is refused |
 
 Each is ordered, as every enrolment and revocation is, plural and not

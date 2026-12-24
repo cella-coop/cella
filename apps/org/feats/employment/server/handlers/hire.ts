@@ -112,7 +112,8 @@ export function hiring(input: Hire, open: Open): Write<Hired> {
       if (!(await staff.append(next, input.name))) {
         throw refusal('the worker was hired by another write since it was read: their hire stands')
       }
-      await enrolling(tx, { key, address: input.worker, label: input.label.trim() })
+      // A first device is a browser's, which makes it in Ed25519.
+      await enrolling(tx, { key, alg: 'ed25519', address: input.worker, label: input.label.trim() })
       return {
         worker: next.address,
         job: next.job,

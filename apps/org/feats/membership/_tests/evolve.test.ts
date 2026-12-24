@@ -79,7 +79,7 @@ before(async () => {
   // Each holds a device, as admitting someone invited asks.
   for (const [i, m] of members.entries()) {
     await db.query(`INSERT INTO person.person (address, name) VALUES ($1, $1)`, [m])
-    await db.query(`INSERT INTO person.device (key, address, label, enrolled) VALUES (decode($1, 'hex'), $2, 'phone', '2041-02-01')`, [keys[i], m])
+    await db.query(`INSERT INTO person.device (key, alg, address, label, enrolled) VALUES (decode($1, 'hex'), 'ed25519', $2, 'phone', '2041-02-01')`, [keys[i], m])
   }
   await fold(log())
 })

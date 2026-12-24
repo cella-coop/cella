@@ -37,7 +37,7 @@ const differs = (what: string, evolved: Map<string, Record<string, unknown>>, he
 export async function against(db: Db, state: Evolved): Promise<string[]> {
   const people = await db.query<Record<string, unknown> & { address: string }>('SELECT address, name, email, phone, discloses FROM person.person ORDER BY address')
   const devices = await db.query<Record<string, unknown> & { key: string }>(
-    `SELECT encode(key, 'hex') AS key, address, label, to_char(enrolled, 'YYYY-MM-DD') AS enrolled,
+    `SELECT encode(key, 'hex') AS key, alg, address, label, to_char(enrolled, 'YYYY-MM-DD') AS enrolled,
        encode(enrolled_by, 'hex') AS enrolled_by, to_char(revoked, 'YYYY-MM-DD') AS revoked
      FROM person.device ORDER BY key`,
   )

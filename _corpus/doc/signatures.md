@@ -16,10 +16,12 @@ type is added here before it is signed anywhere.
 | Type | Signer | Tag | Binding | Checked by |
 |---|---|---|---|---|
 | action | an actor's device, Ed25519 | `cella org 2026-10 write`, the message's first line | the scope, the action's id, the actor, the device's key, the salted request's digest, and a single-use nonce | `cella.submit` before any guard; `cella.verify_log` again |
-| receipt | the scope's notary key in office, Ed25519, named by its id in `cella.signer` | `cella org 2026-10 receipt`, the BLAKE3 derive-key context of the signed hash | its number, the action's id, the actor, the device, the nonce, the request's digest, the member's signature, the payload's digest and the time it arrived; the request's salt sits beside it, outside the hash, which holds the digest it salts | `cella.verify_log` |
+| action, P-256 | an actor's device, ECDSA over P-256 with SHA-256 | `cella org 2026-12 write p256`, the message's first line | the same as an action's | `cella.submit` before any guard; `cella.verify_log` again |
+| receipt | the scope's notary key in office, Ed25519, named by its id in `cella.signer` | `cella org 2026-10 receipt`, the BLAKE3 derive-key context of the signed hash | its number, the action's id, the actor, the device, the nonce, the request's digest, the member's signature, the payload's digest and the time it arrived, the device's key and the signature each prefixed by its length; the request's salt and the algorithm the device signed in sit beside it, outside the hash, which holds the digest the salt salts and the signature that verifies in that algorithm alone | `cella.verify_log` |
 | log entry | the scope's notary key in office, Ed25519, named by its id in `cella.signer` | `cella org 2026-10 log entry`, the BLAKE3 derive-key context of the signed hash | the previous entry's hash, its number, the action's id, the actor, the verdict date, the payload's digest, its receipt's number and hash, and each deciding guard | `cella.verify_log` |
 | effect entry | the scope's notary key in office, Ed25519, named by its id in `cella.signer` | `cella org 2026-11 log effect`, the BLAKE3 derive-key context of the signed hash | the previous entry's hash, its number, the action's id, its decision's actor, the verdict date, the payload's digest, the number and hash of the entry it follows, whether it settled or was forgone, and each deciding guard | `cella.verify_log` |
 | session opening | a member's device, Ed25519 | `cella org 2026-10 session`, the message's first line | the scope, the actor, the device's key and the server's single-use challenge | the shell's server, `opens` in `lib/server/session.ts`, before it keeps a session |
+| session opening, P-256 | a member's device, ECDSA over P-256 with SHA-256 | `cella org 2026-12 session p256`, the message's first line | the same as a session opening's | the shell's server, as a session opening's |
 
 ### An action
 
@@ -31,7 +33,7 @@ cella org 2026-10 write
 scope lanterne.example
 op invoice:invoice:issue
 actor julien@lanterne.example
-device <the device's public key, 64 lowercase hex digits>
+device <the device's public key, 64 lowercase hex digits, or 66 for P-256>
 request <SHA-256 of the canonical JSON of {"request": …, "salt": …}, 64 lowercase hex digits>
 nonce <16 random bytes, 32 lowercase hex digits>
 ```
@@ -76,6 +78,57 @@ The signature is checked strictly (`verify_strict`): no weak keys and no
 malleable signatures. `apps/org/core/libs/sign/ts` builds and signs the message
 in TypeScript; `cella_guards::sign` builds and checks it in Rust.
 
+### A device's algorithm
+
+Every key the notary verifies carries a named algorithm, stored with it
+when it is enrolled, and a signature is verified by that name, never by
+its key's length. A device's key is Ed25519 or ECDSA over P-256, and
+its line in the keyring names which, `person.device.alg`, `ed25519`
+or `p256`, as the write that enrols it names it: an enrolment naming
+none is refused, naming what it lacks, and a key that is not the
+algorithm its line names is refused with it. The scope's own keys name
+theirs, `cella.signer.algorithm`: the key in office, which signs
+receipts and entries, is Ed25519 for now, and nothing holds a scope's
+key to Ed25519 for good. P-256 is what hardware holds: a TPM, the
+Secure Enclave and a passkey make a key no program reads out, and most
+of them sign only ECDSA over P-256. The notary verifies both alike, in
+`cella.submit` and again in `cella.verify_log`.
+
+- **A proof names its algorithm**, `alg`: `p256`, or `ed25519` where
+  it names none, so every Ed25519 signer sends what it sent before. The
+  notary verifies the signature in the algorithm the proof names, a key
+  that is not that algorithm's refused before its signature is checked,
+  and the keyring then refuses a write signed in another algorithm than
+  its device's line names, naming the line's and saying to sign in it.
+  The receipt keeps the algorithm the device signed in,
+  `cella.receipt.alg`, and `cella.verify_log` verifies its signature
+  by it again.
+- **A P-256 write is a signed type of its own.** Its message is an
+  action's, line for line, under its own first line, `cella org 2026-12
+  write p256`, its device line the key's 66 hex digits, so a signature
+  of one type never verifies as the other.
+- **The key is a compressed point**, SEC1's 33 bytes: its first byte 2
+  or 3, then its x in 32. The notary refuses the uncompressed form, so
+  one key has one id.
+- **The signature is `r ‖ s`**, 64 bytes in IEEE P1363's form, which
+  WebCrypto signs in. A signer whose hardware answers in DER, as WebAuthn
+  and a TPM do, unwraps it first. A receipt's hash prefixes the device's
+  key and the signature each with its length, so a key or a signature
+  of any length hashes without ambiguity.
+- **Its `s` is low**, at most half the curve's order: the notary refuses
+  a high one, as `verify_strict` refuses a malleable Ed25519 signature,
+  so a write has one signature and the log holds the bytes the device
+  sent. Whoever holds a signature can lower its `s` to the order less
+  `s`, and `@cella/org-sign` does so before it sends one, whatever made
+  it.
+
+The operator ruled this format on 23 Dec: each key's algorithm named at
+its enrolment and verified by its name, the key compressed, the
+signature in P1363 with a high `s` refused, and no scope's address
+naming an algorithm, since a scope's key names its algorithm in
+`cella.signer`. A key named by its algorithm takes another, such as a
+post-quantum one, with no change of format.
+
 ### A session's opening
 
 A device signs in by signing this text, as an action's, one line each:
@@ -84,15 +137,17 @@ A device signs in by signing this text, as an action's, one line each:
 cella org 2026-10 session
 scope lanterne.example
 actor julien@lanterne.example
-device <the device's public key, 64 lowercase hex digits>
+device <the device's public key, 64 lowercase hex digits, or 66 for P-256>
 challenge <the server's challenge>
 ```
 
 The challenge is the server's: when it expires, two minutes on, 16 random
 bytes, and the server's HMAC-SHA256 over both under its session key, so
 the server keeps nothing until it is answered. Answered, it is spent: one
-signature opens one session. The server then checks the device is a
-current key of the actor, as the keyring says, and keeps the session in a
+signature opens one session. The server checks the device is a
+current key of the actor, as the keyring says, verifies the signature in
+the algorithm the device's line names, under that algorithm's first
+line, and keeps the session in a
 cookie it MACs with the same key, naming the actor, the device and when
 it ends, fourteen days on; every request checks again that the device is
 current, so a revocation ends its sessions. A session lets its holder

@@ -166,7 +166,7 @@ test('Inès, employed and no member, keeps her profile and devices, logs her tim
   const profiled = settled(await profile({ person: ines, phone: '+33 6 00 00 00 12' }, as(ines)))
   assert.equal(profiled.person, ines)
   const tablet = await generate(ines)
-  const enrolled = await enrol({ address: ines, label: 'tablet', key: tablet.key }, as(ines))
+  const enrolled = await enrol({ address: ines, label: 'tablet', key: tablet.key, alg: 'ed25519' }, as(ines))
   assert.equal(enrolled.state, 'settled', reason(enrolled))
   const logged = await log({ member: ines, day: '2026-10-23', minutes: 90, billable: false, note: 'Code review' }, as(ines))
   assert.equal(logged.state, 'settled', reason(logged))
@@ -185,7 +185,7 @@ test('Inès, employed and no member, keeps her profile and devices, logs her tim
   const paul = 'paul@lanterne.example'
   const laptop = await fixture(paul, 'laptop')
   await su.query('SET cella.unbound = on')
-  await su.query(`INSERT INTO person.device (key, address, label, enrolled) VALUES (decode($1, 'hex'), $2, 'laptop', '2021-03-01')`, [laptop.key, paul])
+  await su.query(`INSERT INTO person.device (key, alg, address, label, enrolled) VALUES (decode($1, 'hex'), 'ed25519', $2, 'laptop', '2021-03-01')`, [laptop.key, paul])
   await su.query('SET cella.unbound = off')
   const asPaul = { db: reader(app, paul), actor: paul, sign: signer(scope, paul, laptop) }
   const late = await log({ member: paul, day: '2025-11-28', minutes: 60, billable: false }, asPaul)

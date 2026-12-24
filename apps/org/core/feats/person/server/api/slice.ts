@@ -2,17 +2,19 @@ import { plural, type Form, type FormFields, type Slice } from '@cella/org-db'
 import { disclose, enrolDevice, forget, profile, revokeDevice } from './writes.ts'
 import { devices, listing as listed } from '../drivers/pg/device.ts'
 import { account, listing, people, person } from '../drivers/pg/person.ts'
+import type { Alg } from '../../shared/models/device.ts'
 import type { Profile } from '../../shared/models/person.ts'
 import { contract } from './contract.ts'
 
 // What each form reads: a person's page renames them, their Account
 // settings save the name, email and phone they changed, a disclosure
 // whether the person's own figures follow open books' disclosure rule,
-// `yes` or `no`, a device's enrolment its key and label and its
-// revocation its key, and a forgetting reads none, its record the person.
+// `yes` or `no`, a device's enrolment its key, the algorithm it is in,
+// `ed25519` or `p256`, and its label, and its revocation its key, and a
+// forgetting reads none, its record the person.
 const named = { name: { kind: 'text' } } as const satisfies FormFields
 const profiled = { name: { kind: 'text' }, email: { kind: 'text' }, phone: { kind: 'text' } } as const satisfies FormFields
-const enrolled = { key: { kind: 'text', required: true }, label: { kind: 'text' } } as const satisfies FormFields
+const enrolled = { key: { kind: 'text', required: true }, alg: { kind: 'text', required: true, values: ['ed25519', 'p256'] }, label: { kind: 'text' } } as const satisfies FormFields
 const keyed = { key: { kind: 'text', required: true } } as const satisfies FormFields
 const disclosed = { discloses: { kind: 'text', required: true, values: ['yes', 'no'] } } as const satisfies FormFields
 const recorded = {} as const satisfies FormFields
@@ -63,7 +65,7 @@ export const slice: Slice = {
       actions: {
         profile: plural('person:person:profile', (form, _, deps) => ({ person: deps.actor, ...given(form) }), profile, profiled),
         disclose: plural('person:person:disclose', (form, _, deps) => ({ person: deps.actor, discloses: form.get('discloses') === 'yes' }), disclose, disclosed),
-        enrol: plural('person:device:enrol', (form, _, deps) => ({ address: deps.actor, key: form.get('key').trim(), label: form.get('label').trim() || 'new browser' }), enrolDevice, enrolled),
+        enrol: plural('person:device:enrol', (form, _, deps) => ({ address: deps.actor, key: form.get('key').trim(), alg: form.get('alg').trim() as Alg, label: form.get('label').trim() || 'new browser' }), enrolDevice, enrolled),
         revoke: plural('person:device:revoke', (form) => ({ key: form.get('key') }), revokeDevice, keyed),
       },
     },

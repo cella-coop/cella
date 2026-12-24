@@ -25,4 +25,4 @@ SELECT cella.lets_version('employment:worker:hire', 'hired', 1);
 -- device by core's person's `person.fold_hire`, so it makes core's
 -- person's `entered` and `enrolled` too.
 SELECT cella.lets_version('employment:worker:hire', 'entered', 1);
-SELECT cella.lets_version('employment:worker:hire', 'enrolled', 1);
+SELECT cella.lets_version('employment:worker:hire', 'enrolled', 2);

@@ -34,7 +34,7 @@ before(async () => {
   await db.query(`SET cella.scope = '${scope}'`)
   await db.query(`INSERT INTO person.person (address, kind, name) VALUES ($1, 'person', 'Ada'), ($2, 'agent', 'Bot')`, [ada, bot])
   for (const who of [ada, bot]) {
-    await db.query(`INSERT INTO person.device (key, address, label, enrolled) VALUES (decode($1, 'hex'), $2, 'laptop', '2025-01-01')`, [(await fixture(who, 'laptop')).key, who])
+    await db.query(`INSERT INTO person.device (key, alg, address, label, enrolled) VALUES (decode($1, 'hex'), 'ed25519', $2, 'laptop', '2025-01-01')`, [(await fixture(who, 'laptop')).key, who])
   }
   const root = (await db.query<{ id: string }>('SELECT circle.assembly() AS id')).rows[0].id
   await db.query(`INSERT INTO circle.role (id, circle, name) VALUES ('operator-keeper', $1, 'Keeper')`, [root])

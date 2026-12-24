@@ -71,7 +71,7 @@ before(async () => {
   await db.query(`SET cella.scope = '${scope}'`)
   await db.query(`INSERT INTO person.person (address, kind, name) VALUES ($1, 'person', 'Ana'), ($2, 'person', 'Léa'), ($3, 'agent', 'Scribe'), ($4, 'agent', 'Clerk')`, [ana, lea, scribe, clerk])
   for (const who of [ana, lea, scribe, clerk]) {
-    await db.query(`INSERT INTO person.device (key, address, label, enrolled) VALUES (decode($1, 'hex'), $2, 'laptop', '2025-01-01')`, [(await fixture(who, 'laptop')).key, who])
+    await db.query(`INSERT INTO person.device (key, alg, address, label, enrolled) VALUES (decode($1, 'hex'), 'ed25519', $2, 'laptop', '2025-01-01')`, [(await fixture(who, 'laptop')).key, who])
   }
   const root = (await db.query<{ id: string }>('SELECT circle.assembly() AS id')).rows[0].id
   for (const id of ['web', 'brand']) {
@@ -147,18 +147,18 @@ test('a scoped mandate refuses a power over another circle\'s records, and lets 
 
 test('whoever answers for the operator enrols the agent’s device, and the agent signs by it; no one else does', async () => {
   const mcp = (await fixture(scribe, 'mcp')).key
-  assert.match(refusedAt(await enrolDevice([{ agent: scribe, key: mcp }], as(lea))), /the actor does not answer for the agent's operator: the person operating it keeps its mandate/)
-  assert.match(refusedAt(await enrolDevice([{ agent: scribe, key: mcp }], as(scribe))), /does not answer for the agent's operator/, 'an agent enrols no key of its own, so a taken key enrols no other')
-  assert.match(refusedAt(await enrolDevice([{ agent: ana, key: mcp }], as(ana))), /the write names no agent/)
-  assert.match(refusedAt(await enrolDevice([{ agent: scribe, key: 'c0ffee' }], as(ana))), /a device key is 32 bytes in hex/)
-  const enrolled = await enrolDevice([{ agent: scribe, key: mcp.toUpperCase(), label: 'cella mcp on the laptop' }], as(ana))
+  assert.match(refusedAt(await enrolDevice([{ agent: scribe, key: mcp, alg: 'ed25519' }], as(lea))), /the actor does not answer for the agent's operator: the person operating it keeps its mandate/)
+  assert.match(refusedAt(await enrolDevice([{ agent: scribe, key: mcp, alg: 'ed25519' }], as(scribe))), /does not answer for the agent's operator/, 'an agent enrols no key of its own, so a taken key enrols no other')
+  assert.match(refusedAt(await enrolDevice([{ agent: ana, key: mcp, alg: 'ed25519' }], as(ana))), /the write names no agent/)
+  assert.match(refusedAt(await enrolDevice([{ agent: scribe, key: 'c0ffee', alg: 'ed25519' }], as(ana))), /an Ed25519 device key is 32 bytes, in hex/)
+  const enrolled = await enrolDevice([{ agent: scribe, key: mcp.toUpperCase(), alg: 'ed25519', label: 'cella mcp on the laptop' }], as(ana))
   assert.equal(refusedAt(enrolled), '')
   const device = (await db.query(`SELECT address, to_char(enrolled, 'YYYY-MM-DD') AS enrolled, enrolled_by FROM person.device WHERE key = decode($1, 'hex')`, [mcp])).rows[0]
   assert.deepEqual([device.address, device.enrolled, device.enrolled_by], [scribe, '2026-10-27', null], 'under the agent\'s address, today, by no device of its own')
   const entry = (await db.query(`SELECT actor, form FROM cella.log WHERE op = 'circle-person:device:enrol' ORDER BY n DESC LIMIT 1`)).rows[0]
   assert.deepEqual([entry.actor, entry.form.agent, entry.form.key], [ana, scribe, mcp], 'its entry names its operator, the agent and the key')
   assert.ok(typeof entry.form.label?.$commit === 'string' && !JSON.stringify(entry.form).includes('laptop'), 'and keeps its label as a commitment, never in the clear')
-  assert.match(refusedAt(await enrolDevice([{ agent: clerk, key: mcp }], as(lea))), /this device key is enrolled already/)
+  assert.match(refusedAt(await enrolDevice([{ agent: clerk, key: mcp, alg: 'ed25519' }], as(lea))), /this device key is enrolled already/)
   assert.equal(reason(await byKey('Scribe by its key')), '', 'the agent signs by the device its operator enrolled')
 })
 

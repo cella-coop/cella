@@ -142,4 +142,4 @@ SELECT cella.lets_version('membership:member:withdraw', 'withdrew', 1);
 -- device by its `person.fold_enrolling`, so they make core's person's
 -- `entered` and `enrolled`.
 SELECT cella.lets_version('membership:member:invite', 'entered', 1);
-SELECT cella.lets_version('membership:member:accept', 'enrolled', 1);
+SELECT cella.lets_version('membership:member:accept', 'enrolled', 2);

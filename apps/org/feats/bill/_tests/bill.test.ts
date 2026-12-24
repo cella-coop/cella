@@ -231,7 +231,7 @@ test('the handlers sign in as members holding their powers in the root, which en
   await db.query(`SET cella.scope = '${scope}'`)
   await db.query(`INSERT INTO person.person (address, name) VALUES ($1, 'Recorder'), ($2, 'Approver')`, [recorder, approver])
   for (const who of [recorder, approver]) {
-    await db.query(`INSERT INTO person.device (key, address, label, enrolled) VALUES (decode($1, 'hex'), $2, 'laptop', '2025-01-01')`, [(await fixture(who, 'laptop')).key, who])
+    await db.query(`INSERT INTO person.device (key, alg, address, label, enrolled) VALUES (decode($1, 'hex'), 'ed25519', $2, 'laptop', '2025-01-01')`, [(await fixture(who, 'laptop')).key, who])
   }
   const root = (await db.query<{ id: string }>('SELECT circle.assembly() AS id')).rows[0].id
   await db.query(`INSERT INTO circle.role (id, circle, name) VALUES ('handlers-staff', $1, 'Staff')`, [root])

@@ -202,7 +202,7 @@ export async function seed(db, read0, { from, dir }) {
     for (const d of devices) {
       const { key } = await fixture(d.address, d.label)
       await db.query(
-        `INSERT INTO person.device (key, address, label, enrolled, revoked) VALUES (decode($1, 'hex'), $2, $3, $4, $5)`,
+        `INSERT INTO person.device (key, alg, address, label, enrolled, revoked) VALUES (decode($1, 'hex'), 'ed25519', $2, $3, $4, $5)`,
         [key, d.address, d.label, day(d.enrolled), day(d.revoked)],
       )
     }

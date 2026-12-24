@@ -41,7 +41,7 @@ test('an invitation, its link, its acceptance and an admission fold on their ent
     { label: 'redacted', accepted: '2026-10-02' },
   )
   assert.equal((await db.query('SELECT count(*)::int AS n FROM membership.link WHERE member = $1', [ines])).rows[0].n, 1)
-  await db.query(`INSERT INTO person.device (key, address, label, enrolled) VALUES (decode($1, 'hex'), $2, 'phone', '2026-10-02')`, [key, ines])
+  await db.query(`INSERT INTO person.device (key, alg, address, label, enrolled) VALUES (decode($1, 'hex'), 'ed25519', $2, 'phone', '2026-10-02')`, [key, ines])
   await fold('fold_admit', 4, 'membership:member:admit', { member: ines, shares: 2, motion: 'm-2026-012' }, '2026-10-31')
   assert.deepEqual(await member(), { status: 'active', invited: '2026-10-01', since: '2026-10-31', shares: 2, suspended: null, reinstated: null, exited: null, exit: null })
 })

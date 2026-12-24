@@ -59,7 +59,7 @@ const bodies = {
   proof: {
     type: 'object',
     description: 'the proof its device signed for the run that asked',
-    properties: { run: said, proof: { type: 'object', properties: { device: said, salt: said, nonce: said, sig: said }, required: ['device', 'salt', 'nonce', 'sig'] } },
+    properties: { run: said, proof: { type: 'object', properties: { device: said, salt: said, nonce: said, sig: said, alg: { type: 'string', enum: ['ed25519', 'p256'], description: 'the algorithm it signed on, Ed25519 where it names none' } }, required: ['device', 'salt', 'nonce', 'sig'] } },
     required: ['run', 'proof'],
   },
 } satisfies Record<string, Shape>
@@ -78,7 +78,10 @@ export const called: Schema<Called> = {
         if (!text(v.run) || !p || typeof p !== 'object' || !['device', 'salt', 'nonce', 'sig'].every((k) => text(p[k]))) {
           return { issues: [{ message: 'a proof names its run and carries the device, salt, nonce and sig its device signed', path: ['proof'] }] }
         }
-        return { value: { run: v.run, proof: { device: p.device, salt: p.salt, nonce: p.nonce, sig: p.sig } as Proof } }
+        // A P-256 device's proof names its algorithm, which the notary checks
+        // is its key's.
+        const alg = text(p.alg) ? { alg: p.alg } : {}
+        return { value: { run: v.run, proof: { device: p.device, salt: p.salt, nonce: p.nonce, sig: p.sig, ...alg } as Proof } }
       }
       if ('items' in v) {
         const extra = Object.keys(v).filter((k) => !['items', 'atomic', 'form'].includes(k))

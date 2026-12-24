@@ -57,7 +57,7 @@ before(async () => {
        ($1, 'active', '2021-03-01', 40), ($2, 'invited', NULL, 0)`,
     [hugo, ines],
   )
-  await db.query(`INSERT INTO person.device (key, address, label, enrolled) VALUES (decode(repeat('ab', 32), 'hex'), $1, 'laptop', '2025-09-01')`, [ines])
+  await db.query(`INSERT INTO person.device (key, alg, address, label, enrolled) VALUES (decode(repeat('ab', 32), 'hex'), 'ed25519', $1, 'laptop', '2025-09-01')`, [ines])
   await db.query(`INSERT INTO account.account (code, label, kind, parent, holder) VALUES ('101301', 'Capital — Hugo', 'equity', '1013', $1)`, [hugo])
   await db.query(`INSERT INTO account_membership.allowance (member, amount) VALUES ($1, cella.amount(50000))`, [hugo])
 })

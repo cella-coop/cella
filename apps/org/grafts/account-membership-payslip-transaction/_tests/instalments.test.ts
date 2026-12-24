@@ -73,7 +73,7 @@ before(async () => {
   )
   await db.query(`INSERT INTO account.period (month) VALUES ('2026-11'), ('2026-12')`)
   await db.query(`WITH person AS (INSERT INTO person.person (address, name) VALUES ($1, 'Inès Haddad') ON CONFLICT DO NOTHING) INSERT INTO membership.member (address, status, shares) VALUES ($1, 'invited', 0)`, [ines])
-  await db.query(`INSERT INTO person.device (key, address, label, enrolled) VALUES (decode(repeat('ab', 32), 'hex'), $1, 'laptop', '2025-09-01')`, [ines])
+  await db.query(`INSERT INTO person.device (key, alg, address, label, enrolled) VALUES (decode(repeat('ab', 32), 'hex'), 'ed25519', $1, 'laptop', '2025-09-01')`, [ines])
   await db.query(`UPDATE membership.member SET status = 'active', since = '2026-11-30', shares = 20 WHERE address = $1`, [ines])
   // Stands in for the subscription that follows her admission,
   // account-membership-transaction's write: her account opened and her

@@ -188,7 +188,7 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
 
 -- It enrols core person's device, which person's evolve makes from what
 -- the entry carries.
-SELECT cella.lets_version('circle-person:device:enrol', 'enrolled', 1);
+SELECT cella.lets_version('circle-person:device:enrol', 'enrolled', 2);
 
 -- circle-person:device:unenrol: whoever answers for the agent's operator
 -- revokes one of its devices, by person's published write

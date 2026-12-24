@@ -293,7 +293,7 @@ test('over generated states, each verdict\'s check before showing answers as the
   await db.query(`SET cella.scope = '${scope}'`)
   await db.query(`INSERT INTO person.person (address, name) SELECT unnest($1::text[]), 'Verdicts'`, [members])
   for (const who of members) {
-    await db.query(`INSERT INTO person.device (key, address, label, enrolled) VALUES (decode($1, 'hex'), $2, 'laptop', '2025-01-01')`, [(await fixture(who, 'laptop')).key, who])
+    await db.query(`INSERT INTO person.device (key, alg, address, label, enrolled) VALUES (decode($1, 'hex'), 'ed25519', $2, 'laptop', '2025-01-01')`, [(await fixture(who, 'laptop')).key, who])
   }
   const root = (await db.query<{ id: string }>('SELECT circle.assembly() AS id')).rows[0].id
   const grant = async (role: string, holders: string[], powers: string[], limit: number | null) => {

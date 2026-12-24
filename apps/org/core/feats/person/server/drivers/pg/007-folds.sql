@@ -4,17 +4,18 @@
 -- takes its ids and its day from the entry, and a personal value as its
 -- commitment (`cella.commits`).
 
--- person:device:enrol: the device its entry names, enrolled on the
--- entry's day by the device that signed it, under the label it carries;
--- an entry enrolling none, a key enrolled already, folds none.
+-- person:device:enrol: the device its entry names, in the algorithm it names,
+-- enrolled on the entry's day by the device that signed it, under the
+-- label it carries; an entry enrolling none, a key enrolled already,
+-- folds none.
 CREATE FUNCTION person.fold_enrol(entry jsonb) RETURNS void
 LANGUAGE plpgsql AS $$
 DECLARE
   p jsonb := entry -> 'payload';
 BEGIN
   IF nullif(p ->> 'enrolled', '') IS NOT NULL THEN
-    INSERT INTO person.device (key, address, label, enrolled, enrolled_by)
-    VALUES (decode(p ->> 'key', 'hex'), p ->> 'address', cella.commits('person.device.label', p ->> 'address', (entry ->> 'n')::bigint, p -> 'label'),
+    INSERT INTO person.device (key, alg, address, label, enrolled, enrolled_by)
+    VALUES (decode(p ->> 'key', 'hex'), p ->> 'alg', p ->> 'address', cella.commits('person.device.label', p ->> 'address', (entry ->> 'n')::bigint, p -> 'label'),
             (entry ->> 'date')::date, decode(p ->> 'by', 'hex'));
   END IF;
 END
@@ -95,15 +96,16 @@ $$;
 -- device, and circle-person:device:enrol an agent's device, by the key
 -- their entry carries and its label's commitment, an acceptance's as its
 -- `device`, a hire's and an agent's as its `label`, on the day, enrolled
--- by no device.
+-- by no device. An agent's names its algorithm; a first device is a
+-- browser's, which makes it in Ed25519, and its entry names none.
 CREATE FUNCTION person.fold_enrolling(entry jsonb) RETURNS void
 LANGUAGE plpgsql AS $$
 DECLARE
   p jsonb := entry -> 'payload';
   who text := coalesce(p ->> 'member', p ->> 'worker', p ->> 'agent');
 BEGIN
-  INSERT INTO person.device (key, address, label, enrolled)
-  VALUES (decode(p ->> 'key', 'hex'), who,
+  INSERT INTO person.device (key, alg, address, label, enrolled)
+  VALUES (decode(p ->> 'key', 'hex'), CASE entry ->> 'op' WHEN 'circle-person:device:enrol' THEN p ->> 'alg' ELSE 'ed25519' END, who,
           cella.commits('person.device.label', who, (entry ->> 'n')::bigint, p -> CASE entry ->> 'op' WHEN 'membership:member:accept' THEN 'device' ELSE 'label' END),
           (entry ->> 'date')::date);
 END
@@ -177,5 +179,5 @@ SELECT cella.lets_fold('contact:contact:add', 1, 'person.fold_contact(jsonb)', '
 -- for their own ops, in their own SQL.
 SELECT cella.lets_version('person:person:profile', 'profiled', 1);
 SELECT cella.lets_version('person:person:disclose', 'disclosed', 1);
-SELECT cella.lets_version('person:device:enrol', 'enrolled', 1);
+SELECT cella.lets_version('person:device:enrol', 'enrolled', 2);
 SELECT cella.lets_version('person:device:revoke', 'revoked', 1);

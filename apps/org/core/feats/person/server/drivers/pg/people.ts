@@ -30,7 +30,7 @@ export const postgres = (tx: Db): People => ({
     const devices = new Map<string, DeviceRow>()
     if (only.devices?.length) {
       const { rows: found } = await tx.query<Omit<DeviceRow, 'label'> & { label: string | null }>(
-        `SELECT encode(key, 'hex') AS key, address, label, to_char(enrolled, 'YYYY-MM-DD') AS enrolled,
+        `SELECT encode(key, 'hex') AS key, alg, address, label, to_char(enrolled, 'YYYY-MM-DD') AS enrolled,
            encode(enrolled_by, 'hex') AS enrolled_by, to_char(revoked, 'YYYY-MM-DD') AS revoked
          FROM person.device WHERE encode(key, 'hex') = ANY($1::text[])`,
         [only.devices.map((k) => k.toLowerCase())],
@@ -78,8 +78,8 @@ export const postgres = (tx: Db): People => ({
   // their owner: the app role holds no insert or update on it.
   async enrol(next, label) {
     const { rows } = await tx.query<{ done: boolean }>(
-      `SELECT person.enrol_device(decode($1, 'hex'), $2, $3, $4::date, decode($5, 'hex')) AS done`,
-      [next.key, next.address, label, next.enrolled, next.enrolled_by],
+      `SELECT person.enrol_device(decode($1, 'hex'), $2, $3, $4, $5::date, decode($6, 'hex')) AS done`,
+      [next.key, next.alg, next.address, label, next.enrolled, next.enrolled_by],
     )
     return rows[0].done
   },

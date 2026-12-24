@@ -11,9 +11,9 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { intended, type Device, type Person } from '../shared/models/index.ts'
 
-const laptop: Device = { id: 'a'.repeat(64), key: 'a'.repeat(64), address: 'ines@intended.example', label: 'Laptop', enrolled: '2041-01-10', revoked: null, state: 'current' }
-const phone: Device = { id: 'b'.repeat(64), key: 'b'.repeat(64), address: 'ines@intended.example', label: 'Phone', enrolled: '2041-01-12', revoked: null, state: 'current' }
-const old: Device = { id: 'c'.repeat(64), key: 'c'.repeat(64), address: 'ines@intended.example', label: 'Old phone', enrolled: '2040-06-01', revoked: '2041-01-12', state: 'revoked' }
+const laptop: Device = { id: 'a'.repeat(64), key: 'a'.repeat(64), alg: 'ed25519', address: 'ines@intended.example', label: 'Laptop', enrolled: '2041-01-10', revoked: null, state: 'current' }
+const phone: Device = { id: 'b'.repeat(64), key: 'b'.repeat(64), alg: 'ed25519', address: 'ines@intended.example', label: 'Phone', enrolled: '2041-01-12', revoked: null, state: 'current' }
+const old: Device = { id: 'c'.repeat(64), key: 'c'.repeat(64), alg: 'ed25519', address: 'ines@intended.example', label: 'Old phone', enrolled: '2040-06-01', revoked: '2041-01-12', state: 'revoked' }
 const ines: Person & { devices: Device[] } = {
   id: 'ines@intended.example',
   address: 'ines@intended.example',

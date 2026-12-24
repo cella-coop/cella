@@ -58,7 +58,7 @@ flowchart BT
 | Entity | Fields | Notes |
 |---|---|---|
 | person | `address`, `kind`, `name`, `email?`, `phone?`, `discloses` | the address is the person's for good, the pseudonym every entry names them by; `kind` is `person`, or `agent` for an AI that acts for an operator; `discloses` is whether they opted their own figures into open books' disclosure rule, off by default |
-| device | `key`, `address`, `label`, `enrolled`, `enrolled_by?`, `revoked?` | `key`, the Ed25519 public key, is the device's id; `address` is the person's |
+| device | `key`, `alg`, `address`, `label`, `enrolled`, `enrolled_by?`, `revoked?` | `key`, the public key, is the device's id; `alg`, `ed25519` or `p256`, is the algorithm the write that enrolled it named, a key that is not that algorithm's refused; `address` is the person's |
 | guardian | `address`, `guardian`, `share_commitment` | who holds a share of the person's recovery secret; not built |
 | recovery | `address`, `new_key`, `shares[]`, `opened` | a recovery in progress; not built |
 
@@ -70,8 +70,16 @@ and phone it gives. Someone already known keeps their name and details,
 so a worker invited to join, or a member who is a client's contact, is
 the same person, not a second one.
 
-Device keys are Ed25519, generated on the device with WebCrypto; the
-private key never leaves it. The devices are the keyring that checks every
+Device keys are Ed25519, generated on the device with WebCrypto, or
+P-256, the algorithm a TPM, the Secure Enclave or a passkey holds, each
+device's line naming its algorithm and the notary verifying both alike
+([signatures](../../../../../_corpus/doc/signatures.md#a-devices-algorithm));
+the private key never leaves the device. A person enrols either, by
+one of their current keys of either algorithm, and the enrolment names the
+key's algorithm, `alg`, one naming none refused with what it lacks;
+a first device, a browser's, is Ed25519, and what enrols it names it
+so. The notary verifies each signature by the algorithm its device's
+line names, never by its key's length. The devices are the keyring that checks every
 signature, so every reader reads them, signed in or not, by a policy
 declared shared (`'shared: why'`), beside core's
 row-level policy, which reads every other person record by its circle
@@ -188,8 +196,8 @@ page's profile its `name`; the Account settings' profile `name`,
 `email` and `phone`, those it changed alone; a disclosure its
 `discloses`, required, `yes` or `no`, from the Account settings for the
 acting person and from the people collection for the person its record
-names, or the actor where it names none; an enrolment its `key`,
-required, and `label`; a revocation its `key`, required; and a
+names, or the actor where it names none; an enrolment its `key` and its `alg`,
+`ed25519` or `p256`, each required, and `label`; a revocation its `key`, required; and a
 forgetting none, its record the person, each a text. So `cella person
 profile --help` and `cella person disclose --help` list them, and a flag or a field none declares is
 refused before anything is signed. Person is held by `tools/forms.mjs`.
@@ -228,13 +236,14 @@ what they keep is theirs.
   ([open books](../circle/index.md#open-books)). The app role may
   select, insert and update the name, contact details and `discloses`,
   never the kind; the guards role, `cella_guards`, may select.
-- `person.device`, one row per device by its public key, with its address,
-  label, the day it was enrolled, the device that signed its enrolment
+- `person.device`, one row per device by its public key, with the
+  algorithm it was enrolled in, a key not that algorithm's refused by a
+  check, its address, label, the day it was enrolled, the device that signed its enrolment
   (none for a first device) and the day it was revoked. A trigger keeps a
   device's key, address and enrolment fixed and a revocation standing,
   raising SQLSTATE `09000`. The app role may select, and holds no
   insert, update or delete on it: a device is enrolled and revoked only
-  by person's own functions, `person.enrol_device(key, address, label,
+  by person's own functions, `person.enrol_device(key, alg, address, label,
   enrolled, enrolled_by)` and `person.revoke_device(key, revoked)`, each
   running as its owner, declaring its audience and callable by the app
   role alone, which every enrolment and revocation calls, membership's
@@ -301,9 +310,9 @@ person gains is registered personal by its address, as their name is.
   motion or role opts in for them.`
 - `person.forgets`, on `person:person:forget`: the actor erased their own
   contact details, and nothing more.
-- `person.verifies(actor, device)`, the scope's keyring, registered in
-  `cella.keyring`: the device is enrolled, under the actor's address, and
-  not revoked. `cella.submit` calls it for every write, after checking the
+- `person.verifies(actor, device, alg)`, the scope's keyring, registered
+  in `cella.keyring`: the device is enrolled, under the actor's address,
+  in the algorithm the write is signed in, and not revoked. `cella.submit` calls it for every write, after checking the
   signature and before any guard, under the log's head lock.
 - `person.enrols`, on `person:device:enrol`: the address is the actor's,
   and the device was enrolled by this write, naming the signing device

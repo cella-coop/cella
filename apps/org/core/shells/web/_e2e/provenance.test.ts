@@ -18,7 +18,8 @@ export const { before, after, test, story } = createStory()
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import * as motionApi from '@cella/org-motion/api'
-import { carried, close, propose } from '@cella/org-graft-membership-motion/api'
+import { propose } from '@cella/org-graft-membership-motion/api'
+import { closed } from './closed.ts'
 import * as expenseApi from '@cella/org-expense/api'
 import * as expenseTransactionApi from '@cella/org-graft-expense-transaction/api'
 import { type Deps, single } from '@cella/org-db'
@@ -77,8 +78,7 @@ async function decided(circle: string, title: string, actions: { kind: string; a
     settled(await vote({ motion, member, stance: 'consent' }, as(member)))
   }
   await on(deadline)
-  settled(await close({ motion }, as(camille)))
-  return carried(motion, as(camille))
+  return closed(motion, as(camille))
 }
 
 const mandate = (grantee: string, budget: string, until?: string) => ({

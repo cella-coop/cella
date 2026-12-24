@@ -13,7 +13,8 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import * as motionApi from '@cella/org-motion/api'
-import { carried, close, propose } from '@cella/org-graft-membership-motion/api'
+import { close, propose } from '@cella/org-graft-membership-motion/api'
+import { closed } from './closed.ts'
 import { type Deps, single } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
 
@@ -106,8 +107,7 @@ test('a procedure giving the lead a veto refuses a motion the lead vetoes though
     settled(await vote({ motion, member, stance: 'consent' }, as(member)))
   }
   await on('2026-11-21')
-  settled(await close({ motion }, as(camille)))
-  assert.deepEqual((await carried(motion, as(camille))).map((d) => [d.op, d.state, d.reason ?? '']), [['motion:policy:adopt', 'settled', '']])
+  assert.deepEqual((await closed(motion, as(camille))).map((d) => [d.op, d.state, d.reason ?? '']), [['motion:policy:adopt', 'settled', '']])
   assert.equal((await one<{ method: string }>(`SELECT method FROM motion.procedure WHERE id = 'led'`)).method, 'majority')
   // Its one party is the lead, a role by its grantee: it vetoes, and every seat votes.
   assert.deepEqual(

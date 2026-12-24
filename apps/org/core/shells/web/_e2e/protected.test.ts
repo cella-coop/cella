@@ -11,7 +11,8 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import * as motionApi from '@cella/org-motion/api'
-import { carried, close, propose } from '@cella/org-graft-membership-motion/api'
+import { propose } from '@cella/org-graft-membership-motion/api'
+import { closed } from './closed.ts'
 import { type Deps, single } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
 
@@ -112,8 +113,7 @@ test('passed by the extraordinary assembly\'s procedure, the motion ends the rig
     settled(await vote({ motion, member, stance: i < 8 ? 'for' : 'against' }, as(member)))
   }
   await on('2026-11-21')
-  settled(await close({ motion }, as(camille)))
-  const out = await carried(motion, as(camille))
+  const out = await closed(motion, as(camille))
   assert.deepEqual(out.map((d) => [d.op, d.state, d.reason ?? '']), [['motion:policy:end', 'settled', '']])
   assert.deepEqual(await one(`SELECT to_char(ends, 'YYYY-MM-DD') AS ends, ended_by FROM policy.policy WHERE id = $1`, [policy]), {
     ends: '2026-11-21',

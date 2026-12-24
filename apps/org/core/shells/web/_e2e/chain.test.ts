@@ -15,7 +15,7 @@ import { createStory } from './story.ts'
 export const { before, after, test, unseeded, story } = createStory()
 import assert from 'node:assert/strict'
 import pg from 'pg'
-import { carried, close } from '@cella/org-graft-membership-motion/api'
+import { closed } from './closed.ts'
 import * as billApi from '@cella/org-bill/api'
 import * as billTransactionApi from '@cella/org-graft-bill-transaction/api'
 import { type Deps, single } from '@cella/org-db'
@@ -91,16 +91,14 @@ test('Sofia, the print buyer, is refused a power she holds by no mandate, Brand\
 })
 
 unseeded('closing m-2026-013 grants finance a second mandate under coordination\'s; closing m-2026-014 ends coordination\'s and revokes every mandate under it the same day', async () => {
-  assert.equal((await close({ motion: 'm-2026-013' }, as(camille))).state, 'settled')
-  assert.deepEqual((await carried('m-2026-013', as(camille))).map((d) => [d.op, d.state]), [['motion:policy:adopt', 'settled']])
+  assert.deepEqual((await closed('m-2026-013', as(camille))).map((d) => [d.op, d.state]), [['motion:policy:adopt', 'settled']])
   assert.deepEqual((await bills()).map((m) => [m.grantee, m.parent, m.limit]), [
     ['coordination', null, 300000],
     ['operations', 'coordination', 200000],
     ['print-buyer', 'operations', 120000],
     ['finance', 'coordination', 150000],
   ])
-  assert.equal((await close({ motion: 'm-2026-014' }, as(camille))).state, 'settled')
-  assert.deepEqual((await carried('m-2026-014', as(camille))).map((d) => [d.op, d.state]), [['motion:policy:end', 'settled']])
+  assert.deepEqual((await closed('m-2026-014', as(camille))).map((d) => [d.op, d.state]), [['motion:policy:end', 'settled']])
   assert.deepEqual((await bills()).map((m) => [m.grantee, m.revoked]), [
     ['coordination', '2026-10-24'],
     ['operations', '2026-10-24'],

@@ -19,7 +19,8 @@ export const { before, after, test, story } = createStory()
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import * as motionApi from '@cella/org-motion/api'
-import { carried, close, propose } from '@cella/org-graft-membership-motion/api'
+import { close, propose } from '@cella/org-graft-membership-motion/api'
+import { closed } from './closed.ts'
 import { type Deps, single } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
 
@@ -117,8 +118,7 @@ test('the assembly adopts the statutory procedure by consent, and its values mak
     settled(await vote({ motion, member, stance: 'consent' }, as(member)))
   }
   await on('2026-11-21')
-  settled(await close({ motion }, as(camille)))
-  const out = await carried(motion, as(camille))
+  const out = await closed(motion, as(camille))
   assert.deepEqual(out.map((d) => [d.op, d.state, d.reason ?? '']), [['motion:policy:adopt', 'settled', '']])
   assert.deepEqual(
     await one(`SELECT label, method, share_num, share_den, quorum_num, quorum_den, ballot, policy FROM motion.procedure WHERE id = 'statutory'`),
@@ -190,8 +190,7 @@ test('coordination claims no built-in procedure: its consent policy is refused a
     settled(await vote({ motion, member, stance: 'consent' }, as(member)))
   }
   await on('2026-12-19')
-  settled(await close({ motion }, as(camille)))
-  const out = await carried(motion, as(camille))
+  const out = await closed(motion, as(camille))
   assert.deepEqual(out.map((d) => [d.op, d.state, d.reason ?? '']), [['motion:policy:adopt', 'settled', '']])
   assert.deepEqual(
     await one(`SELECT o.method, o.quorum_num, o.quorum_den, r.circle FROM motion.procedure o JOIN policy.policy r ON r.id = o.policy WHERE o.id = 'coordination-consent'`),
@@ -269,8 +268,7 @@ test('no motion ends the consent policy circles default to, nor replaces it with
     settled(await vote({ motion, member, stance: 'consent' }, as(member)))
   }
   await on('2027-01-02')
-  settled(await close({ motion }, as(camille)))
-  const out = await carried(motion, as(camille))
+  const out = await closed(motion, as(camille))
   assert.deepEqual(out.map((d) => [d.op, d.state, d.reason ?? '']), [['motion:policy:adopt', 'settled', '']])
   // Core's table is unchanged; a motion of coordination's text alone is decided by the successor.
   assert.equal((await one<{ procedure: string }>(`SELECT procedure FROM circle.circle WHERE id = 'coordination'`)).procedure, 'consent')

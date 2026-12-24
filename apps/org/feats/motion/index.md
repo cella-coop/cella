@@ -1,6 +1,6 @@
 +++
 title = "Motion"
-updated = 2026-12-23
+updated = 2026-12-24
 +++
 
 How a circle acts as a whole: motions, proposed, voted on and closed, each carrying the actions it decides beyond its text, or none. A passed motion is a decision in plain speech; the code keeps no row and no name called decision. An outcome is computed from the signed votes, never claimed; each member's latest vote counts once. Each action a passed motion carries is an effect in the close's transaction, citing it, its actor whoever closed it, judged by its own guards, and what follows it, such as the capital a departure moves, is the reaction of the graft that knows it ([trust](../../../../_corpus/doc/trust.md#three-kinds-of-action)). A motion may adopt a policy, a sentence its circle binds itself by, which the register in org's core keeps ([policies](../../../../_corpus/doc/architecture.md#policies)). A motion of a circle holding `install-feats` may install feats, or a whole category, in the coop, an `install-feat` action carried out by core's `circle:circle:install`, and retire one, a `retire-feat` action carried out by core's `circle:circle:retire`; a coop installs or retires a feat no other way ([installing](../../core/feats/circle/index.md#installing)).
@@ -341,7 +341,20 @@ still votes by its seats. Its SQL is `server/drivers/pg/013-roll.sql`.
   posted has said something on its deliberation.
 - `motion.carried`, on every action in `motion.cites`, registered by
   `motion.register_cite_guard`: the cited motion closed and passes on
-  its roll.
+  its roll. An op the close carries out, one a kind in `motion.carries`
+  names that `cella.follows` lets follow `motion:motion:close`, settles
+  only as an effect of the cited motion's own close: the entry
+  `cella.cause()` names is that close, the decision whose receipt is the
+  motion's cutoff, and a write sent on its own, through the REST or the
+  cli shell, or as an effect of anything else, is refused, its fix a
+  motion that carries it. Each of the motion's actions is carried once:
+  the close carries an op no more often than the motion holds actions
+  of the kinds that op carries out, and one more is refused, naming the
+  entry that carried the last. A motion closes once, so nothing it
+  granted is carried again after a later motion ends it. What a carried
+  op's own effects carry, the capital an admission subscribes or the
+  terms an adopted policy copies, follows that op as its cause, as
+  `cella.follows` lets it.
 
 `membership-motion` reads the roll to draw it, and its application,
 which puts a motion in its own write, fixes the roll as a proposal does

@@ -35,7 +35,8 @@ import assert from 'node:assert/strict'
 import pg from 'pg'
 import * as motionApi from '@cella/org-motion/api'
 import * as circleApi from '@cella/org-circle/api'
-import { carried, close, propose } from '@cella/org-graft-membership-motion/api'
+import { propose } from '@cella/org-graft-membership-motion/api'
+import { closed } from './closed.ts'
 import { single, type Deps, type Done } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
 
@@ -87,8 +88,7 @@ async function decided(motion: string) {
   }
   const { deadline } = await one<{ deadline: string }>(`SELECT to_char(deadline, 'YYYY-MM-DD') AS deadline FROM motion.motion WHERE id = $1`, [motion])
   await on(deadline)
-  settled(await close({ motion }, as(camille)))
-  return carried(motion, as(camille))
+  return closed(motion, as(camille))
 }
 
 const feats = async (fn: string) => (await all<{ f: string }>(`SELECT f FROM ${fn} f`)).map((r) => r.f)

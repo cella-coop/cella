@@ -2758,7 +2758,15 @@ grafts' unpowered ops do, and is listed apart with them, with why:
 subscribing a member's capital on the motion admitting them,
 withdrawing it and freezing their account on the motion excluding them,
 and approving and distributing a year's returns and employing their
-parts on the motion approving the distribution. An op no motion carries out that reads a motion,
+parts on the motion approving the distribution. An op the close
+carries out, of a kind in `motion.carries` that `cella.follows` lets
+follow `motion:motion:close`, settles only as an effect of the cited
+motion's own close: `motion.carried` reads `cella.cause()` and refuses
+a write whose cause is not that close, and carries each of the
+motion's actions once, refusing one more of an op than the motion holds
+actions it carries out, naming the entry that carried the last, so the
+motion's authority is spent where it is decided and never replayed
+([guards](../../apps/org/feats/motion/index.md#guards)). An op no motion carries out that reads a motion,
 as putting one does, binds it. A bare name reaches only the catalog: a
 slice makes a function only in its own schema and sets no search path but the catalog's, as
 `sql-check` holds. A guard on an op is one registered on it as a

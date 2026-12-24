@@ -30,7 +30,6 @@ import { reacting } from '../src/lib/server/slices.ts'
 const generate = single(documentApi.generate)
 
 // Motion's commands, each called with one item, answering its write's outcome.
-const adopt = single(motionApi.adoptPolicy)
 const vote = single(motionApi.vote)
 
 const su = new pg.Client()
@@ -64,8 +63,9 @@ type Action = { kind: string; args: Record<string, string> }
 
 // The assembly decides a motion's actions, every member of its roll
 // consenting, closed on `deadline`, with what its close carries in its
-// transaction, unless `carry` is false, as for a motion whose generation
-// never ran.
+// transaction, and what follows that unless `carry` is false, as for a
+// motion whose generation never ran: its close adopts what it decides,
+// and nothing reacts to the adoption.
 const closes = new Map<string, Done[]>()
 async function motioned(title: string, actions: Action[], deadline: string, carry = true): Promise<string> {
   const motion = settled(await propose({ circle: 'ag', title, procedure: 'consent', deadline, body: '', actions }, as(camille))).motion
@@ -76,7 +76,11 @@ async function motioned(title: string, actions: Action[], deadline: string, carr
     settled(await vote({ motion, member, stance: 'consent' }, as(member)))
   }
   await on(deadline)
-  const closed = await close({ motion }, carry ? reacting(as(camille)) : as(camille))
+  const deps = reacting(as(camille))
+  const closed = await close(
+    { motion },
+    carry ? deps : { ...deps, react: (op, request, d) => (op === 'motion:motion:close' && deps.react ? deps.react(op, request, d) : Promise.resolve([])) },
+  )
   settled(closed)
   closes.set(motion, done('motion:motion:close', closed).then)
   return motion
@@ -149,7 +153,7 @@ test('a rule adopted after it to apply on 20 December generates a version readin
 
 test('a motion whose generation never ran, cited later by hand, reads the adopted version\'s day', async () => {
   later = await decided('The manager reports to the assembly each quarter', '2026-12-22', '2026-12-21', false)
-  settled(await adopt({ motion: later, n: 1 }, as(camille)))
+  assert.deepEqual((closes.get(later) ?? []).map((d) => [d.op, d.state, d.then.length]), [['motion:policy:adopt', 'settled', 0]])
   assert.equal(await adopted(), 'statutes@5')
   settled(await generate({ document: 'statutes', motion: later, day: '2026-12-22' }, as(camille)))
   assert.equal(await adopted(), 'statutes@6')
@@ -202,13 +206,12 @@ test('a motion\'s second change, cited once another motion\'s version is adopted
     '2027-01-04',
     false,
   )
-  settled(await adopt({ motion: two, n: 1 }, as(camille)))
+  assert.deepEqual((closes.get(two) ?? []).map((d) => [d.op, d.state, d.then.length]), [['motion:policy:adopt', 'settled', 0], ['motion:policy:adopt', 'settled', 0]])
   settled(await generate({ document: 'statutes', motion: two, day: await applies(`${two}/1`) }, as(camille)))
   assert.equal(await adopted(), 'statutes@9')
   assert.deepEqual(await cites('statutes@9'), [{ motion: two, day: '2027-01-04' }])
   await carried(await decided('The assembly meets at least twice a year', '2027-01-06', '2027-01-06'))
   assert.equal(await adopted(), 'statutes@10')
-  settled(await adopt({ motion: two, n: 2 }, as(camille)))
   const late = await generate({ document: 'statutes', motion: two, day: await applies(`${two}/2`) }, as(camille))
   assert.match(reason(late), new RegExp(`^statutes@9 cites ${two}, and a later version is adopted since\\. Generate from the motion that changed the policies after it\\.$`))
   assert.equal(await adopted(), 'statutes@10')

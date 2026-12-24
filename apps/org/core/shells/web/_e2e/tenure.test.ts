@@ -13,7 +13,8 @@ export const { before, after, test, story } = createStory()
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import * as motionApi from '@cella/org-motion/api'
-import { carried, close, propose } from '@cella/org-graft-membership-motion/api'
+import { propose } from '@cella/org-graft-membership-motion/api'
+import { closed } from './closed.ts'
 import * as expenseApi from '@cella/org-expense/api'
 import * as expenseTransactionApi from '@cella/org-graft-expense-transaction/api'
 import { type Deps, single } from '@cella/org-db'
@@ -143,8 +144,7 @@ test('handing Web\'s lead from Yusuf to Léa keeps every mandate on the role and
     settled(await vote({ motion, member, stance: 'consent' }, as(member)))
   }
   await on('2026-10-31')
-  settled(await close({ motion }, as(camille)))
-  const out = await carried(motion, as(camille))
+  const out = await closed(motion, as(camille))
   assert.deepEqual(
     out.map((d) => [d.op, d.state]),
     [

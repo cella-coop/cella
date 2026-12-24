@@ -28,6 +28,7 @@ import {
   type Adopting,
   type Authoring,
   type Balloting,
+  type Carrying,
   type Citing,
   type Closed,
   type Closing,
@@ -140,9 +141,9 @@ const ending: Ending = {
   protection: null,
 }
 
-const cited = near<Citing>({
-  fitting: { which: 'mo-1', id: 'mo-1', closed: yesterday, circle: 'assembly', method: 'consent' },
-  others: { closed: [null] },
+const cited = near<Carrying>({
+  fitting: { which: 'mo-1', id: 'mo-1', closed: yesterday, circle: 'assembly', method: 'consent', op: 'motion:policy:adopt', carrier: null },
+  others: { closed: [null], carrier: [7] },
   absent: { id: null, closed: null, circle: null, method: null },
 })
 

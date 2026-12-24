@@ -20,3 +20,5 @@ SELECT cella.lets_follow('motion:motion:close', 'circle:seat:add', 'membership-m
 SELECT cella.lets_follow('motion:motion:close', 'circle:seat:remove', 'membership-motion');
 SELECT cella.lets_follow('motion:motion:close', 'circle:role:seat', 'membership-motion');
 SELECT cella.lets_follow('motion:motion:close', 'circle:role:unseat', 'membership-motion');
+SELECT cella.lets_follow('motion:motion:close', 'circle-person:support:grant', 'membership-motion');
+SELECT cella.lets_follow('motion:motion:close', 'circle-person:support:end', 'membership-motion');

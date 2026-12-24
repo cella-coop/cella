@@ -54,7 +54,8 @@ import * as motionApi from '@cella/org-motion/api'
 import * as circleApi from '@cella/org-circle/api'
 import * as projectApi from '@cella/org-project/api'
 import * as contactProjectApi from '@cella/org-graft-contact-project/api'
-import { carried, close, propose } from '@cella/org-graft-membership-motion/api'
+import { close, propose } from '@cella/org-graft-membership-motion/api'
+import { closed } from './closed.ts'
 import { single, type Deps, type Done } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
 import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
@@ -126,8 +127,7 @@ async function decided(motion: string, closer = camille) {
   }
   const { deadline } = await one<{ deadline: string }>(`SELECT to_char(deadline, 'YYYY-MM-DD') AS deadline FROM motion.motion WHERE id = $1`, [motion])
   await on(deadline)
-  settled(await close({ motion }, as(closer)))
-  return carried(motion, as(closer))
+  return closed(motion, as(closer))
 }
 
 before(async () => {

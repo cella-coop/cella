@@ -18,6 +18,7 @@ import {
   type Adopting,
   type Authoring,
   type Balloting,
+  type Carrying,
   type Citing,
   type Closing,
   type Deciding,
@@ -88,6 +89,14 @@ const citing: Columns<Citing> = {
   closed: { sql: 'd.closed' },
   circle: { sql: 'd.circle' },
   method: { sql: 'd.method' },
+}
+
+// What `motion.sits` reads, the op the notary judges, and the entry
+// that carried the last of the motion's actions it carries out, `e`.
+const carrying: Columns<Carrying> = {
+  ...citing,
+  op: { sql: 'cella.action()', notNull: true },
+  carrier: { sql: 'e.n' },
 }
 
 // The cited write's power, `c`, of `motion.cites`, and the circle it
@@ -216,7 +225,7 @@ export const guards = [
   { fn: 'motion.on_roll', on: ['motion:motion:vote'], columns: rolled, rules: onRoll } satisfies Guard<Rolled>,
   { fn: 'motion.seals', on: ['motion:motion:vote'], columns: sealing, rules: seals } satisfies Guard<Sealing>,
   { fn: 'motion.posts', on: ['motion:message:post'], columns: posting, rules: posts } satisfies Guard<Posting>,
-  { fn: 'motion.carried', on: cites, columns: citing, rules: carried } satisfies Guard<Citing>,
+  { fn: 'motion.carried', on: cites, columns: carrying, rules: carried } satisfies Guard<Carrying>,
   { fn: 'motion.mandated', on: cites, columns: mandating, rules: mandated } satisfies Guard<Mandating>,
   { fn: 'motion.adopts', on: ['motion:policy:adopt'], columns: adopting, rules: adopts } satisfies Guard<Adopting>,
   { fn: 'motion.ends', on: ['motion:policy:end'], columns: ending, rules: ends } satisfies Guard<Ending>,

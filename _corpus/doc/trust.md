@@ -1,6 +1,6 @@
 +++
 title = "Trust"
-updated = 2026-12-22
+updated = 2026-12-24
 +++
 
 # Trust
@@ -135,6 +135,21 @@ sequenceDiagram
   the same write and settled, and names the action, a passed motion's
   close and the action's number, or the write a reaction follows; and no
   settled entry lacks an effect it requires.
+- **What the close carries out, it carries out alone.** An op the
+  close carries out, of a kind in `motion.carries` that `cella.follows`
+  lets follow `motion:motion:close`, admitting, seating, granting
+  support, installing, settles only as an effect of the cited motion's
+  own close, and each of the motion's actions once (`motion.carried`,
+  [guards](../../apps/org/feats/motion/index.md#guards)). A crafted
+  payload sent through the REST or the cli shell, naming a passed
+  motion, carries none of those on its own, and a motion's grant is
+  never carried again after a later motion ends it, since a motion
+  closes once. Two kinds the close does not carry out are still written
+  by a member citing their passed motion, `motion.carried` judging only
+  that it closed and passes, and not each of its actions once: approving
+  a year's returns
+  (`distribution`, `returns:distribution:approve`) and adopting a
+  document (`adopt`, `document:document:adopt`).
 - **A call is one entry.** Every call is plural, and the notary logs
   it as one entry, signed once: one receipt, one verdict and one
   signature of the member over the call's items together. The entry

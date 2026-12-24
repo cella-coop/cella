@@ -28,7 +28,8 @@ export const { before, after, test, story } = createStory()
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import * as motionApi from '@cella/org-motion/api'
-import { carried, close, propose } from '@cella/org-graft-membership-motion/api'
+import { close, propose } from '@cella/org-graft-membership-motion/api'
+import { closed } from './closed.ts'
 import { done, type Deps, single } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
 import { reacting } from '../src/lib/server/slices.ts'
@@ -72,8 +73,7 @@ async function decided(title: string, actions: { kind: string; args: Record<stri
     settled(await vote({ motion, member, stance: 'consent' }, as(member)))
   }
   await on(deadline)
-  settled(await close({ motion }, as(camille)))
-  return { motion, out: await carried(motion, as(camille)) }
+  return { motion, out: await closed(motion, as(camille)) }
 }
 
 before(async () => {
@@ -167,8 +167,7 @@ test('a collective mandate wider than the one it is issued under is refused as i
     settled(await vote({ motion, member, stance: 'consent' }, as(member)))
   }
   await on('2026-12-06')
-  settled(await close({ motion }, as(camille)))
-  const out = await carried(motion, as(camille))
+  const out = await closed(motion, as(camille))
   assert.deepEqual(out.map((d) => [d.op, d.state]), [['motion:policy:adopt', 'refused']])
   assert.match(out[0].reason ?? '', /grants set-budget to web, issued by coordination, is wider than mandate \d+ it is issued under: its cap, up to 20000\.00 EUR a write, is wider than its parent's, up to 10000\.00 EUR a write/)
   assert.deepEqual(await all(`SELECT m.grantee AS circle, cella.minor(m."limit")::int AS "limit" FROM circle.mandate m JOIN circle.grantee g ON g.id = m.grantee WHERE m.power = 'set-budget' AND g.kind = 'circle'`), [
@@ -186,8 +185,7 @@ async function carriedOut(title: string, actions: { kind: string; args: Record<s
     settled(await vote({ motion, member, stance: method === 'consent' ? 'consent' : 'for' }, as(member)))
   }
   await on(deadline)
-  settled(await close({ motion }, as(camille)))
-  return { motion, out: await carried(motion, as(camille)) }
+  return { motion, out: await closed(motion, as(camille)) }
 }
 
 const adopts = async () =>
@@ -252,8 +250,7 @@ test('two motions each ending one of the assembly\'s two adopt-policy mandates p
   await on('2027-02-21')
   const outs = []
   for (const motion of ending) {
-    settled(await close({ motion }, as(camille)))
-    outs.push(await carried(motion, as(camille)))
+    outs.push(await closed(motion, as(camille)))
   }
   assert.deepEqual(outs.map((o) => o.map((d) => [d.op, d.state])), [[['motion:policy:end', 'settled']], [['motion:policy:end', 'refused']]])
   assert.match(outs[1][0].reason ?? '', new RegExp(`ag would lose its power to adopt policies: mandate \\d+ of ${second} is its last collective adopt-policy mandate in force with no until`))
@@ -292,11 +289,9 @@ test('an end leaving the assembly only an adopt-policy that applies from a later
   const late = await voted('The assembly adopts policies from June', [adoptPolicy({ from: '2027-06-01' }), { kind: 'end', args: { policy: first } }], '2027-03-28')
   const early = await voted(`End ${second}`, [{ kind: 'end', args: { policy: second } }], '2027-03-21')
   await on('2027-03-21')
-  settled(await close({ motion: early }, as(camille)))
-  assert.deepEqual((await carried(early, as(camille))).map((d) => [d.op, d.state, d.reason ?? '']), [['motion:policy:end', 'settled', '']])
+  assert.deepEqual((await closed(early, as(camille))).map((d) => [d.op, d.state, d.reason ?? '']), [['motion:policy:end', 'settled', '']])
   await on('2027-03-28')
-  settled(await close({ motion: late }, as(camille)))
-  const outs = await carried(late, as(camille))
+  const outs = await closed(late, as(camille))
   assert.deepEqual(outs.map((d) => [d.op, d.state]), [['motion:policy:adopt', 'settled'], ['motion:policy:end', 'refused']])
   assert.match(outs[1].reason ?? '', new RegExp(`ag would lose its power to adopt policies: mandate \\d+ of ${first} is its last collective adopt-policy mandate in force with no until`))
   const [still, june] = await adopts()
@@ -326,8 +321,7 @@ test('a collective mandate covers only the circles its scope covers: Brand, hold
   const { out: moved } = await carriedOut('Brand seats members in Marketing', [{ kind: 'policy', args: { ...seats('marketing'), replaces: granted } }], '2027-04-25', '2027-05-09')
   assert.deepEqual(moved.map((d) => [d.op, d.state, d.reason ?? '']), [['motion:policy:adopt', 'settled', '']])
   await on('2027-05-23')
-  settled(await close({ motion }, as(camille)))
-  const outs = await carried(motion, as(camille))
+  const outs = await closed(motion, as(camille))
   assert.deepEqual(outs.map((d) => [d.op, d.state]), [['circle:seat:add', 'refused']])
   assert.match(outs[0].reason ?? '', /brand holds no collective mandate for seat-member covering web, which circle:seat:add needs/)
 })

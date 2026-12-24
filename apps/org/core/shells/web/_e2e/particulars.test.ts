@@ -11,7 +11,8 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import * as motionApi from '@cella/org-motion/api'
-import { carried, close, propose } from '@cella/org-graft-membership-motion/api'
+import { propose } from '@cella/org-graft-membership-motion/api'
+import { closed } from './closed.ts'
 import * as invoiceTransactionApi from '@cella/org-graft-invoice-transaction/api'
 import { named } from '@cella/org-log/api'
 import { type Deps, single } from '@cella/org-db'
@@ -145,8 +146,7 @@ test('passed, it changes the next invoice\'s seller and the name every reader re
     settled(await vote({ motion: moving, member, stance: i < 8 ? 'for' : 'against' }, as(member)))
   }
   await on('2026-11-21')
-  settled(await close({ motion: moving }, as(camille)))
-  const out = await carried(moving, as(camille))
+  const out = await closed(moving, as(camille))
   assert.deepEqual(out.map((d) => [d.op, d.state, d.reason ?? '']), [['motion:policy:adopt', 'settled', '']])
   assert.deepEqual(
     await all(`SELECT policy, seat, to_char("from", 'YYYY-MM-DD') AS "from", to_char(revoked, 'YYYY-MM-DD') AS revoked FROM circle.particulars ORDER BY id`),

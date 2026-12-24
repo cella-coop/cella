@@ -6,7 +6,11 @@
 // role's seat in Brand leaves Thomas's tenure of finance standing. A role
 // seated in its own circle, one seated twice, one there is not and a
 // seat ended that no role holds are refused at the proposal, each saying
-// what would fix it. Run by `cella test e2e role-seat`.
+// what would fix it. A motion's seat settles only in its close: the
+// role's seat in Brand sent again on its own once a later motion ended
+// it, and a seat its motion passed sent on its own after a close that
+// carried nothing, are refused, and seat no one. Run by
+// `cella test e2e role-seat`.
 
 import { test as runTest } from 'node:test'
 import { createStory } from './story.ts'
@@ -14,7 +18,9 @@ export const { before, after, test, story } = createStory()
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import * as motionApi from '@cella/org-motion/api'
-import { carried, close, propose } from '@cella/org-graft-membership-motion/api'
+import { close, propose } from '@cella/org-graft-membership-motion/api'
+import * as circleApi from '@cella/org-circle/api'
+import { closed } from './closed.ts'
 import { type Deps, single } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
 
@@ -71,8 +77,7 @@ async function decided(title: string, actions: Action[], deadline: string) {
     settled(await vote({ motion, member, stance: 'consent' }, as(member)))
   }
   await on(deadline)
-  settled(await close({ motion }, as(camille)))
-  return (await carried(motion, as(camille))).map((d) => [d.op, d.state])
+  return (await closed(motion, as(camille))).map((d) => [d.op, d.state])
 }
 
 // A motion of Brand's that `by` puts, and whether `voter` is on its roll
@@ -173,6 +178,32 @@ test('a motion seats the finance role in Brand, whoever holds it sits there, and
     'his tenure of finance stands',
   )
   assert.equal((await seated('operations', '2026-11-14')).includes(thomas), true)
+})
+
+test('a motion\'s seat settles only in its close: replayed once a later motion ended it, or sent on its own after a close that carried nothing, it is refused', async () => {
+  // The role's seat in Brand, sent again on its own citing the motion
+  // that seated it, as a crafted payload through the REST or the cli
+  // shell would, once a later motion ended it.
+  const { motion: seating } = await one<{ motion: string }>(`SELECT motion FROM motion.action WHERE kind = 'seat-role' AND args ->> 'circle' = 'brand'`)
+  const replayed = await single(circleApi.seatRole)({ circle: 'brand', role: 'finance', motion: seating }, as(camille))
+  assert.equal(replayed.state, 'refused')
+  assert.match(reason(replayed), new RegExp(`motion ${seating} carries out circle:role:seat only in its close`))
+  assert.equal((await seated('brand', '2026-11-14')).includes(thomas), false, 'finance sits in Brand no more')
+
+  // A seat coordination passes, its close carrying nothing, sent on its
+  // own after it.
+  const { motion } = settled(
+    await propose({ circle: 'coordination', title: 'Julien sits in Brand', procedure: 'consent', deadline: '2026-11-21', body: '', actions: [{ kind: 'seat', args: { circle: 'brand', member: julien } }] }, as(camille)),
+  )
+  for (const member of coordination) {
+    settled(await vote({ motion, member, stance: 'consent' }, as(member)))
+  }
+  await on('2026-11-21')
+  settled(await close({ motion }, as(camille)))
+  const alone = await single(circleApi.addSeat)({ circle: 'brand', member: julien, role: null, motion }, as(camille))
+  assert.equal(alone.state, 'refused')
+  assert.match(reason(alone), new RegExp(`motion ${motion} carries out circle:seat:add only in its close`))
+  assert.equal((await seated('brand', '2026-11-21')).includes(julien), false, 'Julien sits in Brand by no seat')
 })
 
 if (!process.env.CELLA_STORY) runTest('role-seat story', async (t) => story((name, step) => t.test(name, step)))

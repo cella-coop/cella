@@ -12,7 +12,8 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import * as motionApi from '@cella/org-motion/api'
-import { carried, close, propose } from '@cella/org-graft-membership-motion/api'
+import { close, propose } from '@cella/org-graft-membership-motion/api'
+import { closed } from './closed.ts'
 import { type Deps, single } from '@cella/org-db'
 import { reader, sign } from './lanterne.ts'
 
@@ -59,8 +60,7 @@ async function consented(circle: string, title: string, actions: Action[], by: s
 async function decided(circle: string, title: string, actions: Action[], from: string, deadline: string) {
   const motion = await consented(circle, title, actions, camille, from, deadline)
   await on(deadline)
-  settled(await close({ motion }, as(camille)))
-  return carried(motion, as(camille))
+  return closed(motion, as(camille))
 }
 
 const heard = {
@@ -137,8 +137,7 @@ test('its close is refused until someone of coordination has spoken on it; a wor
   assert.match(reason(early), new RegExp(`${webMotion} is decided by heard, which consults coordination: it closes once someone seated in coordination has said something on it`))
   assert.ok(!(await all<{ s: string }>(`SELECT s FROM circle.seated('web', '2026-11-23') s`)).some((r) => r.s === camille))
   settled(await post({ motion: webMotion, member: camille, reply: null, body: 'Coordination is glad of it.' }, as(camille)))
-  settled(await close({ motion: webMotion }, as(webber)))
-  const out = await carried(webMotion, as(webber))
+  const out = await closed(webMotion, as(webber))
   assert.deepEqual(out.map((d) => [d.op, d.state, d.reason ?? '']), [['motion:policy:adopt', 'settled', '']])
 })
 

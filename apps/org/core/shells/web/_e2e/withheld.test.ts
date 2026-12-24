@@ -14,7 +14,8 @@ import { mkdirSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import * as motionApi from '@cella/org-motion/api'
-import { carried, close, propose } from '@cella/org-graft-membership-motion/api'
+import { close, propose } from '@cella/org-graft-membership-motion/api'
+import { closed } from './closed.ts'
 import { type Deps, single } from '@cella/org-db'
 import { inBrowsers, serve, signIn } from './browser.ts'
 import { reader, sign } from './lanterne.ts'
@@ -65,9 +66,8 @@ async function handed(deadline: string) {
     }
     await app.end()
     app = await on(deadline)
-    settled(await close({ motion }, as(camille)))
     assert.deepEqual(
-      (await carried(motion, as(camille))).map((d) => [d.op, d.state]),
+      (await closed(motion, as(camille))).map((d) => [d.op, d.state]),
       [
         ['circle:seat:remove', 'settled'],
         ['circle:seat:add', 'settled'],

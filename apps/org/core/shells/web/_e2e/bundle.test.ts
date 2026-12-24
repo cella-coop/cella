@@ -18,7 +18,8 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
 import * as motionApi from '@cella/org-motion/api'
-import { carried, close, propose } from '@cella/org-graft-membership-motion/api'
+import { propose } from '@cella/org-graft-membership-motion/api'
+import { closed } from './closed.ts'
 import * as circleApi from '@cella/org-circle/api'
 import * as projectApi from '@cella/org-project/api'
 import { single, type Deps, type Done } from '@cella/org-db'
@@ -78,8 +79,7 @@ async function decided(title: string, actions: { kind: string; args: Record<stri
     settled(await vote({ motion, member, stance: 'consent' }, as(member)))
   }
   await on(deadline)
-  settled(await close({ motion }, as(camille)))
-  return carried(motion, as(camille))
+  return closed(motion, as(camille))
 }
 
 const states = (out: Done[]) => out.map((d) => [d.op, d.state, d.reason ?? ''])

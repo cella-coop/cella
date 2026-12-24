@@ -93,6 +93,14 @@ export interface Citing {
   method: string | null
 }
 
+// What `motion.carried` judges: what `motion.sits` judges, the op the
+// write makes, and the entry that carried the last of the motion's
+// actions that op carries out, where the close has carried them all.
+export interface Carrying extends Citing {
+  op: string
+  carrier: number | null
+}
+
 // What `motion.mandated` judges: the motion the payload names, its
 // circle, the power the cited write needs, and the circle the write
 // concerns (`motion.concerns`), which the mandate's scope must cover.
@@ -376,6 +384,16 @@ export const carried: Declared[] = [
     on: cites,
     sqlOnly: 'several records: the motion\'s tally over its counted roll\'s stances, by motion.passes',
     refuse: { reason: 'motion {id} does not pass by {method}', fix: 'Cite a motion that passed.' },
+  }),
+  rule({
+    on: cites,
+    sqlOnly: 'the log: the entry cella.cause() names, the motion\'s close, for an op cella.follows lets follow it of a kind motion.carries names',
+    refuse: { reason: 'motion {id} carries out {op} only in its close', fix: 'Propose a motion that carries it, and close it.' },
+  }),
+  rule({
+    on: cites,
+    sqlOnly: 'the log: the close\'s effects of the op, against the motion\'s actions of the kinds it carries out',
+    refuse: { reason: 'motion {id} carries {op} no more: entry {carrier} carried the last', fix: 'Propose a motion that carries it again, and close it.' },
   }),
 ]
 

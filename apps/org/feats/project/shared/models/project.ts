@@ -36,10 +36,10 @@ export interface Detail extends Project {
   milestones: Milestone[]
 }
 
-// What a new project may be filed under: the circles projects already
-// name.
+// What a new project may be filed under: the circles its reader reads,
+// each by its id and its name, the assembly first.
 export interface Offered {
-  circles: string[]
+  circles: { id: string; name: string }[]
 }
 
 export interface Create {

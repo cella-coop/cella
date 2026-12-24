@@ -21,8 +21,10 @@ project` and `cella scaffold comments project` wrote as the task's are
 | mention | `comment`, `n`, `person` | each person a comment's text mentions, in order |
 | reaction | `comment`, `person`, `emoji` | one of core body's six, while it is on |
 
-`circle` names the circle that runs the project as text, as a motion
-does; nothing checks it against the circles. A project is **done** once it
+`circle` names the circle that runs the project by its id, a key into
+core's circles, the assembly's where a new project names none, which
+its New form offers as a select of the circles its reader reads, by
+name (`offered`). A project is **done** once it
 has milestones and every one is complete, and **active** otherwise; an
 archived project is hidden from lists, kept for the books and frozen.
 
@@ -114,8 +116,10 @@ project is still as archived as it was loaded, its version, so an
 append over a project another write archived since changes nothing and
 is refused, `<id> moved on since it was read`. A creation has no
 project to load: inside the transaction its claim reads whether the id is taken, names the
-circle the command names or the assembly's and the coop's base
-currency, and the append inserts the project evolve makes from none,
+circle the command names by its id or the assembly's, and the coop's base
+currency; a circle named by anything but the id of one there is, its
+name among them, is refused, `no circle <it>: a project names its circle
+by its id`, and the append inserts the project evolve makes from none,
 started on the verdict date. A body's save and a comment stay writes of
 their own; each loads the project or the comment it names as its reader
 first, and what it writes it reads again inside the transaction. Each

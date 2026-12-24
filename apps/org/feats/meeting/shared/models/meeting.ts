@@ -35,9 +35,10 @@ export interface Detail extends Meeting {
   agenda: Item[]
 }
 
-// What a new meeting may be put in: the circles meetings already name.
+// What a new meeting may be put in: the circles its reader reads, each
+// by its id and its name, the assembly first.
 export interface Offered {
-  circles: string[]
+  circles: { id: string; name: string }[]
 }
 
 export interface Schedule {

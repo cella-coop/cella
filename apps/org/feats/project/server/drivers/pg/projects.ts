@@ -24,8 +24,8 @@ type Loaded = Omit<Evolved, 'budget' | 'milestones'> & { budget: string | null }
 // rest.
 export const postgres: OpenProjects = (tx: Db): Projects => ({
   async claim(project, circle) {
-    const { rows } = await tx.query<{ taken: boolean; circle: string; base: string } & By>(
-      `SELECT EXISTS (SELECT FROM project.project WHERE id = $1) AS taken, coalesce($2, circle.assembly()) AS circle, ${by}`,
+    const { rows } = await tx.query<{ taken: boolean; circle: string | null; base: string } & By>(
+      `SELECT EXISTS (SELECT FROM project.project WHERE id = $1) AS taken, (SELECT c.id FROM circle.circle c WHERE c.id = coalesce($2, circle.assembly())) AS circle, ${by}`,
       [project, circle],
     )
     const { actor, today, ...claim } = rows[0]

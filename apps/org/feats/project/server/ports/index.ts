@@ -15,9 +15,10 @@ export interface By {
 
 export interface Projects {
   // Whether a project already holds this id, the circle a new one is made
-  // in, the one named or the assembly, and the coop's base currency, with
+  // in, the one named by its id or the assembly, null where the id names
+  // no circle there is, and the coop's base currency, with
   // who writes and the verdict date.
-  claim(project: string, circle: string | null): Promise<{ taken: boolean; circle: string; base: string; by: By }>
+  claim(project: string, circle: string | null): Promise<{ taken: boolean; circle: string | null; base: string; by: By }>
   // Reads a project as evolve holds it, with its milestones, as the
   // connection it is opened on reads: opened on the reader's, before the
   // write's transaction, null where there is none or its reader cannot

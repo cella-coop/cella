@@ -40,7 +40,9 @@ export const slug = (title: string) =>
     .slice(0, 60)
 
 // Starts a project on the verdict date, in the circle it names or the
-// assembly's: its id claimed, evolved from none, then inserted. Its id is
+// assembly's, named by its id: its id claimed, evolved from none, then
+// inserted. A circle named by anything but the id of one there is, its
+// name among them, is refused. Its id is
 // its slug; a taken one is refused rather than overwritten.
 const creating = (input: Create, open: OpenProjects): Write<Created> => {
   const id = input.id ?? slug(input.title)
@@ -51,6 +53,9 @@ const creating = (input: Create, open: OpenProjects): Write<Created> => {
       const op = 'project:project:create'
       const port = open(tx)
       const { taken, circle, base, by } = await port.claim(id, input.circle || null)
+      if (!circle) {
+        throw refusal(`no circle ${input.circle}: a project names its circle by its id`, 'Choose a circle the coop has, by its id.')
+      }
       if (taken) {
         throw refusal(`a project ${id} exists already`)
       }

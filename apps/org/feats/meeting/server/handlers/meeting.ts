@@ -110,8 +110,9 @@ const evolving = async (port: Meetings, op: Command, s: Evolved, by: By, payload
 
 // Schedules a meeting of a circle. Its id is the circle and the day, with
 // a number after it for a second meeting that day: evolved from none on
-// the verdict date, then inserted. Whether the circle exists, and whether
-// the actor's power reaches it, are the grafts' guards on the op. The
+// the verdict date, then inserted. A circle named by anything but the id
+// of one there is, its name among them, is refused. Whether the actor's
+// power reaches it is the grafts' guards' to judge on the op. The
 // payload names the circle the meeting is written in, as its row holds
 // it, which the guards read.
 const scheduling = (input: Schedule, open: Open): Write<Scheduled> => ({
@@ -124,7 +125,10 @@ const scheduling = (input: Schedule, open: Open): Write<Scheduled> => ({
     const op = 'meeting:meeting:schedule'
     const port = open(tx)
     const base = `${input.circle}-${input.day}`
-    const { taken, by } = await port.claim(base)
+    const { taken, known, by } = await port.claim(base, input.circle)
+    if (!known) {
+      throw refusal(`no circle ${input.circle}: a meeting names its circle by its id`, 'Choose a circle the coop has, by its id.')
+    }
     const id = taken ? `${base}-${taken + 1}` : base
     const named = { meeting: id, circle: input.circle, title: input.title, at: `${input.day}T${input.time}`, place: input.place ?? '', link: input.link || null }
     const next = evolve(null, happened(op, named, by))

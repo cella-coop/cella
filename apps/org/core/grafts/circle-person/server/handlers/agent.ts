@@ -52,7 +52,7 @@ const adding = (input: Add, actor: string, open: OpenOperators): Write<Added> =>
         throw refusal('the write names no name for the agent', 'Name it.')
       }
       const port = open(tx)
-      const l = await port.load(agent, operated)
+      const l = await port.load(agent, operated, named || null)
       if (l.taken) {
         const by = l.taken === 'agent' ? 'the address is taken already, by an agent' : 'the address is taken already, by a person'
         throw refusal(by, 'Bring the agent in at an address no one holds.')
@@ -60,7 +60,10 @@ const adding = (input: Add, actor: string, open: OpenOperators): Write<Added> =>
       if (l.operator === null || l.operator === 'agent') {
         throw refusal('the operator it names is no person of kind person, role or circle the coop holds', 'Name one as person:address, role:id or circle:id.')
       }
-      const circle = named || l.assembly
+      const circle = l.circle
+      if (!circle) {
+        throw refusal(`no circle ${named}: an agent names its owning circle by its id`, 'Choose a circle the coop has, by its id.')
+      }
       const e = event({ n: 0, op, actor, date: l.today, payload: { agent, circle, operated }, v: versions })!
       const next = evolve(none(), e).operators.get(agent)!
       const state: Adding = {

@@ -11,6 +11,7 @@
 import { plural, type FormFields, type Slice } from '@cella/org-db'
 import { addAgent, enrolDevice, grantMandate, renewMandate, revokeMandate, unenrolDevice } from './writes.ts'
 import { contract } from './contract.ts'
+import { offered } from '../drivers/pg/circles.ts'
 
 export { addAgent, endSupport, enrolDevice, grantMandate, grantSupport, renewMandate, revokeMandate, unenrolDevice } from './writes.ts'
 export { operating } from '../drivers/pg/mandates.ts'
@@ -39,6 +40,7 @@ export const slice: Slice = {
   queries: contract,
   extends: {
     people: {
+      about: offered,
       actions: {
         add: plural('circle-person:agent:add', (form) => ({ agent: form.get('address'), name: form.get('name'), operated: form.get('operated') || null, circle: form.get('circle') || null }), addAgent, added),
         grant: plural('circle-person:mandate:grant', (form, id) => ({ agent: id ?? '', scope: form.get('scope') || null, term: form.get('term') || undefined }), grantMandate, granted),

@@ -12,8 +12,9 @@ export interface By {
 // drivers"). Its pg driver, `drivers/pg/meetings.ts`, implements it.
 export interface Meetings {
   // How many meetings of a circle a day already holds, under its base id
-  // or numbered after it, with who writes and the verdict date.
-  claim(base: string): Promise<{ taken: number; by: By }>
+  // or numbered after it, whether the circle, named by its id, is one
+  // there is, with who writes and the verdict date.
+  claim(base: string, circle: string): Promise<{ taken: number; known: boolean; by: By }>
   // Reads a meeting as evolve holds it, with its agenda, each presenter
   // left uncommitted, and who writes and the verdict date; the meeting
   // null where there is none.

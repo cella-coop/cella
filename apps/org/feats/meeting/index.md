@@ -51,8 +51,10 @@ document's card of it too.
 | `POST /api/meeting/minute` | confluent | each item alone | idempotent: the first day stands |
 | `meeting:body:save` | confluent | all or nothing | its body's save, the whole merged snapshot ([body](#body)) |
 
-- **schedule** puts a meeting of a circle at a day and time, in a place,
-  online or both.
+- **schedule** puts a meeting of a circle, named by its id, at a day and
+  time, in a place, online or both; a circle named by anything but the
+  id of one there is, its name among them, is refused, `no circle <it>:
+  a meeting names its circle by its id`.
 - **item.add** appends an item to the agenda; **item.move** moves one to
   an index of the agenda as its mover read it, its position becoming the
   midpoint of its new neighbours', so a move changes only its own row and
@@ -356,7 +358,9 @@ month by the day each meeting meets (the UI core's calendar layout,
 `look.on = 'at'`), each entry tinted by its circle, which the legend
 names, its card its place and status; the list, table,
 gallery and board by status are a click away in the View
-card. A new meeting is scheduled from the New form. A meeting's page,
+card. A new meeting is scheduled from the New form, its circle a select
+of the circles its reader reads, by name, posting the circle's id
+(`offered`, the collection's `about`). A meeting's page,
 its header's crumb its id, has two tabs: **Overview**, laid out as
 `body` ([record page
 layout](../../../../_corpus/doc/architecture.md#record-page-layout)), its

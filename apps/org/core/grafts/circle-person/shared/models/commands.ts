@@ -95,3 +95,9 @@ export interface Add {
   operated?: string | null
   circle?: string | null
 }
+
+// What the people collection's New form offers a new agent: the circles
+// it may be owned by, each by its id and its name.
+export interface Offered {
+  circles: { id: string; name: string }[]
+}

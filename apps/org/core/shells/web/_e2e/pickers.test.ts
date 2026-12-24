@@ -9,7 +9,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { Locator, Page } from 'playwright-core'
 import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
-import { pickTime } from './controls.ts'
+import { choose as chooseOption, chosen, pickTime } from './controls.ts'
 
 // Catches the form's valid submits, keeping what it would post under the
 // field's name, `f.<name>[]/<form>`: a file by its name.
@@ -58,7 +58,10 @@ eachBrowser((name, launch) => {
       assert.equal(await time.getAttribute('type'), 'text', 'the time is no browser time input')
       assert.equal(await time.inputValue(), '10:00', 'it shows the time it is drawn with')
       await form.getByLabel('Title', { exact: true }).fill(`A time field in ${name}`)
-      await form.getByLabel('Circle', { exact: true }).fill('coordination')
+      // The circle is the kit's select, by name, posting the circle's id.
+      const circle = form.getByLabel('Circle', { exact: true })
+      await chooseOption(circle, { label: 'Coordination' })
+      assert.equal(await chosen(circle), 'coordination', 'the circle chosen by its name posts its id')
       await form.getByLabel('Day', { exact: true }).fill('02/11/2026')
 
       await time.fill('25:00')

@@ -48,6 +48,6 @@ export async function meeting(db: Db, ids: readonly string[]): Promise<Detail[]>
 }
 
 export async function offered(db: Db): Promise<Offered> {
-  const { rows } = await db.query<{ circle: string }>('SELECT DISTINCT circle FROM meeting.meeting ORDER BY circle')
-  return { circles: rows.map((r) => r.circle) }
+  const { rows } = await db.query<{ id: string; name: string }>('SELECT id, name FROM circle.circle ORDER BY assembly DESC, name')
+  return { circles: rows }
 }

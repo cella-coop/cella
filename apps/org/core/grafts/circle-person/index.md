@@ -148,7 +148,7 @@ and its device are kept by, by the same people.
 
 | Command | Who | What it does |
 |---|---|---|
-| `circle-person:agent:add` | whoever answers for the operator it names on the verdict date, as `answers` reads it of an agent that exists (`answers_for`): the person it names being the actor, a holder of the role by a seat that counts, a seat of the circle that counts; never an agent (`circle_person.adds`) | enters the agent by person's published write (`entering`), its kind `agent` and its owning circle the payload's, never person's table, and writes its `circle_person.operator`, `added` the day; an address taken already, by a person or an agent, is refused |
+| `circle-person:agent:add` | whoever answers for the operator it names on the verdict date, as `answers` reads it of an agent that exists (`answers_for`): the person it names being the actor, a holder of the role by a seat that counts, a seat of the circle that counts; never an agent (`circle_person.adds`) | enters the agent by person's published write (`entering`), its kind `agent` and its owning circle the payload's, by its id, never person's table, and writes its `circle_person.operator`, `added` the day; an address taken already, by a person or an agent, is refused, and so is an owning circle named by anything but the id of one there is, its name among them |
 
 It needs `keep-agents`, the right that keeps an agent's mandate and
 device. It is ordered: an agent's address is unique in the scope, and
@@ -185,7 +185,9 @@ The web shell serves it at `POST /api/circle-person/add`, and the
 people collection offers it from New, a create form, `Agent`, beside
 an invitation and a hire, as any person sees it, since `keep-agents`
 is every person's right: the agent's name, its address, its operator,
-the viewer where it names none, and its owning circle
+the viewer where it names none, and its owning circle, a select of
+the circles the viewer reads, posting the circle's id, the assembly
+where none is chosen, which the extension's `about` offers
 (`client/components/Add.svelte`).
 
 ## The agent's mandate

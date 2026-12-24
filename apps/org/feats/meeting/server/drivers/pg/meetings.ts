@@ -18,13 +18,14 @@ type Loaded = Omit<Evolved, 'agenda' | 'struck'> & { agenda: Omit<Agendum, 'pres
 // reader's connection for a read and on a write's transaction for the
 // rest.
 export const postgres: Open = (tx: Db): Meetings => ({
-  async claim(base) {
-    const { rows } = await tx.query<{ taken: number } & By>(
-      `SELECT (SELECT count(*)::int FROM meeting.meeting WHERE id = $1 OR id ~ ('^' || $1 || '-[0-9]+$')) AS taken, ${by}`,
-      [base],
+  async claim(base, circle) {
+    const { rows } = await tx.query<{ taken: number; known: boolean } & By>(
+      `SELECT (SELECT count(*)::int FROM meeting.meeting WHERE id = $1 OR id ~ ('^' || $1 || '-[0-9]+$')) AS taken,
+         EXISTS (SELECT FROM circle.circle WHERE id = $2) AS known, ${by}`,
+      [base, circle],
     )
-    const { taken, actor, today } = rows[0]
-    return { taken, by: { actor, today } }
+    const { taken, known, actor, today } = rows[0]
+    return { taken, known, by: { actor, today } }
   },
 
   async load(meeting) {

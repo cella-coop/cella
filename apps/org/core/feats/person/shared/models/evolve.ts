@@ -238,6 +238,19 @@ function enrolling(n: number, date: string, address: string, key: unknown, alg: 
   }
 }
 
+// The founders a founding brought in, under `founders` by person's own
+// keys, as `person.fold_founders` inserts them: each entered by their
+// name's commitment, then their device enrolled on the entry's day by no
+// device. The founding's own entry carries them as person's part of it,
+// so its shell reads them by this.
+export function founders(entry: Entry): Event[] {
+  const { n, date, payload: p } = entry
+  return ((p.founders as Record<string, unknown>[] | undefined) ?? []).flatMap((f) => [
+    entering(n, { address: String(f.address), name: f.name }),
+    enrolling(n, date, String(f.address), f.key, f.alg, f.label, null),
+  ])
+}
+
 // The domain events an entry of the log is, in the order its folds apply
 // them: person's own, or a feat's write `hosts` reads, its person entered
 // before its first device is enrolled; none for an entry that writes no
@@ -266,6 +279,8 @@ export function events(entry: Entry, hosts: Hosts = () => null): Event[] {
       return [{ type: 'disclosed', n, address: String(p.person), discloses: p.discloses === true }]
     case 'person:person:forget':
       return []
+    case 'person:person:found':
+      return founders(entry)
   }
   const hosted = hosts(entry)
   const made: Event[] = []

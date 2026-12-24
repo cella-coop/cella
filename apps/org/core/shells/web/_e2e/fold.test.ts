@@ -715,15 +715,19 @@ test('its log names every op cella.fold registers but the install, the retire an
   // person's, which folds an enrolment and a revocation
   // (`_tests/folds.test.ts`). No motion of the year grants or ends
   // support: the scenario `support` folds its entries back, as every
-  // scenario's log is.
+  // scenario's log is. Person's and circle's parts of a founding are
+  // writes of their own only on an empty log, and Lanterne's founding is
+  // membership-motion's: each slice's own test folds its part back
+  // (`_tests/found.test.ts`).
   const missed = await all<{ op: string }>(
     `SELECT DISTINCT op FROM cella.fold
      WHERE op NOT IN ('circle:circle:install', 'circle:circle:retire', 'membership-project:project:crew', 'circle-person:agent:add',
        'circle-person:mandate:grant', 'circle-person:mandate:renew', 'circle-person:mandate:revoke',
-       'circle-person:device:enrol', 'circle-person:device:unenrol', 'circle-person:support:grant', 'circle-person:support:end')
+       'circle-person:device:enrol', 'circle-person:device:unenrol', 'circle-person:support:grant', 'circle-person:support:end',
+       'person:person:found', 'circle:circle:found')
      EXCEPT SELECT op FROM cella.log WHERE settled ORDER BY op`,
   )
-  assert.deepEqual(missed.map((r) => r.op), [], 'the year writes every action the tree declares but the install and the retire, which its founding left nothing to, an agent\'s add, mandate and device, since the year brings no agent in, and support, which no motion of the year grants')
+  assert.deepEqual(missed.map((r) => r.op), [], 'the year writes every action the tree declares but the install and the retire, which its founding left nothing to, an agent\'s add, mandate and device, since the year brings no agent in, support, which no motion of the year grants, and person\'s and circle\'s parts of a founding, which no write after it makes')
   try {
     const t = performance.now()
     assert.match(folded(db), /matches .* row for row, state [0-9a-f]+/)

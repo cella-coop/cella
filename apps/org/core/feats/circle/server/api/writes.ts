@@ -1,9 +1,10 @@
 import type { Db, Deps } from '@cella/org-db'
 import * as circles from '../handlers/circle.ts'
+import * as founds from '../handlers/found.ts'
 import * as roles from '../handlers/role.ts'
 import * as seats from '../handlers/seat.ts'
 import { postgres } from '../drivers/pg/circles.ts'
-import type { Amend, Arrange, Create, Enable, Hide, Icon, Install, Make, Remake, Retire, Saving, Show } from '../../shared/models/circle.ts'
+import type { Amend, Arrange, Create, Enable, Found, Hide, Icon, Install, Make, Remake, Retire, Saving, Show } from '../../shared/models/circle.ts'
 import type { Add, HeldSeat, Remove, RoleSeat } from '../../shared/models/seat.ts'
 
 // The feat's writes, each handler bound to the Circles port's pg driver,
@@ -19,6 +20,10 @@ import type { Add, HeldSeat, Remove, RoleSeat } from '../../shared/models/seat.t
 type Asked = { atomic?: boolean }
 
 export const create = (items: Create[], deps: Deps, o: Asked = {}) => circles.create(items, deps, postgres, o)
+export const found = (items: Found[], deps: Deps, o: Asked = {}) => founds.found(items, deps, postgres, o)
+// Circle's part of a founding, whose state and payload the founding's
+// write runs inside its own.
+export const founding = (input: Found) => founds.founding(input, postgres)
 export const amending = (input: Amend) => circles.amending(input, postgres)
 export const amend = (items: Amend[], deps: Deps, o: Asked = {}) => circles.amend(items, deps, postgres, o)
 export const arranging = (input: Arrange) => circles.arranging(input, postgres)

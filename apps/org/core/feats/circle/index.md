@@ -1453,6 +1453,43 @@ tenure changes who holds the role, never what it holds.
 | tenure | held → ended; a handover ends one and begins the next, and ends no mandate |
 | member of a circle | a person or a role, from → until |
 
+## Founding
+
+A coop's root circle comes in with its founding, the log's first entry
+([founding](../../../grafts/membership-motion/index.md#founding)), and
+circle publishes its part of it: `found` (`circle:circle:found`)
+writes the root, the one assembly, by the id and display name the
+founders set, with its purpose and the procedure it decides by, and
+seats each founder in it as a member from the founding day. It is
+circle's own code and SQL, folded by its own fold, `circle.fold_root`;
+the founding's write runs its state and logs its payload inside its
+own, as an application runs the motion feat's proposal, and the
+founding's fold calls circle's, so the notary spans circle's schema as
+it settles. `found` is a part of the founding's write
+(`membership-motion:scope:found`) and never a write of its own: settled
+alone, its guard, `circle.roots`, refuses it, whatever the log holds,
+saying it is a part of the founding and to found the coop through
+`membership-motion:scope:found`, so no root comes in but with the
+founding's other parts and under its guard. Inside the founding's
+write, a founding being the log's first entry, its state reads the log
+empty before it writes, and refuses a log that holds one. It issues the root no copy of the default
+bundle, which a creation issues: the bundle is a policy, and the
+founding's first policies come with its motion. Every other circle is
+created by a motion.
+
+Its request, `{ circle, name, purpose, procedure, founders }`, is
+public ([V. Evolution](../../../../../_corpus/doc/architecture.md#v-evolution)):
+the founding composes it, so it only expands, fingerprinted member by
+member in `apps/org/public.json`.
+
+`_tests/found.test.ts` (`cella test slice circle`) refuses `found`
+settled alone on an empty log, leaving it empty; founds an empty
+scope's root and its seats through a wrapping write, as the founding's
+write runs it; refuses it on a log that holds an entry, by its guard
+and, run inside another write, by its state, each leaving no row, and
+refuses a founder named twice and a root with no founder; and folds the founding's entry into a fresh scope,
+and replays it by evolve, row for row.
+
 ## Commands
 
 | Action | Label | Why |
@@ -1476,6 +1513,7 @@ tenure changes who holds the role, never what it holds.
 | `POST /api/circle/role.unseat` | ordered | where a role's holders sit |
 | `POST /api/circle/icon` | confluent | a circle's icon, at once, by whoever holds `arrange-features` over it: the last writer wins |
 | `POST /api/circle/view.save` | confluent | a view of a collection the circle keeps, at once, by whoever holds `arrange-features` over it: each save a view of its own id |
+| `found`, from the founding | ordered, `first` | the root and its founders' seats, once, in the log's first entry |
 
 A mandate has no action of its own: it is granted and revoked by the
 motion feat's `motion:policy:adopt` and `motion:policy:end`, both
@@ -1493,6 +1531,9 @@ and `revoking`. Creating a circle places it nowhere: circles never nest.
   template's, so its members read its records and its roles act on
   them from that day.
   Ordered, since the same motion's later actions seat people in it.
+- **found** makes the root and seats its founders, inside the founding
+  ([founding](#founding)); a call of it is all or nothing, as the
+  founding is.
 - **amend** changes a circle's name, its purpose or its procedure, by
   the motion it cites, each from the verdict date; its id never
   changes, so every record, mandate and seat it owns stays its own. It
@@ -1596,7 +1637,7 @@ is signed. Circle is held by `tools/forms.mjs`.
 
 The ops other slices guard on, run or react to, marked public in its
 slice's `public`, each request fingerprinted in `apps/org/public.json`
-so it only expands (`cella check public`): `circle:circle:amend`, `circle:circle:arrange`, `circle:circle:create`, `circle:circle:enable`, `circle:circle:hide-item`, `circle:circle:install`, `circle:circle:show`, `circle:feature:arrange`, `circle:feature:enable`, `circle:group:show`, `circle:item:hide`, `circle:role:amend`, `circle:role:make`, `circle:role:seat`, `circle:role:unseat`, `circle:seat:add` and `circle:seat:remove`.
+so it only expands (`cella check public`): `circle:circle:amend`, `circle:circle:arrange`, `circle:circle:create`, `circle:circle:enable`, `circle:circle:found`, `circle:circle:hide-item`, `circle:circle:install`, `circle:circle:show`, `circle:feature:arrange`, `circle:feature:enable`, `circle:group:show`, `circle:item:hide`, `circle:role:amend`, `circle:role:make`, `circle:role:seat`, `circle:role:unseat`, `circle:seat:add` and `circle:seat:remove`.
 
 ## Powers
 
@@ -1604,6 +1645,7 @@ so it only expands (`cella check public`): `circle:circle:amend`, `circle:circle
 |---|---|---|
 | a mandate policy adopted or ended | `adopt-policy` or `end-policy`, collective mandates: the cited motion adopts or ends it, and carried | the assembly or coordination, by motion |
 | create | `create-circle`, a collective mandate: the motion it cites creates this circle | the assembly, by motion |
+| found | none: its check is `first`, the log's first entry, before any policy grants a power | the root, before the log |
 | amend | `amend-circle`, a collective mandate: the motion it cites changes this circle so | the assembly, by motion |
 | arrange | `arrange-features`, a collective mandate covering the root: the motion it cites arranges the coop's layout so | the assembly, by motion |
 | feature.arrange | `arrange-features`, a mandate on a seat covering the root | none in Lanterne: the assembly arranges it by motion |
@@ -1733,6 +1775,11 @@ The circles' own:
   every one it holds, is refused; so is a write that leaves a mandate
   standing under one that no longer stands, which `circle.revoke`
   revokes with it ([revocation](#revocation)).
+- `circle.roots`, on `circle:circle:found`: circle's part of a founding
+  is never settled alone, whatever the log holds: `circle's part of a
+  founding, the root and its seats, is never a write of its own: it is
+  written inside the founding's write, the log's first entry. Found the
+  coop through membership-motion:scope:found.`
 
 Each guard's conditions are circle's rules, declared once as data in
 `shared/models/rules.ts` ([guards from
@@ -1762,8 +1809,10 @@ handler's refusal by a rule fills the same words from its state. The
 driver, `server/drivers/pg/rules.ts`, lists each guard circle
 registers, `circle.showed`, `circle.hid`, `circle.enabled_as`,
 `circle.viewed`, `circle.installs` and `circle.retires` with the
-columns their rules read, and `circle.arranged` and `circle.enabling`
-`sqlOnly`, each over several records and no `SELECT CASE`.
+columns their rules read, `circle.arranged` and `circle.enabling`
+`sqlOnly`, each over several records and no `SELECT CASE`, and
+`circle.roots` `sqlOnly`, reading no term at all, since it refuses
+circle's part of a founding settled alone, whatever it carries.
 `_tests/conformance.test.ts` (`cella test conformance circle`) holds
 each guard's `WHEN`s equal to its rules compiled and its `THEN`s to
 their words, and refusing and allowing as `decide` does over generated
@@ -1803,12 +1852,27 @@ refused in the same words, so a refusal never tells that it exists.
   (`call`, [db](../../libs/db/index.md)), all or nothing as its label
   declares, and answers `Called`. Each is named for its op as
   `tools/calls.mjs` names it: `create`, `amend`, `install` and
-  `retire`; `makeRole` and `amendRole`; `addSeat` and `removeSeat`;
+  `retire`; `found`; `makeRole` and `amendRole`; `addSeat` and `removeSeat`;
   `seatRole` and `unseatRole`; `icon` and `saveView`. `arrange`,
   `show`, `hideItem` and `enable` are each of the op its items' motion
   names, the motion's where each cites one, the holder's at once where
   none does, and `arrangeFeature`, `showGroup` and `enableFeature` are
   the same functions by the holder's ops' names.
+- `found` (ordered, `first`): its write, `founding` in `./api`, whose
+  state and payload the founding's write runs inside its own, reads the
+  log empty, a log holding an entry refused, and loads the root it names under its lock, a circle there
+  already refused; reserves a seat's id for each founder from the
+  seats' sequence, a founder named twice and a root with none refused;
+  evolves the root from none, an assembly with the name, purpose and
+  procedure given, and each founder seated in it as a member from the
+  verdict date; and appends them, the root by circle's own function,
+  `circle.found_root(id, name, purpose, procedure)`, running as its
+  owner, declaring its audience and callable by the app role alone,
+  which makes the one assembly only on an empty log where none is: the
+  app role inserts a circle by its id, name and purpose alone, so no
+  write but the founding makes the root. It submits `{ root: { circle, name,
+  purpose, procedure, seats: [{ seat, member }] } }`, under `root`, so
+  the founding's payload carries it beside the other slices' parts.
 - `create` (ordered): loads the circle the cited motion names, an id a
   circle holds refused there, evolves it by the id, name and purpose
   the motion gives and appends it, then issues it its own copy of the
@@ -1926,6 +1990,11 @@ the state before it (`server/drivers/pg/011-folds.sql`,
   the id, name and purpose its entry carries, and the copies of the
   bundle it carries, and refuses where the default bundle in force on
   the entry's day is not the one its copies were made from.
+- `circle:circle:found` (`circle.fold_root`, `server/drivers/pg/018-found.sql`)
+  inserts the root its entry carries under `root`, an assembly by the
+  id, name, purpose and procedure it names, and each founder's seat in
+  it by its id, a member of the circle from the entry's day. The
+  founding's own fold calls it.
 - `circle:circle:amend` (`circle.fold_amend`) changes the circle's
   name, purpose and procedure to those its entry carries; it refuses
   where a term its entry says it was is not the circle's.
@@ -1977,7 +2046,9 @@ it ([domain events over
 time](../../../../../_corpus/doc/architecture.md#domain-events-over-time)).
 Every event is at v1, its version registered for each of circle's ops
 by `cella.lets_version` beside its fold, in `011-folds.sql` to
-`017-retire.sql`. A circle is made by its creation and amended, each term
+`018-found.sql`. The root is made by its founding, `rooted`, an
+assembly with the procedure it names, each founder seated in it as a
+member from the entry's day. A circle is made by its creation and amended, each term
 its entry carries none of kept; a role is made and amended, a cap
 carried as none lifting it; a seat, a role's membership and an
 admitted member's tenure each begin on the entry's day, and a removal

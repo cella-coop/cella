@@ -108,6 +108,25 @@ export interface Create {
   motion: string
 }
 
+// A coop's root as its founding makes it: the one assembly, by the id and
+// display name its founders set, its purpose and the procedure it decides
+// by, and its founders, by address, each seated in it as a member.
+export interface Found {
+  circle: string
+  name: string
+  purpose: string
+  procedure: string
+  founders: string[]
+}
+
+// The root as the founding made it, and each founder's seat in it by its
+// id, from the founding day.
+export interface Founded {
+  circle: string
+  seats: { seat: number; member: string }[]
+  since: string
+}
+
 // What a circle may be changed in, by the motion that amends it: its
 // name, its purpose and its procedure, each left as it is where none is
 // given. Its features are arranged apart (`Arrange`).

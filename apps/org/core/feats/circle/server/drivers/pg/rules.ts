@@ -63,7 +63,7 @@ const retired: Columns<Retiring> = {
   wasType: { sql: 'jsonb_typeof(payload -> \'was\')' },
 }
 
-// Every guard circle registers: its four from rules, and two SQL's
+// Every guard circle registers: its six from rules, and three SQL's
 // alone.
 export const guards = [
   {
@@ -80,4 +80,8 @@ export const guards = [
   { fn: 'circle.viewed', on: ['circle:view:save'], columns: viewed } satisfies Guard<Viewing>,
   { fn: 'circle.installs', on: ['circle:circle:install'], columns: installed } satisfies Guard<Installing>,
   { fn: 'circle.retires', on: ['circle:circle:retire'], columns: retired } satisfies Guard<Retiring>,
+  {
+    fn: 'circle.roots',
+    sqlOnly: 'no term at all: circle\'s part of a founding is never a write of its own, so it is refused settled alone, whatever it carries',
+  } satisfies Guard,
 ]

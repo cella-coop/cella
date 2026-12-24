@@ -1,3 +1,5 @@
+import type { Alg } from './device.ts'
+
 // A person as core reads them; `id` is their address. Whether they are
 // a member or a worker is the feats', membership's and employment's,
 // which add their fields beside these.
@@ -51,4 +53,26 @@ export interface Disclose {
 // A person erases their own contact details.
 export interface Forget {
   person: string
+}
+
+// A founder, whom a coop's founding brings in as a person, by the address
+// they sign with and their name, with the one device they sign with: its
+// public key in hex, the algorithm it is in and its label.
+export interface Founder {
+  address: string
+  name: string
+  key: string
+  alg: Alg
+  label: string
+}
+
+// The founders of a coop, which person's part of its founding writes.
+export interface Found {
+  founders: Founder[]
+}
+
+// The founders as the founding wrote them: each by their address and
+// the key of the device it enrolled, on the founding day.
+export interface Founded {
+  founders: { address: string; key: string; alg: Alg; enrolled: string }[]
 }

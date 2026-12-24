@@ -120,7 +120,8 @@ test('a row\'s write that changes nothing says the value it would leave, true or
   }
 })
 
-// Each domain event at every version, v1 for each today: a circle made,
+// Each domain event at every version, v1 for each today: the root
+// founded with a founder seated in it; a circle made,
 // amended and its layout arranged; a role made in it and amended; a
 // person seated in the role and unseated, and another in it for a
 // project; the role seated as a
@@ -128,6 +129,7 @@ test('a row\'s write that changes nothing says the value it would leave, true or
 // and a feature enabled, its icon set and a view saved to it; and a feat
 // installed and retired.
 const log: Written<Event>[] = [
+  { v: 1, event: { type: 'rooted', n: 1, circle: 'ag', name: 'Assembly', purpose: 'every member, one vote', procedure: 'consent', seats: [{ seat: 9, member: 'sofia@lanterne.example' }], day: '2041-02-01' } },
   { v: 1, event: { type: 'created', n: 1, circle: 'ops', name: 'Ops', purpose: 'Runs the place' } },
   { v: 1, event: { type: 'amended', n: 2, circle: 'ops', was: { name: 'Ops' }, name: 'Operations', purpose: null, procedure: null } },
   { v: 1, event: { type: 'arranged', n: 3, circle: 'ops', was: '', features: 'Books: circle.circles', groups: ['books'], installed: ['circle.circles'] } },
@@ -149,6 +151,8 @@ const log: Written<Event>[] = [
 
 test('its fixture log replays through every upcaster chain into evolve', () => {
   const state = replays({ versions, upcasters, fold: (events: readonly Event[]) => events.reduce(evolve, none()) }, log)
+  assert.equal(state.circles.get('ag')?.assembly, true)
+  assert.equal(state.members.get(9)?.person, 'sofia@lanterne.example')
   assert.equal(state.circles.get('ops')?.name, 'Operations')
   assert.equal(state.roles.get('steward')?.holders, null)
   assert.equal(state.tenures.get(1)?.until, '2041-02-04')

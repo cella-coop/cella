@@ -47,6 +47,11 @@ export const postgres = (tx: Db): People => ({
     return rows[0].today
   },
 
+  async logged() {
+    const { rows } = await tx.query<{ n: number }>(`SELECT coalesce((SELECT h.n FROM cella.head h), 0)::float8 AS n`)
+    return rows[0].n
+  },
+
   async profile(next, given) {
     const fields = columns.filter((c) => given[c] !== undefined)
     if (!fields.length) {

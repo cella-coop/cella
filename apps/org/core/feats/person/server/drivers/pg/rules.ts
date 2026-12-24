@@ -46,7 +46,8 @@ const revoked: Columns<Revoking> = {
   today: { sql: 'cella.verdict_date()', notNull: true, type: 'date' },
 }
 
-// Every guard person registers, each from rules. Its keyring,
+// Every guard person registers, each from rules but the founding's,
+// which reads only the log's head and is SQL's alone. Its keyring,
 // `person.verifies`, is no guard: the notary calls it for every write.
 export const guards = [
   { fn: 'person.own_profile', on: ['person:person:profile'], columns: profiled } satisfies Guard<Profiling>,
@@ -54,4 +55,8 @@ export const guards = [
   { fn: 'person.forgets', on: ['person:person:forget'], columns: forgot } satisfies Guard<Forgetting>,
   { fn: 'person.enrols', on: ['person:device:enrol'], columns: enrolled } satisfies Guard<Enrolling>,
   { fn: 'person.revokes', on: ['person:device:revoke'], columns: revoked } satisfies Guard<Revoking>,
+  {
+    fn: 'person.founds',
+    sqlOnly: 'no term at all: person\'s part of a founding is never a write of its own, so it is refused settled alone, whatever it carries',
+  } satisfies Guard,
 ]

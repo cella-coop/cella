@@ -88,6 +88,13 @@
     "feature": "404a1b2b9b147605",
     "motion": "0cb1177dfb6b630e"
   },
+  "circle:circle:found": {
+    "circle": "51c1583386809e63",
+    "founders": "a7bde91912574e00",
+    "name": "268027adc231a696",
+    "procedure": "3a1484caec526bcb",
+    "purpose": "cfa44dd735536d31"
+  },
   "circle:circle:hide-item": {
     "circle": "51c1583386809e63",
     "hidden": "7b0fe73412e5aac5",
@@ -321,6 +328,9 @@
   },
   "payslip:run:pay": {
     "month": "03101c26de041cce"
+  },
+  "person:person:found": {
+    "founders": "b3a94300b6076f89"
   },
   "project:project:budget": {
     "amount": "4da8f772f028c983",

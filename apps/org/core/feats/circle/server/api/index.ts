@@ -1,6 +1,7 @@
 // Core's circles, POST /api/circle/<op> once the server exists: the
-// circles, their roles and the seats, which a passing motion creates, amends, gives and ends;
-// its reads, and its slice, which the shell mounts. A mandate's grant and
+// circles, their roles and the seats, which a passing motion creates, amends, gives and ends,
+// and its part of a founding, the root and its founders' seats; its
+// reads, and its slice, which the shell mounts. A mandate's grant and
 // revocation, which the motion feat's writes extend, are core's graft
 // joining the circles to the register's, circle-policy's.
 import { plural, type Slice } from '@cella/org-db'
@@ -8,7 +9,7 @@ import { icon, saveView } from './writes.ts'
 import { circle, circles, listing, mandate, mandating } from '../drivers/pg/circle.ts'
 import * as forms from './forms.ts'
 
-export { addSeat, amend, amendRole, amending, arrange, arrangeFeature, arranging, create, enable, enableFeature, enabling, hideItem, hiding, hold, icon, install, makeRole, remaking, removeSeat, retire, saveView, seatRole, seating, seatingHeld, show, showGroup, showing, unseatRole, unseatingHeld } from './writes.ts'
+export { addSeat, amend, amendRole, amending, arrange, arrangeFeature, arranging, create, enable, enableFeature, enabling, found, founding, hideItem, hiding, hold, icon, install, makeRole, remaking, removeSeat, retire, saveView, seatRole, seating, seatingHeld, show, showGroup, showing, unseatRole, unseatingHeld } from './writes.ts'
 export { assembly, circle, circles, kept, lenses, mandate, retired, sitting, spans } from '../drivers/pg/circle.ts'
 export { against } from '../drivers/pg/replay.ts'
 
@@ -23,6 +24,7 @@ export const slice: Slice = {
     'circle:circle:arrange',
     'circle:circle:create',
     'circle:circle:enable',
+    'circle:circle:found',
     'circle:circle:hide-item',
     'circle:circle:install',
     'circle:circle:retire',

@@ -32,6 +32,9 @@ export const slice: Slice = {
   name: 'person',
   queries: contract,
   core: true,
+  // Its public op, which the founding runs as its part, and whose request
+  // only expands (tools/public.mjs).
+  public: ['person:person:found'],
   collections: {
     people: {
       list: listing,

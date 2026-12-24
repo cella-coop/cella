@@ -44,6 +44,11 @@ export const postgres = (tx: Db): Circles => ({
     return rows[0]
   },
 
+  async logged() {
+    const { rows } = await tx.query<{ n: number }>(`SELECT coalesce((SELECT h.n FROM cella.head h), 0)::float8 AS n`)
+    return rows[0].n
+  },
+
   async circle(id, lock) {
     if (lock) {
       await tx.query(`SELECT id FROM circle.circle WHERE id = $1 FOR NO KEY UPDATE`, [id])
@@ -208,6 +213,15 @@ export const postgres = (tx: Db): Circles => ({
   async append(next, from) {
     for (const [id, c] of next.circles) {
       const was = from.circles.get(id)
+      // The root, the one assembly, only by the founding, through circle's
+      // own function, which makes it on an empty log alone.
+      if (!was && c.assembly) {
+        const { rows } = await tx.query<{ done: boolean }>(`SELECT circle.found_root($1, $2, $3, $4) AS done`, [id, c.name, c.purpose, c.procedure])
+        if (!rows[0].done) {
+          return false
+        }
+        continue
+      }
       if (!was) {
         await tx.query(`INSERT INTO circle.circle (id, name, purpose) VALUES ($1, $2, $3)`, [id, c.name, c.purpose])
         continue

@@ -14,6 +14,9 @@ export interface People {
   load(only: { person?: string; devices?: string[] }): Promise<Evolved>
   // The write's verdict date, as its transaction reads it.
   today(): Promise<string>
+  // How many entries the log holds, as the write's transaction reads
+  // it: none before the founding.
+  logged(): Promise<number>
   // Sets the given fields of the person evolve left, name, email or
   // phone. False where it changed no row.
   profile(next: PersonRow, given: Omit<Profile, 'person'>): Promise<boolean>

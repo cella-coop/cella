@@ -3,14 +3,15 @@
 // into Active, and its post reaches the server, which starts its run and
 // asks for her signature, but the answer never reaches the page. She
 // reloads: the page asks first, by the browser's own prompt, and she
-// leaves. As the board mounts again it posts the drop again under the key
-// it first went with, the server answers with the run the first post
-// started, her browser signs it, and the card stands in Active, the log
-// holding the move once. Reloaded once nothing is under way, the page
-// asks nothing. A drop a closed tab left in flight on a card the board
-// does not show, hidden by a search, is left be, and posted again once
-// she searches for the card by its title and the board shows it,
-// standing once.
+// leaves; what the page she left threw as it went is no fault, and the
+// page she lands on throws nothing. As the board mounts again it posts
+// the drop again under the key it first went with, the server answers
+// with the run the first post started, her browser signs it, and the
+// card stands in Active, the log holding the move once. Reloaded once
+// nothing is under way, the page asks nothing. A drop a closed tab left
+// in flight on a card the board does not show, hidden by a search, is
+// left be, and posted again once she searches for the card by its title
+// and the board shows it, standing once.
 // Run by `cella test e2e left`.
 // covers: task
 // browsers: one at a time: each drops the first card in Next, which another browser's drop would take
@@ -44,8 +45,24 @@ eachBrowser((browserName, launch) => {
       const context = await browser.newContext({ viewport: { width: 1440, height: 960 }, extraHTTPHeaders: { 'x-forwarded-proto': 'http' } })
       await signIn(context, base, camille)
       const page = await context.newPage()
-      const errors: string[] = []
-      page.on('pageerror', (e) => errors.push(e.message))
+      // Every error a document throws, uncaught or a promise left
+      // unhandled, told by the document that threw it: each names itself
+      // before its first script runs.
+      const thrown: { document: string; message: string }[] = []
+      await page.exposeBinding('__thrown', (_source, document: string, message: string) => {
+        thrown.push({ document, message })
+      })
+      await page.addInitScript(() => {
+        const name = Math.random().toString(36).slice(2)
+        // A report from a document already torn down is lost, and raises
+        // nothing of its own.
+        const report = (message: string) => void (window as any).__thrown(name, message).catch(() => {})
+        Object.defineProperty(window, '__document', { value: name })
+        addEventListener('error', (e) => report(e.message))
+        addEventListener('unhandledrejection', (e) => report(String(e.reason?.message ?? e.reason)))
+      })
+      const named = () => page.evaluate(() => (window as any).__document as string)
+      const errors = (but?: string) => thrown.filter((e) => e.document !== but).map((e) => e.message)
       // Every dialog the page raises, answered as a person choosing Leave.
       const asked: string[] = []
       let left!: () => void
@@ -97,13 +114,16 @@ eachBrowser((browserName, launch) => {
       await into.locator(`a[data-drag-id="${id}"]`).waitFor({ timeout: 2_000 })
       assert.equal(await moves(), before, 'nothing is written while the run waits on her signature')
 
-      // She reloads while it is under way: the page asks first.
+      // She reloads while it is under way: the page asks first. What the
+      // page she leaves throws as its waits are dropped, as WebKit reports
+      // a write the leave cuts off, nobody sees; every error of the page
+      // she lands on, from its first script on, is still a fault.
+      const gone = await named()
+      assert.deepEqual(errors(), [], 'the board threw nothing before she left it')
       await page.unrouteAll({ behavior: 'ignoreErrors' })
       await page.reload({ timeout: 30_000 })
       assert.deepEqual(asked, ['beforeunload'], 'the page asked before it was left, while the drop was under way')
-      // What the page it left threw as its waits were dropped is not this
-      // one's.
-      errors.length = 0
+      assert.notEqual(await named(), gone, 'the reload landed on a new document')
 
       // The board mounts again, posts the drop again under its key, and
       // her browser signs the run the first post started.
@@ -123,7 +143,7 @@ eachBrowser((browserName, launch) => {
       await page.reload({ timeout: 30_000 })
       await page.locator(`[data-drop-list="active"] a[data-drag-id="${id}"]`).waitFor()
       assert.deepEqual(asked, ['beforeunload'], 'nothing under way, nothing asked')
-      assert.deepEqual(errors, [])
+      assert.deepEqual(errors(gone), [], 'the pages she landed on threw nothing')
     } finally {
       await browser.close()
       await stop()

@@ -6308,7 +6308,13 @@ file anywhere else fails `cella test`:
   in the page where it lies, never retried. A page error is the same
   fault: a navigation the page starts is awaited or handled where it
   starts, so one the next navigation abandons rejects nothing the page
-  leaves unhandled.
+  leaves unhandled. A page the person leaves, by a reload or a closed
+  tab, is the one exception: an error the browser reports for the page
+  being left, as WebKit does for a write the leave cuts off, is no
+  fault, since nobody sees a page they have left; a scenario ignores the
+  left page's errors alone, told apart by the document that threw them,
+  and every error of the page it lands on, from its first script on, is
+  still a fault.
 
 Both run on the dev cluster (`cella db start`): a slice's tests on
 `cella_test`, renewed for each slice, and a scenario on the database of

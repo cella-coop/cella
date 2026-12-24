@@ -80,6 +80,14 @@ export interface Motions {
   // The procedures, the write's receipt and who writes when, as the
   // write's transaction reads them.
   reading(): Promise<Reading>
+  // How many entries the log holds, as the write's transaction reads
+  // it: none before the founding.
+  logged(): Promise<number>
+  // Who a motion's roll holds, as its proposal fixed it.
+  roll(motion: string): Promise<string[]>
+  // The policies the register holds as adopted by a motion, each by its
+  // action's number, in that order.
+  adopted(motion: string): Promise<{ policy: string; n: number }[]>
   // Appends a proposed motion as evolve made it, with its proposer's
   // words, and its actions; false where its number was taken since it
   // was read.

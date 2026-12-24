@@ -1,6 +1,7 @@
 // The feat's public writes, POST /api/membership/<op> once the server
-// exists, the writes a graft may run in its transaction, its reads, and
-// its slice, which the shell mounts.
+// exists, the writes a graft may run in its transaction, its part of a
+// founding, which the founding runs in its own, its reads, and its slice,
+// which the shell mounts.
 export {
   acceptMember,
   admitMember,
@@ -10,6 +11,8 @@ export {
   crediting,
   eraseMember,
   excludeMember,
+  foundMember,
+  founding,
   inviteMember,
   inviting,
   linkMember,

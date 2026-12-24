@@ -378,6 +378,33 @@ export interface Closed {
   cutoff: number
 }
 
+// A coop's founding motion, which motion's part of its founding writes:
+// the root's, proposed by the founder named, by the procedure the root
+// decides by, in the founders' words, with its actions as the founders
+// struck or edited them, and each founder's stance on it.
+export interface Found {
+  circle: string
+  proposer: string
+  title: string
+  body: string
+  procedure: string
+  actions: Carried[]
+  stances: { member: string; stance: Stance }[]
+}
+
+// The founding motion as the founding wrote it: its number, each stance
+// by its receipt, the cutoff it closed at on the founding day, and the
+// policies the register holds as adopted by it whose procedure and
+// electorate it copied, each by its action's number.
+export interface Founded {
+  motion: string
+  ballot: Ballot
+  closed: string
+  stances: { member: string; stance: Stance; receipt: number }[]
+  cutoff: number
+  policies: { policy: string; n: number }[]
+}
+
 // Adopting the policy a passed motion carries as its action `n`.
 export interface Adopt {
   motion: string

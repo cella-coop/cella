@@ -271,6 +271,9 @@
     "member": "81a103b917f9b671",
     "motion": "1e38aaa933af042b"
   },
+  "membership:member:found": {
+    "founders": "6807e67e8784b4a6"
+  },
   "membership:member:reinstate": {
     "member": "81a103b917f9b671",
     "motion": "1e38aaa933af042b"
@@ -295,6 +298,15 @@
   },
   "motion:motion:close": {
     "motion": "1e38aaa933af042b"
+  },
+  "motion:motion:found": {
+    "actions": "c74c43cde6044999",
+    "body": "5607b5df9def3c5f",
+    "circle": "51c1583386809e63",
+    "procedure": "3a1484caec526bcb",
+    "proposer": "c0b3c7c467446ac2",
+    "stances": "a4ac51593604d9e8",
+    "title": "d9f276f5e64998e3"
   },
   "motion:motion:propose": {
     "actions": "c74c43cde6044999",

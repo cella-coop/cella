@@ -176,6 +176,22 @@ export function evolve(s: Evolved | null, e: Event): Evolved {
   }
 }
 
+// The founders a founding made members, under `founders` by membership's
+// own keys, as `membership.fold_founders` inserts them: each invited,
+// then admitted with the shares it names, on the entry's day. The
+// founding's own entry carries them as membership's part of it, so its
+// replay reads them by this.
+export function founders(entry: Entry): Event[] {
+  const { n, date: day, payload: p } = entry
+  return ((p.founders as Record<string, unknown>[] | undefined) ?? []).flatMap((f): Event[] => {
+    const member = String(f.member)
+    return [
+      { type: 'invited', n, member, day },
+      { type: 'admitted', n, member, day, shares: Number(f.shares) },
+    ]
+  })
+}
+
 // The memberships the log's founding, its first entry, carries, as
 // evolve holds them, each as `membership.member` held it but its circle;
 // none for any other entry.
@@ -202,7 +218,7 @@ export function carried(entry: Entry): Evolved[] {
 // The memberships a log's settled entries make, in order: from the rows
 // its founding carried, the credits a graft's write hands it through
 // `membership.fold_credit`, as `grafted` reads them from its entry, then
-// the entry's own event, each upcast from the version its entry was
+// the entry's own event, or its founders' where it founds them, each upcast from the version its entry was
 // written at to the latest and evolved on the membership it names.
 export function replay(entries: Iterable<Entry>, grafted?: (entry: Entry) => Event[]): Map<string, Evolved> {
   const state = new Map<string, Evolved>()
@@ -214,10 +230,12 @@ export function replay(entries: Iterable<Entry>, grafted?: (entry: Entry) => Eve
       const e = upcast<Event>(versions, upcasters, was, written(entry, was.type))
       state.set(e.member, evolve(state.get(e.member) ?? null, e))
     }
-    const was = event(entry)
-    if (was) {
-      const e = upcast<Event>(versions, upcasters, was, written(entry, was.type))
-      state.set(e.member, evolve(state.get(e.member) ?? null, e))
+    const own = entry.op === 'membership:member:found' ? founders(entry) : [event(entry)]
+    for (const was of own) {
+      if (was) {
+        const e = upcast<Event>(versions, upcasters, was, written(entry, was.type))
+        state.set(e.member, evolve(state.get(e.member) ?? null, e))
+      }
     }
   }
   return state

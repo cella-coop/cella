@@ -3,8 +3,9 @@ import * as admission from '../handlers/admit.ts'
 import * as lifecycle from '../handlers/lifecycle.ts'
 import * as credit from '../handlers/credit.ts'
 import * as erasure from '../handlers/erase.ts'
+import * as foundation from '../handlers/found.ts'
 import { postgres } from '../drivers/pg/members.ts'
-import type { Accept, Admit, Apply, End, Erase, Invite, Link, Withdraw } from '../../shared/models/member.ts'
+import type { Accept, Admit, Apply, End, Erase, Found, Invite, Link, Withdraw } from '../../shared/models/member.ts'
 
 // The feat's writes, each handler bound to the Members port's pg driver,
 // so the shell, a graft and a test call them by name and never see the
@@ -31,3 +32,7 @@ export const reinstateMember = (items: End[], deps: Deps, o: Asked = {}) => life
 export const excludeMember = (items: End[], deps: Deps, o: Asked = {}) => lifecycle.exclude(items, deps, postgres, o)
 export const withdrawMember = (items: Withdraw[], deps: Deps, o: Asked = {}) => lifecycle.withdraw(items, deps, postgres, o)
 export const eraseMember = (items: Erase[], deps: Deps, o: Asked = {}) => erasure.erase(items, deps, o)
+export const foundMember = (items: Found[], deps: Deps, o: Asked = {}) => foundation.found(items, deps, postgres, o)
+// Membership's part of a founding, whose state and payload the founding's
+// write runs inside its own.
+export const founding = (input: Found) => foundation.founding(input, postgres)

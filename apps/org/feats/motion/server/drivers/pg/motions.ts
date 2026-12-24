@@ -90,6 +90,21 @@ export const postgres: Open = (tx: Db): Motions => ({
     return { procedures: new Map(Object.entries(procedures ?? {})), receipt: Number(receipt), by: { actor, today } }
   },
 
+  async logged() {
+    const { rows } = await tx.query<{ n: number }>(`SELECT coalesce((SELECT h.n FROM cella.head h), 0)::float8 AS n`)
+    return rows[0].n
+  },
+
+  async roll(motion) {
+    const { rows } = await tx.query<{ member: string }>('SELECT member FROM motion.roll WHERE motion = $1 ORDER BY member', [motion])
+    return rows.map((r) => r.member)
+  },
+
+  async adopted(motion) {
+    const { rows } = await tx.query<{ policy: string; n: number }>('SELECT id AS policy, n FROM policy.policy WHERE motion = $1 ORDER BY n', [motion])
+    return rows
+  },
+
   async propose(next, words) {
     const { rowCount } = await tx.query(
       `INSERT INTO motion.motion (id, circle, author, proposer, title, method, procedure, ballot, proposed, deadline, body)

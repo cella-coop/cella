@@ -48,6 +48,19 @@ export interface Admitted {
   since: string
 }
 
+// The founders of a coop, its first members, which membership's part of
+// its founding makes members: each by the address they hold and the
+// shares they hold from the founding day.
+export interface Found {
+  founders: { member: string; shares: number }[]
+}
+
+// The founders' memberships as the founding wrote them, each a member
+// since the founding day.
+export interface Founded {
+  founders: { member: string; shares: number; since: string }[]
+}
+
 // Someone invited to join, by the address they will hold, and the link
 // their invitation is taken up by, if it comes with one: the SHA-256 in
 // hex of a secret the inviter's browser drew, which only the link holds.

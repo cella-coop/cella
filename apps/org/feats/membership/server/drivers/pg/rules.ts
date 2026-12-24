@@ -70,7 +70,8 @@ const carrying: Columns<Carrying> = {
   today: { sql: 'cella.verdict_date()', notNull: true, type: 'date' },
 }
 
-// Every guard membership registers, each from rules. Two judge invite,
+// Every guard membership registers, each from rules but the founding's,
+// which reads only the log's head and is SQL's alone. Two judge invite,
 // so each names its own: `membership.carries` an invitation's link,
 // `carries`, and `membership.invites` every other rule.
 export const guards = [
@@ -92,4 +93,8 @@ export const guards = [
   { fn: 'membership.links', on: ['membership:member:link'], columns: linking } satisfies Guard<Linking>,
   { fn: 'membership.accepts', on: ['membership:member:accept'], columns: accepting } satisfies Guard<Accepting>,
   { fn: 'membership.carries', on: ['membership:member:invite'], columns: carrying, rules: carries } satisfies Guard<Carrying>,
+  {
+    fn: 'membership.founds',
+    sqlOnly: 'no term at all: membership\'s part of a founding is never a write of its own, so it is refused settled alone, whatever it carries',
+  } satisfies Guard,
 ]

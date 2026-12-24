@@ -41,6 +41,7 @@ export const slice: Slice = {
     'membership:member:admit',
     'membership:member:apply',
     'membership:member:exclude',
+    'membership:member:found',
     'membership:member:reinstate',
     'membership:member:suspend',
     'membership:member:withdraw',

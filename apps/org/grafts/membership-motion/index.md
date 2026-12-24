@@ -1,6 +1,6 @@
 +++
 title = "membership-motion"
-updated = 2026-12-22
+updated = 2026-12-24
 +++
 
 What a motion decides of a membership: admitting someone invited,
@@ -255,11 +255,15 @@ grant support there. A support mandate is no seat, so it is no row of
 
 Each reason names the circle, the role and the days, and never the
 person. A passing motion's close carries each out as it carries a seat
-(`server/handlers/carried.ts`). Its test is the e2e scenario `support`
-(`cella test e2e support`): coordination grants a person contact support
-as Tools' lead, and she holds what a tenure of it would, by its
-mandates' scopes, and no seat, until the day it ends; ended by a later
-motion, or past its end, she holds nothing; support for an active
+(`server/handlers/carried.ts`), an effect in the close's transaction
+citing it, which the notary allows since `017-follows.sql` registers
+both to follow `motion:motion:close` (`cella.lets_follow`). Its test is
+the e2e scenario `support` (`cella test e2e support`): coordination's
+passing motion, as its close, grants a person contact support as Tools'
+lead, an effect citing the close, and she holds what a tenure of it
+would, by its mandates' scopes, and no seat, until the day it ends; a
+later motion's close ends it the same way, and from its verdict, or
+past its end, she holds nothing; support for an active
 member, in the assembly or past 30 days, and an end of none held, are
 refused at the proposal.
 

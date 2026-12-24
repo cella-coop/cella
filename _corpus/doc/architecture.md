@@ -1,6 +1,6 @@
 +++
 title = "Architecture"
-updated = 2026-12-23
+updated = 2026-12-24
 +++
 
 # Architecture
@@ -6303,6 +6303,12 @@ The forge's `scale` flow, `.corpus/flows/scale.toml`, runs the tier each
 night over main's head on the box, at a tenth of its size
 (`--members 1000`), about a million entries; its bounds are the same at
 either size. The full size runs by hand, since it takes hours.
+A month of the same generator runs with the cli's tests (`cella test
+cli`), Lanterne grown to twenty members in it and folded into a fresh
+database: each newcomer's subscription opens their capital account
+under paid-up capital, the parent its payload names as its handler logs
+it, so a payload the generator writes short of what a fold reads fails
+on the change that makes it, not on the night after.
 The fold test plants a receipt no verdict names, once before a
 checkpoint's receipts and once after them, and one keeping an entry
 past the head, as a log cut short leaves it; the verification resumed

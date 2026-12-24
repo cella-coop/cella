@@ -156,6 +156,10 @@ unseeded('in every browser, light and dark, Camille\'s Powers tab opens and its 
           const section = page.locator('section', { has: page.getByRole('heading', { name: /^Powers\s*\d*$/ }) })
           await section.waitFor()
           await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+          // Hydrated before the next `goto` leaves it, as every visit is:
+          // a page left before its script has run has its own loads, the
+          // shell's modules among them, cut off as the document goes.
+          await hydrated(page)
           assert.match((await section.textContent()) ?? '', /every person's right/, `${engine}, ${scheme}: ${name}'s tab lists their rights`)
           await page.screenshot({ path: `${shots}/powers-${name}-${engine}-${scheme}.png`, fullPage: true })
         }

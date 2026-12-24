@@ -1,6 +1,6 @@
 +++
 title = "UI"
-updated = 2026-12-23
+updated = 2026-12-24
 +++
 
 The shell's design system (`@cella/org-ui`): the tokens, the one shell,
@@ -1931,7 +1931,8 @@ A record's page shows who else is on it and reads the record again as
 someone else's write about it settles ([presence](../../../../../_corpus/doc/architecture.md#presence)).
 `usePresence` (`PresenceState`) holds it, made by the record's route,
 which names how its page is present (`Present`): the record it shows,
-the address of its stream, how its browser says it is on the page,
+the address of its stream, whether the browser has started to leave
+the page, how its browser says it is on the page,
 where it points and where its caret is, each call taking the signal
 that aborts it, and how the page reads the record again. In the browser alone, while the
 page is in view, the state holds the record's stream open, an
@@ -1963,11 +1964,16 @@ way, its beat, its point and its caret, and says nothing more, so it
 leaves nothing for the browser to cut off as the document goes, which
 WebKit reports as an error of the page's even where the call's
 rejection is handled; an abort is the page's own, which no browser
-reports. Put out of view or moved to another record, it aborts the
+reports. A browser that started to leave before the state was made,
+as from a page left before its script has hydrated it, cuts off at
+once every request the state opens after, so the state asks its route
+as it starts whether the browser has started to leave, and where it
+has, opens nothing and waits for the same evidence as though it had
+heard the start itself. Put out of view or moved to another record, it aborts the
 calls under way for the record it leaves the same way. It opens the
 stream again and says where it is once there is evidence the page
-stayed: a pointer or key pressed in the window, the page shown again
-or the document turning visible, or five seconds passing with no such
+stayed: a pointer or key pressed in the window, the page shown again from
+the back-forward cache or the document turning visible, or five seconds passing with no such
 sign at all, so a navigation still uncommitted five seconds on may
 still cut off the stream it opened again.
 

@@ -20,6 +20,8 @@ async function say(at: At, said: 'here' | 'point' | 'caret', body: object, signa
 export const presence = (at: () => At, again: () => unknown): Present => ({
   at,
   stream,
+  // As the page's document marks it from its first byte (`app.html`).
+  leaving: () => document.documentElement.hasAttribute('data-leaving'),
   here: (at, signal) => say(at, 'here', {}, signal),
   point: (at, p, signal) => say(at, 'point', p, signal),
   caret: (at, c, signal) => say(at, 'caret', { caret: c }, signal),

@@ -32,7 +32,7 @@ import { type Deps, single } from '@cella/org-db'
 import * as motionApi from '@cella/org-motion/api'
 import { close, propose } from '@cella/org-graft-membership-motion/api'
 import { closed } from './closed.ts'
-import { browsers, inBrowsers, serve, signIn } from './browser.ts'
+import { browsers, hydrated, inBrowsers, serve, signIn } from './browser.ts'
 import { reader, sign } from './lanterne.ts'
 
 // Motion's commands, each called with one item, answering its write's outcome.
@@ -336,4 +336,53 @@ test('a reader who stops reading a record mid-stream is told it ended, and refus
     }
     await su.query(`${role} RESET cella.clock`)
   }
+})
+
+// A page its browser started to leave before its script ran, as one left
+// before it hydrates, opens no stream and says nothing until there is
+// evidence it stayed, so WebKit, which cuts off at once a request opened
+// once the browser started to leave, has nothing to cut off. The start
+// is a `beforeunload` sent to the window as the document is parsed,
+// after its own script marks the page leaving and before the page's
+// runs; a key pressed is the evidence.
+test('a page its browser started to leave before it hydrated opens no stream until it has evidence it stayed', async () => {
+  await inBrowsers(async (engine, launch) => {
+    const dev = await serve()
+    const browser = await launch()
+    try {
+      const context = await browser.newContext({ extraHTTPHeaders: { 'x-forwarded-proto': 'http' } })
+      await signIn(context, dev.base, chloe)
+      await context.addInitScript(() =>
+        document.addEventListener(
+          'readystatechange',
+          () => {
+            document.documentElement.dataset.leftEarly = String(!document.documentElement.hasAttribute('data-hydrated'))
+            dispatchEvent(new Event('beforeunload'))
+          },
+          { once: true },
+        ),
+      )
+      const page = await context.newPage()
+      const errors: string[] = []
+      page.on('pageerror', (e) => errors.push(e.message))
+      const opened: string[] = []
+      page.on('request', (r) => {
+        if (/\/presence(\/\w+)?$/.test(new URL(r.url()).pathname)) {
+          opened.push(r.url())
+        }
+      })
+      await page.goto(`${dev.base}/expenses/${expenses[engine]}`)
+      await hydrated(page)
+      assert.equal(await page.locator('html').getAttribute('data-left-early'), 'true', `${engine}: the browser started to leave before the page hydrated`)
+      assert.deepEqual(opened, [], `${engine}: the page opened no stream and said nothing`)
+      const stream = page.waitForRequest((r) => new URL(r.url()).pathname.endsWith('/presence'))
+      await page.keyboard.press('Shift')
+      await stream
+      assert.deepEqual(errors, [], `${engine}: the page threw nothing`)
+      await context.close()
+    } finally {
+      await browser.close()
+      await dev.stop()
+    }
+  })
 })

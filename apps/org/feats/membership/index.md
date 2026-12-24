@@ -138,6 +138,14 @@ are listed in `motion.cites`, with their powers, by the `membership-motion` graf
   row-level policies and answers only for the secret it is given,
   matching the link by its digest: it is declared `audience: keyed by
   secret` ([reading](../../../../_corpus/doc/architecture.md#reading)).
+  The acceptance is signed by the device it enrols, which the keyring
+  does not hold as it begins, so `008-link.sql` lists its op as
+  enrolling its signer (`cella.lets_enrol`): the notary opens it reading
+  as its reader to its end and asks the keyring at submit, after its
+  state. The invitee reads their own links, as they read their own
+  membership and invitation (`016-reads.sql`), so the acceptance finds
+  the link it was sent
+  ([trust](../../../../_corpus/doc/trust.md#one-server)).
 - `membership.invitation`, an invitation taken up: the invitee's address,
   the public key of the first device it enrolled, the label they gave it
   and the day (`accepted`). One per member. `membership.signs`, a trigger

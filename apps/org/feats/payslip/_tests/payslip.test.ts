@@ -222,17 +222,38 @@ test('as the app role, a member reads their own salary, payslips and runs; a pay
   assert.equal((await reading('amina@lanterne.example', 'SELECT month FROM payslip.run')).length, 1, 'Amina is paid in December alone')
 })
 
-test('a write\'s transaction reads every row, whoever writes, and the guards read every row', async () => {
+test('a write\'s transaction reads every row, whoever writes, the app\'s role never says it writes, and the guards read every row', async () => {
+  const chloe = 'chloe@lanterne.example'
+  const all = Number((await db.query('SELECT count(*) AS n FROM payslip.payslip')).rows[0].n)
+  // The app's role setting `cella.writing` by hand is refused, and reads
+  // no payslip but Chloé's own: only a write the notary began, its
+  // signature checked, reads as a write's (e2e notarised).
   await app.query('BEGIN')
   try {
-    await app.query(`SELECT set_config('cella.actor', 'chloe@lanterne.example', true), set_config('cella.writing', 'on', true)`)
-    const all = Number((await db.query('SELECT count(*) AS n FROM payslip.payslip')).rows[0].n)
-    assert.equal((await app.query('SELECT member FROM payslip.payslip')).rows.length, all)
+    await app.query(`SELECT set_config('cella.actor', $1, true)`, [chloe])
+    await assert.rejects(app.query(`SELECT set_config('cella.writing', 'on', true)`), /permission denied to set parameter "cella.writing"/)
   } finally {
     await app.query('ROLLBACK')
   }
-  const after = await app.query<{ w: string | null }>(`SELECT nullif(current_setting('cella.writing', true), '') AS w`)
-  assert.equal(after.rows[0].w, null, 'the write ends with its transaction')
+  await app.query('BEGIN')
+  try {
+    await app.query(`SELECT set_config('cella.actor', $1, true)`, [chloe])
+    const members = (await app.query<{ member: string }>('SELECT DISTINCT member FROM payslip.payslip')).rows
+    assert.deepEqual(members, [{ member: chloe }], 'Chloé reads her own payslips alone')
+    assert.equal((await app.query<{ w: boolean }>('SELECT cella.writing() AS w')).rows[0].w, false)
+  } finally {
+    await app.query('ROLLBACK')
+  }
+  // As a write's transaction reads, which a superuser's `cella.writing`
+  // stands for below the notary: every payslip, whoever writes.
+  await db.query('BEGIN')
+  try {
+    await db.query('SET LOCAL cella.writing = on; SET LOCAL ROLE cella_app')
+    await db.query(`SELECT set_config('cella.actor', $1, true)`, [chloe])
+    assert.equal((await db.query('SELECT member FROM payslip.payslip')).rows.length, all)
+  } finally {
+    await db.query('ROLLBACK')
+  }
   await db.query('BEGIN')
   try {
     await db.query('SET LOCAL ROLE cella_guards')

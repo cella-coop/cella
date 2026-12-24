@@ -1,19 +1,14 @@
 -- Who reads: the person a connection reads for, and the row-level policies
 -- every personal or sensitive table keeps on what they may see. The server
 -- sets `cella.actor` from the session on each connection it hands out, and
--- `write` sets it again, with `cella.writing`, for its own transaction.
+-- `write` sets it again for its own transaction, which reads as a write's
+-- once `cella.begin` checked its signature (`cella.writing()`, the
+-- notary's own).
 
 -- The person this transaction reads for, or null where no one is signed in.
 CREATE FUNCTION cella.reader() RETURNS text
 LANGUAGE sql STABLE
 RETURN nullif(current_setting('cella.actor', true), '');
-
--- Whether this transaction is a write's. A write's state change sees the
--- whole of the state it changes, whoever asked for it: the notary judges
--- whether they may, and the state is the same whoever wrote it.
-CREATE FUNCTION cella.writing() RETURNS boolean
-LANGUAGE sql STABLE
-RETURN coalesce(current_setting('cella.writing', true), '') = 'on';
 
 -- The registries of who reads what, registered as literal rows: the
 -- functions that say whether a member holds a power on a day, `(actor,

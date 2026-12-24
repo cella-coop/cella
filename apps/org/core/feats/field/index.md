@@ -1,6 +1,6 @@
 +++
 title = "Field"
-updated = 2026-12-20
+updated = 2026-12-24
 +++
 
 Core's field store and field engine: custom fields on every record that
@@ -178,7 +178,7 @@ circle (`field.reads`), by the test those records' own row-level policy
 takes: a mandate for `read` whose scope covers the circle, or a power
 the feat names as reading its records there (`cella.reading`,
 `cella.circles`), each asked of the reader, never of `cella.writing()`,
-a setting any connection may make. What the shell or a feat's page passes narrows what
+true inside every signed write. What the shell or a feat's page passes narrows what
 they read and never widens it, so a record the reader cannot read lends
 no field and no value, whoever calls and whatever they name.
 

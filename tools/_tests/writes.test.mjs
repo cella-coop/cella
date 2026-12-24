@@ -465,17 +465,18 @@ test('a core library\'s or a slice\'s TypeScript that writes the log is refused,
   assert.deepEqual(notary.what, [])
 })
 
-test('a handler that calls cella.begin, cella.submit or cella.follow itself is refused; write in @cella/org-db calls them', async () => {
+test('a handler that calls cella.begin, cella.rehearse, cella.submit or cella.follow itself is refused; write in @cella/org-db calls them', async () => {
   const lines = [
-    'await tx.query(`SELECT cella.begin($1, $2, decode($3, \'hex\'))`, [op, actor, device])',
+    'await tx.query(`SELECT cella.begin($1, $2, $3)`, [op, actor, signed])',
+    'await tx.query(`SELECT cella.rehearse($1, $2, decode($3, \'hex\'))`, [op, actor, device])',
     'await tx.query(\'SELECT verdict FROM cella.submit($1, $2, $3, $4)\', [op, payload, actor, signed])',
     'await tx.query(`SELECT verdict FROM CELLA.FOLLOW(${args})`)',
     '// cella.submit in prose is no call',
     'const reason = "the write was not begun by cella.begin"',
   ]
   const handler = await scanned('apps/org/feats/invoice', 'invoice', 'invoice', lines)
-  assert.deepEqual(handler.what, ['src/handler.ts calls cella.begin', 'src/handler.ts calls cella.submit', 'src/handler.ts calls cella.follow'])
-  assert.match(handler.refused[1], /invoice src\/handler\.ts calls cella\.submit, which only write in @cella\/org-db calls: a handler writes through write/)
+  assert.deepEqual(handler.what, ['src/handler.ts calls cella.begin', 'src/handler.ts calls cella.rehearse', 'src/handler.ts calls cella.submit', 'src/handler.ts calls cella.follow'])
+  assert.match(handler.refused[2], /invoice src\/handler\.ts calls cella\.submit, which only write in @cella\/org-db calls: a handler writes through write/)
   const db = await scanned('apps/org/core/libs/db/ts', 'db', 'db', lines, { writer: true })
   assert.deepEqual(db.what, [])
 })

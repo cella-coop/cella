@@ -52,8 +52,8 @@ async function recording(refs: unknown, extra: Record<string, unknown> = {}) {
   const op = 'import:run:record'
   const request = { kind: 'members', name: 'by-hand.csv', dry: true, lines: 0 }
   const proof = await sign(camille)(op, request)
-  await su.query(`SELECT set_config('cella.actor', $1, true), set_config('cella.writing', 'on', true)`, [camille])
-  await su.query(`SELECT cella.begin($1, $2, decode($3, 'hex'))`, [op, camille, proof.device])
+  await su.query(`SELECT set_config('cella.actor', $1, true)`, [camille])
+  await su.query('SELECT cella.begin($1, $2, $3)', [op, camille, { request, ...proof }])
   const { rows } = await su.query<{ id: string; circle: string }>(
     `INSERT INTO import.run (kind, name, actor, day, dry, settled, refused, lines)
      VALUES ('members', 'by-hand.csv', $1, cella.verdict_date(), true, 0, 0, '[]') RETURNING id, circle`,
@@ -209,6 +209,9 @@ test('a write stores the Refs its payload carries, restated by record and role, 
     assert.deepEqual(await pointing('projects', p1), [{ from: `tasks/${task.id}`, role: 'against', entry: '1' }], 'the founding stores what its carried rows hold')
     await su.query(`SELECT cella.restate_refs(1, 'import:run:record', $1, $1)`, [JSON.stringify([{ from: `tasks/${task.id}`, role: 'against', to: [] }])])
 
+    // The write reads as a write's until its transaction ends, so the
+    // reader below reads after it is rolled back to here.
+    await su.query('SAVEPOINT written')
     await recording([{ from: `tasks/${task.id}`, role: 'about', to: [`projects/${p1}`] }])
     const head = (await su.query<{ n: string }>('SELECT n::text FROM cella.head')).rows[0].n
     assert.deepEqual(await pointing('projects', p1), [{ from: `tasks/${task.id}`, role: 'about', entry: head }])
@@ -236,8 +239,10 @@ test('a write stores the Refs its payload carries, restated by record and role, 
     }
 
     // As the reader: the app reads the index only through `linking`, and
-    // the shell resolves each Ref through its collection's read.
-    await su.query(`SELECT set_config('cella.writing', 'off', true)`)
+    // the shell resolves each Ref through its collection's read. The write
+    // rolled back, the index holds the Ref to p2 the restating left.
+    await su.query('ROLLBACK TO SAVEPOINT written')
+    await su.query(`SELECT cella.restate_refs($1, 'import:run:record', $2)`, [later, JSON.stringify([{ from: `tasks/${task.id}`, role: 'about', to: [`projects/${p2}`] }])])
     await su.query('SET LOCAL ROLE cella_app')
     await su.query('SAVEPOINT raw')
     await assert.rejects(su.query('SELECT * FROM cella.ref'), (e: Error & { code?: string }) => e.code === '42501')

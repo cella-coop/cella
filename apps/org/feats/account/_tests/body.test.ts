@@ -114,7 +114,7 @@ test('a capital account\'s body is saved by its holder or whoever keeps the book
   assert.equal(await legible(julien, '901301'), null, 'whoever keeps the books')
   assert.match((await legible(camille, '901301')) ?? '', /^a body's save is by someone who does not read this account of /)
   assert.equal(await legible(camille, '9013'), null, 'an account that is no one\'s, by whoever reads its circle')
-  await db.query(`SELECT set_config('cella.actor', '', true), set_config('cella.writing', '', true)`)
+  await db.query(`SELECT set_config('cella.actor', '', true), set_config('cella.writing', 'off', true)`)
 })
 
 test('a closed period closed again on its day is refused: the trigger fires by the columns an update sets, every one but the body', async () => {

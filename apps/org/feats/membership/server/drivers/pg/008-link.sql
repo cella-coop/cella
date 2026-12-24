@@ -86,6 +86,11 @@ INSERT INTO cella.power (op, power, amount, owner) VALUES
   ('membership:member:link', 'invite-member', NULL, 'membership'),
   ('membership:member:accept', 'accept-invitation', NULL, 'membership');
 
+-- The acceptance is signed by the first device it enrols, which the
+-- keyring does not hold as it begins: the notary opens it reading as its
+-- reader, and asks the keyring at submit, after its state.
+SELECT cella.lets_enrol('membership:member:accept');
+
 -- An admission no longer enrols a device: the acceptance did. It is
 -- refused for someone who holds no current device, invited or a worker,
 -- so no member is admitted unable to sign.

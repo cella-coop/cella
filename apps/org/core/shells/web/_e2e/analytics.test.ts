@@ -58,7 +58,7 @@ test('the role reaches the views the slices publish and nothing else, but what e
        AND NOT EXISTS (SELECT FROM aclexplode(c.relacl) a WHERE a.grantee = 0 AND a.privilege_type <> 'SELECT')`,
   )
   assert.deepEqual(written, [])
-  for (const fn of ['cella.begin(text, text, bytea)', 'cella.submit(text, jsonb, text, jsonb)', 'cella.opened(bigint)']) {
+  for (const fn of ['cella.begin(text, text, jsonb)', 'cella.rehearse(text, text, bytea)', 'cella.submit(text, jsonb, text, jsonb)', 'cella.opened(bigint)']) {
     const { rows: [r] } = await su.query<{ may: boolean }>(`SELECT has_function_privilege('cella_analytics', $1, 'EXECUTE') AS may`, [fn])
     assert.equal(r.may, false, fn)
   }

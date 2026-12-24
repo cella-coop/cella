@@ -571,8 +571,8 @@ test('a close whose effect fails for a serialization failure after its verdict r
     assert.deepEqual(
       // Its actor is the test reader's, set for the session; a server's
       // borrow (`lending`) sets it for the transaction alone.
-      (await (app as pg.Client).query(`SELECT coalesce(current_setting('cella.writing', true), '') AS writing`)).rows,
-      [{ writing: '' }],
+      (await (app as pg.Client).query('SELECT cella.writing() AS writing')).rows,
+      [{ writing: false }],
       'the connection is left writing nothing',
     )
   } finally {

@@ -101,7 +101,7 @@ INSERT INTO cella.keyring (fn, owner) VALUES ('t.keyring(text, bytea, text)', 't
 INSERT INTO t.device (actor, device) VALUES ('{JULIEN}', '\x{julien}'), ('{CAMILLE}', '\x{camille}');
 CREATE FUNCTION t.attempt(op text, payload jsonb, actor text, signed jsonb) RETURNS text LANGUAGE plpgsql AS $f$
 BEGIN
-  PERFORM cella.begin(op, actor, decode(signed->>'device', 'hex'));
+  PERFORM cella.begin(op, actor, signed);
   PERFORM cella.submit(op, payload, actor, signed);
   RETURN NULL;
 EXCEPTION WHEN OTHERS THEN
@@ -585,9 +585,9 @@ $f$;
         beside();
         scope();
         let request = json!({ "cents": 100 });
-        let camille = hex(&device(2).verifying_key().to_bytes());
+        let camille = signed(&device(2), CAMILLE, &request, NONCE);
         Spi::run(&format!(
-            "SELECT cella.begin('{OP}', '{CAMILLE}', '\\x{camille}')"
+            "SELECT cella.begin('{OP}', '{CAMILLE}', '{camille}')"
         ))
         .expect("a begin");
         let error =
@@ -597,7 +597,7 @@ $f$;
             "{error}"
         );
         let again = tries(&format!(
-            "SELECT cella.begin('{OP}', '{JULIEN}', '\\x{camille}')"
+            "SELECT cella.begin('{OP}', '{JULIEN}', '{camille}')"
         ))
         .expect("a refusal");
         assert!(
@@ -605,6 +605,139 @@ $f$;
             "{again}"
         );
         assert_eq!(head(), 0);
+    }
+
+    /// Whether this transaction reads as a write's, `cella.writing()`.
+    fn writing() -> bool {
+        Spi::get_one::<bool>("SELECT cella.writing()")
+            .expect("writing")
+            .expect("a boolean")
+    }
+
+    /// Only a write `begin` opened, its signature checked, reads as a
+    /// write's: never a setting the app's role can set, never a begin
+    /// whose envelope does not check, never a dry run, and never past a
+    /// savepoint rolled back over its begin; and `submit` settles only the
+    /// signature the write began with.
+    #[pg_test]
+    fn only_a_write_begun_signed_reads_as_writing() {
+        beside();
+        scope();
+        assert!(!writing(), "no write begun");
+        assert_eq!(
+            Spi::get_one::<String>("SELECT context FROM pg_settings WHERE name = 'cella.writing'")
+                .expect("the setting"),
+            Some("superuser".into()),
+            "only a superuser sets cella.writing"
+        );
+        let request = json!({ "cents": 100 });
+        let julien = hex(&device(1).verifying_key().to_bytes());
+        let mut forged = signed(&device(2), JULIEN, &request, NONCE);
+        forged["device"] = json!(julien);
+        for (envelope, says) in [
+            (json!({}), "is not signed"),
+            (forged, "the signature does not verify"),
+            (
+                signed_in(
+                    SCOPE,
+                    &device(1),
+                    "test:other:make",
+                    JULIEN,
+                    &request,
+                    NONCE,
+                ),
+                "the signature does not verify",
+            ),
+        ] {
+            let error = tries(&format!(
+                "SELECT cella.begin('{OP}', '{JULIEN}', '{envelope}')"
+            ))
+            .expect("a refusal");
+            assert!(
+                error.starts_with("09000 ") && error.contains(says),
+                "{says}: {error}"
+            );
+            assert!(!writing(), "{says}: a begin refused reads as no write's");
+        }
+        // On an empty log the founding enrols its signer's device in its
+        // own state, so no keyring is asked at begin and the write reads
+        // as a write's, nothing being written; once the log holds an
+        // entry, a device the keyring does not hold is refused at begin,
+        // but for an op whose write enrols the device that signs it, as an
+        // invitation's take-up, which begins reading as its reader, and
+        // `submit` asks the keyring after its state.
+        let stranger = signed(&device(2), JULIEN, &request, NONCE);
+        let founding = tries(&format!(
+            "DO $$ BEGIN PERFORM cella.begin('{OP}', '{JULIEN}', '{stranger}');
+               IF NOT cella.writing() THEN RAISE EXCEPTION 'founding, yet not writing'; END IF;
+               RAISE EXCEPTION 'undone'; END $$"
+        ))
+        .expect("a raise");
+        assert!(founding.contains("undone"), "{founding}");
+        Spi::run("INSERT INTO cella.head VALUES (true, 0, decode(repeat('00', 32), 'hex')) ON CONFLICT DO NOTHING; UPDATE cella.head SET n = 1")
+            .expect("a log of one entry");
+        let error = tries(&format!(
+            "SELECT cella.begin('{OP}', '{JULIEN}', '{stranger}')"
+        ))
+        .expect("a refusal");
+        assert!(
+            error.starts_with("09000 ") && error.contains("the device is not a current key of"),
+            "{error}"
+        );
+        assert!(!writing(), "a stranger's device reads as no write's");
+        Spi::run(&format!("SELECT cella.lets_enrol('{OP}')"))
+            .expect("an op that enrols its signer");
+        let unkeyed = tries(&format!(
+            "DO $$ BEGIN PERFORM cella.begin('{OP}', '{JULIEN}', '{stranger}');
+               IF cella.writing() THEN RAISE EXCEPTION 'a device the keyring does not hold reads as a write''s'; END IF;
+               RAISE EXCEPTION 'undone'; END $$"
+        ))
+        .expect("a raise");
+        assert!(unkeyed.contains("undone"), "{unkeyed}");
+        assert_eq!(
+            Spi::get_one::<bool>(
+                "SELECT has_function_privilege('public', 'cella.lets_enrol(text)', 'EXECUTE')"
+            )
+            .expect("the privilege"),
+            Some(false),
+            "PUBLIC may not list an op as enrolling its signer"
+        );
+        let good = signed(&device(1), JULIEN, &request, NONCE);
+        let undone = tries(&format!(
+            "DO $$ BEGIN PERFORM cella.begin('{OP}', '{JULIEN}', '{good}');
+               IF NOT cella.writing() THEN RAISE EXCEPTION 'begun, yet not writing'; END IF;
+               RAISE EXCEPTION 'undone'; END $$"
+        ))
+        .expect("a raise");
+        assert!(undone.contains("undone"), "{undone}");
+        assert!(
+            !writing(),
+            "a savepoint rolled back past the begin undoes its reading"
+        );
+        let rehearsed = tries(&format!(
+            "DO $$ BEGIN PERFORM cella.rehearse('{OP}', '{JULIEN}', '\\x{julien}');
+               IF cella.writing() THEN RAISE EXCEPTION 'a rehearsal reads as a write''s'; END IF;
+               PERFORM cella.submit('{OP}', '{request}', '{JULIEN}', '{good}'); END $$"
+        ))
+        .expect("a refusal");
+        assert!(
+            rehearsed.contains("was rehearsed, not begun: a dry run settles nothing"),
+            "{rehearsed}"
+        );
+        Spi::run(&format!("SELECT cella.begin('{OP}', '{JULIEN}', '{good}')")).expect("a begin");
+        assert!(writing(), "a write begun signed reads as a write's");
+        let other = signed(
+            &device(1),
+            JULIEN,
+            &request,
+            "fedcba9876543210fedcba9876543210",
+        );
+        let error = submits(JULIEN, &other).expect("a refusal");
+        assert!(
+            error.contains("is signed otherwise than the write this transaction began"),
+            "{error}"
+        );
+        assert_eq!(head(), 1, "nothing settled past the log's one entry");
     }
 
     #[pg_test]
@@ -639,9 +772,9 @@ $f$;
             );
         }
         // A savepoint rolled back past the begin undoes it.
-        let julien = hex(&device(1).verifying_key().to_bytes());
+        let julien = signed(&device(1), JULIEN, &json!({ "cents": 100 }), NONCE);
         let undone = format!(
-            "DO $$ BEGIN PERFORM cella.begin('{OP}', '{JULIEN}', '\\x{julien}'); RAISE EXCEPTION 'undone'; END $$"
+            "DO $$ BEGIN PERFORM cella.begin('{OP}', '{JULIEN}', '{julien}'); RAISE EXCEPTION 'undone'; END $$"
         );
         assert!(tries(&undone).is_some_and(|e| e.contains("undone")));
         assert!(
@@ -653,7 +786,7 @@ $f$;
         assert_eq!(tries("INSERT INTO t.thing VALUES (2)"), None);
         Spi::run("SET LOCAL cella.unbound = off").expect("bound");
         Spi::run(&format!(
-            "SELECT cella.begin('{OP}', '{JULIEN}', '\\x{julien}')"
+            "SELECT cella.begin('{OP}', '{JULIEN}', '{julien}')"
         ))
         .expect("a begin");
         assert_eq!(tries("INSERT INTO t.thing VALUES (3)"), None);
@@ -677,7 +810,7 @@ CREATE TABLE person.device (actor text NOT NULL, device bytea NOT NULL);
 SELECT cella.notarise('person.device');
 CREATE FUNCTION t.writes(op text, payload jsonb, actor text, signed jsonb, rows text) RETURNS void LANGUAGE plpgsql AS $f$
 BEGIN
-  PERFORM cella.begin(op, actor, decode(signed->>'device', 'hex'));
+  PERFORM cella.begin(op, actor, signed);
   EXECUTE rows;
   PERFORM cella.submit(op, payload, actor, signed);
 END
@@ -852,7 +985,7 @@ CREATE FUNCTION t.call(op text, items jsonb, actor text, signed jsonb, atomic bo
 DECLARE
   refused jsonb := '[]';
 BEGIN
-  PERFORM cella.begin(op, actor, decode(signed->>'device', 'hex'));
+  PERFORM cella.begin(op, actor, signed);
   FOR i IN 0 .. jsonb_array_length(items) - 1 LOOP
     BEGIN
       PERFORM cella.item(i);
@@ -1055,7 +1188,7 @@ $f$;",
             r"
 CREATE FUNCTION t.flat(op text, item jsonb, actor text, signed jsonb) RETURNS text LANGUAGE plpgsql AS $f$
 BEGIN
-  PERFORM cella.begin(op, actor, decode(signed->>'device', 'hex'));
+  PERFORM cella.begin(op, actor, signed);
   INSERT INTO t.made (cents) VALUES ((item ->> 'cents')::bigint);
   PERFORM cella.judge(item);
   RETURN NULL;
@@ -1096,7 +1229,7 @@ $f$;",
             r#"
 CREATE FUNCTION t.shared(op text, items jsonb, actor text, signed jsonb, how text) RETURNS text LANGUAGE plpgsql AS $f$
 BEGIN
-  PERFORM cella.begin(op, actor, decode(signed->>'device', 'hex'));
+  PERFORM cella.begin(op, actor, signed);
   BEGIN
     IF how = 'out of order' THEN
       PERFORM cella.item(1);
@@ -1184,7 +1317,7 @@ $f$;"#,
             r"
 CREATE FUNCTION t.mixed(op text, item jsonb, payload jsonb, actor text, signed jsonb, how text) RETURNS text LANGUAGE plpgsql AS $f$
 BEGIN
-  PERFORM cella.begin(op, actor, decode(signed->>'device', 'hex'));
+  PERFORM cella.begin(op, actor, signed);
   BEGIN
     PERFORM cella.item(0);
     INSERT INTO t.made (cents) VALUES ((item ->> 'cents')::bigint);
@@ -1248,7 +1381,7 @@ $f$;",
             r"
 CREATE FUNCTION t.after(op text, items jsonb, actor text, signed jsonb) RETURNS void LANGUAGE plpgsql AS $f$
 BEGIN
-  PERFORM cella.begin(op, actor, decode(signed->>'device', 'hex'));
+  PERFORM cella.begin(op, actor, signed);
   BEGIN
     PERFORM cella.item(0);
     INSERT INTO t.made (cents) VALUES ((items -> 0 ->> 'cents')::bigint);
@@ -1295,7 +1428,7 @@ CREATE FUNCTION t.effect(op text, items jsonb, actor text, signed jsonb, how tex
 DECLARE
   made bigint;
 BEGIN
-  PERFORM cella.begin(op, actor, decode(signed->>'device', 'hex'));
+  PERFORM cella.begin(op, actor, signed);
   BEGIN
     PERFORM cella.item(0);
     INSERT INTO t.made (cents) VALUES ((items -> 0 ->> 'cents')::bigint);
@@ -1393,7 +1526,7 @@ $f$;"#,
     /// Each earlier version the notary ships, which `cella test notary`
     /// stages beside the current one, and the function its guards read the
     /// action through: `cella.op()` before 0.6.0.
-    const EARLIER: [(&str, &str); 17] = [
+    const EARLIER: [(&str, &str); 18] = [
         ("0.1.0-alpha", "op"),
         ("0.2.0", "op"),
         ("0.3.0", "op"),
@@ -1411,6 +1544,7 @@ $f$;"#,
         ("0.15.0", "action"),
         ("0.16.0", "action"),
         ("0.17.0", "action"),
+        ("0.18.0", "action"),
     ];
 
     fn version() -> Option<String> {
@@ -1430,7 +1564,10 @@ $f$;"#,
         let current = version();
         for (earlier, reads) in EARLIER {
             // The minor units of an amount, `cella.cents` before 0.14.0.
-            let minor = if matches!(earlier, "0.14.0" | "0.15.0" | "0.16.0" | "0.17.0") {
+            let minor = if matches!(
+                earlier,
+                "0.14.0" | "0.15.0" | "0.16.0" | "0.17.0" | "0.18.0"
+            ) {
                 "minor"
             } else {
                 "cents"
@@ -1529,6 +1666,19 @@ ALTER EXTENSION cella UPDATE;"
                 algorithms.expect("the algorithms"),
                 Some(true),
                 "{earlier} upgrades to a notary where every key names its algorithm"
+            );
+            let begun = Spi::get_one::<bool>(
+                "SELECT to_regprocedure('cella.begin(text, text, jsonb)') IS NOT NULL
+                    AND to_regprocedure('cella.begin(text, text, bytea)') IS NULL
+                    AND to_regprocedure('cella.rehearse(text, text, bytea)') IS NOT NULL
+                    AND to_regclass('cella.enrols') IS NOT NULL
+                    AND to_regprocedure('cella.lets_enrol(text)') IS NOT NULL
+                    AND NOT cella.writing()",
+            );
+            assert_eq!(
+                begun.expect("the begin"),
+                Some(true),
+                "{earlier} upgrades to a begin that checks its signature and a writing the notary keeps"
             );
             scope();
             Spi::run(
@@ -2559,7 +2709,6 @@ END $$"#
     fn take(conn: &str, key: &SigningKey, actor: &str, seat: &str, nonce: &str) -> String {
         let request = json!({ "seat": seat });
         let envelope = signed(key, actor, &request, nonce);
-        let device = hex(&key.verifying_key().to_bytes());
         on(conn, "BEGIN");
         on(conn, "SET TRANSACTION ISOLATION LEVEL READ COMMITTED");
         assert_eq!(
@@ -2569,7 +2718,7 @@ END $$"#
         );
         ask(
             conn,
-            &format!("SELECT cella.begin('{OP}', '{actor}', '\\x{device}')"),
+            &format!("SELECT cella.begin('{OP}', '{actor}', '{envelope}')"),
         );
         on(
             conn,

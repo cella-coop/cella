@@ -25,6 +25,7 @@ import { sign } from './lanterne.ts'
 const su = new pg.Client()
 const app = new pg.Client({ user: 'cella_app' })
 const camille = 'camille@lanterne.example'
+const nobody = 'nobody@lanterne.example'
 const as = (db: Db = app): Deps => ({ db, actor: camille, sign: sign(camille) })
 // The record and the founding, each called with one item, answering its
 // write's outcome.
@@ -40,16 +41,16 @@ const runs = async () => Number((await one<{ n: string }>('SELECT count(*) AS n 
 async function recording(db: pg.Client) {
   const op = 'import:run:record'
   const request = { kind: 'members', name: 'by-hand.csv', dry: true, lines: 0 }
-  const proof = await sign(camille)(op, request)
-  await db.query(`SELECT set_config('cella.actor', $1, true), set_config('cella.writing', 'on', true)`, [camille])
-  await db.query(`SELECT cella.begin($1, $2, decode($3, 'hex'))`, [op, camille, proof.device])
+  const signed = { request, ...(await sign(camille)(op, request)) }
+  await db.query(`SELECT set_config('cella.actor', $1, true)`, [camille])
+  await db.query('SELECT cella.begin($1, $2, $3)', [op, camille, signed])
   const { rows } = await db.query<{ id: string; circle: string }>(
     `INSERT INTO import.run (kind, name, actor, day, dry, settled, refused, lines)
      VALUES ('members', 'by-hand.csv', $1, cella.verdict_date(), true, 0, 0, '[]') RETURNING id, circle`,
     [camille],
   )
   const payload = { run: rows[0].id, circle: rows[0].circle, kind: 'members', name: 'by-hand.csv', dry: true, settled: 0, refused: 0, lines: [] }
-  return { submit: () => db.query('SELECT cella.submit($1, $2, $3, $4)', [op, payload, camille, { request, ...proof }]) }
+  return { signed, submit: () => db.query('SELECT cella.submit($1, $2, $3, $4)', [op, payload, camille, signed]) }
 }
 
 before(async () => {
@@ -186,6 +187,7 @@ test('the app writes no device, tenure, mandate or right but by their owners\' f
 
 test('a verdict settles only the write begun, and one write is one transaction', async () => {
   const proof = await sign(camille)('import:run:record', {})
+  const adding = { request: {}, ...(await sign(camille)('contact:contact:add', {})) }
   const refused = async (sql: string, values: unknown[], why: RegExp) => {
     await app.query('BEGIN')
     try {
@@ -198,21 +200,79 @@ test('a verdict settles only the write begun, and one write is one transaction',
   await refused(submit, [camille, { request: {}, ...proof }], /import:run:record was not begun: a write opens with cella.begin/)
   await app.query('BEGIN')
   try {
-    await app.query(`SELECT cella.begin('contact:contact:add', $1, decode($2, 'hex'))`, [camille, proof.device])
+    await app.query(`SELECT cella.begin('contact:contact:add', $1, $2)`, [camille, adding])
     await assert.rejects(app.query(submit, [camille, { request: {}, ...proof }]), /import:run:record by its actor is not the write this transaction began, contact:contact:add by its actor/)
   } finally {
     await app.query('ROLLBACK')
   }
   await app.query('BEGIN')
   try {
-    await app.query(`SELECT cella.begin('contact:contact:add', $1, decode($2, 'hex'))`, [camille, proof.device])
+    await app.query(`SELECT cella.begin('contact:contact:add', $1, $2)`, [camille, adding])
     await assert.rejects(
-      app.query(`SELECT cella.begin('contact:contact:add', $1, decode($2, 'hex'))`, [camille, proof.device]),
+      app.query(`SELECT cella.begin('contact:contact:add', $1, $2)`, [camille, adding]),
       /opened contact:contact:add already: one write, one transaction/,
     )
   } finally {
     await app.query('ROLLBACK')
   }
+})
+
+// Hole 3 of the write path's review: the app's role set `cella.writing`
+// and read every payslip and secret stance with no begin and no
+// signature. Now only a transaction `cella.begin` opened after checking a
+// member's signature reads as a write's, from the notary's own state.
+test('only a write the notary began, its signature checked, reads as writing', async () => {
+  const counted = async (db: pg.Client) => ({
+    payslips: Number((await db.query<{ n: string }>('SELECT count(*) AS n FROM payslip.payslip')).rows[0].n),
+    stances: Number((await db.query<{ n: string }>('SELECT count(*) AS n FROM motion.vote')).rows[0].n),
+    writing: (await db.query<{ w: boolean }>('SELECT cella.writing() AS w')).rows[0].w,
+  })
+  const all = { ...(await counted(su)), writing: false }
+  assert.ok(all.payslips > 0, 'the seed pays someone')
+  const none = { payslips: 0, stances: 0, writing: false }
+  const within = async <R>(run: () => Promise<R>): Promise<R> => {
+    await app.query('BEGIN')
+    try {
+      await app.query(`SELECT set_config('cella.actor', $1, true)`, [nobody])
+      return await run()
+    } finally {
+      await app.query('ROLLBACK')
+    }
+  }
+  // Setting the old setting by hand is refused, and reads nothing more.
+  await within(() => assert.rejects(app.query(`SELECT set_config('cella.writing', 'on', true)`), /permission denied to set parameter "cella.writing"/))
+  assert.deepEqual(await within(() => counted(app)), none, `${nobody}, signed in with no mandate, reads no payslip and no stance`)
+  // A begin whose signature does not check is refused before any state:
+  // one signed for another op, one whose signature was altered, and one
+  // whose nonce a receipt already holds.
+  const other = { request: {}, ...(await sign(camille)('contact:contact:add', {})) }
+  await within(() => assert.rejects(app.query(`SELECT cella.begin('import:run:record', $1, $2)`, [camille, other]), /the signature does not verify/))
+  const altered = { ...other, sig: (other.sig.startsWith('0') ? '1' : '0') + other.sig.slice(1) }
+  await within(() => assert.rejects(app.query(`SELECT cella.begin('contact:contact:add', $1, $2)`, [camille, altered]), /the signature does not verify/))
+  await app.query('BEGIN')
+  const spent = await recording(app)
+  await spent.submit()
+  await app.query('COMMIT')
+  await within(() => assert.rejects(app.query(`SELECT cella.begin('import:run:record', $1, $2)`, [camille, spent.signed]), /was already counted.*a signature counts once/))
+  // A dry run, unsigned, reads as its reader, and no submit settles it.
+  assert.deepEqual(
+    await within(async () => {
+      await app.query(`SELECT cella.rehearse('import:run:record', $1, decode($2, 'hex'))`, [nobody, other.device])
+      return counted(app)
+    }),
+    none,
+    'a rehearsal reads as its reader',
+  )
+  // A write begun with its member's signature reads the whole, until it ends.
+  assert.deepEqual(
+    await within(async () => {
+      await app.query(`SELECT cella.begin('contact:contact:add', $1, $2)`, [camille, other])
+      return counted(app)
+    }),
+    { ...all, writing: true },
+    'a signed write reads every payslip and every stance',
+  )
+  assert.equal((await app.query<{ w: boolean }>('SELECT cella.writing() AS w')).rows[0].w, false, 'the write ends with its transaction')
 })
 
 test('a decision commits with its effects, each citing its own write, and never without one it requires', async () => {

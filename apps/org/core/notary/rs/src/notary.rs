@@ -5,7 +5,7 @@
 //! pass is its guards', both in SQL.
 
 use crate::vault;
-use crate::{CLOCK, KEY_FILE, SCOPE, TIMEZONE, UNBOUND};
+use crate::{CLOCK, KEY_FILE, SCOPE, TIMEZONE, UNBOUND, WRITING};
 use cella_guards::hex::{hex, unhex};
 use cella_guards::log::{
     self, Basis, Chain, DEEPEST, Entry, Follows, Guard, Key, Receipt, Signer, Unfollowed, Written,
@@ -279,10 +279,16 @@ impl Drop for During {
 /// The write a transaction opened with `cella.begin`, the subtransaction
 /// that opened it, and the one its verdict was appended in, if any: a
 /// savepoint rolled back past either undoes it, as it undoes the state.
+/// `signed` is the nonce and signature `begin` checked, and none for a
+/// dry run `cella.rehearse` opened, which no `submit` settles; `whole`,
+/// whether it reads as a write's, which a dry run never does, nor a write
+/// whose device the keyring did not hold as it began.
 struct Begun {
     write: Context,
     sub: pg_sys::SubTransactionId,
     settled: Option<pg_sys::SubTransactionId>,
+    signed: Option<(String, Vec<u8>)>,
+    whole: bool,
 }
 
 thread_local! {
@@ -293,26 +299,97 @@ fn begun() -> Option<Context> {
     BEGUN.with(|b| b.borrow().as_ref().map(|b| b.write.clone()))
 }
 
+/// Whether this transaction reads as a write's: one `begin` opened, its
+/// signature checked and its device a current key of the actor, and not
+/// yet ended nor rolled back past its begin; or a superuser set
+/// `cella.writing`, as a slice test does below the notary. Never a setting
+/// the app's role can set, so no row-level policy opens to a transaction
+/// no member signed a write for.
+pub fn writing() -> bool {
+    BEGUN.with(|b| b.borrow().as_ref().is_some_and(|b| b.whole)) || WRITING.get()
+}
+
 fn subtransaction() -> pg_sys::SubTransactionId {
     // SAFETY: reads the backend's current subtransaction id.
     unsafe { pg_sys::GetCurrentSubTransactionId() }
 }
 
-/// Opens a write: after `BEGIN`, before its state. Until it commits, the
-/// transaction may write the registered state tables, and it commits only
-/// with the verdict `submit` appends for the same op, actor and device.
-pub fn begin(op: &str, actor: &str, device: &[u8]) {
+/// Opens a write: after `BEGIN`, before its state, once its envelope
+/// checks: the member's signature over the scope, the op, the actor, the
+/// device, the salted request's digest and the nonce, the nonce never
+/// counted and the device a current key of the actor, as `submit` checks
+/// them, here without the head's lock, which `submit` takes to check them
+/// again. Until it commits, the transaction may write the registered state
+/// tables and reads as a write's, and it commits only with the verdict
+/// `submit` appends for the same op, actor, device, nonce and signature.
+/// On an empty log it asks no keyring, since the founding enrols its
+/// signer's device in its own state and nothing is yet written to read;
+/// and an op `cella.enrols` lists, whose write enrols the device that
+/// signs it, as an invitation's take-up, begins with a device the keyring
+/// does not hold yet and reads as its reader to its end, `submit` asking
+/// the keyring after its state.
+pub fn begin(op: &str, actor: &str, envelope: &JsonB) {
     let at_begin = || format!("{op} refused at begin, before its state");
-    // The write names its device's key alone; the algorithm it signs on is
-    // its proof's, checked at `submit`.
+    let Some(s) = signed(&envelope.0) else {
+        refuse(
+            format!(
+                "{op} is not signed: a write begins with its request, device, salt, nonce and sig in hex"
+            ),
+            at_begin(),
+        );
+    };
+    open(op, actor, &s.device, || {
+        checked(op, actor, &s, at_begin);
+        let whole = Spi::connect(|c| {
+            let after = |by: &str| format!("{op} refused by {by} at begin, before its state");
+            spent(c, &s, &after);
+            let rows = spi(c.select("SELECT n FROM cella.head WHERE n > 0", Some(1), &[]));
+            if first::<i64>(rows).is_none() {
+                return true;
+            }
+            let Some(why) = unkeyed(c, guards_role(c), actor, &s) else {
+                return true;
+            };
+            let rows = spi(c.select(
+                "SELECT op FROM cella.enrols WHERE op = $1",
+                Some(1),
+                &[op.into()],
+            ));
+            if first::<String>(rows).is_none() {
+                refuse(why, after("the keyring"));
+            }
+            false
+        });
+        (Some((s.nonce.clone(), s.sig.clone())), whole)
+    });
+}
+
+/// Opens a dry run's write, unsigned: its state may be written and its
+/// items opened and judged, as a write's are, but it reads as its reader,
+/// since no member signed it, and `submit` refuses it, so it commits
+/// nothing.
+pub fn rehearse(op: &str, actor: &str, device: &[u8]) {
     if !Alg::Ed25519.fits(device) && !Alg::P256.fits(device) {
         refuse(
             format!(
                 "{op} names no device: a device is a public key, 32 bytes of Ed25519 or a P-256 point compressed in 33"
             ),
-            at_begin(),
+            format!("{op} refused at begin, before its state"),
         );
     }
+    open(op, actor, device, || (None, false));
+}
+
+/// Opens the write `begin` or `rehearse` asked for, once per transaction,
+/// `signed`, which gives the nonce and signature it checked and whether
+/// the write reads as a write's, run only once none is open.
+fn open(
+    op: &str,
+    actor: &str,
+    device: &[u8],
+    signed: impl FnOnce() -> (Option<(String, Vec<u8>)>, bool),
+) {
+    let at_begin = || format!("{op} refused at begin, before its state");
     if let Some(open) = begun() {
         refuse(
             format!(
@@ -322,6 +399,7 @@ pub fn begin(op: &str, actor: &str, device: &[u8]) {
             at_begin(),
         );
     }
+    let (signed, whole) = signed();
     let write = Context {
         op: op.into(),
         actor: actor.into(),
@@ -333,6 +411,8 @@ pub fn begin(op: &str, actor: &str, device: &[u8]) {
             write,
             sub: subtransaction(),
             settled: None,
+            signed,
+            whole,
         })
     });
     ITEMS.with(|i| i.borrow_mut().clear());
@@ -844,10 +924,10 @@ fn signed(v: &Value) -> Option<Signed> {
 }
 
 /// Checks what a write carries before the head's lock: that it is signed,
-/// that the transaction began it, by the same op, actor and device, and
-/// the member's signature over the scope, the op, the actor, the device,
-/// the salted request's digest and the nonce; returns the envelope and
-/// that digest.
+/// that the transaction began it, by the same op, actor, device, nonce and
+/// signature, and the member's signature over the scope, the op, the
+/// actor, the device, the salted request's digest and the nonce; returns
+/// the envelope and that digest.
 fn ingress(op: &str, actor: &str, envelope: &JsonB) -> (Signed, [u8; 32]) {
     let at_ingress = || format!("{op} refused at ingress, before any guard");
     let Some(s) = signed(&envelope.0) else {
@@ -862,7 +942,7 @@ fn ingress(op: &str, actor: &str, envelope: &JsonB) -> (Signed, [u8; 32]) {
     match begun() {
         None => refuse(
             format!(
-                "{op} was not begun: a write opens with cella.begin(op, actor, device) before its state"
+                "{op} was not begun: a write opens with cella.begin(op, actor, signed) before its state"
             ),
             at_ingress(),
         ),
@@ -881,6 +961,27 @@ fn ingress(op: &str, actor: &str, envelope: &JsonB) -> (Signed, [u8; 32]) {
         }
         Some(_) => {}
     }
+    match BEGUN.with(|b| b.borrow().as_ref().map(|b| b.signed.clone())) {
+        Some(None) => refuse(
+            format!("{op} was rehearsed, not begun: a dry run settles nothing"),
+            at_ingress(),
+        ),
+        Some(Some((nonce, sig))) if nonce != s.nonce || sig != s.sig => refuse(
+            format!(
+                "{op} is signed otherwise than the write this transaction began: a write settles with the signature it began with"
+            ),
+            at_ingress(),
+        ),
+        _ => {}
+    }
+    let request = checked(op, actor, &s, at_ingress);
+    (s, request)
+}
+
+/// The member's signature over the scope, the op, the actor, the device,
+/// the salted request's digest and the nonce, refused where it does not
+/// check, in the words `at` says where; returns that digest.
+fn checked(op: &str, actor: &str, s: &Signed, at: impl Fn() -> String) -> [u8; 32] {
     // The proof names the algorithm it signed on, Ed25519 where it names none,
     // and its signature is verified on that algorithm, never on one the key's
     // length suggests; the keyring checks under the head's lock that the
@@ -891,7 +992,7 @@ fn ingress(op: &str, actor: &str, envelope: &JsonB) -> (Signed, [u8; 32]) {
                 "{op} is signed on algorithm {}, which the notary does not verify: sign on ed25519 or p256",
                 s.alg.as_deref().unwrap_or_default()
             ),
-            at_ingress(),
+            at(),
         );
     };
     if !alg.fits(&s.device) {
@@ -902,12 +1003,12 @@ fn ingress(op: &str, actor: &str, envelope: &JsonB) -> (Signed, [u8; 32]) {
                 &hex(&s.device)[..16],
                 alg.said()
             ),
-            at_ingress(),
+            at(),
         );
     }
     let scope = scope();
     let request = sign::request_digest(&s.request, &s.salt)
-        .unwrap_or_else(|e| refuse(format!("the request: {e}"), at_ingress()));
+        .unwrap_or_else(|e| refuse(format!("the request: {e}"), at()));
     let asked = Request {
         scope: &scope,
         op,
@@ -923,10 +1024,10 @@ fn ingress(op: &str, actor: &str, envelope: &JsonB) -> (Signed, [u8; 32]) {
                 "{e}: {op} by its actor from device {}",
                 &hex(&s.device)[..16]
             ),
-            at_ingress(),
+            at(),
         );
     }
-    (s, request)
+    request
 }
 
 /// Under the head's lock, so a revocation or a use of the same nonce that
@@ -939,23 +1040,32 @@ fn admit(
     s: &Signed,
     after: &dyn Fn(&str) -> String,
 ) {
-    let current = keyring(c);
-    let why = {
-        let _as = AsGuards::enter(role);
-        let rows = spi(c.select(
-            &format!("SELECT {current}($1, $2, $3)"),
-            Some(1),
-            &[
-                actor.into(),
-                s.device.to_vec().into(),
-                s.named().unwrap_or(Alg::Ed25519).name().into(),
-            ],
-        ));
-        first::<String>(rows)
-    };
-    if let Some(why) = why {
+    if let Some(why) = unkeyed(c, role, actor, s) {
         refuse(why, after("the keyring"));
     }
+    spent(c, s, after);
+}
+
+/// Why the keyring holds the device no current key of the actor, or none
+/// where it does.
+fn unkeyed(c: &SpiClient<'_>, role: pg_sys::Oid, actor: &str, s: &Signed) -> Option<String> {
+    let current = keyring(c);
+    let _as = AsGuards::enter(role);
+    let rows = spi(c.select(
+        &format!("SELECT {current}($1, $2, $3)"),
+        Some(1),
+        &[
+            actor.into(),
+            s.device.to_vec().into(),
+            s.named().unwrap_or(Alg::Ed25519).name().into(),
+        ],
+    ));
+    first::<String>(rows)
+}
+
+/// Refuses a nonce a receipt of the device already holds: a signature
+/// counts once.
+fn spent(c: &SpiClient<'_>, s: &Signed, after: &dyn Fn(&str) -> String) {
     let used = spi(c.select(
         "SELECT n FROM cella.receipt WHERE device = $1 AND nonce = $2",
         Some(1),
@@ -1054,7 +1164,7 @@ fn open_item_now() -> Option<usize> {
 pub fn open_item(place: i32) {
     let Some(open) = begun() else {
         refuse(
-            "an item is opened only in a write: a call opens with cella.begin(op, actor, device) before its items",
+            "an item is opened only in a write: a call opens with cella.begin(op, actor, signed) before its items",
             "refused at ingress, before any guard",
         );
     };
@@ -1130,7 +1240,7 @@ pub fn open_item(place: i32) {
 pub fn judge_item(payload: &JsonB) {
     let Some(open) = begun() else {
         refuse(
-            "an item is judged only in a write: a call opens with cella.begin(op, actor, device) before its items",
+            "an item is judged only in a write: a call opens with cella.begin(op, actor, signed) before its items",
             "refused at ingress, before any guard",
         );
     };

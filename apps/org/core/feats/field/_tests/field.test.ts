@@ -199,9 +199,10 @@ test('a collection reads its fields in the circles its reader reads, and values 
     assert.deepEqual((await defined(db, 'tasks')).map((f) => f.id), ['fd-0001', 'fd-0002'])
     assert.deepEqual(Object.keys(await valued(db, 'tasks', ['t-1001', 't-1003'])), ['t-1001'])
     assert.deepEqual(await fields(db, 'tasks/t-1003'), [])
-    // On the app's role, signed in as no one, saying it writes: still
-    // nothing, since a connection's own setting opens no read.
-    await db.query(`SET LOCAL ROLE cella_app; SET LOCAL cella.actor = ''; SET LOCAL cella.writing = on`)
+    // On the app's role, signed in as no one, reading as a write's, which
+    // only a superuser may set: still nothing, since field's reads ask the
+    // reader, never `cella.writing()`.
+    await db.query(`SET LOCAL cella.writing = on; SET LOCAL ROLE cella_app; SET LOCAL cella.actor = ''`)
     assert.deepEqual(await defined(db, 'tasks'), [])
     assert.deepEqual(await valued(db, 'tasks', ['t-1001']), {})
     assert.deepEqual(await fields(db, 'tasks/t-1001'), [])

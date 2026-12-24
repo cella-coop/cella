@@ -132,8 +132,8 @@ INSERT INTO cella.guard (op, fn, owner) VALUES
 -- the feat names as reading its records there (`cella.reading`,
 -- `cella.circles`), each asked of `cella.reader()`. It never asks the
 -- current user, which in field's reads, running as their owner, is the
--- owner, nor `cella.writing()`, a setting any connection may make, so no
--- caller reads past it by saying it writes. No one reads a record in no
+-- owner, nor `cella.writing()`, true inside every signed write, so no
+-- caller reads past it by asking inside one. No one reads a record in no
 -- circle.
 CREATE FUNCTION field.reads(feat text, circle text) RETURNS boolean
 LANGUAGE sql STABLE SET search_path = pg_catalog, pg_temp

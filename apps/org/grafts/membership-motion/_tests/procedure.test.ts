@@ -138,12 +138,13 @@ test('a secret ballot\'s tally is sealed to the app until its close, and to whoe
   await vote('m-2026-106', 'hugo', 'against')
   // What the app reads of it, for camille, who holds no mandate here and
   // so reads no motion of ag, or in a write's transaction, which reads
-  // the whole.
+  // the whole, as a superuser's `cella.writing` stands for below the
+  // notary, set before the app's role, which may not set it.
   const tally = async (writing = false) => {
     await db.query('BEGIN')
     try {
+      await db.query(`SELECT set_config('cella.actor', $1, true), set_config('cella.writing', $2, true)`, [at('camille'), writing ? 'on' : 'off'])
       await db.query('SET LOCAL ROLE cella_app')
-      await db.query(`SELECT set_config('cella.actor', $1, true), set_config('cella.writing', $2, true)`, [at('camille'), writing ? 'on' : ''])
       return (await db.query('SELECT passes, counted, given, quorate FROM motion.tally($1)', ['m-2026-106'])).rows[0]
     } finally {
       await db.query('ROLLBACK')

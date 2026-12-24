@@ -656,7 +656,7 @@ const head = async () => Number((await su.query('SELECT max(n) AS n FROM cella.l
 // one. Inès, who reads Web's tasks and none of Brand's, connected as the
 // app, asks `field.fields`, `field.valued` and `field.defined` for that
 // task and for Brand's tasks by name, and reads no field and no value of
-// them, even with her connection set to say it writes, nor does a person
+// them, nor may she set her connection to say it writes, nor does a person
 // signed in with no mandate; Sofia reads them. No read takes a circle
 // from its caller.
 test('a reader who cannot read a task reads no custom field or value of it, calling field\'s reads directly', async () => {
@@ -670,10 +670,10 @@ test('a reader who cannot read a task reads no custom field or value of it, call
     settled(await fill({ field, record: ref, value: 'For print' }, as(sofia)))
     return field
   })
-  const asks = async (actor: string, writes = false) => {
+  const asks = async (actor: string) => {
     await reader.query('BEGIN')
     try {
-      await reader.query(`SELECT set_config('cella.actor', $1, true), set_config('cella.writing', $2, true)`, [actor, writes ? 'on' : 'off'])
+      await reader.query(`SELECT set_config('cella.actor', $1, true)`, [actor])
       const one = async <R>(sql: string, args: unknown[]) => (await reader.query(sql, args)).rows[0].r as R
       return {
         fields: (await one<{ id: string; value: unknown }[]>('SELECT field.fields($1) AS r', [ref])).filter((f) => f.id === field).map((f) => f.value),
@@ -687,7 +687,12 @@ test('a reader who cannot read a task reads no custom field or value of it, call
   assert.deepEqual(await asks(sofia), { fields: ['For print'], valued: 'For print', defined: true }, 'Sofia, who reads Brand\'s tasks, reads its brief')
   assert.deepEqual(await asks(ines), { fields: [], valued: null, defined: false }, 'Inès, who reads none of Brand\'s tasks, reads no field and no value of one')
   assert.deepEqual(await asks(nobody), { fields: [], valued: null, defined: false }, `${nobody} reads none`)
-  assert.deepEqual(await asks(ines, true), { fields: [], valued: null, defined: false }, 'Inès reads none of it by setting her connection to say it writes')
+  await reader.query('BEGIN')
+  try {
+    await assert.rejects(reader.query(`SELECT set_config('cella.writing', 'on', true)`), /permission denied to set parameter "cella.writing"/, 'Inès cannot set her connection to say it writes')
+  } finally {
+    await reader.query('ROLLBACK')
+  }
   await assert.rejects(reader.query(`SELECT field.fields($1, 'brand')`, [ref]), /does not exist/)
   await assert.rejects(reader.query(`SELECT field.valued($1::text[], ARRAY['brand'])`, [[ref]]), /does not exist/)
   await assert.rejects(reader.query(`SELECT field.defined('tasks', ARRAY['brand'])`), /does not exist/)

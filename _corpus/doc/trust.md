@@ -97,7 +97,8 @@ sequenceDiagram
   D->>A: request, signed
   A->>A: permission check
   rect rgba(128, 128, 128, 0.15)
-    A->>N: begin; select cella.begin(op, actor, device)
+    A->>N: begin; select cella.begin(op, actor, signed request)
+    N->>N: signature, device and nonce checked; the transaction is a write's
     A->>P: state change, which only a begun transaction may write
     A->>N: select cella.submit(op, payload, actor, signed request)
     N->>N: signature, device and nonce checked; guards; receipt and verdict signed and appended
@@ -110,10 +111,10 @@ sequenceDiagram
 - **The member signs every decision on their device** (WebCrypto Ed25519):
   a domain-separated message naming the scope, the action, the actor, the
   device, the digest of the request and a single-use nonce
-  ([signatures](signatures.md)). `submit` checks it before any guard runs:
-  the signature, then, under the log's head lock, that the device is a
-  current key of the actor (the keyring, the `person` feat's) and that its
-  nonce was never counted. A forged signature, a revoked or another
+  ([signatures](signatures.md)). `begin` checks it before any state, and
+  `submit` again before any guard runs: the signature, then, under the
+  log's head lock, that the device is a current key of the actor (the
+  keyring, the `person` feat's) and that its nonce was never counted. A forged signature, a revoked or another
   member's device, a reused nonce, a request swapped under a valid
   signature or a payload restating the request otherwise is refused, and
   no verdict number is used. Each receipt keeps the request's salt for
@@ -234,9 +235,18 @@ sequenceDiagram
   another check its copy without replaying the whole log, its signed tree
   heads naming the checkpoints' state hashes at the entries they cover.
 - **State changes only inside a write.** The handler opens its
-  transaction with `cella.begin(op, actor, device)` before any state, and
-  `submit` settles only the write begun, by the same action, actor and
-  device. Every table a feat or a graft makes is registered in
+  transaction with `cella.begin(op, actor, signed)` before any state, the
+  signed request `submit` takes: `begin` checks its signature over the
+  action, the actor and the device, that its nonce was never counted and
+  that the device is a current key of the actor, and refuses it
+  otherwise, so no transaction opens a write without a member's
+  signature for it. Two writes sign with a device the keyring does not
+  hold as they begin: the founding, on an empty log, and an invitation's
+  take-up, whose op its slice lists as enrolling its signer
+  (`cella.lets_enrol`); each enrols that device in its own state, and
+  `submit` asks the keyring after it (how each reads is below). `submit`
+  settles only the write begun, by the same action, actor, device, nonce
+  and signature. Every table a feat or a graft makes is registered in
   `cella.state` as it is made, and the notary's constraint trigger on it
   refuses (SQLSTATE `09000`) a row inserted, updated or deleted, or a
   truncate, in a transaction no `begin` opened. A begun transaction
@@ -366,7 +376,7 @@ sequenceDiagram
   alone before any query, so it clears itself at commit or rollback and
   no connection goes back to the pool reading as anyone; a write's
   transaction is its borrow's, and `write` sets the actor again in it
-  with `cella.writing` (`cella.reader()`). Reading follows the mandates: every
+  (`cella.reader()`). Reading follows the mandates: every
   record table keeps row-level security for the app role, core's
   row-level policy by its owning circle, and a person reads a record
   only by a mandate whose scope covers that circle, for `read`, the
@@ -401,8 +411,17 @@ sequenceDiagram
   ([ballots](../../apps/org/feats/motion/index.md#ballots)). A write's
   transaction reads the whole state, whoever asked for it (`cella.writing()`):
   the notary judges whether they may, and a write's state must not depend
-  on who wrote it. What a command decides on it loads before that
-  transaction, as its reader, under these policies: a record they cannot
+  on who wrote it. A transaction is a write's only where `cella.begin`
+  opened it after checking the write's signature, its device a current
+  key of the actor, as the notary's own state says, never a setting a
+  role sets: the app's role setting `cella.writing` by hand is refused,
+  since only a superuser may set it, and reads no payslip or secret
+  ballot it could not before. A dry run, which no one signs, opens with
+  `cella.rehearse` and reads as its reader, and so does an invitation's
+  take-up, whose device the keyring does not hold as it begins; the
+  founding, on an empty log, reads as a write's, nothing being written
+  yet. What a command decides on it loads before that transaction, as
+  its reader, under these policies: a record they cannot
   read is refused as a missing one is, in the same words, so a refusal
   never tells that a record exists. Every slice's handlers load so,
   feats', core feats' and grafts' alike
@@ -908,10 +927,13 @@ What the build does not yet do, and what lifts each:
   to the member; until the
   native client (rung 4) nothing stops a host serving code that signs
   something else with the keys it serves code to.
-- **The host sets the reader.** The app role may set `cella.actor` and
-  `cella.writing` itself, so the row-level policies hold the server's own code to
-  what each person may read, not a hostile host; the native client
-  (rung 4) and the host's trust (A2) lift this.
+- **The host sets the reader.** The app role may set `cella.actor`
+  itself, so the row-level policies hold the server's own code to what
+  each person may read, not a hostile host; the native client (rung 4)
+  and the host's trust (A2) lift this. It reads the whole state only
+  inside a write a member signed: `cella.writing()` is the notary's begun
+  state, and `begin` checks the write's signature, its nonce and its
+  device before it opens one.
 - **Some of what concerns a person is every member's.** The register of
   members, who holds how many shares, and the journal's entries with
   their lines on the coop's own accounts are read by every member, so

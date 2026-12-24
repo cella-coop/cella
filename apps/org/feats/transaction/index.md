@@ -1,6 +1,6 @@
 +++
 title = "Transaction"
-updated = 2026-12-23
+updated = 2026-12-24
 +++
 
 The journal: every movement of money in the coop, as balanced
@@ -378,7 +378,9 @@ refuse refused in the rule's words, its reason and its fix with the
 values it read. The append
 writes the entry evolve made, under its id, and its lines, a person's
 line with the figure the command names, which the log keeps only as its
-commitment. An entry's version is the journal's counter as read: an
+commitment, and takes the transaction's receipt without reading the
+entry back, so a dry run, which reads as its reader, makes an entry its
+reader may not read. An entry's version is the journal's counter as read: an
 append over a journal another posting moved since is refused as a
 serialization failure, and `write` runs the whole write again on the
 moved journal. Only transaction writes journal lines. A body's save

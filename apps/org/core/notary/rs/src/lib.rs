@@ -122,6 +122,13 @@ pub(crate) static TIMEZONE: GucSetting<Option<CString>> = GucSetting::<Option<CS
 /// state table refuses a row no submitting transaction writes.
 pub(crate) static UNBOUND: GucSetting<bool> = GucSetting::<bool>::new(false);
 
+/// Whether the session reads as a write's outside a write: a superuser's,
+/// for a slice test, which reads a policy as a write's transaction does,
+/// below the notary. Off, only a write `cella.begin` opened, its signature
+/// checked, reads as a write's (`cella.writing()`); the app's role cannot
+/// set it.
+pub(crate) static WRITING: GucSetting<bool> = GucSetting::<bool>::new(false);
+
 /// Whether a fold is redacting: a superuser's, set by `cella.fold_erasures`
 /// around the redaction it replays, so the fold's redaction is the
 /// notary's (`cella.redacting()`), as the write it folds redacted.
@@ -190,6 +197,14 @@ pub extern "C-unwind" fn _PG_init() {
         c"Whether state may be written outside a write",
         c"a superuser's, for migrations and slice tests; off, a registered state table refuses a row no submitting transaction writes",
         &UNBOUND,
+        GucContext::Suset,
+        GucFlags::default(),
+    );
+    GucRegistry::define_bool_guc(
+        c"cella.writing",
+        c"Whether the session reads as a write's outside a write",
+        c"a superuser's, for slice tests; off, only a write cella.begin opened, its signature checked, reads as a write's",
+        &WRITING,
         GucContext::Suset,
         GucFlags::default(),
     );

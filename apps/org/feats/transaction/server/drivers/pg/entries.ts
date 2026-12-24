@@ -41,16 +41,19 @@ export const postgres: OpenEntries = (tx: Db): Entries => ({
   // The insert reads the counter as the statement starts, and the
   // journal's trigger numbers the entry under its lock, so an append over
   // a journal moved since writes nothing, or is refused by the trigger.
+  // The receipt it takes is the transaction's, read without reading the
+  // entry back, so a dry run, which reads as its reader, makes an entry
+  // its reader may not read.
   async append(next, last, figures) {
-    const { rows } = await tx.query<{ receipt: string }>(
+    const { rowCount } = await tx.query(
       `INSERT INTO transaction.entry (id, date, label, corrects, receipt, currency)
-       SELECT $1, $2, $3, $4, cella.receipt(), $5 FROM transaction.journal WHERE last = $6
-       RETURNING receipt`,
+       SELECT $1, $2, $3, $4, cella.receipt(), $5 FROM transaction.journal WHERE last = $6`,
       [next.id, next.date, next.label, next.corrects, next.currency, last],
     )
-    if (!rows[0]) {
+    if (!rowCount) {
       return null
     }
+    const { rows } = await tx.query<{ receipt: string }>('SELECT cella.receipt()::text AS receipt')
     const lines = next.lines.map((l, i) => ({ account: l.account, side: l.side, cents: typeof l.amount === 'number' ? l.amount : figures[i], person: l.person }))
     await tx.query(
       `INSERT INTO transaction.line (entry, n, account, side, amount, person)

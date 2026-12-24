@@ -1,6 +1,6 @@
 +++
 title = "Web shell"
-updated = 2026-12-20
+updated = 2026-12-24
 +++
 
 The web shell (`apps/org/core/shells/web`, `@cella/org`) is the org
@@ -310,7 +310,10 @@ is counted against it. A budget names three measures:
 - `reads`, the fetches the route's script asks for before it is ready,
   counted as they are asked, so one still on its way counts, set to the
   measured count, so a read moved from the server to the browser, or a
-  new one before the page is ready, fails it;
+  new one before the page is ready, fails it; a record page's presence
+  post, which says where the page is and reads nothing, is no read and
+  is not counted, so the presence stream's own address leaves the
+  record's budget as it was;
 - `ready`, in milliseconds, set to about four times the measured median:
   the box runs other builders' gates beside it, so a time is only as
   steady as the load it shares, and the median of five, after a load

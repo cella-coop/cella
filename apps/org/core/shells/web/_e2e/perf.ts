@@ -40,7 +40,9 @@ export type Budget = { ready: number; js: number; reads: number }
 // Records, in the page, when the root layout marked it hydrated, its
 // largest paint so far, and when its script asked for each fetch, as it
 // asked, never as it was answered, so a read still on its way when the
-// page is measured counts. Its resource-timing buffer holds `entries`,
+// page is measured counts; a record page's presence post, which says
+// where the page is and reads nothing, is no read and is not counted.
+// Its resource-timing buffer holds `entries`,
 // past the browser's 250, so each script of a heavy route is counted;
 // one that filled it all the same is marked full, its entries no measure.
 const watch = (entries: number) => {
@@ -49,8 +51,12 @@ const watch = (entries: number) => {
   performance.setResourceTimingBufferSize(entries)
   performance.addEventListener('resourcetimingbufferfull', () => (w.__full = true))
   const fetching = window.fetch
+  const presence = /\/presence\/(here|point|caret)$/
   window.fetch = function (...args: Parameters<typeof fetch>) {
-    w.__fetches.push(performance.now())
+    const [input, init] = args
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+    const method = (init?.method ?? (typeof input === 'object' && 'method' in input ? input.method : 'GET')).toUpperCase()
+    if (!(method === 'POST' && presence.test(new URL(url, location.href).pathname))) w.__fetches.push(performance.now())
     return fetching.apply(this, args)
   }
   new PerformanceObserver((l) => {

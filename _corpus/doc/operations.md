@@ -307,7 +307,10 @@ verdict, pass or fail, is a git note on the candidate's commit under
 `refs/notes/qualify`, naming the green commit it was judged against,
 each flake with its browser and, for a failure, each scenario that
 failed again, and pushed to the forge with `--remote`, where `cella
-release` reads it. A failure on main is fixed first, as a red main is,
+release` reads it. A qualify whose cluster will not start, its part
+`db`, has judged nothing of the candidate: it fails saying why and
+records no note, so the box's next run qualifies the same head again
+rather than taking it as judged. A failure on main is fixed first, as a red main is,
 and a flake is a fault too: the doctor reads the flakes a note names
 and plans the fix of each.
 

@@ -28,6 +28,10 @@ const MODULE: &str = "module";
 /// passes only where it builds (operations.md, Releases).
 const PACKAGE: &str = "cella-org";
 
+/// The part a cluster that will not start fails, before any part judges
+/// the candidate: it records no verdict (operations.md, Releases).
+const DB: &str = "db";
+
 /// What the preview's sign-in must show: the heading it gives the fixture
 /// members under `CELLA_DEV`, as `cella preview serve` serves it.
 const PREVIEW_MARK: &str = "Test accounts";
@@ -213,7 +217,9 @@ fn qualify(repo: &Repo, steps: &Steps, q: &Qualify) -> Result {
 
 /// Records a judgement as the candidate's note, naming the part that
 /// failed and each scenario that failed in it, pushes it where a remote is
-/// named, and answers as `settle` does.
+/// named, and answers as `settle` does. A cluster that would not start has
+/// judged nothing, so it fails saying so and records no note, and the next
+/// run qualifies the same commit again.
 fn conclude(
     root: &Path,
     head: &str,
@@ -222,6 +228,15 @@ fn conclude(
     judged: Judged,
     follow: Option<impl FnOnce() -> Result>,
 ) -> Result {
+    if let Err((DB, fail)) = judged {
+        let why = fail.msg.map_or(String::new(), |m| format!(": {m}"));
+        return Err(Fail {
+            msg: Some(format!(
+                "the cluster would not start{why}; that judges nothing of {head}, so no verdict is recorded and the next run qualifies it again"
+            )),
+            ..fail
+        });
+    }
     if let Err((part, fail)) = &judged {
         record.failed = Some((*part).to_owned());
         record.scenarios.clone_from(&fail.failed);
@@ -252,9 +267,9 @@ type Judged = std::result::Result<(), (&'static str, Fail)>;
 /// found stopped it stops again after, pass or fail; one that will not
 /// start fails the part `db`.
 fn clustered(repo: &Repo, steps: &Steps, judge: impl FnOnce() -> Judged) -> Judged {
-    let ran = Dev::new(repo).running().map_err(|f| ("db", f))?;
+    let ran = Dev::new(repo).running().map_err(|f| (DB, f))?;
     let judged = db::run(repo, steps, Db::Start)
-        .map_err(|f| ("db", f))
+        .map_err(|f| (DB, f))
         .and_then(|()| judge());
     if !ran {
         // Its failure is said by its step, and judges nothing of the candidate.
@@ -553,7 +568,7 @@ fn git(root: &Path, args: &[&str]) -> Result<String> {
 #[cfg(test)]
 mod tests {
     use super::{
-        NOTES, Part, Record, conclude, git, judge, last_green, note, parts, passed, settle,
+        DB, NOTES, Part, Record, conclude, git, judge, last_green, note, parts, passed, settle,
         write_note,
     };
     use crate::repo::Repo;
@@ -785,6 +800,51 @@ mod tests {
         assert!(text.contains("verdict: fail\n"), "{text}");
         assert!(text.contains("failed: package\n"), "{text}");
         assert!(!text.contains("failed scenarios:"), "{text}");
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_cluster_that_will_not_start_records_no_verdict_and_a_test_failure_does() {
+        let root = scratch("db");
+        let head = commit(&root, "a");
+        let record = || Record {
+            against: None,
+            preview: None,
+            failed: None,
+            scenarios: Vec::new(),
+            flaky: Vec::new(),
+        };
+        // As clustered() answers where pg_ctl could not start the server.
+        let judged = Err((DB, Fail::new("pg_ctl: could not start server")));
+        let answer = conclude(
+            &root,
+            &head,
+            record(),
+            None,
+            judged,
+            None::<fn() -> crate::run::Result>,
+        );
+        let msg = answer.unwrap_err().msg.unwrap();
+        assert!(msg.contains("could not start server"), "{msg}");
+        assert!(msg.contains("no verdict is recorded"), "{msg}");
+        assert_eq!(
+            note(&root, &head).unwrap(),
+            None,
+            "a db failure notes nothing"
+        );
+        // A part that judged the candidate and failed records its verdict.
+        let judged = judge(vec![("test", Box::new(|| Err(Fail::new("e2e failed"))))]);
+        let answer = conclude(
+            &root,
+            &head,
+            record(),
+            None,
+            judged,
+            None::<fn() -> crate::run::Result>,
+        );
+        assert!(answer.is_err());
+        let text = note(&root, &head).unwrap().unwrap();
+        assert!(text.contains("failed: test\n"), "{text}");
         let _ = fs::remove_dir_all(&root);
     }
 

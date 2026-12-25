@@ -1,6 +1,6 @@
 +++
 title = "Circle"
-updated = 2026-12-24
+updated = 2026-12-25
 +++
 
 Core's circles: the coop's structure and the authority that flows
@@ -272,6 +272,29 @@ record is theirs stays, and a right is never the authority a read asks
 (`circle_person.covered`), so it opens no one else's rows. It reaches the
 whole coop, is issued under no mandate, and no mandate is issued under
 it.
+
+*Proposed*: rights retire into mandates. Each row of the table below
+becomes a mandate scoped to the holder's own (`{scope: holder}`), but
+two. `upload-file` becomes a mandate the org grants with no scope,
+since an upload writes a new file of the org's and no one's record, as
+today; and `accept-invitation` becomes no mandate at all: the power
+retires, and an invitation's acceptance is authorised by its link, a
+check `link` membership's acceptance declares beside `first` and
+`host`, judged by `membership.accepts` as the acceptance is today, so
+`person` holds only what the law gives. Where
+the law prescribes it, it is a legal mandate the jurisdiction pack
+issues to the grantee the law names: the members of the root circle,
+cella's built-in name for the assembly, whose members are the org's
+active members; the members of every circle; or, for what the law gives
+a person over their own where no circle counts them, `person`, the one
+grantee no circle holds. Where it does not, it is a mandate the org
+grants to the grantee it chooses, a role, a circle's members or every
+circle's, which a template may carry and cella grants to no one. A
+person is a member of a circle, the built-in participant role and
+Lanterne's member role giving way to the grantee of a circle's
+members, and `circle.right` with `circle_person.entitled` go
+([every power from a
+mandate](../../../../../_corpus/doc/architecture.md#every-power-from-a-mandate)).
 
 | Right | Power | Actions |
 |---|---|---|

@@ -15,8 +15,9 @@ export interface Ask {
 
 // What a write's post is answered with, as `write.ts` in the shell says:
 // what to sign, or the outcome with the status a plain HTTP answer would
-// carry; a save that is no write of the log's names no outcome.
-export type Answer = { sign: Ask } | { done?: Outcome; status: number }
+// carry; a save that is no write of the log's names no outcome, and a
+// write taken back before it left was never sent (`dropped`).
+export type Answer = { sign: Ask } | { done?: Outcome; status: number; dropped?: true }
 
 export const failed = (status: number, reason: string, state: Outcome['state'] = 'failed'): Answer => ({
   status,
@@ -38,6 +39,14 @@ export const lost = () =>
 // its element was made, and this one was never posted.
 export const skipped = () => failed(409, 'a newer change to it was made before this one was sent')
 
+// What a write taken back before it left is answered by, as a create is
+// when New's dialog closes: nothing was sent, so there is no outcome to
+// show.
+export const dropped = (): Answer => ({ status: 409, dropped: true })
+
+// Whether a write's answer is that it was taken back and never sent.
+export const unsent = (a: Answer): boolean => 'dropped' in a && a.dropped === true
+
 // Posts a write, as every form and drop does, and signs what the server
 // asks with the device this browser keeps: the write itself, then each
 // write that reacts to it. `start` is its first post, the page's `write`
@@ -45,9 +54,24 @@ export const skipped = () => failed(409, 'a newer change to it was made before t
 // the run it answers. Each signature is made here, by the key this
 // browser made or was given, and never leaves it. Ends with the write's
 // outcome. A first post that got no answer is sent once more (`retried`).
-export async function post(start: () => Promise<Answer>, prove: (run: string, proof: string) => Promise<Answer>): Promise<Answer> {
+// A write `withdrawn` says was taken back before its first post, or
+// before its own proof, the post that makes it, is never sent or signed
+// (`dropped`); once that proof has left it settles as any write.
+export async function post(
+  start: () => Promise<Answer>,
+  prove: (run: string, proof: string) => Promise<Answer>,
+  withdrawn: () => boolean = () => false,
+): Promise<Answer> {
+  if (withdrawn()) {
+    return dropped()
+  }
   let answer = await retried(start)
+  let proved = false
   while ('sign' in answer) {
+    if (!proved && withdrawn()) {
+      return dropped()
+    }
+    proved = true
     const ask = answer.sign
     const device = await held(ask.scope, ask.device)
     if (!device || device.address !== ask.actor) {

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Component, Snippet } from 'svelte'
+  import { onMount, type Component, type Snippet } from 'svelte'
   import { inCreate } from '../hooks/useCreate.ts'
   import { useForm } from '../hooks/useForm.ts'
   import { useRefusals } from '../hooks/useRefusals.ts'
@@ -8,8 +8,8 @@
   import { tipped } from '../attachments/tip.ts'
   import Warning from 'phosphor-svelte/lib/Warning'
   import Icon from './Icon.svelte'
-  import { fielded, formOf } from '../models/bound.ts'
-  import { took, type Answer } from '../post.ts'
+  import { fielded, formOf, keyField } from '../models/bound.ts'
+  import { took, unsent, type Answer } from '../post.ts'
   import Button from './Button.svelte'
   import { verb } from '../verbs.ts'
 
@@ -21,7 +21,7 @@
   // value follows the page's data. Under New's dialog (`useCreate`) it is
   // a create form: it ends in Cancel beside its button, a settled write
   // closes the dialog, and a refusal stays in it, saying why, with what
-  // was typed.
+  // was typed; closing it takes back a create not yet sent.
   let {
     action,
     submit,
@@ -96,6 +96,23 @@
   const n = $props.id()
   const remote = $derived(writes.route.form(action, n))
   form.bind(() => formOf(remote.action))
+  // Its next post's idempotency key, made once it is drawn in the browser.
+  onMount(() => form.renew())
+
+  // Its write kept as it leaves, where a closed tab's could be posted
+  // again: one drawn on a record's page, judged by the record read it was
+  // made over, and a create, by its key alone; never one carrying a file,
+  // which no draft holds.
+  const keeping = (entries: FormData, fields: Record<string, string | string[]>) => {
+    const key = entries.get(form.name(keyField))
+    const judge = record ? 'record' : create || creates ? 'key' : null
+    const files = [...entries.values()].some((v) => typeof v !== 'string' && (v.size > 0 || v.name !== ''))
+    if (!judge || files || typeof key !== 'string' || !key) {
+      return null
+    }
+    const pairs = Object.entries(fields).flatMap(([name, v]) => [v].flat().map((x): [string, string] => [name, x]))
+    return writes.keep(action, pairs, { path: record?.address() ?? location.pathname, judge, was: record?.stamp(), label: submit ?? action }, key)
+  }
 
   // The fields a refused write names as already written.
   const spent = (a: Answer): string[] => {
@@ -116,17 +133,26 @@
       try {
         // Pinned to the record it was made on, however long it waits.
         const route = writes.route.pin()
+        // A create the dialog's Cancel, Escape or a click outside takes
+        // back before it leaves is never sent, however long it waited.
+        const withdrawn = create?.since()
         const posting = () =>
-          writes.post(async () => {
-            await f.submit().updates()
-            return f.result as Answer
-          }, route)
+          writes.post(
+            async () => {
+              await f.submit().updates()
+              return f.result as Answer
+            },
+            route,
+            withdrawn,
+          )
         // A write its record's page predicts shows its result at once, one
         // write per record at a time (`intend`); any other, a create or a
         // verdict among them, once it settles, sent behind the record's
         // predicted writes under way (`after`).
         // Its page predicts it from the fields this form submits.
-        const fields = fielded(new FormData(f.element), formOf(remote.action))
+        const entries = new FormData(f.element)
+        const fields = fielded(entries, formOf(remote.action))
+        const kept = keeping(entries, fields)
         const predicted = creates || verdict ? null : record?.intends(action, writes.actor, fields)
         let answer: Answer
         if (predicted) {
@@ -136,6 +162,10 @@
           const behind = record?.after(action)
           answer = await writes.shown(behind ? behind.posting(posting)() : posting())
           await behind?.finish(answer)
+        }
+        kept?.settle(answer)
+        if (unsent(answer)) {
+          return
         }
         if (took(answer)) {
           if (reset) {
@@ -156,6 +186,7 @@
           }
         }
       } finally {
+        form.renew()
         form.done()
       }
     }),
@@ -192,6 +223,7 @@
       {@render mark()}
     </div>
   {/if}
+  <input type="hidden" name={form.name(keyField)} value={form.once} />
 </form>
 
 <style>

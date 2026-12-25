@@ -35,6 +35,30 @@ export class DragState {
   // takes the focus back there once the list has moved it.
   moved: { list: string; key: string; to: number } | null = $state(null)
 
+  // Who speaks what is announced after the drag has ended, as how a
+  // move's write ended (`say`): each group's live region, by its group.
+  #ears = new Map<string, () => void>()
+
+  // `ear` speaks the announcements `say` makes for `group`; returns what
+  // stops it.
+  listen(group: string, ear: () => void): () => void {
+    this.#ears.set(group, ear)
+    return () => {
+      if (this.#ears.get(group) === ear) {
+        this.#ears.delete(group)
+      }
+    }
+  }
+
+  // Announces `text` once the drag has ended, as a move's outcome, by
+  // the live region of `group`, or of the first group listening where
+  // the move was made from a menu and not by a drag.
+  say(text: string, group?: string) {
+    this.announcement = text
+    const ear = group === undefined ? this.#ears.values().next().value : this.#ears.get(group)
+    ear?.()
+  }
+
   // An item moved a place by the keyboard, announced.
   nudge(list: string, key: string, label: string, to: number, length: number) {
     this.moved = { list, key, to }
@@ -87,12 +111,15 @@ export class DragState {
     this.announcement = this.carry.target ? `Over ${this.carry.target}.` : `Back over ${this.carry.origin}.`
   }
 
+  // A carried item let go: where it lands is its write's to say, so the
+  // live region says it is moving, never that it was dropped, until the
+  // write answers (`MoveState`).
   land(): Transfer | null {
     const keyboard = this.carry.mode === 'keyboard'
     const done = land(this.carry)
     this.carry = done.carry
     if (keyboard) {
-      this.announcement = done.transfer ? `Dropped in ${done.transfer.to}.` : 'Dropped where it was.'
+      this.announcement = done.transfer ? `Moving to ${done.transfer.to}.` : 'Dropped where it was.'
     }
     return done.transfer
   }

@@ -634,6 +634,35 @@ test("a slice's request outside the kit's write path is refused; the kit and cor
   assert.deepEqual(problems('apps/org/core/libs/body/ts/src/hooks/LiveState.svelte.ts', "export const save = () => fetch('/x', { method: 'POST' })\n", false), [])
 })
 
+test("a write sent to a row of its page by a bare writes.send is refused, naming it and intend; a board's drop through intend passes", () => {
+  const kit = 'apps/org/core/libs/ui/ts/src/components/Collection.svelte'
+  // The drop as it was: posted, and its outcome shown in the shell alone.
+  const dropped = problems(kit, component("  async function move(id: string, write: string, to: string) {\n    await writes.shown(writes.send(write, [['to', to]], id))\n  }"), true)
+  assert.equal(dropped.length, 1, dropped.join('\n'))
+  assert.match(dropped[0], /Collection\.svelte:3: sends a write no element draws, write to a row of its page by a bare writes\.send, its answer read by nothing but the shell's outcome.*post it through the row's intend/)
+  // A slice's hook, a state class's private writes, and one fired with
+  // no await, each refused.
+  const hook = 'apps/org/feats/task/client/hooks/LaneState.svelte.ts'
+  assert.match(problems(hook, "export class LaneState {\n  move = async (id: string) => {\n    await this.#writes.send('move', [['to', 'done']], id)\n  }\n}\n", false)[0], /LaneState\.svelte\.ts:3: sends a write no element draws, 'move' to a row/)
+  assert.match(problems(hook, "export class LaneState {\n  move = (id: string) => {\n    this.writes.send('move', [], id, undefined, route)\n  }\n}\n", false)[0], /sends a write no element draws/)
+  // Through the card's intent, its answer read, handed to a caller, a
+  // write to a record of another collection, one naming no item, a
+  // comment and WriteState itself: each passes.
+  const passing = [
+    "  const go = () => writes.intend(held, to, () => writes.send(write, [['to', to]], id, undefined, route))",
+    "  async function keep() {\n    const answer = await writes.shown(writes.send(write, [['to', to]], id))\n  }",
+    "  const save = (write: string, fields: [string, string][]) => writes.send(write, fields, id, collection())",
+    "  async function keep() {\n    await writes.shown(writes.send('view', [['name', n]], shell.lens.id, 'circles'))\n  }",
+    "  async function propose() {\n    await writes.shown(writes.send(action, fields))\n  }",
+    "  // await writes.shown(writes.send(write, [['to', to]], id))",
+  ]
+  for (const script of passing) {
+    assert.deepEqual(problems(kit, component(script), true), [], script)
+  }
+  assert.deepEqual(problems('apps/org/core/libs/ui/ts/src/hooks/WriteState.svelte.ts', "export class WriteState {\n  async go(id: string) {\n    await this.send('x', [], id)\n    await writes.send('x', [], id)\n  }\n}\n", true), [])
+  assert.deepEqual(problems('apps/org/core/libs/ui/ts/_tests/move.test.ts', "await writes.send('x', [], 'a')\n", true), [])
+})
+
 test('an amount shown with no currency named is refused; one naming its record\'s, its document\'s or the base passes; the UI core is exempt', () => {
   const block = 'apps/org/feats/invoice/src/app/blocks/Payments.svelte'
   const app = 'apps/org/grafts/contact-invoice/src/app/index.ts'

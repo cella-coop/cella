@@ -6,7 +6,7 @@
   import type { DrawerPanel, Tone } from '../models/view.ts'
   import { useShell } from '../hooks/useShell.ts'
   import { scroller, typing } from '../models/keys.ts'
-  import { pending } from '../attachments/pending.ts'
+  import { pending, saying } from '../attachments/pending.ts'
   import Badge from './Badge.svelte'
   import Icon from './Icon.svelte'
   import Presence from './Presence.svelte'
@@ -31,6 +31,8 @@
     back,
     actions,
     writing = false,
+    unconfirmed = false,
+    stood = true,
     bar,
     present = [],
     panels = [],
@@ -56,6 +58,12 @@
     // Whether a write of the record's is under way: its writes are
     // pending past 100 ms (`pending`), never held.
     writing?: boolean
+    // Whether a part of the page's record is drawn as a write predicts it,
+    // not yet read back: its name and the drawer pending past 100 ms,
+    // moving past 400 ms, and "Saving…" said; and whether the writes that
+    // ended stood, so "Saved" is said once their read lands.
+    unconfirmed?: boolean
+    stood?: boolean
     bar?: Snippet
     // Who else is on the page, by address (`Presence`).
     present?: string[]
@@ -67,6 +75,11 @@
   const id = $props.id()
   const drawer = $derived(panels.length > 0)
   const open = $derived(panels.find((p) => p.id === shell.panel) ?? panels[0])
+  // Each pending state as a boolean derived once, so its pacing restarts
+  // only as it turns, never as the record redraws with it unchanged.
+  const waits = $derived(writing)
+  const predicted = $derived(unconfirmed)
+  const stands = $derived(stood)
 
   function choose(panel: string) {
     shell.choose(panel)
@@ -95,7 +108,7 @@
 
 <div class="frame" class:drawn={open && shell.drawer}>
   <header class="top">
-    <div class="name">
+    <div class="name" data-unconfirmed={predicted || undefined} {@attach pending(predicted)}>
       {#if back}
         <nav class="crumbs" aria-label="Breadcrumb">
           <a href={back.href} class="up" title="Back to {back.label}  Esc">
@@ -113,7 +126,7 @@
     </div>
     <div class="tabs">{@render bar?.()}</div>
     <Presence people={present} />
-    {#if actions}<div class="actions" data-run {@attach pending(writing)}>{@render actions()}</div>{/if}
+    {#if actions}<div class="actions" data-run {@attach pending(waits)}>{@render actions()}</div>{/if}
     {#if drawer}
       <div class="icons">
         <div class="panels" role="tablist" aria-label="Drawer panels">
@@ -154,9 +167,11 @@
 
   {#if open && shell.drawer}
     <aside class="drawer" aria-label={open.label}>
-      <div class="panel" {id} role="tabpanel" aria-labelledby="{id}-{open.id}">{@render open.body()}</div>
+      <div class="panel" {id} role="tabpanel" aria-labelledby="{id}-{open.id}" data-unconfirmed={predicted || undefined} {@attach pending(predicted)}>{@render open.body()}</div>
     </aside>
   {/if}
+  <!-- What a screen reader hears of a prediction (`saying`). -->
+  <p class="visually-hidden" role="status" {@attach saying(predicted, stands)}></p>
 </div>
 
 <style>
@@ -261,14 +276,20 @@
     align-items: center;
     flex: none;
   }
-  /* The record's write under way past 100 ms, quietly pending; past
-     400 ms it breathes, unless the reader prefers reduced motion. */
-  .actions:global([aria-busy='true']) {
+  /* The record's write under way past 100 ms, quietly pending, and its
+     name and Details while what they draw is a prediction not yet read
+     back; past 400 ms they breathe, unless the reader prefers reduced
+     motion. */
+  .actions:global([aria-busy='true']),
+  [data-unconfirmed]:global([aria-busy='true']) {
     opacity: 0.7;
+  }
+  .actions:global([aria-busy='true']) {
     cursor: progress;
   }
   @media (prefers-reduced-motion: no-preference) {
-    .actions:global([data-moving]) {
+    .actions:global([data-moving]),
+    [data-unconfirmed]:global([data-moving]) {
       animation: pending 1.2s ease-in-out infinite;
     }
   }

@@ -10,9 +10,11 @@ import { page as read, send as save, write as setting } from '#lib/remote/settin
 // form of its own, keyed by the page's address, the write and the form
 // (`write.for(key)`); a write its script posts by the route's `send`;
 // each proof by `prove`; the queries the page reads, which the write's
-// outcome brings back refreshed; and, read again after a write that
-// took or reached a verdict, the shell's counts and theme, which the
-// root layout's `shell` query reads, where the proof does not bring it.
+// outcome brings back refreshed, and those of them a `send` brings back,
+// which a kept write's replay asks for (`sent`); and, read again after a
+// write that took or reached a verdict, the shell's counts and theme,
+// which the root layout's `shell` query reads, where the proof does not
+// bring it.
 const key = (at: Record<string, string>, name: string, n: string) => JSON.stringify({ at, write: name, n })
 
 const reading = {
@@ -35,9 +37,10 @@ export const onCollection = (name: () => string, id: () => string | undefined): 
       return onCollection(() => n, () => i)
     },
     form: (w: string, n: string) => write.for(key(at(name(), id()), w, n)),
-    send: (w: string, fields: [string, string][], other?: string, owner?: string) => send({ at: at(owner ?? name(), other ?? id()), write: w, fields }),
+    send: (w: string, fields: [string, string][], other?: string, owner?: string, key?: string) => send({ at: at(owner ?? name(), other ?? id()), write: w, fields, ...(key ? { key } : {}) }),
     prove: (run: string, proof: string) => prove({ run, proof }),
     touched: [collection, item, index, shell],
+    sent: [collection, item, index],
     ...reading,
     after: async () => {},
   }) as unknown as Route

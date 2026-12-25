@@ -24,6 +24,21 @@ export interface Draft {
   // Lets a save's own acknowledgement remove only the draft it carried,
   // never a newer one kept under the same id meanwhile.
   token: string
+  // A write kept as it left, a form's or a drop's (`WriteState`'s
+  // `keep`): the idempotency key it went with, which its replay goes
+  // with again, so the server makes it once; the page it was made on, a
+  // board's with its collection's name, or the record by its address;
+  // what its replay is judged by, the record read it was made over
+  // (`record`, `was` that read's stamp), the card's column on its field
+  // (`card`, `was` the column it left) or its key alone (`key`, a
+  // create's); the tab that made it, which replays nothing of its own
+  // while it is open; and the words a notice names it by.
+  key?: string
+  path?: string
+  judge?: 'record' | 'card' | 'key'
+  card?: { id: string; by: string; to: string }
+  tab?: string
+  label?: string
 }
 
 const prefix = 'cella:draft:'
@@ -39,12 +54,21 @@ const identityKey = 'cella:identity'
 // replay, built apart, always agree on it.
 export const propertyDraftId = (actor: string, copy: string, pathname: string, field: string): string => `${actor}|${copy}:${pathname}:${field}`
 
+// A kept write's own name for its draft: who kept it, on which demo
+// copy, and the idempotency key it went with. A property's names a
+// page, which starts with a slash, so the two never meet.
+export const writeDraftId = (actor: string, copy: string, key: string): string => `${actor}|${copy}:write:${key}`
+
 const token = () => Math.random().toString(36).slice(2) + Date.now().toString(36)
 
-export function stash(id: string, write: string, fields: [string, string][], was?: string): string {
+// A fresh idempotency key, or a tab's name: visible ASCII, as a command's
+// `Idempotency-Key` is.
+export const fresh = (): string => (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : token() + token())
+
+export function stash(id: string, write: string, fields: [string, string][], was?: string, more: Omit<Draft, 'write' | 'fields' | 'was' | 'ts' | 'token'> = {}): string {
   const t = token()
   try {
-    localStorage.setItem(prefix + id, JSON.stringify({ write, fields, was, ts: Date.now(), token: t } satisfies Draft))
+    localStorage.setItem(prefix + id, JSON.stringify({ ...more, write, fields, was, ts: Date.now(), token: t } satisfies Draft))
   } catch {
     // A draft kept nowhere is simply not replayed: the write already
     // under way is still tried as before.
@@ -97,6 +121,29 @@ export function peek(id: string): Draft | null {
     }
     return null
   }
+}
+
+// Every write `actor` kept on the demo copy `copy` as it left, within
+// the last day, oldest first, each by its id.
+export function keptWrites(actor: string, copy: string): { id: string; draft: Draft }[] {
+  const head = prefix + writeDraftId(actor, copy, '')
+  const ids: string[] = []
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i)
+      if (k?.startsWith(head)) {
+        ids.push(k.slice(prefix.length))
+      }
+    }
+  } catch {
+    return []
+  }
+  return ids
+    .flatMap((id) => {
+      const draft = peek(id)
+      return draft?.key && draft.path && draft.judge ? [{ id, draft }] : []
+    })
+    .sort((a, b) => a.draft.ts - b.draft.ts)
 }
 
 // Every draft this origin keeps, of a body's or a property's, dropped at

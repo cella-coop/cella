@@ -64,6 +64,8 @@
     activity = [],
     actions,
     writing = false,
+    unconfirmed = false,
+    stood = true,
     comment,
     fields,
     refused = {},
@@ -114,6 +116,12 @@
     // Whether a write of the record's, which its page predicts, is under
     // way: its writes are pending past 100 ms.
     writing?: boolean
+    // Whether a part of the record is drawn as a write predicts it, until
+    // the read the write brings lands: its column, its name and its
+    // Details pending past 100 ms (`PageFrame`'s `unconfirmed`); and
+    // whether the writes that ended stood, so the page says Saved.
+    unconfirmed?: boolean
+    stood?: boolean
     // The box that adds a comment, under the Activity.
     comment?: Snippet
     // What the record's slices set in the Details, over its properties.
@@ -177,6 +185,8 @@
   {back}
   {actions}
   {writing}
+  {unconfirmed}
+  {stood}
   {present}
   panels={[{ id: 'details', label: 'Details', icon: Info, body: details }]}
 >
@@ -192,7 +202,7 @@
   <!-- One column of a readable width, centred in the content: the
        record's title, its body and its panels flush with its left edge;
        a tab listing a collection takes the content's width. -->
-  <Centred {wide}>
+  <Centred {wide} {unconfirmed}>
     <hgroup>
       <h1 class="record">
         {#if icon}<span class="mark" style={inked(inkOf(title))}><Icon {icon} /></span>{/if}

@@ -1,6 +1,6 @@
 +++
 title = "UI"
-updated = 2026-12-24
+updated = 2026-12-25
 +++
 
 The shell's design system (`@cella/org-ui`): the tokens, the one shell,
@@ -346,7 +346,11 @@ draws.
   its id too. A write that settles closes the dialog, the rows read again with the new
   one among them; a refusal keeps it open with what was typed and the
   guard's reason inside it, above its buttons; Cancel, Escape or a click
-  outside closes it with nothing written. While it is open the rows
+  outside closes it with nothing written: a create not yet sent, waiting
+  behind another write or its proof not yet signed, is dropped and never
+  sent, and one whose post already left is the one write a close cannot
+  take back, its outcome said as any write's, the rows read again with
+  it (`ts/_tests/create.test.ts`). While it is open the rows
   behind it take no key. **A modal is not a page**: it holds one task
   and ends in the buttons that confirm it (create, save, propose) and
   one that cancels; **a page holds no create form**. The ui check
@@ -636,11 +640,27 @@ draws.
   lets a card drop only there, and the drop posts that write to the
   item's page as its button does, with the column entered as `to`, so
   one write takes a card into any of several, as a task's move does,
-  signed as the acting member, its outcome shown as any write's and the
-  rows read
-  again, so a refused move leaves the card where it was; a move whose
-  write decides itself which of its columns the card lands in, as a
-  motion's close, says so (`decides`). Every record in every layout has
+  signed as the acting member. The drop answers with immediate intent,
+  through the card's own `intend` as a property's write does: the card
+  is drawn at once in the column it entered, marked as moving (pending
+  past 100 ms, moving past 400 ms), its column's count with it; once
+  the write stands the rows read again draw it settled; refused or
+  failed, it returns to the column it left with a mark whose tooltip
+  gives the guard's reason, and the live region says "Not moved to
+  <column>: <reason>." where it had said "Moving to <column>." on the
+  drop, never "Dropped in" before the notary answers, and "Moved to
+  <column>." once it stands. A menu's Move to is the same move, through
+  the same intent (`useMoves`). A card posts one
+  move at a time, a newer drop superseding one still waiting. A move
+  whose write decides itself which of its columns the card lands in, as
+  a motion's close, says so (`decides`), and is drawn as moving in the
+  column it left until it settles, since the browser cannot know where
+  it lands. No slice or kit component posts a write to a record of its
+  page by a bare `writes.send`, a statement naming the item and no other
+  collection whose answer nothing reads but the shell's outcome
+  (`writes.shown`), so no element draws it: `ui-check` refuses it
+  outside `WriteState` itself, naming the write and `intend` to post it
+  by. Every record in every layout has
   a context menu (`ContextMenu`'s parts, one menu the rows share): a
   list's row and a table's, a board's and a gallery's card and a
   calendar's entry, opened by a right click, a long press, the Menu key
@@ -1679,7 +1699,50 @@ answer it can read, the
 connection dropped or a proxy answering in the server's place, throws,
 which the editor's sync reads as being offline; a `Form` shows it as an
 `unknown` outcome (`lost`), since the write may have been made, keeps
-what was typed and asks for a reload before it is sent again. The devices are kept in IndexedDB by
+what was typed and asks for a reload before it is sent again.
+
+Leaving a page loses no write. While any write of the page's
+`WriteState` is under way, sent or waiting (`underWay`), the page asks
+before the tab is closed, reloaded or sent to another site
+(`beforeunload`, the browser's own prompt), and asks nothing once every
+write has ended; a move to another page of the shell asks nothing, since
+the write goes on, pinned to the record it was made on. A form's write
+on a record's page, a create and a board's drop are kept, as a
+property's change is, in this browser's drafts the moment they leave
+(`keep`, by who is signed in and the demo copy, under the idempotency
+key the write goes with, which a `Form` posts in a hidden field bound
+as any is, `keyField`, fresh after each post (`FormState`'s `once`),
+with the command, its fields and what its replay is judged by),
+and dropped once their outcome is known: it stood, it was refused or
+failed, or it was taken back before it left; one with no answer stays
+kept. A write a closed tab or a crash left in flight is posted again
+(`left`, `replay`, `resend`) under the key it first went with, so the
+server makes it once, a repeat answered by the first post's run, its
+first post asking back the page's queries the route's `send` brings
+(`sent`), since that run may have ended and no proof follow to bring
+them: a record's as its record's first read lands, drawn as its page
+predicts it, and only where the record still reads as it was made over,
+by the stamp of that read
+(`stamp`); a drop as its board shows its card, as it mounts or once a
+filter, a page or a lane's Show more brings the card into its rows,
+drawn moving, only where its card still reads the column it left, a
+board taking only the drops of cards it shows, so one whose card it
+does not show stays free for whichever tab or board shows it first;
+and a create, by its key alone, as its
+page first loads. One no longer read as it was made over, and every
+write on the record after one that did not stand, is dropped unsent, and
+a quiet notice says which write was not sent again. A write carrying a
+file is never kept, since no draft holds one. While the tab that kept a
+write is open, holding its lock (`navigator.locks`), no other tab
+replays it; and a tab takes each write it replays under that write's own
+lock, reading and taking it under the lock and holding it while the tab
+is open, so no two tabs, nor two boards of one, replay one, however late
+one tab's storage reaches another. A browser without locks replays no
+kept write, since it can tell no open tab from a closed one; each stays
+kept until its day runs out. The server keeps a key a day, as long as a draft lasts, and forgets
+every key on a restart, after which a create a closed tab left in
+flight that had reached it is made again by its replay. The devices are
+kept in IndexedDB by
 `hooks/kept.svelte.ts` (`keep`, `kept`, `held`), each private key a
 CryptoKey the browser made, or derived for a fixture member, never
 exported.
@@ -1747,7 +1810,15 @@ the owner's item and each extension's data on it, each predicted by
 its own slice's page: one `IntentState` per part over what it read, so
 a membership's Withdraw on a person's page is predicted by
 membership's `intends` over its own data. It draws the page from each
-part intended while a write to it is under way, and once its writes
+part intended while a write to it is under way, the record marked
+unconfirmed (`RecordState`'s `unconfirmed`, handed to `Detail`, whose
+column, `Centred`, and whose name and Details, `PageFrame`'s, are
+`aria-busy` past 100 ms in the kit's pending tone, moving past 400 ms)
+until the read its write brings lands, so a predicted Approved never
+reads as one the log holds; a screen reader hears "Saving…" past
+100 ms and, once that read lands, "Saved" where the writes stood
+(`stood`), nothing where one did not, whose form's mark says why
+(`saying`); and once its writes
 have ended, from what they left (stood, the part intended; not, the
 part read before them) while the part is still the read they were made
 on, so the record never shows that older read between the write's

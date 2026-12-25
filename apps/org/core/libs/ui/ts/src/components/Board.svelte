@@ -12,6 +12,7 @@
   import Group from './Group.svelte'
   import Tile from './Tile.svelte'
   import type { Menus } from '../hooks/MenuState.svelte.ts'
+  import type { MoveState } from '../hooks/MoveState.svelte.ts'
 
   // The one board: a column per value of the enumeration,
   // the person or the circle it groups by, in the declared order, its
@@ -19,7 +20,10 @@
   // down and moving across with the columns, each with its count over the
   // whole board and, where the collection offers New, a + that creates.
   // A card drags only into a column the collection's moves make a write,
-  // which `onshift` runs; every other column takes no drop. Where the
+  // which `onshift` runs; every other column takes no drop. A card whose
+  // move is under way is drawn in the column it entered, each count with
+  // it, marked as moving, and back where it was with why if refused, as
+  // its intent on `moves` says. Where the
   // view also groups by a field of its own, `swimlane`, the rows split
   // first into a lane per its value: a thin bar across every column
   // (`Group.svelte`, the same as a list's), collapsible, its cards under
@@ -43,6 +47,7 @@
     href,
     shifts,
     onshift,
+    moves,
     oncreate,
     swimlane,
     swimlanes = [],
@@ -60,7 +65,9 @@
     shown: Column[]
     href?: (row: any) => string | undefined
     shifts: Shift[]
-    onshift: (id: string, move: Shift, from: string, to: string) => void
+    onshift: (row: any, move: Shift, from: string, to: string, group: string) => void
+    // The cards' moves under way, each drawn where it went.
+    moves?: MoveState
     oncreate?: (value: string) => void
     swimlane?: Column
     swimlanes?: string[]
@@ -79,7 +86,14 @@
   } = $props()
 
   const drag = useDrag()
-  const lane = (row: any) => String(by.value(row) ?? '—')
+  // The column a card is read in, and the one it is drawn in: where its
+  // move under way went.
+  const read = (row: any) => String(by.value(row) ?? '—')
+  const lane = (row: any) => moves?.column(row.id, by.key, read(row)) ?? read(row)
+  // How many of `of` a move under way takes into the column `l`, less
+  // those it takes out, so a count the server read draws them where
+  // they went.
+  const shifted = (of: any[], l: string) => of.reduce((n, r) => n + (lane(r) === l ? 1 : 0) - (read(r) === l ? 1 : 0), 0)
   const takes = (from: string, to: string) => !!shift(shifts, by.key, from, to)
   const label = (id: string) => String(titled.value(rows.find((r) => r.id === id)) ?? id)
   const laid = (row: any) => String(swimlane?.value(row) ?? '')
@@ -88,7 +102,7 @@
   // together where there are swimlanes, else its own; at least what is
   // drawn, so a card dropped into a lane whose tail is not read still
   // counts.
-  const headed = (l: string) => Math.max(swimlane ? swimlanes.reduce((n, s) => n + cell(cells, [s, l]), 0) : cell(cells, [l]), rows.filter((r) => lane(r) === l).length)
+  const headed = (l: string) => Math.max((swimlane ? swimlanes.reduce((n, s) => n + cell(cells, [s, l]), 0) : cell(cells, [l])) + shifted(rows, l), rows.filter((r) => lane(r) === l).length)
 </script>
 
 <!-- The columns of one lane, or of the whole board where it has no
@@ -104,7 +118,10 @@
       ondrop: (id, from, to) => {
         const move = shift(shifts, by.key, from, to)
         if (move) {
-          onshift(id, move, from, to)
+          const row = rows.find((r) => r.id === id)
+          if (row) {
+            onshift(row, move, from, to, group)
+          }
         }
       },
     })}
@@ -112,12 +129,12 @@
     {#each lanes as l (l)}
       {const cards = $derived(of.filter((r) => lane(r) === l))}
       {const path = $derived(swim === undefined ? [l] : [swim, l])}
-      {const held = $derived(Math.max(cell(cells, path), cards.length))}
+      {const held = $derived(Math.max(cell(cells, path) + shifted(of, l), cards.length))}
       {const open = $derived(!!drag.carry.group && drag.carry.group === group && takes(drag.carry.origin, l))}
       <section class="lane" class:open class:aimed={drag.aimed(group, l)} data-drop-list={l} aria-label="{by.label}: {l}, {held}">
         <div class="cards">
           {#each cards as row (row.id)}
-            <Tile {row} {titled} {shown} href={href?.(row)} {group} from={l} dragging={drag.carrying(group, row.id)} icon={mark?.(row)} {menus} />
+            <Tile {row} {titled} {shown} href={href?.(row)} {group} from={l} dragging={drag.carrying(group, row.id)} icon={mark?.(row)} {menus} intent={moves?.held(row.id, by.key)} />
           {/each}
         </div>
         {#if onmore && held > cards.length}

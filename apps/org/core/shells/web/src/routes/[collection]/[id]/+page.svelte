@@ -59,6 +59,11 @@
   // Every part of the record `d`, by its address: the owner's, then each
   // extension's.
   const parts = (d: { name: string; id: string }) => [part(d), ...extensions(d.name).map((e) => part(d, e.slice))]
+  // Every part of the record `d` as read, by its address.
+  const asRead = (d: { name: string; id: string; item: unknown; added: unknown }) => [
+    { at: part(d), item: d.item },
+    ...extensions(d.name).map((e) => ({ at: part(d, e.slice), item: (d.added as Record<string, unknown>)[e.slice] })),
+  ]
   const record = useRecord(() => {
     const d = one.current
     return (
@@ -166,6 +171,10 @@
       // read, which a client-side jump moves to the next record before
       // this one is drawn.
       writing: parts(data).some((at) => record.writing(at)),
+      // Whether a part is drawn as a write predicts it, until the read
+      // the write brings lands, and whether the writes that ended stood.
+      unconfirmed: asRead(data).some((r) => record.unconfirmed(r.at, r.item)),
+      stood: parts(data).every((at) => record.stood(at)),
       properties: page?.history === false ? properties : [...properties, ...stamped],
       // Its slices' computed figures, one panel of them on the overview.
       figures: all(page?.figures, (p) => p.figures),
@@ -269,6 +278,8 @@
         activity={v.activity}
         actions={v.writes.length ? header : undefined}
         writing={v.writing}
+        unconfirmed={v.unconfirmed}
+        stood={v.stood}
         comment={v.comment ? commenting : undefined}
         fields={v.fields.length ? setting : undefined}
         refused={data.refused}

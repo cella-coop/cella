@@ -1,6 +1,6 @@
 +++
 title = "account-transaction"
-updated = 2026-12-22
+updated = 2026-12-25
 +++
 
 A transaction's lines post to accounts. The graft resolves each line's
@@ -16,8 +16,14 @@ limit, and draws the financial statements from the journal.
   the transaction feat's `transaction.register_line_check`, which the
   journal's own trigger runs before each line is inserted, whichever
   write posts it (a transaction's own, or an invoice's through
-  `invoice-transaction`): the line's account exists, and its entry's
-  month is a period of the books and is open. It reads the period
+  `invoice-transaction`): the line's account exists.
+- `account_transaction.dated`, an entry check its migration registers by
+  `transaction.register_entry_check`, which the journal's own trigger
+  runs before each entry is inserted: the entry's month, by the date on
+  its own row, is a period of the books and is open. It never reads the
+  entry back from the journal, so a dry run, which reads as its reader,
+  judges an entry its reader may not read as its signed write would, and
+  draws a verdict its holder may make available. It reads the period
   row `FOR SHARE`, and `account:period:close` updates it, so a post and a
   concurrent close are serialised. It raises SQLSTATE `09000`, so the
   write is refused and uses no verdict number.
@@ -40,7 +46,7 @@ The app role and the guards role, `cella_guards`, may select the balance.
 
 ## Guards
 
-The open-period guard is a line check rather than a guard `submit` runs,
+The open-period guard is an entry check rather than a guard `submit` runs,
 since it holds for every write that posts, whatever its action; the
 transaction feat's own trigger runs it, never one of this graft's on
 the journal. At rung 2 a late
@@ -210,7 +216,7 @@ naming an account not there is refused as such.
 
 ## Reads
 
-It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)), never their tables: the chart, its months and the statements' rubrics through account's `account.accounts`, `account.months` and `account.sheets`, and the journal through transaction's `transaction.entries` and `transaction.lines`, each reading as its reader, so `balance` shows each account and line only to whoever reads it and the line check judges a line as its writer reads the chart. Its guards, `cashless`, `restores` and `carries`, judge an entry's lines and the chart past what any actor reads, through the feats' guard queries, `transaction.journal_entries`, `transaction.journal_lines` and `account.whole_chart`, which only `cella_guards` reads. Its analytical contract reads the journal and the chart through the feats' own contracts (below).
+It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture.md#permission-propagation)), never their tables: the chart, its months and the statements' rubrics through account's `account.accounts`, `account.months` and `account.sheets`, and the journal through transaction's `transaction.entries` and `transaction.lines`, each reading as its reader, so `balance` shows each account and line only to whoever reads it and the line check judges a line as its writer reads the chart, and the entry check an entry by its own date as its writer reads the months. Its guards, `cashless`, `restores` and `carries`, judge an entry's lines and the chart past what any actor reads, through the feats' guard queries, `transaction.journal_entries`, `transaction.journal_lines` and `account.whole_chart`, which only `cella_guards` reads. Its analytical contract reads the journal and the chart through the feats' own contracts (below).
 
 It says whose an account's lines are (`server/drivers/pg/005-reads.sql`, [the pattern](../../../../_corpus/doc/architecture.md#sql)), registered in `cella.reach` for `transaction` in both forms: `held(reader)`, the codes of every account whose lines the reader reads, which the journal's row-level policy asks once per query through `cella.reached`, and `holds(code, reader)`, whether one account is among them, which `cella.reaches` asks; `holds` reads `held`, so the two answer alike by construction. Each reads the chart as its owner and answers only for the reader, naming only accounts they read in the chart itself: a line on an account no one holds reads for whoever reads in its circle, as every member reads the assembly's, and for no one with no mandate, one on a capital account for its holder and capital's readers. `balance` reads as its reader, each account whole where its lines are; `statement` and `agrees` run as their owner, so the statements by rubric and whether the trial balance agrees are the whole journal's for every member, `statement` declared `audience: shared by sheet, id` ([reading](../../../../_corpus/doc/architecture.md#reading)), while an account's `figures` read as its lines.
 

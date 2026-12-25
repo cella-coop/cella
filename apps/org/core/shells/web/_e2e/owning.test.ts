@@ -95,6 +95,7 @@ test('every table of a feat or a graft names its owning circle, never null, keye
     'person.rights',
     'report.drawn',
     'returns.division',
+    'transaction.entry_check',
     'transaction.journal',
     'transaction.line_check',
   ])

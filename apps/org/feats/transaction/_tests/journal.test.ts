@@ -270,6 +270,25 @@ test('a check overloaded under its name runs the overload registered: a line pos
   assert.match(refused.refused ?? '', /je-\d+ posts to 777/)
 })
 
+test('a check an extender registers of every entry is handed the entry\'s own row, numbered and before its lines, and refuses the entry it raises on', async () => {
+  // It says whether the journal holds the entry yet: a check judges the
+  // row it is handed, never one read back.
+  await db.query(
+    `CREATE FUNCTION extender.no_666(entry transaction.entry) RETURNS void LANGUAGE plpgsql AS $$
+     BEGIN
+       IF entry.receipt = 666 THEN
+         RAISE EXCEPTION '% carries receipt 666, dated %, %', entry.id, entry.date,
+           CASE WHEN EXISTS (SELECT FROM transaction.entry e WHERE e.id = entry.id) THEN 'in the journal' ELSE 'not yet in the journal' END
+           USING ERRCODE = 'triggered_action_exception';
+       END IF;
+     END $$`,
+  )
+  await db.query(`SELECT transaction.register_entry_check('extender.no_666(transaction.entry)', 'test')`)
+  const refused = await post(rent, null, 666)
+  assert.match(refused.refused ?? '', /^je-\d+ carries receipt 666, dated 2026-10-24, not yet in the journal$/)
+  assert.ok((await post(rent, null, 667)).id, 'an entry the check passes posts')
+})
+
 // The journal's rows, as JSON text, sorted, without the receipt, which a
 // fold reads from the log.
 const journal = async () =>

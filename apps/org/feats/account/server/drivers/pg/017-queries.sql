@@ -48,7 +48,7 @@ COMMENT ON VIEW account.adopted IS 'query: each of the statutes'' capital terms 
 
 GRANT SELECT ON account.accounts, account.months, account.sheets, account.adopted TO cella_app, cella_guards;
 
--- A line check reads its month FOR SHARE, so a post and a concurrent
+-- An entry check reads its month FOR SHARE, so a post and a concurrent
 -- close are serialised, and Postgres asks UPDATE of a locking read
 -- through a view: the view lets the app role update nothing it cannot
 -- already, since `account:period:close` writes the period itself.

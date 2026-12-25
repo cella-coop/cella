@@ -1,6 +1,6 @@
 +++
 title = "Architecture"
-updated = 2026-12-24
+updated = 2026-12-25
 +++
 
 # Architecture
@@ -280,7 +280,8 @@ Only a slice's own commands write its data, each through the notary.**
   `transaction.journal`, in its SQL and in its TypeScript; a slice that
   posts to the books calls transaction's published write, `record`, as
   `bill-transaction` and `invoice-transaction` do, and registers a line
-  check by `transaction.register_line_check`
+  check by `transaction.register_line_check` or an entry check by
+  `transaction.register_entry_check`
   ([writes stay home](#writes-stay-home), [posting](#posting)).
 - *convention*: something enters core only if every feat needs it, it
   is infrastructure rather than a domain, or it is a generic socket
@@ -3487,7 +3488,12 @@ would, and names each guard the notary registers for the op,
 `unjudged`. The handler's decide judges the rules most of them compile
 from ([rules, enforced twice](#rules-enforced-twice)), and a slice's
 trigger refusing a row as the state is written refuses the dry run as
-it would the real call; but a guard that is SQL alone (`sqlOnly`), or
+it would the real call, since a trigger judges the row by what it
+carries and what its writer reads, never by reading back what the write
+itself wrote, which its reader may not read: the journal's period check
+judges an entry by the date on its own row
+([account-transaction](../../apps/org/grafts/account-transaction/index.md));
+but a guard that is SQL alone (`sqlOnly`), or
 one on an op whose handler decides nothing, runs only at the submit a
 dry run never reaches, so a dry 200 is no promise. The reactions that
 follow an entry, and the plugins' effects after it, are not run.
@@ -5309,17 +5315,19 @@ the command it lists, whichever migrated first, so no graft puts a
 trigger on the register: the motion feat's own, that the motion
 passed on its roll and that the motion's circle holds a collective
 mandate for the command's power. The journal's line
-checks are registered the same way: `account-transaction` registers
-that a line's account exists and its period is open by
-`transaction.register_line_check`, and the transaction feat's own
-trigger runs every check registered before each line is inserted, so
-no graft puts a trigger on the journal. `cella check feats` reads each
+and entry checks are registered the same way: `account-transaction`
+registers that a line's account exists by
+`transaction.register_line_check`, and that its entry's period is open
+by `transaction.register_entry_check`, judged on the entry's own row,
+and the transaction feat's own triggers run every check registered
+before each line and each entry is inserted, so no graft puts a
+trigger on the journal. `cella check feats` reads each
 call's literal command and power as it reads a literal row. A register
 holds each function as a `regprocedure`, its name and its arguments'
 types, and calls it by its schema-qualified name with each argument
 cast to the type it was registered with, so a function overloaded
 under its name runs the overload registered and never another: the
-journal's line checks, returns' divisions, a payslip posting's
+journal's line and entry checks, returns' divisions, a payslip posting's
 withholdings, the rights and the notary's authority are all called so.
 
 `cella check feats` checks this. `tools/sql-check.mjs` collects every

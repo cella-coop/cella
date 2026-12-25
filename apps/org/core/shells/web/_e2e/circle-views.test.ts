@@ -20,7 +20,7 @@ import pg from 'pg'
 import type { BrowserContext, Page } from 'playwright-core'
 import { page as paged, type Source } from '@cella/org-db'
 import { source } from '#lib/server/slices.ts'
-import { eachBrowser, serve, signIn } from './browser.ts'
+import { eachBrowser, hydrated, serve, signIn } from './browser.ts'
 
 const su = new pg.Client()
 const shots = process.env.SHOTS ?? '.data/shots/circle-views'
@@ -67,9 +67,12 @@ async function opened(context: BrowserContext, base: string, actor: string, circ
   const page = await context.newPage()
   await page.goto(`${base}${path}`)
   // Not `networkidle` alone: no browser promises a quiet network within
-  // the window a test can wait. The view bar is what every caller reads.
+  // the window a test can wait. The view bar is what every caller reads,
+  // and hydrated, so its Save reaches its listener: a click on the
+  // server-rendered bar saves nothing, and draws no rename field to fill.
   await views(page).waitFor()
   await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+  await hydrated(page)
   return page
 }
 
@@ -125,6 +128,7 @@ eachBrowser((engine, launch) => {
         await page.goto(`${dev.base}/timesheets?view=list`)
         await page.getByRole('button', { name: 'Save', exact: true }).waitFor()
         await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+        await hydrated(page)
         await saving(page, dashboard)
         await chosen(page, dashboard, 'Publish to the coop')
         await page.waitForFunction((n) => [...document.querySelectorAll('nav[aria-label="Views"] a')].filter((a) => a.textContent?.trim() === n).length === 2, dashboard)

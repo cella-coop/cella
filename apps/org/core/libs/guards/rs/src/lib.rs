@@ -8,6 +8,7 @@ pub mod allocate;
 pub mod amount;
 pub mod digest;
 pub mod document;
+pub mod head;
 pub mod hex;
 pub mod log;
 pub mod multiset;

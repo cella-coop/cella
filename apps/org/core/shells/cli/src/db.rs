@@ -308,6 +308,9 @@ impl<'a> Dev<'a> {
         let key = data.join("notary.key");
         if !key.exists() {
             key::create(&key)?;
+        } else if std::fs::metadata(&key).map_err(io(&key))?.len() == 32 {
+            // A dev key made before signed heads, an Ed25519 seed alone.
+            key::extend(&key)?;
         }
         let vault = data.join("vault.key");
         if !vault.exists() {

@@ -1,6 +1,6 @@
 +++
 title = "Signatures"
-updated = 2026-12-23
+updated = 2026-12-24
 +++
 
 # Signatures
@@ -20,6 +20,7 @@ type is added here before it is signed anywhere.
 | receipt | the scope's notary key in office, Ed25519, named by its id in `cella.signer` | `cella org 2026-10 receipt`, the BLAKE3 derive-key context of the signed hash | its number, the action's id, the actor, the device, the nonce, the request's digest, the member's signature, the payload's digest and the time it arrived, the device's key and the signature each prefixed by its length; the request's salt and the algorithm the device signed in sit beside it, outside the hash, which holds the digest the salt salts and the signature that verifies in that algorithm alone | `cella.verify_log` |
 | log entry | the scope's notary key in office, Ed25519, named by its id in `cella.signer` | `cella org 2026-10 log entry`, the BLAKE3 derive-key context of the signed hash | the previous entry's hash, its number, the action's id, the actor, the verdict date, the payload's digest, its receipt's number and hash, and each deciding guard | `cella.verify_log` |
 | effect entry | the scope's notary key in office, Ed25519, named by its id in `cella.signer` | `cella org 2026-11 log effect`, the BLAKE3 derive-key context of the signed hash | the previous entry's hash, its number, the action's id, its decision's actor, the verdict date, the payload's digest, the number and hash of the entry it follows, whether it settled or was forgone, and each deciding guard | `cella.verify_log` |
+| signed head | the scope's notary key in office, in each algorithm it holds a key in, Ed25519 and ML-DSA-65 (FIPS 204), each signature named by its algorithm and its signer in `cella.signed_head` | `cella org 2026-12 signed head`, the BLAKE3 derive-key context of the signed digest | the scope, the entry's number and the chain's hash at it, every `cella.head_every` entries; kept beside the log, outside every entry's hash | `cella.verify_log`, by the signatures whose algorithms it knows |
 | session opening | a member's device, Ed25519 | `cella org 2026-10 session`, the message's first line | the scope, the actor, the device's key and the server's single-use challenge | the shell's server, `opens` in `lib/server/session.ts`, before it keeps a session |
 | session opening, P-256 | a member's device, ECDSA over P-256 with SHA-256 | `cella org 2026-12 session p256`, the message's first line | the same as a session opening's | the shell's server, as a session opening's |
 
@@ -129,6 +130,49 @@ naming an algorithm, since a scope's key names its algorithm in
 `cella.signer`. A key named by its algorithm takes another, such as a
 post-quantum one, with no change of format.
 
+### The algorithms a scope accepts
+
+A scope keeps a list of the algorithms it accepts, `cella.accepted`,
+each with an optional last day: Ed25519 and P-256 as a scope is made,
+neither with one. One list governs both a key's enrolment and a new
+write, so a key the scope would refuse to enrol never signs, and a key
+enrolled before its algorithm's last day stops signing after it.
+
+- **An enrolment in an algorithm the list does not accept is refused**,
+  whichever write enrols the key, a person's own, an agent's, a hire's
+  or an invitation taken up: `person.device` refuses the row, naming the
+  algorithm and saying to enrol a key in one the scope accepts, and
+  listing them. Accepted means on the list, with no last day or one not
+  yet past on the write's verdict date, `cella.verdict_date()`, never the
+  clock.
+- **A new write signed in an algorithm past its last day is refused** by
+  the keyring, which the notary calls for every write under the log's
+  head lock, with the same reason and fix.
+- **An entry already in the log stays valid**, whatever the list later
+  says: `cella.verify_log` checks a signature alone, by the algorithm
+  its receipt keeps, and a fold replays the log without calling the
+  keyring, so a key refused today leaves every entry it signed good.
+- **The last day is the last day accepted.** An algorithm given a last
+  day is accepted through it and refused from the day after, so members
+  have until then to enrol a key in another; an algorithm taken off the
+  list is refused at once. The list never leaves a scope accepting none:
+  a change that would is refused.
+
+The list names a device's algorithms alone, `ed25519` and `p256`: the
+scope's own keys, the key in office and its ML-DSA-65 key that signs
+the heads, are the key file's, rotated as [operations](operations.md#keys)
+says.
+
+*proposed*: the operator sets the list for one scope, as the database's
+owner, by `cella algorithm accept <alg> [--until <day>]` and `cella
+algorithm refuse <alg>`, never a member and never a motion, as it turns
+a change flag on. The other way is the coop's, a policy its assembly
+adopts by motion, whose values the notary reads from typed rows. The
+operator's is recommended: what a scope can trust a signature in is a
+property of the cryptography, not of the coop's rules, it must move the
+day a curve is found broken, not after a motion's vote, and the last day
+gives members their notice. The operator rules which at review.
+
 ### A session's opening
 
 A device signs in by signing this text, as an action's, one line each:
@@ -153,6 +197,68 @@ it ends, fourteen days on; every request checks again that the device is
 current, so a revocation ends its sessions. A session lets its holder
 read and ask for actions; it signs nothing, and each action is still
 signed by the device, in the browser.
+
+### A signed head
+
+Every `cella.head_every` entries (1,000 unset), at each entry whose number
+is a multiple of it, the notary signs the chain's head: the hash of the
+entry it has reached, which covers every entry beneath it through the
+chain. It signs it with the key in office, once in each algorithm that key
+holds, Ed25519 and ML-DSA-65, over one digest:
+
+```text
+BLAKE3 derive-key "cella org 2026-12 signed head" over
+  the scope's address, its length first, as 8 bytes big-endian
+  the entry's number, 8 bytes big-endian
+  the entry's hash, 32 bytes
+```
+
+The scope's address binds it to the scope, and the derive-key context
+keeps it from reading as the entry's own signature, which signs the hash
+bare. ML-DSA-65 signs under the empty context, the one a FIPS module
+approves, hedged, so two signatures of one head differ and both verify.
+Each signature is a row of `cella.signed_head`, `(n, alg, key, sig)`,
+named by its algorithm, `ed25519` or `ml-dsa-65`, and by its signer; a
+signer's keys beside its own Ed25519 key are kept once in
+`cella.signer_key`, the first time each signs. Heads sit beside the log,
+outside every entry's hash, so they add to it and rewrite nothing: a head
+signed later, or in an algorithm added later, changes no entry, and a head
+signed in ML-DSA-65 before a curve breaks keeps every entry under it, and
+each Ed25519 signature in them, good evidence, the legacy use NIST allows
+a classical signature made before its deprecation. A checker checks each
+head by the signatures whose algorithms it knows and leaves the others to
+one that knows them, so a head in an algorithm a checker lacks never fails
+it and never vouches for anything to it.
+
+The ML-DSA-65 key derives from nothing. The key file `cella.key_file`
+holds two seeds, 64 bytes: the Ed25519 seed, then the ML-DSA-65 seed that
+FIPS 204's key generation takes, each 32 bytes drawn on its own from the
+operating system's random source by `cella key init`. Neither derives
+from the other, so a break that recovers the Ed25519 key, by an attack on
+the curve or the seed itself, learns nothing of the ML-DSA-65 key, and the
+heads it signed stand. Both seeds are held as one file, under one
+protection: readable by Postgres's user alone, backed up and restored as
+one, and rotated together by a new file, never one seed of it, since a
+signer's ML-DSA-65 key is kept the first time it signs a head and a key
+file holding another for that signer is refused. A key file made before
+signed heads holds the Ed25519 seed alone, which the notary refuses;
+`cella migrate`, which every deploy runs, adds an ML-DSA-65 seed of its
+own to it, keeping the Ed25519 seed and so the signer in office
+([operations](operations.md#keys)).
+
+At one head a thousand entries a log holds about 3.4 KB more per thousand
+entries, some 33 MB per ten million, where every entry signed in ML-DSA-65
+would hold 3.3 KB more each. ML-DSA-65 is the default current guidance
+gives; ML-DSA-87, which CNSA 2.0 asks of national security systems, would
+cost a head 4.6 KB in place of 3.3.
+
+The notary signs and verifies ML-DSA-65 with aws-lc-rs over AWS-LC, built
+from source into the extension, its symbols prefixed so none clash with
+the OpenSSL Postgres loads. AWS-LC's FIPS module holds FIPS 140-3
+certificates, one build feature away, though whether ML-DSA is on them is
+not yet checked; it is in the tree already, under rustls, and its ML-DSA
+is stable from 1.18. libcrux-ml-dsa, whose arithmetic is formally
+verified, is at 0.0.13; `core/libs/crypto`'s fips204 states no audit.
 
 ### A receipt and an entry
 

@@ -21,9 +21,35 @@ pub fn on(dev: &Dev, url: Option<&str>, program: &str) -> Result<Command> {
 
 pub fn migrate(repo: &Repo, steps: &Steps, url: Option<&str>) -> Result {
     repo.install(steps)?;
-    let mut cmd = on(&Dev::new(repo), url, "node")?;
+    let dev = Dev::new(repo);
+    extend_key(&dev, url)?;
+    let mut cmd = on(&dev, url, "node")?;
     cmd.arg(repo.root.join("tools/migrate.mjs"));
     steps.run("migrate", &mut [cmd], last_line)
+}
+
+/// Extends the notary's key file where it holds an Ed25519 seed alone, as
+/// one made before signed heads does, so a deploy needs no step by hand: it
+/// gains an ML-DSA-65 seed of its own and keeps its Ed25519 seed, so the
+/// signer in office stays the one the log names. A file of any other length
+/// is left as it is, and one this machine cannot see, a remote cluster's,
+/// is its own host's migrate's to extend.
+fn extend_key(dev: &Dev, url: Option<&str>) -> Result {
+    let mut cmd = on(dev, url, "psql")?;
+    if let Some(url) = url {
+        cmd.args(["-d", url]);
+    }
+    cmd.args(["-X", "-q", "-t", "-A", "-v", "ON_ERROR_STOP=1", "-c"])
+        .arg("SELECT coalesce(current_setting('cella.key_file', true), '')");
+    let path = Steps::read(&mut cmd)?;
+    let path = Path::new(path.trim());
+    if path.as_os_str().is_empty() {
+        return Ok(());
+    }
+    match fs::metadata(path) {
+        Ok(m) if m.len() == 32 => crate::key::extend(path),
+        _ => Ok(()),
+    }
 }
 
 /// Runs `cella.vault_rewrap()` as the cluster's superuser: every vault key
@@ -266,6 +292,81 @@ pub fn flags(repo: &Repo, url: Option<&str>) -> Result {
     }
     if lines.is_empty() {
         println!("no change flags: no feat of the build declares one");
+    }
+    Ok(())
+}
+
+/// The algorithms a device may sign in, which a scope's list names.
+const ALGORITHMS: [&str; 2] = ["ed25519", "p256"];
+
+/// Accepts a device's algorithm for enrolling a key and signing a new
+/// write in the scope the database is, through its last day `until` or
+/// with none, or with `until` absent and `accept` false takes it off the
+/// list (`cella.accept`, `cella.refuse`), as its owner: the operator's
+/// act, outside the log. A change leaving the scope accepting none is
+/// refused.
+pub fn accept(
+    repo: &Repo,
+    alg: &str,
+    accept: bool,
+    until: Option<&str>,
+    url: Option<&str>,
+) -> Result {
+    if !ALGORITHMS.contains(&alg) {
+        return Err(Fail::new(format!(
+            "no algorithm {alg}: a scope accepts {}",
+            ALGORITHMS.join(" or ")
+        )));
+    }
+    let day = |d: &str| {
+        let b = d.as_bytes();
+        b.len() == 10
+            && b[4] == b'-'
+            && b[7] == b'-'
+            && b.iter()
+                .enumerate()
+                .all(|(i, c)| i == 4 || i == 7 || c.is_ascii_digit())
+    };
+    let sql = match (accept, until) {
+        (true, Some(d)) if !day(d) => {
+            return Err(Fail::new(format!(
+                "no day {d}: name the last day accepted as YYYY-MM-DD"
+            )));
+        }
+        (true, Some(d)) => format!("SELECT cella.accept('{alg}', '{d}')"),
+        (true, None) => format!("SELECT cella.accept('{alg}', NULL)"),
+        (false, _) => format!("SELECT cella.refuse('{alg}')"),
+    };
+    let mut cmd = on_db(repo, url)?;
+    cmd.args(["-X", "-q", "-t", "-A", "-v", "ON_ERROR_STOP=1", "-c"])
+        .arg(sql);
+    Steps::read(&mut cmd)?;
+    match (accept, until) {
+        (true, Some(d)) => println!("{alg}: accepted through {d}"),
+        (true, None) => println!("{alg}: accepted"),
+        (false, _) => println!("{alg}: refused"),
+    }
+    Ok(())
+}
+
+/// Each algorithm the scope the database is accepts, and its last day.
+pub fn algorithms(repo: &Repo, url: Option<&str>) -> Result {
+    let mut cmd = on_db(repo, url)?;
+    cmd.args([
+        "-X",
+        "-q",
+        "-t",
+        "-A",
+        "-F",
+        " ",
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-c",
+    ])
+    .arg("SELECT alg, coalesce('through ' || to_char(until, 'YYYY-MM-DD'), 'with no last day') FROM cella.accepted ORDER BY alg");
+    let out = Steps::read(&mut cmd)?;
+    for line in out.lines().filter(|l| !l.trim().is_empty()) {
+        println!("{line}");
     }
     Ok(())
 }

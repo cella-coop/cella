@@ -185,6 +185,11 @@
         cargo-pgrx = cargoPgrx pkgs;
         postgresql = pkgs.postgresql_18;
         buildAndTestSubdir = "apps/org/core/notary/rs";
+        # AWS-LC, under the heads' ML-DSA-65, builds from its own source with
+        # its symbols prefixed, never linking a system AWS-LC, whose
+        # OpenSSL names would clash with the OpenSSL Postgres loads; the
+        # cargo setup hook asks for the system's, so this undoes it.
+        preBuild = "export AWS_LC_SYS_USE_SYSTEM=0";
         # Its tests run on a cluster pgrx makes: `cella test notary`.
         doCheck = false;
         postInstall = ''

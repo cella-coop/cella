@@ -20,7 +20,8 @@ extension installed and preloaded. Its `postgresql.conf` sets:
 
 - `shared_preload_libraries = 'cella'`, so the extension's settings exist
   before any session sets them;
-- `cella.key_file`, the notary's 32-byte Ed25519 seed (`cella key init`);
+- `cella.key_file`, the notary's key file, an Ed25519 seed and an
+  ML-DSA-65 seed drawn apart, 64 bytes (`cella key init`);
 - `cella.vault_key_file`, the vault's own 32 random bytes (`cella key init
   --vault`), never the same file;
 - for archiving, the settings under [backups](#backups).
@@ -84,11 +85,21 @@ leaves it out.
 The scope has two keys, kept apart so that either rotates alone
 ([trust](trust.md#keys-and-addresses)):
 
-- **The notary's key** signs every receipt and log entry. `cella.signer`
-  keeps every key it has signed with, by id, with the first entry each
-  signed, and each entry names its own, so the log verifies from what
-  the database stores: a rotated or lost key file loses nothing already
-  signed.
+- **The notary's key** signs every receipt and log entry. Every
+  `cella.head_every` entries, 1,000 unset and set by a superuser on the
+  database, it signs the chain's head too, in Ed25519 and in ML-DSA-65,
+  each from a seed of its own, neither derived from the other: one key
+  file holds both, and rotating it rotates both. A key file made before
+  signed heads holds the Ed25519 seed alone, which the notary refuses, so
+  `cella migrate`, which every deploy runs, extends it before the notary
+  signs again, as `cella db start` does a dev key: it adds an ML-DSA-65
+  seed of its own and keeps the Ed25519 seed, so the signer in office
+  stays the one the log names, and it leaves a 64-byte file alone. No
+  step is taken by hand; `cella key extend <path>` does the same to a
+  file no migrate reaches. `cella.signer` keeps every key it has signed
+  with, by id, with the first entry each signed, and each entry names its
+  own, so the log verifies from what the database stores: a rotated or
+  lost key file loses nothing already signed.
 - **The vault's key** derives the wrap key that seals every vault key,
   and each vault key names the wrap key that sealed it by an id, never
   the key. Without it the vault opens nothing; losing it erases every personal
@@ -101,7 +112,8 @@ To rotate the notary's key:
 2. Point `cella.key_file` at the new path and reload (`SELECT
    pg_reload_conf()`).
 3. The next write registers the new key as the next signer, in office
-   from its entry. The old key never signs again: the notary refuses it
+   from its entry. Its ML-DSA-65 key is kept beside it the first time it
+   signs a head. The old key never signs again: the notary refuses it
    if it is configured back. Destroy it.
 
 A lost notary key is replaced the same way, from step 1.

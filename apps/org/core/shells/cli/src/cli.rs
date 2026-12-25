@@ -296,6 +296,12 @@ pub enum Command {
         command: Flag,
     },
 
+    /// The algorithms the scope accepts for enrolling a key and signing a new write
+    Algorithm {
+        #[command(subcommand)]
+        command: Algorithm,
+    },
+
     /// The scope's signing key
     Key {
         #[command(subcommand)]
@@ -666,6 +672,35 @@ pub enum Flag {
 }
 
 #[derive(Subcommand)]
+pub enum Algorithm {
+    /// Accept an algorithm for this scope, through a last day or with none
+    Accept {
+        /// The algorithm, ed25519 or p256
+        alg: String,
+        /// The last day it is accepted, YYYY-MM-DD; refused from the day after
+        #[arg(long, value_name = "DAY")]
+        until: Option<String>,
+        /// A database other than the dev cluster's, such as production's
+        #[arg(long, value_name = "URL")]
+        url: Option<String>,
+    },
+    /// Take an algorithm off this scope's list, refused from now
+    Refuse {
+        /// The algorithm, ed25519 or p256
+        alg: String,
+        /// A database other than the dev cluster's, such as production's
+        #[arg(long, value_name = "URL")]
+        url: Option<String>,
+    },
+    /// Each algorithm this scope accepts, and its last day
+    List {
+        /// A database other than the dev cluster's, such as production's
+        #[arg(long, value_name = "URL")]
+        url: Option<String>,
+    },
+}
+
+#[derive(Subcommand)]
 pub enum Key {
     /// Create a scope signing key file, or with --vault a vault key file, readable by its owner only
     Init {
@@ -675,6 +710,11 @@ pub enum Key {
         /// A vault key, 32 random bytes apart from the notary's, as cella.vault_key_file reads it
         #[arg(long)]
         vault: bool,
+    },
+    /// Add an ML-DSA-65 seed of its own to a scope signing key file made before signed heads, keeping its Ed25519 seed
+    Extend {
+        /// The key file, an Ed25519 seed alone; any other file is refused
+        path: PathBuf,
     },
 }
 

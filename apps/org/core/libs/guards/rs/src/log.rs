@@ -9,6 +9,7 @@
 //! Both carry a digest of the payload, never the payload, so personal data
 //! stays out of the log.
 
+use crate::head;
 use crate::sign::{Alg, Request};
 use crate::{Error, Result};
 use ed25519_dalek::{Signature, Signer as _, SigningKey, Verifier, VerifyingKey};
@@ -333,25 +334,100 @@ pub fn hash(prev: &[u8; 32], e: &Entry) -> Result<[u8; 32]> {
     Ok(*h.finalize().as_bytes())
 }
 
-/// The scope's signing key, from its 32-byte seed.
-pub struct Key(SigningKey);
+/// The scope's signing key, from its key file's two seeds, each drawn on its
+/// own from the operating system's random source: Ed25519, which signs every
+/// receipt and entry, and ML-DSA-65, which signs the heads beside it. No
+/// seed derives from the other, so a break that recovers the Ed25519 key, or
+/// its seed, learns nothing of the ML-DSA-65 key, and the heads it signed
+/// stand.
+pub struct Key {
+    ed: SigningKey,
+    #[cfg(feature = "ml-dsa")]
+    ml: aws_lc_rs::signature::PqdsaKeyPair,
+}
 
 impl Key {
-    pub fn from_seed(seed: &[u8]) -> Result<Self> {
-        let seed: [u8; 32] = seed
-            .try_into()
-            .map_err(|_| Error::Key(format!("a seed is 32 bytes, got {}", seed.len())))?;
-        Ok(Self(SigningKey::from_bytes(&seed)))
+    /// The bytes of a key file: its Ed25519 seed, then its ML-DSA-65 seed.
+    pub const LEN: usize = 64;
+
+    /// The key a key file holds, [`Key::LEN`] bytes. A file of 32 holds an
+    /// Ed25519 seed alone, as one made before signed heads does, and is
+    /// refused with the command that adds an ML-DSA-65 seed of its own.
+    pub fn read(file: &[u8]) -> Result<Self> {
+        if file.len() == 32 {
+            return Err(Error::Key(
+                "a key file holds an Ed25519 seed and an ML-DSA-65 seed, 64 bytes, and this one holds the Ed25519 seed alone: `cella key extend` adds an ML-DSA-65 seed of its own"
+                    .to_owned(),
+            ));
+        }
+        let (ed, ml) = file
+            .split_first_chunk::<32>()
+            .and_then(|(ed, rest)| Some((ed, <&[u8; 32]>::try_from(rest).ok()?)))
+            .ok_or_else(|| {
+                Error::Key(format!(
+                    "a key file is {} bytes, an Ed25519 seed and an ML-DSA-65 seed, got {}",
+                    Self::LEN,
+                    file.len()
+                ))
+            })?;
+        Self::from_seeds(ed, ml)
+    }
+
+    /// The key of two seeds, each drawn apart from the other.
+    pub fn from_seeds(ed: &[u8; 32], ml: &[u8; 32]) -> Result<Self> {
+        #[cfg(not(feature = "ml-dsa"))]
+        let _ = ml;
+        Ok(Self {
+            ed: SigningKey::from_bytes(ed),
+            #[cfg(feature = "ml-dsa")]
+            ml: head::ml_dsa(ml)?,
+        })
     }
 
     #[must_use]
     pub fn public(&self) -> [u8; 32] {
-        self.0.verifying_key().to_bytes()
+        self.ed.verifying_key().to_bytes()
     }
 
     #[must_use]
     pub fn sign(&self, hash: &[u8; 32]) -> [u8; 64] {
-        self.0.sign(hash).to_bytes()
+        self.ed.sign(hash).to_bytes()
+    }
+
+    /// Its public key in `alg`.
+    #[must_use]
+    pub fn public_in(&self, alg: Alg) -> Vec<u8> {
+        match alg {
+            Alg::Ed25519 => self.public().to_vec(),
+            #[cfg(feature = "ml-dsa")]
+            Alg::MlDsa65 => {
+                use aws_lc_rs::signature::KeyPair as _;
+                self.ml.public_key().as_ref().to_vec()
+            }
+            #[cfg(not(feature = "ml-dsa"))]
+            Alg::MlDsa65 => unreachable!("a build without ml-dsa holds no ML-DSA-65 key"),
+            Alg::P256 => unreachable!("the notary holds no P-256 key"),
+        }
+    }
+
+    /// The head at entry `n`, whose hash is `hash`, signed in every
+    /// algorithm this build signs in, each signature named by its algorithm.
+    pub fn head(&self, scope: &str, n: i64, hash: &[u8; 32]) -> Result<Vec<(Alg, Vec<u8>)>> {
+        let digest = head::digest(scope, n, hash);
+        Alg::SIGNED
+            .iter()
+            .map(|&alg| {
+                let sig = match alg {
+                    Alg::Ed25519 => self.ed.sign(&digest).to_bytes().to_vec(),
+                    #[cfg(feature = "ml-dsa")]
+                    Alg::MlDsa65 => head::ml_dsa_sign(&self.ml, &digest)?,
+                    #[cfg(not(feature = "ml-dsa"))]
+                    Alg::MlDsa65 => unreachable!("a build without ml-dsa signs no ML-DSA-65 head"),
+                    Alg::P256 => unreachable!("no head is signed in P-256"),
+                };
+                Ok((alg, sig))
+            })
+            .collect()
     }
 }
 
@@ -376,6 +452,16 @@ pub struct Signer {
     pub since: i64,
 }
 
+/// A key a signer holds beside its own, in another algorithm, named by
+/// it: the ML-DSA-65 key of its key file, which signs its heads.
+/// An algorithm this build does not know is kept and never read.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SignerKey {
+    pub signer: i32,
+    pub alg: String,
+    pub public: Vec<u8>,
+}
+
 /// Walks a log from its first entry, checking numbering, links, hashes and
 /// signatures, each under the key in office at its number, and each write:
 /// a decision and the effects after it, each citing an entry of the same
@@ -383,6 +469,7 @@ pub struct Signer {
 /// none lacking an effect it requires.
 pub struct Chain {
     signers: Vec<(i32, i64, VerifyingKey)>,
+    keys: Vec<SignerKey>,
     prev: [u8; 32],
     next: i64,
     follows: Vec<Follows>,
@@ -428,6 +515,7 @@ impl Chain {
         }
         Ok(Self {
             signers: out,
+            keys: Vec::new(),
             prev: GENESIS,
             next: 1,
             follows: Vec::new(),
@@ -451,6 +539,52 @@ impl Chain {
     pub fn following(mut self, follows: Vec<Follows>) -> Self {
         self.follows = follows;
         self
+    }
+
+    /// The chain, checking heads by the keys its signers hold beside their
+    /// own, as `cella.signer_key` holds them.
+    #[must_use]
+    pub fn holding(mut self, keys: Vec<SignerKey>) -> Self {
+        self.keys = keys;
+        self
+    }
+
+    /// Checks one signature on the head at entry `n`, the entry walked
+    /// last, made by the signer `key` in the algorithm named `alg`, over
+    /// [`head::digest`] of the chain's hash there: `Ok(true)` where it
+    /// verifies, `Ok(false)` where this build knows no algorithm by that
+    /// name, which it leaves to a checker that does. Any signer may sign
+    /// any head, one in office later signing an old head in an algorithm
+    /// added since; the chain's hash is what it vouches for.
+    pub fn check_head(
+        &self,
+        scope: &str,
+        n: i64,
+        alg: &str,
+        key: i32,
+        sig: &[u8],
+    ) -> std::result::Result<bool, Broken> {
+        let broken = |why| Broken { n, why };
+        if n != self.len() || n == 0 {
+            return Err(broken("a head names an entry the walk is not at"));
+        }
+        let Some(alg) = Alg::known(alg) else {
+            return Ok(false);
+        };
+        let public = match alg {
+            Alg::Ed25519 => self
+                .signers
+                .iter()
+                .find(|&&(id, _, _)| id == key)
+                .map(|(_, _, public)| public.as_bytes().as_slice()),
+            Alg::MlDsa65 | Alg::P256 => self
+                .keys
+                .iter()
+                .find(|k| k.signer == key && k.alg == alg.name())
+                .map(|k| k.public.as_slice()),
+        };
+        head::verify(alg, public, &head::digest(scope, n, &self.prev), sig).map_err(broken)?;
+        Ok(true)
     }
 
     /// Checks the write the chain walked last, once it is whole: no settled
@@ -664,7 +798,7 @@ mod tests {
     /// Kani refuted `after` at `i64::MAX`, whose next entry overflowed.
     #[test]
     fn a_checkpoint_with_no_next_entry_is_refused() {
-        let key = Key::from_seed(&[7; 32]).unwrap();
+        let key = Key::read(&[7; 64]).unwrap();
         let chain = || Chain::new(&[signer(1, &key, 1)]).unwrap();
         assert_eq!(
             chain().after(i64::MAX, [0; 32]).err(),
@@ -699,7 +833,7 @@ mod tests {
     fn chain_never_overflows_its_numbering() {
         // An entry numbered i64::MAX has none after it: a walk refuses it,
         // never an overflow, and counts no entry for it.
-        let key = Key::from_seed(&[7; 32]).unwrap();
+        let key = Key::read(&[7; 64]).unwrap();
         let mut last = Chain::new(&[signer(1, &key, 1)])
             .unwrap()
             .after(i64::MAX - 1, GENESIS)
@@ -721,7 +855,7 @@ mod tests {
 
     #[test]
     fn chain_verifies_and_catches_tampering() {
-        let key = Key::from_seed(&[7; 32]).unwrap();
+        let key = Key::read(&[7; 64]).unwrap();
         let mut log = Vec::new();
         let mut prev = GENESIS;
         for n in 1..=3 {
@@ -779,7 +913,7 @@ mod tests {
             })
         );
 
-        let other = Key::from_seed(&[8; 32]).unwrap();
+        let other = Key::read(&[8; 64]).unwrap();
         let mut chain = Chain::new(&[signer(1, &other, 1)]).unwrap();
         let (e, p, h, s) = &log[0];
         assert_eq!(
@@ -802,10 +936,7 @@ mod tests {
 
     #[test]
     fn a_rotated_key_signs_from_its_entry_and_the_retired_one_never_again() {
-        let (first, second) = (
-            Key::from_seed(&[7; 32]).unwrap(),
-            Key::from_seed(&[8; 32]).unwrap(),
-        );
+        let (first, second) = (Key::read(&[7; 64]).unwrap(), Key::read(&[8; 64]).unwrap());
         let mut log = Vec::new();
         let mut prev = GENESIS;
         for n in 1..=4 {
@@ -854,7 +985,7 @@ mod tests {
         use crate::sign::request_digest;
         use ed25519_dalek::SigningKey;
 
-        let notary = Key::from_seed(&[7; 32]).unwrap();
+        let notary = Key::read(&[7; 64]).unwrap();
         let device = SigningKey::from_bytes(&[9; 32]);
         let request = request_digest(
             &json!({"member": "ines@lanterne.example", "shares": 20, "motion": "m-2026-012"}),
@@ -906,7 +1037,7 @@ mod tests {
             chain.check_receipt("lanterne.example", &other, 1, &r, &r.hash(), &sig),
             broken("the receipt is another write's")
         );
-        let forged = Key::from_seed(&[8; 32]).unwrap().sign(&r.hash());
+        let forged = Key::read(&[8; 64]).unwrap().sign(&r.hash());
         assert_eq!(
             chain.check_receipt("lanterne.example", &e, 1, &r, &r.hash(), &forged),
             broken("receipt signature invalid")
@@ -948,7 +1079,7 @@ mod tests {
     /// receipt and `Some((cause, settled))` an effect citing entry `cause`
     /// by its hash, appended and signed in turn.
     fn written(rows: &[(&str, Option<(i64, bool)>)]) -> Vec<(Entry, [u8; 32], [u8; 32], [u8; 64])> {
-        let key = Key::from_seed(&[7; 32]).unwrap();
+        let key = Key::read(&[7; 64]).unwrap();
         let mut log: Vec<(Entry, [u8; 32], [u8; 32], [u8; 64])> = Vec::new();
         let mut prev = GENESIS;
         for (i, (op, effect)) in rows.iter().enumerate() {
@@ -972,7 +1103,7 @@ mod tests {
     }
 
     fn walk(log: &[(Entry, [u8; 32], [u8; 32], [u8; 64])]) -> std::result::Result<i64, Broken> {
-        let key = Key::from_seed(&[7; 32]).unwrap();
+        let key = Key::read(&[7; 64]).unwrap();
         let mut chain = Chain::new(&[signer(1, &key, 1)])
             .unwrap()
             .following(follows());
@@ -1029,7 +1160,7 @@ mod tests {
             hash: [3; 32],
             settled: true,
         };
-        let key = Key::from_seed(&[7; 32]).unwrap();
+        let key = Key::read(&[7; 64]).unwrap();
         moved[1].2 = hash(&moved[1].1, &moved[1].0).unwrap();
         moved[1].3 = key.sign(&moved[1].2);
         assert_eq!(
@@ -1138,8 +1269,203 @@ mod tests {
     }
 
     #[test]
-    fn key_needs_32_bytes() {
-        assert!(Key::from_seed(&[1; 31]).is_err());
+    fn a_key_file_holds_two_seeds() {
+        assert!(Key::read(&[1; 64]).is_ok());
+        for len in [0, 31, 33, 63, 65, 96] {
+            assert!(Key::read(&vec![1; len]).is_err(), "{len} bytes");
+        }
+        let Err(Error::Key(why)) = Key::read(&[1; 32]) else {
+            panic!("an Ed25519 seed alone is refused");
+        };
+        assert!(why.contains("cella key extend"), "{why}");
+    }
+
+    const SCOPE: &str = "lanterne.example";
+
+    /// A log of `len` entries signed by `key`, as `(entry, prev, hash, sig)`.
+    fn signed_log(key: &Key, len: i64) -> Vec<(Entry, [u8; 32], [u8; 32], [u8; 64])> {
+        let mut prev = GENESIS;
+        (1..=len)
+            .map(|n| {
+                let e = entry(n);
+                let h = hash(&prev, &e).unwrap();
+                let row = (e, prev, h, key.sign(&h));
+                prev = h;
+                row
+            })
+            .collect()
+    }
+
+    /// The keys signer 1 holds beside its own, as `cella.signer_key` keeps them.
+    fn held(key: &Key) -> Vec<SignerKey> {
+        Alg::SIGNED
+            .iter()
+            .filter(|&&a| a != Alg::Ed25519)
+            .map(|&a| SignerKey {
+                signer: 1,
+                alg: a.name().into(),
+                public: key.public_in(a),
+            })
+            .collect()
+    }
+
+    /// Walks `log`, checking at each entry the heads `heads` signs there.
+    fn walk_heads(
+        key: &Key,
+        log: &[(Entry, [u8; 32], [u8; 32], [u8; 64])],
+        heads: &[(i64, &str, Vec<u8>)],
+    ) -> std::result::Result<Vec<[u8; 32]>, Broken> {
+        let mut chain = Chain::new(&[signer(1, key, 1)]).unwrap().holding(held(key));
+        let mut hashes = Vec::new();
+        for (e, p, h, s) in log {
+            chain.check(e, 1, p, h, s)?;
+            for (_, alg, sig) in heads.iter().filter(|(n, _, _)| *n == e.n) {
+                chain.check_head(SCOPE, e.n, alg, 1, sig)?;
+            }
+            hashes.push(*h);
+        }
+        Ok(hashes)
+    }
+
+    #[test]
+    fn heads_verify_in_each_algorithm_and_leave_every_entry_s_hash_as_it_was() {
+        let key = Key::read(&[7; 64]).unwrap();
+        let log = signed_log(&key, 25);
+        let mut heads = Vec::new();
+        for n in [10, 20] {
+            for (alg, sig) in key.head(SCOPE, n, &log[n as usize - 1].2).unwrap() {
+                heads.push((n, alg.name(), sig));
+            }
+        }
+        assert_eq!(heads.len(), 2 * Alg::SIGNED.len());
+        #[cfg(feature = "ml-dsa")]
+        assert!(
+            heads
+                .iter()
+                .any(|(_, alg, sig)| *alg == "ml-dsa-65" && sig.len() == 3309)
+        );
+        let plain = walk_heads(&key, &log, &[]).unwrap();
+        assert_eq!(
+            walk_heads(&key, &log, &heads).unwrap(),
+            plain,
+            "heads change no entry's hash"
+        );
+    }
+
+    #[test]
+    fn an_altered_head_fails_naming_its_algorithm() {
+        let key = Key::read(&[7; 64]).unwrap();
+        let log = signed_log(&key, 3);
+        for (alg, sig) in key.head(SCOPE, 2, &log[1].2).unwrap() {
+            let mut altered = sig.clone();
+            altered[sig.len() / 2] ^= 1;
+            let why = walk_heads(&key, &log, &[(2, alg.name(), altered)]).unwrap_err();
+            assert_eq!(why.n, 2);
+            assert!(
+                why.why.contains(alg.name()),
+                "{} names {}",
+                why.why,
+                alg.name()
+            );
+            // Signed at another entry, it fails at this one.
+            assert!(walk_heads(&key, &log, &[(3, alg.name(), sig.clone())]).is_err());
+        }
+        // A signature in an algorithm this build knows no name for is left
+        // to a checker that does.
+        assert!(walk_heads(&key, &log, &[(2, "slh-dsa-shake-128s", vec![0; 7856])]).is_ok());
+        // A head past the walk is refused.
+        let chain = Chain::new(&[signer(1, &key, 1)]).unwrap();
+        assert!(chain.check_head(SCOPE, 1, "ed25519", 1, &[0; 64]).is_err());
+    }
+
+    #[cfg(feature = "ml-dsa")]
+    #[test]
+    fn an_ml_dsa_head_needs_its_signer_s_ml_dsa_key() {
+        let key = Key::read(&[7; 64]).unwrap();
+        let log = signed_log(&key, 1);
+        let heads = key.head(SCOPE, 1, &log[0].2).unwrap();
+        let (_, sig) = heads.iter().find(|(a, _)| *a == Alg::MlDsa65).unwrap();
+        let mut chain = Chain::new(&[signer(1, &key, 1)]).unwrap();
+        let (e, p, h, s) = &log[0];
+        chain.check(e, 1, p, h, s).unwrap();
+        assert_eq!(
+            chain.check_head(SCOPE, 1, "ml-dsa-65", 1, sig),
+            Err(Broken {
+                n: 1,
+                why: "the head's ml-dsa-65 signature names a signer holding no ml-dsa-65 key"
+            })
+        );
+        // Another seed's ML-DSA-65 key does not check it.
+        let other = Key::read(&[8; 64]).unwrap();
+        let chain = chain.holding(held(&other));
+        assert_eq!(
+            chain
+                .check_head(SCOPE, 1, "ml-dsa-65", 1, sig)
+                .unwrap_err()
+                .why,
+            "the head's ml-dsa-65 signature does not verify"
+        );
+    }
+
+    #[cfg(feature = "ml-dsa")]
+    #[test]
+    fn the_ml_dsa_key_shares_no_seed_with_the_ed25519_key() {
+        let ed = [7; 32];
+        let a = Key::from_seeds(&ed, &[1; 32]).unwrap();
+        let b = Key::from_seeds(&ed, &[2; 32]).unwrap();
+        assert_eq!(a.public(), b.public());
+        assert_ne!(a.public_in(Alg::MlDsa65), b.public_in(Alg::MlDsa65));
+        assert_eq!(a.public_in(Alg::MlDsa65).len(), 1952);
+        // The ML-DSA-65 key is its own seed's alone: another Ed25519 seed
+        // leaves it as it was, and the Ed25519 seed used as its seed, or
+        // through the derivation an earlier draft used, gives another.
+        let c = Key::from_seeds(&[8; 32], &[1; 32]).unwrap();
+        assert_eq!(a.public_in(Alg::MlDsa65), c.public_in(Alg::MlDsa65));
+        let same = Key::from_seeds(&ed, &ed).unwrap();
+        let derived = blake3::derive_key("cella org 2026-12 notary ml-dsa-65 seed", &ed);
+        let derived = Key::from_seeds(&ed, &derived).unwrap();
+        for k in [&same, &derived] {
+            assert_ne!(a.public_in(Alg::MlDsa65), k.public_in(Alg::MlDsa65));
+            assert_ne!(b.public_in(Alg::MlDsa65), k.public_in(Alg::MlDsa65));
+        }
+    }
+
+    /// Over generated scopes, entries and hashes: each head's signature
+    /// verifies where it was made, and fails with any byte of it flipped,
+    /// at another entry, over another hash and in another scope.
+    #[test]
+    fn a_head_verifies_only_where_it_was_signed() {
+        let key = Key::read(&[7; 64]).unwrap();
+        let mut stream = blake3::Hasher::new_derive_key("cella test head property").finalize_xof();
+        let mut draw = |len: usize| {
+            let mut b = vec![0; len];
+            stream.fill(&mut b);
+            b
+        };
+        for _ in 0..16 {
+            let n = i64::from_be_bytes(draw(8).try_into().unwrap()).unsigned_abs() as i64 | 1;
+            let hash: [u8; 32] = draw(32).try_into().unwrap();
+            let scope = format!("s{}.example", draw(1)[0]);
+            let digest = head::digest(&scope, n, &hash);
+            for (alg, sig) in key.head(&scope, n, &hash).unwrap() {
+                let public = key.public_in(alg);
+                let verify = |d: &[u8; 32], s: &[u8]| head::verify(alg, Some(&public), d, s);
+                assert_eq!(verify(&digest, &sig), Ok(()));
+                let at = usize::from(draw(2)[0]) * sig.len() / 256;
+                let mut flipped = sig.clone();
+                flipped[at] ^= 1 << (draw(1)[0] % 8);
+                assert!(
+                    verify(&digest, &flipped).is_err(),
+                    "{} flipped at {at}",
+                    alg.name()
+                );
+                assert!(verify(&head::digest(&scope, n ^ 2, &hash), &sig).is_err());
+                let mut other = hash;
+                other[0] ^= 1;
+                assert!(verify(&head::digest(&scope, n, &other), &sig).is_err());
+                assert!(verify(&head::digest("other.example", n, &hash), &sig).is_err());
+            }
+        }
     }
 
     #[test]
@@ -1167,7 +1493,7 @@ mod tests {
 
     #[test]
     fn a_signer_is_verified_by_the_algorithm_it_names() {
-        let key = Key::from_seed(&[7; 32]).unwrap();
+        let key = Key::from_seeds(&[7; 32], &[8; 32]).unwrap();
         let mut named = signer(1, &key, 1);
         assert!(Chain::new(std::slice::from_ref(&named)).is_ok());
         named.algorithm = "ml-dsa-44".into();

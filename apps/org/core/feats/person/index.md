@@ -79,13 +79,20 @@ one of their current keys of either algorithm, and the enrolment names the
 key's algorithm, `alg`, one naming none refused with what it lacks;
 a first device, a browser's, is Ed25519, and what enrols it names it
 so. The notary verifies each signature by the algorithm its device's
-line names, never by its key's length. The devices are the keyring that checks every
+line names, never by its key's length. A key is enrolled, and a device
+signs a new write, only in an algorithm the scope accepts on the
+write's verdict date, `cella.accepting(alg)` saying why where it does
+not, and a device enrolled before its algorithm's last day keeps every
+entry it signed valid after it
+([signatures](../../../../../_corpus/doc/signatures.md#the-algorithms-a-scope-accepts)). The devices are the keyring that checks every
 signature, so every reader reads them, signed in or not, by a policy
 declared shared (`'shared: why'`), beside core's
 row-level policy, which reads every other person record by its circle
 ([reading](../circle/index.md#reading)). The scope's own key, at the root, is Ed25519
 too: the notary signs receipts and log entries with it, read from a file
-only the database superuser can read. No signature is post-quantum yet.
+only the database superuser can read, and every thousand entries it
+signs the chain's head in ML-DSA-65 beside Ed25519
+([signatures](../../../../../_corpus/doc/signatures.md#a-signed-head)).
 Every signed artifact names its binding (the parent, a sequence, its
 audience) and each signed type is domain-separated, so a signature on one
 thing never verifies another.
@@ -241,7 +248,10 @@ what they keep is theirs.
   check, its address, label, the day it was enrolled, the device that signed its enrolment
   (none for a first device) and the day it was revoked. A trigger keeps a
   device's key, address and enrolment fixed and a revocation standing,
-  raising SQLSTATE `09000`. The app role may select, and holds no
+  raising SQLSTATE `09000`, and another, `person.accepted`, refuses a
+  device enrolled in an algorithm the scope does not accept on the
+  write's verdict date, with `cella.accepting`'s reason and fix, but in
+  a fold, which replays an enrolment the log holds already. The app role may select, and holds no
   insert, update or delete on it: a device is enrolled and revoked only
   by person's own functions, `person.enrol_device(key, alg, address, label,
   enrolled, enrolled_by)` and `person.revoke_device(key, revoked)`, each
@@ -312,7 +322,8 @@ person gains is registered personal by its address, as their name is.
   contact details, and nothing more.
 - `person.verifies(actor, device, alg)`, the scope's keyring, registered
   in `cella.keyring`: the device is enrolled, under the actor's address,
-  in the algorithm the write is signed in, and not revoked. `cella.submit` calls it for every write, after checking the
+  in the algorithm the write is signed in, an algorithm the scope
+  accepts on the write's verdict date (`cella.accepting`), and not revoked. `cella.submit` calls it for every write, after checking the
   signature and before any guard, under the log's head lock.
 - `person.enrols`, on `person:device:enrol`: the address is the actor's,
   and the device was enrolled by this write, naming the signing device

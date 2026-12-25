@@ -10,6 +10,10 @@ repository.workspace = true
 [lints]
 workspace = true
 
+[features]
+default = ["ml-dsa"]
+ml-dsa = ["dep:aws-lc-rs"]
+
 [dependencies]
 blake3 = { workspace = true }
 # The vault's seal; no getrandom: nonces and salts come from the caller.
@@ -17,6 +21,10 @@ chacha20poly1305 = { version = "0.10", default-features = false, features = ["al
 loro = { workspace = true }
 ed25519-dalek = { workspace = true }
 p256 = { workspace = true }
+# ML-DSA-65 (FIPS 204), which signs and checks the heads: AWS-LC built from
+# source with its symbols prefixed, so none clash with an OpenSSL beside it.
+# A build without it, as a WASM auditor's, checks the Ed25519 heads alone.
+aws-lc-rs = { workspace = true, optional = true }
 serde_json = { workspace = true }
 sha2 = { workspace = true }
 thiserror = { workspace = true }

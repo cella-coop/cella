@@ -2,7 +2,8 @@
 //! migrated whole, its circles written by signed writes as their handlers
 //! write them, a rolled-back one among them, folds into a fresh database
 //! that matches it; a fold stopped at a checkpoint and resumed there
-//! reaches the state a fold from the first entry does; an entry folds by
+//! reaches the state a fold from the first entry does, each with the
+//! source's signed heads; an entry folds by
 //! the fold version in force when it was written, an older one too; and a
 //! row the log does not carry is named by the compare. Needs the dev
 //! cluster (`cella db start`); each database is the test's own.
@@ -118,6 +119,7 @@ impl Scope {
             db,
             &format!(
                 "ALTER DATABASE {db} SET cella.scope = '{SCOPE}';
+ALTER DATABASE {db} SET cella.head_every = 2;
 SET cella.unbound = on;
 CREATE SCHEMA t;
 CREATE TABLE t.device (actor text NOT NULL, device bytea NOT NULL);
@@ -311,6 +313,19 @@ fn a_log_folds_into_the_state_it_was_written_with() {
         ),
         "3 6 8"
     );
+    // Its heads, signed every second entry, stream with it and verify.
+    let heads = |db: &str| {
+        psql(
+            db,
+            "SELECT string_agg(n || ' ' || alg, ', ' ORDER BY n, alg) || ' ' || encode(cella.digest(string_agg(sig, '' ORDER BY n, alg)), 'hex') FROM cella.signed_head",
+        )
+    };
+    let signed = heads(&src);
+    assert!(
+        signed.starts_with("2 ed25519, 2 ml-dsa-65, 4 ed25519, 4 ml-dsa-65, 6 ed25519, 6 ml-dsa-65, 8 ed25519, 8 ml-dsa-65 "),
+        "{signed}"
+    );
+    assert_eq!(heads(&whole), signed);
     let end = latest(&whole);
 
     // Stopped at a checkpoint and resumed there, the same state; resumed
@@ -354,6 +369,11 @@ fn a_log_folds_into_the_state_it_was_written_with() {
         "--compare",
     ]);
     assert_eq!(latest(&halves), end);
+    assert_eq!(
+        heads(&halves),
+        signed,
+        "a resumed fold streams the heads after its checkpoint"
+    );
     psql(
         &halves,
         "SET cella.unbound = on; UPDATE circle.circle SET purpose = 'moved' WHERE id = 'web'",

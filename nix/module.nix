@@ -61,9 +61,13 @@ in
       type = types.str;
       example = "/var/lib/cella-keys/notary.key";
       description = ''
-        `cella.key_file`, the notary's 32-byte Ed25519 seed, which `cella key
-        init` writes. Postgres reads it, so it is owned by `postgres` and
-        readable by it alone. Every scope on the host is signed by it.
+        `cella.key_file`, the notary's key file, an Ed25519 seed and an
+        ML-DSA-65 seed drawn apart, 64 bytes, which `cella key init`
+        writes. Postgres reads it, so it is owned by `postgres` and
+        readable by it alone. Every scope on the host is signed by it. A
+        file made before signed heads, an Ed25519 seed alone, is extended
+        in place by each scope's setup, whose `cella migrate` adds its
+        ML-DSA-65 seed and keeps the Ed25519 one.
       '';
     };
 

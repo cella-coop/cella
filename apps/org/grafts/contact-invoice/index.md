@@ -1,6 +1,6 @@
 +++
 title = "contact-invoice"
-updated = 2026-12-24
+updated = 2026-12-28
 +++
 
 Who an invoice bills: a client, a contact holding the client role
@@ -23,7 +23,7 @@ and the link changes nothing printed on it.
   currency, in its minor units, summed from `invoice.standing` over its
   invoices in that currency, never one sum of unlike currencies; its
   Owes and Credit columns show each currency's amount in its own, and
-  its page one Owes figure per currency. `credit` is what the coop owes back:
+  its page one Owes figure per currency. `credit` is what the org owes back:
   Vélo Solidaire's overpayment on F-2026-0051 shows here. It reads as its reader, so it shows only the records its reader reads.
 
 The app role may select, insert and update; the guards role, `cella_guards`,

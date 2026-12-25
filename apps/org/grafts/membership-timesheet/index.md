@@ -1,6 +1,6 @@
 +++
 title = "membership-timesheet"
-updated = 2026-12-21
+updated = 2026-12-28
 +++
 
 A member's time, as the members see it: none is a suspended or former
@@ -65,7 +65,7 @@ circle's month, naming the month in words, the circle and the person by name; li
 approves it. In Lanterne, Yusuf, Web's lead,
 approves Thomas's month, and Inès's, Web's; Hugo, Brand's, is refused
 them; Camille, the manager, seated in the assembly by a mandate on the
-whole coop, approves anyone's, and so does Julien, seated there as
+whole org, approves anyone's, and so does Julien, seated there as
 treasurer, for the pay run, who approved Inès's September. Its tests
 are the membership feat's of `may`, and the `governance` and `people`
 scenarios.

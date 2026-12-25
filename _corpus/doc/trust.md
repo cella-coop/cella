@@ -1012,7 +1012,7 @@ What the build does not yet do, and what lifts each:
   only what Lanterne seeds: a table it leaves empty, such as a payroll
   plan's or a capital call's, is named unproven, not passed.
 - **A published part is published whole.** What the org publishes by
-  motion ([what the org publishes](../../apps/org/core/feats/circle/index.md#what-the-coop-publishes))
+  motion ([what the org publishes](../../apps/org/core/feats/circle/index.md#what-the-org-publishes))
   every person signed in reads, every row of the part, never a chosen
   circle's: an org that publishes its seats shows who sits where by
   the address each seat keeps, and no name or other value the person

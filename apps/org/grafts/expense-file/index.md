@@ -1,6 +1,6 @@
 +++
 title = "expense-file"
-updated = 2026-12-24
+updated = 2026-12-28
 +++
 
 The receipts on an expense: files of class `expense-receipt` about its
@@ -84,7 +84,7 @@ in their order.
   own expense, neither refused nor reimbursed.
   A receipt for an expense not there is refused by the handler before
   anything is stored, in the guard's words, `no expense <id>. Name an
-  expense the coop holds.`
+  expense the org holds.`
 
 The guard's conditions are expense-file's rules, declared once as data
 in `shared/models/rules.ts` ([guards from

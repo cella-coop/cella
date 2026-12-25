@@ -1,6 +1,6 @@
 +++
 title = "employment-project-timesheet"
-updated = 2026-12-24
+updated = 2026-12-28
 +++
 
 A worker's week of time on projects, and the time they import, by their
@@ -13,7 +13,7 @@ both. Declared by `timesheet`.
 Its week and its import read the feats it joins only through their published queries, never
 their tables ([permission
 propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)):
-employment's `employment.contracts`, whether the worker is employed and who works for the coop,
+employment's `employment.contracts`, whether the worker is employed and who works for the org,
 project's `project.portfolio`, the projects a week offers, and
 timesheet's `timesheet.logged`, what is logged, each reading as its
 reader; and project-timesheet's `project_timesheet.booking`, a graft of
@@ -22,7 +22,7 @@ lower order, for the project each entry is booked to.
 ## Commands
 
 None of its own: each cell of the week is `project-timesheet`'s `logEntry`
-for a project, or the timesheet feat's `log` for the coop's own time,
+for a project, or the timesheet feat's `log` for the org's own time,
 both under `timesheet:entry:log`, and judged by its guards:
 `timesheet.logs`, `employment_timesheet.whose` and
 `membership_timesheet.whose`, and the booking's trigger,
@@ -32,7 +32,7 @@ both under `timesheet:entry:log`, and judged by its guards:
 
 The graft declares no command. Its week is the grid's post, each cell
 typed into a call of one: project-timesheet's plural `logEntry` for a
-project's cell, the timesheet feat's for the coop's own time, each
+project's cell, the timesheet feat's for the org's own time, each
 answering its write's outcome (`single`), so the first refusal stops the
 rest and the cells before it stand, as the form says. Its reads of the
 acting worker's weeks take the worker as their scope. It is held by
@@ -43,7 +43,7 @@ The week's form declares its fields beside its reader, in
 `server/api/index.ts`, and the week's flags, and its body in the
 description, are those fields
 ([rest](../../../../_corpus/doc/architecture/shells.md#rest)): its `row`s,
-each a project or `_` for the coop's own time, and its `day`s, each a
+each a project or `_` for the org's own time, and its `day`s, each a
 list of texts and required; each cell's hours, a family,
 `cell.<row>.<day>`; and each row's circle, a family, `circle.<row>`.
 So `cella employment-project-timesheet week --help` lists them, and a
@@ -55,19 +55,19 @@ Replaces the timesheets' New form with the acting worker's week
 (`weeks`): a grid (`Grid` in the UI core) with a row for each of their
 projects not archived, of a circle they sit in that week, booked to in
 the four weeks before or logged to in that week, those booked to first,
-and the coop's own time last, the dialog widening to show the whole
+and the org's own time last, the dialog widening to show the whole
 week; a column for each day from Monday, open once it has come
 while they are employed. Each row names the circle its time is worked
-for (`circle.<project>`, `circle._` for the coop's own time),
+for (`circle.<project>`, `circle._` for the org's own time),
 chosen among the circles the worker sits in that week (`sitting` in
 core's circles): a project's row offers the project's circle first
-where they sit in it, and the coop's own time the root's, so Thomas's
+where they sit in it, and the org's own time the root's, so Thomas's
 row for the Halles shop, Web's, logs in his month of Web's, and a
 worker who sits in no circle names none, which logs in the root's.
 Each cell shows what is logged and takes the hours to add. Logging the
 week (`week`) makes one write for each cell typed into, in the grid's
 order, naming its row's circle: `project-timesheet`'s `logEntry` for a
-project, billable, and the timesheet feat's log for the coop's own
+project, billable, and the timesheet feat's log for the org's own
 time, not billable; the first refusal stops the rest and is shown with
 the writes before it, which stand. Their cells come back as `spent`, and
 the form empties them, so logging the week again adds only what was
@@ -82,7 +82,7 @@ intent](../../../../_corpus/doc/architecture/code.md#immediate-intent)).
 
 Time from Toggl Track's detailed report and Harvest's detailed time
 report: the importers `toggl` and `harvest`, each stretch booked to the
-project the coop holds under its title, or logged as the coop's own
+project the org holds under its title, or logged as the org's own
 time, as its worker's. A worker is matched by the address Toggl gives,
 or by name, which Harvest gives instead; a stretch of anyone but the
 importing member is refused, so each worker imports their own export,

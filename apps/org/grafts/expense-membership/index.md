@@ -1,6 +1,6 @@
 +++
 title = "expense-membership"
-updated = 2026-12-24
+updated = 2026-12-28
 +++
 
 Whose an expense is, by name. The expense feat holds the claimant's
@@ -27,7 +27,7 @@ expenses the member decided, so it lives here.
 
 - `expense_membership.approved(member, day, per)`: what a member
   approved of expenses over the month or year of a day, in cents of the
-  coop's base, which a budget is in; `unlike(member, day, per)` names
+  org's base, which a budget is in; `unlike(member, day, per)` names
   the currencies of those approved in any other.
 - `expense_membership.within`, on `expense:expense:approve`: the actor
   holds `approve-expense` on the verdict date through a mandate with no

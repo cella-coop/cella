@@ -1,6 +1,6 @@
 +++
 title = "project-task"
-updated = 2026-12-24
+updated = 2026-12-28
 +++
 
 Which project a task is in, and which of its milestones. A task in no
@@ -189,7 +189,7 @@ intent](../../../../_corpus/doc/architecture/code.md#immediate-intent)).
 Tasks from a spreadsheet or Asana's task export (`Name`, `Projects`,
 `Due Date`, `Completed At`): the importer `tasks`, each created in the
 project it names by title or id, or in none. A task done before the
-switch, or in a project the coop does not hold, is refused
+switch, or in a project the org does not hold, is refused
 ([import](../../feats/import/index.md)).
 
 ## Code
@@ -216,7 +216,7 @@ that queries it.
 Thirty-three of the thirty-seven tasks are in a project, most under a
 milestone: the Halles shop's launch checklist under Launch, its training
 and handover under Care and handover, and closing October's books under
-the books' move into cella. A few of the coop's own, such as Inès's
+the books' move into cella. A few of the org's own, such as Inès's
 onboarding as a member, are in none.
 
 ## Analytics

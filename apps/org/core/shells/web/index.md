@@ -31,7 +31,7 @@ A scope whose log is empty has no one to sign in, so every page asked
 for without a session goes to its founding page, `/found`, and its
 sign-in page does too; once the log holds an entry, `/found` goes to
 the sign-in (`hooks.server.ts`). The page, the kit's `Found`
-([the kit](../../libs/ui/index.md)), asks the coop's legal form, its
+([the kit](../../libs/ui/index.md)), asks the org's legal form, its
 kind, its size and whether it keeps its books in cella from the start,
 each a choice the motion feat's template generator takes
 ([templates](../../../feats/motion/index.md#templates)), and shows the
@@ -51,7 +51,7 @@ as it hands an invitation to the slice serving it, so the shell names
 no feat and a scope of core alone founds nothing from its page; it
 runs the founding, the log's first entry, signed through the relay by
 the first founder's device, as an invitation's acceptance is; settled,
-that founder is signed in and lands in the new coop's Inbox. Its
+that founder is signed in and lands in the new org's Inbox. Its
 founders' devices are the TEST-ONLY keys derived from their addresses
 and labels, the first derived and kept by the browser itself, as the
 dev sign-in derives one, so the page founds only on the dev server and

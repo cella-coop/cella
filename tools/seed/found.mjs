@@ -49,7 +49,7 @@ const receipt = `nextval('cella.receipt_seq')`
 // The coop's particulars as a rule of its assembly, worded from
 // scope.toml: what it is called, and its legal name, form, capital, seat,
 // SIREN, registry, VAT number and logo where it names them, each marked once
-// ([the coop's particulars](../../apps/org/core/feats/circle/index.md#the-coops-particulars)).
+// ([the coop's particulars](../../apps/org/core/feats/circle/index.md#the-orgs-particulars)).
 // The founding motion adopts it as its last action, protected by the
 // procedure that amends the statutes where the motion adopts one
 // (`{procedure: extraordinary}`), as Lanterne's does. Answers the

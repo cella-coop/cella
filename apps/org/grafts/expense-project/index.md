@@ -1,10 +1,10 @@
 +++
 title = "expense-project"
-updated = 2026-12-24
+updated = 2026-12-28
 +++
 
 The project an expense was spent for, to bill on to its client; an
-expense under no project is the coop's own. Declared by `expense`.
+expense under no project is the org's own. Declared by `expense`.
 
 ## Schema
 
@@ -33,8 +33,8 @@ expense-project reads the feats it joins only through their published queries, n
 
 Its reads of a filing read it through `circle.linked`, so a filing shows to a reader of either end, the end they cannot read as Restricted, by its role's words alone, never its id or its title:
 
-- the project an expense is filed under, on the expense's page, shows a project its reader cannot read as Restricted, billed on to, linking nowhere, its id and title null and `restricted` set, distinct from the coop's own, which is unfiled;
-- the expenses' Project column names such a project Restricted, never the coop;
+- the project an expense is filed under, on the expense's page, shows a project its reader cannot read as Restricted, billed on to, linking nowhere, its id and title null and `restricted` set, distinct from the org's own, which is unfiled;
+- the expenses' Project column names such a project Restricted, never the org;
 - the expenses a project's members spent for it, on the project's Budget tab, show an expense its reader cannot read as a Restricted row after those they read, its id, label, day, currency, amount and status null, drawn in its Related as Restricted, an expense; its totals are read through the port ([analytics](#analytics)).
 
 Each reads only a filing whose own record its reader reads: an expense's project only of an expense they read, a project's expenses only of a project they read. `_tests/reads.test.ts` (`cella test slice expense-project`) holds each as a reader of the expense alone, of the project alone and of both.
@@ -97,7 +97,7 @@ anything is signed.
   archived.
   A filing of an expense not there is refused by the handler before
   anything is written, in the guard's words: `no expense <id>. Name an
-  expense the coop holds.`
+  expense the org holds.`
 
 The guard's conditions are expense-project's rules, declared once as
 data in `shared/models/rules.ts` ([guards from
@@ -113,7 +113,7 @@ its status, the project by its id and the day it was archived, so a
 refusal reads the same in the preview and from the notary: `catalogue
 was archived on 2026-09-30. File it under a live project.` A project
 its reader cannot read is refused as one not there, `no project <id>.
-Name a project the coop holds.`
+Name a project the org holds.`
 ([conformance](../../../../_corpus/doc/architecture/record-changes.md#conformance)).
 
 ## Folds
@@ -166,10 +166,10 @@ holding `rebilled` at every version through its upcaster chain into its
 evolve. `_tests/intended.test.ts`: filing an expense under a project
 shows it filed there at once, by its evolve, the read untouched for a
 refusal to return to, one under a project Restricted to its reader shown
-filed where it moves; the coop's own, a project it does not offer, and
+filed where it moves; the org's own, a project it does not offer, and
 any other write, predict none. `_tests/reads.test.ts`: an expense's
 project and the Project column, read as a reader of the expense alone,
-show its project as Restricted, never the coop; a project's expenses,
+show its project as Restricted, never the org; a project's expenses,
 read as a reader of the project alone, show the expense as a Restricted
 row, its totals the shared sums; and as a reader of both, each whole.
 `_tests/bound.test.ts`, core's guard of the power alone judging it: a
@@ -177,7 +177,7 @@ project member of Brand's shop files their own expense under it, and
 under Brand's fair, which they are no project member of, is refused,
 naming Brand; one who is neither a project member of the shop nor holds
 `charge-project` over Brand is refused, naming Brand, and let once they
-hold it over the coop, as finance does.
+hold it over the org, as finance does.
 
 ## Code
 
@@ -201,7 +201,7 @@ that queries it.
 
 ## Shell
 
-Adds an expense's project to the list, the coop where it is under none
+Adds an expense's project to the list, the org where it is under none
 and Restricted where its reader cannot read the project, and to its
 page, a panel of its overview with the form to file it, saying
 Restricted for such a project; and to a project's Budget tab, what was
@@ -217,7 +217,7 @@ once, in the panel and among its related, by its extension's
 (`intended`); a refusal, as of another member's expense, returns it to
 the project last read and says why ([immediate
 intent](../../../../_corpus/doc/architecture/code.md#immediate-intent)).
-Filing it under the coop's own, no project, shows once it settles.
+Filing it under the org's own, no project, shows once it settles.
 
 ## Lanterne
 

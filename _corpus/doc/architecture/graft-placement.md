@@ -263,7 +263,7 @@ makes is held to it by tooling, never by hand:
   as open books' values are set: its circles, roles, mandates, seats or
   register, which core copies into its own rows at adoption and its
   policies read by a function, never the rule's wording
-  ([what the org publishes](../../../apps/org/core/feats/circle/index.md#what-the-coop-publishes)).
+  ([what the org publishes](../../../apps/org/core/feats/circle/index.md#what-the-org-publishes)).
   A slice's policy, view or invoker function that reads core reads it
   as its reader; a guard reads it whole, as the guards role, and so
   does a write's transaction. What a reader needs of core before a

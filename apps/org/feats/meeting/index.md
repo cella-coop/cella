@@ -1,6 +1,6 @@
 +++
 title = "Meeting"
-updated = 2026-12-26
+updated = 2026-12-28
 +++
 
 Circles meeting: when and where, what is on the agenda, and whether the
@@ -264,7 +264,7 @@ A meeting keeps a body, its free-form discussion, a Loro snapshot of core body's
 
 A hold, cancel or minutes of a meeting not there, and an item added to
 one, are refused by their handlers before the payload is built, in
-the guards' words: `no meeting <id>. Name a meeting the coop holds.`; an item moved or removed that
+the guards' words: `no meeting <id>. Name a meeting the org holds.`; an item moved or removed that
 the meeting has not, as `<meeting> has no item <n>`; and what the
 triggers and the hold's guard would refuse, in their words too, as
 [the handlers](#handlers) say.
@@ -308,7 +308,7 @@ a cancel, the minutes and an agenda's add, move and remove load the
 meeting the command names, with its agenda, and who writes on what
 verdict date, and refuse, before evolve, what the triggers and the
 hold's guard would refuse, in their words: a meeting not there, `no
-meeting <id>. Name a meeting the coop holds.`; an item the agenda has not, `<meeting> has no item <n>`;
+meeting <id>. Name a meeting the org holds.`; an item the agenda has not, `<meeting> has no item <n>`;
 an agenda changed once its meeting is settled, `<id> was <status> on
 <day>: its agenda is fixed`; a meeting settled twice, `<id> was
 <status> on <day>`; minutes for a cancelled meeting, `<id> was

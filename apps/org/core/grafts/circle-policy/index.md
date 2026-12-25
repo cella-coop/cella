@@ -1,13 +1,13 @@
 +++
 title = "circle-policy"
-updated = 2026-12-27
+updated = 2026-12-28
 +++
 
 Core's graft joining the circles to the policy register, two of org's
 core feats that know nothing of each other
 ([core grafts](../../../../../_corpus/doc/architecture/feats.md#core-grafts)).
 A mandate, a right, open books' disclosure values, the publication and
-the coop's particulars are each a policy's: a sentence a circle adopted by motion, its values
+the org's particulars are each a policy's: a sentence a circle adopted by motion, its values
 marked in it. The circles keep them in their own tables by the policy's
 id ([circle](../../feats/circle/index.md#mandates)), and the register keeps
 the policy ([policy](../../feats/policy/index.md)); this graft reads the one
@@ -30,7 +30,7 @@ and writes the other, through the circles' writes.
 - `002-register.sql`: the register's tables under the circles'
   row-level policies, which the register, knowing no circle, cannot put
   them under: a member of the scope, a write's transaction and anyone
-  signed in while the coop publishes its register read every policy,
+  signed in while the org publishes its register read every policy,
   its wordings and its values ([who reads the
   structure](../../feats/circle/index.md#who-reads-the-structure)), and the
   forms and their defaults are registries every reader reads. And
@@ -100,7 +100,7 @@ Only a person, never an agent, votes: {human_only: motion:motion:vote}
 ```
 
 - `circle_policy.human_only_flaw(marked, issuer)`: what is wrong with
-  one, or null: it is the assembly's, the coop's own, marks one or more
+  one, or null: it is the assembly's, the org's own, marks one or more
   commands, each `<slice>:<entity>:<verb>`, and nothing else. A command
   of a feat not installed is no flaw; the rule holds it once it is. The
   motion feat asks it as the motion is proposed, the same SQL.

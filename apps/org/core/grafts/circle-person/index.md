@@ -1,6 +1,6 @@
 +++
 title = "circle-person"
-updated = 2026-12-27
+updated = 2026-12-28
 +++
 
 Core's graft joining the circles to the people, two of org's core feats
@@ -204,7 +204,7 @@ date, and over which circle's records.
 
 - `circle_person.agent_mandate`, one row per agent: its owning circle,
   `circle`, the agent's own; the `agent`; its `scope`, a circle, or null
-  for the whole coop; its `term`, the whole days it holds past the day
+  for the whole org; its `term`, the whole days it holds past the day
   it is granted or renewed, 1 to 7, 1 by default; `granted` and
   `renewed`, those days; `until`, exclusive, as every mandate's: the
   first day it no longer holds, its last grant's or renewal's day plus
@@ -306,7 +306,7 @@ person's of their own device and the mandate's revocation is served at
 
 A support mandate lets a named outside person, someone at a support
 organisation, act in one circle as one role does, for a few days, by a
-motion of the coop ([operations](../../../../../_corpus/doc/architecture/shells.md#who-may-run-it)).
+motion of the org ([operations](../../../../../_corpus/doc/architecture/shells.md#who-may-run-it)).
 There is no backdoor and no shared credential: the person signs every
 write with their own device key, as anyone does, and every write is an
 entry of the log naming them. Their key has no end date: what ends is
@@ -339,7 +339,7 @@ the mandate, as an agent's ([the agent's mandate](#the-agents-mandate)).
   alone, and one scoped over another circle reaches none. So what it
   reaches is the role's mandates and their scopes within its one circle,
   no more: a role the
-  coop makes holding `read` alone is read-only diagnostics, one holding
+  org makes holding `read` alone is read-only diagnostics, one holding
   the powers it gives an admin, admin. It is no seat: it puts its holder
   on no roll and in no `circle.seat`, so they vote on nothing, and it
   gives them none of what is granted to the circle's members, or to
@@ -350,7 +350,7 @@ the mandate, as an agent's ([the agent's mandate](#the-agents-mandate)).
 - `circle_person.support_flaw(circle, person, role, until, day)`: why a
   support mandate on those terms is not sound on the day, or null: the
   circle is one there is and not the assembly, whose seats are members'
-  alone; the person is one the coop knows and no agent; the role is the
+  alone; the person is one the org knows and no agent; the role is the
   circle's own or a `*` role; the person holds no
   support mandate on the day in another circle or role; and `until` is a
   day after `day` and at most 30 days on. Its reasons name the circle, the
@@ -396,11 +396,11 @@ mandate with the verdict date it is read on as `today`, which its
 circle's readers read, and its holder their own. A person contact
 brings an outside person in ([contact](../../../feats/contact/index.md)),
 but no write enrols their first device yet, so a support person signs
-only with a device the coop already knows.
+only with a device the org already knows.
 
 ## Human-only commands
 
-Which commands only a person makes is the coop's, a rule its assembly
+Which commands only a person makes is the org's, a rule its assembly
 adopts by motion ([human-only
 commands](../../../../../_corpus/doc/architecture/agents.md#human-only-commands)),
 copied into the circles' `circle.human_only` as it is adopted
@@ -425,7 +425,7 @@ the actor is an agent is the people's, so the refusal is kept here.
 - `circle_person.judged` asks `unmandated` first, then `reserved`, so an
   agent previews the same refusal before it makes the write.
 
-Cella keeps no command from an agent of its own: a coop that adopted no
+Cella keeps no command from an agent of its own: an org that adopted no
 such rule refuses an agent nothing here.
 
 ## Who may act
@@ -446,7 +446,7 @@ and removing one changes no other slice's authorization.
   suspended or let go ([membership](../../../feats/membership/index.md#seats)).
 - `circle_person.unseated(person, circle, day)`: why a seat in the
   circle does not count on the day, or null where it counts: the person
-  is no one the coop knows (`person.known`), or the first reason a
+  is no one the org knows (`person.known`), or the first reason a
   registered standing gives. A scope where no kind of person registers
   one bars no seat of a person it knows.
 - `circle_person.counts(person, circle, day)`: the seat counts, no
@@ -466,7 +466,7 @@ and removing one changes no other slice's authorization.
   date ([circle](../../feats/circle/index.md#who-reads-the-structure)).
 - `circle_person.floored(day)`: the people whose own figures keep each
   feat's floor under open books' disclosure rule standing on the day:
-  every person the coop knows who is not in the electorate of the motion
+  every person the org knows who is not in the electorate of the motion
   that adopted it (`circle.electorate`) and has not opted in
   (`person.person.discloses`), none where no rule stands
   ([open books](../../feats/circle/index.md#open-books)). It runs as its
@@ -575,7 +575,7 @@ and removing one changes no other slice's authorization.
   day, within its `limit`. A right lets each act on what is their own,
   which the feat's guard checks, so it opens no one else's rows to read
   ([rights](../../feats/circle/index.md#rights)). A right reaches the whole
-  coop.
+  org.
 - `circle_person.register_owning(op, fn, owner)`: a slice registers in
   `circle_person.owning` how an action of its reads the owning circle of
   the record it concerns from the record itself: `fn`, `(payload) →
@@ -631,7 +631,7 @@ and removing one changes no other slice's authorization.
   registers every end it binds no tool sees.
 - `circle_person.register_unbound(op, member, owner)`: a graft declares
   in `circle_person.unbound` each payload member of its action naming a
-  member of the coop, which is no end, as a person is: the action is
+  member of the org, which is no end, as a person is: the action is
   judged over its own record's circle alone, never the member's.
   membership-task's assignment declares its `member`, and so do
   document-membership's reading, meeting-membership's marking and
@@ -671,7 +671,7 @@ and removing one changes no other slice's authorization.
   (`entitled`): the action's power over the record the write concerns,
   for the amount the payload names in the action's `amount` field, and
   the power each end it binds names over that end's record, with no
-  amount. A limit or a budget is in the coop's base until
+  amount. A limit or a budget is in the org's base until
   foreign exchange is built, so an amount in another currency, the
   payload's `currency`, is refused before any limit is compared,
   saying so and what would do, and allowed only by a mandate or a right
@@ -870,7 +870,7 @@ and its body in the description, are those fields
 form's `address` and `name`, each required, `operated` (a person's
 address, `role:<id>` or `circle:<id>`, none for whoever brings it in)
 and `circle` (none for the assembly); on an agent's page, a grant's
-`scope` (a circle's id, none for the whole coop's) and `term` (a
+`scope` (a circle's id, none for the whole org's) and `term` (a
 number of whole days); an enrolment's `key`, required, and `label`; an
 unenrolment's `key`, required; and a renewal and a recall none, their
 record the agent. So `cella circle-person grant --help` lists them, and

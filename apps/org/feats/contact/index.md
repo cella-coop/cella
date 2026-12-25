@@ -1,15 +1,15 @@
 +++
 title = "Contact"
-updated = 2026-12-26
+updated = 2026-12-28
 +++
 
-The organisations and people the coop deals with: its CRM. Companies
+The organisations and people the org deals with: its CRM. Companies
 and people share one collection, so a person at a company is a contact
-whose `parent` is that company. A contact is a record the coop keeps
+whose `parent` is that company. A contact is a record the org keeps
 for itself; an invoice copies the name and address it bills when it is
 issued, so editing a contact never changes an issued invoice.
 
-A client is a contact the coop bills: a role the contact holds, its
+A client is a contact the org bills: a role the contact holds, its
 `client` field, and not a collection or a kind of its own. A company or
 a person is a client while it holds the role, at one stage of the
 role's lifecycle, and no client once the role is cleared.
@@ -25,8 +25,8 @@ A contact of kind `person` is a core person
 ([person](../../core/feats/person/index.md)), as a member or a worker is:
 `contact.contact.person` is a foreign key into `person.person`, the
 person's name, email and phone are core's, and the contact keeps what
-the coop knows of them as a CRM, their company, tags, address, client
-role and notes, its body. Adding a person contact names a person the coop
+the org knows of them as a CRM, their company, tags, address, client
+role and notes, its body. Adding a person contact names a person the org
 already knows, or makes one by address in the contact's own
 transaction, as an invitation or a hire does; a client who is also a
 member is one person, seen three ways. A company is no person and keeps
@@ -111,7 +111,7 @@ of one contact both keep their change, and two updating the same field
 resolve to the later receipt. Nothing a contact write changes is read by an
 ordered write's guard, so none of them waits. A write over a
 contact not there is refused by its handler before its payload is
-built, in its guard's words: `no contact <id>. Name a contact the coop
+built, in its guard's words: `no contact <id>. Name a contact the org
 holds.`
 
 ## Powers
@@ -269,15 +269,15 @@ take a list: a command maps each item to the write its command made of
 one and runs them as one call (core db's `call`), the atomic its label
 declares, `update` the caller's too: item by item, each in its own
 savepoint, so a second add of one id in a call is refused as an add
-over an id the coop holds is, and a second write over one contact,
+over an id the org holds is, and a second write over one contact,
 loaded before the first moved it, as an append over a moved contact. Each item (`server/handlers/contact.ts`) loads, decides,
 evolves and appends, as expense's do ([handlers](../../../../_corpus/doc/architecture/code.md#handlers)).
 An update, an archive and an erasure load the contact the command names
 as its reader, before the write's transaction, and one not there, or one
 they cannot read, is refused there in the same words, `no contact <id>.
-Name a contact the coop holds.`;
+Name a contact the org holds.`;
 the write reads who writes and the verdict date inside it. An add reads
-whether the coop holds its id inside its transaction, which sees every
+whether the org holds its id inside its transaction, which sees every
 contact, since an id must be free of all of them, and is refused there. Decide reads the command as the domain
 event its entry will be, each personal value the commitment the notary
 makes as it settles, evolves the contact by contact's own evolve
@@ -374,7 +374,7 @@ collections scoped to it: the projects it commissioned, in Projects
 Contacts from another tool's list, a CSV with the columns `name` and, if
 it has them, `kind`, `form`, `email`, `phone` and `tags`: the
 importer `contacts`, each line a `contact:contact:add` as the importing
-member, a call of one, which makes a contact that is no client. A contact the coop
+member, a call of one, which makes a contact that is no client. A contact the org
 holds already, by its name, is refused. A person among them is a core
 person known by their email as their address, so a person's line with
 no email is refused; it is labelled by their line, never their name

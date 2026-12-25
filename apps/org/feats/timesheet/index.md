@@ -1,6 +1,6 @@
 +++
 title = "Timesheet"
-updated = 2026-12-24
+updated = 2026-12-28
 +++
 
 Time worked, by worker and day, member or not, and each worker's
@@ -28,7 +28,7 @@ minutes, since a signed request holds integers only, and shown in hours;
 hours are typed with a comma or a point and read by string into whole
 minutes by core's `minutes`, past two decimals refused, never through a
 float.
-The note says what the time was spent on, the coop's work record, not
+The note says what the time was spent on, the org's work record, not
 personal data (`003-personal.sql`): a log carries it as written and
 its fold writes it again. An entry's minutes are personal data of class
 `payroll`, registered by the member's address (`006-salted.sql`): a log
@@ -74,7 +74,7 @@ Each form declares its fields beside its reader, in
 command's flags, and its body in the description, are those fields
 ([rest](../../../../_corpus/doc/architecture/shells.md#rest)): a log's `day`,
 a date, and `hours`, each required, `billable`, `internal` for the
-coop's own time, `note` and `circle`, `logged`, which
+org's own time, `note` and `circle`, `logged`, which
 `project-timesheet` reads too; a correction's `hours`, required; a
 month submitted or approved from a person's page its `month`,
 required, `YYYY-MM/<circle>`, and from an entry's page none, its month
@@ -91,7 +91,7 @@ confluent. At rung 1 the entry's triggers read its period `FOR SHARE` and
 the approval updates it, so Postgres serialises them. A correction of
 an entry not there, or of one its actor cannot read, is refused by its
 handler as it loads it, before its payload is built, in the same words,
-its guard's: `no entry <id>. Name an entry the coop holds.`, so a
+its guard's: `no entry <id>. Name an entry the org holds.`, so a
 refusal never tells that an entry exists. Every other refusal before the
 append is said below.
 
@@ -110,7 +110,7 @@ What evolve would refuse is refused before it, in the words of the
 trigger or the guard that refuses it: a log into an approved month,
 `the member's <month> in <circle> was approved on <day>: it takes no new
 entries`; a correction of no entry, `no entry <id>. Name an entry the
-coop holds.`, and of one in an
+org holds.`, and of one in an
 approved month, `…: its entries stand`; a submission of an approved
 month, `the member's <month> in <circle> was approved on <day>`, as an
 approval of one is; and an approval of a month not there, `the member
@@ -354,13 +354,13 @@ its month stands, open, submitted (the approval queue) and approved, the
 latest day first, with its worker, a person, their name a hidden field
 to group and chart by, and its project from the grafts. Its New form is the
 acting worker's week (`employment-project-timesheet`): a project to a row,
-the coop's own time last, and a day to a column, each cell adding the
+the org's own time last, and a day to a column, each cell adding the
 hours typed into it, the feat's log, booked to the row's project by
 `project-timesheet`; the feat's own one-entry form, with a note, is what
 that replaces. Each row names the circle its time is worked for, chosen
 by the worker among the circles they sit in, and its hours log in that
 circle's month: a project's row offers the project's circle first where
-the worker sits in it, and the coop's own time the root's, so time
+the worker sits in it, and the org's own time the root's, so time
 logged from the shell lands in the month of the circle it was worked
 for and is approved by whoever holds `approve-time` over that circle. An entry's page is titled by its note, or without one its hours and day,
 its header's crumb its id, and opens on its worker's month, a panel, then

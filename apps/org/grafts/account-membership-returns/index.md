@@ -1,6 +1,6 @@
 +++
 title = "account-membership-returns"
-updated = 2026-12-17
+updated = 2026-12-28
 +++
 
 What of a worker's part of the work share buys shares: the split of each
@@ -17,7 +17,7 @@ The parent of the members' capital accounts is named by its account role,
 `account_membership_returns` (`server/drivers/pg/`):
 
 - `split`: each worker's part of a year's work share split as the year's
-  terms say: an associate employed in the coop (an active member on the verdict date, as `membership.active` says, whose
+  terms say: an associate employed in the org (an active member on the verdict date, as `membership.active` says, whose
   capital account is not frozen) takes as many whole shares at the
   share's value (`account_membership.value`) as the terms' percent of their
   part buys, and the rest is paid; anyone else is paid it all (Code du

@@ -1,6 +1,6 @@
 +++
 title = "membership-project"
-updated = 2026-12-26
+updated = 2026-12-28
 +++
 
 Shares of a project's budget: a right granted to a member to spend up to
@@ -9,8 +9,8 @@ up per member, and together never exceed the budget; a project's project
 members, its lead and the rest; and which projects a power covers
 ([circles](#circles)). Declared by `project`.
 
-A project member is a coop member placed on a project: being a member of
-the coop is membership's, and being one of a project's project members is
+A project member is an org member placed on a project: being a member of
+the org is membership's, and being one of a project's project members is
 a tenure naming the project, so the two are never one role. A write that
 sets a project's members is a placing.
 
@@ -26,7 +26,7 @@ project it is held for, `projects/<id>`, never a role per project. Its cap
 counts the tenures held for one project, so one lead a project. Circle
 membership is unchanged: being placed seats no one in the project's
 circle, counts on none of its motions and holds none of the mandates
-granted to its members; the placed hold the project's role alone, and what a coop
+granted to its members; the placed hold the project's role alone, and what an org
 grants that role by motion, a mandate scoped `held` covering that one
 project ([permission
 propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)).
@@ -57,7 +57,7 @@ those of the two roles held for the project that run.
   not there in ([handlers](../../../../_corpus/doc/architecture/code.md#handlers)):
   a placing's, of its guard, `membership_project.places`
   (`server/drivers/pg/004-place.sql`), `no project <id>. Name a project
-  the coop holds.`, and a share's, of its trigger, `no project <id>`.
+  the org holds.`, and a share's, of its trigger, `no project <id>`.
   The guard refuses one archived, `<id> was archived on <day>. Set the
   members of a live project.`, and one naming a person who is not an
   active member, so a project's members are active members. A placing
@@ -211,7 +211,7 @@ the log already holds of it carry no tenures, so they fold to nothing.
 Its evolve, `shared/models/evolve.ts`, makes the same shares and project
 members from its own domain events, `shared` and `placed`, from the
 shares and the running tenures of its two roles the founding carried: a share under the id
-its entry names, in the currency it names, the coop's base where it
+its entry names, in the currency it names, the org's base where it
 names none, and a placing written whole replacing the one before it,
 one of no lead and no members leaving none. `crewed` is the old op's
 event, frozen at v1 in `apps/org/events.json`: evolve reads it as
@@ -343,7 +343,7 @@ mandate on `own`, and no slice checks a project's circle again.
 In Lanterne, Hugo, Brand's lead, budgets Ferrand's packaging, Brand's;
 Yusuf, Web's, the Halles shop, and is refused Brand's, since the lead's
 mandates are on their own circle; Camille, whose manager mandates are on
-the whole coop, any project. Its tests are the membership feat's of
+the whole org, any project. Its tests are the membership feat's of
 `may`, and the `work` and `governance` scenarios.
 
 ## Analytics

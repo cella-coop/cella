@@ -1,6 +1,6 @@
 +++
 title = "Returns"
-updated = 2026-12-24
+updated = 2026-12-28
 +++
 
 The year-end cycle of a worker coop's surplus: the statutes' terms for
@@ -17,7 +17,7 @@ anyone can replay from the log.
 | Entity | Fields | Notes |
 |---|---|---|
 | terms | `id`, `policy`, `from`, `salary`, `hours`, `equal`, `capital`, `interest`, `adopted` | the statutes' terms for the work share, copied from the rule (`policy`) a motion adopted, from the fiscal year it applies in: the weights, in percent, by which it divides by pay, by time worked and in equal parts, adding up to 100, the percent of an associate's part that buys shares, and the highest rate of interest, in percent, the capital earns where the rule marks one, 0 where it does not: the capital's terms (`account`) hold the rate, and this one governs a year only until they set one |
-| distribution | `id`, `year`, `currency`, `surplus`, `basis`, `approved?`, `distributed?` | one per financial year's surplus; `basis` is how the work share divides, as its year's terms say: by `salary`, `hours`, `equal` or a `mix`; `currency` the split's, the coop's base unless it says otherwise, its surplus, shares and parts in that currency's minor units, which the entries drafting, approving and distributing it carry |
+| distribution | `id`, `year`, `currency`, `surplus`, `basis`, `approved?`, `distributed?` | one per financial year's surplus; `basis` is how the work share divides, as its year's terms say: by `salary`, `hours`, `equal` or a `mix`; `currency` the split's, the org's base unless it says otherwise, its surplus, shares and parts in that currency's minor units, which the entries drafting, approving and distributing it carry |
 | share | `kind`, `percent`, `amount` | `work`, `legal` (the legal reserve), `development` (the development fund) or `interest` (on capital); a share of nothing has no row |
 | part | `distribution`, `worker`, `basis`, `quantity`, `paid_in?`, `amount` | a worker's part of a distribution's work share on one basis: what they were paid, in minor units of `paid_in`, the currency of their pay, which need not be the distribution's and which a part by pay alone names; the minutes they worked; or one equal part; and the minor units of the distribution's currency it gave them |
 | statement | `id`, `distribution`, `year`, `worker`, `amount`, `salary`, `hours`, `equal` | a worker's part of a year's work share, in all and by basis: a view of the parts |
@@ -28,7 +28,7 @@ art. 33, 3°; BOI-BIC-PTP-10-30, § 90), divided in proportion to pay, to
 time worked, in equal parts, or by a mix of these (Code du travail, art.
 L3324-5; BOI-BIC-PTP-10-30, § 170 and 280). The work share never divides
 by revenue, which the law does not offer. Employing a part in shares is
-reserved to the associates employed in the coop (art. R3323-11), and
+reserved to the associates employed in the org (art. R3323-11), and
 what is employed so is blocked five years from the first day of the
 sixth month after the year (art. L3324-10). The interest on capital is
 at most the rate the statutes set, a clause of the capital's terms, the
@@ -397,7 +397,7 @@ not there, in the same words, `no terms <id>` or `no distribution <id>`.
   where it makes other terms than evolve's, `<rule> makes <terms>, where
   <id> were read`.
 - `draft` (ordered): loads the year's distribution, if any, as its
-  reader, and reads the coop's base currency in the transaction; one
+  reader, and reads the org's base currency in the transaction; one
   approved or distributed is refused on what it loaded, in
   `returns.stays_approved`'s words, `the <year> surplus was
   distributed on <day>` or `approved on <day>`, and a percent below
@@ -415,7 +415,7 @@ not there, in the same words, `no terms <id>` or `no distribution <id>`.
   `returns.drafts`' alone.
 - `approve` (ordered): loads the distribution as its reader; none, and
   one they cannot read, is refused at the load in its guards' words,
-  `no distribution <id>. Name a year the coop drafted a distribution
+  `no distribution <id>. Name a year the org drafted a distribution
   for.`, and one approved or distributed in
   `returns.stays_approved`'s words. Evolve approves it on the verdict
   date, the rules judge it, a year not over among what they refuse, and
@@ -454,7 +454,7 @@ opened on the reader's connection for a load and on the write's
 transaction for the rest: `Returns`, to load what of a rule terms would
 copy, to read the terms copied from it with who writes and the verdict
 date, to copy a rule into terms, to load a distribution by its year or
-id as evolve holds it, with its shares, to read the coop's base
+id as evolve holds it, with its shares, to read the org's base
 currency with who writes and the verdict date, to load a bodied record,
 and to append what evolve left of it where it is as loaded, to
 make an approved distribution's parts, and to lock and save a terms' or

@@ -1,6 +1,6 @@
 +++
 title = "meeting-membership"
-updated = 2026-12-27
+updated = 2026-12-28
 +++
 
 Who came to a meeting, who was expected, the circle's seats on its day,
@@ -214,7 +214,7 @@ shell `meeting-membership/circles`, `api/circles.ts` and
   an attendance record names its meeting's circle, as the meeting feat's
   own writes do, so a lead's or secretary's `keep-minutes`, scoped to
   their own circle, covers it alone, and the manager's, on the whole
-  coop, every circle.
+  org, every circle.
 - `meeting_membership.records`, on `meeting-membership:attendance:record`:
   the member recorded is seated in the meeting's circle on its day and
   their seat counts then (`circle_person.sits_in`); any
@@ -233,7 +233,7 @@ a member, so a refusal reads the same in the preview and from the
 notary: `the member holds no seat in brand on 2026-10-26. Let them mark
 themselves, as a guest.` A mark or a record of a meeting not there is
 refused by its handler before its payload is built, in the same words,
-`no meeting <id>. Name a meeting the coop holds.` The driver,
+`no meeting <id>. Name a meeting the org holds.` The driver,
 `server/drivers/pg/rules.ts`, lists each guard with the columns its
 rules read, and `_tests/conformance.test.ts` (`cella test conformance
 meeting-membership`) holds each guard's `WHEN`s equal to its rules

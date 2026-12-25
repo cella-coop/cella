@@ -1,6 +1,6 @@
 +++
 title = "account-membership-returns-transaction"
-updated = 2026-12-22
+updated = 2026-12-28
 +++
 
 The work share employed in the associates' capital: once a year's
@@ -136,7 +136,7 @@ reads shows it, from which the shares it bought follow, an open question
 
 Its evolve, `shared/models/evolve.ts`, makes the same credits from its
 own domain event, `employed`, read by its own payload keys, in the
-currency its entry names, the coop's base where it names none, from the
+currency its entry names, the org's base where it names none, from the
 rows the founding carried. A credit's shares and amount it holds as the
 commitments the log keeps, as the fold applies them, and an erasure of
 the member's `books` data takes their commitments, as its fold does. It
@@ -212,9 +212,9 @@ events at every version through its upcaster chain into its evolve.
 
 ## Reads
 
-A credit reads as the member's capital account does, for the member and capital's readers (`server/drivers/pg/002-reads.sql`, [the pattern](../../../../_corpus/doc/architecture/sql.md)). The year's return to the federation, `federation(distribution)` (`server/drivers/pg/003-return.sql`), runs as its owner: its counts and sums are the coop's, whole for every reader, and name no one, so it is declared `audience: shared by year` ([reading](../../../../_corpus/doc/architecture/graft-placement.md#reading)).
+A credit reads as the member's capital account does, for the member and capital's readers (`server/drivers/pg/002-reads.sql`, [the pattern](../../../../_corpus/doc/architecture/sql.md)). The year's return to the federation, `federation(distribution)` (`server/drivers/pg/003-return.sql`), runs as its owner: its counts and sums are the org's, whole for every reader, and name no one, so it is declared `audience: shared by year` ([reading](../../../../_corpus/doc/architecture/graft-placement.md#reading)).
 
-It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)), never their tables: the members through membership's `membership.roster`, the capital accounts through account's `account.accounts`, the distributions and the statements through returns' `returns.booked` and `returns.statement`, and the journal through transaction's `transaction.entries` and `transaction.lines`, each reading as its reader, so `employed` shows what a worker's part became only to whoever reads their statement, and their capital account's movements only to whoever reads its lines. `employable` and `federation` read them as their owner, saying only who and the coop's totals; its guards, `employs` and `interest`, read them as `cella_guards`, who reads the whole, so they need no guard query. Its analytical contract's `posted` sums what its entries posted through transaction's contract, `transaction.postings`, a member's capital account into its parent's code by account's, `account.held`, never the journal's or the chart's tables, as a contract reads as its owner and Postgres reads a reader's query nested in it as `cella_analytics` ([analytical contracts](../../../../_corpus/doc/architecture/sql.md#analytical-contracts)); `_tests/contract.test.ts` holds its rows equal to its entries' lines summed by their accounts, as it read them before. `_tests/credit.test.ts` holds that, read whole, a worker's credit is their capital's one movement, and one in no circle reads nothing of their part.
+It reads the feats it joins only through their published queries ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)), never their tables: the members through membership's `membership.roster`, the capital accounts through account's `account.accounts`, the distributions and the statements through returns' `returns.booked` and `returns.statement`, and the journal through transaction's `transaction.entries` and `transaction.lines`, each reading as its reader, so `employed` shows what a worker's part became only to whoever reads their statement, and their capital account's movements only to whoever reads its lines. `employable` and `federation` read them as their owner, saying only who and the org's totals; its guards, `employs` and `interest`, read them as `cella_guards`, who reads the whole, so they need no guard query. Its analytical contract's `posted` sums what its entries posted through transaction's contract, `transaction.postings`, a member's capital account into its parent's code by account's, `account.held`, never the journal's or the chart's tables, as a contract reads as its owner and Postgres reads a reader's query nested in it as `cella_analytics` ([analytical contracts](../../../../_corpus/doc/architecture/sql.md#analytical-contracts)); `_tests/contract.test.ts` holds its rows equal to its entries' lines summed by their accounts, as it read them before. `_tests/credit.test.ts` holds that, read whole, a worker's credit is their capital's one movement, and one in no circle reads nothing of their part.
 
 ## Code
 

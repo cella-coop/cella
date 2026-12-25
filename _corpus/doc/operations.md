@@ -34,7 +34,7 @@ with `ALTER DATABASE … SET`. Nothing else of the org is a host's: its
 name, its legal name and the mentions its invoices print are its
 particulars, a policy its assembly adopts by motion, which `cella seed`
 carries in by the founding motion from the fixture's `scope.toml`
-([the org's particulars](../../apps/org/core/feats/circle/index.md#the-coops-particulars)).
+([the org's particulars](../../apps/org/core/feats/circle/index.md#the-orgs-particulars)).
 An invoice keeps the mentions as they stand when it issues, so a seat
 that moves changes the invoices issued after the move and never the PDF
 of one issued before

@@ -1,9 +1,9 @@
 +++
 title = "Account"
-updated = 2026-12-25
+updated = 2026-12-28
 +++
 
-The coop's accounts and what its members own: the chart of accounts,
+The org's accounts and what its members own: the chart of accounts,
 members' capital accounts, reserves and funds, the periods the books are
 kept in, the statutes' terms for its capital, and the presentation of the
 financial statements, their rubrics and the spans they are drawn for. A
@@ -31,7 +31,7 @@ capital, one account under it per member (`101301`, …, two digits or
 more, so `1013100` follows `101399`), `1012` what they
 subscribed and have not paid, owed by them in `4562`, `1061` the legal
 reserve, `1068` the development fund, an indivisible reserve; `4567` is
-what the coop owes associates who left (the PCG's accounts, Règlement
+what the org owes associates who left (the PCG's accounts, Règlement
 ANC n° 2014-03, not verified on Légifrance). A capital
 account names its member by address, as text (`holder`); it has no key
 into `member`, and the `account-membership` graft checks it.
@@ -52,10 +52,10 @@ A country's file is its `Levels` (`@cella/org-models`), keyed by level:
 the country, by its ISO 3166-1 code, whole in the shape; a state or
 province, by its ISO 3166-2 code, and a locality, by its name after its
 state's or its country's code and a slash, each setting only what it
-changes of the level above. The registry merges the levels a coop's
-record names, the most specific winning. A coop's chart holds the
+changes of the level above. The registry merges the levels an org's
+record names, the most specific winning. An org's chart holds the
 accounts the journal's data names for each tax its jurisdiction levies,
-each levy its own: a Quebec coop's, its GST's, `2200` and `1250`, and its
+each levy its own: a Quebec org's, its GST's, `2200` and `1250`, and its
 QST's, `2210` and `1260`, apart
 ([taxes](../transaction/index.md#taxes)).
 The grafts that keep or read capital accounts name it so; what an entry
@@ -99,7 +99,7 @@ it gives nothing. It refuses nothing:
 whether a rate above the ceiling is refused is not ruled, and the
 rate is the members' to adopt within it.
 
-An account marked `cash` holds the coop's money: the bank, a till. The
+An account marked `cash` holds the org's money: the bank, a till. The
 chart says which accounts are cash, and the `account-transaction` graft
 reads the flag to keep money from leaving one except through the writes
 with their own power and limit.
@@ -477,7 +477,7 @@ read; a period closed already is predicted none, as evolve refuses a
 second close; an opening, a body's save, an adoption and a freeze are
 predicted by none, and a close by anyone is predicted still, the guard
 deciding on the server. The e2e scenario `closed` presses Close the
-month on a period's page and finds it closed at once, on the coop's
+month on a period's page and finds it closed at once, on the org's
 day, and the settled period closed on that same day.
 
 ## Handlers

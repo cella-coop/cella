@@ -1,6 +1,6 @@
 +++
 title = "Analytics"
-updated = 2026-12-26
+updated = 2026-12-28
 +++
 
 The analytics port (`@cella/org-analytics`): what a report asks of the
@@ -81,7 +81,7 @@ columns, each with its type, whether its contract
 comments it `personal:`, whether a contributions column is marked
 `special:`, and, for an amount, `money: <column>`, the
 column of its row naming its currency, or `money: base`, one held to the
-coop's base until foreign exchange is built. A report is refused when it:
+org's base until foreign exchange is built. A report is refused when it:
 
 - reads a view the catalog does not hold, such as a slice's own table,
   or a column its view does not share;

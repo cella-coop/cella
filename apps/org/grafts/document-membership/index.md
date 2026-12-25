@@ -1,9 +1,9 @@
 +++
 title = "document-membership"
-updated = 2026-12-24
+updated = 2026-12-28
 +++
 
-Who has read the coop's texts: a member marks a document's binding
+Who has read the org's texts: a member marks a document's binding
 version read, which is what joining asks of a new member. Declared by
 the `membership` feat.
 
@@ -85,7 +85,7 @@ declares is refused before anything is signed.
   verdict date.
   A reading of a version not there is refused by the handler before
   anything is written, in the guard's words, `no version <id>. Name a
-  version the coop holds.`
+  version the org holds.`
 
 The guard's conditions are document-membership's rules, declared once
 as data in `shared/models/rules.ts` ([guards from
@@ -100,7 +100,7 @@ compiled and its `THEN`s to their words, and refusing and allowing as
 says its rules' words, their reasons and their fixes with the version
 the payload names, and never the member, so a refusal reads the same
 in the preview and from the notary: `no version internal-rules@9. Name
-a version the coop holds.` ([conformance](../../../../_corpus/doc/architecture/record-changes.md#conformance)).
+a version the org holds.` ([conformance](../../../../_corpus/doc/architecture/record-changes.md#conformance)).
 
 ## Folds
 
@@ -174,7 +174,7 @@ that queries it.
 
 ## Shell
 
-On a person's page, under Joining, the texts the coop adopted, whether
+On a person's page, under Joining, the texts the org adopted, whether
 they read each, and marking one read, their own; after them, a reading
 of a version its reader cannot read, as Restricted. Marking it shows it
 read at once, by its extension's `intends`, its own evolve over its own

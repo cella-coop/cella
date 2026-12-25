@@ -3,7 +3,7 @@ title = "Transaction"
 updated = 2026-12-28
 +++
 
-The journal: every movement of money in the coop, as balanced
+The journal: every movement of money in the org, as balanced
 double-entry entries. An entry is a set of lines, each debiting or
 crediting one account by its code; its debits equal its credits. Nothing in
 the journal is ever edited or deleted: a correction is a new entry that
@@ -14,7 +14,7 @@ truth for balances, which are summed from it and never stored.
 
 | Entity | Fields | Notes |
 |---|---|---|
-| entry | `id`, `date`, `label`, `currency`, `lines[]`, `corrects?` | `date` is the accounting date; `currency` the entry's, its lines' amounts in its minor units: the document's it posts, or the coop's base, which the entry's payload carries, and always the base, since every balance sums the books' minor units: an entry in another currency is refused by `in_base`, which names it and the base and says the journal is in the base until foreign exchange is built, a refusal a write returns, and the CHECK `books_in_base` behind it; `corrects` names an earlier entry of this journal |
+| entry | `id`, `date`, `label`, `currency`, `lines[]`, `corrects?` | `date` is the accounting date; `currency` the entry's, its lines' amounts in its minor units: the document's it posts, or the org's base, which the entry's payload carries, and always the base, since every balance sums the books' minor units: an entry in another currency is refused by `in_base`, which names it and the base and says the journal is in the base until foreign exchange is built, a refusal a write returns, and the CHECK `books_in_base` behind it; `corrects` names an earlier entry of this journal |
 | line | `account`, `debit` or `credit`, `person?` | amounts in positive minor units of its entry's currency; `account` is a code, as text; `person` names whose own figure the line is, where it is a person's |
 
 A line names its account by code and holds no key into `account`; the
@@ -82,14 +82,14 @@ country's file is its `Levels` (`@cella/org-models`), keyed by level:
 the country, by its ISO 3166-1 code, whole in the shape; a state or
 province, by its ISO 3166-2 code, and a locality, by its name after its
 state's or its country's code and a slash, each setting only what it
-changes of the level above. The registry merges the levels a coop's
+changes of the level above. The registry merges the levels an org's
 record names, the most specific winning. France's codes, Spain's, the
 United States', the UK's and Canada's:
 
 | Role | What it is | France | Spain | United States | UK | Canada |
 |---|---|---|---|---|---|---|
 | `bank` | the bank, where money comes in and goes out | `512` | `572` | `1010` | `1200` | `1010` |
-| `supplier` | what the coop owes its suppliers | `401` | `400` | `2000` | `2100` | `2000` |
+| `supplier` | what the org owes its suppliers | `401` | `400` | `2000` | `2100` | `2000` |
 | `customer` | what its customers owe it | `411` | `430` | `1200` | `1100` | `1200` |
 | `sales` | what it earns by its services | `706` | `705` | `4000` | `4000` | `4000` |
 | `vat-collected` | the VAT it charges, owed to the state | `44571` | `477` | `2200` | `2200` | `2200` |
@@ -107,7 +107,7 @@ United States', the UK's and Canada's:
 | `capital` | share capital, which every capital account's code begins with | `101` | `10` | `31` | `30` | `31` |
 | `capital-unpaid` | capital subscribed and called, not yet paid | `1012` | `1030` | `3110` | `3010` | `3110` |
 | `capital-called` | what the members owe of the capital called | `4562` | `5580` | `1400` | `1150` | `1400` |
-| `capital-repayable` | what the coop owes a departed member of their capital | `4567` | `502` | `2400` | `2320` | `2400` |
+| `capital-repayable` | what the org owes a departed member of their capital | `4567` | `502` | `2400` | `2320` | `2400` |
 | `member-current` | members' current accounts, their draws | `455` | `551` | `2500` | `1170` | `2500` |
 
 ### Taxes
@@ -561,7 +561,7 @@ fold calls it as its handler calls `record`.
 
 Its evolve (`shared/models/evolve.ts`) makes the journal from
 its domain events as its folds do: each entry posted under the id its
-payload names, with its date, label, currency, the coop's base where it
+payload names, with its date, label, currency, the org's base where it
 names none, and lines, a correction naming the entry it corrects, and
 the counter moved on by one; a person's line with no amount, its figure
 the commitment the log keeps, beside the others the fold applied; and
@@ -618,7 +618,7 @@ write. A correction loads the entry it corrects, with its lines, as its
 reader, before the write's transaction (`loading`), so one its reader
 cannot read is refused as one not there, in the same words, `no entry
 <id>`; inside the transaction the posting reads the journal's counter,
-the coop's base currency and the verdict date, which only the whole
+the org's base currency and the verdict date, which only the whole
 gives. Decide reads the entry as the
 domain event its write's entry in the log will be, posted under the
 journal's next id, a person's figure as the commitment the notary
@@ -732,7 +732,7 @@ with `sign="-"`, and a name that is markup escaped.
 
 ## Reads
 
-Every entry and line reads for whoever holds `record-entry`, `carry-books` or `close-period` (`server/drivers/pg/007-reads.sql`, [the pattern](../../../../_corpus/doc/architecture/sql.md)). A graft that knows whose an account is opens its lines further: `account-transaction` opens the coop's own accounts' lines to every member and a capital account's to its holder. The policy asks the accounts the reader reaches once per query, as a set (`account = ANY ((SELECT cella.reached('transaction'))::text[])`), never row by row, so listing the journal costs the same whoever reads it: measured on Lanterne's 47 entries and 142 lines on 20 Nov 2026, a member counts every line they read in about 30 ms, where asking each line's account one by one took 1.2 to 7 s. An entry reads wherever one of its lines does, which Postgres answers by one hashed read of the lines the reader reads, not one per entry; and its amount, `transaction.amount`, counts every line, read or not. Alone, without that graft, only the books' keepers read the journal. A write's transaction reads it whole, as the guards do.
+Every entry and line reads for whoever holds `record-entry`, `carry-books` or `close-period` (`server/drivers/pg/007-reads.sql`, [the pattern](../../../../_corpus/doc/architecture/sql.md)). A graft that knows whose an account is opens its lines further: `account-transaction` opens the org's own accounts' lines to every member and a capital account's to its holder. The policy asks the accounts the reader reaches once per query, as a set (`account = ANY ((SELECT cella.reached('transaction'))::text[])`), never row by row, so listing the journal costs the same whoever reads it: measured on Lanterne's 47 entries and 142 lines on 20 Nov 2026, a member counts every line they read in about 30 ms, where asking each line's account one by one took 1.2 to 7 s. An entry reads wherever one of its lines does, which Postgres answers by one hashed read of the lines the reader reads, not one per entry; and its amount, `transaction.amount`, counts every line, read or not. Alone, without that graft, only the books' keepers read the journal. A write's transaction reads it whole, as the guards do.
 
 Its one form, a body's save, declares core body's `saved` beside its
 reader, in `server/api/body.ts`: its `snapshot`, `base` and each

@@ -20,7 +20,10 @@
 use std::collections::HashMap;
 use std::io::Write;
 use std::process::{Command, Output, Stdio};
-use std::time::Instant;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::thread;
+use std::time::{Duration, Instant};
 
 use cella_guards::hex::hex;
 use cella_guards::log::{self, Basis, Entry, Guard, Receipt};
@@ -29,7 +32,8 @@ use ed25519_dalek::{Signer, SigningKey};
 use serde_json::{Value, json};
 
 /// The databases the tier renews each run, which `cella test scale` drops
-/// when it ends unless it keeps them.
+/// when it ends unless it passed and keeps them, and [`watch`] drops where
+/// they outgrow the disk.
 const SOURCE: &str = "cella_scale";
 const FOLD: &str = "cella_scale_fold";
 /// The generator's own signer, from entry 2, and its members' one device:
@@ -50,6 +54,8 @@ const CHUNK: usize = 50_000;
 const GROWTH_MB: f64 = 64.0;
 const REFOLD_SECONDS: f64 = 30.0;
 const FLOOR_PER_SECOND: f64 = 1_300.0;
+/// How often the tier reads its disk while it runs.
+const WATCH: Duration = Duration::from_secs(10);
 
 fn port() -> String {
     std::env::var("CELLA_PGPORT").unwrap_or_else(|_| "54342".into())
@@ -107,6 +113,93 @@ fn psql(db: &str, script: &str) -> String {
         String::from_utf8_lossy(&out.stderr)
     );
     String::from_utf8_lossy(&out.stdout).trim().to_owned()
+}
+
+/// One value psql reads on `db`, or none where it fails, as a database
+/// being made or dropped makes it.
+fn read(db: &str, query: &str) -> Option<String> {
+    let out = psql_cmd(db).args(["-c", query]).output().ok()?;
+    out.status
+        .success()
+        .then(|| String::from_utf8_lossy(&out.stdout).trim().to_owned())
+}
+
+/// The bytes free on the filesystem holding the cluster's data, as `df`
+/// says them.
+fn free(data: &str) -> Option<u64> {
+    let out = Command::new("df")
+        .args(["--output=avail", "-B1", data])
+        .output()
+        .ok()?;
+    String::from_utf8_lossy(&out.stdout)
+        .lines()
+        .nth(1)?
+        .trim()
+        .parse()
+        .ok()
+}
+
+/// Watches the tier's disk, which the lanes share, every [`WATCH`] while
+/// it runs (architecture.md, "Tests"): where the cluster's disk has under
+/// `CELLA_SCALE_FLOOR` bytes free, 10 GB unset, or its two databases,
+/// temporary tables among them, take over `CELLA_SCALE_LIMIT`, unbounded
+/// unset, it drops both, which ends every session on them, the fold's and
+/// the generator's, says both figures and exits failing. It keeps the
+/// most the databases took at once.
+fn watch() -> Arc<AtomicU64> {
+    let bound = |name: &str, default: u64| {
+        std::env::var(name)
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(default)
+    };
+    let floor = bound("CELLA_SCALE_FLOOR", 10_000_000_000);
+    let limit = bound("CELLA_SCALE_LIMIT", u64::MAX);
+    let data = psql("postgres", "SHOW data_directory");
+    let peak = Arc::new(AtomicU64::new(0));
+    let kept = Arc::clone(&peak);
+    let gb = |b: u64| b as f64 / 1e9;
+    thread::spawn(move || {
+        loop {
+            let size = read(
+                "postgres",
+                &format!(
+                    "SELECT coalesce(sum(pg_database_size(oid)), 0) FROM pg_database WHERE datname IN ('{SOURCE}', '{FOLD}')"
+                ),
+            )
+            .and_then(|v| v.parse::<u64>().ok());
+            let room = free(&data);
+            if let Some(size) = size {
+                kept.fetch_max(size, Ordering::Relaxed);
+            }
+            if let (Some(size), Some(room)) = (size, room)
+                && (room < floor || size > limit)
+            {
+                // Said first: the drop ends the sessions the test waits on,
+                // which may fail it before this thread exits.
+                let limit = if limit == u64::MAX {
+                    "no limit".to_owned()
+                } else {
+                    format!("a limit of {:.3} GB", gb(limit))
+                };
+                eprintln!(
+                    "the scale tier stopped: the cluster's disk has {:.3} GB free, against a floor of {:.3} GB, and its two databases take {:.3} GB, against {limit}; both are dropped",
+                    gb(room),
+                    gb(floor),
+                    gb(size)
+                );
+                for db in [SOURCE, FOLD] {
+                    read(
+                        "postgres",
+                        &format!("DROP DATABASE IF EXISTS {db} WITH (FORCE)"),
+                    );
+                }
+                std::process::exit(1);
+            }
+            thread::sleep(WATCH);
+        }
+    });
+    peak
 }
 
 /// Rows into `table` of `db`, in COPY's text format.
@@ -930,6 +1023,7 @@ fn a_generated_month_folds_with_each_subscription_it_writes() {
 fn a_generated_scope_folds_in_bounded_memory_and_re_folds_from_its_latest_checkpoint() {
     let members = sized("CELLA_SCALE_MEMBERS", 10_000);
     let years = i32::try_from(sized("CELLA_SCALE_YEARS", 20)).expect("years");
+    let most = watch();
     let generating = Instant::now();
     let entries = generate(SOURCE, members, u32::try_from(years).expect("years") * 12);
     let generated = generating.elapsed().as_secs_f64();
@@ -1021,8 +1115,9 @@ fn a_generated_scope_folds_in_bounded_memory_and_re_folds_from_its_latest_checkp
     .parse()
     .expect("the databases' size");
     let on_disk = disk * 1e9 / head as f64;
+    let most = most.load(Ordering::Relaxed) as f64 / 1e9;
     println!(
-        "scale: {head} entries; folded at {rate:.0} entries/s; a checkpoint {checkpoint:.1} ms from its kept hashes, {scratch:.1}s from scratch; peak memory {peak:.1} MB, {tenth:.1} MB a tenth of the way; re-folded from the latest checkpoint, entry {latest}, in {refold:.1}s; {bytes:.0} bytes an entry; both databases {disk:.1} GB, {on_disk:.0} bytes an entry"
+        "scale: {head} entries; folded at {rate:.0} entries/s; a checkpoint {checkpoint:.1} ms from its kept hashes, {scratch:.1}s from scratch; peak memory {peak:.1} MB, {tenth:.1} MB a tenth of the way; re-folded from the latest checkpoint, entry {latest}, in {refold:.1}s; {bytes:.0} bytes an entry; both databases {disk:.1} GB, {on_disk:.0} bytes an entry, {most:.1} GB at most as it ran"
     );
     assert_eq!(
         agree, "t",

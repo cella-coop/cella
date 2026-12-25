@@ -1,6 +1,6 @@
 +++
 title = "Architecture"
-updated = 2026-12-24
+updated = 2026-12-25
 +++
 
 # Architecture
@@ -6335,8 +6335,15 @@ hours and twenty-four minutes, the whole log's two verifications about
 forty minutes each. `cella test scale` reckons its disk from it, 54
 entries a member a year at 4 500 bytes an entry, and refuses to start
 where that would leave under 20 GB free on the cluster's disk, which
-the lanes share, naming both figures; and it drops both databases when
-it ends, passed or failed, unless it keeps them (`--keep`).
+the lanes share, naming both figures. Before it reckons, it drops any
+`cella_scale` and `cella_scale_fold` a run killed before its end left.
+While it runs it reads, every ten seconds, the disk's free room and
+what its two databases take, temporary tables among them, and stops
+where the free room falls under 10 GB or the databases outgrow half as
+much again as its estimate (`--floor-gb`, `--limit-mb` set them
+otherwise), failing with both figures; and it drops
+both databases when it ends, passed, failed or stopped so, unless it
+passed and keeps them (`--keep`).
 The forge's `scale` flow, `.corpus/flows/scale.toml`, runs the tier each
 night over main's head on the box, at a tenth of its size
 (`--members 1000`), about a million entries; its bounds are the same at

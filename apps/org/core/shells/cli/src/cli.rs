@@ -595,9 +595,17 @@ pub enum Test {
         #[arg(long, default_value_t = 20)]
         years: u32,
 
-        /// Keep its two databases when it ends, which it drops otherwise, passed or failed
+        /// Keep its two databases when it passes, which it drops otherwise, passed, failed or stopped
         #[arg(long)]
         keep: bool,
+
+        /// Stop it where the cluster's disk has under this many gigabytes free
+        #[arg(long, value_name = "GB", default_value_t = 10)]
+        floor_gb: u64,
+
+        /// Stop it where its two databases take over this many megabytes; half as much again as its estimate unset
+        #[arg(long, value_name = "MB")]
+        limit_mb: Option<u64>,
     },
 }
 

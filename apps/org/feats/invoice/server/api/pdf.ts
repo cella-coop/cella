@@ -44,7 +44,10 @@ const siren = (s: string) => s.replace(/\s/g, '').replace(/(\d{3})(?=\d)/g, `$1$
 const small: Style = { size: 8, grey: 0.35 }
 
 // The mentions the seller's papers carry: its name, form and capital, seat,
-// SIREN and registry (R123-237), and VAT number (242 nonies A, I, 2°).
+// SIREN and registry (R123-237), and VAT number (242 nonies A, I, 2°), in
+// Quebec its QST registration number beside its GST/HST number (Act
+// respecting the Québec sales tax, s. 201), each number under the name
+// its jurisdiction prints it by.
 function mentions(p: Printed): string[] {
   const s = p.seller
   const named = [s.name, s.form && (s.capital ? `${s.form} with a share capital of ${s.capital}` : s.form)].filter(Boolean).join(', ')
@@ -53,7 +56,8 @@ function mentions(p: Printed): string[] {
     s.seat && `Registered office: ${s.seat}`,
     s.siren && `SIREN ${siren(s.siren)}`,
     s.rcs && `Trade register RCS ${s.rcs}`,
-    s.vat && `EU VAT number ${s.vat}`,
+    s.vat && `${p.numbers.vat ?? 'VAT number'} ${s.vat}`,
+    s.qst && `${p.numbers.qst ?? 'QST registration number'} ${s.qst}`,
   ].filter((m): m is string => !!m)
 }
 

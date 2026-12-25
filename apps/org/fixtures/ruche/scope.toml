@@ -1,7 +1,9 @@
 # The scope this database serves: Ruche, a worker cooperative. `vat` is
 # its GST/HST registration number, its business number and the program
-# account RT0001, which an invoice carrying tax prints; `seat` its head
-# office. It names no SIREN and no trade register, which are France's.
+# account RT0001, which an invoice carrying tax prints; `qst` its QST
+# registration number, ten digits and the file TQ0001, which an invoice
+# carrying the QST prints beside it; `seat` its head office. It names no
+# SIREN and no trade register, which are France's.
 # `legal_form` is the form it chose, Quebec's (_corpus/doc/forms.md),
 # whose defaults its founding motion takes; `founding` is that motion.
 # Every name, number and identifier is invented.
@@ -12,6 +14,7 @@ legal_form = "worker-coop-qc"
 founding = "m-2026-001"
 address = "ruche.example"
 vat = "000000000 RT0001"
+qst = "0000000000 TQ0001"
 seat = "4520 rue Saint-Denis, Montréal (Québec) H2J 2L3, Canada"
 timezone = "America/Toronto"
 founded = 2026-09-01

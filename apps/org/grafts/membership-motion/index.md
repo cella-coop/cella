@@ -716,8 +716,10 @@ dialog.
 It serves Settings' Organization page, `/settings/organization`
 ([settings](../../core/libs/ui/index.md#settings)): the coop's particulars
 in force, read from core's row (`circle.particulars()`) with the
-procedure protecting the policy they are; the assembly, which alone
-adopts them; and the scope's address and timezone, which a host sets.
+procedure protecting the policy they are, Quebec's QST number among
+them only where the jurisdiction record names Quebec or the coop holds
+one; the assembly, which alone adopts them; and the scope's address and
+timezone, which a host sets.
 No write of anyone's saves a particular, so a value's edit, as it
 commits, joins the changes to propose to the assembly (below). It
 words the particulars again as the founding words them,

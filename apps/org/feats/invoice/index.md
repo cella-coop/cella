@@ -140,18 +140,21 @@ fills it. Its SQL reads the build's data through
 
 | Key | Says |
 |---|---|
-| `mentions` | the seller's particulars every invoice carries, each by the key `invoice.seller()` keeps it under: `name`, `form`, `seat`, `siren`, `rcs` or `vat` |
+| `mentions` | the seller's particulars every invoice carries, each by the key `invoice.seller()` keeps it under: `name`, `form`, `seat`, `siren`, `rcs`, `vat` or `qst` |
 | `taxed` | those it carries where a line carries tax |
+| `levied` | those it carries where a line carries a levy stacked on its VAT, by the levy's key ([stacked taxes](#stacked-taxes)), or none |
+| `numbers` | the name the PDF prints each registration number under, by its particular's key, `VAT number` for the VAT's where it names none |
 | `rates` | the rate service giving a sale's tax at its destination, by its driver's name, or null where each line names its own rate |
 
-| Level | `mentions` | `taxed` | `rates` | Law |
-|---|---|---|---|---|
-| `FR` | name, form, seat, SIREN, registry | VAT number | none | code de commerce L441-9 and R123-237; CGI, annexe II, art. 242 nonies A |
-| `ES` | name, seat, VAT number (its NIF) | none | none | Real Decreto 1619/2012, art. 6.1 c), d) and e) |
-| `GB` | name, seat | VAT number | none | The Value Added Tax Regulations 1995, reg. 14(1) |
-| `US` | name, seat | none | none | no federal law sets an invoice's mentions |
-| `US-CA` | the country's | the country's | `cdtfa` | California's tax agency gives each address's rate |
-| `CA` | name, seat | VAT number (its GST/HST registration number) | none | Input Tax Credit Information (GST/HST) Regulations, s. 3; each line names its rate, the province's sum where left empty |
+| Level | `mentions` | `taxed` | `levied` | `rates` | Law |
+|---|---|---|---|---|---|
+| `FR` | name, form, seat, SIREN, registry | VAT number, "EU VAT number" | none | none | code de commerce L441-9 and R123-237; CGI, annexe II, art. 242 nonies A |
+| `ES` | name, seat, VAT number (its NIF), "EU VAT number" | none | none | none | Real Decreto 1619/2012, art. 6.1 c), d) and e) |
+| `GB` | name, seat | VAT number | none | none | The Value Added Tax Regulations 1995, reg. 14(1) |
+| `US` | name, seat | none | none | none | no federal law sets an invoice's mentions |
+| `US-CA` | the country's | the country's | none | `cdtfa` | California's tax agency gives each address's rate |
+| `CA` | name, seat | VAT number, "GST/HST registration number" | none | none | Input Tax Credit Information (GST/HST) Regulations, s. 3; each line names its VAT's rate, its standard rate where left empty |
+| `CA-QC` | the country's | the country's | the QST: its QST number, "QST registration number" | none | Act respecting the Québec sales tax, s. 201, and its regulation's s. 201R1, as the GST/HST number for the input tax credit |
 
 ## Stacked taxes
 
@@ -174,7 +177,16 @@ database's record names, its VAT's key among them, and one named twice
 on a line, saying what would fix it. Each levy is posted to its own
 account and filed in its own place in the return
 ([taxes](../transaction/index.md#taxes)), and its tax is printed apart,
-"GST 5% on …" and "QST 9.975% on …". A jurisdiction that stacks nothing
+"GST 5% on …" and "QST 9.975% on …". A seller in British Columbia,
+Saskatchewan or Manitoba collects its province's retail sales tax so:
+owed in its own payable account and filed in its own row of the return,
+as the QST is; only a purchase carries a retail sales tax as its cost.
+Where a levy's registration number is a mention (`levied`), an invoice
+whose lines carry it prints the seller's number beside its VAT number,
+in Quebec its QST registration number beside its GST/HST number, which
+a customer needs to claim the QST back by an input tax refund as it
+needs the GST/HST number for its input tax credit, and `invoice.identified`
+refuses one whose seller has none ([guards](#guards)). A jurisdiction that stacks nothing
 holds no `stacked` member in an issue's payload, so a French or US
 invoice's entry is what it was.
 
@@ -344,7 +356,9 @@ An invoice keeps a body, its free-form discussion, a Loro snapshot of core body'
   SIREN and registry, and its VAT number where a line carries VAT, in
   the United States its legal name and seat, in Canada its legal name and
   seat, and its GST/HST registration number where a line carries tax,
-  none of them blank. A coop whose particulars lack one
+  and in Quebec its QST registration number too where a line carries the
+  QST ("the seller's QST number (particulars_qst), as a line carries
+  QST"), none of them blank. A coop whose particulars lack one
   issues no invoice until a motion of its assembly adopts particulars
   marking it, and the refusal names what is missing and the value that
   marks it; an issued invoice is corrected only by a void, so a missing
@@ -420,8 +434,10 @@ body, which a body's save folds apart, and its circle, the assembly's,
 it leaves out. It replays a log from the invoices its founding carried,
 each event upcast from the version its entry was written at, as the
 notary stamped it (`$v`), to the latest before evolve sees it ([domain
-events over time](../../../../_corpus/doc/architecture/record-changes.md#domain-events-over-time)),
-and every e2e scenario folded holds it equal to `invoice.invoice`, row
+events over time](../../../../_corpus/doc/architecture/record-changes.md#domain-events-over-time)):
+an issue is at v2, which may keep the seller's QST registration
+number, and one at v1, which kept none, reads at v2 unchanged. Every e2e
+scenario folded holds it equal to `invoice.invoice`, row
 for row, each commitment as the fold applied it
 ([replay equality](../../../../_corpus/doc/architecture/getting-there.md#replay-equality)).
 `_tests/evolve.test.ts` (`cella test slice invoice`) folds a
@@ -703,7 +719,8 @@ R123-237).
 |---|---|---|
 | seller's legal name, form, seat; capital where it is fixed | `seller`, from the particulars' `particulars_legal_name`, `_form`, `_seat`, `_capital` | L441-9; R123-237; "with variable capital" for a capital that varies |
 | SIREN, the trade register ("RCS") and its town | `seller`, from `particulars_siren`, `_rcs` | R123-237; 242 nonies A, I, 2° |
-| seller's VAT number | `seller`, from `particulars_vat` | 242 nonies A, I, 2° |
+| seller's VAT number, under the name its jurisdiction prints it by ("EU VAT number" in France, "GST/HST registration number" in Canada) | `seller`, from `particulars_vat` | 242 nonies A, I, 2° |
+| in Quebec, the seller's QST registration number, where a line carries the QST | `seller`, from `particulars_qst` | Act respecting the Québec sales tax, s. 201; its regulation, s. 201R1 |
 | buyer's name and address | `bill_to`, `bill_address` | L441-9; 242 nonies A, I, 1° |
 | number, in one gapless series, and date of issue | `id`, `issued` | 242 nonies A, I, 6° and 7° |
 | each line's quantity, description, unit price before tax and VAT rate | `invoice.line` | 242 nonies A, I, 8° bis |

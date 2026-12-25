@@ -242,7 +242,8 @@ export interface Voided {
 // invoice when it issues (`invoice.seller`); a value they mark none of is
 // null and not printed, and `invoice.identified` issues no invoice
 // without any but the capital, and the VAT number where no line carries
-// VAT.
+// VAT. Its QST registration number is kept only where the particulars
+// mark one, and asked where a line carries the QST.
 export interface Seller {
   name: string | null
   form: string | null
@@ -250,6 +251,7 @@ export interface Seller {
   siren: string | null
   rcs: string | null
   vat: string | null
+  qst?: string | null
   seat: string | null
 }
 
@@ -262,4 +264,9 @@ export interface Printed {
   // prints.
   taxed: (Taxed & { name: string })[]
   seller: Seller
+  // The name each of the seller's registration numbers prints under, by
+  // its particular's key, as the jurisdiction's data names it
+  // (`numbers`): in Quebec "GST/HST registration number" and "QST
+  // registration number".
+  numbers: Partial<Record<'vat' | 'qst', string>>
 }

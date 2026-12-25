@@ -119,6 +119,6 @@ SELECT cella.lets_fold('invoice:invoice:void', 1, 'invoice.fold_void(jsonb)', 'i
 -- The version of each domain event invoice's commands make, which the
 -- notary stamps on each of their entries (architecture/record-changes.md, "Domain
 -- events over time").
-SELECT cella.lets_version('invoice:invoice:issue', 'issued', 1);
+SELECT cella.lets_version('invoice:invoice:issue', 'issued', 2);
 SELECT cella.lets_version('invoice:invoice:send', 'sent', 1);
 SELECT cella.lets_version('invoice:invoice:void', 'voided', 1);

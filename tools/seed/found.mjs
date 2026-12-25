@@ -69,6 +69,7 @@ export function particulars(scope, motions) {
     scope.siren ? `, registered under SIREN ${mark('siren', scope.siren)}` : '',
     scope.rcs ? `${scope.siren ? '' : ', registered'} at the trade register of ${mark('rcs', scope.rcs)}` : '',
     scope.vat ? `, with the VAT number ${mark('vat', scope.vat)}` : '',
+    scope.qst ? `, and the QST number ${mark('qst', scope.qst)}` : '',
     // The logo, an SVG, on one line: the sentence reads as one.
     scope.logo ? `, and bears the mark ${mark('logo', scope.logo.trim().replace(/>\s+</g, '><').replace(/\s+/g, ' '))}` : '',
   ].join('')

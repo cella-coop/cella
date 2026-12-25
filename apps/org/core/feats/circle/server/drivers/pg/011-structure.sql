@@ -122,11 +122,11 @@ RETURN cella.reader() IS NOT NULL AND coalesce((
 -- the coop's name and its mentions are what its every paper prints, and
 -- its logo what the sign-in shows before anyone is signed in.
 CREATE FUNCTION circle.particulars() RETURNS TABLE (policy text, name text, legal_name text, form text, capital text, siren text,
-                                                    rcs text, vat text, seat text, logo text)
+                                                    rcs text, vat text, qst text, seat text, logo text)
 LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path = pg_catalog, pg_temp
 BEGIN ATOMIC
-  SELECT r.policy, r.name, r.legal_name, r.form, r.capital, r.siren, r.rcs, r.vat, r.seat, r.logo
+  SELECT r.policy, r.name, r.legal_name, r.form, r.capital, r.siren, r.rcs, r.vat, r.qst, r.seat, r.logo
   FROM circle.particulars r
   WHERE r."from" <= cella.verdict_date()
     AND (r.until IS NULL OR r.until > cella.verdict_date())

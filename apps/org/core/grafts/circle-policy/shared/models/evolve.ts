@@ -157,7 +157,7 @@ export function event(entry: Entry, termed: Termed): Event | null {
 }
 
 // The names the particulars are marked by (`circle.particular_names`).
-const particulars = ['particulars_name', 'particulars_legal_name', 'particulars_form', 'particulars_capital', 'particulars_siren', 'particulars_rcs', 'particulars_vat', 'particulars_seat', 'particulars_logo']
+const particulars = ['particulars_name', 'particulars_legal_name', 'particulars_form', 'particulars_capital', 'particulars_siren', 'particulars_rcs', 'particulars_vat', 'particulars_qst', 'particulars_seat', 'particulars_logo']
 
 // The copies a policy's terms make, as `circle_policy.mandate_from` makes
 // them, in its order: a rule's open books' values, publication,

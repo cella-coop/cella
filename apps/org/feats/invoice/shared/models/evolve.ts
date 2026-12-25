@@ -74,11 +74,15 @@ export type Event =
 
 // Each domain event's version, frozen once written (architecture/record-changes.md,
 // "Domain events over time").
-export const versions = { issued: 1, sent: 1, voided: 1, erased: 1 } as const satisfies Versions<Event>
+export const versions = { issued: 2, sent: 1, voided: 1, erased: 1 } as const satisfies Versions<Event>
 
 // Each domain event's steps from one version to the next, one pure
-// function each; none while every event is at v1.
-export const upcasters: Upcasters<Event> = Object.freeze({})
+// function each. An issue at v2 may keep the seller's QST registration
+// number beside its VAT number; at v1 it kept none, which v2 reads as a
+// seller with no QST number, so the step leaves it as it is.
+export const upcasters: Upcasters<Event> = Object.freeze({
+  issued: [(e: Readonly<Record<string, unknown>>) => e],
+})
 
 // The version entry `entry`'s event of `type` was written at, as the
 // notary stamped it; refused where the entry holds none, as a log made

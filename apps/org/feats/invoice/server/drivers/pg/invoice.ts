@@ -95,8 +95,9 @@ export async function offered(db: Db): Promise<Issuing> {
 
 // What the invoices' PDFs print, by id, in the order asked: each invoice,
 // its tax by levy and rate from `invoice.taxed`, the VAT first, and the
-// seller as the invoice issued it; one the reader cannot read or that is
-// not there is left out.
+// seller as the invoice issued it, with the names its registration
+// numbers print under in the build's jurisdiction; one the reader cannot
+// read or that is not there is left out.
 export async function printed(db: Db, ids: readonly string[]): Promise<Printed[]> {
   const found = await invoice(db, ids)
   const at = await levying(db)
@@ -107,8 +108,10 @@ export async function printed(db: Db, ids: readonly string[]): Promise<Printed[]
   )
   const sellers = await db.query<{ id: string; seller: Seller }>('SELECT id, seller FROM invoice.invoice WHERE id = ANY($1::text[])', [ids])
   const seller = new Map(sellers.rows.map((r) => [r.id, r.seller]))
+  const labels = await db.query<{ numbers: Printed['numbers'] | null }>(`SELECT cella.jurisdiction_data('invoice') -> 'numbers' AS numbers`)
+  const numbers = labels.rows[0]?.numbers ?? {}
   return found.flatMap((i) => {
     const sold = seller.get(i.id)
-    return sold ? [{ invoice: i, taxed: taxed.rows.filter((t) => t.invoice === i.id).map(({ invoice: _, ...t }) => ({ ...cents(t, ['base', 'tax']), name: named(t.levy, at) })), seller: sold }] : []
+    return sold ? [{ invoice: i, taxed: taxed.rows.filter((t) => t.invoice === i.id).map(({ invoice: _, ...t }) => ({ ...cents(t, ['base', 'tax']), name: named(t.levy, at) })), seller: sold, numbers }] : []
   })
 }

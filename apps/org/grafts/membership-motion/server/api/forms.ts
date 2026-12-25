@@ -82,6 +82,7 @@ export function worded(p: Record<Particular, string | null> & { logo?: string | 
     p.siren ? `, registered under SIREN ${mark('siren')}` : '',
     p.rcs ? `${p.siren ? '' : ', registered'} at the trade register of ${mark('rcs')}` : '',
     p.vat ? `, with the VAT number ${mark('vat')}` : '',
+    p.qst ? `, and the QST number ${mark('qst')}` : '',
     p.logo ? `, and bears the mark {particulars_logo: ${p.logo}}` : '',
   ].join('')
 }

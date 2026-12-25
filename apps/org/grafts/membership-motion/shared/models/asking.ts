@@ -91,7 +91,7 @@ export interface OnCircle extends Appointing {
 
 // The coop's particulars, as core's row keeps them, in the order the
 // Organization page shows them and the founding words them.
-export const particulars = ['name', 'legal_name', 'form', 'capital', 'seat', 'siren', 'rcs', 'vat'] as const
+export const particulars = ['name', 'legal_name', 'form', 'capital', 'seat', 'siren', 'rcs', 'vat', 'qst'] as const
 export type Particular = (typeof particulars)[number]
 // The logo rides beside them, an SVG no field of the page types: a
 // motion changing another particular adopts it again as it stands.
@@ -100,10 +100,12 @@ export type Particulars = Record<Particular, string | null> & { policy: string; 
 // Settings' Organization page: the particulars in force, if a rule
 // stands, and the procedure protecting it; the assembly, which alone
 // adopts them, and the deadline asked, two weeks on; why no write of the
-// reader's changes them; and the scope's address and timezone, which a
-// host sets.
+// reader's changes them; the scope's address and timezone, which a host
+// sets; and the province its jurisdiction record names, if any, where a
+// particular only its province asks, Quebec's QST number, is offered.
 export interface Organization {
   particulars: Particulars | null
+  subdivision: string | null
   protected: string | null
   decider: { circle: string; name: string; deadline: string } | null
   refused: string

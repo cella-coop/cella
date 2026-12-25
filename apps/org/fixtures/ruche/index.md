@@ -1,6 +1,6 @@
 +++
 title = "Ruche"
-updated = 2026-12-24
+updated = 2026-12-25
 +++
 
 # Ruche
@@ -62,7 +62,8 @@ law asks of a coop's papers, French in Quebec, is not yet the build's.
   account too, the GST's `1250` and the QST's `1260`.
 - **Its invoices**: the series `A-2026`, none issued yet. Its invoices
   carry the mentions Canada's data asks, its legal name and seat, and
-  its GST/HST registration number where a line carries tax
+  its GST/HST registration number where a line carries tax, and its QST
+  registration number beside it where a line carries the QST
   ([jurisdiction data](../../feats/invoice/index.md#jurisdiction-data)).
 
 The fixture check holds it to every check but the richness, which is
@@ -79,8 +80,9 @@ the illustrator, posted to `2000` and `1010`, and a payment past their
 mandate's limit is refused; a member issues an invoice, its website at
 the GST's 5 % with the QST's 9.975 % stacked on it and its brochures
 delivered in Ontario at the HST's 13 %, the GST and HST posted to `2200`
-and the QST to `2210`, and the seller's GST/HST number kept with it,
-after a levy Quebec does not stack is refused; a member records a
+and the QST to `2210`, the seller's GST/HST and QST numbers kept with
+it and printed on its PDF, after a levy Quebec does not stack is refused, as is one carrying the QST
+while the coop holds no QST number; a member records a
 printer's bill taxed alike and another approves it, its GST posted to
 `1250` and its QST to `1260`; the return reads each levy apart by month,
 what it collected, what is owed back and what is owed; the tree's

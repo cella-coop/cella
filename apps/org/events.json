@@ -796,6 +796,21 @@
       "series": "473287f8298dba71",
       "total": "12886f9d00055adf",
       "vat": "e1d644cc799fd39c"
+    },
+    "2": {
+      "bill_address": "b23a6a8439c0dde5",
+      "bill_to": "b23a6a8439c0dde5",
+      "currency": "473287f8298dba71",
+      "due": "473287f8298dba71",
+      "invoice": "473287f8298dba71",
+      "issued": "473287f8298dba71",
+      "label": "473287f8298dba71",
+      "n": "12886f9d00055adf",
+      "net": "12886f9d00055adf",
+      "seller": "f3c4c95e40ff57bd",
+      "series": "473287f8298dba71",
+      "total": "12886f9d00055adf",
+      "vat": "e1d644cc799fd39c"
     }
   },
   "invoice:sent": {

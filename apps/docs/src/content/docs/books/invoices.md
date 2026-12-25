@@ -33,7 +33,7 @@ Paid, partial, unpaid, overdue and overpaid are not steps you take: the app read
 5. For each line, give a description, **Quantity**, **Unit price** and **VAT %** (20 by default). Use **Add a line** and **Remove line** as needed. In Quebec the rate field is **GST %** (5 by default), and each line also has **QST %** (9.975 by default); clear it on a line that bears no tax.
 6. Select **Issue invoice**.
 
-The app numbers the invoice next in its series, dates it today, and works out the net, VAT and total from the lines, each tax on its own where there are two. It copies the coop's legal particulars onto it as they stand that day. An issued invoice never changes: to correct one, void it and issue a new one.
+The app numbers the invoice next in its series, dates it today, and works out the net, VAT and total from the lines, each tax on its own where there are two. It copies the coop's legal particulars onto it as they stand that day; in Quebec its PDF prints the coop's QST registration number beside its GST/HST registration number, which a client needs to claim the QST back. An issued invoice never changes: to correct one, void it and issue a new one.
 
 ## How to mark an invoice sent
 
@@ -76,7 +76,7 @@ The coop grants these powers by a mandate it adopts by motion (see [motions](/de
 
 | Refused when | What fixes it |
 |---|---|
-| "*(invoice)* does not issue without *(what is missing)*: an issued invoice is corrected only by a void" | "Give it each before it is issued, the seller's by particulars the assembly adopts." A name and address billed are required, as are the coop's legal name, form, seat, SIREN and registry, and its VAT number when a line carries VAT. |
+| "*(invoice)* does not issue without *(what is missing)*: an issued invoice is corrected only by a void" | "Give it each before it is issued, the seller's by particulars the assembly adopts." A name and address billed are required, as are the coop's legal name, form, seat, SIREN and registry, its VAT number when a line carries VAT, and in Quebec its QST number when a line carries the QST: the assembly gives it on the **Organization** settings page by motion. |
 | "the jurisdiction stacks no levy *(tax)* on its VAT" | The coop's province adds no such tax; give the line only the taxes it does. |
 | "*(invoice)* leaves a gap: *(earlier number)* was never issued" | "Issue *(earlier number)* first." |
 | "*(invoice)* is dated before an earlier number of *(series)*" | "Issue it on or after the day of the number before it." |

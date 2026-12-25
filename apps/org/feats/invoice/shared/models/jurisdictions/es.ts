@@ -9,6 +9,7 @@ export default {
   ES: {
     mentions: ['name', 'seat', 'vat'],
     taxed: [],
+    numbers: { vat: 'EU VAT number' },
     rates: null,
   },
 } satisfies Levels<'ES', InvoiceJurisdiction>

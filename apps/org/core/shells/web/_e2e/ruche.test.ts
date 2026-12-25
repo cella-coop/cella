@@ -9,7 +9,9 @@
 // role debited and the bank credited in the Canadian codes, while a
 // payment beyond it is refused. A member issues an invoice, a line's GST
 // and the QST stacked on it each its own tax, posted to 2200 and 2210,
-// and its GST/HST number printed, since a line carries tax; a line
+// and its GST/HST number printed, since a line carries tax, and its QST
+// number beside it, since a line carries the QST, an invoice carrying the
+// QST refused while the coop holds no QST number; a line
 // delivered in Ontario names the HST there, in the GST's account, and
 // stacks no QST; a levy Quebec does not stack is refused. A member
 // records a supplier's bill taxed alike and another approves it, its GST
@@ -27,6 +29,7 @@ import pg from 'pg'
 import { fixture, signer } from '@cella/org-sign'
 import * as transactionApi from '@cella/org-transaction/api'
 import * as postedApi from '@cella/org-graft-invoice-transaction/api'
+import { pdf, printed } from '@cella/org-invoice/api'
 import * as billApi from '@cella/org-bill/api'
 import * as billTransactionApi from '@cella/org-graft-bill-transaction/api'
 import { single, type Deps } from '@cella/org-db'
@@ -163,7 +166,7 @@ test('a member pays the illustrator within their mandate\'s 2 000 CAD, posted to
   assert.equal(await head(), before)
 })
 
-test('a member issues an invoice, its GST posted to 2200 and the QST stacked on it to 2210, printing the GST/HST number, and a line delivered in Ontario names the HST there', async () => {
+test('a member issues an invoice, its GST posted to 2200 and the QST stacked on it to 2210, printing the GST/HST and QST numbers, and a line delivered in Ontario names the HST there', async () => {
   const sold = {
     series: 'A-2026',
     bill_to: 'Coopérative d\'habitation du Plateau',
@@ -181,6 +184,24 @@ test('a member issues an invoice, its GST posted to 2200 and the QST stacked on 
   assert.equal(stray.state, 'refused')
   assert.match(reason(stray), /the jurisdiction stacks no levy pst on its VAT/)
   assert.equal(await head(), before)
+  // An invoice carrying the QST is refused while the coop's particulars
+  // hold no QST number, naming the particular that fixes it. The test
+  // clears it under the notary, and puts it back, as no motion would.
+  const qst = async (value: string | null) => {
+    await su.query(`SET session_replication_role = replica`)
+    await su.query(`UPDATE circle.particulars SET qst = $1 WHERE revoked IS NULL`, [value])
+    await su.query(`SET session_replication_role = DEFAULT`)
+  }
+  await qst(null)
+  try {
+    const unnumbered = await issue(sold, as(youssef))
+    assert.equal(unnumbered.state, 'refused')
+    assert.match(reason(unnumbered), /the seller's QST number \(particulars_qst\), as a line carries QST/)
+    assert.doesNotMatch(reason(unnumbered), /particulars_vat/)
+    assert.equal(await head(), before)
+  } finally {
+    await qst('0000000000 TQ0001')
+  }
   const out = await issue(sold, as(youssef))
   assert.equal(out.state, 'settled', reason(out))
   const made = out.state === 'settled' ? out.value : null
@@ -201,7 +222,16 @@ test('a member issues an invoice, its GST posted to 2200 and the QST stacked on 
     { levy: 'vat', rate: '13.00', base: '30000', tax: '3900' },
     { levy: 'vat', rate: '5.00', base: '400000', tax: '20000' },
   ])
-  assert.deepEqual(await one(`SELECT seller ->> 'vat' AS vat FROM invoice.invoice WHERE id = 'A-2026-0001'`), { vat: '000000000 RT0001' })
+  assert.deepEqual(await one(`SELECT seller ->> 'vat' AS vat, seller ->> 'qst' AS qst FROM invoice.invoice WHERE id = 'A-2026-0001'`), {
+    vat: '000000000 RT0001',
+    qst: '0000000000 TQ0001',
+  })
+  // Its PDF prints the QST registration number beside the GST/HST number.
+  const [paper] = await printed(reader(app, youssef), ['A-2026-0001'])
+  const text = new TextDecoder('windows-1252').decode(pdf(paper))
+  assert.match(text, /GST\/HST registration number 000000000 RT0001/)
+  assert.match(text, /QST registration number 0000000000 TQ0001/)
+  assert.doesNotMatch(text, /EU VAT number/)
   assert.deepEqual(
     await all('SELECT account, side, cella.minor(amount) AS cents FROM transaction.line WHERE entry = $1 ORDER BY account', [made?.entry]),
     [

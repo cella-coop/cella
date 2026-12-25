@@ -616,12 +616,15 @@ The coop is called {particulars_name: Lanterne}, its legal name {particulars_leg
 - `particulars_seat`: its registered office;
 - `particulars_siren`: its SIREN, nine digits;
 - `particulars_rcs`: the town of the trade register it is registered at;
-- `particulars_vat`: its VAT number;
+- `particulars_vat`: its VAT number, in Canada its GST/HST registration
+  number;
+- `particulars_qst`: its QST registration number, which an invoice in
+  Quebec carrying the QST prints beside its GST/HST number;
 - `particulars_logo`: its logo, one SVG on one line, which Lanterne's
   wording ends with, `, and bears the mark {particulars_logo: <svg …>}`.
 
 A rule marking any of them is the particulars: it marks
-`particulars_name` and no value but these nine, its SIREN, if it marks
+`particulars_name` and no value but these ten, its SIREN, if it marks
 one, is nine digits, spaces aside, its logo, if it marks one, is one the
 logo's guard passes, and only the assembly adopts it; one
 that does not is refused as its motion is proposed and again as it is

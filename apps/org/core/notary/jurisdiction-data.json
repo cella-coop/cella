@@ -10,6 +10,9 @@
     "taxed": [
       "vat"
     ],
+    "numbers": {
+      "vat": "EU VAT number"
+    },
     "rates": null
   },
   "account": {

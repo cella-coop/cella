@@ -347,7 +347,7 @@ $$;
 -- The particulars as their rule marks them, each as written, and its
 -- days; no row for a policy that marks none of them.
 CREATE FUNCTION circle_policy.particulars_of(ref text) RETURNS TABLE (name text, legal_name text, form text, capital text, siren text,
-                                                                     rcs text, vat text, seat text, logo text, "from" date,
+                                                                     rcs text, vat text, qst text, seat text, logo text, "from" date,
                                                                      until date)
 LANGUAGE sql STABLE
 BEGIN ATOMIC
@@ -358,6 +358,7 @@ BEGIN ATOMIC
          max(v.literal) FILTER (WHERE v.name = 'particulars_siren'),
          max(v.literal) FILTER (WHERE v.name = 'particulars_rcs'),
          max(v.literal) FILTER (WHERE v.name = 'particulars_vat'),
+         max(v.literal) FILTER (WHERE v.name = 'particulars_qst'),
          max(v.literal) FILTER (WHERE v.name = 'particulars_seat'),
          max(v.literal) FILTER (WHERE v.name = 'particulars_logo'),
          p.applies, p.ends
@@ -388,7 +389,7 @@ BEGIN
   IF wrong IS NOT NULL THEN
     RAISE EXCEPTION '%', wrong USING ERRCODE = 'triggered_action_exception';
   END IF;
-  SELECT circle.particularise(ref, o.name, o.legal_name, o.form, o.capital, o.siren, o.rcs, o.vat, o.seat, o.logo, o."from", o.until)
+  SELECT circle.particularise(ref, o.name, o.legal_name, o.form, o.capital, o.siren, o.rcs, o.vat, o.qst, o.seat, o.logo, o."from", o.until)
   INTO made
   FROM circle_policy.particulars_of(ref) o;
   RETURN made;
@@ -688,8 +689,8 @@ BEGIN ATOMIC
     WHEN r.kind = 'rule' AND EXISTS (SELECT FROM circle_policy.particulars_of(r.id)) AND NOT EXISTS (
       SELECT FROM circle_policy.particulars_of(r.id) v
       JOIN circle.particulars s ON s.policy = r.id
-      WHERE (s.name, s.legal_name, s.form, s.capital, s.siren, s.rcs, s.vat, s.seat, s.logo, s."from", s.until)
-        IS NOT DISTINCT FROM (v.name, v.legal_name, v.form, v.capital, v.siren, v.rcs, v.vat, v.seat, v.logo, v."from", v.until)
+      WHERE (s.name, s.legal_name, s.form, s.capital, s.siren, s.rcs, s.vat, s.qst, s.seat, s.logo, s."from", s.until)
+        IS NOT DISTINCT FROM (v.name, v.legal_name, v.form, v.capital, v.siren, v.rcs, v.vat, v.qst, v.seat, v.logo, v."from", v.until)
     ) THEN r.id || ' sets no particulars the coop''s papers read: its values are copied as it is adopted'
     WHEN EXISTS (SELECT FROM circle.particulars s WHERE s.policy = r.id) AND NOT EXISTS (SELECT FROM circle_policy.particulars_of(r.id))
       THEN r.id || ' marks no particulars, and sets some'

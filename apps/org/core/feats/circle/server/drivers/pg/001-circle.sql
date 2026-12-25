@@ -274,6 +274,7 @@ CREATE TABLE circle.particulars (
   siren text,
   rcs text,
   vat text,
+  qst text,
   seat text,
   logo text CHECK (length(logo) <= 4096),
   "from" date NOT NULL,

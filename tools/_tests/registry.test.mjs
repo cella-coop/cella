@@ -612,7 +612,10 @@ test('Ruche\'s app.toml makes a build of its own, refused nothing, its libraries
   assert.equal(ca.data.transaction.codes['vat-collected'], '2200')
   assert.deepEqual(ca.data.transaction.taxes, { qst: { collected: '2210', deductible: '1260' } }, 'Quebec\'s level names the accounts of the QST it stacks')
   assert.equal(ca.data.account.codes['paid-capital'], '3100')
-  assert.deepEqual(ca.data.invoice, { mentions: ['name', 'seat'], taxed: ['vat'], rates: null })
+  assert.deepEqual(ca.data.invoice, {
+    mentions: ['name', 'seat'], taxed: ['vat'], rates: null,
+    levied: { qst: ['qst'] }, numbers: { vat: 'GST/HST registration number', qst: 'QST registration number' },
+  }, 'Quebec\'s level asks the QST number where a line carries the QST, and names each number as the PDF prints it')
   assert.match(based('EUR', 'half-away-from-zero', 'apps/org/app.toml', 'FR'), /^export const subdivision: string \| null = null$/m)
 })
 

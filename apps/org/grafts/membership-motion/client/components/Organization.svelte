@@ -18,13 +18,17 @@
     siren: 'SIREN',
     rcs: 'Trade register',
     vat: 'VAT number',
+    qst: 'QST number',
   }
+  // The particulars the page offers: every one but those only a province
+  // asks, offered in that province or where the coop holds one.
+  const offered = (name: Particular) => name !== 'qst' || data.subdivision === 'CA-QC' || !!data.particulars?.qst
   // A label within a sentence, an acronym kept as it is.
   const named = (label: string) => (/^[A-Z]{2,}/.test(label) ? label : label.toLowerCase())
 
   const settings: Declared[] = $derived(
     data.particulars
-      ? (Object.keys(labels) as Particular[]).map((name) => ({
+      ? (Object.keys(labels) as Particular[]).filter(offered).map((name) => ({
           name,
           label: labels[name],
           value: data.particulars?.[name] ?? '',

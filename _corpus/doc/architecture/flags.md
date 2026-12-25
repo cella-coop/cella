@@ -5,17 +5,17 @@ updated = 2026-12-28
 
 # Flags
 
-The coarse flags are core's, out of what a coop installs and what each
+The coarse flags are core's, out of what an org installs and what each
 circle uses of it, so a feat ships in a release and stands in front of
-nobody until a coop turns it on ([releases](../operations.md#releases)).
+nobody until an org turns it on ([releases](../operations.md#releases)).
 Three say it, each apart
 ([features](../../../apps/org/core/feats/circle/index.md#features)):
 
-- **installed**: a feat the coop has not installed by motion, and its
+- **installed**: a feat the org has not installed by motion, and its
   `feat.toml` does not mark `builtin`, is no feature of its scope;
   `circle.installed()` reads core's three, `circle`, `person` and
   `policy`, and every feat of the catalogue installed or built in.
-- **shown**: a circle's sidebar draws only the groups of the coop's
+- **shown**: a circle's sidebar draws only the groups of the org's
   layout it shows, `circle.shown`, less the menu items it hides,
   `circle.hidden`, as `circle.features` spells them
   ([the shell](../../../apps/org/core/libs/ui/index.md#components)); that

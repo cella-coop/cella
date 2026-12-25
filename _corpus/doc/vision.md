@@ -1,6 +1,6 @@
 +++
 title = "Vision"
-updated = 2026-11-21
+updated = 2026-12-28
 +++
 
 # Vision
@@ -8,7 +8,7 @@ updated = 2026-11-21
 Cella is not normative. It gives people the freedom to try different
 institutional models with as little friction as possible, and it bets
 that democratic forms win once trying them is cheap. It prescribes no
-right model: traditional, sociocratic, corporate and flat coops are
+right model: traditional, sociocratic, corporate and flat orgs are
 configurations of the same parts. A few commitments are hard, and they
 are what make the rest safe to vary: an append-only log, policies that
 members adopt, covenants that only their holders release, and personal

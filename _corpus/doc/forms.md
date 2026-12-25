@@ -1,6 +1,6 @@
 +++
 title = "Legal forms"
-updated = 2026-12-28
+updated = 2026-12-29
 +++
 
 # Legal forms
@@ -12,7 +12,7 @@ Great Britain or a worker cooperative in Quebec, and in cella a set of
 ready-made policies, its
 **default policies**: the rights the law gives, the procedures it asks,
 the rules with the law's floors, and the mandates and rights cella
-suggests where no law speaks. Cella offers the forms; a coop chooses
+suggests where no law speaks. Cella offers the forms; an org chooses
 one, and cella makes keeping to it easy without choosing for it. The
 register keeps each form and its defaults (`policy.form`,
 `policy.default`, [the register](../../apps/org/core/feats/policy/index.md)).
@@ -45,13 +45,13 @@ practice. A default names no circle: every one is the root's, the
 assembly's, and a collective mandate in it names the assembly as the
 form's founding makes it.
 
-**Taking.** A coop takes a default by adopting a policy that takes it,
+**Taking.** An org takes a default by adopting a policy that takes it,
 the policy action's `takes`, worded and protected as the default reads:
 a motion that takes one worded otherwise is refused as it is proposed
-and again as it is carried out, saying so. A coop takes its form's
+and again as it is carried out, saying so. An org takes its form's
 defaults at founding; Lanterne's founding motion takes the SCOP SARL's.
 
-**Leaving.** A coop leaves a default by motion: one that replaces the
+**Leaving.** An org leaves a default by motion: one that replaces the
 policy taking it with a policy that takes none, or ends it. Each
 default stands one of five ways in a circle that took any of its form's
 (`policy.standing`):
@@ -71,7 +71,7 @@ policy changes only by motion: a default taken stands as updated until a
 motion takes its new wording, replacing the policy that took the old one.
 The register keeps every wording each default was offered with and the
 day it was offered: a policy takes the wording in force on its verdict
-date, so a motion carried today takes the newest, and the log of a coop
+date, so a motion carried today takes the newest, and the log of an org
 that took a default before cella changed it folds, as it was carried,
 into a fresh database that holds the new wording.
 A default left stays left: no update restores it, and only a motion
@@ -82,7 +82,7 @@ takes a default, and lists every default it left or never took, each
 with the motion that left it ([motion](../../apps/org/feats/motion/index.md#circles)).
 A motion's page says the default each policy it adopts takes, and each
 default it leaves ([the motion feat](../../apps/org/feats/motion/index.md)).
-The statutes say, after their policies, every default the coop left
+The statutes say, after their policies, every default the org left
 and by which motion ([generated documents](../../apps/org/feats/document/index.md#generated-documents)).
 
 ## SCOP SARL, France

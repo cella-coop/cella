@@ -1,12 +1,13 @@
 +++
 title = "Users"
-updated = 2026-11-25
+updated = 2026-12-28
 +++
 
 # Users
 
-Cella serves organisations whose members govern them, and usually own them.
-The first target is the **professional-services worker coop**: ten to
+Cella serves any org that governs itself: a coop, a company that is no
+coop, an association, a collective or a government body. The first
+target is the **professional-services worker coop**: ten to
 fifty people selling their work, starting with a creative agency like
 [Lanterne](../../apps/org/fixtures/lanterne/index.md). Every other segment
 comes later, and each takes from the same feats.
@@ -50,7 +51,7 @@ surplus split, then the assembly.
 | Year-end surplus split in a spreadsheet, opaque to members | critical | `returns`, a feat of its own: each year's distribution, its split checked against the law and approved by signed vote, the work share divided by the statutes' terms in that write, then distributed by finance into the books and the associates' capital; a statement for each worker and the year's return to the federation |
 | Capital accounts no accounting tool models | critical | capital as accounts, balances from the journal; a subscription paid in at once or in instalments from pay, what is left to pay on 1012, and a departed associate's capital repaid on the statutes' schedule |
 | Decisions scattered across email, chat and forms | high | `motion`, with outcomes folded from signed votes |
-| No live view of margins; overruns found late | high | each project's margin, live: invoiced less its time's cost and its expenses, its budget burn and forecasts at completion, and the projects to watch past the coop's thresholds |
+| No live view of margins; overruns found late | high | each project's margin, live: invoiced less its time's cost and its expenses, its budget burn and forecasts at completion, and the projects to watch past the org's thresholds |
 | Time tracking resented, yet the returns depend on it | medium | `timesheet`, entry by entry; a weekly grid is not built |
 | New members do not understand what they own | medium | a member's page among the people: what joining asks, step by step, each kept by the slice that knows it, and what they own and decide, read back as sentences from the statutes' terms, their seats and their mandates |
 | Workers who are not members, and the probation before admission | medium | one `person` for everyone, with `membership` and `employment` nested in it: every worker's contract, member or not, so their time and pay rest on their employment, and a worker invited to join is the same person, their roles chips on the People collection; a candidacy's probation and pledge, and the admission proposed from it once the probation ends |
@@ -73,7 +74,7 @@ for votes: none of them coop-aware.
 
 What the first target needs that the org app does not do yet, by severity:
 
-- **Critical:** the work share's cash paid. A coop brings what it had
+- **Critical:** the work share's cash paid. An org brings what it had
   from the tools it leaves, each record through the signed write it would
   take by hand, tried first in a dry run: members, contacts, projects and
   tasks (Asana's export among them) from CSV, its books from the FEC, its
@@ -105,11 +106,11 @@ What the first target needs that the org app does not do yet, by severity:
   who is no member books time to a project by their employment.
 - **Across personas:** files are kept in the scope's database, named by
   their BLAKE3: an expense's receipts, a worker's employment records, a
-  member's records and the coop's own papers, each opened by whom it
+  member's records and the org's own papers, each opened by whom it
   concerns, who uploaded it and whoever holds a power over what it
   records; files in documents are not built. Each member's inbox gathers
   what waits on them, counted in the sidebar, and is where `/` lands; a motion is decided by a
-  procedure, consent, a majority, two thirds or the coop's own share of
+  procedure, consent, a majority, two thirds or the org's own share of
   the votes cast, with a quorum, chosen per circle and per motion.
 
 ## The full profiles

@@ -169,7 +169,7 @@ tree, and never during decide.
 - **Visible gaps.** A rule marked `sqlOnly` or `tsOnly` is listed by the
   checker, so every gap stays in sight.
 - **CEL.** The builder's tree follows CEL, the Common Expression
-  Language, so a rule a coop adopts by motion can later be written in
+  Language, so a rule an org adopts by motion can later be written in
   CEL and share the same evaluator, SQL compiler and conformance suite.
 
 ### The builder, built
@@ -484,7 +484,7 @@ frozen, since the replay needs it.
 - **A feat's states**: available, in the catalogue and not built;
   installed; retired, built read-only, its evolve and upcasters kept,
   its commands refused and its queries still answering. A retired
-  feat stays in its coop's `app.toml`, so its versions, upcasters and
+  feat stays in its org's `app.toml`, so its versions, upcasters and
   evolve are built and its chain replayed, and `cella migrate` refuses
   a build lacking a feat its log holds an entry of. A motion may
   reinstate a retired feat.

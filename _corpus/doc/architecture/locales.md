@@ -12,7 +12,7 @@ allocation and its rounding by a named mode; and so is the jurisdiction
 record; the rest is not yet, and each rule below carries its label.
 The detail lives in the
 27 Nov streams, *Money carries its currency, and no amount passes
-through a float*, *A coop's jurisdiction sets its base currency, fiscal
+through a float*, *An org's jurisdiction sets its base currency, fiscal
 year, rounding and account codes through its pack* and *A person reads
 cella in their own language and formats, and legal documents in the
 jurisdiction's*; this section says only how they fit the axioms.
@@ -33,7 +33,7 @@ jurisdiction's*; this section says only how they fit the axioms.
 
 ## The jurisdiction record
 
-A coop has one jurisdiction record, its incorporation's, in core:
+An org has one jurisdiction record, its incorporation's, in core:
 `cella.jurisdiction`, one row in the notary's schema beside the
 currencies. Sealing places it there, since a feat's SQL reads only its
 own schema, `cella.*`, circles and people, and every feat's document
@@ -55,7 +55,7 @@ libraries' `base`; `cella migrate` writes it into the database as soon as
 core makes its table, before any feat's migration. No command writes it
 and no entry carries it, so a fold's database holds the one its build
 names. A database keeps the record it was made with, written in the run
-that makes its table, before any write could read it: a coop changes it
+that makes its table, before any write could read it: an org changes it
 by a rebuild, and `cella migrate` refuses a build naming another. Lanterne's is France, the euro and a
 calendar year. A fixture coop may name its own record in its own
 `app.toml`, installing the build's feats: `cella db reset --seed` migrates
@@ -109,7 +109,7 @@ A feat's data for a jurisdiction is plain data, its file holding its
 shape's type import and one default export of literals, so the build
 reads it as it reads `app.toml`, never running it, and refuses anything
 else: `cella registry` reads each installed slice's file for the
-coop's country into `core/notary/jurisdiction-data.json`, and `cella
+org's country into `core/notary/jurisdiction-data.json`, and `cella
 migrate` writes it into core's `cella.jurisdiction_data`, one row per
 slice, in every run, so a database holds the data of the build that
 last migrated it. A slice's SQL reads its own row through
@@ -118,7 +118,7 @@ SQL, never from the file, so the two never disagree.
 
 A feat that holds a file for any country keeps jurisdiction data, and
 serves only the countries it holds a file for: a build installing it
-for a coop whose country it holds no file for is refused, and so is an
+for an org whose country it holds no file for is refused, and so is an
 install of it by motion, which reads the countries `cella migrate`
 wrote beside it in the catalogue. A feat holding no file serves every
 country ([IV. Composition](axioms.md#iv-composition)).
@@ -130,7 +130,7 @@ its ISO 3166-2 code, `US-CA` or `CA-QC`, and a locality by the name
 its law gives it after its state's or its country's code and a slash,
 `US-CA/San Francisco`, each holding only what it sets apart from the
 level above (`Levels`, in `@cella/org-models`). The registry reads the
-levels the coop's record names and merges them, the most specific level
+levels the org's record names and merges them, the most specific level
 that sets a value winning, objects merged key by key and any other value
 replaced whole: a US state's sales tax, a Canadian province's tax and
 language. A key naming another country, or a level the file sets twice,
@@ -180,17 +180,17 @@ what was written, whatever the build's data maps today.
 
 ## Shaken at install
 
-Building is installing ([Composition](axioms.md#iv-composition)), so a coop's
+Building is installing ([Composition](axioms.md#iv-composition)), so an org's
 build carries only what it uses.
 
 | | |
 |---|---|
-| Jurisdictions | The coop's jurisdiction record is a build input, in `app.toml` beside its feats, and the build holds only those jurisdictions' data. Lanterne's names France ([the jurisdiction record](#the-jurisdiction-record)), and the registry reads only France's files; Telar's, its fixture's own, names Spain, and its database holds only Spain's data; Arbor's names the United States, California and Oakland, and its database holds the country's data with California's merged over it; Kiln's names the UK, and its database holds only the UK's; Ruche's names Canada, Quebec and Montréal. A feat that keeps jurisdiction data and holds none for the coop's country is refused, by the build and by an install by motion alike. |
-| Languages | A person chooses from the set the coop offers, so messages are shaken to that set and loaded on demand. |
+| Jurisdictions | The org's jurisdiction record is a build input, in `app.toml` beside its feats, and the build holds only those jurisdictions' data. Lanterne's names France ([the jurisdiction record](#the-jurisdiction-record)), and the registry reads only France's files; Telar's, its fixture's own, names Spain, and its database holds only Spain's data; Arbor's names the United States, California and Oakland, and its database holds the country's data with California's merged over it; Kiln's names the UK, and its database holds only the UK's; Ruche's names Canada, Quebec and Montréal. A feat that keeps jurisdiction data and holds none for the org's country is refused, by the build and by an install by motion alike. |
+| Languages | A person chooses from the set the org offers, so messages are shaken to that set and loaded on demand. |
 | Formats | Never shaken: `Intl` has them all. |
 
 - *enforced* (`cella check registry`; `circle.installs`): a build and
-  an install by motion are refused where the coop's country lacks data
+  an install by motion are refused where the org's country lacks data
   in a feat that keeps jurisdiction data, a file per country in its
   `models/jurisdictions/`; a feat that keeps none passes in every
   country ([IV. Composition](axioms.md#iv-composition)).
@@ -244,7 +244,7 @@ Currency belongs to the document, and an amount alone has no unit.
 |---|---|
 | Currency | On each document row and payload, the org's base by default ([decided by default, 29 Nov](../../update/26-11-29-a-cella-document-carries-its-currency-not-every-value-decided-by-default-and-the-money-stream-waits-for-the-architecture-pilot.md)). |
 | Minor units | `cella.amount` holds integers, its exponent from `cella.currency`: 0 for JPY, 2 for EUR, 3 for KWD. The notary holds the table from 0.14.0, and `cella.minor` unwraps an amount. |
-| Rounding | `cella.round(x, mode)`, a named mode, `half-away-from-zero`, `half-even`, `toward-zero` or `away-from-zero`; the coop's is its jurisdiction record's, `cella.rounding()`, half away from zero unless it names another, and every rounding of money to a minor unit names it, in SQL and in TypeScript (`round` in `@cella/org-db`), never an implicit `round()`. VAT rounds per line; per rate or per document, as a jurisdiction may say, is not built. |
+| Rounding | `cella.round(x, mode)`, a named mode, `half-away-from-zero`, `half-even`, `toward-zero` or `away-from-zero`; the org's is its jurisdiction record's, `cella.rounding()`, half away from zero unless it names another, and every rounding of money to a minor unit names it, in SQL and in TypeScript (`round` in `@cella/org-db`), never an implicit `round()`. VAT rounds per line; per rate or per document, as a jurisdiction may say, is not built. |
 | Float paths | One string parser into minor units, refusing extra decimals: `@cella/org-db`'s money, `minor` for a typed amount, `decimal` for a typed rate or quantity, `whole` for an amount SQL gives. An importer refuses a row, never rounds it. No float reads, never `parseFloat`, `Number` or a unary plus over a decimal, and formatting by `Intl` over a decimal string. |
 | Allocation | Largest remainder with a fixed tie-break, so parts always sum to the whole: `cella.allocate`, built today in `core/libs/guards`, ties to the earlier part. |
 

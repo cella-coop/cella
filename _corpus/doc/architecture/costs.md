@@ -9,7 +9,7 @@ updated = 2026-12-28
   each whole category.
 - Requirements are a second kind of dependency, though only at
   install.
-- One build per coop, on its own server: each change is planned,
+- One build per org, on its own server: each change is planned,
   checked, built, rehearsed, switched and verified, and rolls itself
   back on failure.
 

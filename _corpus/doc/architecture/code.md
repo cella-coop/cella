@@ -121,7 +121,7 @@ refused as an append over a record moved since its load.
 Expense's handlers are built so. A move and a body's save load the
 expense the command names as their reader, and a command on an expense
 not there, or on one its actor cannot read, is refused there, `no
-expense <id>. Name an expense the coop holds.`, before any payload is
+expense <id>. Name an expense the org holds.`, before any payload is
 built; inside the notary's transaction `write` opens, a move reads the
 write's verdict date.
 Decide reads the command as the domain event its entry will be, on the
@@ -134,7 +134,7 @@ entry carries; an expense's version is the status it was loaded in,
 which every move changes, so an append over one that has moved since
 changes no row and is refused. A claim has no state to load: inside
 the transaction, it reserves its number and names its circle and
-currency, the root's and the coop's base where the claim names none, and the append inserts the
+currency, the root's and the org's base where the claim names none, and the append inserts the
 expense evolve makes from none. The guards still judge the write as the
 notary settles it, the authority.
 
@@ -152,7 +152,7 @@ loads it as its reader first and is refused there as one not there. A
 write whose actor is no reader yet, as the founding, a sign-in and an
 enrolment are, names no record its actor reads, and loads inside its
 transaction. So do a motion's stance and close: a founder votes on and
-closes the motions of a coop that has installed nothing, whose seats
+closes the motions of an org that has installed nothing, whose seats
 cover no read yet.
 
 Every graft's handlers load so too. Each command naming a record of a
@@ -202,7 +202,7 @@ archive day as it was loaded, live or archived, its one status; the
 append writes the budget, icon and archive day only where evolve
 changed them, inserts the milestone evolve added and sets the
 completion day it gave. A creation claims the id the command names,
-refused where it is taken, with its circle and the coop's base
+refused where it is taken, with its circle and the org's base
 currency, and the append inserts the project evolve makes from none.
 
 Timesheet's handlers are built the same way. A log reserves its entry's
@@ -402,9 +402,9 @@ and of core's feats field, blob and person do, and circle, below (L4).
 
 Of core's feats, circle is built the same way, every one of its
 handlers: a circle's creation, amendment and icon load the circle the
-command names, an arrangement the coop's layout under the root's lock,
+command names, an arrangement the org's layout under the root's lock,
 a group shown, an item hidden and a feature enabled their circle's row
-under the circle's lock, an install and a retire the coop's installs,
+under the circle's lock, an install and a retire the org's installs,
 a view's save its circle, a role's making and amending the role, a
 seat's adding reserves its id from the seats' one sequence, and its
 removal, a person's or a role's, loads the seat running under the names
@@ -588,7 +588,7 @@ storage, networks, agencies.
 - **Networks**: a network is reached through a port its feat declares,
   said as cella would do it itself, never as one provider's API: Peppol
   through `invoice`'s `AccessPoint`, which delivers an invoice in UBL as
-  an access point of the coop's own does, its one driver today the
+  an access point of the org's own does, its one driver today the
   suites' test access point and no build binding one
   ([delivery](../../../apps/org/feats/invoice/index.md#delivery)).
 - **Agencies**: an agency's service has a driver behind the port that
@@ -840,7 +840,7 @@ tally the database counts (`motion.passes`), so it shows once it
 settles. A write whose element holds
 the value it sets, a drawer's property, a custom field's value among
 them, or a setting, as a circle's features, terms, roles and rules
-and the coop's particulars on membership-motion's settings pages are,
+and the org's particulars on membership-motion's settings pages are,
 shows it at once through the kit and needs no `intends`. A form on a
 record's page marks its create `creates`, which the kit sends behind
 the record's predicted writes without asking the page, and `ui-check`

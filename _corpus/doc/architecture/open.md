@@ -11,12 +11,12 @@ Unplanned, and answered by no clause yet:
   calls and keys other modules may use, how they are versioned with the
   module, and how the checker knows which module owns what.
 - **Upgrades**: after launch migrations are append-only; how a module
-  version declares what it migrates, and what a coop sees before its
+  version declares what it migrates, and what an org sees before its
   policy applies it.
-- **Listing and vetting**: where modules are listed, and how a coop
+- **Listing and vetting**: where modules are listed, and how an org
   vets one before its motion.
-- **Per-coop builds**: shells generated from each coop's modules mean
-  a build per coop, which a signed native client has to accommodate.
+- **Per-org builds**: shells generated from each org's modules mean
+  a build per org, which a signed native client has to accommodate.
 - **Manifests**: whether an app's `app.toml` and a feat's `feat.toml`
   later become one `node.toml`.
 - **Admission and shares**: admitting a member requires shares, so one
@@ -27,7 +27,7 @@ Unplanned, and answered by no clause yet:
   books.
 - **Bundles**: whether a category stays the install bundle, or bundles
   become separate lists.
-- **Retiring a graft**: whether a coop can retire a graft whose feats
+- **Retiring a graft**: whether an org can retire a graft whose feats
   are installed, as Odoo lets a link module be uninstalled on its own.
 - **Policy**: whether it stays a core feat, or leaves core.
 - **Names**: whether large grafts are named by their feats or by what

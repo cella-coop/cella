@@ -203,7 +203,7 @@ as an expense-project op registering the expense and not the project
 would. Only the membership and employment feats may go unregistered,
 where its graft declares the op names a member
 (`circle_person.register_unbound`): a member and a worker are a
-person's standing in the coop, and a person is no end, so a timesheet
+person's standing in the org, and a person is no end, so a timesheet
 entry read against its member's roster row and its worker's employment
 binds neither. Each graft whose guards on the op read one declares it,
 and one graft's declaration never stands for another's, so a graft
@@ -269,7 +269,7 @@ rebill and invoice-project's link whose actor holds `charge-project`
 neither over the project's circle nor by a mandate scoped `held` on a
 tenure held for that project, naming the project's circle, so a
 project member files onto their own project and no other of its circle,
-and finance, holding it over the coop, onto any; so is contact-invoice's
+and finance, holding it over the org, onto any; so is contact-invoice's
 link whose actor holds `issue-invoice` over its invoice's circle and not
 `edit-contact` over its contact's, naming the contact's circle.
 expense-file's attach, and
@@ -287,7 +287,7 @@ graft guards as a graft's own, is refused, naming the op and the end,
 but the feats' ops `tools/guarded.mjs` lists, a list that only
 shrinks, and the grafts' ops it lists apart as holding no power of their
 own, each with why. A member is
-no end, as a person is: a graft's op naming a member of the coop judges
+no end, as a person is: a graft's op naming a member of the org judges
 no power over the member's circle, only the power its own record's feat
 names, over the record's own circle. Placing members on a project and sharing
 its budget, membership-project's `membership-project:project:place` and
@@ -308,7 +308,7 @@ there by the op's own power, `mark-read`, `mark-attendance`,
 or the worker it is for. `sql-check` (`bindings`) refuses every graft's
 op with a power that registers no end and is not declared to bind only
 a member, with no exception. That a declared member names a member of
-the coop no tool sees. A command's load as its reader is built in core's write
+the org no tool sees. A command's load as its reader is built in core's write
 path and every slice's handlers, feats', core feats' and grafts' alike.
 A graft's reads and its guards' are *enforced*: `sql-check`
 (`joined`) refuses every relation a graft's SQL names of a feat it

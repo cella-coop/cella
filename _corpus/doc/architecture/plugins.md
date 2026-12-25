@@ -80,11 +80,11 @@ which a plugin, holding no SQL, rules or state, cannot.
 
 ## How a plugin acts
 
-The registry `cella registry` writes from the coop's `app.toml` lists
+The registry `cella registry` writes from the org's `app.toml` lists
 the plugins beside the slices, each side's in the registry beside its
 slices' (`plugins`): a plugin's tie, the `tie` its `./app` exports, and
 its effects, the `plugin` its `./api` exports, written only where the
-coop installs both its feats. The shell's registry wires them as the
+org installs both its feats. The shell's registry wires them as the
 shell loads: `wire` in `@cella/org-db` for the server
 sides, `plugging` in `@cella/org-ui` for the client sides. A host
 declares the domain events others may hook, the ops of its own writes,
@@ -122,7 +122,7 @@ that edge holds it.
 | Embeds | Not plugins: core's editor has one generic embed socket, typed on a core Ref, so file, every feat's card, and later sheet and deck plug straight in ([embeds](shells.md#embeds)). |
 | Joints only | Only plugins and grafts name two feats: `feat-check` refuses a feat's TypeScript naming another feat by its op or by its schema in a query, by the file, the line and the feat, saying to move it into the plugin or graft joining them ([I. Sealing](axioms.md#i-sealing)). |
 | Direction | A plugin goes from an owner to a host. Both directions between two feats may exist, as two plugins, each owned and kept by its side. |
-| Barrels only | Of its owner and host it imports only its two generated barrels, `@cella/plugin/<owner>-<host>/client` (the owner's plugs, its `./bindings`, and the host's sockets, each `socket(…)` its `./models` exports) and `/server` (the owner's api, its slice as `owner`, and the host's public domain events, its ops in `public.json`, as `events`, each a handle, `domainEvent(op)` in `@cella/org-db`, by its noun and verb, as `events.itemAgree`), and depends on no feat and no graft. `cella registry` writes them per build, from the coop's `app.toml`, into core's `registry/` as the package `@cella/plugin`, for each plugin whose two feats it installs; `cella check registry` refuses a barrel it no longer makes, and `feat-check` any other import in `plugins/`. Only plugins depend on the barrels, and only the barrels re-export another package of the tree. |
+| Barrels only | Of its owner and host it imports only its two generated barrels, `@cella/plugin/<owner>-<host>/client` (the owner's plugs, its `./bindings`, and the host's sockets, each `socket(…)` its `./models` exports) and `/server` (the owner's api, its slice as `owner`, and the host's public domain events, its ops in `public.json`, as `events`, each a handle, `domainEvent(op)` in `@cella/org-db`, by its noun and verb, as `events.itemAgree`), and depends on no feat and no graft. `cella registry` writes them per build, from the org's `app.toml`, into core's `registry/` as the package `@cella/plugin`, for each plugin whose two feats it installs; `cella check registry` refuses a barrel it no longer makes, and `feat-check` any other import in `plugins/`. Only plugins depend on the barrels, and only the barrels re-export another package of the tree. |
 | Owner's writes | It writes only through the owner's published writes, as the acting person. |
 | Host's sockets | It binds only into the host's sockets, and hooks only the host's public domain events. |
 | Public | Only domain events and commands declared public can be hooked, guarded on or imported, and only they are fingerprinted ([Evolution](axioms.md#v-evolution)). A host declares the ops of its public writes in its slice's `public`; `cella check public` refuses an op another slice guards on, runs or reacts to that its feat leaves out, and a public request that lost or changed a member. What the shells expose is a separate flag, served. |

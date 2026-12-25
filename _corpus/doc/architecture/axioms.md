@@ -63,8 +63,8 @@ Only a slice's own commands write its data, each through the notary.**
 - *enforced* (`feat-check`): a requirement is never an import: a feat's
   package depends on no feat it requires, as on no other feat.
 - *enforced* (`circle.install_flaw` at run time; `cella test e2e
-  install`): a feat requires another only at install, checked when a
-  coop installs feats by motion: an install missing a feat it requires
+  install`): a feat requires another only at install, checked when an
+  org installs feats by motion: an install missing a feat it requires
   is refused.
 - *enforced* (`circle.retire_flaw` at run time; `cella test e2e
   install`): core is always installed, and its feats cannot be
@@ -128,7 +128,7 @@ Only a slice's own commands write its data, each through the notary.**
   motion`): an agent's vote and an action of its carrying out a motion
   are bounded by its operator as much as a write with a power is.
 - *enforced* (`circle_person.human` at run time; `cella test slice
-  circle-person`): a command the coop's rules make human-only refuses
+  circle-person`): a command the org's rules make human-only refuses
   an agent, with the rule and what would fix it; cella makes none so.
 - *enforced* (`circle_person.human` at run time, on every command;
   `cella test slice db`): an agent's log entry names its operator, and
@@ -242,7 +242,7 @@ feats.**
 - *enforced* (`cella check pruned`, `cella test pruned`, `cella test
   slice`): **each graft and plugin is tested with exactly its feats
   installed**: on a tree of core, its feats and the grafts and plugins
-  among them, composed by the registry as a coop installing exactly
+  among them, composed by the registry as an org installing exactly
   those feats composes it, it is type-checked, built, migrated and
   signed in to, so a joint that reaches a feat it does not join fails
   ([removing a feat](dependencies.md#removing-a-feat)).
@@ -352,9 +352,9 @@ its public models and its api.**
   the cli shell as commands, the analytics shell reads the SQL queries;
   a new transport touches one shell ([shells](shells.md)).
 - *enforced* (`cella check registry`; `registry.test.mjs`): **each
-  coop's shell is built from its `app.toml`.** `apps/org/app.toml` is
+  org's shell is built from its `app.toml`.** `apps/org/app.toml` is
   the app's one manifest: it names the app, `org`, and the rung it
-  arrives at, and the coop this tree serves, Lanterne: the feats it installs and the
+  arrives at, and the org this tree serves, Lanterne: the feats it installs and the
   grafts joining them, each list in the order the shell mounts it, core
   built always and never named. `cella registry` writes the shell's
   registry from it, the client's `lib/feats/registry.ts` and the
@@ -376,7 +376,7 @@ its public models and its api.**
   installed packages' modules (`node_modules`) and build output, as a
   checkout keeps after a slice folds away, is no slice to the registry
   nor to `feat-check`, so a long-lived checkout reads what main holds.
-  So building is installing: every install costs the coop a build, and
+  So building is installing: every install costs the org a build, and
   `cella check registry` refuses a registry its `app.toml` no longer
   makes. `cella migrate` still migrates every feat of the tree, so the
   catalogue holds them all ([installing](../../../apps/org/core/feats/circle/index.md#installing)).
@@ -387,7 +387,7 @@ its public models and its api.**
   `app.toml` names into `core/feats/circle/built.json`, and `cella
   migrate`, after the catalogue, refuses a database whose installs,
   `circle.installed_feat`, hold a feat that list lacks, naming each, so
-  a coop that installed a feat by motion is rebuilt from an `app.toml`
+  an org that installed a feat by motion is rebuilt from an `app.toml`
   naming it before it is served again. A feat the build carries and the
   database has not installed is available, and passes.
 - *enforced* (`cella check registry`, `tools/registry.mjs`;
@@ -476,7 +476,7 @@ its public models and its api.**
   shell's, name collections no one slice may name together ([the
   client's api](code.md#the-clients-api)).
 - *enforced* (`circle.installs`, `membership_motion.installs`; `cella
-  test e2e install`, `cella test e2e founding`): **a coop installs a
+  test e2e install`, `cella test e2e founding`): **an org installs a
   feat, or a whole category, by motion.** Installing is core's command `circle:circle:install`, which
   a passed motion carries out (`install-feat`) under the collective
   mandate `install-feats`, ordered, its entry in the log naming the
@@ -487,7 +487,7 @@ its public models and its api.**
   `cella migrate` writes from each feat's `feat.toml`: a feat in it and
   not installed is available. Core is always installed, and so is a
   feat its `feat.toml` marks `builtin`; neither is installed or retired
-  by motion. A coop retires a feat the same way, core's
+  by motion. An org retires a feat the same way, core's
   `circle:circle:retire` carrying out a motion's `retire-feat`, and
   reinstates it by an install. An install folds as every write does: a
   fresh scope's log holding an install by motion folds to the installs
@@ -498,7 +498,7 @@ its public models and its api.**
 - *enforced* (`cella check registry`, `tools/registry.mjs`;
   `circle.installs`, `membership_motion.installs`; `registry.test.mjs`,
   `cella test e2e install`): **a build and an install are refused where
-  the coop's jurisdiction lacks data in a feat that keeps it.** A feat
+  the org's jurisdiction lacks data in a feat that keeps it.** A feat
   keeps jurisdiction data where its models' `jurisdictions/` holds a
   file per country, `<code>.ts`, account's and transaction's `fr.ts`
   and `es.ts` today ([jurisdictions in the
@@ -510,7 +510,7 @@ its public models and its api.**
   the catalogue the countries it keeps data for, `countries`, none
   where it keeps none, and `circle.install_flaw` refuses an install by
   motion, or a category's, that would install a feat whose countries
-  lack the coop's, read from `cella.jurisdiction`, at the proposal and
+  lack the org's, read from `cella.jurisdiction`, at the proposal and
   as it is written
   ([installing](../../../apps/org/core/feats/circle/index.md#installing)).
 - *proposed* (the registry): an install is refused where an offered
@@ -556,8 +556,8 @@ its public models and its api.**
   `cella migrate` refuses a database whose log, `cella.log`, holds an
   entry of an op of a feat `core/feats/circle/built.json` lacks, a
   graft's op counting for each feat it joins, installed, `builtin` or
-  retired alike, naming each feat and how many entries name it, so a
-  coop that retired a feat keeps it in its `app.toml` and its log
+  retired alike, naming each feat and how many entries name it, so an
+  org that retired a feat keeps it in its `app.toml` and its log
   still replays.
 - *enforced* (`cella test conformance`; `events.test.mjs`): conformance
   replays a fixture log through every upcaster chain. A slice declaring

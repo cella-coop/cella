@@ -1,6 +1,6 @@
 +++
 title = "Signatures"
-updated = 2026-12-24
+updated = 2026-12-28
 +++
 
 # Signatures
@@ -166,10 +166,10 @@ says.
 *proposed*: the operator sets the list for one scope, as the database's
 owner, by `cella algorithm accept <alg> [--until <day>]` and `cella
 algorithm refuse <alg>`, never a member and never a motion, as it turns
-a change flag on. The other way is the coop's, a policy its assembly
+a change flag on. The other way is the org's, a policy its assembly
 adopts by motion, whose values the notary reads from typed rows. The
 operator's is recommended: what a scope can trust a signature in is a
-property of the cryptography, not of the coop's rules, it must move the
+property of the cryptography, not of the org's rules, it must move the
 day a curve is found broken, not after a motion's vote, and the last day
 gives members their notice. The operator rules which at review.
 

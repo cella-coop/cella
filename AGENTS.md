@@ -71,7 +71,7 @@ Composition and Evolution ([the axioms](_corpus/doc/architecture/axioms.md)).
 - *enforced* (`cella test conformance`; `feat-check`, `tools/guards.mjs`): the preview's readers are row-level security's ([conformance](_corpus/doc/architecture/record-changes.md#conformance)).
 - *enforced* (`writes`, `sql-check`): only `transaction` writes journal lines ([posting](_corpus/doc/architecture/plugins.md#posting)).
 - *enforced* (the notary at run time, by `circle_person.human`, `circle_person.empowered` and `motion.operated`): every agent has an operator and uses no power it does not give ([agents](_corpus/doc/architecture/agents.md)).
-- *enforced* (the notary at run time, by `circle_person.human`): a command the coop's rules make human-only refuses an agent ([human-only commands](_corpus/doc/architecture/agents.md#human-only-commands)).
+- *enforced* (the notary at run time, by `circle_person.human`): a command the org's rules make human-only refuses an agent ([human-only commands](_corpus/doc/architecture/agents.md#human-only-commands)).
 - *enforced* (the notary at run time, by `circle_person.supports`, `membership_motion.supports` and `circle_person.holds`; `cella test e2e support`): a support mandate is time-limited and revocable ([who may run it](_corpus/doc/architecture/shells.md#who-may-run-it)).
 
 #### Ownership
@@ -152,10 +152,10 @@ Composition and Evolution ([the axioms](_corpus/doc/architecture/axioms.md)).
 **Only shells compose. Building is installing.**
 
 - *accepted*: each shell owns one transport, so a new transport touches one shell ([IV. Composition](_corpus/doc/architecture/axioms.md#iv-composition)).
-- *enforced* (`cella check registry`): each coop's shell is built from its `app.toml` ([IV. Composition](_corpus/doc/architecture/axioms.md#iv-composition)).
+- *enforced* (`cella check registry`): each org's shell is built from its `app.toml` ([IV. Composition](_corpus/doc/architecture/axioms.md#iv-composition)).
 - *enforced* (`cella check registry`, `tools/registry.mjs`): an unmatched plug fails the build ([IV. Composition](_corpus/doc/architecture/axioms.md#iv-composition)).
-- *enforced* (`circle.installs`, `membership_motion.installs`): a coop installs and retires a feat, or a category, by motion ([installing](apps/org/core/feats/circle/index.md#installing)).
-- *enforced* (`cella check registry`, `circle.installs`): a build and an install are refused where the coop's jurisdiction lacks a feat's data ([IV. Composition](_corpus/doc/architecture/axioms.md#iv-composition)).
+- *enforced* (`circle.installs`, `membership_motion.installs`): an org installs and retires a feat, or a category, by motion ([installing](apps/org/core/feats/circle/index.md#installing)).
+- *enforced* (`cella check registry`, `circle.installs`): a build and an install are refused where the org's jurisdiction lacks a feat's data ([IV. Composition](_corpus/doc/architecture/axioms.md#iv-composition)).
 - *accepted*: a module is a manifest and its contributions, named in reverse-DNS by its publisher ([IV. Composition](_corpus/doc/architecture/axioms.md#iv-composition)).
 
 ### V. Evolution
@@ -188,7 +188,7 @@ Composition and Evolution ([the axioms](_corpus/doc/architecture/axioms.md)).
 - *enforced* (`cella check updated`): a slice's change updates its `index.md` and its `updated`, but a commit marked `Behavior: unchanged` ([docs](_corpus/doc/conventions.md#docs)).
 - Docs are present-tense ([docs](_corpus/doc/conventions.md#docs)).
 - Cella's design is said by its principles, never by another product as the reference ([design](_corpus/doc/conventions.md#design)).
-- Write "coop" and "coops", never hyphenated; `cella check spelling` refuses it ([spelling](_corpus/doc/conventions.md#spelling)).
+- Call the subject cella serves an org ("organization" where a sentence reads better whole), and write "coop" only of a cooperative as such, never hyphenated; `cella check spelling` refuses the hyphen ([spelling](_corpus/doc/conventions.md#spelling)).
 - *enforced* (`cella check cites`): every heading a check cites, and every link a doc makes, resolves ([enforcement](_corpus/doc/enforcement.md#the-rules)).
 - A write's label is mechanical: decide it, apply it and report it in one line ([labels of a write](_corpus/doc/conventions.md#labels-of-a-write)).
 - Authority is RBAC in cella's own terms, never seedling's, sociocracy's or Holacracy's ([authority](_corpus/doc/conventions.md#authority)).

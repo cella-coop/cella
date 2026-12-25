@@ -85,8 +85,8 @@ test('the particulars are the assembly\'s, name the coop, mark nothing else and 
     assert.equal(await unsound(particulars(montreuil, '123 456 789')), null, 'a SIREN may be spaced')
     assert.equal(await unsound('The coop is called {particulars_name: Lanterne}'), null, 'a name alone is enough')
     assert.equal(await unsound('Refused clients are named in the internal rules'), null, 'a rule marking none is no particulars')
-    assert.match((await unsound(particulars(montreuil), 'operations')) ?? '', /^the coop's particulars are the assembly's: only a motion of the assembly adopts them$/)
-    assert.match((await unsound('Its seat is {particulars_seat: Montreuil}')) ?? '', /^the coop's particulars name it, as \{particulars_name: Lanterne\}$/)
+    assert.match((await unsound(particulars(montreuil), 'operations')) ?? '', /^the org's particulars are the assembly's: only a motion of the assembly adopts them$/)
+    assert.match((await unsound('Its seat is {particulars_seat: Montreuil}')) ?? '', /^the org's particulars name it, as \{particulars_name: Lanterne\}$/)
     assert.match((await unsound(`${particulars(montreuil)}, with {particulars_motto: light}`)) ?? '', /and nothing else, not particulars_motto$/)
     assert.match((await unsound(particulars(montreuil, '12345'))) ?? '', /^a SIREN is nine digits, as \{particulars_siren: 123 456 789\}, not 12345$/)
   } finally {
@@ -111,7 +111,7 @@ test('the particulars are copied as they are adopted, read by everyone, replaced
   await staged()
   try {
     const first = await adopt(particulars(montreuil), 'm-2026-050')
-    assert.match((await guard('grants', first)) ?? '', /sets no particulars the coop's papers read/)
+    assert.match((await guard('grants', first)) ?? '', /sets no particulars the org's papers read/)
     assert.equal(await refused(first), null)
     assert.equal(await guard('grants', first), null)
     const lanterne = [{ policy: first, name: 'Lanterne', seat: montreuil, siren: '123456789' }]
@@ -121,7 +121,7 @@ test('the particulars are copied as they are adopted, read by everyone, replaced
     const beside = await adopt(particulars(paris), 'm-2026-051')
     assert.match(
       (await refused(beside)) ?? '',
-      new RegExp(`^${first} sets the coop's particulars from 2026-11-21: one particulars rule stands at a time, so one on days that meet its replaces ${first}$`),
+      new RegExp(`^${first} sets the org's particulars from 2026-11-21: one particulars rule stands at a time, so one on days that meet its replaces ${first}$`),
     )
     await db.query(`SELECT policy.end($1, 'm-2026-052', 1)`, [beside])
 
@@ -157,23 +157,23 @@ test('a logo is one SVG that runs nothing and reaches nothing outside itself, co
     assert.equal(await unsound(logo(linked)), null, 'a logo referencing its own parts by a declared xlink, its text escaped as XML, is sound')
     const xlink = 'xmlns:xlink="http://www.w3.org/1999/xlink"'
     const refusals: [string, RegExp][] = [
-      ['<svg xmlns:s="http://www.w3.org/2000/svg"><s:script>alert(1)</s:script></svg>', /^a coop's logo runs no script: drop its <s:script>$/],
-      ['<svg xmlns:h="urn:x"><h:foreignObject/></svg>', /^a coop's logo embeds no HTML: drop its <h:foreignObject>$/],
-      ['<svg xmlns:e="urn:x"><rect e:onload="alert(1)"/></svg>', /^a coop's logo handles no event: drop its e:onload=…$/],
-      ['<svg xmlns="http://www.w3.org/2000/svg" xml:base="https://evil.example/external.svg"><use href="#payload"/></svg>', /^a coop's logo resolves its references against itself: drop its xml:base=…$/],
-      [`<svg ${xlink}><a xlink:href="https://evil.example/"><rect/></a></svg>`, /^a coop's logo references only its own parts, as href="#flame", not href="https:\/\/evil\.example\/"$/],
+      ['<svg xmlns:s="http://www.w3.org/2000/svg"><s:script>alert(1)</s:script></svg>', /^an org's logo runs no script: drop its <s:script>$/],
+      ['<svg xmlns:h="urn:x"><h:foreignObject/></svg>', /^an org's logo embeds no HTML: drop its <h:foreignObject>$/],
+      ['<svg xmlns:e="urn:x"><rect e:onload="alert(1)"/></svg>', /^an org's logo handles no event: drop its e:onload=…$/],
+      ['<svg xmlns="http://www.w3.org/2000/svg" xml:base="https://evil.example/external.svg"><use href="#payload"/></svg>', /^an org's logo resolves its references against itself: drop its xml:base=…$/],
+      [`<svg ${xlink}><a xlink:href="https://evil.example/"><rect/></a></svg>`, /^an org's logo references only its own parts, as href="#flame", not href="https:\/\/evil\.example\/"$/],
       ['<svg xmlns:x="http://www.w3.org/1999/xlink"><image x:href="//evil.example/p.png"/></svg>', /references only its own parts, as href="#flame", not href="\/\/evil/],
       [`<svg ${xlink}><set attributeName="xlink:href" to="#x"/></svg>`, /animates no reference/],
-      ['<svg><rect></svg>', /^a coop's logo is well-formed XML, each element closed, each attribute quoted and each prefix declared, as <svg xmlns=.*, not: Opening and ending tag mismatch/],
+      ['<svg><rect></svg>', /^an org's logo is well-formed XML, each element closed, each attribute quoted and each prefix declared, as <svg xmlns=.*, not: Opening and ending tag mismatch/],
       ['<svg><use href=data:image/svg+xml,x /></svg>', /is well-formed XML, .* not: AttValue/],
       ['<svg><a xlink:href="#x"/></svg>', /is well-formed XML, .* not: Namespace prefix xlink for href on a is not defined$/],
-      ['<svg><a href="&#106;avascript:alert(1)"/></svg>', /^a coop's logo writes each character as itself: drop its &#106;$/],
+      ['<svg><a href="&#106;avascript:alert(1)"/></svg>', /^an org's logo writes each character as itself: drop its &#106;$/],
       ['<svg><rect style="fill:u\\72l(https://evil.example/f)"/></svg>', /writes each character as itself: drop its \\72l/],
-      ['<svg><style>@import "https://evil.example/a.css";</style></svg>', /^a coop's logo loads nothing from outside itself: drop its @import$/],
+      ['<svg><style>@import "https://evil.example/a.css";</style></svg>', /^an org's logo loads nothing from outside itself: drop its @import$/],
       ['<svg><rect style="fill:image-set(\'https://evil.example/f.png\' 1x)"/></svg>', /loads nothing from outside itself: drop its image-set/],
-      ['<svg><script>alert(1)</script></svg>', /^a coop's logo runs no script: drop its <script>$/],
+      ['<svg><script>alert(1)</script></svg>', /^an org's logo runs no script: drop its <script>$/],
       ['<svg><SCRIPT href="#x"></SCRIPT></svg>', /runs no script/],
-      ['<svg onload="alert(1)"></svg>', /^a coop's logo handles no event: drop its onload=…$/],
+      ['<svg onload="alert(1)"></svg>', /^an org's logo handles no event: drop its onload=…$/],
       ['<svg><rect x="0" onclick="alert(1)"/></svg>', /handles no event: drop its onclick=/],
       ['<svg><a href="javascript:alert(1)"><rect/></a></svg>', /references only its own parts|links nowhere/],
       ['<svg><image href="https://evil.example/pixel.png"/></svg>', /references only its own parts/],
@@ -182,10 +182,10 @@ test('a logo is one SVG that runs nothing and reaches nothing outside itself, co
       ['<svg><foreignObject><iframe src="https://evil.example"></iframe></foreignObject></svg>', /embeds no HTML/],
       ['<svg><set attributeName="href" to="#x"/></svg>', /animates no reference/],
       ['<!DOCTYPE svg [ <!ENTITY x "y"> ]><svg></svg>', /one SVG, from <svg to <\/svg>/],
-      ['<svg><!-- a note --></svg>', /^a coop's logo declares nothing: drop its <!-- a note --$/],
+      ['<svg><!-- a note --></svg>', /^an org's logo declares nothing: drop its <!-- a note --$/],
       ['<svg><rect style="fill:red"/><style>@import url(https://evil.example/a.css);</style></svg>', /references only its own parts/],
       ['<img src="x">', /one SVG, from <svg to <\/svg>/],
-      [`<svg>${'<rect/>'.repeat(700)}</svg>`, /^a coop's logo is an SVG of at most 4096 characters, not 4911$/],
+      [`<svg>${'<rect/>'.repeat(700)}</svg>`, /^an org's logo is an SVG of at most 4096 characters, not 4911$/],
     ]
     for (const [svg, why] of refusals) {
       assert.match((await unsound(logo(svg))) ?? '', why, svg.slice(0, 60))

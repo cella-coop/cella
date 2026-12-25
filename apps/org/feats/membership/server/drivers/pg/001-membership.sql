@@ -48,7 +48,7 @@ CREATE FUNCTION membership.admitted(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN m.address IS NULL THEN 'no such member. Name a member the coop holds.'
+    WHEN m.address IS NULL THEN 'no such member. Name a member the org holds.'
     WHEN m.status <> 'active' THEN 'the write left the member ' || coalesce(m.status::text, 'none') || ', not active. Admit someone invited.'
     WHEN m.since IS DISTINCT FROM cella.verdict_date() THEN 'the write did not admit the member on its day. Admit someone invited.'
     WHEN m.shares = 0 THEN 'a member holds shares. Admit them with their shares.'

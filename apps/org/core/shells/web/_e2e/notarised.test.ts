@@ -81,7 +81,7 @@ test('the seed founds Lanterne as the log\'s first entry, and every table a feat
   assert.deepEqual(tables, { made: tables.made, registered: tables.made, triggered: tables.made })
   const again = await found({ form: 'scop-sarl-fr', motion: 'm-2021-001', from: 'again', load: async () => ({}) }, as())
   assert.equal(again.state, 'refused')
-  assert.match((again as { reason: string }).reason, /a coop is founded once, as its log's first entry; the log holds 1 already/)
+  assert.match((again as { reason: string }).reason, /an org is founded once, as its log's first entry; the log holds 1 already/)
 })
 
 test('a psql write is refused, as the app or as a superuser', async () => {

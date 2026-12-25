@@ -130,7 +130,7 @@ eachBrowser((engine, launch) => {
         await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
         await hydrated(page)
         await saving(page, dashboard)
-        await chosen(page, dashboard, 'Publish to the coop')
+        await chosen(page, dashboard, 'Publish to the org')
         await page.waitForFunction((n) => [...document.querySelectorAll('nav[aria-label="Views"] a')].filter((a) => a.textContent?.trim() === n).length === 2, dashboard)
         const published = await su.query<{ circle: string; published: boolean }>(`SELECT circle, published FROM circle.view WHERE name = $1`, [dashboard])
         assert.deepEqual(published.rows, [{ circle: 'web', published: true }], `${engine}: Web publishes its timesheets to the coop`)

@@ -126,7 +126,7 @@ test('a close before its deadline, a stance for another, and a stance, a message
   const { open, seen } = counted()
   await refused(state(closing({ motion }, open)), new RegExp(`^motion ${motion} is open until 2033-03-16\\. Close it on 2033-03-16 or after\\.$`))
   await refused(state(voting({ motion, member: hugo, stance: 'consent' }, open)), /^no one votes for another\. Give your own stance\.$/)
-  await refused(state(voting({ motion: 'm-2033-999', member: camille, stance: 'consent' }, open)), /^no motion m-2033-999\. Name a motion the coop holds\.$/)
+  await refused(state(voting({ motion: 'm-2033-999', member: camille, stance: 'consent' }, open)), /^no motion m-2033-999\. Name a motion the org holds\.$/)
   await refused(state(posting({ motion, member: hugo, reply: null, body: 'As Hugo.' }, open)), /^no one posts as another\. Post as yourself\.$/)
   await refused(state(posting({ motion, member: camille, reply: 999_999, body: 'To nothing.' }, open)), /replies to message 999999, which is no earlier message on/)
   await refused(state(proposing({ circle: 'ag', title: 'Late', deadline: '2033-03-02', body: '', actions: [] }, open)), /^motion m-2033-\d+'s deadline, 2033-03-02, does not come after 2033-03-02, the day it is proposed\. Set a deadline after 2033-03-02\.$/)

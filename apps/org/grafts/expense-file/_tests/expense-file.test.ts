@@ -77,7 +77,7 @@ test('a claim without a receipt attaches nothing, and one is attached later', as
 
 test('a receipt is refused on someone else\'s expense, and on one reimbursed', async () => {
   assert.match(reason(await attach({ expense: 'ex-0001', file: scan('not mine') }, as(thomas))), /^ex-0001 is another member's expense, and a receipt is attached only to one's own\. Attach it to an expense of your own\.$/)
-  assert.match(reason(await attach({ expense: 'ex-0009', file: scan('none') }, as(sofia))), /^no expense ex-0009\. Name an expense the coop holds\.$/)
+  assert.match(reason(await attach({ expense: 'ex-0009', file: scan('none') }, as(sofia))), /^no expense ex-0009\. Name an expense the org holds\.$/)
   await db.query(`UPDATE expense.expense SET status = 'submitted', submitted = '2026-10-24' WHERE id = 'ex-0001'`)
   await db.query(`UPDATE expense.expense SET status = 'approved', decided = '2026-10-24', decider = $1 WHERE id = 'ex-0001'`, [thomas])
   await db.query(`UPDATE expense.expense SET status = 'reimbursed', reimbursed = '2026-10-24' WHERE id = 'ex-0001'`)

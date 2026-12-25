@@ -110,7 +110,7 @@ export async function organization(db: Db): Promise<Organization> {
     `SELECT (SELECT to_jsonb(p) FROM circle.particulars() p) AS particulars,
             (SELECT r.protected FROM circle.particulars() p JOIN policy.policy r ON r.id = p.policy) AS protected,
             CASE WHEN a.id IS NOT NULL THEN json_build_object('circle', a.id, 'name', a.name, 'deadline', to_char(cella.verdict_date() + 14, 'YYYY-MM-DD')) END AS decider,
-            'The coop''s particulars change only by a motion of ' || coalesce(a.name, 'the assembly')
+            'The org''s particulars change only by a motion of ' || coalesce(a.name, 'the assembly')
               || ', which adopts them as a policy: no one''s own write changes them' AS refused,
             nullif(current_setting('cella.scope', true), '') AS scope,
             nullif(current_setting('cella.timezone', true), '') AS timezone,

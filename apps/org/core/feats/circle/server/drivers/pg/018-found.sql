@@ -12,7 +12,7 @@
 CREATE FUNCTION circle.roots(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT 'circle''s part of a founding, the root and its seats, is never a write of its own: it is written inside the founding''s write, the log''s first entry. Found the coop through membership-motion:scope:found.'::text;
+  SELECT 'circle''s part of a founding, the root and its seats, is never a write of its own: it is written inside the founding''s write, the log''s first entry. Found the org through membership-motion:scope:found.'::text;
 END;
 
 INSERT INTO cella.guard (op, fn, owner) VALUES

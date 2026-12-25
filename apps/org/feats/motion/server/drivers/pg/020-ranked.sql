@@ -125,7 +125,7 @@ CREATE FUNCTION motion.casts(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN d.id IS NULL THEN 'no motion ' || coalesce(x.motion, 'is named') || '. Name a motion the coop holds.'
+    WHEN d.id IS NULL THEN 'no motion ' || coalesce(x.motion, 'is named') || '. Name a motion the org holds.'
     WHEN d.closed IS NOT NULL THEN d.id || ' closed on ' || d.closed || '. Cast a ballot on an open motion.'
     WHEN o.n < 2
       THEN d.id || ' offers ' || o.n || CASE WHEN o.n = 1 THEN ' option' ELSE ' options' END || ': a ranked ballot weighs two or more. Give a stance on it.'

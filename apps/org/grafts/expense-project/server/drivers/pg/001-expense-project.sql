@@ -23,11 +23,11 @@ CREATE FUNCTION expense_project.files(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN e.id IS NULL THEN 'no expense ' || coalesce(x.expense::text, 'none') || '. Name an expense the coop holds.'
+    WHEN e.id IS NULL THEN 'no expense ' || coalesce(x.expense::text, 'none') || '. Name an expense the org holds.'
     WHEN e.member IS DISTINCT FROM cella.actor()
       THEN coalesce(e.id::text, 'none') || ' is another member''s expense, and a member files only their own. File an expense of your own.'
     WHEN e.status IN ('refused', 'reimbursed') THEN coalesce(e.id::text, 'none') || ' is ' || coalesce(e.status::text, 'none') || '. File an expense still open.'
-    WHEN p.id IS NULL THEN 'no project ' || coalesce(x.project::text, 'none') || '. Name a project the coop holds.'
+    WHEN p.id IS NULL THEN 'no project ' || coalesce(x.project::text, 'none') || '. Name a project the org holds.'
     WHEN p.archived IS NOT NULL
       THEN coalesce(p.id::text, 'none') || ' was archived on ' || coalesce(p.archived::text, 'none') || '. File it under a live project.'
   END

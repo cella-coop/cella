@@ -225,12 +225,12 @@ const holds: { broken: (b: BlobRow) => boolean; folded: (b: BlobRow, n: number) 
   {
     broken: (b) => (b.class === 'none') !== (b.subject === null),
     folded: (b, n) => `blob: entry ${n} stores ${b.id} of class ${b.class} about ${b.subject ?? 'no one'}`,
-    refused: 'a personal file concerns a person, and the coop\'s own no one: name its subject by its class',
+    refused: 'a personal file concerns a person, and the org\'s own no one: name its subject by its class',
   },
   {
     broken: (b) => b.class === 'none' && b.bytes === null,
-    folded: (b, n) => `blob: entry ${n} stores ${b.id}, the coop's own, without its bytes`,
-    refused: 'the coop\'s own file keeps its bytes in the log: store it by a write that logs them',
+    folded: (b, n) => `blob: entry ${n} stores ${b.id}, the org's own, without its bytes`,
+    refused: 'the org\'s own file keeps its bytes in the log: store it by a write that logs them',
   },
 ]
 

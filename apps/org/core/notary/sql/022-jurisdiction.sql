@@ -75,7 +75,7 @@ DECLARE
 BEGIN
   SELECT j.currency INTO code FROM cella.jurisdiction j;
   IF code IS NULL THEN
-    RAISE EXCEPTION 'the coop has no jurisdiction record, so no base currency: name its [jurisdiction] in app.toml and run cella migrate';
+    RAISE EXCEPTION 'the org has no jurisdiction record, so no base currency: name its [jurisdiction] in app.toml and run cella migrate';
   END IF;
   RETURN code;
 END
@@ -127,7 +127,7 @@ DECLARE
 BEGIN
   SELECT d.data INTO held FROM cella.jurisdiction_data d WHERE d.slice = jurisdiction_data.slice;
   IF held IS NULL THEN
-    RAISE EXCEPTION 'the build holds no jurisdiction data for %: give it a models/jurisdictions/<code>.ts for the coop''s country and run cella registry and cella migrate', slice;
+    RAISE EXCEPTION 'the build holds no jurisdiction data for %: give it a models/jurisdictions/<code>.ts for the org''s country and run cella registry and cella migrate', slice;
   END IF;
   RETURN held;
 END

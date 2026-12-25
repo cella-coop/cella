@@ -16,7 +16,7 @@ const { values } = parseArgs({ options: { server: { type: 'string' }, agent: { t
 const server = values.server ?? process.env.CELLA_SERVER ?? ''
 const agent = values.agent ?? process.env.CELLA_AGENT ?? ''
 if (!/^https?:\/\/[^/]/.test(server) || !agent.includes('@')) {
-  process.stderr.write('cella mcp: name the coop’s server, --server https://…, and the agent, --agent <address>\n')
+  process.stderr.write('cella mcp: name the org’s server, --server https://…, and the agent, --agent <address>\n')
   process.exit(2)
 }
 

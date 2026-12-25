@@ -384,7 +384,7 @@ BEGIN ATOMIC
           WHERE o.motion = m.motion AND o.kind = 'policy' AND o.args ->> 'kind' = 'procedure'
             AND btrim(motion.marked(o.args ->> 'wording') ->> 'procedure') = v.procedure
         )
-        THEN 'no procedure ' || v.procedure || ' for a mandate to ask: a mandate asks a procedure the coop has, or one its motion adopts'
+        THEN 'no procedure ' || v.procedure || ' for a mandate to ask: a mandate asks a procedure the org has, or one its motion adopts'
       WHEN m.kind = 'end' AND x.id IS NOT NULL
         AND NOT EXISTS (SELECT FROM circle.chain(x.id) k WHERE k.issuer = d.circle)
         THEN d.circle || ' may not decide to revoke mandate ' || x.id || ' in ' || coalesce(m.circle, 'every working circle')
@@ -456,7 +456,7 @@ BEGIN ATOMIC
     SELECT coalesce(
       circle.overlap_flaw(s.what, s.day, s.until, s.replaces, NULL),
       (SELECT 'actions ' || o.n || ' and ' || s.n || ' of ' || (payload ->> 'motion') || ' are both '
-         || CASE s.what WHEN 'disclosure' THEN 'a disclosure rule' WHEN 'particulars' THEN 'the coop''s particulars' ELSE 'a publication' END
+         || CASE s.what WHEN 'disclosure' THEN 'a disclosure rule' WHEN 'particulars' THEN 'the org''s particulars' ELSE 'a publication' END
          || ' on days that meet: one stands at a time, so a motion adopts one'
        FROM motion.standing_rules(payload ->> 'motion') o
        WHERE o.what = s.what AND o.n < s.n

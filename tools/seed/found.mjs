@@ -61,7 +61,7 @@ export function particulars(scope, motions) {
   }
   const mark = (name, value) => `{particulars_${name}: ${value}}`
   const wording = [
-    `The coop is called ${mark('name', scope.name)}`,
+    `The org is called ${mark('name', scope.name)}`,
     scope.legal_name ? `, its legal name ${mark('legal_name', scope.legal_name)}` : '',
     scope.form ? `, a ${mark('form', scope.form)}` : '',
     scope.capital ? ` with a capital of ${mark('capital', scope.capital)}` : '',

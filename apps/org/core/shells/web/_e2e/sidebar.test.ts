@@ -144,7 +144,7 @@ eachBrowser((name, launch) => {
           await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
           await hydrated(page)
           await trigger.click()
-          const menu = page.getByRole('group', { name: 'Coop' })
+          const menu = page.getByRole('group', { name: 'Organization' })
           const rows = await menu.getByRole('menuitemradio').evaluateAll((bs) => bs.map((b) => `${b.textContent?.replace(/\s+/g, ' ').trim()}${b.getAttribute('aria-checked') === 'true' ? ' ✓' : ''}`))
           assert.match(rows[0] ?? '', /Lanterne.* ✓$/, `${at}: the coop's own row, the assembly's, is first in the selector, and checked`)
           assert.ok(!rows.some((r) => /All circles/.test(r)), `${at}: no row lists all circles`)

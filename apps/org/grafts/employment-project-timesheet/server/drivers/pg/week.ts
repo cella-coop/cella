@@ -69,7 +69,7 @@ export async function week(db: Db, worker: string | null, from: string, today: s
     days: days.rows,
     rows: [
       ...theirs.map((p) => ({ project: p.project, title: p.title, circles: offering(sat, p.circle) })),
-      { project: '', title: 'The coop’s own time', circles: sat },
+      { project: '', title: 'The org’s own time', circles: sat },
     ],
     logged: cells,
   }

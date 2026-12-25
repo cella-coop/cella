@@ -19,7 +19,7 @@ export default function apps(t) {
     }
     for (const d of descendants(app)) {
       if (!categories.includes(category(d))) {
-        fail(`${d}/feat.toml: names ${category(d) ? `the category ${category(d)}, none of ${categories.join(', ')}` : 'no category'}; each feat names the category a coop finds it in (architecture/feat-flags.md, "Feat flags")`)
+        fail(`${d}/feat.toml: names ${category(d) ? `the category ${category(d)}, none of ${categories.join(', ')}` : 'no category'}; each feat names the category an org finds it in (architecture/feat-flags.md, "Feat flags")`)
       }
       for (const r of required(d)) {
         if (r === basename(d) || !descendants(app).some((x) => basename(x) === r)) {

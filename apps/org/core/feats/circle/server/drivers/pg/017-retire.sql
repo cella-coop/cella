@@ -34,7 +34,7 @@ BEGIN ATOMIC
     SELECT coalesce(nullif(
       coalesce('retire one of ' || (SELECT string_agg(l.feat, ', ' ORDER BY l.feat) FROM live l), '')
         || coalesce(', or a category, ' || (SELECT string_agg(DISTINCT c.category, ', ' ORDER BY c.category) FROM circle.catalogue c JOIN live l ON l.feat = c.feat), ''),
-      ''), 'the coop has installed no feat it can retire') AS o
+      ''), 'the org has installed no feat it can retire') AS o
   )
   SELECT CASE
     WHEN NOT EXISTS (SELECT FROM n)
@@ -111,7 +111,7 @@ BEGIN ATOMIC
         OR jsonb_typeof(payload -> 'was') IS DISTINCT FROM 'array'
       THEN 'a retire says the feats it retires, the grafts that retire with them and those installed before it. Give feats, grafts and was, each a list.'
     WHEN circle.retire_flaw(payload ->> 'names', ARRAY(SELECT jsonb_array_elements_text(payload -> 'was'))) IS NOT NULL
-      THEN 'the names ' || coalesce((payload ->> 'names')::text, 'none') || ' are no sound retire (' || coalesce((circle.retire_flaw(payload ->> 'names', ARRAY(SELECT jsonb_array_elements_text(payload -> 'was'))))::text, 'none') || '). Retire feats the coop installed that no installed feat requires.'
+      THEN 'the names ' || coalesce((payload ->> 'names')::text, 'none') || ' are no sound retire (' || coalesce((circle.retire_flaw(payload ->> 'names', ARRAY(SELECT jsonb_array_elements_text(payload -> 'was'))))::text, 'none') || '). Retire feats the org installed that no installed feat requires.'
     WHEN ARRAY(SELECT f FROM jsonb_array_elements_text(payload -> 'feats') f ORDER BY f)
         IS DISTINCT FROM ARRAY(SELECT f FROM circle.named(payload ->> 'names') f
                                WHERE f IN (SELECT jsonb_array_elements_text(payload -> 'was')) ORDER BY f)
@@ -122,7 +122,7 @@ BEGIN ATOMIC
     WHEN ARRAY(SELECT circle.live())
         IS DISTINCT FROM ARRAY(SELECT f FROM jsonb_array_elements_text(payload -> 'was') f
                                WHERE f NOT IN (SELECT jsonb_array_elements_text(payload -> 'feats')) ORDER BY f)
-      THEN 'the coop does not have installed what the retire of ' || coalesce((payload ->> 'names')::text, 'none') || ' says was installed. Retire from what the coop has installed.'
+      THEN 'the org does not have installed what the retire of ' || coalesce((payload ->> 'names')::text, 'none') || ' says was installed. Retire from what the org has installed.'
   END;
 END;
 
@@ -140,7 +140,7 @@ DECLARE
 BEGIN
   IF ARRAY(SELECT circle.live())
       IS DISTINCT FROM ARRAY(SELECT f FROM jsonb_array_elements_text(p -> 'was') f ORDER BY f) THEN
-    RAISE EXCEPTION 'circle: entry % says the coop had % installed before it, where the fold has %', entry ->> 'n', p -> 'was',
+    RAISE EXCEPTION 'circle: entry % says the org had % installed before it, where the fold has %', entry ->> 'n', p -> 'was',
       ARRAY(SELECT circle.live());
   END IF;
   PERFORM circle.retire(ARRAY(SELECT jsonb_array_elements_text(p -> 'feats')), (entry ->> 'date')::date);

@@ -227,7 +227,7 @@ export const listing = (read) => {
       },
     },
     reports: { none: 'the report feat draws its reports from the books, which the transactions hold' },
-    log: { none: 'a fixture founds the coop as the log\'s first entry, its only one; the scenarios write the entries after it' },
+    log: { none: 'a fixture founds the org as the log\'s first entry, its only one; the scenarios write the entries after it' },
   }
 }
 

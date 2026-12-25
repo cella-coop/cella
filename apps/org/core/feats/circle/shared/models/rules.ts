@@ -111,8 +111,8 @@ export const rules = [
   }),
   rule({
     on: show,
-    sqlOnly: 'several records: the circle, no root, and a group of the coop\'s layout, by circle.row_flaw, which a motion\'s proposal judges too',
-    refuse: { reason: 'the circle {circle} or the group {group} is none there is to show ({flaw})', fix: 'Show a group of the coop\'s layout in a circle there is, no root.' },
+    sqlOnly: 'several records: the circle, no root, and a group of the org\'s layout, by circle.row_flaw, which a motion\'s proposal judges too',
+    refuse: { reason: 'the circle {circle} or the group {group} is none there is to show ({flaw})', fix: 'Show a group of the org\'s layout in a circle there is, no root.' },
   }),
   rule<Showing>({
     on: show,
@@ -141,8 +141,8 @@ export const rules = [
   }),
   rule({
     on: hide,
-    sqlOnly: 'several records: the circle, no root, and a menu item of the coop\'s layout, by circle.item_flaw, which a motion\'s proposal judges too',
-    refuse: { reason: 'the circle {circle} or the menu item {item} is none there is to hide ({flaw})', fix: 'Hide a menu item of the coop\'s layout in a circle there is, no root.' },
+    sqlOnly: 'several records: the circle, no root, and a menu item of the org\'s layout, by circle.item_flaw, which a motion\'s proposal judges too',
+    refuse: { reason: 'the circle {circle} or the menu item {item} is none there is to hide ({flaw})', fix: 'Hide a menu item of the org\'s layout in a circle there is, no root.' },
   }),
   rule<Hiding>({
     on: hide,
@@ -171,8 +171,8 @@ export const rules = [
   }),
   rule({
     on: enable,
-    sqlOnly: 'several records: the circle, and a feature the coop installed that a circle enables, by circle.enable_flaw, which a motion\'s proposal judges too',
-    refuse: { reason: 'the circle {circle} or the feature {feature} is none there is to enable ({flaw})', fix: 'Enable a feature the coop installed in a circle there is.' },
+    sqlOnly: 'several records: the circle, and a feature the org installed that a circle enables, by circle.enable_flaw, which a motion\'s proposal judges too',
+    refuse: { reason: 'the circle {circle} or the feature {feature} is none there is to enable ({flaw})', fix: 'Enable a feature the org installed in a circle there is.' },
   }),
   rule<Enabling>({
     on: enable,
@@ -212,7 +212,7 @@ export const rules = [
   rule<Viewing>({
     on: save,
     when: (s) => s.publishedType.eq('boolean'),
-    refuse: { reason: 'a view is published to the coop or not', fix: 'Say which, published true or false.' },
+    refuse: { reason: 'a view is published to the org or not', fix: 'Say which, published true or false.' },
   }),
   rule<Installing>({
     on: install,
@@ -221,18 +221,18 @@ export const rules = [
   }),
   rule({
     on: install,
-    sqlOnly: 'several records: the names against the coop\'s catalogue and the feats installed before, by circle.install_flaw, which a motion\'s proposal judges too',
-    refuse: { reason: 'the names {names} are no sound install ({flaw})', fix: 'Install feats the catalogue holds and the coop has not.' },
+    sqlOnly: 'several records: the names against the org\'s catalogue and the feats installed before, by circle.install_flaw, which a motion\'s proposal judges too',
+    refuse: { reason: 'the names {names} are no sound install ({flaw})', fix: 'Install feats the catalogue holds and the org has not.' },
   }),
   rule({
     on: install,
-    sqlOnly: 'several records: the feats the names name, from the coop\'s catalogue',
+    sqlOnly: 'several records: the feats the names name, from the org\'s catalogue',
     refuse: { reason: 'the install\'s feats are not those its names, {names}, name', fix: 'Install what the names name, but what was installed.' },
   }),
   rule({
     on: install,
-    sqlOnly: 'several records: the feats the coop has installed',
-    refuse: { reason: 'the coop does not have installed what the install of {names} says was installed', fix: 'Install from what the coop has installed.' },
+    sqlOnly: 'several records: the feats the org has installed',
+    refuse: { reason: 'the org does not have installed what the install of {names} says was installed', fix: 'Install from what the org has installed.' },
   }),
   rule<Retiring>({
     on: retire,
@@ -244,12 +244,12 @@ export const rules = [
   }),
   rule({
     on: retire,
-    sqlOnly: 'several records: the names against the coop\'s catalogue, the feats installed before and those requiring them, by circle.retire_flaw, which a motion\'s proposal judges too',
-    refuse: { reason: 'the names {names} are no sound retire ({flaw})', fix: 'Retire feats the coop installed that no installed feat requires.' },
+    sqlOnly: 'several records: the names against the org\'s catalogue, the feats installed before and those requiring them, by circle.retire_flaw, which a motion\'s proposal judges too',
+    refuse: { reason: 'the names {names} are no sound retire ({flaw})', fix: 'Retire feats the org installed that no installed feat requires.' },
   }),
   rule({
     on: retire,
-    sqlOnly: 'several records: the feats the names name, from the coop\'s catalogue',
+    sqlOnly: 'several records: the feats the names name, from the org\'s catalogue',
     refuse: { reason: 'the retire\'s feats are not those its names, {names}, name', fix: 'Retire what the names name of what was installed.' },
   }),
   rule({
@@ -259,7 +259,7 @@ export const rules = [
   }),
   rule({
     on: retire,
-    sqlOnly: 'several records: the feats the coop has installed and not retired',
-    refuse: { reason: 'the coop does not have installed what the retire of {names} says was installed', fix: 'Retire from what the coop has installed.' },
+    sqlOnly: 'several records: the feats the org has installed and not retired',
+    refuse: { reason: 'the org does not have installed what the retire of {names} says was installed', fix: 'Retire from what the org has installed.' },
   }),
 ]

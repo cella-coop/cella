@@ -246,7 +246,7 @@ test('Inès logs her week in the grid by her right, booking hours to a project',
   // time last, the days from her hire to today open.
   const [now, before] = await weeks(await reading(ines), ines)
   assert.deepEqual([now.monday, before.monday], ['2026-10-19', '2026-10-12'])
-  assert.equal(now.rows.at(-1)?.title, 'The coop’s own time')
+  assert.equal(now.rows.at(-1)?.title, 'The org’s own time')
   assert.deepEqual(
     now.days.map((d) => d.open),
     [true, true, true, true, true, true, false],

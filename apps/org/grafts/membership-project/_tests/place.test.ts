@@ -29,7 +29,7 @@ after(async () => {
 })
 
 test('a placing of a project that does not exist is refused, of one that does let', async () => {
-  assert.equal(await places({ project: 'p-404', lead: null, members: [] }), 'no project p-404. Name a project the coop holds.')
+  assert.equal(await places({ project: 'p-404', lead: null, members: [] }), 'no project p-404. Name a project the org holds.')
   assert.equal(await places({ project: 'ferrand-packaging', lead: null, members: [] }), null)
 })
 
@@ -40,7 +40,7 @@ test('a placing of an archived project is refused, emptied or not', async () => 
 })
 
 test('a placing naming a person who is no active member is refused, the lead first, then the members in their order', async () => {
-  const why = 'a project member named is no active member: a project\'s members are active members. Place active members of the coop alone.'
+  const why = 'a project member named is no active member: a project\'s members are active members. Place active members of the org alone.'
   assert.equal(await places({ project: 'ferrand-packaging', lead: 'm-2', members: ['m-1'] }), why)
   assert.equal(await places({ project: 'ferrand-packaging', lead: 'm-1', members: ['m-1', 'm-2'] }), why)
   assert.equal(await places({ project: 'ferrand-packaging', lead: null, members: ['nobody'] }), why)

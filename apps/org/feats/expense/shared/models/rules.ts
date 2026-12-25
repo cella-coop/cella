@@ -53,7 +53,7 @@ const reimburse = 'expense:expense:reimburse'
 export const held = rule<Written>({
   on: [capture, update, submit, approve, refuse, reimburse],
   when: (s) => s.id.exists(),
-  refuse: { reason: 'no expense {named}', fix: 'Name an expense the coop holds.' },
+  refuse: { reason: 'no expense {named}', fix: 'Name an expense the org holds.' },
 })
 
 // In the order each guard tries them: the first that refuses says why.

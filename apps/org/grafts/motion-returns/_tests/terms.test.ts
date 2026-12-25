@@ -57,7 +57,7 @@ test('a proposal adopts a work share rule only as sound terms from the first of 
 test('copying terms cites the motion that adopted the rule, never another', async () => {
   assert.equal(await guard('motion_returns.adopts', { policy: 'm-1/1', motion: 'm-1' }), null)
   assert.equal(await guard('motion_returns.adopts', { policy: 'm-1/1', motion: 'm-2' }), 'motion m-2 adopted no rule m-1/1. Cite the motion whose policy action adopted the rule.')
-  assert.equal(await guard('motion_returns.adopts', { policy: 'm-1/1', motion: 'm-9' }), 'no motion m-9. Cite a motion the coop holds.')
+  assert.equal(await guard('motion_returns.adopts', { policy: 'm-1/1', motion: 'm-9' }), 'no motion m-9. Cite a motion the org holds.')
 })
 
 test('the op cites a motion, so the roll\'s guard attaches to it', async () => {

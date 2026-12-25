@@ -20,7 +20,7 @@
 </script>
 
 <Section title="Texts">
-  <Table {columns} {rows} href={(t: Row) => (t.document === null ? undefined : `/documents/${t.document}`)} empty="The coop has adopted no text yet." />
+  <Table {columns} {rows} href={(t: Row) => (t.document === null ? undefined : `/documents/${t.document}`)} empty="The org has adopted no text yet." />
   {#if data.own && unread.length}
     <Form action="read" submit="Mark read" tone="quiet" inline>
       <Field label="Text" name="version" options={unread} value={unread[0].value} />

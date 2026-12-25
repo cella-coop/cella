@@ -101,7 +101,7 @@ test('a later last day, one before the hire, and a contract that has ended are r
   settledOf(await hire(hireOf(noor, 'cd'.repeat(32), { contract: 'fixed-term', until: '2027-04-30' }), as, postgres))
   assert.equal(reason(await end({ worker: noor, until: '2027-05-31' }, as, postgres)), 'the last day, 2027-05-31, is after the contract\'s, 2027-04-30. Name a last day on or before it.')
   assert.equal(reason(await end({ worker: noor, until: '2026-10-23' }, as, postgres)), 'the contract ends on 2026-10-23, before it starts on 2026-10-24: end it on its first day or later')
-  assert.equal(reason(await end({ worker: 'nobody@leaving.example', until: '2026-12-31' }, as, postgres)), 'no such worker. Name a worker the coop employs.')
+  assert.equal(reason(await end({ worker: 'nobody@leaving.example', until: '2026-12-31' }, as, postgres)), 'no such worker. Name a worker the org employs.')
   assert.deepEqual((await row(noor)).until, '2027-04-30')
   await db.query(`UPDATE employment.worker SET until = '2026-10-01', start = '2026-09-01', hired = '2026-09-01' WHERE address = $1`, [noor])
   assert.equal(reason(await end({ worker: noor, until: '2026-09-30' }, as, postgres)), 'the contract ended on 2026-10-01. A leaving ends a contract that still runs.')

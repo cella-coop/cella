@@ -46,7 +46,7 @@ CREATE FUNCTION meeting_membership.sits(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN m.id IS NULL THEN 'no meeting ' || coalesce(w.meeting::text, 'none') || '. Name a meeting the coop holds.'
+    WHEN m.id IS NULL THEN 'no meeting ' || coalesce(w.meeting::text, 'none') || '. Name a meeting the org holds.'
     WHEN cella.actor() IS NULL THEN 'an agenda is drawn up by a member of its circle, and this write has no actor. Draw it up as a member.'
     WHEN NOT EXISTS (SELECT FROM circle.seated(m.circle, cella.verdict_date()) s WHERE s = cella.actor())
       OR NOT EXISTS (SELECT FROM membership.roster mm WHERE mm.address = cella.actor() AND mm.status = 'active')
@@ -63,7 +63,7 @@ CREATE FUNCTION meeting_membership.records(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN m.id IS NULL THEN 'no meeting ' || coalesce(w.meeting::text, 'none') || '. Name a meeting the coop holds.'
+    WHEN m.id IS NULL THEN 'no meeting ' || coalesce(w.meeting::text, 'none') || '. Name a meeting the org holds.'
     WHEN NOT circle_person.sits_in(w.member, m.circle, m.at::date)
       THEN 'the member holds no seat in ' || coalesce(m.circle::text, 'none') || ' on ' || coalesce((m.at::date)::text, 'none') || '. Let them mark themselves, as a guest.'
   END

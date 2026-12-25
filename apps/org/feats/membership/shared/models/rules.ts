@@ -126,7 +126,7 @@ export const carries: Declared[] = [
 export const known = rule<Membered>({
   on: [admit, invite, ...ends, withdraw, apply, erase, link],
   when: (s) => s.address.exists(),
-  refuse: { reason: 'no such member', fix: 'Name a member the coop holds.' },
+  refuse: { reason: 'no such member', fix: 'Name a member the org holds.' },
 })
 
 // In the order each guard tries them: the first that refuses says why.
@@ -208,7 +208,7 @@ export const rules = [
   rule<Erasing>({
     on: erase,
     when: (s) => s.subject.eq(s.address).and(s.classes.eq(s.retained)),
-    refuse: { reason: 'the erasure is not of all of the member\'s personal data', fix: 'Erase or restrict every class the coop retains.' },
+    refuse: { reason: 'the erasure is not of all of the member\'s personal data', fix: 'Erase or restrict every class the org retains.' },
   }),
   rule<Linking>({
     on: link,

@@ -279,7 +279,7 @@ CREATE FUNCTION invoice.numbered(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN i.id IS NULL THEN 'no invoice ' || coalesce(x.id::text, 'none') || '. Name an invoice the coop holds.'
+    WHEN i.id IS NULL THEN 'no invoice ' || coalesce(x.id::text, 'none') || '. Name an invoice the org holds.'
     WHEN i.issued IS DISTINCT FROM cella.verdict_date() THEN coalesce(i.id::text, 'none') || ' was not issued by this write. Issue a new invoice.'
     WHEN s.next IS DISTINCT FROM i.number + 1 THEN coalesce(i.id::text, 'none') || ' is not the last number of ' || coalesce(i.series::text, 'none') || '. Issue the next number of the series.'
     WHEN i.number > 1 AND NOT EXISTS (
@@ -302,7 +302,7 @@ CREATE FUNCTION invoice.voids(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN i.id IS NULL THEN 'no invoice ' || coalesce(x.id::text, 'none') || '. Name an invoice the coop holds.'
+    WHEN i.id IS NULL THEN 'no invoice ' || coalesce(x.id::text, 'none') || '. Name an invoice the org holds.'
     WHEN i.voided IS DISTINCT FROM cella.verdict_date() THEN coalesce(i.id::text, 'none') || ' was not voided by this write. Void an issued invoice.'
     WHEN EXISTS (SELECT FROM invoice.payment p WHERE p.invoice = i.id)
       THEN coalesce(i.id::text, 'none') || ' has a payment, so it is not voided. Refund or apply what was paid.'
@@ -318,7 +318,7 @@ CREATE FUNCTION invoice.payable(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN i.id IS NULL THEN 'no invoice ' || coalesce(x.id::text, 'none') || '. Name an invoice the coop holds.'
+    WHEN i.id IS NULL THEN 'no invoice ' || coalesce(x.id::text, 'none') || '. Name an invoice the org holds.'
     WHEN i.voided IS NOT NULL THEN coalesce(i.id::text, 'none') || ' was voided on ' || coalesce(i.voided::text, 'none') || ', so it takes no payment. Record it against the invoice reissued in its place, or refund it.'
   END
   FROM (SELECT payload ->> 'invoice' AS id) x

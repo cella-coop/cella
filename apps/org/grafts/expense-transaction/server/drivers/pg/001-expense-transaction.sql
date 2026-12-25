@@ -80,7 +80,7 @@ CREATE FUNCTION expense_transaction.charged(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN e.id IS NULL THEN 'no expense ' || coalesce(x.expense::text, 'none') || '. Name an expense the coop holds.'
+    WHEN e.id IS NULL THEN 'no expense ' || coalesce(x.expense::text, 'none') || '. Name an expense the org holds.'
     WHEN p.entry IS NULL
       THEN coalesce(x.expense::text, 'none') || ' posted no ' || coalesce(('charge')::text, 'none') || '. Post the event''s entry with it.'
     WHEN x.entry IS NULL OR x.entry IS DISTINCT FROM p.entry
@@ -104,7 +104,7 @@ CREATE FUNCTION expense_transaction.paid(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN e.id IS NULL THEN 'no expense ' || coalesce(x.expense::text, 'none') || '. Name an expense the coop holds.'
+    WHEN e.id IS NULL THEN 'no expense ' || coalesce(x.expense::text, 'none') || '. Name an expense the org holds.'
     WHEN p.entry IS NULL
       THEN coalesce(x.expense::text, 'none') || ' posted no ' || coalesce(('payment')::text, 'none') || '. Post the event''s entry with it.'
     WHEN x.entry IS NULL OR x.entry IS DISTINCT FROM p.entry

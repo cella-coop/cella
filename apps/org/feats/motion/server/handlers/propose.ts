@@ -67,7 +67,7 @@ export function proposing(input: Propose, open: Open): Write<Proposed> {
       await motions.lock()
       const { motion, procedure: found, by } = await motions.number(procedure)
       if (!found) {
-        throw new Error(`a motion is taken by a procedure of the coop’s, not “${procedure}”`)
+        throw new Error(`a motion is taken by a procedure of the org’s, not “${procedure}”`)
       }
       proposer = by.actor
       const ballot = input.ballot ?? found.ballot

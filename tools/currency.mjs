@@ -25,7 +25,7 @@ export function uncurrenced(amounts, requests) {
       const members = [...new Set(held.map((k) => k.key))]
       const columns = [...new Set(held.map((k) => k.column))]
       out.push(
-        `${r.at}: ${op}'s request holds ${members.join(', ')}, which ${held[0].fn} writes into ${columns.join(', ')}, and no currency: add currency, the document's, the coop's base by default, to its request and its payload`,
+        `${r.at}: ${op}'s request holds ${members.join(', ')}, which ${held[0].fn} writes into ${columns.join(', ')}, and no currency: add currency, the document's, the org's base by default, to its request and its payload`,
       )
     }
   }

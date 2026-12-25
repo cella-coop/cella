@@ -499,7 +499,7 @@ CREATE FUNCTION motion.adopts(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion::text, 'none') || '. Name a motion the coop holds.'
+    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion::text, 'none') || '. Name a motion the org holds.'
     WHEN m.kind IS DISTINCT FROM 'policy' THEN 'motion ' || coalesce(d.id::text, 'none') || ' adopts no policy as its action ' || coalesce(p.n::text, 'none') || '. Name an action of the motion that adopts a policy.'
     WHEN (m.args ->> 'until')::date <= greatest(coalesce((m.args ->> 'from')::date, cella.verdict_date()), cella.verdict_date())
       THEN 'action ' || coalesce(m.n::text, 'none') || ' of motion ' || coalesce(d.id::text, 'none') || ' would end on ' || coalesce(((m.args ->> 'until')::date)::text, 'none') || ', not after ' || coalesce((greatest(coalesce((m.args ->> 'from')::date, cella.verdict_date()), cella.verdict_date()))::text, 'none') || ', the day it applies: a policy ends after the day it applies. Adopt it while its end is still to come.'
@@ -547,7 +547,7 @@ CREATE FUNCTION motion.ends(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion::text, 'none') || '. Name a motion the coop holds.'
+    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion::text, 'none') || '. Name a motion the org holds.'
     WHEN m.kind IS DISTINCT FROM 'end' THEN 'motion ' || coalesce(d.id::text, 'none') || ' ends no policy as its action ' || coalesce(p.n::text, 'none') || '. Name an action of the motion that ends a policy.'
     WHEN r.id IS NULL OR r.id IS DISTINCT FROM p.policy THEN 'motion ' || coalesce(d.id::text, 'none') || ' ends no policy ' || coalesce(p.policy::text, 'none') || '. Name the policy its action ends.'
     WHEN r.circle <> d.circle THEN 'policy ' || coalesce(r.id::text, 'none') || ' is not ' || coalesce(d.circle::text, 'none') || '''s to end. End a policy of the motion''s circle.'

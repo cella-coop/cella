@@ -56,7 +56,7 @@ export function ending(input: End, open: Open): Write<Ended> {
       const staff = open(tx)
       const { worker, by } = await staff.load(input.worker)
       if (!worker) {
-        throw refusal('no such worker', 'Name a worker the coop employs.')
+        throw refusal('no such worker', 'Name a worker the org employs.')
       }
       // The contract's last day as loaded, none for one that runs until they
       // leave.

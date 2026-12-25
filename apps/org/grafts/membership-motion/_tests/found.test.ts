@@ -18,7 +18,7 @@ const founding = (motion: string): Founding => ({ form: 'scop-sarl-fr', motion, 
 
 test('a call of two foundings founds none, each refused by its place with its fix, and nothing is signed', async () => {
   const called = await foundScope([founding('m-1'), founding('m-2')], deps)
-  const reason = 'a coop is founded once: a call of 2 foundings founds none'
+  const reason = 'an org is founded once: a call of 2 foundings founds none'
   assert.deepEqual(called, {
     applied: [],
     refused: [

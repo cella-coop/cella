@@ -73,11 +73,11 @@ BEGIN ATOMIC
     WHEN NOT EXISTS (SELECT FROM circle.named(install_flaw.names) f WHERE f IN (SELECT a.feat FROM avail a))
       THEN (SELECT string_agg(n.name, ', ' ORDER BY n.i) FROM n) || ' is installed already: ' || (SELECT o FROM offer)
     WHEN EXISTS (SELECT FROM lacks)
-      THEN (SELECT l.feat || ' holds no data for ' || l.country || ', the coop''s country, only for '
+      THEN (SELECT l.feat || ' holds no data for ' || l.country || ', the org''s country, only for '
               || array_to_string(l.countries, ', ') || ': add its jurisdictions/' || lower(l.country) || '.ts, or install another feat'
             FROM lacks l ORDER BY l.feat LIMIT 1)
     ELSE (
-      SELECT f.feat || ' requires ' || string_agg(r, ' and ' ORDER BY r) || ', which the coop has not installed: name '
+      SELECT f.feat || ' requires ' || string_agg(r, ' and ' ORDER BY r) || ', which the org has not installed: name '
         || CASE WHEN count(*) > 1 THEN 'them' ELSE 'it' END || ' in the install too'
       FROM circle.catalogue f
       CROSS JOIN unnest(f.requires) r
@@ -139,14 +139,14 @@ BEGIN ATOMIC
     WHEN jsonb_typeof(payload -> 'feats') IS DISTINCT FROM 'array' OR jsonb_typeof(payload -> 'was') IS DISTINCT FROM 'array'
       THEN 'an install says the feats it installs and those installed before it. Give feats and was, each a list.'
     WHEN circle.install_flaw(payload ->> 'names', ARRAY(SELECT jsonb_array_elements_text(payload -> 'was'))) IS NOT NULL
-      THEN 'the names ' || coalesce((payload ->> 'names')::text, 'none') || ' are no sound install (' || coalesce((circle.install_flaw(payload ->> 'names', ARRAY(SELECT jsonb_array_elements_text(payload -> 'was'))))::text, 'none') || '). Install feats the catalogue holds and the coop has not.'
+      THEN 'the names ' || coalesce((payload ->> 'names')::text, 'none') || ' are no sound install (' || coalesce((circle.install_flaw(payload ->> 'names', ARRAY(SELECT jsonb_array_elements_text(payload -> 'was'))))::text, 'none') || '). Install feats the catalogue holds and the org has not.'
     WHEN ARRAY(SELECT f FROM jsonb_array_elements_text(payload -> 'feats') f ORDER BY f)
         IS DISTINCT FROM ARRAY(SELECT f FROM circle.named(payload ->> 'names') f
                                WHERE f NOT IN (SELECT jsonb_array_elements_text(payload -> 'was')) ORDER BY f)
       THEN 'the install''s feats are not those its names, ' || coalesce((payload ->> 'names')::text, 'none') || ', name. Install what the names name, but what was installed.'
     WHEN ARRAY(SELECT circle.live())
         IS DISTINCT FROM ARRAY(SELECT f FROM (SELECT jsonb_array_elements_text(payload -> 'was') UNION SELECT jsonb_array_elements_text(payload -> 'feats')) x(f) ORDER BY f)
-      THEN 'the coop does not have installed what the install of ' || coalesce((payload ->> 'names')::text, 'none') || ' says was installed. Install from what the coop has installed.'
+      THEN 'the org does not have installed what the install of ' || coalesce((payload ->> 'names')::text, 'none') || ' says was installed. Install from what the org has installed.'
   END;
 END;
 
@@ -162,7 +162,7 @@ DECLARE
 BEGIN
   IF ARRAY(SELECT circle.live())
       IS DISTINCT FROM ARRAY(SELECT f FROM jsonb_array_elements_text(p -> 'was') f ORDER BY f) THEN
-    RAISE EXCEPTION 'circle: entry % says the coop had % installed before it, where the fold has %', entry ->> 'n', p -> 'was',
+    RAISE EXCEPTION 'circle: entry % says the org had % installed before it, where the fold has %', entry ->> 'n', p -> 'was',
       ARRAY(SELECT circle.live());
   END IF;
   PERFORM circle.install(ARRAY(SELECT jsonb_array_elements_text(p -> 'feats')));

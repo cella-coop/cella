@@ -60,7 +60,7 @@
     const off = before.filter((f) => !now.includes(f)).map(named)
     const parts = [on.length ? `add ${and(on)}` : '', off.length ? `drop ${and(off)}` : ''].filter(Boolean)
     const said = parts.join(' and ')
-    return said ? `${said.charAt(0).toUpperCase()}${said.slice(1)} in the coop's menu` : `Rearrange the coop's features`
+    return said ? `${said.charAt(0).toUpperCase()}${said.slice(1)} in the org's menu` : `Rearrange the org's features`
   }
 
   const layout: Declared[] = $derived([
@@ -86,7 +86,7 @@
           value: shown ? 'yes' : 'no',
           options: toggle,
           ...(i === 0
-            ? { help: `The coop's menu items sit in its groups, in the coop's order. ${data.name} shows the groups switched on, and of each the menu items switched on; what it does not show is left out of its sidebar, never moved, and changes nothing it may write: a feature's records are written in ${data.name} only where it enables the feature, below.` }
+            ? { help: `The org's menu items sit in its groups, in the org's order. ${data.name} shows the groups switched on, and of each the menu items switched on; what it does not show is left out of its sidebar, never moved, and changes nothing it may write: a feature's records are written in ${data.name} only where it enables the feature, below.` }
             : {}),
           ...write('show'),
           post: (v) => ({ group: g.id, shown: v }),

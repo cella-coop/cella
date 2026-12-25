@@ -67,7 +67,7 @@ const adopt = 'returns:terms:adopt'
 export const held = rule<Distributing>({
   on: [approve, distribute, employ],
   when: (s) => s.id.exists(),
-  refuse: { reason: 'no distribution {named}', fix: 'Name a year the coop drafted a distribution for.' },
+  refuse: { reason: 'no distribution {named}', fix: 'Name a year the org drafted a distribution for.' },
 })
 
 export const undecided = rule<Distributing>({
@@ -87,7 +87,7 @@ export const rules = [
   rule<Distributing>({
     on: draft,
     when: (s) => s.id.exists(),
-    refuse: { reason: 'no distribution for {year}', fix: 'Name a year the coop drafted a distribution for.' },
+    refuse: { reason: 'no distribution for {year}', fix: 'Name a year the org drafted a distribution for.' },
   }),
   held,
   undecided,
@@ -160,7 +160,7 @@ export const rules = [
   rule<Adopting>({
     on: adopt,
     when: (s) => s.id.exists(),
-    refuse: { reason: 'no terms copy {policy}', fix: 'Name a rule the coop adopted.' },
+    refuse: { reason: 'no terms copy {policy}', fix: 'Name a rule the org adopted.' },
   }),
   rule<Adopting>({
     on: adopt,

@@ -7,7 +7,7 @@ export type Kind = 'mandate' | 'right' | 'rule' | 'procedure'
 export const kinds: { value: Kind; label: string }[] = [
   { value: 'mandate', label: 'Mandate: who may do something' },
   { value: 'right', label: 'Right: what every person, member or employee may do as such' },
-  { value: 'rule', label: 'Rule: what else the coop agreed' },
+  { value: 'rule', label: 'Rule: what else the org agreed' },
   { value: 'procedure', label: 'Procedure: how a circle decides' },
 ]
 

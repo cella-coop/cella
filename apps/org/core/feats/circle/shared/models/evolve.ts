@@ -560,7 +560,7 @@ export function evolve(s: Evolved, e: Event): Evolved {
       const live = [...s.installs.values()].filter((i) => i.retired === null).map((i) => i.feat).sort()
       const said = [...e.was].sort()
       if (live.join(',') !== said.join(',')) {
-        throw new Error(`circle: entry ${e.n} says the coop had ${said.join(', ') || 'none'} installed before it, where evolve has ${live.join(', ') || 'none'}`)
+        throw new Error(`circle: entry ${e.n} says the org had ${said.join(', ') || 'none'} installed before it, where evolve has ${live.join(', ') || 'none'}`)
       }
       const installs = new Map(s.installs)
       for (const feat of new Set(e.feats)) {

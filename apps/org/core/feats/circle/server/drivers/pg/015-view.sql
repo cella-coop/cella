@@ -41,7 +41,7 @@ BEGIN ATOMIC
     WHEN jsonb_typeof(payload -> 'spec') IS DISTINCT FROM 'object'
       THEN 'a view holds its spec, what its address says. Save the view as it is open.'
     WHEN jsonb_typeof(payload -> 'published') IS DISTINCT FROM 'boolean'
-      THEN 'a view is published to the coop or not. Say which, published true or false.'
+      THEN 'a view is published to the org or not. Say which, published true or false.'
   END
   FROM (SELECT payload ->> 'circle' AS circle) p
   LEFT JOIN circle.circle c ON c.id = p.circle;

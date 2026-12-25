@@ -27,7 +27,7 @@ CREATE INDEX ON transaction.entry (receipt);
 CREATE FUNCTION transaction.in_base() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF NEW.currency <> cella.base() THEN
-    RAISE EXCEPTION 'an entry in % is refused: the journal is kept in the coop''s base, %, until foreign exchange is built: record it in %',
+    RAISE EXCEPTION 'an entry in % is refused: the journal is kept in the org''s base, %, until foreign exchange is built: record it in %',
       NEW.currency, cella.base(), cella.base()
       USING ERRCODE = 'triggered_action_exception';
   END IF;

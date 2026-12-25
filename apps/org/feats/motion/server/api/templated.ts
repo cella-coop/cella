@@ -16,7 +16,7 @@ export async function templated(db: Db, p: templates.Parameters): Promise<{ temp
   }
   const root = await assembly(db)
   if (!root) {
-    return { refused: { reason: 'the coop is not founded yet', fix: 'Found it from the template instead.' } }
+    return { refused: { reason: 'the org is not founded yet', fix: 'Found it from the template instead.' } }
   }
   return templates.expand(made.template, { form: await founded(db), policies: await inForce(db, root), circles: await circles(db), installed: await installed(db) })
 }

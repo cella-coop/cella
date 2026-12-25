@@ -150,7 +150,7 @@ test('a mandate the assembly issues is a root; one another circle issues stands 
     // the whole coop's or another circle's is wider.
     const branded = await grant('coordination', 'ag', null, 'manage-project', 12, { scope: 'brand' })
     const whole = await grant('maker', 'coordination', branded, 'manage-project', 13)
-    assert.match((await overreach()) ?? '', new RegExp(`mandate ${whole} .* it covers the whole coop, wider than its parent, which covers brand alone`))
+    assert.match((await overreach()) ?? '', new RegExp(`mandate ${whole} .* it covers the whole org, wider than its parent, which covers brand alone`))
     await revoke(whole)
     const elsewhere = await grant('maker', 'coordination', branded, 'manage-project', 14, { scope: 'marketing' })
     assert.match((await overreach()) ?? '', /it covers marketing, wider than its parent, which covers brand alone/)
@@ -340,12 +340,12 @@ test('the coop\'s layout is read from a listing in order, under its groups, spel
     const features = async (circle = 'ag') => (await db.query<{ f: string }>(`SELECT circle.features($1) AS f`, [circle])).rows[0].f
     const ids = async () => (await db.query<{ g: string[] }>(`SELECT circle.groups() AS g`)).rows[0].g
     const all = (await db.query<{ i: string }>('SELECT i FROM circle.installed() i')).rows.map((r) => r.i)
-    assert.equal(await features(), `New: ${all.join(', ')}`, 'a coop never arranged has every feature waiting in the default group')
+    assert.equal(await features(), `New: ${all.join(', ')}`, 'an org never arranged has every feature waiting in the default group')
     const flaw = async (listing: string, was = '', circle = 'ag', waiting: string[] = []) =>
       (await db.query<{ f: string | null }>(`SELECT circle.listing_flaw($3, $1, $2, $4) AS f`, [listing, was, circle, waiting])).rows[0].f
     const layout = 'Work: circle.circles, person.people; Rules: circle.mandates'
     assert.equal(await flaw(layout), null, 'a sound listing of menu items of installed features, circle\'s apart')
-    assert.match((await flaw('W: circle.circles, people.people')) ?? '', /people\.people is no menu item of a feature the coop has installed: name one as feature\.collection, of .*circle/)
+    assert.match((await flaw('W: circle.circles, people.people')) ?? '', /people\.people is no menu item of a feature the org has installed: name one as feature\.collection, of .*circle/)
     assert.match((await flaw('W: circle.circles, person')) ?? '', /person is a feature, no menu item: list the menu items that place it, as person\.collection$/)
     assert.match((await flaw('W: circle', layout)) ?? '', /circle is a feature, no menu item: list the menu items that place it, as circle\.collection, as the layout does: circle\.circles, circle\.mandates/)
     assert.match((await flaw('W: circle.circles, person.people, circle.circles')) ?? '', /the features of ag name circle\.circles twice: list each once/)
@@ -354,7 +354,7 @@ test('the coop\'s layout is read from a listing in order, under its groups, spel
     assert.match((await flaw('W: circle.circles; V: person.people; W: circle.mandates')) ?? '', /the features of ag list the W group's apart: list them together/)
     assert.match((await flaw('W: circle.circles ,person.people', 'W: circle.circles, person.people')) ?? '', /the arrangement of ag changes nothing: its features are W: circle\.circles, person\.people already/)
     assert.equal(await flaw('W: circle.circles ,person.people', 'W: circle.circles, person.people', 'ag', ['policy']), null, 'spelt as the layout, it changes what the layout knows while a feature waits')
-    assert.match((await flaw('W: circle.circles', '', 'brand')) ?? '', /brand is no root: the coop's features are arranged at ag, and brand shows groups of them and hides menu items in them \(show-group, hide-item\)/)
+    assert.match((await flaw('W: circle.circles', '', 'brand')) ?? '', /brand is no root: the org's features are arranged at ag, and brand shows groups of them and hides menu items in them \(show-group, hide-item\)/)
     assert.match((await flaw('W: circle.circles', '', 'nowhere')) ?? '', /no circle nowhere/)
     const fold = (payload: object) => db.query('SELECT circle.fold_arrange($1)', [{ n: 7, date: '2026-11-14', payload: { circle: 'ag', motion: 'm-1', ...payload } }])
     await fold({ features: layout, groups: ['work', 'rules'], was: '', installed: all, waiting: all })
@@ -406,9 +406,9 @@ test('the coop\'s layout is read from a listing in order, under its groups, spel
     const flawed = async (circle: string, group: string | null) =>
       (await db.query<{ f: string | null }>(`SELECT circle.row_flaw($1, $2) AS f`, [circle, group])).rows[0].f
     assert.match((await flawed('ag', 'work')) ?? '', /ag is the root, which shows every feature/)
-    assert.match((await flawed('brand', 'nope')) ?? '', /no group nope in the coop's layout: show one of work, rules/)
+    assert.match((await flawed('brand', 'nope')) ?? '', /no group nope in the org's layout: show one of work, rules/)
     const itemFlaw = async (item: string) => (await db.query<{ f: string | null }>(`SELECT circle.item_flaw('brand', $1) AS f`, [item])).rows[0].f
-    assert.match((await itemFlaw('task.tasks')) ?? '', /task\.tasks is no menu item of the coop's layout: hide one of circle\.circles, person\.people, circle\.mandates/)
+    assert.match((await itemFlaw('task.tasks')) ?? '', /task\.tasks is no menu item of the org's layout: hide one of circle\.circles, person\.people, circle\.mandates/)
 
     // A circle hides a menu item, never a feature.
     assert.match((await itemFlaw('circle')) ?? '', /circle is no menu item: name one as feature\.collection$/)
@@ -538,7 +538,7 @@ test('an install names feats and categories of the catalogue, and folds the feat
     const fold = (payload: object) => db.query('SELECT circle.fold_install($1)', [{ n: 7, date: '2026-11-14', payload: { motion: 'm-1', ...payload } }])
     await fold({ names: 'task', feats: ['task'], was: [] })
     await db.query('SAVEPOINT stale')
-    await assert.rejects(fold({ names: 'work', feats: ['project', 'task'], was: [] }), /entry 7 says the coop had \[\] installed before it, where the fold has \{task\}/)
+    await assert.rejects(fold({ names: 'work', feats: ['project', 'task'], was: [] }), /entry 7 says the org had \[\] installed before it, where the fold has \{task\}/)
     await db.query('ROLLBACK TO SAVEPOINT stale')
     await fold({ names: 'work', feats: ['project'], was: ['task'] })
     assert.deepEqual(await set('SELECT f FROM circle.available() f'), [])
@@ -559,10 +559,10 @@ test('an install, or a category\'s, of a feat keeping jurisdiction data and hold
       [[other, 'IT'], [country]],
     )
     const flaw = async (names: string) => (await db.query<{ f: string | null }>('SELECT circle.install_flaw($1, $2) AS f', [names, []])).rows[0].f
-    const lacks = `ledger holds no data for ${country}, the coop's country, only for ${other}, IT: add its jurisdictions/${country.toLowerCase()}.ts, or install another feat`
+    const lacks = `ledger holds no data for ${country}, the org's country, only for ${other}, IT: add its jurisdictions/${country.toLowerCase()}.ts, or install another feat`
     assert.equal(await flaw('ledger'), lacks)
     assert.equal(await flaw('finance'), lacks, 'a category is refused where one of its feats lacks the country')
-    assert.equal(await flaw('books'), null, 'a feat holding the coop\'s country installs')
+    assert.equal(await flaw('books'), null, 'a feat holding the org\'s country installs')
     assert.equal(await flaw('task'), null, 'a feat keeping no jurisdiction data installs in every country')
     assert.equal((await db.query<{ f: string | null }>('SELECT circle.install_flaw($1, $2) AS f', ['finance', ['ledger']])).rows[0].f, null, 'a feat installed already is not judged again')
   } finally {
@@ -588,7 +588,7 @@ test('a retire never names core, a builtin feat, one not installed or one an ins
     assert.equal(await flaw('garden', all), 'garden is no feat or category the build holds: retire one of project, report, task, or a category, office, work')
     assert.equal(await flaw(' ', all), 'name a feat or a category to retire: retire one of project, report, task, or a category, office, work')
     assert.equal(await flaw('report', ['project']), 'report is not installed: retire one of project, or a category, work')
-    assert.equal(await flaw('report', []), 'report is not installed: the coop has installed no feat it can retire')
+    assert.equal(await flaw('report', []), 'report is not installed: the org has installed no feat it can retire')
     assert.equal(await flaw('project', all), 'task requires project: name task in the retire too, or retire it first')
 
     // The grafts joining a feat, by the owners the notary's registries name.
@@ -606,7 +606,7 @@ test('a retire never names core, a builtin feat, one not installed or one an ins
     assert.deepEqual(await set('SELECT f FROM circle.available() f'), [], 'a retired feat is not available')
     assert.ok((await set('SELECT f FROM circle.installed() f')).includes('task'), 'a retired feat stays a feature')
     await db.query('SAVEPOINT stale')
-    await assert.rejects(fold('retire', 9, { names: 'report', feats: ['report'], grafts: [], was: all }), /entry 9 says the coop had \["project", "report", "task"\] installed before it, where the fold has \{report\}/)
+    await assert.rejects(fold('retire', 9, { names: 'report', feats: ['report'], grafts: [], was: all }), /entry 9 says the org had \["project", "report", "task"\] installed before it, where the fold has \{report\}/)
     await db.query('ROLLBACK TO SAVEPOINT stale')
     await fold('install', 9, { names: 'project', feats: ['project'], was: ['report'] })
     assert.deepEqual(await set('SELECT f FROM circle.live() f'), ['project', 'report'], 'an install reinstates a retired feat')
@@ -640,7 +640,7 @@ test('the first slice to register a role template owns it: it may change its dut
       /^role warden-of is registered by held-test: comment cannot register it, and registers its own role by another id$/)
     await db.query(`INSERT INTO circle.role (id, circle, name) VALUES ('crafted', 'brand', 'Crafted')`)
     await taken(`SELECT circle.register_role('crafted', 'Crafted', '', NULL, 'held-test')`,
-      /^role crafted is the coop's, made by motion: held-test cannot register it, and registers its own role by another id$/)
+      /^role crafted is the org's, made by motion: held-test cannot register it, and registers its own role by another id$/)
     assert.deepEqual(await held(), { circle: '*', name: 'Warden', duty: 'keeps one record, two at once', holders: 2, owner: 'held-test' })
     // A tenure of it is held in a working circle for a record of a kind a
     // slice keeps, its cap counted for that record alone.

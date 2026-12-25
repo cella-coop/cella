@@ -389,7 +389,7 @@ SELECT motion.register_cite('circle:circle:arrange', 'arrange-features', 'member
 SELECT motion.register_cite('circle:circle:show', 'arrange-features', 'membership-motion');
 SELECT motion.register_cite('circle:circle:hide-item', 'arrange-features', 'membership-motion');
 SELECT motion.register_cite('circle:circle:enable', 'arrange-features', 'membership-motion');
-SELECT motion.register_carries('arrange-features', 'Arrange the coop''s features', '[{"name": "circle", "label": "Root circle", "type": "text"}, {"name": "features", "label": "Menu items, in order, each under its group (Group: feature.collection, b.c; Other: d.e)", "type": "text"}]', 'circle:circle:arrange', 'membership-motion');
+SELECT motion.register_carries('arrange-features', 'Arrange the org''s features', '[{"name": "circle", "label": "Root circle", "type": "text"}, {"name": "features", "label": "Menu items, in order, each under its group (Group: feature.collection, b.c; Other: d.e)", "type": "text"}]', 'circle:circle:arrange', 'membership-motion');
 SELECT motion.register_carries('show-group', 'Show a group of features in a circle', '[{"name": "circle", "label": "Circle", "type": "text"}, {"name": "group", "label": "Group", "type": "text"}, {"name": "shown", "label": "Shown (yes or no)", "type": "text"}]', 'circle:circle:show', 'membership-motion');
 SELECT motion.register_carries('hide-item', 'Hide a menu item in a circle', '[{"name": "circle", "label": "Circle", "type": "text"}, {"name": "item", "label": "Menu item (feature.collection)", "type": "text"}, {"name": "hidden", "label": "Hidden (yes or no)", "type": "text"}]', 'circle:circle:hide-item', 'membership-motion');
 SELECT motion.register_carries('enable-feature', 'Enable a feature in a circle', '[{"name": "circle", "label": "Circle", "type": "text"}, {"name": "feature", "label": "Feature", "type": "text"}, {"name": "enabled", "label": "Enabled (yes or no)", "type": "text"}]', 'circle:circle:enable', 'membership-motion');
@@ -440,14 +440,14 @@ BEGIN ATOMIC
             WHEN 'enable-feature' THEN (o.args ->> 'circle', o.args ->> 'feature') IS NOT DISTINCT FROM (m.args ->> 'circle', m.args ->> 'feature')
             ELSE true
           END
-      ) THEN 'the motion ' || CASE m.kind WHEN 'arrange-features' THEN 'arranges the coop''s features'
+      ) THEN 'the motion ' || CASE m.kind WHEN 'arrange-features' THEN 'arranges the org''s features'
           WHEN 'show-group' THEN 'sets whether ' || coalesce(m.args ->> 'circle', 'a circle') || ' shows ' || coalesce(m.args ->> 'group', 'a group')
           WHEN 'enable-feature' THEN 'sets whether ' || coalesce(m.args ->> 'circle', 'a circle') || ' enables ' || coalesce(m.args ->> 'feature', 'a feature')
           ELSE 'sets whether ' || coalesce(m.args ->> 'circle', 'a circle') || ' hides ' || coalesce(m.args ->> 'item', 'a menu item') END
         || ' twice: carry it once' END,
       CASE m.kind
       WHEN 'arrange-features' THEN coalesce(
-        CASE WHEN NOT (m.args ? 'features') THEN 'the arrangement of ' || coalesce(m.args ->> 'circle', 'the coop') || ' gives no features: list them, or none' END,
+        CASE WHEN NOT (m.args ? 'features') THEN 'the arrangement of ' || coalesce(m.args ->> 'circle', 'the org') || ' gives no features: list them, or none' END,
         circle.listing_flaw(m.args ->> 'circle', m.args ->> 'features', circle.layout(), ARRAY(SELECT circle.waiting())),
         membership_motion.arrange_flaw(d.circle, m.args ->> 'circle'))
       WHEN 'show-group' THEN coalesce(
@@ -803,7 +803,7 @@ SELECT motion.register_carries('install-feat', 'Install feats or categories', '[
 CREATE FUNCTION membership_motion.install_root_flaw(decider text) RETURNS text
 LANGUAGE sql STABLE
 RETURN CASE WHEN NOT circle.installs_over_root(install_root_flaw.decider, cella.verdict_date())
-  THEN coalesce(install_root_flaw.decider, 'no circle') || ' holds install-feats by no mandate covering the coop''s root, '
+  THEN coalesce(install_root_flaw.decider, 'no circle') || ' holds install-feats by no mandate covering the org''s root, '
     || coalesce(circle.assembly(), 'none') || ': put the motion to a circle holding it over the root'
   END;
 

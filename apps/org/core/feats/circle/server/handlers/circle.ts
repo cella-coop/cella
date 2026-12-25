@@ -137,7 +137,7 @@ export function arranging(input: Arrange, open: Open): Write<Arranged> {
       const { held, by, was, installed, waiting, flaw } = laid
       const v = { circle: input.circle, groups: flaw ? [] : laid.groups, was, installed, waiting }
       if (!flaw) {
-        await appending(port, op, payload(v), held, by, 'the coop\'s layout')
+        await appending(port, op, payload(v), held, by, 'the org\'s layout')
       }
       return v
     },
@@ -277,7 +277,7 @@ const installing = (input: Install, open: Open): Write<Installed> => {
       const { held, named, by } = await port.installs(input.names)
       const was = live(held)
       const v = { ...input, feats: named.filter((f) => !was.includes(f)), was }
-      await appending(port, 'circle:circle:install', payload(v), held, by, 'the coop\'s installs', () => listed(payload(v)))
+      await appending(port, 'circle:circle:install', payload(v), held, by, 'the org\'s installs', () => listed(payload(v)))
       return v
     },
     payload,
@@ -305,7 +305,7 @@ const retiring = (input: Retire, open: Open): Write<Retired> => {
       const { held, named, grafts, by } = await port.installs(input.names)
       const was = live(held)
       const v = { ...input, feats: named.filter((f) => was.includes(f)), grafts, was }
-      await appending(port, 'circle:circle:retire', payload(v), held, by, 'the coop\'s installs', () => listed(payload(v)))
+      await appending(port, 'circle:circle:retire', payload(v), held, by, 'the org\'s installs', () => listed(payload(v)))
       return v
     },
     payload,

@@ -24,7 +24,7 @@
         { value: 'yes', label: 'Opted in' },
         { value: 'no', label: 'Kept' },
       ],
-      help: 'The coop’s open books rule binds the figures of those who could vote on it. Without that vote, your own figures keep each feature’s floor unless you opt in here; only you can.',
+      help: 'The org’s open books rule binds the figures of those who could vote on it. Without that vote, your own figures keep each feature’s floor unless you opt in here; only you can.',
       write: 'disclose',
     },
     {

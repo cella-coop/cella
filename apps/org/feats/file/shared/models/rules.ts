@@ -47,7 +47,7 @@ export const rules = [
   rule<Storing>({
     on: upload,
     when: (s) => s.class.eq(s.namedClass),
-    refuse: { reason: '{id} is of class {class}, not {namedClass}', fix: 'Upload a file of the coop\'s own.' },
+    refuse: { reason: '{id} is of class {class}, not {namedClass}', fix: 'Upload a file of the org\'s own.' },
   }),
   rule<Storing>({
     on: upload,

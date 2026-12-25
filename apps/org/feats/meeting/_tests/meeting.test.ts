@@ -94,7 +94,7 @@ test('a meeting is scheduled until it is settled, and settled on a day', async (
 })
 
 test('the guards refuse a hold or a cancel the write did not make, and a hold before the meeting\'s day', async () => {
-  assert.equal(await guard('holds', { meeting: 'nowhere' }), 'no meeting nowhere. Name a meeting the coop holds.')
+  assert.equal(await guard('holds', { meeting: 'nowhere' }), 'no meeting nowhere. Name a meeting the org holds.')
   assert.equal(await guard('holds', { meeting: 'ag-2026-10-31' }), 'the write did not hold the meeting on its day. Hold a scheduled meeting.')
   assert.equal(await guard('cancels', { meeting: 'ag-2026-10-31' }), 'the write did not cancel the meeting on its day. Cancel a scheduled meeting.')
   for (const [day, says] of [

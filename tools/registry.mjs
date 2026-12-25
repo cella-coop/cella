@@ -594,7 +594,7 @@ export function registry(tree, app, from = 'apps/org/app.toml') {
   const installed = new Set(app.feats.filter((f) => tree.feats.has(f)))
   for (const [name, feat] of tree.feats) {
     if (feat.builtin && !installed.has(name)) {
-      errors.push(`${name} is builtin, in every coop's build: add it to ${from}'s feats`)
+      errors.push(`${name} is builtin, in every org's build: add it to ${from}'s feats`)
     }
   }
   for (const name of app.grafts.filter((g) => tree.grafts.has(g))) {
@@ -918,7 +918,7 @@ export function currencies(repo) {
 // and a fiscal year starting on a day every year has.
 export function judged(j, shown, held) {
   if (!j) {
-    return [`${shown} names no [jurisdiction]: name the coop's, with its country and base currency`]
+    return [`${shown} names no [jurisdiction]: name the org's, with its country and base currency`]
   }
   const out = []
   if (typeof j.country !== 'string' || !/^[A-Z]{2}$/.test(j.country)) {
@@ -931,7 +931,7 @@ export function judged(j, shown, held) {
     out.push(`${shown}'s [jurisdiction] locality is empty: name it, or leave it out`)
   }
   if (typeof j.currency !== 'string' || !held.has(j.currency)) {
-    out.push(`${shown}'s [jurisdiction] currency is ${j.currency ?? 'missing'}: name the coop's base currency by an ISO 4217 code the notary holds, EUR`)
+    out.push(`${shown}'s [jurisdiction] currency is ${j.currency ?? 'missing'}: name the org's base currency by an ISO 4217 code the notary holds, EUR`)
   }
   if (j.rounding !== undefined && !ROUNDINGS.includes(j.rounding)) {
     out.push(`${shown}'s [jurisdiction] rounding is ${j.rounding}: name one of ${ROUNDINGS.join(', ')}, or leave it out for half-away-from-zero`)
@@ -986,7 +986,7 @@ export function lacking(repo, app, country) {
   return app.feats.flatMap((name) => {
     const kept = countriesOf(modelsOf(repo, name))
     return kept && !kept.includes(country)
-      ? [`${name} holds no data for ${country}, the coop's country, only for ${kept.join(', ')}: add its jurisdictions/${country.toLowerCase()}.ts, or leave it out of app.toml`]
+      ? [`${name} holds no data for ${country}, the org's country, only for ${kept.join(', ')}: add its jurisdictions/${country.toLowerCase()}.ts, or leave it out of app.toml`]
       : []
   })
 }

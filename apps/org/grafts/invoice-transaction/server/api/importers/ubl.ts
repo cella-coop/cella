@@ -37,7 +37,7 @@ export const ubl: Importer = {
       const read = fromUbl(text, rounding, country)
       label = read.id
       if (read.currency !== base) {
-        return [{ line: 1, label, op, refused: `it is in ${read.currency}, and the coop issues its invoices in ${base}` }]
+        return [{ line: 1, label, op, refused: `it is in ${read.currency}, and the org issues its invoices in ${base}` }]
       }
       const lines = read.lines.map((l, n): Line => ({ description: l.description, quantity: l.quantity, unit_price: l.unit_price, vat_rate: percent(l.vat_rate, n + 1) }))
       const { rows: [{ today }] } = await db.query<{ today: string }>("SELECT to_char(cella.verdict_date(), 'YYYY-MM-DD') AS today")
@@ -46,7 +46,7 @@ export const ubl: Importer = {
       }
       const { rows: series } = await db.query<{ name: string }>('SELECT name FROM invoice.numbering WHERE until IS NULL OR next <= until ORDER BY name DESC LIMIT 1')
       if (!series[0]) {
-        return [{ line: 1, label, op, refused: 'the coop has no invoice series to number it in' }]
+        return [{ line: 1, label, op, refused: 'the org has no invoice series to number it in' }]
       }
       const input = {
         series: series[0].name,

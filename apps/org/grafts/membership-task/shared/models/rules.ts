@@ -20,7 +20,7 @@ export interface Assigning {
 export const held = rule<Assigning>({
   on: 'membership-task:task:assign',
   when: (s) => s.task.exists(),
-  refuse: { reason: 'no task {named}', fix: 'Name a task the coop holds.' },
+  refuse: { reason: 'no task {named}', fix: 'Name a task the org holds.' },
 })
 
 // In the order its guard tries them: the first that refuses says why.

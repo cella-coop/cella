@@ -32,7 +32,7 @@ const carrying = (input: Carrying, open: Open, actor: string): Write<Carried> =>
     const founded = await input.load(tx)
     const { carried, refs } = await open(tx).carried()
     if (!reads({ n: 1, op, actor, date: '', payload: { carried }, v: versions })) {
-      throw refusal('the founding carries no rows, so no fold rebuilds the state it holds', 'found the coop on a database its migrations made')
+      throw refusal('the founding carries no rows, so no fold rebuilds the state it holds', 'found the org on a database its migrations made')
     }
     return { form: input.form, template: input.template ?? null, motion: input.motion, from: input.from, founded, carried, refs }
   },
@@ -183,7 +183,7 @@ export const founding = (input: Founding, open: Open, actor: string): Write<Foun
 // refused by its place before anything is signed.
 export async function found(items: readonly Founding[], deps: Deps, open: Open, o: { atomic?: boolean } = {}): Promise<Called<Founded>> {
   if (items.length > 1) {
-    const reason = `a coop is founded once: a call of ${items.length} foundings founds none`
+    const reason = `an org is founded once: a call of ${items.length} foundings founds none`
     return { applied: [], refused: items.map((_, item) => ({ item, reason, fix: 'Call with one founding.' })), entry: null }
   }
   return call(deps, op, atomic(actions[op], o.atomic), items.map((i) => founding(i, open, deps.actor)))

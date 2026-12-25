@@ -56,7 +56,7 @@ test('a mandate on the members of Web is held by every seat in Web, a member, a 
   try {
     await grant('members:web', 'publish-post', null, 'm-web-members')
     assert.equal(await may(ana, 'publish-post', 'web'), true, 'a member of Web holds it')
-    assert.equal(await may(bo, 'publish-post', 'brand'), true, 'Web\'s lead holds it too, its scope the whole coop')
+    assert.equal(await may(bo, 'publish-post', 'brand'), true, 'Web\'s lead holds it too, its scope the whole org')
     assert.equal(await may(cy, 'publish-post', 'brand'), false, 'a seat in Brand holds none of Web\'s members\'')
     assert.deepEqual(
       (await db.query(`SELECT h.circle FROM circle_person.holds($1, $2) h JOIN circle.mandate m ON m.id = h.mandate WHERE m.policy = 'm-web-members'`, [ana, day])).rows,

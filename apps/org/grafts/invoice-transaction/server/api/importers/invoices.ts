@@ -61,7 +61,7 @@ export const invoices: Importer = {
     }
     return [...groups].map(([key, g]): Imported => {
       if (!series[0]) {
-        return { line: g.line, label: key, op: 'invoice:invoice:issue', refused: 'the coop has no invoice series to number it in' }
+        return { line: g.line, label: key, op: 'invoice:invoice:issue', refused: 'the org has no invoice series to number it in' }
       }
       if (g.unread || !g.bill_to) {
         return { line: g.line, label: key, op: 'invoice:invoice:issue', refused: g.unread ?? 'an invoice bills a client' }

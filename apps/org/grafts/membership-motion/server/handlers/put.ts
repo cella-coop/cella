@@ -19,7 +19,7 @@ export async function put(input: Asking, deps: Deps, open: Open): Promise<Settle
   const circle = input.kind === 'seat' || input.kind === 'unseat' ? String(input.args.circle) : null
   const found = await open(deps.db).deciding(circle, text(input.args.member), text(input.args.role))
   if (!found) {
-    throw new Error('no circle decides this: the coop has no assembly')
+    throw new Error('no circle decides this: the org has no assembly')
   }
   const who = found.member ?? String(input.args.member)
   const as = found.role ? ` as ${found.role}` : ''

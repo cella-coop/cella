@@ -331,7 +331,7 @@
     ...(shell.lens
       ? [
           { label: `Save to ${shell.lens.name}`, onselect: () => keep(c, false) },
-          { label: 'Publish to the coop', onselect: () => keep(c, true) },
+          { label: 'Publish to the org', onselect: () => keep(c, true) },
         ]
       : []),
     rule,

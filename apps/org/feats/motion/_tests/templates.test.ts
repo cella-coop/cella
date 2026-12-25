@@ -117,12 +117,12 @@ test('a template is refused for a coop its founding names another form of, namin
     assert.ok('refused' in e)
     return e.refused
   }
-  const named = { reason: "`scop-sarl-fr` is not this coop's form: its founding names `cta-es`", fix: 'Generate the template of `cta-es`.' }
+  const named = { reason: "`scop-sarl-fr` is not this org's form: its founding names `cta-es`", fix: 'Generate the template of `cta-es`.' }
   assert.deepEqual(refused({ form: 'cta-es', policies: [] }), named, 'a coop that ended every default keeps its form')
   assert.deepEqual(
     refused({ form: 'cta-es', policies: [{ id: 'm-2026-001/1', legal: 'x', protected: null, takes: 'cta-es:consent' }, { id: 'm-2026-002/1', legal: 'y', protected: null, takes: 'scop-sarl-fr:consent' }] }),
     named,
     'a default of the requested form among its policies lets no other form in',
   )
-  assert.deepEqual(refused({ form: null, policies: [] }), { reason: "the coop's log holds no founding naming its form", fix: 'Found it from the template instead.' })
+  assert.deepEqual(refused({ form: null, policies: [] }), { reason: "the org's log holds no founding naming its form", fix: 'Found it from the template instead.' })
 })

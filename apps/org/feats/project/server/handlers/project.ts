@@ -54,7 +54,7 @@ const creating = (input: Create, open: OpenProjects): Write<Created> => {
       const port = open(tx)
       const { taken, circle, base, by } = await port.claim(id, input.circle || null)
       if (!circle) {
-        throw refusal(`no circle ${input.circle}: a project names its circle by its id`, 'Choose a circle the coop has, by its id.')
+        throw refusal(`no circle ${input.circle}: a project names its circle by its id`, 'Choose a circle the org has, by its id.')
       }
       if (taken) {
         throw refusal(`a project ${id} exists already`)

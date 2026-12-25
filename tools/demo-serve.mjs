@@ -871,7 +871,7 @@ function prepare(res, { again = false, found = false } = {}) {
     notice: false,
     lines: [
       ...(again ? ['Your earlier copy was reset.'] : []),
-      found ? '<span role="status">Loading a coop to found…</span>' : '<span role="status">Loading demo environment…</span>',
+      found ? '<span role="status">Loading an org to found…</span>' : '<span role="status">Loading demo environment…</span>',
       '<noscript>Loading it needs JavaScript.</noscript><span id="state"></span>',
     ],
     script: `<script>
@@ -945,7 +945,7 @@ function unreset(res, status, why, { back = 'Back to your copy', headers = {} } 
 }
 
 // What `/found` says where the front was given no unfounded template.
-const NO_FOUNDING = 'This demo founds no coop: it holds no unfounded template.'
+const NO_FOUNDING = 'This demo founds no org: it holds no unfounded template.'
 
 // What a browser back in a full room is told, by the loading page's
 // poll of `/_demo/start`, which shows it and asks again.
@@ -1005,13 +1005,13 @@ async function handle(req, res) {
   if (path === '/found') {
     req.resume()
     if (!unfounded) {
-      return page(res, 404, { title: 'No coop to found', lines: [NO_FOUNDING, '<a href="/">Back to the demo</a>'] })
+      return page(res, 404, { title: 'No org to found', lines: [NO_FOUNDING, '<a href="/">Back to the demo</a>'] })
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       return plain(res, 405, 'The founding door is opened, never posted to.')
     }
     if (door(copy, unfounded) === 'enter') {
-      return plain(res, 303, 'Your coop to found.', { location: '/' })
+      return plain(res, 303, 'Your org to found.', { location: '/' })
     }
     return prepare(res, { found: true })
   }

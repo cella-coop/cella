@@ -91,7 +91,7 @@ pub enum Command {
         erasures: Option<PathBuf>,
     },
 
-    /// Load a mock coop from apps/org/fixtures
+    /// Load a mock org from apps/org/fixtures
     Seed {
         /// The fixture's directory name, such as lanterne
         fixture: String,
@@ -151,14 +151,14 @@ pub enum Command {
         #[arg(long, value_name = "URL", requires = "prod")]
         url: Option<String>,
 
-        /// Serve a demo, a mock coop's scope and never a real one's: the sign-in offers its fixture members, each marked as a demo member, and every page wears the demo's banner
+        /// Serve a demo, a mock org's scope and never a real one's: the sign-in offers its fixture members, each marked as a demo member, and every page wears the demo's banner
         #[arg(long, requires = "prod")]
         demo: bool,
     },
 
-    /// The MCP shell beside an agent: the coop's calls as tools over stdio, each write signed by the agent's own key, which the Secret Service keeps
+    /// The MCP shell beside an agent: the org's calls as tools over stdio, each write signed by the agent's own key, which the Secret Service keeps
     Mcp {
-        /// The coop's server, such as https://lanterne.cella.coop; CELLA_SERVER unless given
+        /// The org's server, such as https://lanterne.cella.coop; CELLA_SERVER unless given
         #[arg(long, value_name = "URL")]
         server: Option<String>,
 
@@ -173,9 +173,9 @@ pub enum Command {
         command: Demo,
     },
 
-    /// Build the shell for production into apps/org/core/shells/web/build, its registry what a coop's app.toml makes
+    /// Build the shell for production into apps/org/core/shells/web/build, its registry what an org's app.toml makes
     Build {
-        /// The coop's app.toml, apps/org/app.toml unless given
+        /// The org's app.toml, apps/org/app.toml unless given
         #[arg(long)]
         app: Option<PathBuf>,
     },
@@ -188,9 +188,9 @@ pub enum Command {
     },
 
     #[cfg(feature = "dev")]
-    /// Write the shell's registry and the plugin barrels from a coop's app.toml, refusing one that names what the tree lacks, leaves out a builtin feat, names a graft without its feats or leaves out a graft whose feats it installs
+    /// Write the shell's registry and the plugin barrels from an org's app.toml, refusing one that names what the tree lacks, leaves out a builtin feat, names a graft without its feats or leaves out a graft whose feats it installs
     Registry {
-        /// The coop's app.toml, apps/org/app.toml unless given
+        /// The org's app.toml, apps/org/app.toml unless given
         #[arg(long)]
         app: Option<PathBuf>,
         /// Print the registry's view of a jurisdiction, its pack, by its ISO 3166-1 code: what each installed slice holds for it, level by level; it writes nothing
@@ -339,7 +339,7 @@ pub enum Part {
     Lock,
     /// The feat tree's dependencies, imports, actions and SQL boundaries, and that the smoke set reaches every feat
     Feats,
-    /// The mock coops balance, their links resolve, and they show every feature and every circle a slice of its own
+    /// The mock orgs balance, their links resolve, and they show every feature and every circle a slice of its own
     Fixtures,
     /// The shell's registry is what apps/org/app.toml makes, and the registry refuses nothing in it
     Registry,
@@ -385,7 +385,7 @@ pub enum Db {
         #[arg(long)]
         db: Option<String>,
 
-        /// Also load a mock coop from apps/org/fixtures, such as lanterne
+        /// Also load a mock org from apps/org/fixtures, such as lanterne
         #[arg(long, value_name = "FIXTURE")]
         seed: Option<String>,
     },

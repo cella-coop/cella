@@ -30,7 +30,7 @@ export async function chosen(db: Db, c: Chosen, keys: ReadonlyMap<string, { key:
     return made
   }
   if (c.founders.length === 0) {
-    return { refused: { reason: 'a coop is founded by its founders, and none is named', fix: 'Name each founder.' } }
+    return { refused: { reason: 'an org is founded by its founders, and none is named', fix: 'Name each founder.' } }
   }
   const t = made.template
   const struck = new Set(c.struck)
@@ -63,7 +63,7 @@ export async function chosen(db: Db, c: Chosen, keys: ReadonlyMap<string, { key:
     founders,
     root: { circle: 'ag', name: 'Assembly', purpose: 'every member, one vote', procedure: 'consent' },
     decides: {
-      title: 'Found the coop and adopt its statutes',
+      title: 'Found the org and adopt its statutes',
       body: `The founders adopt the statutes the template ${t.name} offers, as they kept and edited them.`,
       actions,
       stances: founders.map((f) => ({ member: f.address, stance: 'consent' as const })),

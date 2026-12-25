@@ -37,7 +37,7 @@ export const rules = [
   rule<Posted>({
     on: [approve, reimburse],
     when: (s) => s.expense.exists(),
-    refuse: { reason: 'no expense {named}', fix: 'Name an expense the coop holds.' },
+    refuse: { reason: 'no expense {named}', fix: 'Name an expense the org holds.' },
   }),
   rule<Posted>({
     on: [approve, reimburse],

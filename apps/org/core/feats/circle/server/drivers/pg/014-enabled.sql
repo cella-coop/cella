@@ -222,7 +222,7 @@ BEGIN ATOMIC
     WHEN jsonb_typeof(payload -> 'was') IS DISTINCT FROM 'boolean'
       THEN 'a feature''s write says whether it was enabled before. Say which, was true or false.'
     WHEN circle.enable_flaw(payload ->> 'circle', payload ->> 'feature') IS NOT NULL
-      THEN 'the circle ' || coalesce((payload ->> 'circle')::text, 'none') || ' or the feature ' || coalesce((payload ->> 'feature')::text, 'none') || ' is none there is to enable (' || coalesce(circle.enable_flaw(payload ->> 'circle', payload ->> 'feature')::text, 'none') || '). Enable a feature the coop installed in a circle there is.'
+      THEN 'the circle ' || coalesce((payload ->> 'circle')::text, 'none') || ' or the feature ' || coalesce((payload ->> 'feature')::text, 'none') || ' is none there is to enable (' || coalesce(circle.enable_flaw(payload ->> 'circle', payload ->> 'feature')::text, 'none') || '). Enable a feature the org installed in a circle there is.'
     WHEN (payload ->> 'was')::boolean = (payload ->> 'enabled')::boolean AND (payload ->> 'enabled')::boolean = TRUE
       THEN 'the circle ' || coalesce((payload ->> 'circle')::text, 'none') || ' enables the feature ' || coalesce((payload ->> 'feature')::text, 'none') || ' so already. Enable or disable another feature.'
     WHEN (payload ->> 'was')::boolean = (payload ->> 'enabled')::boolean AND (payload ->> 'enabled')::boolean = FALSE

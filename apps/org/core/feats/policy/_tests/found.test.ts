@@ -100,7 +100,7 @@ test('a policy taking no default of the form, one taken twice, one out of its or
   )
   assert.match(reason(await inside({ ...terms, defaults: [c, { ...a, protected: null }] })), /^action 4 of m-2041-001 takes scop-sarl-fr:adopt-policy, and does not read as it: scop-sarl-fr:adopt-policy is protected by /)
   assert.match(reason(await inside({ ...terms, defaults: [{ ...m, n: 1 }] })), /^the root, ag, decides by consent, which none of the founding's policies makes/)
-  assert.match(reason(await inside({ ...terms, defaults: [] })), /^a coop is founded with its first policies, and this founding adopts none/)
+  assert.match(reason(await inside({ ...terms, defaults: [] })), /^an org is founded with its first policies, and this founding adopts none/)
   assert.match(reason(await inside({ ...terms, form: 'none-xx', defaults: [c] })), /^the founding names none-xx, which no legal form cella offers defaults of/)
   assert.equal(await head(), 0)
   assert.deepEqual(await founded(), [])

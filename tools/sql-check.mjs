@@ -3326,7 +3326,7 @@ function contributions(view, aud, of, sums, names, selects, declared, fail) {
 function floor(view, aud, o, fail) {
   const f = aud.floor
   if (!f) {
-    fail(`${view} declares no floor: comment it 'audience: contributions to ${aud.contributions}, read by ${aud.feat}; floor <n> contributors, largest <p>%, two <q>%', the values its cells are released at where the coop's rule names none (architecture/sql.md, "Analytical contracts")`)
+    fail(`${view} declares no floor: comment it 'audience: contributions to ${aud.contributions}, read by ${aud.feat}; floor <n> contributors, largest <p>%, two <q>%', the values its cells are released at where the org's rule names none (architecture/sql.md, "Analytical contracts")`)
     return
   }
   if (!Number.isInteger(f.contributors) || f.contributors < 1 || f.contributors > 200) {

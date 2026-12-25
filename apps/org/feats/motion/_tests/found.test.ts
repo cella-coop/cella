@@ -107,7 +107,7 @@ test('a founding motion with no stance, a stance given twice, one consent does n
   assert.match(reason(await inside({ ...motion, stances: [] })), /^a founding motion is decided by its founders, and this one carries no stance/)
   assert.match(reason(await inside({ ...motion, stances: [motion.stances[0], motion.stances[0]] })), /^stances 1 and 2 are one founder's, given twice/)
   assert.match(reason(await inside({ ...motion, stances: [{ member: ana, stance: 'for' }] })), /^stance 1 is for, which consent does not count/)
-  assert.match(reason(await inside({ ...motion, procedure: 'unanimity' })), /^the founding motion is decided by unanimity, which is no procedure of the coop's/)
+  assert.match(reason(await inside({ ...motion, procedure: 'unanimity' })), /^the founding motion is decided by unanimity, which is no procedure of the org's/)
   assert.match(
     reason(await inside({ ...motion, stances: [...motion.stances, { member: cy, stance: 'consent' }] })),
     /^stance 3 is given by no one on the roll of m-2041-001, those consent calls in ag on 2041-03-01/,

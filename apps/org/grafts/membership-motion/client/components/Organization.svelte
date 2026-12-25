@@ -38,7 +38,7 @@
             args: (value: string) => ({ [`particulars_${name}`]: value }),
             labels: { [`particulars_${name}`]: `New ${named(labels[name])}` },
             says: (value: string, was: string) =>
-              value ? (was ? `Change the coop's ${named(labels[name])} to ${value}` : `Give the coop the ${named(labels[name])} ${value}`) : `Clear the coop's ${named(labels[name])}`,
+              value ? (was ? `Change the org's ${named(labels[name])} to ${value}` : `Give the org the ${named(labels[name])} ${value}`) : `Clear the org's ${named(labels[name])}`,
           },
         }))
       : [],
@@ -47,7 +47,7 @@
 
 <Section title="Particulars">
   {#if data.particulars}
-    <Settings {settings} decider={data.decider} where="The coop" />
+    <Settings {settings} decider={data.decider} where="The org" />
   {:else}
     <Note text="No particulars stand yet: the founding motion adopts them." />
   {/if}

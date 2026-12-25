@@ -40,7 +40,7 @@ const payment = 'invoice:invoice:payment'
 export const there = rule<Invoiced>({
   on: [issue, payment, void_],
   when: (s) => s.id.exists(),
-  refuse: { reason: 'no invoice {named}', fix: 'Name an invoice the coop holds.' },
+  refuse: { reason: 'no invoice {named}', fix: 'Name an invoice the org holds.' },
 })
 
 // `invoice.numbered`'s rules, in the order it tries them: the first that

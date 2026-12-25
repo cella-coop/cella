@@ -82,7 +82,7 @@ export const app: App = mounted('membership-motion/circles', [], [
     organization: {
       subgroup: 'Organization',
       title: 'Organization',
-      caption: 'What the coop is called and what its papers print, which a motion of the assembly changes.',
+      caption: 'What the org is called and what its papers print, which a motion of the assembly changes.',
       icon: icons.Buildings,
       block: Organization,
       properties: (d: Organized) => [

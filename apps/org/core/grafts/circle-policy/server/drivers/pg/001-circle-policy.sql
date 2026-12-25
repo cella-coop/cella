@@ -40,7 +40,7 @@ BEGIN ATOMIC
     WHEN num_nonnulls(v.role, v.circle, v.members_of) = 0
       THEN 'a mandate policy names its grantee, a role, as {role: finance}, the members of a circle, as {members: web}, or of every circle, as {members: every}, or a circle, as {circle: ag}, or a role every circle has in one circle, as {role: lead} and {circle: web}'
     WHEN 'person' IN (btrim(v.role), btrim(v.circle))
-      THEN 'person, the grantee no circle holds, holds only what the law gives a person over their own, which the jurisdiction pack grants: a mandate the coop grants names a role, as {role: finance}, the members of a circle, as {members: web}, or a circle, as {circle: ag}'
+      THEN 'person, the grantee no circle holds, holds only what the law gives a person over their own, which the jurisdiction pack grants: a mandate the org grants names a role, as {role: finance}, the members of a circle, as {members: web}, or a circle, as {circle: ag}'
     WHEN v.members_of IS NOT NULL AND num_nonnulls(v.role, v.circle) > 0
       THEN 'a mandate has one grantee: the members of a circle, as {members: web}, name no role and no circle beside them'
     WHEN v.members_of IS NOT NULL AND NOT EXISTS (SELECT FROM circle.grantee g WHERE g.id = circle.members_of(CASE btrim(v.members_of) WHEN 'every' THEN '*' ELSE btrim(v.members_of) END) AND g.kind = 'members')
@@ -55,11 +55,11 @@ BEGIN ATOMIC
     WHEN v."limit" IS NOT NULL AND (SELECT t.type FROM policy.typed('limit', v."limit") t) <> 'amount'
       THEN 'a limit is an amount, as 3 000 €, not ' || v."limit"
     WHEN v."limit" IS NOT NULL AND (SELECT t.currency FROM policy.typed('limit', v."limit") t) <> cella.base()
-      THEN 'a limit is in the coop''s base currency, ' || cella.base() || ', which every write it caps is in, not ' || v."limit"
+      THEN 'a limit is in the org''s base currency, ' || cella.base() || ', which every write it caps is in, not ' || v."limit"
     WHEN v.budget IS NOT NULL AND (SELECT t.type FROM policy.typed('budget', v.budget) t) <> 'amount'
       THEN 'a budget is an amount, as 1 000 €, not ' || v.budget
     WHEN v.budget IS NOT NULL AND (SELECT t.currency FROM policy.typed('budget', v.budget) t) <> cella.base()
-      THEN 'a budget is in the coop''s base currency, ' || cella.base() || ', which every write it caps is in, not ' || v.budget
+      THEN 'a budget is in the org''s base currency, ' || cella.base() || ', which every write it caps is in, not ' || v.budget
     WHEN (v.budget IS NULL) <> (v.per IS NULL) OR v.per NOT IN ('month', 'year') THEN 'a budget runs per month or per year'
     WHEN v.procedure IS NOT NULL AND btrim(v.procedure) !~ '^[a-z][a-z-]*$'
       THEN 'a mandate names its procedure in lower case, as {procedure: ordinary}, not ' || v.procedure
@@ -108,7 +108,7 @@ BEGIN ATOMIC
     WHEN v."limit" IS NOT NULL AND (SELECT t.type FROM policy.typed('limit', v."limit") t) <> 'amount'
       THEN 'a limit is an amount, as 3 000 €, not ' || v."limit"
     WHEN v."limit" IS NOT NULL AND (SELECT t.currency FROM policy.typed('limit', v."limit") t) <> cella.base()
-      THEN 'a limit is in the coop''s base currency, ' || cella.base() || ', which every write it caps is in, not ' || v."limit"
+      THEN 'a limit is in the org''s base currency, ' || cella.base() || ', which every write it caps is in, not ' || v."limit"
   END
   FROM (
     SELECT marked ->> 'right' AS "right", marked ->> 'power' AS power, marked ->> 'limit' AS "limit"
@@ -493,7 +493,7 @@ BEGIN ATOMIC
     WHEN NOT coalesce(marked, '{}') ? 'human_only' THEN NULL
     WHEN x.other IS NOT NULL THEN 'a human-only rule marks the commands only a person makes, not ' || x.other
     WHEN human_only_flaw.issuer IS DISTINCT FROM circle.assembly()
-      THEN 'which commands only a person makes is the coop''s, and ' || coalesce(human_only_flaw.issuer, 'a circle')
+      THEN 'which commands only a person makes is the org''s, and ' || coalesce(human_only_flaw.issuer, 'a circle')
         || ' is not its assembly: the assembly adopts a human-only rule'
     WHEN cardinality(circle_policy.commands(marked ->> 'human_only')) = 0
       THEN 'a human-only rule names the commands only a person makes, as {human_only: motion:motion:vote}'
@@ -691,7 +691,7 @@ BEGIN ATOMIC
       JOIN circle.particulars s ON s.policy = r.id
       WHERE (s.name, s.legal_name, s.form, s.capital, s.siren, s.rcs, s.vat, s.qst, s.seat, s.logo, s."from", s.until)
         IS NOT DISTINCT FROM (v.name, v.legal_name, v.form, v.capital, v.siren, v.rcs, v.vat, v.qst, v.seat, v.logo, v."from", v.until)
-    ) THEN r.id || ' sets no particulars the coop''s papers read: its values are copied as it is adopted'
+    ) THEN r.id || ' sets no particulars the org''s papers read: its values are copied as it is adopted'
     WHEN EXISTS (SELECT FROM circle.particulars s WHERE s.policy = r.id) AND NOT EXISTS (SELECT FROM circle_policy.particulars_of(r.id))
       THEN r.id || ' marks no particulars, and sets some'
     WHEN r.kind = 'rule' AND EXISTS (SELECT FROM circle_policy.setting_marked(r.id)) AND NOT EXISTS (

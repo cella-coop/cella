@@ -97,7 +97,7 @@ BEGIN ATOMIC
   SELECT CASE
     WHEN c.id IS NULL THEN 'no comment ' || coalesce(p.comment::text, 'none') || '. Name a comment on the project.'
     WHEN r.parent IS NOT NULL THEN 'comment ' || coalesce(c.parent::text, 'none') || ' is a reply. Reply to its root, comment ' || coalesce(r.parent::text, 'none') || '.'
-    WHEN u.person IS NOT NULL THEN 'a mention names no one the coop knows. Mention someone the picker offers.'
+    WHEN u.person IS NOT NULL THEN 'a mention names no one the org knows. Mention someone the picker offers.'
     WHEN c.author IS DISTINCT FROM cella.actor() THEN 'the actor may not post as another person, and a comment is its author''s own. Post it as yourself.'
     WHEN c.project IS DISTINCT FROM p.project OR c.parent IS DISTINCT FROM p.parent OR c.text IS DISTINCT FROM p.text
       THEN 'comment ' || coalesce(c.id::text, 'none') || ' was posted otherwise than its payload names. Post the comment the payload names.'

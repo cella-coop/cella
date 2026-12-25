@@ -239,7 +239,7 @@
     {:else}
     <div class="top">
     <div class="coop">
-      <Popover label="Coop: {scope.name}{working ? ` / ${working.name}` : ''}">
+      <Popover label="Organization: {scope.name}{working ? ` / ${working.name}` : ''}">
         {#snippet trigger()}
           <Logo name={scope.name} logo={scope.logo} />
           <!-- Through a circle, the circle is the name and the coop its
@@ -254,7 +254,7 @@
         <!-- The coop and its circles are one radio group: the coop, whose
              root is the assembly, chooses the assembly, a circle chooses itself,
              and every collection reads the one chosen's own records. -->
-        <form method="post" action="/lens" class="list" role="group" aria-label="Coop">
+        <form method="post" action="/lens" class="list" role="group" aria-label="Organization">
           <input type="hidden" name="back" value={back} />
           <button role="menuitemradio" aria-checked={!working} class="item" name="lens" value={root?.id ?? ''}>
             <Logo name={scope.name} logo={scope.logo} size="sm" />

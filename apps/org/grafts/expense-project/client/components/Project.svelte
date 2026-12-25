@@ -15,7 +15,7 @@
 
 <Panel title="Billed on to" icon={icons.Briefcase}>
   <Form id={form} action="rebill" bare reset={false}>
-    <Field label="Project" name="project" {options} value={data.project ?? ''} placeholder={data.restricted ? 'Restricted' : 'the coop’s own'} />
+    <Field label="Project" name="project" {options} value={data.project ?? ''} placeholder={data.restricted ? 'Restricted' : 'the org’s own'} />
   </Form>
   {#snippet actions()}
     <Button type="submit" {form} lead={verb('File')}>File</Button>

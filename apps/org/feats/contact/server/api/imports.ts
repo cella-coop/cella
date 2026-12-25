@@ -38,7 +38,7 @@ export const contacts: Importer = {
       }
       const same = held.find((c) => c.id === id || slug(c.name ?? '') === id)
       if (same) {
-        return { line, label, op: 'contact:contact:add', refused: `the coop holds this contact already, as ${same.id}` }
+        return { line, label, op: 'contact:contact:add', refused: `the org holds this contact already, as ${same.id}` }
       }
       const email = (fields.email ?? '').trim() || null
       if (kind === 'person' && !email) {

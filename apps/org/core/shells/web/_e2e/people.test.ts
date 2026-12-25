@@ -270,7 +270,7 @@ test('Inès\'s member page lists what joining asks of her and reads back what sh
     'Inès holds no shares yet',
     'the work share goes to the workers, 100 % by pay, and 50 % of each associate\'s part buys them shares, blocked five years',
     'the first repayment 12 months after they leave, in 3 yearly repayments',
-    'Where Inès sits, and what Inès decides there, is the coop',
+    'Where Inès sits, and what Inès decides there, is the org',
   ]) {
     assert.ok(rights.includes(says), `owning and deciding says ${says}`)
   }

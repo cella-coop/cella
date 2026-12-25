@@ -1,6 +1,6 @@
 +++
 title = "account-motion"
-updated = 2026-12-22
+updated = 2026-12-25
 +++
 
 The statutes' capital terms, a rule the members adopt by motion, and the

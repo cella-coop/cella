@@ -63,7 +63,7 @@ test('a mandate granted to person is held by every person the coop knows, in no 
     assert.deepEqual(await held(ana), [{ circle: null, within: null, record: null }], 'Ana holds it, with no seat')
     assert.deepEqual(await held(bo), [{ circle: null, within: null, record: null }], 'Bo, in no circle, holds it too')
     assert.deepEqual(await held(bot), [], 'an agent holds none of what the law gives a person')
-    assert.deepEqual(await held('nobody@example.org'), [], 'nor does an address the coop does not know')
+    assert.deepEqual(await held('nobody@example.org'), [], 'nor does an address the org does not know')
     await db.query(`UPDATE circle.mandate SET revoked = '2026-05-01' WHERE policy = 'm-person'`)
     assert.deepEqual(await held(ana), [], 'a revoked one is held by no one from its day')
   } finally {
@@ -183,11 +183,11 @@ test('a holder-scoped mandate is no wider than one on the whole coop or another 
         `SELECT circle.wider('claim-expense', 'members:web', NULL, NULL, NULL, $1, '2026-02-01', NULL, $2) AS w`,
         [scope, await id(parent)],
       )).rows[0].w
-    assert.equal(await wider('holder', 'm-whole'), null, 'under the whole coop')
+    assert.equal(await wider('holder', 'm-whole'), null, 'under the whole org')
     assert.equal(await wider('holder', 'm-holder'), null, 'under another holder-scoped one')
     assert.equal(await wider('holder', 'm-web'), 'it covers its holder\'s own records, wider than its parent, which covers web alone', 'its own records may be of any circle')
     assert.equal(await wider('web', 'm-holder'), 'it covers web, wider than its parent, which covers its holder\'s own records alone')
-    assert.equal(await wider(null, 'm-holder'), 'it covers the whole coop, wider than its parent, which covers its holder\'s own records alone')
+    assert.equal(await wider(null, 'm-holder'), 'it covers the whole org, wider than its parent, which covers its holder\'s own records alone')
   } finally {
     await db.query('ROLLBACK')
   }

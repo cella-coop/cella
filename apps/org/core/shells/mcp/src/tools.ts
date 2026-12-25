@@ -114,7 +114,7 @@ export const tools: Tool[] = [
   {
     name: 'calls',
     description:
-      'Lists what this coop serves: each command as feat/verb with its op, whether it takes items and the forms that run it; each query by its path and arguments; each collection. Call it first.',
+      'Lists what this org serves: each command as feat/verb with its op, whether it takes items and the forms that run it; each query by its path and arguments; each collection. Call it first.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     async run(session) {
       const res = await session.request('GET', '/api/openapi.json')

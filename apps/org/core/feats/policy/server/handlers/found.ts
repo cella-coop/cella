@@ -32,10 +32,10 @@ export const founding = (input: Found, open: Open): Write<Founded> => ({
     const register = open(tx)
     const logged = await register.logged()
     if (logged > 0) {
-      throw refusal(`the first policies come in with the founding, the log's first entry; the log holds ${logged} already`, 'Found the coop on an empty log.')
+      throw refusal(`the first policies come in with the founding, the log's first entry; the log holds ${logged} already`, 'Found the org on an empty log.')
     }
     if (input.defaults.length === 0) {
-      throw refusal('a coop is founded with its first policies, and this founding adopts none', `Take the defaults of ${input.form}.`)
+      throw refusal('an org is founded with its first policies, and this founding adopts none', `Take the defaults of ${input.form}.`)
     }
     const offered = await register.offered(input.form)
     if (offered.length === 0) {

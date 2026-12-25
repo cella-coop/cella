@@ -118,5 +118,5 @@ export const residual = {
   sub: 'no setting turns this on',
   values: [] as { label: string; value: string }[],
   badge: { label: 'Not checked', tone: 'warning' as Tone },
-  text: 'Hiding a total inside one report is not enough if another report, or the same report another month, lets someone subtract it back. The coop’s books do not check reports against each other, and no setting stops someone using what they know outside the books.',
+  text: 'Hiding a total inside one report is not enough if another report, or the same report another month, lets someone subtract it back. The org’s books do not check reports against each other, and no setting stops someone using what they know outside the books.',
 }

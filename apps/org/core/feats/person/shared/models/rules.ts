@@ -77,7 +77,7 @@ const revoke = 'person:device:revoke'
 export const known = rule<Profiling>({
   on: profile,
   when: (s) => s.person.exists(),
-  refuse: { reason: 'no such person', fix: 'Name a person the coop knows.' },
+  refuse: { reason: 'no such person', fix: 'Name a person the org knows.' },
 })
 export const ownProfile = rule<Profiling>({
   on: profile,
@@ -115,7 +115,7 @@ export const enrolledHere = rule<Enrolling>({
 export const held = rule<Revoking>({
   on: revoke,
   when: (s) => s.key.exists(),
-  refuse: { reason: 'no device {named} is enrolled', fix: 'Name a device the coop holds.' },
+  refuse: { reason: 'no device {named} is enrolled', fix: 'Name a device the org holds.' },
 })
 export const ownDevice = rule<Revoking>({
   on: revoke,

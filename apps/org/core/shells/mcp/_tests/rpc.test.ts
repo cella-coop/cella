@@ -89,6 +89,6 @@ test('an unknown method, an unknown tool and a line that is no JSON are refused;
 })
 
 test('it refuses to start without its server, its agent or a keystore that answers', async () => {
-  await assert.rejects(client('', scribe, keys.env.DBUS_SESSION_BUS_ADDRESS), /exited 2: cella mcp: name the coop’s server/)
+  await assert.rejects(client('', scribe, keys.env.DBUS_SESSION_BUS_ADDRESS), /exited 2: cella mcp: name the org’s server/)
   await assert.rejects(client(server.base, scribe, 'unix:path=/nonexistent/bus'), /exited 2: cella mcp: no keystore answers: the Secret Service said/)
 })

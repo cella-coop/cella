@@ -48,5 +48,5 @@ test('a year is drafted under adopted terms, its shares making its whole surplus
   await db.query('SAVEPOINT approved')
   await assert.rejects(db.query(`UPDATE returns.distribution SET surplus = cella.amount(1) WHERE id = '1960'`), /the 1960 surplus was approved on 2026-10-20/)
   await db.query('ROLLBACK TO approved')
-  assert.equal(await guard('returns.drafts', { year: 1999, surplus: 1 }), 'no distribution for 1999. Name a year the coop drafted a distribution for.')
+  assert.equal(await guard('returns.drafts', { year: 1999, surplus: 1 }), 'no distribution for 1999. Name a year the org drafted a distribution for.')
 })

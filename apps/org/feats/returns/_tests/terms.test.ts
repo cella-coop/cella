@@ -135,7 +135,7 @@ test('terms are copied from the rule, never over a year already approved, and ne
     )
     assert.equal(await guard('returns.adopts', { policy: 'm-2026-020/2', terms: 'm-2026-020-2' }), null)
     assert.equal(await guard('returns.copies', { policy: 'm-2026-020/2' }), null)
-    assert.equal(await guard('returns.adopts', { policy: 'm-2026-020/9' }), 'no terms copy m-2026-020/9. Name a rule the coop adopted.')
+    assert.equal(await guard('returns.adopts', { policy: 'm-2026-020/9' }), 'no terms copy m-2026-020/9. Name a rule the org adopted.')
     assert.equal(await adopt(rule(work('100 %', '0 %')), 3, '2018-01-01'), 'm-2026-020-3')
     assert.equal(await guard('returns.adopts', { policy: 'm-2026-020/3', terms: 'm-2026-020-3' }), 'm-2026-020-3 would govern 2018, whose distribution is approved. Adopt terms from a year not yet approved.')
     await db.query('SAVEPOINT s')

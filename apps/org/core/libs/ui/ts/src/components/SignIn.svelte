@@ -209,7 +209,7 @@
         <Icon icon={Warning} size="1.1rem" />
         <h2 id="fx" class="label">{demo ? 'Demo members' : 'Test accounts'}</h2>
       </div>
-      <p class="hint">Pick anyone to look around. A real coop has no such list: members sign in from their own devices.</p>
+      <p class="hint">Pick anyone to look around. A real org has no such list: members sign in from their own devices.</p>
       <div class="list">
         {#each fixtures as f (f.address)}
           {const k = $derived(keys.get(f.address))}

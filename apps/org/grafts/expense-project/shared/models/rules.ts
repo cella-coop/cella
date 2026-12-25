@@ -30,7 +30,7 @@ const rebill = 'expense-project:expense:rebill'
 export const known = rule<Rebilling>({
   on: rebill,
   when: (s) => s.id.exists(),
-  refuse: { reason: 'no expense {named}', fix: 'Name an expense the coop holds.' },
+  refuse: { reason: 'no expense {named}', fix: 'Name an expense the org holds.' },
 })
 
 // In the order its guard tries them: the first that refuses says why.
@@ -49,7 +49,7 @@ export const rules = [
   rule<Rebilling>({
     on: rebill,
     when: (s) => s.project.exists(),
-    refuse: { reason: 'no project {under}', fix: 'Name a project the coop holds.' },
+    refuse: { reason: 'no project {under}', fix: 'Name a project the org holds.' },
   }),
   rule<Rebilling>({
     on: rebill,

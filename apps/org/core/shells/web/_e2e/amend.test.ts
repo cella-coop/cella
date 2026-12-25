@@ -177,9 +177,9 @@ test('an arrangement is refused at its proposal where it is no root\'s, its circ
   const refused = async (kind: string, args: Record<string, string>, circle = 'ag', by = camille) => reason(await arranging(args, circle, by, kind))
   const layout = (await one<{ f: string }>(`SELECT circle.features('ag') AS f`)).f
   const moved = layout.replace('Work: project.projects, ', 'Work: ').replace('Organization: ', 'Organization: project.projects, ')
-  assert.match(await refused('arrange-features', { circle: 'web', features: 'Work: project' }, 'web', lea), /web is no root: the coop's features are arranged at ag, and web shows groups of them and hides menu items in them/)
+  assert.match(await refused('arrange-features', { circle: 'web', features: 'Work: project' }, 'web', lea), /web is no root: the org's features are arranged at ag, and web shows groups of them and hides menu items in them/)
   assert.match(await refused('arrange-features', { circle: 'ag', features: moved }, 'web', lea), /web holds arrange-features by no mandate covering ag: put the arrangement to ag, which holds it over ag/)
-  assert.match(await refused('arrange-features', { circle: 'ag', features: layout.replace('project.projects', 'tasks') }), /tasks is no menu item of a feature the coop has installed: name one as feature.collection, of account, bill, circle, .*, task, timesheet, transaction/)
+  assert.match(await refused('arrange-features', { circle: 'ag', features: layout.replace('project.projects', 'tasks') }), /tasks is no menu item of a feature the org has installed: name one as feature.collection, of account, bill, circle, .*, task, timesheet, transaction/)
   assert.match(await refused('arrange-features', { circle: 'ag', features: layout.replace('account.accounts, account.periods, account.terms', 'account') }), /account is a feature, no menu item: list the menu items that place it, as account.collection, as the layout does: account.accounts, account.periods, account.terms/)
   assert.match(await refused('arrange-features', { circle: 'ag', features: `${layout}, project.projects` }), /the features of ag name project.projects twice: list each once/)
   assert.match(await refused('arrange-features', { circle: 'ag', features: layout.replace('Work:', ' :') }), /a group of ag's features has a blank name: name it/)
@@ -187,8 +187,8 @@ test('an arrangement is refused at its proposal where it is no root\'s, its circ
   assert.match(await refused('arrange-features', { circle: 'ag', features: `${layout.replace('Work: project.projects, ', 'Work: ')}; Work: project.projects` }), /the features of ag list the Work group's apart: list them together/)
   assert.match(await refused('arrange-features', { circle: 'ag', features: layout.replaceAll(', ', ',') }), /the arrangement of ag changes nothing/)
   assert.match(await refused('show-group', { circle: 'web', group: 'payments', shown: 'yes' }, 'brand'), /brand holds arrange-features by no mandate covering web: put the arrangement to web/)
-  assert.match(await refused('show-group', { circle: 'ag', group: 'work', shown: 'no' }), /ag is the root, which shows every feature of the coop's layout: arrange the layout instead/)
-  assert.match(await refused('show-group', { circle: 'web', group: 'money', shown: 'yes' }), /no group money in the coop's layout: show one of organization, work, books, payments, membership/)
+  assert.match(await refused('show-group', { circle: 'ag', group: 'work', shown: 'no' }), /ag is the root, which shows every feature of the org's layout: arrange the layout instead/)
+  assert.match(await refused('show-group', { circle: 'web', group: 'money', shown: 'yes' }), /no group money in the org's layout: show one of organization, work, books, payments, membership/)
   assert.match(await refused('show-group', { circle: 'web', group: 'payments', shown: 'maybe' }), /say whether web shows payments: shown yes or no/)
   assert.match(await refused('show-group', { circle: 'web', group: 'work', shown: 'yes' }), /web shows work already: show or hide another group/)
   assert.match(await refused('hide-item', { circle: 'web', item: 'task', hidden: 'yes' }), /task is no menu item: name one as feature.collection/)
@@ -201,7 +201,7 @@ test('an arrangement is refused at its proposal where it is no root\'s, its circ
   const project = { kind: 'hide-item', args: { circle: 'web', item: 'project.projects', hidden: 'yes' } }
   assert.match(await twice([project, project]), /the motion sets whether web hides project.projects twice/)
   const arranged = { kind: 'arrange-features', args: { circle: 'ag', features: moved } }
-  assert.match(await twice([arranged, arranged], 'ag', camille), /the motion arranges the coop's features twice: carry it once/)
+  assert.match(await twice([arranged, arranged], 'ag', camille), /the motion arranges the org's features twice: carry it once/)
   assert.equal((await one<{ n: number }>(`SELECT count(*)::int AS n FROM motion.action WHERE kind IN ('arrange-features', 'show-group', 'hide-item', 'enable-feature')`)).n, 0, 'nothing was proposed')
 })
 
@@ -501,7 +501,7 @@ test('a close dropping a group of the layout while a write shows that group in a
     const [closed, shown] = await Promise.all([closing, showing])
     settled(closed)
     if (shown.state === 'refused') {
-      assert.match(shown.reason ?? '', /no group payments in the coop's layout/, 'the show is refused for its group gone')
+      assert.match(shown.reason ?? '', /no group payments in the org's layout/, 'the show is refused for its group gone')
     } else {
       assert.equal(shown.state, 'settled')
     }

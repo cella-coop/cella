@@ -213,7 +213,7 @@ test('a founder\'s next write passes the guards the founding\'s policies set', a
 test('a second founding is refused', async () => {
   const again = await found({ form: 'scop-sarl-fr', motion: 'm-2026-001', from: 'again', load: async () => ({}) }, as(su))
   assert.equal(again.state, 'refused')
-  assert.match((again as { reason: string }).reason, /a coop is founded once, as its log's first entry; the log holds 2 already/)
+  assert.match((again as { reason: string }).reason, /an org is founded once, as its log's first entry; the log holds 2 already/)
   assert.equal(await head(), 2)
 })
 

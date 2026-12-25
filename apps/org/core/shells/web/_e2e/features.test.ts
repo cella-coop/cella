@@ -249,7 +249,7 @@ eachBrowser((name, launch) => {
             await name_.press('Enter')
             await basket(page, 'Assembly').waitFor()
             const dialog = await review(page, 'Assembly')
-            assert.equal(await dialog.getByLabel('Title').inputValue(), 'Rearrange the coop\'s features', `${at}: its title says the change`)
+            assert.equal(await dialog.getByLabel('Title').inputValue(), 'Rearrange the org\'s features', `${at}: its title says the change`)
             await dialog.getByRole('button', { name: 'Propose it to Assembly' }).click()
             await dialog.waitFor({ state: 'hidden' })
             const { motion } = await one<{ motion: string }>(

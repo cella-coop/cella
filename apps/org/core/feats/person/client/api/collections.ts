@@ -9,7 +9,7 @@ import { columns } from '../components/devices.ts'
 // Everyone the coop knows.
 export const people = collection<Person>('people', {
   title: 'People',
-  caption: 'Everyone the coop knows: its members and its workers, each by the address they sign with.',
+  caption: 'Everyone the org knows: its members and its workers, each by the address they sign with.',
   // One person, as each record of it is; a circle wears a group.
   icon: icons.User,
   columns: [

@@ -120,7 +120,7 @@ test('a year is drafted with the shares evolve splits, drafted again, approved w
     distribution: '2024', motion: 'm-1', distributed: '2026-10-24', year: 2024, surplus: 50_000_01, currency: 'EUR',
   })
   assert.equal(reason(await write(as, distributing({ distribution: '2024', motion: 'm-1' }))), 'the 2024 surplus was distributed on 2026-10-24')
-  assert.equal(reason(await approve({ distribution: '1999', motion: 'm-1' }, as)), 'no distribution 1999. Name a year the coop drafted a distribution for.')
+  assert.equal(reason(await approve({ distribution: '1999', motion: 'm-1' }, as)), 'no distribution 1999. Name a year the org drafted a distribution for.')
 })
 
 test('a year not over is refused by returns\' rules, before anything is written', async () => {

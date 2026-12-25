@@ -39,5 +39,5 @@
   </Form>
   <Note text="Type the hours to add to a day and press Enter; the arrows move between days. Time on a project is billable." />
 {:else}
-  <Note text="Time is logged by employment, and the coop does not employ you." />
+  <Note text="Time is logged by employment, and the org does not employ you." />
 {/if}

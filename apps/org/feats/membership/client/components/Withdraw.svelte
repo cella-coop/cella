@@ -12,11 +12,11 @@
 
 {#if offered}
   <Section title="Withdraw">
-    <Form action="withdraw" submit="Withdraw from the coop" tone="danger">
+    <Form action="withdraw" submit="Withdraw from the org" tone="danger">
       <Field
         label="Leaving ends your membership today; your capital is frozen and repaid as the capital's terms say"
         name="sure"
-        options={[{ value: 'yes', label: 'I withdraw from the coop' }]}
+        options={[{ value: 'yes', label: 'I withdraw from the org' }]}
         placeholder="Choose to confirm"
         required
       />

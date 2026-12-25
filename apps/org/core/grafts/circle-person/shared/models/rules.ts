@@ -132,7 +132,7 @@ const unenrolled = rule({
 export const sound = rule({
   on: support,
   sqlOnly: 'several records: the circle, the person, the role and the support the person holds on the day, by circle_person.support_flaw, which a motion\'s proposal judges too',
-  refuse: { reason: 'the support mandate\'s terms are not sound ({flaw})', fix: 'Grant support in a circle, to a person the coop knows, as a role of it, until a day at most 30 days on.' },
+  refuse: { reason: 'the support mandate\'s terms are not sound ({flaw})', fix: 'Grant support in a circle, to a person the org knows, as a role of it, until a day at most 30 days on.' },
 })
 
 const supported = rule({

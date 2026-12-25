@@ -14,7 +14,7 @@ const Capture = lazy(() => import('../components/Capture.svelte'))
 // member.
 export const expenses = collection<Expense>('expenses', {
   title: 'Expenses',
-  caption: 'What members spent for the coop, approved within a mandate and paid back',
+  caption: 'What members spent for the org, approved within a mandate and paid back',
   icon: icons.Wallet,
   create: Capture,
   columns: [

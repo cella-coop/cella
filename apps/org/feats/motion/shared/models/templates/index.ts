@@ -182,11 +182,11 @@ export interface Coop {
 // one the coop's founding names, whatever defaults its policies take.
 export function expand(t: Template, coop: Coop): { template: Template } | { refused: Refused } {
   if (!coop.form) {
-    return { refused: { reason: 'the coop\'s log holds no founding naming its form', fix: 'Found it from the template instead.' } }
+    return { refused: { reason: 'the org\'s log holds no founding naming its form', fix: 'Found it from the template instead.' } }
   }
   if (t.parameters.form !== coop.form) {
     return {
-      refused: { reason: `\`${t.parameters.form}\` is not this coop's form: its founding names \`${coop.form}\``, fix: `Generate the template of \`${coop.form}\`.` },
+      refused: { reason: `\`${t.parameters.form}\` is not this org's form: its founding names \`${coop.form}\``, fix: `Generate the template of \`${coop.form}\`.` },
     }
   }
   const installed = new Set(coop.installed)

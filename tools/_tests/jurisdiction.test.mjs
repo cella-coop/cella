@@ -86,7 +86,7 @@ test('a database keeps the record it was made with, a build naming another refus
   record('FR', 'EUR')
   const run = migrate()
   assert.equal(run.status, 1)
-  assert.match(run.stderr, /this database holds another jurisdiction \(CA CAD 1 1 half-even\) than the build names \(FR EUR 1 1 half-even\): a coop changes its jurisdiction by a rebuild, `cella db reset`/)
+  assert.match(run.stderr, /this database holds another jurisdiction \(CA CAD 1 1 half-even\) than the build names \(FR EUR 1 1 half-even\): an org changes its jurisdiction by a rebuild, `cella db reset`/)
   assert.deepEqual(await query('SELECT country, currency FROM cella.jurisdiction'), [{ country: 'CA', currency: 'CAD' }])
   record('CA', 'CAD')
   assert.equal(migrate().status, 0)

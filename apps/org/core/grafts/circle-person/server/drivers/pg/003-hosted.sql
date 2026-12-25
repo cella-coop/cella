@@ -13,7 +13,7 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN x.h IS NULL THEN cella.action() || ' names no record of a kind whose feat takes it: name one whose feat plugs its socket'
-    WHEN x.h ->> 'circle' IS NULL THEN cella.action() || ' concerns no record there is: a write names a record of the coop'
+    WHEN x.h ->> 'circle' IS NULL THEN cella.action() || ' concerns no record there is: a write names a record of the org'
     WHEN circle_person.may(cella.actor(), x.h ->> 'power', NULL, x.h ->> 'circle', cella.verdict_date()) THEN NULL
     WHEN circle_person.entitled(cella.actor(), x.h ->> 'power', NULL, cella.verdict_date())
       THEN CASE WHEN x.h ->> 'subject' = cella.actor() THEN NULL

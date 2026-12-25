@@ -31,7 +31,7 @@ const read = 'document-membership:version:read'
 export const known = rule<Reading>({
   on: read,
   when: (s) => s.version.exists(),
-  refuse: { reason: 'no version {named}', fix: 'Name a version the coop holds.' },
+  refuse: { reason: 'no version {named}', fix: 'Name a version the org holds.' },
 })
 
 // In the order its guard tries them: the first that refuses says why.

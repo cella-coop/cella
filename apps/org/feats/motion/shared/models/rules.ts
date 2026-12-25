@@ -227,7 +227,7 @@ export interface Ending {
   protection: string | null
 }
 
-const noMotion = { reason: 'no motion {which}', fix: 'Name a motion the coop holds.' }
+const noMotion = { reason: 'no motion {which}', fix: 'Name a motion the org holds.' }
 
 // The motion is there; a handler refuses one it cannot load in the same
 // words, before its payload is built.

@@ -74,7 +74,7 @@ export function applying(form: Form, member: string): Applying {
 export function worded(p: Record<Particular, string | null> & { logo?: string | null }): string {
   const mark = (name: Particular) => `{particulars_${name}: ${p[name]}}`
   return [
-    `The coop is called ${mark('name')}`,
+    `The org is called ${mark('name')}`,
     p.legal_name ? `, its legal name ${mark('legal_name')}` : '',
     p.form ? `, a ${mark('form')}` : '',
     p.capital ? ` with a capital of ${mark('capital')}` : '',
@@ -104,7 +104,7 @@ const fromForm =
 async function reparticular(given: Given, db: Db): Promise<Action> {
   const now = await organization(db)
   if (!now.particulars) {
-    throw new Error('the coop has no particulars in force to change: its founding motion adopts them')
+    throw new Error('the org has no particulars in force to change: its founding motion adopts them')
   }
   const values: Record<Particular, string | null> & { logo: string | null } = { ...now.particulars }
   for (const name of names) {
@@ -114,7 +114,7 @@ async function reparticular(given: Given, db: Db): Promise<Action> {
     }
   }
   if (!values.name) {
-    throw new Error('the coop is called by a name: type the name it goes by')
+    throw new Error('the org is called by a name: type the name it goes by')
   }
   const args = { kind: 'rule', wording: worded(values), replaces: now.particulars.policy, ...(now.protected ? { protected: now.protected } : {}) }
   return { kind: 'policy', args }

@@ -87,7 +87,7 @@ test('the template is expanded against Lanterne: what it holds is dropped, and a
   }
   const other = await motionApi.templated(as(camille).db, { ...parameters, form: 'cta-es' })
   assert.ok('refused' in other)
-  assert.match(other.refused.reason, /^`cta-es` is not this coop's form: its founding names `scop-sarl-fr`$/)
+  assert.match(other.refused.reason, /^`cta-es` is not this org's form: its founding names `scop-sarl-fr`$/)
 })
 
 test('the assembly adopts the rest by one motion, naming the template, and its close carries every action', async () => {

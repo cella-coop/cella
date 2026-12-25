@@ -21,7 +21,7 @@ type Command = keyof typeof actions
 const triggered = (id: string, entry: Entry, base: string): void => {
   const currency = entry.currency ?? base
   if (currency !== base) {
-    throw refusal(`an entry in ${currency} is refused: the journal is kept in the coop's base, ${base}, until foreign exchange is built: record it in ${base}`)
+    throw refusal(`an entry in ${currency} is refused: the journal is kept in the org's base, ${base}, until foreign exchange is built: record it in ${base}`)
   }
   const withheld = entry.lines.filter((l) => l.cents === null || l.cents === undefined).length
   if (withheld > 0) {

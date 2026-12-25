@@ -149,7 +149,7 @@ export class FoundState {
         location.assign('/inbox')
         return
       }
-      this.problem = ('done' in result ? result.done?.reason : undefined) ?? 'the coop could not be founded'
+      this.problem = ('done' in result ? result.done?.reason : undefined) ?? 'the org could not be founded'
     } finally {
       this.busy = false
     }

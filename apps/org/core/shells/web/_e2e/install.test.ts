@@ -154,11 +154,11 @@ test('a circle whose install-feats covers another circle than the root installs 
   const { motion } = settled(await installing('report')) as { motion: string }
   await scoped('coordination')
   try {
-    const root = /^ag holds install-feats by no mandate covering the coop's root, ag: put the motion to a circle holding it over the root$/
+    const root = /^ag holds install-feats by no mandate covering the org's root, ag: put the motion to a circle holding it over the root$/
     assert.match(reason(await installing('report')), root)
     const out = await decided(motion)
     assert.deepEqual(out.map((d) => [d.op, d.state]), [['circle:circle:install', 'refused']])
-    assert.match(out[0].reason ?? '', new RegExp(`^motion ${motion} may not install report: ag holds install-feats by no mandate covering the coop's root, ag: put the motion to a circle holding it over the root\\. Put the install to a circle holding it over the root\\.$`))
+    assert.match(out[0].reason ?? '', new RegExp(`^motion ${motion} may not install report: ag holds install-feats by no mandate covering the org's root, ag: put the motion to a circle holding it over the root\\. Put the install to a circle holding it over the root\\.$`))
     assert.deepEqual(await feats('circle.available()'), ['report'], 'the refused install installed nothing')
   } finally {
     await scoped(null)
@@ -172,7 +172,7 @@ test('a feat is installed with the feats it requires', async () => {
   await su.query('SET LOCAL cella.unbound = on')
   await su.query(`DELETE FROM circle.installed_feat WHERE feat IN ('transaction', 'returns')`)
   await su.query('COMMIT')
-  assert.match(reason(await installing('returns')), /^returns requires transaction, which the coop has not installed: name it in the install too$/)
+  assert.match(reason(await installing('returns')), /^returns requires transaction, which the org has not installed: name it in the install too$/)
   settled(await installing('returns, transaction'))
   settled(await installing('finance'))
 })
@@ -192,7 +192,7 @@ test('an install of a feat holding no data for the coop\'s country is refused at
   }
   await keeps(['ES'])
   try {
-    const lacks = /^report holds no data for FR, the coop's country, only for ES: add its jurisdictions\/fr\.ts, or install another feat$/
+    const lacks = /^report holds no data for FR, the org's country, only for ES: add its jurisdictions\/fr\.ts, or install another feat$/
     assert.match(reason(await installing('report')), lacks)
     assert.match(reason(await installing('office')), lacks, 'a category holding it is refused too')
   } finally {

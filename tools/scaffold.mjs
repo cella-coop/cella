@@ -666,7 +666,7 @@ BEGIN ATOMIC
   SELECT CASE
     WHEN c.id IS NULL THEN 'no comment ' || coalesce(p.comment, 'is named')
     WHEN r.parent IS NOT NULL THEN 'comment ' || r.id || ' is a reply: reply to its root, comment ' || r.parent
-    WHEN u.person IS NOT NULL THEN 'a mention names no one the coop knows: mention someone the picker offers'
+    WHEN u.person IS NOT NULL THEN 'a mention names no one the org knows: mention someone the picker offers'
     WHEN c.author IS DISTINCT FROM cella.actor() THEN 'the actor may not post as another person: a comment is its author''s own'
     WHEN c.${F} IS DISTINCT FROM p.${F} OR c.parent IS DISTINCT FROM p.parent OR c.text IS DISTINCT FROM p.text
       THEN 'comment ' || c.id || ' was posted otherwise than its payload names'

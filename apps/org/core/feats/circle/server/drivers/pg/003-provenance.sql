@@ -42,7 +42,7 @@ CREATE FUNCTION circle.scope_words(scope text, grantee text) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN scope_words.scope IS NULL THEN 'the whole coop'
+    WHEN scope_words.scope IS NULL THEN 'the whole org'
     WHEN scope_words.scope = 'holder' THEN 'its holder''s own records'
     WHEN scope_words.scope IN ('own', 'held') THEN scope_words.scope || ' ('
       || CASE r.circle WHEN '*' THEN 'each circle it is held in' ELSE r.circle || '''s' END || ')'

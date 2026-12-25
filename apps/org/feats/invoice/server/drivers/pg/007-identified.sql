@@ -21,7 +21,7 @@ CREATE FUNCTION invoice.identified(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN i.id IS NULL THEN 'no invoice ' || coalesce(x.id::text, 'none') || '. Name an invoice the coop holds.'
+    WHEN i.id IS NULL THEN 'no invoice ' || coalesce(x.id::text, 'none') || '. Name an invoice the org holds.'
     WHEN cardinality(m.missing) > 0 THEN coalesce(i.id::text, 'none') || ' does not issue without ' || coalesce(array_to_string(m.missing, ', ')::text, 'none')
       || ': an issued invoice is corrected only by a void. Give it each before it is issued, the seller''s by particulars the assembly adopts.'
   END

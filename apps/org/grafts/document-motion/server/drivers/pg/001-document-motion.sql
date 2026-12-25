@@ -31,7 +31,7 @@ CREATE FUNCTION document_motion.adopts(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion::text, 'none') || '. Cite a motion the coop holds.'
+    WHEN d.id IS NULL THEN 'no motion ' || coalesce(p.motion::text, 'none') || '. Cite a motion the org holds.'
     WHEN a.motion IS NULL THEN coalesce(d.id::text, 'none') || ' does not adopt ' || coalesce(p.document::text, 'none') || '. Cite the motion that asks to adopt it.'
     WHEN v.id IS NULL THEN coalesce(p.document::text, 'none') || ' has no version ' || coalesce(p.version::text, 'none') || '. Name a version of the document.'
     WHEN v.hash <> a.hash

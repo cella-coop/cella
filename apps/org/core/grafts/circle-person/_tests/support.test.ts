@@ -134,7 +134,7 @@ test('terms the notary would refuse are refused, naming no person', async () => 
   const cases: [Partial<{ circle: string; person: string; role: string; until: string }>, RegExp][] = [
     [{ circle: 'ag' }, /support is never held in the assembly, whose seats are members' alone/],
     [{ person: scribe }, /the person named is an agent: support is held by people/],
-    [{ person: 'nobody@support.example' }, /the person named is no one the coop knows/],
+    [{ person: 'nobody@support.example' }, /the person named is no one the org knows/],
     [{ role: 'participant' }, /no role participant in web: name one of its roles/],
     [{ role: 'print-buyer' }, /no role print-buyer in web: name one of its roles/],
     [{ until: '2026-11-30' }, /support until 2026-11-30 holds past 2026-11-29, 30 days after 2026-10-30/],

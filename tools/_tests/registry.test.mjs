@@ -144,7 +144,7 @@ test('a name given twice is refused', () => {
 })
 
 test('a builtin feat left out is refused', () => {
-  assert.deepEqual(refusals(['task'], []), ["motion is builtin, in every coop's build: add it to apps/org/app.toml's feats"])
+  assert.deepEqual(refusals(['task'], []), ["motion is builtin, in every org's build: add it to apps/org/app.toml's feats"])
 })
 
 test('a graft named without a feat it joins is refused', () => {
@@ -192,7 +192,7 @@ test('--check fails on a registry its app.toml no longer makes, and passes once 
   writeFileSync(other, 'coop = "Other"\nfeats = ["task"]\ngrafts = []\n')
   const refused = spawnSync(process.execPath, [tool, '--app', other, repo], { encoding: 'utf8' })
   assert.equal(refused.status, 1)
-  assert.match(refused.stderr, /motion is builtin, in every coop's build: add it to other\.toml's feats/)
+  assert.match(refused.stderr, /motion is builtin, in every org's build: add it to other\.toml's feats/)
 })
 
 test('the libraries\' base currency is its jurisdiction\'s, --check failing on a stale one, and an app.toml naming none is refused', () => {
@@ -210,7 +210,7 @@ test('the libraries\' base currency is its jurisdiction\'s, --check failing on a
   writeFileSync(toml, 'coop = "Test"\nfeats = ["motion"]\ngrafts = []\n')
   const none = spawnSync(process.execPath, [tool, repo], { encoding: 'utf8' })
   assert.equal(none.status, 1)
-  assert.match(none.stderr, /apps\/org\/app\.toml names no \[jurisdiction\]: name the coop's, with its country and base currency/)
+  assert.match(none.stderr, /apps\/org\/app\.toml names no \[jurisdiction\]: name the org's, with its country and base currency/)
 })
 
 // The tree with the plugin task-motion: motion, its host, declares a
@@ -355,11 +355,11 @@ test('--check fails on a barrel missing or stale, and on one no plugin built mak
 test('a jurisdiction record is refused without a country, with a currency the notary lacks, a subdivision outside its country or a fiscal year no year starts', () => {
   const held = new Set(['EUR', 'CAD'])
   assert.deepEqual(judged({ country: 'CA', subdivision: 'CA-QC', currency: 'CAD', fiscal_year: '04-01' }, 'app.toml', held), [])
-  assert.deepEqual(judged(null, 'app.toml', held), ["app.toml names no [jurisdiction]: name the coop's, with its country and base currency"])
+  assert.deepEqual(judged(null, 'app.toml', held), ["app.toml names no [jurisdiction]: name the org's, with its country and base currency"])
   assert.deepEqual(judged({ currency: 'ZZZ', subdivision: 'US-CA', fiscal_year: '02-29' }, 'app.toml', held), [
     "app.toml's [jurisdiction] country is missing: name it by its ISO 3166-1 code, FR",
     "app.toml's [jurisdiction] subdivision is US-CA: name the state or province by its ISO 3166-2 code, the country's code first",
-    "app.toml's [jurisdiction] currency is ZZZ: name the coop's base currency by an ISO 4217 code the notary holds, EUR",
+    "app.toml's [jurisdiction] currency is ZZZ: name the org's base currency by an ISO 4217 code the notary holds, EUR",
     'app.toml\'s [jurisdiction] fiscal_year is 02-29: name the day it starts as "MM-DD", one every year has',
   ])
   assert.deepEqual(judged({ country: 'FR', currency: 'EUR', fiscal_year: '13-01', locality: '' }, 'app.toml', held).length, 2)
@@ -640,7 +640,7 @@ test('an app.toml installing a feat that keeps jurisdiction data and holds none 
   writeFileSync(toml, 'coop = "Test"\nfeats = ["motion", "task"]\ngrafts = ["motion-task"]\n' + germany)
   const refused = spawnSync(process.execPath, [tool, repo], { encoding: 'utf8' })
   assert.equal(refused.status, 1)
-  assert.match(refused.stderr, /task holds no data for DE, the coop's country, only for ES, FR: add its jurisdictions\/de\.ts, or leave it out of app\.toml/)
+  assert.match(refused.stderr, /task holds no data for DE, the org's country, only for ES, FR: add its jurisdictions\/de\.ts, or leave it out of app\.toml/)
   assert.ok(!existsSync(join(repo, DATA)), 'a refused build writes nothing')
   // France is one of its countries; a feat keeping none passes in Germany.
   writeFileSync(toml, 'coop = "Test"\nfeats = ["motion", "task"]\ngrafts = ["motion-task"]\n' + FR)

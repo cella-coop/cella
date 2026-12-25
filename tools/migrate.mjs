@@ -280,7 +280,7 @@ async function jurisdiction() {
   if (was) {
     if (fields.some((k) => text(was[k]) !== text(j[k]))) {
       const shown = (r) => fields.map((k) => text(r[k])).filter(Boolean).join(' ')
-      await fail(`this database holds another jurisdiction (${shown(was)}) than the build names (${shown(j)}): a coop changes its jurisdiction by a rebuild, \`cella db reset\``)
+      await fail(`this database holds another jurisdiction (${shown(was)}) than the build names (${shown(j)}): an org changes its jurisdiction by a rebuild, \`cella db reset\``)
     }
     return
   }

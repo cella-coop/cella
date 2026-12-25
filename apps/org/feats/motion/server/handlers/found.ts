@@ -46,12 +46,12 @@ export const founding = (input: Found, open: Open): Write<Founded> => {
       const motions = open(tx)
       const logged = await motions.logged()
       if (logged > 0) {
-        throw refusal(`the founding motion comes in with the founding, the log's first entry; the log holds ${logged} already`, 'Found the coop on an empty log.')
+        throw refusal(`the founding motion comes in with the founding, the log's first entry; the log holds ${logged} already`, 'Found the org on an empty log.')
       }
       await motions.lock()
       const { motion, procedure, by } = await motions.number(input.procedure)
       if (!procedure) {
-        throw refusal(`the founding motion is decided by ${input.procedure}, which is no procedure of the coop's`, 'Found it by the procedure its root decides by.')
+        throw refusal(`the founding motion is decided by ${input.procedure}, which is no procedure of the org's`, 'Found it by the procedure its root decides by.')
       }
       const counted = stances[procedure.method as Method]
       for (const [i, s] of input.stances.entries()) {

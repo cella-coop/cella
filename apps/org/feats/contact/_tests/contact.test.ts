@@ -128,8 +128,8 @@ test('an add, an update and an archive write what evolve leaves, which the log r
 
 test('a write over a contact not there, and an add over an id held, are refused before the append', async () => {
   const { open, seen } = counted()
-  assert.equal(reason(await update({ id: 'nowhere', fields: { tags: ['x'] } }, as, open)), 'no contact nowhere. Name a contact the coop holds.')
-  assert.equal(reason(await archive({ id: 'nowhere' }, as, open)), 'no contact nowhere. Name a contact the coop holds.')
+  assert.equal(reason(await update({ id: 'nowhere', fields: { tags: ['x'] } }, as, open)), 'no contact nowhere. Name a contact the org holds.')
+  assert.equal(reason(await archive({ id: 'nowhere' }, as, open)), 'no contact nowhere. Name a contact the org holds.')
   assert.equal(reason(await add({ id: 'mill', name: 'Another Mill' }, as, open)), 'a contact mill exists already: give it another id')
   assert.equal(seen.appends, 0)
 })
@@ -185,7 +185,7 @@ test('an atomic update with any item refused applies none and is no entry; one i
   assert.equal((await row('press')).client, null, 'the item its handler let stand was rolled back with the call')
   const alone = await handlers.update([{ id: 'press', fields: { client: 'lead' } }, { id: 'nowhere', fields: { client: 'lead' } }], as, postgres, { atomic: false })
   assert.deepEqual(alone.applied.map((a) => a.contact), ['press'])
-  assert.deepEqual(alone.refused, [{ item: 1, reason: 'no contact nowhere', fix: 'Name a contact the coop holds.' }])
+  assert.deepEqual(alone.refused, [{ item: 1, reason: 'no contact nowhere', fix: 'Name a contact the org holds.' }])
   assert.equal(await entries(), before + 1)
   assert.equal((await row('press')).client, 'lead')
 })

@@ -52,7 +52,7 @@ const entered: Command = {
     const form = declared('timesheet:entry:log', gridded, posted)
     const cells = typed(form.get, form.all)
     if (!cells.length) {
-      throw new Error('type the hours into a day of a project, or of the coop’s own time')
+      throw new Error('type the hours into a day of a project, or of the org’s own time')
     }
     const outcomes: Done[] = []
     const spent: string[] = []

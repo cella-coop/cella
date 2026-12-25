@@ -53,7 +53,7 @@ async function rating(input: Issue, port: Invoices, services: Services): Promise
   }
   const { service, today } = await port.taxing()
   if (!service) {
-    throw refusal('the coop\'s jurisdiction reads no sale\'s tax at its destination', unserved)
+    throw refusal('the org\'s jurisdiction reads no sale\'s tax at its destination', unserved)
   }
   const driver = Object.hasOwn(services, service) ? services[service] : undefined
   if (!driver) {

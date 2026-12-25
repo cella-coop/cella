@@ -13,7 +13,7 @@ COMMENT ON TABLE report.drawn IS 'registry: the reports the feat draws itself, t
 
 INSERT INTO report.drawn (id, title, caption, kind) VALUES
   ('income', 'Income statement', 'Income less expenses over a span, against the span before it, in the PCG''s rubrics', 'income'),
-  ('balance', 'Balance sheet', 'What the coop owns and owes at the end of a span, against the span before it', 'balance'),
+  ('balance', 'Balance sheet', 'What the org owns and owes at the end of a span, against the span before it', 'balance'),
   ('margins', 'Project margins', 'Each project''s margin, budget burn and forecasts, and the projects to watch', 'margins'),
   ('federation', 'Federation figures', 'A distributed year''s split, what it posted and the capital it credited', 'federation');
 

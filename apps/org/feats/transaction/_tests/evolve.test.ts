@@ -105,7 +105,7 @@ test('a log folded by the SQL folds and replayed by evolve gives the same journa
 test('evolve refuses an id not the next, an entry that does not balance, another currency, a correction of nothing and no lines', () => {
   assert.throws(() => replay([...log(), post(6, 'je-0009')], base, posted), /entry 6 posts je-0009, which is not the journal's next entry, je-0005/)
   assert.throws(() => replay([...log(), post(6, 'je-0005', { ...supplies, lines: [line('606', 'debit', 12_00), line('401', 'credit', 11_00)] })], base, posted), /je-0005, which does not balance: 2 lines debit 1200 and credit 1100/)
-  assert.throws(() => replay([...log(), post(6, 'je-0005', { ...supplies, currency: 'XTS' })], base, posted), /je-0005 in XTS: the journal is kept in the coop's base/)
+  assert.throws(() => replay([...log(), post(6, 'je-0005', { ...supplies, currency: 'XTS' })], base, posted), /je-0005 in XTS: the journal is kept in the org's base/)
   assert.throws(() => replay([...log(), entry(6, 'transaction:transaction:adjust', { entry: 'je-0005', corrects: 'je-0042', ...supplies })], base, posted), /correcting je-0042, which the journal does not hold/)
   assert.throws(() => replay([...log(), post(6, 'je-0005', { date: '2041-02-03', label: 'Nothing' })], base, posted), /keeps no label and lines for je-0005/)
 })

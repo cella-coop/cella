@@ -73,7 +73,7 @@ test('a subdivision sits in its country, a currency is one the notary holds, and
 test('a database with no record names no base currency, never guessing one', async () => {
   await undone(async () => {
     await db.query('DELETE FROM cella.jurisdiction')
-    assert.match(await refusal('SELECT cella.base()'), /the coop has no jurisdiction record, so no base currency/)
+    assert.match(await refusal('SELECT cella.base()'), /the org has no jurisdiction record, so no base currency/)
   })
 })
 

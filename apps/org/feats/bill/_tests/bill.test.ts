@@ -126,7 +126,7 @@ test('the guards refuse a write that did not do what it says, and an approval by
   // merge names a bill recorded before.
   assert.equal(await guard('records', { bill: 'bi-0001', merged: false }), 'the write did not record bi-0001, by its actor on its day. Record a new bill, or merge into one recorded before.')
   assert.equal(await guard('records', { bill: 'bi-0001', merged: true }), null)
-  assert.equal(await guard('records', { bill: 'bi-0099' }), 'no bill bi-0099. Name a bill the coop holds.')
+  assert.equal(await guard('records', { bill: 'bi-0099' }), 'no bill bi-0099. Name a bill the org holds.')
   assert.equal(await guard('approves', { bill: 'bi-0001', amount: 147287 }), 'the write did not approve the bill on its day. Approve a recorded bill.')
 
   await db.query('BEGIN')
@@ -299,7 +299,7 @@ test('a move its lifecycle does not make, and a write its rules refuse, are refu
   seen.appends = 0
   assert.equal(reason(await once(pay, { bill: made.bill }, as(approver), open)), `${made.bill} is recorded, and cannot become paid`)
   assert.equal(reason(await once(approve, { bill: made.bill }, as(recorder), open)), `who recorded ${made.bill} may not approve it too. Ask another approver.`)
-  assert.equal(reason(await once(approve, { bill: 'bi-9999' }, as(approver), open)), 'no bill bi-9999. Name a bill the coop holds.')
+  assert.equal(reason(await once(approve, { bill: 'bi-9999' }, as(approver), open)), 'no bill bi-9999. Name a bill the org holds.')
   settledOf(await once(approve, { bill: made.bill }, as(approver), open))
   seen.appends = 0
   assert.equal(reason(await once(approve, { bill: made.bill }, as(approver), open)), `${made.bill} is approved already`)
@@ -318,11 +318,11 @@ test('a command on a bill its actor cannot read is refused as one on a bill not 
   const made = settledOf<Recorded>(await once(recordBill, incoming('HD-4'), as(recorder), open))
   seen.appends = 0
   const before = Number((await db.query<{ n: string }>('SELECT count(*) AS n FROM cella.log')).rows[0].n)
-  assert.equal(reason(await once(approve, { bill: made.bill }, as(stranger), open)), `no bill ${made.bill}. Name a bill the coop holds.`)
-  assert.equal(reason(await once(approve, { bill: 'bi-9999' }, as(stranger), open)), 'no bill bi-9999. Name a bill the coop holds.', 'the same words as a bill not there')
-  assert.equal(reason(await once(pay, { bill: made.bill }, as(stranger), open)), `no bill ${made.bill}. Name a bill the coop holds.`)
+  assert.equal(reason(await once(approve, { bill: made.bill }, as(stranger), open)), `no bill ${made.bill}. Name a bill the org holds.`)
+  assert.equal(reason(await once(approve, { bill: 'bi-9999' }, as(stranger), open)), 'no bill bi-9999. Name a bill the org holds.', 'the same words as a bill not there')
+  assert.equal(reason(await once(pay, { bill: made.bill }, as(stranger), open)), `no bill ${made.bill}. Name a bill the org holds.`)
   const saved = await saveBody([{ bill: made.bill, snapshot: new Uint8Array(), base: '', contributors: [stranger] }], as(stranger), open)
-  assert.deepEqual(saved.refused, [{ item: 0, reason: `no bill ${made.bill}`, fix: 'Name a bill the coop holds.' }])
+  assert.deepEqual(saved.refused, [{ item: 0, reason: `no bill ${made.bill}`, fix: 'Name a bill the org holds.' }])
   assert.equal(seen.appends, 0, 'no refused write reached the append')
   assert.equal(Number((await db.query<{ n: string }>('SELECT count(*) AS n FROM cella.log')).rows[0].n), before, 'nothing is logged')
   settledOf(await once(approve, { bill: made.bill }, as(approver), open))

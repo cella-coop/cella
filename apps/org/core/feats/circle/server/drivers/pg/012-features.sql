@@ -344,16 +344,16 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN c.id IS NULL
-      THEN 'no circle ' || coalesce(listing_flaw.circle, 'is named') || ': the coop''s features are arranged at its root, ' || coalesce(circle.assembly(), 'the assembly')
+      THEN 'no circle ' || coalesce(listing_flaw.circle, 'is named') || ': the org''s features are arranged at its root, ' || coalesce(circle.assembly(), 'the assembly')
     WHEN NOT c.assembly
-      THEN c.id || ' is no root: the coop''s features are arranged at ' || coalesce(circle.assembly(), 'the assembly')
+      THEN c.id || ' is no root: the org''s features are arranged at ' || coalesce(circle.assembly(), 'the assembly')
         || ', and ' || c.id || ' shows groups of them and hides menu items in them (show-group, hide-item)'
     WHEN w.feat IS NOT NULL
       THEN w.feat || ' is a feature, no menu item: list the menu items that place it, as ' || w.feat || '.collection'
         || coalesce(', as the layout does: ' || (SELECT string_agg(l.feat, ', ' ORDER BY l.position) FROM circle.listed(listing_flaw.was) l
           WHERE circle.feature_of(l.feat) = w.feat), '')
     WHEN u.feat IS NOT NULL
-      THEN u.feat || ' is no menu item of a feature the coop has installed: name one as feature.collection, of '
+      THEN u.feat || ' is no menu item of a feature the org has installed: name one as feature.collection, of '
         || (SELECT string_agg(i, ', ') FROM circle.installed() i)
     WHEN t.feat IS NOT NULL
       THEN 'the features of ' || c.id || ' name ' || t.feat || ' twice: list each once'
@@ -415,11 +415,11 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN c.id IS NULL
-      THEN 'no circle ' || coalesce(row_flaw.circle, 'is named') || ': a circle there is, by its id, shows groups of the coop''s features'
+      THEN 'no circle ' || coalesce(row_flaw.circle, 'is named') || ': a circle there is, by its id, shows groups of the org''s features'
     WHEN c.assembly
-      THEN c.id || ' is the root, which shows every feature of the coop''s layout: arrange the layout instead (arrange-features)'
+      THEN c.id || ' is the root, which shows every feature of the org''s layout: arrange the layout instead (arrange-features)'
     WHEN NOT EXISTS (SELECT FROM circle.feature_group g WHERE g.id = row_flaw."group")
-      THEN 'no group ' || coalesce(row_flaw."group", 'is named') || ' in the coop''s layout: show one of '
+      THEN 'no group ' || coalesce(row_flaw."group", 'is named') || ' in the org''s layout: show one of '
         || coalesce((SELECT string_agg(g.id, ', ' ORDER BY g.position) FROM circle.feature_group g), 'none')
   END
   FROM (SELECT row_flaw.circle AS circle) p
@@ -435,13 +435,13 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN c.id IS NULL
-      THEN 'no circle ' || coalesce(item_flaw.circle, 'is named') || ': a circle there is, by its id, hides menu items of the coop''s features'
+      THEN 'no circle ' || coalesce(item_flaw.circle, 'is named') || ': a circle there is, by its id, hides menu items of the org''s features'
     WHEN c.assembly
-      THEN c.id || ' is the root, which shows every feature of the coop''s layout: arrange the layout instead (arrange-features)'
+      THEN c.id || ' is the root, which shows every feature of the org''s layout: arrange the layout instead (arrange-features)'
     WHEN strpos(coalesce(item_flaw.item, ''), '.') = 0
       THEN coalesce(nullif(item_flaw.item, ''), 'no item') || ' is no menu item: name one as feature.collection'
     WHEN NOT EXISTS (SELECT FROM circle.feature f WHERE f.feat = item_flaw.item)
-      THEN item_flaw.item || ' is no menu item of the coop''s layout: hide one of '
+      THEN item_flaw.item || ' is no menu item of the org''s layout: hide one of '
         || coalesce((SELECT string_agg(f.feat, ', ' ORDER BY f.position) FROM circle.feature f), 'none')
   END
   FROM (SELECT item_flaw.circle AS circle) p
@@ -508,10 +508,10 @@ BEGIN ATOMIC
     CASE WHEN circle.layout() IS DISTINCT FROM circle.spelt(payload ->> 'features')
       THEN 'the features of ' || (payload ->> 'circle') || ' are not ' || coalesce(payload ->> 'features', 'none') || ' as its entry says' END,
     CASE WHEN circle.groups() IS DISTINCT FROM ARRAY(SELECT jsonb_array_elements_text(payload -> 'groups'))
-      THEN 'the coop''s groups are ' || array_to_string(circle.groups(), ', ') || ', not ' || coalesce(payload ->> 'groups', 'none') || ' as its entry says' END,
+      THEN 'the org''s groups are ' || array_to_string(circle.groups(), ', ') || ', not ' || coalesce(payload ->> 'groups', 'none') || ' as its entry says' END,
     CASE WHEN ARRAY(SELECT circle.installed()) IS DISTINCT FROM ARRAY(SELECT i FROM jsonb_array_elements_text(payload -> 'installed') i ORDER BY i)
         OR ARRAY(SELECT k.feat FROM circle.known k ORDER BY k.feat) IS DISTINCT FROM ARRAY(SELECT circle.installed())
-      THEN 'the coop has installed ' || array_to_string(ARRAY(SELECT circle.installed()), ', ') || ', not '
+      THEN 'the org has installed ' || array_to_string(ARRAY(SELECT circle.installed()), ', ') || ', not '
         || coalesce(payload ->> 'installed', 'none') || ' as its entry says' END
   );
 END;
@@ -533,7 +533,7 @@ BEGIN ATOMIC
     WHEN jsonb_typeof(payload -> 'was') IS DISTINCT FROM 'boolean'
       THEN 'a group''s write says whether it was shown before. Say which, was true or false.'
     WHEN circle.row_flaw(payload ->> 'circle', payload ->> 'group') IS NOT NULL
-      THEN 'the circle ' || coalesce((payload ->> 'circle')::text, 'none') || ' or the group ' || coalesce((payload ->> 'group')::text, 'none') || ' is none there is to show (' || coalesce(circle.row_flaw(payload ->> 'circle', payload ->> 'group')::text, 'none') || '). Show a group of the coop''s layout in a circle there is, no root.'
+      THEN 'the circle ' || coalesce((payload ->> 'circle')::text, 'none') || ' or the group ' || coalesce((payload ->> 'group')::text, 'none') || ' is none there is to show (' || coalesce(circle.row_flaw(payload ->> 'circle', payload ->> 'group')::text, 'none') || '). Show a group of the org''s layout in a circle there is, no root.'
     WHEN (payload ->> 'was')::boolean = (payload ->> 'shown')::boolean AND (payload ->> 'shown')::boolean = TRUE
       THEN 'the circle ' || coalesce((payload ->> 'circle')::text, 'none') || ' shows the group ' || coalesce((payload ->> 'group')::text, 'none') || ' so already. Show or hide another group.'
     WHEN (payload ->> 'was')::boolean = (payload ->> 'shown')::boolean AND (payload ->> 'shown')::boolean = FALSE
@@ -557,7 +557,7 @@ BEGIN ATOMIC
     WHEN jsonb_typeof(payload -> 'was') IS DISTINCT FROM 'boolean'
       THEN 'a menu item''s write says whether it was hidden before. Say which, was true or false.'
     WHEN circle.item_flaw(payload ->> 'circle', coalesce(payload ->> 'item', '')) IS NOT NULL
-      THEN 'the circle ' || coalesce((payload ->> 'circle')::text, 'none') || ' or the menu item ' || coalesce((payload ->> 'item')::text, 'none') || ' is none there is to hide (' || coalesce((circle.item_flaw(payload ->> 'circle', coalesce(payload ->> 'item', '')))::text, 'none') || '). Hide a menu item of the coop''s layout in a circle there is, no root.'
+      THEN 'the circle ' || coalesce((payload ->> 'circle')::text, 'none') || ' or the menu item ' || coalesce((payload ->> 'item')::text, 'none') || ' is none there is to hide (' || coalesce((circle.item_flaw(payload ->> 'circle', coalesce(payload ->> 'item', '')))::text, 'none') || '). Hide a menu item of the org''s layout in a circle there is, no root.'
     WHEN (payload ->> 'was')::boolean = (payload ->> 'hidden')::boolean AND (payload ->> 'hidden')::boolean = TRUE
       THEN 'the circle ' || coalesce((payload ->> 'circle')::text, 'none') || ' hides the menu item ' || coalesce((payload ->> 'item')::text, 'none') || ' so already. Hide or show another menu item.'
     WHEN (payload ->> 'was')::boolean = (payload ->> 'hidden')::boolean AND (payload ->> 'hidden')::boolean = FALSE

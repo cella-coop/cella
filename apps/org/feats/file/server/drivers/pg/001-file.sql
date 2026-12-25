@@ -80,7 +80,7 @@ BEGIN ATOMIC
     WHEN b.uploader IS DISTINCT FROM cella.actor() OR b.uploaded IS DISTINCT FROM cella.verdict_date()
       THEN coalesce(f.id::text, 'none') || ' was not uploaded by this write. Upload it as yourself.'
     WHEN f.class IS DISTINCT FROM x.class
-      THEN coalesce(f.id::text, 'none') || ' is of class ' || coalesce(f.class::text, 'none') || ', not ' || coalesce(x.class::text, 'none') || '. Upload a file of the coop''s own.'
+      THEN coalesce(f.id::text, 'none') || ' is of class ' || coalesce(f.class::text, 'none') || ', not ' || coalesce(x.class::text, 'none') || '. Upload a file of the org''s own.'
     WHEN f.subject IS DISTINCT FROM x.subject
       THEN coalesce(f.id::text, 'none') || ' concerns another person than the write names. Upload a file that concerns no one.'
     WHEN b.bytes IS NULL THEN coalesce(f.id::text, 'none') || ' holds nothing. Upload its bytes.'

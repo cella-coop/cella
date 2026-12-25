@@ -42,7 +42,7 @@ DECLARE
   why text;
 BEGIN
   IF person IS NULL OR NOT person.known(person, day) THEN
-    RETURN 'no person the coop knows';
+    RETURN 'no person the org knows';
   END IF;
   FOR call IN
     SELECT format('SELECT %I.%I($1::%s, $2::%s, $3::%s)', p.nspname, p.proname,
@@ -431,7 +431,7 @@ BEGIN ATOMIC
   ),
   wanted AS (
     SELECT why_not.power || coalesce(' up to ' || cella.money(why_not.cents, cella.base()), '') AS power,
-      coalesce(why_not.about, 'the whole coop') AS about
+      coalesce(why_not.about, 'the whole org') AS about
   )
   SELECT CASE
     WHEN circle_person.may(why_not.actor, why_not.power, why_not.cents, why_not.about, why_not.day, why_not.whose) THEN NULL
@@ -707,7 +707,7 @@ CREATE FUNCTION circle_person.unbound(actor text, op text, payload jsonb, day da
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN e.circle IS NULL THEN unbound.op || ' binds a record that is not there: a write binds records of the coop'
+    WHEN e.circle IS NULL THEN unbound.op || ' binds a record that is not there: a write binds records of the org'
     ELSE unbound.op || ' binds a record of ' || e.circle || ': ' || e.why
   END
   FROM circle_person.owning_of(unbound.op, unbound.payload) WITH ORDINALITY o(circle, power, n)
@@ -920,7 +920,7 @@ CREATE FUNCTION circle_person.unscoped(actor text, about text) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT 'the actor is an agent whose mandate covers ' || m.scope || '''s records alone, and the write concerns '
-    || unscoped.about || '''s: its operator granting it a mandate over ' || unscoped.about || ', or the whole coop, would allow it'
+    || unscoped.about || '''s: its operator granting it a mandate over ' || unscoped.about || ', or the whole org, would allow it'
   FROM circle_person.agent_mandate m
   WHERE m.agent = unscoped.actor AND m.scope IS NOT NULL AND unscoped.about IS NOT NULL AND unscoped.about <> m.scope;
 END;
@@ -950,7 +950,7 @@ BEGIN ATOMIC
     WHEN o.person IS NOT NULL THEN CASE
       WHEN circle_person.refused(o.person, unoperated.power, unoperated.cents, unoperated.about, unoperated.day, unoperated.whose) IS NOT NULL
         THEN 'the actor is an agent, and its operator, a person, may not use ' || unoperated.power || ' over '
-          || coalesce(unoperated.about, 'the whole coop') || '''s records: an agent holds no more than its operator gives it, '
+          || coalesce(unoperated.about, 'the whole org') || '''s records: an agent holds no more than its operator gives it, '
           || 'and its operator holding it would allow it'
       END
     WHEN o.role IS NOT NULL THEN CASE
@@ -963,7 +963,7 @@ BEGIN ATOMIC
           AND circle.covers(m.scope, CASE r.circle WHEN '*' THEN unoperated.about ELSE r.circle END, unoperated.about)
           AND (m."limit" IS NULL OR unoperated.cents IS NULL OR unoperated.cents <= cella.minor(m."limit")))
         THEN 'the actor is an agent operated by ' || o.role || ', which no mandate in force grants ' || unoperated.power
-          || ' over ' || coalesce(unoperated.about, 'the whole coop') || '''s records'
+          || ' over ' || coalesce(unoperated.about, 'the whole org') || '''s records'
           || coalesce(' up to ' || cella.money(unoperated.cents, cella.base()), '')
           || ': an agent holds no more than its operator gives it, and a motion granting it to ' || o.role || ' would allow it'
       END
@@ -975,7 +975,7 @@ BEGIN ATOMIC
           AND circle_person.reaches(m.scope, h.circle, h.within, unoperated.about, unoperated.actor, unoperated.whose)
           AND (m."limit" IS NULL OR unoperated.cents IS NULL OR unoperated.cents <= cella.minor(m."limit")))
         THEN 'the actor is an agent operated by ' || o.operating || ', which issued no mandate it holds for ' || unoperated.power
-          || ' over ' || coalesce(unoperated.about, 'the whole coop') || '''s records'
+          || ' over ' || coalesce(unoperated.about, 'the whole org') || '''s records'
           || ': an agent holds no more than its operator gives it, and a motion of ' || o.operating || ' granting it would allow it'
       END
   END
@@ -1040,10 +1040,10 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT coalesce(CASE
     WHEN w.amount IS NOT NULL AND w.cents IS NULL THEN w.op || ' names its amount in ' || w.amount || ', which the payload lacks'
-    WHEN w.about IS NULL THEN w.op || ' concerns no record there is: a write names a record of the coop'
+    WHEN w.about IS NULL THEN w.op || ' concerns no record there is: a write names a record of the org'
     WHEN w.cents IS NOT NULL AND w.currency <> cella.base()
       AND NOT circle_person.uncapped(cella.actor(), w.power, w.about, cella.verdict_date(), w.whose)
-      THEN w.op || ' names an amount in ' || w.currency || ', and a mandate''s or a right''s limit is in the coop''s base, '
+      THEN w.op || ' names an amount in ' || w.currency || ', and a mandate''s or a right''s limit is in the org''s base, '
         || cella.base() || ', until foreign exchange is built: record it in ' || cella.base()
         || ', or have it made by someone whose mandate for ' || w.power || ' has no limit'
     ELSE circle_person.acting(cella.actor(), w.power, CASE WHEN w.currency = cella.base() THEN w.cents END, w.about, cella.verdict_date(), w.whose)
@@ -1066,7 +1066,7 @@ END;
 CREATE FUNCTION circle_person.reserved(actor text, op text, day date) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
-  SELECT reserved.op || ' is a command only a person makes, by the coop''s rule ' || r.policy
+  SELECT reserved.op || ' is a command only a person makes, by the org''s rule ' || r.policy
     || ', and the actor is an agent: a person makes it, or a motion of the assembly ending ' || r.policy
     || ' lets an agent make it'
   FROM (SELECT circle.human_only_by(reserved.op, reserved.day) AS policy) r

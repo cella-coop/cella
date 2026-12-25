@@ -146,7 +146,7 @@ test('a scoped mandate refuses a power over another circle\'s records, and lets 
   assert.equal(refusedAt(await grantMandate([{ agent: scribe, scope: 'web' }], as(ana))), '')
   const acting = async (about: string) =>
     (await db.query<{ r: string | null }>(`SELECT circle_person.unoperated($1, 'mandate-test', NULL, $2, '2026-10-27') AS r`, [scribe, about])).rows[0].r
-  assert.match((await acting('brand'))!, /the actor is an agent whose mandate covers web's records alone, and the write concerns brand's: its operator granting it a mandate over brand, or the whole coop, would allow it/)
+  assert.match((await acting('brand'))!, /the actor is an agent whose mandate covers web's records alone, and the write concerns brand's: its operator granting it a mandate over brand, or the whole org, would allow it/)
   assert.doesNotMatch((await acting('web')) ?? '', /covers web's records alone/)
   assert.equal(reason(await named(scribe, 'Scoped')), '', 'a right reaches past the scope, as its renewal does')
 })

@@ -83,7 +83,7 @@ export const rules = [
   }),
   rule({
     on: approve,
-    sqlOnly: 'several records: the run\'s highest and lowest gross against the coop\'s ratio, by payslip.spread',
+    sqlOnly: 'several records: the run\'s highest and lowest gross against the org\'s ratio, by payslip.spread',
     refuse: {
       reason: '{month}\'s highest salary, {top} cents, is more than {ratio} times its lowest, {bottom} cents',
       fix: 'Keep its highest salary within the ratio of its lowest.',

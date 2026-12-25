@@ -74,7 +74,7 @@ test('settled as a write of its own, found is refused by its guard on an empty l
 test('a founder named twice and one holding no share are refused, and the log stays empty', async () => {
   assert.match(reason(await inside({ founders: [{ member: ana, shares: 1 }, { member: ana, shares: 2 }] })), /^founders 1 and 2 are one member, named twice/)
   assert.match(reason(await inside({ founders: [{ member: ana, shares: 1 }, { member: bo, shares: 0 }] })), /^founder 2 holds 0 shares, and a member holds at least one/)
-  assert.match(reason(await inside({ founders: [] })), /^a coop is founded by its founders, and this founding names none/)
+  assert.match(reason(await inside({ founders: [] })), /^an org is founded by its founders, and this founding names none/)
   assert.equal(await head(), 0)
   assert.deepEqual(await members(), [])
 })

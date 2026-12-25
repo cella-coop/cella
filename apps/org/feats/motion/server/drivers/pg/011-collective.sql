@@ -40,7 +40,7 @@ CREATE FUNCTION motion.mandated(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN d.id IS NULL THEN 'no motion ' || coalesce((payload ->> 'motion')::text, 'none') || '. Name a motion the coop holds.'
+    WHEN d.id IS NULL THEN 'no motion ' || coalesce((payload ->> 'motion')::text, 'none') || '. Name a motion the org holds.'
     WHEN NOT circle.holds(d.circle, c.power, cella.verdict_date(), a.about)
       THEN coalesce(d.circle::text, 'none') || ' holds no collective mandate for ' || coalesce(c.power::text, 'none') || ' covering ' || coalesce(a.about::text, 'none') || ', which ' || coalesce(c.op::text, 'none') || ' needs. Grant the circle the mandate by motion first.'
   END

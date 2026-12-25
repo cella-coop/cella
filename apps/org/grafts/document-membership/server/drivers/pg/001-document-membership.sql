@@ -35,7 +35,7 @@ LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
     WHEN p.member IS DISTINCT FROM cella.actor() THEN 'a member may mark only their own reading. Mark a text read as yourself.'
-    WHEN v.id IS NULL THEN 'no version ' || coalesce(p.version::text, 'none') || '. Name a version the coop holds.'
+    WHEN v.id IS NULL THEN 'no version ' || coalesce(p.version::text, 'none') || '. Name a version the org holds.'
     WHEN r.read IS DISTINCT FROM cella.verdict_date()
       THEN 'the write did not mark the reading of ' || coalesce(p.version::text, 'none') || ' on its day. Mark the version read.'
   END

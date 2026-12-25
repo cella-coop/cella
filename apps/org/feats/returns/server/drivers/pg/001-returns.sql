@@ -248,7 +248,7 @@ CREATE FUNCTION returns.splits(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN d.id IS NULL THEN 'no distribution ' || coalesce(x.distribution::text, 'none') || '. Name a year the coop drafted a distribution for.'
+    WHEN d.id IS NULL THEN 'no distribution ' || coalesce(x.distribution::text, 'none') || '. Name a year the org drafted a distribution for.'
     WHEN d.approved IS DISTINCT FROM cella.verdict_date()
       THEN coalesce(d.id::text, 'none') || ' was not approved by this write. Approve a drafted distribution.'
     WHEN cella.verdict_date() < make_date(d.year + 1, 1, 1)
@@ -305,7 +305,7 @@ CREATE FUNCTION returns.distributes(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN d.id IS NULL THEN 'no distribution ' || coalesce(x.distribution::text, 'none') || '. Name a year the coop drafted a distribution for.'
+    WHEN d.id IS NULL THEN 'no distribution ' || coalesce(x.distribution::text, 'none') || '. Name a year the org drafted a distribution for.'
     WHEN d.approved IS NULL THEN coalesce(d.id::text, 'none') || ' is not approved by the assembly. Approve it by motion first.'
     WHEN d.distributed IS DISTINCT FROM cella.verdict_date()
       THEN coalesce(d.id::text, 'none') || ' was not distributed by this write. Distribute an approved distribution.'
@@ -321,7 +321,7 @@ CREATE FUNCTION returns.employs(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN d.id IS NULL THEN 'no distribution ' || coalesce(x.distribution::text, 'none') || '. Name a year the coop drafted a distribution for.'
+    WHEN d.id IS NULL THEN 'no distribution ' || coalesce(x.distribution::text, 'none') || '. Name a year the org drafted a distribution for.'
     WHEN d.distributed IS NULL THEN coalesce(d.id::text, 'none') || ' is not distributed. Distribute it first.'
     WHEN NOT EXISTS (SELECT FROM returns.part p WHERE p.distribution = d.id AND p.worker = x.worker)
       THEN 'the member has no part in ' || coalesce(d.id::text, 'none') || '. Name a member it gives a part.'
@@ -339,7 +339,7 @@ CREATE FUNCTION returns.adopts(payload jsonb) RETURNS text
 LANGUAGE sql STABLE
 BEGIN ATOMIC
   SELECT CASE
-    WHEN t.id IS NULL THEN 'no terms copy ' || coalesce(x.policy::text, 'none') || '. Name a rule the coop adopted.'
+    WHEN t.id IS NULL THEN 'no terms copy ' || coalesce(x.policy::text, 'none') || '. Name a rule the org adopted.'
     WHEN t.id IS DISTINCT FROM x.terms OR t.adopted IS DISTINCT FROM cella.verdict_date()
       THEN coalesce(t.id::text, 'none') || ' were not adopted by this write. Adopt the terms the payload names.'
     WHEN t.salary + t.hours + t.equal <> 100

@@ -11,7 +11,7 @@ export type Class = (typeof classes)[number]
 export const classTone: Record<Class, Tone> = { none: 'neutral', 'expense-receipt': 'accent', payroll: 'warning', profile: 'positive' }
 
 // What each class is, in words.
-export const kinds: Record<Class, string> = { none: 'the coop’s', 'expense-receipt': 'receipt', payroll: 'employment record', profile: 'personal record' }
+export const kinds: Record<Class, string> = { none: 'the org’s', 'expense-receipt': 'receipt', payroll: 'employment record', profile: 'personal record' }
 
 // A file the coop keeps, without its bytes: its blob's name, type, size
 // and day, and `hash`, their BLAKE3 in hex, null once erased.

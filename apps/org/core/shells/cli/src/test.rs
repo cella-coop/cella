@@ -76,7 +76,9 @@ pub fn run(repo: &Repo, steps: &Steps, only: Option<Test>, since: Option<&str>) 
             members,
             years,
             keep,
-        }) => scale(repo, steps, members, years, keep),
+            floor_gb,
+            limit_mb,
+        }) => scale(repo, steps, members, years, keep, floor_gb, limit_mb),
     }
 }
 
@@ -147,25 +149,39 @@ const BYTES_AN_ENTRY: u64 = 4_500;
 const SPARE_GB: u64 = 20;
 
 const GB: u64 = 1_000_000_000;
+const MB: u64 = 1_000_000;
 
 /// The fold's scale tier, `tests/scale.rs`, which `cella test cli` leaves
 /// out: a release build, since its generator signs millions of entries, on
 /// the dev cluster, sized by its arguments; it says what it measured. It
-/// refuses to start where its estimate would leave under [`SPARE_GB`] free
-/// on the cluster's disk, and drops its databases when it ends, passed or
-/// failed, unless it keeps them.
-fn scale(repo: &Repo, steps: &Steps, members: usize, years: u32, keep: bool) -> Result {
+/// drops what a killed run left, then refuses to start where its estimate
+/// would leave under [`SPARE_GB`] free on the cluster's disk. While it
+/// runs, the test stops itself where the disk's free room falls under
+/// `floor_gb` or its databases outgrow `limit_mb`, half as much again as
+/// the estimate unset; and its databases are dropped when it ends, passed,
+/// failed or stopped, unless it passed and keeps them.
+fn scale(
+    repo: &Repo,
+    steps: &Steps,
+    members: usize,
+    years: u32,
+    keep: bool,
+    floor_gb: u64,
+    limit_mb: Option<u64>,
+) -> Result {
     let dev = Dev::new(repo);
     dev.up()?;
+    drop_scale(&dev, steps)?;
     let entries = members as u64 * u64::from(years) * ENTRIES_A_MEMBER_YEAR;
-    let needs = entries * BYTES_AN_ENTRY / GB;
+    let estimate = entries * BYTES_AN_ENTRY;
+    let needs = estimate / GB;
     let free = free_gb(&repo.data())?;
     if free < needs + SPARE_GB {
         return Err(Fail::new(format!(
             "the scale tier at {members} members over {years} years makes about {entries} entries, about {needs} GB at {BYTES_AN_ENTRY} bytes an entry, and the cluster's disk has {free} GB free, which would leave under {SPARE_GB} GB; free some, or run it smaller"
         )));
     }
-    drop_scale(&dev, steps)?;
+    let limit = limit_mb.map_or(estimate * 3 / 2, |mb| mb * MB);
     let mut cmd = repo.cmd("cargo");
     cmd.args([
         "test",
@@ -181,9 +197,11 @@ fn scale(repo: &Repo, steps: &Steps, members: usize, years: u32, keep: bool) -> 
     ])
     .env("CELLA_PGPORT", &dev.port)
     .env("CELLA_SCALE_MEMBERS", members.to_string())
-    .env("CELLA_SCALE_YEARS", years.to_string());
+    .env("CELLA_SCALE_YEARS", years.to_string())
+    .env("CELLA_SCALE_FLOOR", (floor_gb * GB).to_string())
+    .env("CELLA_SCALE_LIMIT", limit.to_string());
     let ran = steps.run("scale", &mut [cmd], measured);
-    if keep {
+    if keep && ran.is_ok() {
         return ran;
     }
     let dropped = drop_scale(&dev, steps);

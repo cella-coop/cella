@@ -172,25 +172,33 @@ fn qualify(repo: &Repo, steps: &Steps, q: &Qualify) -> Result {
         ),
     }
     if q.plan {
-        let names: Vec<_> = parts(repo, steps, against.as_deref(), q.preview)
-            .into_iter()
-            .map(|(name, _)| name)
-            .collect();
+        let names: Vec<_> = parts(
+            repo,
+            steps,
+            against.as_deref(),
+            q.preview,
+            &test::Flakes::default(),
+        )
+        .into_iter()
+        .map(|(name, _)| name)
+        .collect();
         println!("{:<22} {}", "parts", names.join(", "));
         return match &against {
             Some(green) => test::reach(repo, green).map(|_| ()),
             None => Ok(()),
         };
     }
+    let flakes = test::Flakes::default();
+    let judged = clustered(repo, steps, || {
+        judge(parts(repo, steps, against.as_deref(), q.preview, &flakes))
+    });
     let record = Record {
         against: against.clone(),
         preview: q.preview.map(str::to_owned),
         failed: None,
         scenarios: Vec::new(),
+        flaky: flakes.take(),
     };
-    let judged = clustered(repo, steps, || {
-        judge(parts(repo, steps, against.as_deref(), q.preview))
-    });
     conclude(
         root,
         &head,
@@ -265,12 +273,13 @@ fn parts<'a>(
     steps: &'a Steps,
     against: Option<&'a str>,
     preview: Option<&'a str>,
+    flakes: &'a test::Flakes,
 ) -> Vec<Part<'a>> {
     let mut parts: Vec<Part<'a>> = vec![
         ("check", Box::new(|| check::run(repo, steps, None, false))),
         (
             "test",
-            Box::new(move || test::qualify(repo, steps, against)),
+            Box::new(move || test::qualify(repo, steps, against, flakes)),
         ),
         (
             MODULE,
@@ -322,8 +331,12 @@ struct Record {
     against: Option<String>,
     preview: Option<String>,
     failed: Option<String>,
-    /// Each e2e scenario that failed, with the browsers it failed in.
+    /// Each e2e scenario that failed again when run once more, with the
+    /// browsers it failed in.
     scenarios: Vec<String>,
+    /// Each e2e scenario that failed and then passed when run once more,
+    /// with the browsers it failed in.
+    flaky: Vec<String>,
 }
 
 impl Record {
@@ -349,6 +362,9 @@ impl Record {
                 "failed scenarios: {}\n",
                 self.scenarios.join("; ")
             ));
+        }
+        if !self.flaky.is_empty() {
+            text.push_str(&format!("flaky: {}\n", self.flaky.join("; ")));
         }
         text.push_str(&format!("at: {at}\n"));
         text
@@ -576,6 +592,7 @@ mod tests {
             preview: None,
             failed: failed.map(str::to_owned),
             scenarios: Vec::new(),
+            flaky: Vec::new(),
         }
         .text("2026-11-22T00:00:00Z")
     }
@@ -707,6 +724,7 @@ mod tests {
             preview: Some("http://127.0.0.1:4173".into()),
             failed: None,
             scenarios: Vec::new(),
+            flaky: Vec::new(),
         }
         .text("2026-11-22T00:00:00Z");
         assert!(passed(&text));
@@ -736,13 +754,14 @@ mod tests {
         };
         let steps = Steps { verbose: false };
         let preview = Some("http://127.0.0.1:4173");
-        let names: Vec<_> = parts(&repo, &steps, None, preview)
+        let flakes = crate::test::Flakes::default();
+        let names: Vec<_> = parts(&repo, &steps, None, preview, &flakes)
             .into_iter()
             .map(|(name, _)| name)
             .collect();
         assert_eq!(names, ["check", "test", "module", "package", "preview"]);
         // The heavy parts before it pass; the package's is the real build.
-        let mut judged: Vec<Part> = parts(&repo, &steps, None, None);
+        let mut judged: Vec<Part> = parts(&repo, &steps, None, None, &flakes);
         for part in &mut judged[..3] {
             part.1 = Box::new(|| Ok(()));
         }
@@ -752,6 +771,7 @@ mod tests {
             preview: None,
             failed: None,
             scenarios: Vec::new(),
+            flaky: Vec::new(),
         };
         let follow = || {
             ran.set(ran.get() + 1);
@@ -777,6 +797,7 @@ mod tests {
             preview: None,
             failed: None,
             scenarios: Vec::new(),
+            flaky: Vec::new(),
         };
         let fail = Fail {
             failed: vec!["fold".into(), "perf (firefox, webkit)".into()],
@@ -803,6 +824,64 @@ mod tests {
             text.contains("failed scenarios: fold; perf (firefox, webkit)\n"),
             "{text}"
         );
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_verdict_names_each_flake_and_a_flake_alone_is_a_pass() {
+        let root = scratch("flaky");
+        let head = commit(&root, "a");
+        let record = Record {
+            against: None,
+            preview: None,
+            failed: None,
+            scenarios: Vec::new(),
+            flaky: vec!["demo (webkit)".into()],
+        };
+        let judged = judge(vec![("test", Box::new(|| Ok(())))]);
+        conclude(
+            &root,
+            &head,
+            record,
+            None,
+            judged,
+            None::<fn() -> crate::run::Result>,
+        )
+        .unwrap();
+        let text = note(&root, &head).unwrap().unwrap();
+        assert!(passed(&text), "{text}");
+        assert!(text.contains("flaky: demo (webkit)\n"), "{text}");
+        assert!(!text.contains("failed"), "{text}");
+        // One failing again fails it, its flakes named beside it.
+        let head = commit(&root, "b");
+        let record = Record {
+            against: None,
+            preview: None,
+            failed: None,
+            scenarios: Vec::new(),
+            flaky: vec!["demo (webkit)".into()],
+        };
+        let fail = Fail {
+            failed: vec!["disabled (chromium)".into()],
+            ..Fail::new("e2e failed: disabled (chromium)")
+        };
+        let judged = judge(vec![("test", Box::new(move || Err(fail)))]);
+        let failed = conclude(
+            &root,
+            &head,
+            record,
+            None,
+            judged,
+            None::<fn() -> crate::run::Result>,
+        );
+        assert!(failed.is_err());
+        let text = note(&root, &head).unwrap().unwrap();
+        assert!(!passed(&text), "{text}");
+        assert!(
+            text.contains("failed scenarios: disabled (chromium)\n"),
+            "{text}"
+        );
+        assert!(text.contains("flaky: demo (webkit)\n"), "{text}");
         let _ = fs::remove_dir_all(&root);
     }
 }

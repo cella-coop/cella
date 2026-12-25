@@ -1,6 +1,6 @@
 +++
 title = "Transaction"
-updated = 2026-12-24
+updated = 2026-12-25
 +++
 
 The journal: every movement of money in the coop, as balanced
@@ -229,8 +229,16 @@ called by its schema-qualified name with the line cast to
 overload registered and refuses no line it was not asked to; the
 feat knows none of its extenders by name, and no extender puts a
 trigger on the journal. All raise SQLSTATE `09000`.
-`transaction.line_check` is that register, a registry the extenders'
-migrations fill through the function and never insert into.
+A fifth runs, before each entry is inserted and after the third numbers
+it, every check registered by `transaction.register_entry_check(check,
+owner)`, each a function of the entry, `(transaction.entry) → void`,
+called as the line checks are: what concerns the entry as a whole, as
+its date does, is judged on its own row, never read back from the
+journal, since a dry run reads as its reader, who may not read the
+entry it posts.
+`transaction.line_check` and `transaction.entry_check` are those
+registers, registries the extenders' migrations fill through the
+functions and never insert into.
 The app role may select and insert; the guards role, `cella_guards`, may
 select.
 

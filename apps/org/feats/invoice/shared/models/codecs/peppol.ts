@@ -6,11 +6,19 @@
 
 import { customization, profile } from '@cella/org-gobl'
 import type { Delivering } from '../invoice.ts'
-import type { Participant, Standard } from './gobl.ts'
+import { Unmapped, type Endpoints, type Participant, type Standard } from './gobl.ts'
 import { toUbl } from './ubl.ts'
 
-// Why an invoice cannot travel over Peppol as asked.
-export class Unsendable extends Error {}
+// Why an invoice cannot travel over Peppol as asked, and, where it is no
+// correction of the invoice, what would fix it.
+export class Unsendable extends Error {
+  readonly fix?: string
+
+  constructor(message: string, fix?: string) {
+    super(message)
+    this.fix = fix
+  }
+}
 
 // A participant's identifier as Peppol writes it, the scheme and the id
 // after a colon, `0192:987654321`, read; refused with why where it is no
@@ -82,7 +90,9 @@ export interface Message {
 // `to`, each named as the party's endpoint in its UBL; `country` is the
 // coop's. A Norwegian seller's is judged by Norway's rules first
 // (NO-R-001): its VAT number, where it carries one, is NO, its nine-digit
-// organisation number and MVA, refused with why where it is not.
+// organisation number and MVA, refused with why where it is not. An
+// invoice its UBL cannot carry, a line bearing a levy stacked on its VAT
+// as Quebec's QST, is refused too: it travels as GOBL, never over Peppol.
 export function message(s: Standard, from: Participant, to: Participant, country: string): Message {
   const p = profiled(s, country)
   const vat = s.seller.vat?.replace(/\s/g, '')
@@ -96,6 +106,16 @@ export function message(s: Standard, from: Participant, to: Participant, country
     profile: p,
     document: peppolDocument,
     process: peppolProcess,
-    payload: toUbl(s, country, { seller: from, buyer: to }),
+    payload: carried(s, country, { seller: from, buyer: to }),
+  }
+}
+
+// The invoice in UBL as a message carries it, refused where UBL cannot
+// carry it, saying how it is delivered instead.
+function carried(s: Standard, country: string, at: Endpoints): string {
+  try {
+    return toUbl(s, country, at)
+  } catch (e) {
+    throw e instanceof Unmapped ? new Unsendable(e.message, 'Send it without a Peppol address, and deliver its GOBL another way.') : e
   }
 }

@@ -13,7 +13,11 @@
 // number beside it, since a line carries the QST, an invoice carrying the
 // QST refused while the coop holds no QST number; a line
 // delivered in Ontario names the HST there, in the GST's account, and
-// stacks no QST; a levy Quebec does not stack is refused. A member
+// stacks no QST; a levy Quebec does not stack is refused. The invoice
+// maps to GOBL, its GST and its QST each a tax of its own, and back the
+// same, and is refused in UBL and over Peppol, which carry one tax a
+// line, naming the QST, while its brochures' line alone travels under
+// BIS Billing 3.0 as its VAT. A member
 // records a supplier's bill taxed alike and another approves it, its GST
 // and QST each posted to its own input credit, 1250 and 1260; a worker
 // claims a taxi taxed alike, charged to one of the Canadian categories
@@ -35,6 +39,7 @@ import { fixture, signer } from '@cella/org-sign'
 import * as transactionApi from '@cella/org-transaction/api'
 import * as postedApi from '@cella/org-graft-invoice-transaction/api'
 import { pdf, printed } from '@cella/org-invoice/api'
+import { coded, fromGobl, fromUbl, message, participant, standard, toGobl, toUbl, Unmapped, Unsendable } from '@cella/org-invoice/models'
 import * as billApi from '@cella/org-bill/api'
 import * as billTransactionApi from '@cella/org-graft-bill-transaction/api'
 import * as expenseApi from '@cella/org-expense/api'
@@ -253,6 +258,76 @@ test('a member issues an invoice, its GST posted to 2200 and the QST stacked on 
       { account: '4000', side: 'credit', cents: '430000' },
     ],
   )
+})
+
+test('a Canadian invoice is e-invoiced through GOBL, each levy its own tax, and travels over Peppol only where each line bears one tax', async () => {
+  const [p] = await printed(reader(app, youssef), ['A-2026-0001'])
+  const s = standard(p)
+  const quebec = coded('CA-QC')
+  const doc = toGobl(s, 'CA', undefined, quebec)
+  // Canada's business number has no prefix, the GST and the QST are each
+  // their own category, as GOBL's Canadian regime names them, the QST a
+  // provincial sales tax, and the QST number is the seller's identity.
+  assert.deepEqual(doc.supplier.tax_id, { country: 'CA', code: '000000000RT0001' })
+  assert.deepEqual(doc.supplier.identities, [{ type: 'QST', code: '0000000000TQ0001' }])
+  assert.deepEqual(doc.lines.map((l) => l.taxes), [
+    [{ cat: 'GST', percent: '5%' }, { cat: 'PST', percent: '9.975%' }],
+    [{ cat: 'GST', percent: '13%' }],
+  ])
+  assert.deepEqual(doc.totals.taxes, {
+    categories: [
+      { code: 'GST', rates: [{ base: '4000.00', percent: '5%', amount: '200.00' }, { base: '300.00', percent: '13%', amount: '39.00' }], amount: '239.00' },
+      { code: 'PST', rates: [{ base: '4000.00', percent: '9.975%', amount: '399.00' }], amount: '399.00' },
+    ],
+    sum: '638.00',
+  })
+  assert.equal(doc.totals.tax, '638.00')
+  assert.equal(doc.totals.payable, '4938.00')
+  assert.deepEqual(fromGobl(doc, 'half-away-from-zero', 'CA', quebec), s, 'it round-trips through GOBL')
+  // What its levies say is judged against its lines, never set aside.
+  const [gst, qst] = doc.totals.taxes?.categories ?? []
+  const off = { ...doc, totals: { ...doc.totals, taxes: { categories: [gst, { ...qst, amount: '398.00' }], sum: '638.00' } } }
+  assert.throws(() => fromGobl(off, 'half-away-from-zero', 'CA', quebec), /its QST category's amount, 398\.00, is not its lines', 399\.00/)
+  const unlisted = { ...doc, totals: { ...doc.totals, taxes: { categories: [gst], sum: '638.00' } } }
+  assert.throws(() => fromGobl(unlisted, 'half-away-from-zero', 'CA', quebec), /its lines carry the QST, and it lists no QST by rate/)
+  const short = { ...doc, totals: { ...doc.totals, tax: '239.00' } }
+  assert.throws(() => fromGobl(short, 'half-away-from-zero', 'CA', quebec), /its tax, 239\.00, is not its lines' VAT and the levies stacked on it each rounded alone, 638\.00/)
+  // Read in a jurisdiction that stacks no QST, the PST is no tax it keeps.
+  assert.throws(() => fromGobl(doc, 'half-away-from-zero', 'CA', coded('CA')), (e) => e instanceof Unmapped && /line 1 carries a tax, PST at 9\.975%, the invoice keeps no field for/.test(e.message))
+  // A levy stacked on a line is counted in the invoice's tax: a line bearing
+  // the QST alone, its invoice naming no tax and its totals its sum, is
+  // refused, never read as untaxed, and a standard naming no tax whose line
+  // bears the QST is never written.
+  const [paints] = doc.lines
+  const { tax: _tax, taxes: _taxes, ...net } = doc.totals
+  const { payment: _payment, ...unpaid } = doc
+  const qstOnly = { ...unpaid, lines: [{ ...paints, taxes: [{ cat: 'PST', percent: '9.975%' }] }], totals: { ...net, sum: paints.sum, total: paints.sum, total_with_tax: paints.sum, payable: paints.sum } }
+  assert.throws(() => fromGobl(qstOnly, 'half-away-from-zero', 'CA', quebec), (e) => e instanceof Unmapped && /line 1 carries the QST, and the invoice names no tax/.test(e.message))
+  const [painted] = s.lines
+  const { levied: _levied, ...unlevied } = s
+  const untaxed = { ...unlevied, lines: [painted], taxed: [], net: painted.amount, vat: null, total: painted.amount }
+  assert.throws(() => toGobl(untaxed, 'CA', undefined, quebec), (e) => e instanceof Unmapped && /line 1 bears qst, and the invoice names no tax/.test(e.message))
+  // UBL carries one tax a line, so a line bearing the QST travels as GOBL,
+  // never in UBL nor over Peppol.
+  assert.throws(() => toUbl(s, 'CA', undefined, quebec), (e) => e instanceof Unmapped && /line 1 bears the QST beside its VAT, and UBL, as EN 16931 lays it out, carries one tax a line/.test(e.message))
+  const from = participant('0088:0000000000017')
+  const to = participant('0088:0000000000024')
+  assert.throws(
+    () => message(s, from, to, 'CA'),
+    (e) => e instanceof Unsendable && /line 1 bears the qst beside its VAT/i.test(e.message) && e.fix === 'Send it without a Peppol address, and deliver its GOBL another way.',
+  )
+  // A line bearing the GST or the HST alone travels as its VAT, under BIS
+  // Billing 3.0, the seller's business number prefixed with CA, and reads
+  // back the same invoice.
+  const [, brochures] = s.lines
+  const { levied: _, ...rest } = s
+  const { qst: __, ...seller } = s.seller
+  const ontario = { ...rest, lines: [brochures], taxed: [{ rate: '13', base: 300_00, tax: 39_00 }], net: 300_00, vat: 39_00, total: 339_00, seller }
+  const m = message(ontario, from, to, 'CA')
+  assert.equal(m.profile, 'bis')
+  assert.match(m.payload, /<cbc:CompanyID>CA000000000RT0001<\/cbc:CompanyID>\s*<cac:TaxScheme>\s*<cbc:ID>VAT<\/cbc:ID>/)
+  assert.match(m.payload, /<cbc:Percent>13<\/cbc:Percent>/)
+  assert.deepEqual(fromUbl(toUbl(ontario, 'CA', undefined, quebec), 'half-away-from-zero', 'CA'), ontario, 'it round-trips through UBL')
 })
 
 test('a member records a printer\'s bill, its GST and the QST stacked on it, and another approves it, each tax posted to its own input credit', async () => {

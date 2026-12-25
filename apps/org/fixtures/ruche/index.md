@@ -1,6 +1,6 @@
 +++
 title = "Ruche"
-updated = 2026-12-25
+updated = 2026-12-28
 +++
 
 # Ruche
@@ -87,7 +87,10 @@ the GST's 5 % with the QST's 9.975 % stacked on it and its brochures
 delivered in Ontario at the HST's 13 %, the GST and HST posted to `2200`
 and the QST to `2210`, the seller's GST/HST and QST numbers kept with
 it and printed on its PDF, after a levy Quebec does not stack is refused, as is one carrying the QST
-while the coop holds no QST number; a member records a
+while the coop holds no QST number; the invoice maps to GOBL, its GST and its QST
+each a tax of its own, and back the same, and is refused in UBL and over
+Peppol, which carry one tax a line, naming the QST, while its brochures'
+line alone travels under BIS Billing 3.0 as its VAT; a member records a
 printer's bill taxed alike and another approves it, its GST posted to
 `1250` and its QST to `1260`; a worker claims a taxi, its GST and its QST
 each its own levy as the receipt prints them, after a PST, which Quebec

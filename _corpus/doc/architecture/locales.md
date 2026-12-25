@@ -88,7 +88,7 @@ and Canada come first:
 | Indirect tax | The EEA's VAT, e-invoicing to EN 16931 over Peppol; the UK's VAT with Making Tax Digital, filed through HMRC's API by a port and a driver; US sales tax by destination, its rates filled by a rate service's driver, no rate tables shipped, California's by its tax agency's free service through `invoice`'s `Rates` port ([sales tax](../../../apps/org/feats/invoice/index.md#sales-tax)); Canada's GST or HST with PST or QST. |
 | Currency | EUR, NOK, CHF, ISK (no decimals, the test of the exponent table), GBP, USD and CAD. |
 | Languages | English and French first, then Spanish; French is Quebec's requirement. |
-| Peppol | One network covers the EEA, the UK's public sector and Canada. |
+| Peppol | One network covers the EEA, the UK's public sector and Canada. EN 16931 carries one tax a line, so a Canadian line bearing the GST or the HST alone travels over it as its VAT, and one bearing the QST or a PST stacked on the GST travels as GOBL, each levy its own tax ([codecs](../../../apps/org/feats/invoice/index.md#codecs)). |
 | Coop law | National in the EEA, societies registered with the FCA under the 2014 act in the UK, state law with Subchapter T in the US, federal and provincial acts in Canada. No open standard models it, so it stays cella's. |
 
 ## Jurisdictions in the feats

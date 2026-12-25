@@ -1,6 +1,6 @@
 +++
 title = "Invoice"
-updated = 2026-12-27
+updated = 2026-12-28
 +++
 
 What the coop bills: issue an invoice, send it, record what is paid
@@ -766,19 +766,38 @@ invoice, through the [GOBL core library](../../core/libs/gobl/index.md):
   (`Standard`): its number and series, its days, its currency, whom it
   bills and their address as issued, what it bills for, each line with
   its quantity and VAT rate as plain decimals and its unit price and
-  amount in minor units, its VAT by rate, its net, VAT and total, and the
-  seller's legal name, VAT number, SIREN and seat. A void is a fact about
+  amount in minor units, each levy stacked on it, its key and rate, its VAT by
+  rate, each levy stacked on it by rate, lowest first, its net, its tax,
+  every levy's, and its total, and the seller's legal name, VAT number,
+  its spaces dropped, SIREN and seat, and its QST registration number
+  where a line carries the QST. A void is a fact about
   the invoice, posted as a credit note, and is not carried; the seller's
   form, capital and trade register are printed on the PDF and carried by
   no field of GOBL's.
-- `toGobl(standard, country)` writes it as a GOBL `bill/invoice`: its
-  number within its series as `code`, the buyer's address lines as
-  GOBL's parts in `country`, the coop's where they name none, the seller
-  by its VAT number as a `tax_id` and its SIREN as an identity, the day
+- `toGobl(standard, country, at, codes)` writes it as a GOBL
+  `bill/invoice`: its number within its series as `code`, the buyer's
+  address lines as GOBL's parts in `country`, the coop's where they name
+  none, the seller by its VAT number as a `tax_id`, a Canadian business
+  number, which carries no country's prefix, under the coop's country
+  whole, and its SIREN and its QST number as identities, each line's VAT
+  and each levy stacked on it a tax of its own, in the category `codes`
+  names, the build's jurisdiction's where none is named (`coded`): a
+  value-added tax's `VAT`, Canada's GST and HST their own, `GST` and
+  `HST`, and a provincial sales tax stacked on the GST, Quebec's QST and
+  British Columbia's, Saskatchewan's and Manitoba's, `PST`, as GOBL's
+  Canadian regime names them, its taxes by category and rate and its tax
+  their sum, the day
   it is due for the whole total, and what it bills for as its `general`
-  note.
-- `fromGobl(doc, mode, country)` reads one back exactly or refuses it
-  with why (`Unmapped`), and rounds nothing: each line's sum must be its
+  note; a standard whose lines bear a levy and that names no tax is
+  refused (`Unmapped`), since its totals would leave the levy out.
+- `fromGobl(doc, mode, country, codes)` reads one back exactly or refuses it
+  with why (`Unmapped`), and rounds nothing, each tax in a category
+  `codes` names, a levy stacked on a line read as the jurisdiction's
+  levy of that category, Quebec's PST as its QST, and judged as its VAT
+  is, by rate, by category and in the sum of its taxes, a line taxed twice
+  in one category, a line bearing a levy where the document names no tax,
+  which is never read as untaxed, a levy's category it does not list and
+  a category listed twice refused: each line's sum must be its
   quantity times its unit price with no rounding, its total its sum and
   its number, where it says one, its place from 1, its VAT, at a rate,
   there exactly where the document names VAT, so an untaxed line is never
@@ -808,10 +827,17 @@ invoice, through the [GOBL core library](../../core/libs/gobl/index.md):
   text, so an invoice read back is never less than the document said.
 
 `ubl.ts` maps the invoice to and from UBL 2.1, as EN 16931 and Peppol
-BIS Billing 3.0 lay it out, through GOBL: `toUbl(standard, country)`
-writes it by `toGobl` and the GOBL library's UBL, and `fromUbl(xml,
-mode, country)` reads it back by the library's UBL and `fromGobl`,
-exactly or not at all, a refusal of either `Unmapped`.
+BIS Billing 3.0 lay it out, through GOBL: `toUbl(standard, country, at,
+codes)` writes it by `toGobl` and the GOBL library's UBL, and
+`fromUbl(xml, mode, country)` reads it back by the library's UBL and
+`fromGobl`, exactly or not at all, a refusal of either `Unmapped`.
+EN 16931 carries one tax a line, its VAT, so a line's VAT travels in UBL
+as `VAT` whatever its jurisdiction names it, Canada's GST or HST among
+them, a Canadian business number prefixed with `CA` as the seller's VAT
+identifier, and an invoice a line of which bears a levy stacked on its
+VAT is refused, naming it: `line 1 bears the QST beside its VAT, and
+UBL, as EN 16931 lays it out, carries one tax a line`. It travels as
+GOBL alone.
 
 `peppol.ts` maps the invoice onto Peppol: `participant(text)` reads a
 participant's identifier, a four-digit ISO 6523 scheme, a colon and the
@@ -831,13 +857,26 @@ Billing 3.0's UBL invoice, and the process, billing, which EHF Billing
 3.0 shares; and the invoice in UBL, each party's endpoint its
 participant. A Norwegian seller's is judged by Norway's rule on its VAT
 number first (NO-R-001): NO, its nine-digit organisation number and
-MVA. A refusal of either is `Unsendable`.
+MVA. An invoice its UBL cannot carry, a line bearing the QST or a PST,
+is refused too, saying how it is delivered instead: "Send it without a
+Peppol address, and deliver its GOBL another way." A refusal of any is
+`Unsendable`, which carries its fix where it is no correction of the
+invoice.
 
 Every invoice Lanterne issued maps to GOBL and back, and to UBL and
 back, the same invoice, and travels as a BIS Billing 3.0 message whose
 UBL names both endpoints, which `fromUbl` refuses, since the invoice
 keeps no field for them, and reads back the same invoice without them
-(`cella test e2e standards`).
+(`cella test e2e standards`). Ruche's first invoice, its website's line bearing the GST and
+the QST and its brochures' the HST alone, maps to GOBL and back, its
+business number a `tax_id` under CA, its QST number an identity, its GST
+and its QST each a category, `GST` and `PST`, and its tax both; a QST
+whose category says other than its lines, a QST its categories leave
+out, a tax that is not the sum of its levies and a PST read where the
+jurisdiction stacks none are refused; its UBL and its Peppol message are
+refused naming the QST, and its brochures' line alone travels under BIS
+Billing 3.0 as its VAT and reads back from UBL the same (`cella test e2e
+ruche`).
 
 ### Exports
 
@@ -847,8 +886,9 @@ its reader reads it, so whoever reads the invoice may have it, and no
 one else: `GET /api/invoices/<id>?format=ubl` is the invoice in UBL,
 `application/xml`, and `?format=gobl` as a GOBL invoice,
 `application/json`, each its `standard` written by its codec, downloaded
-as `<id>.xml` and `<id>.json`. A format the invoice has none of, and an
-invoice the reader does not read, are a 404. Its page links the UBL
+as `<id>.xml` and `<id>.json`. A format the invoice has none of, UBL
+for an invoice a line of which bears a levy stacked on its VAT among
+them, and an invoice the reader does not read, are a 404. Its page links the UBL
 beside the PDF. Formats are never shaken out of a build, since a coop
 may be sent any.
 
@@ -923,7 +963,9 @@ reissued in its place"); where the build binds no access point ("Send
 it without a Peppol address, and deliver its UBL another way"); where
 the receiver is no participant, or the invoice breaks Norway's rules
 for a Norwegian seller ("Correct it, or send it without a Peppol
-address"); and where the receiver takes no BIS Billing 3.0 invoice
+address"); where its UBL cannot carry it, a line bearing the QST or a PST
+("Send it without a Peppol address, and deliver its GOBL another way");
+and where the receiver takes no BIS Billing 3.0 invoice
 ("Check the receiver's Peppol address, or send it another way").
 
 No build binds an access point yet, so every build refuses a send

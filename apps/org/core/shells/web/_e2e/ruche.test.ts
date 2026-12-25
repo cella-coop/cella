@@ -15,8 +15,11 @@
 // delivered in Ontario names the HST there, in the GST's account, and
 // stacks no QST; a levy Quebec does not stack is refused. A member
 // records a supplier's bill taxed alike and another approves it, its GST
-// and QST each posted to its own input credit, 1250 and 1260; and the
-// return reads each levy apart, month by month, what it collected, what
+// and QST each posted to its own input credit, 1250 and 1260; a worker
+// claims a taxi taxed alike, its QST a levy of its own beside the GST,
+// which another approves, each tax posted to its own input credit and
+// what is owed the worker the whole, while a PST, which Quebec does not
+// stack, is refused before the claim; and the return reads each levy apart, month by month, what it collected, what
 // is owed back of it and what is owed. The tree's build, Lanterne's,
 // refuses to migrate its database, so the tree's shell never serves it: a
 // shell serves Ruche once built from its own app.toml. Run by `cella test
@@ -32,6 +35,8 @@ import * as postedApi from '@cella/org-graft-invoice-transaction/api'
 import { pdf, printed } from '@cella/org-invoice/api'
 import * as billApi from '@cella/org-bill/api'
 import * as billTransactionApi from '@cella/org-graft-bill-transaction/api'
+import * as expenseApi from '@cella/org-expense/api'
+import * as expenseTransactionApi from '@cella/org-graft-expense-transaction/api'
 import { single, type Deps } from '@cella/org-db'
 import { cella } from './cluster.ts'
 import { reader } from './lanterne.ts'
@@ -49,6 +54,11 @@ const issue = single(postedApi.issue)
 // A supplier's bill recorded, and approved, which charges it to the books.
 const record = single(billApi.record)
 const approve = single(billTransactionApi.approve)
+// A worker's expense claimed, submitted, and approved, which charges it to
+// the books.
+const capture = single(expenseApi.capture)
+const submit = single(expenseApi.submit)
+const decide = single(expenseTransactionApi.approve)
 
 let su: pg.Client
 let app: pg.Client
@@ -271,12 +281,42 @@ test('a member records a printer\'s bill, its GST and the QST stacked on it, and
   )
 })
 
+test('a worker claims a taxi, its GST and the QST beside it each a levy of its own, and another approves it, each tax posted to its own input credit', async () => {
+  const pst = await capture({
+    member: youssef, day: '2026-10-20', label: 'Taxi to the printer', category: '6200', net: 40_00, vat: 2_00,
+    levies: [{ levy: 'pst', cents: 2_80 }], receipt: null,
+  }, as(youssef))
+  assert.match(reason(pst), /^the jurisdiction stacks no levy pst on its VAT\. Name only qst/)
+  const claimed = await capture({
+    member: youssef, day: '2026-10-20', label: 'Taxi to the printer', category: '6200', net: 40_00, vat: 2_00,
+    levies: [{ levy: 'qst', cents: 3_99 }], receipt: null,
+  }, as(youssef))
+  assert.equal(claimed.state, 'settled', reason(claimed))
+  const made = claimed.state === 'settled' ? claimed.value : null
+  // 2 CAD of GST and 3.99 CAD of QST on 40 CAD, each as the receipt prints it.
+  assert.deepEqual({ levies: made?.levies, amount: made?.amount }, { levies: [{ levy: 'qst', cents: 399 }], amount: 45_99 })
+  const submitted = await submit({ expense: made?.expense ?? '' }, as(youssef))
+  assert.equal(submitted.state, 'settled', reason(submitted))
+  const approved = await decide({ expense: made?.expense ?? '' }, as(camille))
+  assert.equal(approved.state, 'settled', reason(approved))
+  const entry = (await one<{ entry: string }>(`SELECT entry FROM expense_transaction.posting WHERE expense = $1 AND event = 'charge'`, [made?.expense])).entry
+  assert.deepEqual(
+    await all('SELECT account, side, cella.minor(amount) AS cents FROM transaction.line WHERE entry = $1 ORDER BY account', [entry]),
+    [
+      { account: '1250', side: 'debit', cents: '200' },
+      { account: '1260', side: 'debit', cents: '399' },
+      { account: '2100', side: 'credit', cents: '4599' },
+      { account: '6200', side: 'debit', cents: '4000' },
+    ],
+  )
+})
+
 test('the return reads each levy apart, by month: what it collected, what is owed back of it and what is owed', async () => {
   assert.deepEqual(await all('SELECT month, levy, collected, deductible, owed FROM transaction.taxes ORDER BY month, levy'), [
     { month: '2026-09', levy: 'qst', collected: '39900', deductible: '0', owed: '39900' },
     { month: '2026-09', levy: 'vat', collected: '20000', deductible: '0', owed: '20000' },
-    { month: '2026-10', levy: 'qst', collected: '39900', deductible: '9975', owed: '29925' },
-    { month: '2026-10', levy: 'vat', collected: '23900', deductible: '5000', owed: '18900' },
+    { month: '2026-10', levy: 'qst', collected: '39900', deductible: '10374', owed: '29526' },
+    { month: '2026-10', levy: 'vat', collected: '23900', deductible: '5200', owed: '18700' },
   ])
 })
 

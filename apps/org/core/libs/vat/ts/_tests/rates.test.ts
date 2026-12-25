@@ -4,12 +4,14 @@
 // stacked on it; the build's standard rate where a form leaves a line's
 // rate empty, a typed rate to the thousandth sent in thousandths, each
 // stacked levy's rate on a line that bears VAT, and a country the library
-// holds no rates for refused by its code. Run by `cella test slice vat`.
+// holds no rates for refused by its code; a levy named by its tax, as an
+// expense names it, read from its own field and refused where the
+// jurisdiction stacks no such levy. Run by `cella test slice vat`.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { country, type Form } from '@cella/org-db'
-import { levies, lined, lines, named, stack, standard, taxed, unstacked } from '../src/index.ts'
+import { levied, levies, lined, lines, named, stack, standard, taxed, unlevied, unstacked } from '../src/index.ts'
 
 // A form whose fields each hold the values given, in order.
 const form = (fields: Record<string, string[]>): Form => ({
@@ -106,4 +108,28 @@ test('a Quebec line takes the QST at its standard rate beside its GST, a typed o
     { line: 1, levy: 'qst', thousandths: 9975 },
     { line: 2, levy: 'qst', thousandths: 0 },
   ])
+})
+
+test('a levy named by its tax is one the jurisdiction stacks, in whole minor units, once', () => {
+  const qc = (named: Parameters<typeof unlevied>[0]) => unlevied(named, 'CA-QC')?.reason ?? null
+  assert.equal(qc([{ levy: 'qst', cents: 9975 }]), null)
+  assert.equal(qc([{ levy: 'qst', cents: 0 }]), null)
+  assert.equal(qc([{ levy: 'pst', cents: 700 }]), 'the jurisdiction stacks no levy pst on its VAT')
+  assert.equal(qc([{ levy: 'vat', cents: 500 }]), 'the jurisdiction stacks no levy vat on its VAT')
+  assert.equal(qc([{ levy: 'qst', cents: 99.75 }]), 'the qst is 99.75 minor units')
+  assert.equal(qc([{ levy: 'qst', cents: -1 }]), 'the qst is -1 minor units')
+  assert.equal(qc([{ levy: 'qst', cents: 1 }, { levy: 'qst', cents: 2 }]), 'qst is named twice')
+  assert.equal(unlevied([{ levy: 'pst', cents: 700 }], 'CA-BC'), null)
+  assert.deepEqual(unlevied([{ levy: 'qst', cents: 9975 }], 'FR'), {
+    reason: 'the jurisdiction stacks no levy qst on its VAT',
+    fix: 'Carry the tax as the VAT\'s amount.',
+  })
+})
+
+test('a Quebec form types the QST by its tax in its own field, one left empty or at nothing left out', () => {
+  assert.deepEqual(levied(form({ qst: ['99.75'] }), 'CA-QC'), [{ levy: 'qst', cents: 9975 }])
+  assert.deepEqual(levied(form({ qst: [''] }), 'CA-QC'), [])
+  assert.deepEqual(levied(form({ qst: ['0,00'] }), 'CA-QC'), [])
+  assert.deepEqual(levied(form({ pst: ['7'] }), 'CA-BC'), [{ levy: 'pst', cents: 700 }])
+  assert.deepEqual(levied(form({ qst: ['99.75'] }), 'FR'), [], 'a jurisdiction that stacks nothing reads no levy')
 })

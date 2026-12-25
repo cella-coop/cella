@@ -84,9 +84,12 @@ an entry in any other is refused until foreign exchange is built.
 Each sales tax the coop charges or pays is posted to its own accounts.
 In France or Spain that is the VAT alone. In Quebec the GST and the QST
 stacked on it are each owed in their own account, `2200` and `2210`,
-and each is claimed back on purchases in its own, `1250` and `1260`, so
-each is filed apart, the GST with the Canada Revenue Agency and the QST
-with Revenu Québec. The app sums what each tax collected, what is owed
+and each is claimed back on purchases, bills and expenses alike, in its
+own, `1250` and `1260`, so each is filed apart, the GST with the Canada
+Revenue Agency and the QST with Revenu Québec. In British Columbia,
+Saskatchewan and Manitoba the provincial sales tax a sale collects is
+owed in `2220` and filed apart too; what a purchase pays of it is never
+claimed back, so it is charged with the purchase as its cost. The app sums what each tax collected, what is owed
 back of it and what is owed, month by month, for its return.
 
 ## Lines that are personal

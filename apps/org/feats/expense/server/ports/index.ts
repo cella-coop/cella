@@ -37,6 +37,9 @@ export interface Expenses {
   load(expense: string): Promise<Evolved | null>
   // Who writes and the verdict date, as the write's transaction reads them.
   by(): Promise<By>
+  // The jurisdiction whose levies its expenses bear, as the database's
+  // record names it, its province where it names one (`CA-QC`).
+  levying(): Promise<string>
   // Writes the expense evolve left: a claim, `from` null, inserted with
   // the member's own words; a move only where the expense is still in
   // `from`, the status it was loaded in. False where it changed no row.

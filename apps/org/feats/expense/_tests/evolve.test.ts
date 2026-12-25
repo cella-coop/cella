@@ -44,7 +44,7 @@ const log = (): Entry[] => [
         table: 'expense.expense',
         rows: [{
           circle, id: 'ex-9900', member: sofia, day: '2041-01-20', label: { $commit: 'ee'.repeat(32) }, category: '606', currency: 'EUR',
-          net: '4000', vat: '800', receipt: { $commit: 'ef'.repeat(32) }, status: 'approved',
+          net: '4000', vat: '800', levies: null, receipt: { $commit: 'ef'.repeat(32) }, status: 'approved',
           submitted: '2041-01-21', decided: '2041-01-22', decider: hugo, reimbursed: null, body: null,
         }],
       }],

@@ -12,12 +12,36 @@ reimbursed from the bank.
 
 | Entity | Fields | Notes |
 |---|---|---|
-| expense | `id`, `member`, `day`, `label`, `category`, `currency`, `net`, `vat?`, `receipt?`, `status`, `submitted?`, `decided?`, `decider?`, `reimbursed?` | `id` is `ex-0001` and up, its number four digits or more, so `ex-10000` follows `ex-9999`, in every list too, which orders ids by their number, never as text; `currency` the expense's, the coop's base unless it says otherwise, and its amounts in that currency's minor units, which its capture's entry carries; `category` is the account of class 6 it is charged to; `receipt` a reference the member typed, beside the receipts kept as files |
+| expense | `id`, `member`, `day`, `label`, `category`, `currency`, `net`, `vat?`, `levies?`, `receipt?`, `status`, `submitted?`, `decided?`, `decider?`, `reimbursed?` | `id` is `ex-0001` and up, its number four digits or more, so `ex-10000` follows `ex-9999`, in every list too, which orders ids by their number, never as text; `currency` the expense's, the coop's base unless it says otherwise, and its amounts in that currency's minor units, which its capture's entry carries; `category` is the account of class 6 it is charged to; `receipt` a reference the member typed, beside the receipts kept as files |
 
 An expense names its claimant, `member`, and its decider by address, as
 text; their names are the `expense-membership` graft's. Its label and
 receipt are the claimant's own words and stay out of the log. Its total is
-`expense.total`, the amount before VAT and the deductible VAT.
+`expense.total`, the amount before VAT, the VAT and each levy stacked on
+it.
+
+## Stacked taxes
+
+An expense's tax is held levy by levy, as an invoice's and a bill's are
+([VAT](../../core/libs/vat/index.md#levies)): its VAT, `vat`, the GST or
+HST in Canada, and each levy its jurisdiction stacks on it, `levies`,
+each the levy's key and its tax in the expense's minor units, as its
+receipt prints it, rounded on its own (`[{ levy: 'qst', cents: 9975
+}]`). A capture names them in a member of its own, `levies`, and
+`capture` refuses, before a number is spent, a levy its jurisdiction,
+the one its database's record names, does not stack, its VAT's key
+among them, a tax not in whole minor units, and a levy named twice,
+saying what would fix it (the VAT library's `unlevied`). Its form reads
+one amount for each levy the build's jurisdiction stacks, by its key,
+`qst` in Quebec, one left empty left out, and its Claim panel shows
+each apart. Each levy takes its place in the books apart:
+expense-transaction posts a recoverable one to its own credit account,
+in Quebec the QST to `1260`, input tax refunds, and charges one no
+credit recovers, British Columbia's, Saskatchewan's and Manitoba's
+retail sales tax, to the expense's category, its cost
+([taxes](../transaction/index.md#taxes)). An expense where no levy is
+stacked holds no `levies` member in its capture's payload, so a French,
+Spanish or US expense's entry is what it was.
 
 ## Lifecycle
 
@@ -74,7 +98,9 @@ and its body in the description, are those fields
 ([rest](../../../../_corpus/doc/architecture/shells.md#rest)): a capture's `day`
 (a date), `label` (a text), `category` (one of the categories' codes),
 `net` (money in the base currency), each required, and `vat` (money in
-the base currency) and `receipt` (a text); an edit's the same
+the base currency), one amount in the base currency for each levy the
+build's jurisdiction stacks, by its key (`qst` in Quebec), and `receipt`
+(a text); an edit's the same
 fields, its record the expense, each sent as the draft is to hold it;
 a body's save's `snapshot`, required, `base` and `contributor`, a list;
 and a submit and a refusal read none, their record the expense. So
@@ -210,8 +236,8 @@ rules](../../../../_corpus/doc/architecture/record-changes.md#guards-from-rules)
 
 Each action folds by `server/drivers/pg/005-folds.sql`
 ([folds](../../../../_corpus/doc/architecture/commands.md#folds)): a claim under
-the id and in the circle its entry names, its figures before VAT and
-its VAT as the entry keeps them, which must make the total it names,
+the id and in the circle its entry names, its figures before VAT, its
+VAT and each levy stacked on it as the entry keeps them, which must make the total it names,
 and its label and receipt as their commitments; an edit the same over the
 draft its entry names, in the currency it names, which its guard
 holds to the draft's, its circle and claimant kept; a
@@ -228,8 +254,9 @@ Its state is evolved from its domain events too, in TypeScript
 evolves a log from the rows its founding carried, each event upcast
 from the version its entry was written at, as the notary stamped it
 (`$v`), to the latest before evolve sees it ([domain events over
-time](../../../../_corpus/doc/architecture/record-changes.md#domain-events-over-time)),
-its body left out, each expense in the currency its claim names, the coop's base, which
+time](../../../../_corpus/doc/architecture/record-changes.md#domain-events-over-time)):
+a claim and an edit are at v2, which may name the levies stacked on its
+VAT, and one at v1, which named none, reads at v2 unchanged. It leaves its body out, each expense in the currency its claim names, the coop's base, which
 its caller hands it, where it names none, or its carried row names: a
 founding of an earlier shape, an amount not in minor units or a row with
 no currency, is refused, as `cella.fold_carried` refuses it, since until
@@ -471,7 +498,7 @@ by Malik. Each approval and the reimbursement posted its entry.
 
 ## Queries
 
-Its published queries ([queries in SQL](../../../../_corpus/doc/architecture/package.md#queries-in-sql)) read as their reader reads them, under its row-level policies: `expense.booked`, `server/drivers/pg/007-queries.sql`, each expense as the books post it, its category, net and VAT, its total in cents, `expense.total`, and the days it was decided and reimbursed; and `expense.claims`, `server/drivers/pg/008-claims.sql`, each expense as a claim, whose it is, its day, label and currency, its total in minor units, where it stands, who decided it and on what day, and the day it was submitted. A graft joining the expense feat reads it only through them, never its table ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)): expense-file, expense-membership, expense-project and expense-transaction do, expense-project's sums of a project's spend through its contract, their guards as `cella_guards`, who reads the whole, so expense publishes no guard query. They are declared among its calls, in `server/api/queries.ts`, a claim's claimant and decider personal, and the web shell serves each as any query.
+Its published queries ([queries in SQL](../../../../_corpus/doc/architecture/package.md#queries-in-sql)) read as their reader reads them, under its row-level policies: `expense.booked`, `server/drivers/pg/007-queries.sql`, each expense as the books post it, its category, net and VAT, its total in cents, `expense.total`, and the days it was decided and reimbursed; `expense.levied`, beside it, each expense's tax by levy in cents, its VAT, `vat`, and each levy stacked on it; and `expense.claims`, `server/drivers/pg/008-claims.sql`, each expense as a claim, whose it is, its day, label and currency, its total in minor units, where it stands, who decided it and on what day, and the day it was submitted. A graft joining the expense feat reads it only through them, never its table ([permission propagation](../../../../_corpus/doc/architecture/grafts.md#permission-propagation)): expense-file, expense-membership, expense-project and expense-transaction do, expense-project's sums of a project's spend through its contract, their guards as `cella_guards`, who reads the whole, so expense publishes no guard query. They are declared among its calls, in `server/api/queries.ts`, a claim's claimant and decider personal, and the web shell serves each as any query.
 
 ## Analytics
 

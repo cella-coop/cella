@@ -23,13 +23,13 @@ circle = "ag"
 person = "mei@ruche.example"
 since = 2026-09-01
 
-# The feats it installed at its founding: the books and the payments, and
-# the invoices.
+# The feats it installed at its founding: the books and the payments, the
+# invoices, and its workers' employment and expenses.
 [install]
-feats = "finance, invoice"
+feats = "finance, invoice, employment, expense"
 
-# What the assembly enables: the books, and the invoices and bills they
-# post.
+# What the assembly enables: the books, the invoices and bills they post,
+# and its workers' employment and the expenses they claim.
 [[enable]]
 circle = "ag"
-features = "account, transaction, invoice, bill"
+features = "account, transaction, invoice, bill, employment, expense"

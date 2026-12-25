@@ -22,6 +22,7 @@ const draft: Expense = {
   currency: 'EUR',
   net: 150_00,
   vat: 30_00,
+  levies: null,
   total: 180_00,
   receipt: 'ticket.pdf',
   status: 'draft',

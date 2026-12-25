@@ -18,7 +18,7 @@ const hex = (c: string) => c.repeat(64)
 
 const expense = (id: string, member: string, n: number, receipt: boolean): Evolved => ({
   circle, id, member, day: '2041-02-01', label: { commitment: hex('a'), n }, category: '625', currency: 'EUR',
-  net: 40_00, vat: 8_00, receipt: receipt ? { commitment: hex('b'), n } : null, status: 'submitted',
+  net: 40_00, vat: 8_00, levies: null, receipt: receipt ? { commitment: hex('b'), n } : null, status: 'submitted',
   submitted: '2041-02-02', decided: null, decider: null, reimbursed: null,
 })
 const replayed = () => new Map([expense('ex-9900', sofia, 1, true), expense('ex-9901', hugo, 2, false)].map((e) => [e.id, e]))

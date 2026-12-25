@@ -4,8 +4,8 @@ CREATE SEQUENCE expense.number;
 
 -- What a member spent for the coop from their own pocket, to be paid back:
 -- the day, what it was for, the account of class 6 it is charged to, the
--- amount before VAT and the deductible VAT, and the receipt, a reference
--- until files are stored. Its member is an address, as text; that it is a
+-- amount before VAT, the deductible VAT and each levy stacked on it, and
+-- the receipt, a reference until files are stored. Its member is an address, as text; that it is a
 -- member's is the expense-membership graft's. The label is the member's own
 -- words and stays out of the log.
 CREATE TABLE expense.expense (
@@ -18,6 +18,11 @@ CREATE TABLE expense.expense (
   currency char(3) NOT NULL DEFAULT cella.base() CHECK (currency ~ '^[A-Z]{3}$'),
   net cella.amount NOT NULL,
   vat cella.amount,
+  -- Each levy its jurisdiction stacks on its VAT, by its key and its tax in
+  -- minor units, as its receipt prints it (the VAT library's `Levied`),
+  -- `[{"levy": "qst", "cents": 9975}]`; null where it bears none. Its VAT,
+  -- the first levy, is `vat`, never an item here.
+  levies jsonb CHECK (jsonb_typeof(levies) = 'array'),
   receipt text,
   status text NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'submitted', 'approved', 'reimbursed', 'refused')),
   submitted date,
@@ -32,10 +37,11 @@ CREATE TABLE expense.expense (
 CREATE INDEX ON expense.expense (member);
 CREATE INDEX ON expense.expense (decider, decided);
 
--- What it comes to, VAT included, in cents.
+-- What it comes to, VAT and every levy stacked on it included, in cents.
 CREATE FUNCTION expense.total(e expense.expense) RETURNS bigint
 LANGUAGE sql IMMUTABLE
-RETURN cella.minor(e.net) + coalesce(cella.minor(e.vat), 0);
+RETURN cella.minor(e.net) + coalesce(cella.minor(e.vat), 0)
+  + coalesce((SELECT sum((l ->> 'cents')::bigint) FROM jsonb_array_elements(e.levies) l), 0)::bigint;
 
 -- An expense moves only along its lifecycle, shared/models/status.ts:
 -- drafted, submitted, then approved and reimbursed, or refused, each step
@@ -43,8 +49,8 @@ RETURN cella.minor(e.net) + coalesce(cella.minor(e.vat), 0);
 -- submitted. Anything else is refused whatever wrote it.
 CREATE FUNCTION expense.moves() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-  IF OLD.status <> 'draft' AND (NEW.currency, expense.total(NEW), cella.minor(NEW.vat), NEW.category, NEW.day, NEW.member)
-    IS DISTINCT FROM (OLD.currency, expense.total(OLD), cella.minor(OLD.vat), OLD.category, OLD.day, OLD.member) THEN
+  IF OLD.status <> 'draft' AND (NEW.currency, expense.total(NEW), cella.minor(NEW.vat), NEW.levies, NEW.category, NEW.day, NEW.member)
+    IS DISTINCT FROM (OLD.currency, expense.total(OLD), cella.minor(OLD.vat), OLD.levies, OLD.category, OLD.day, OLD.member) THEN
     RAISE EXCEPTION '% was submitted: its figures never change', OLD.id
       USING ERRCODE = 'triggered_action_exception';
   END IF;
@@ -67,7 +73,7 @@ $$;
 -- refusing or reimbursing an expense a second time sets its status to
 -- the one it holds, and is refused as "already". A column
 -- `expense.expense` gains is added to its list.
-CREATE TRIGGER moves BEFORE UPDATE OF circle, id, member, day, label, category, currency, net, vat, receipt, status, submitted, decided, decider, reimbursed ON expense.expense
+CREATE TRIGGER moves BEFORE UPDATE OF circle, id, member, day, label, category, currency, net, vat, levies, receipt, status, submitted, decided, decider, reimbursed ON expense.expense
   FOR EACH ROW EXECUTE FUNCTION expense.moves();
 
 -- Each guard's WHENs are expense's rules, shared/models/rules.ts,

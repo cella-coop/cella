@@ -189,16 +189,26 @@ args = { kind = "mandate", wording = "The members of {members: every} circle hol
 kind = "policy"
 args = { kind = "mandate", wording = "The members of {members: every} circle hold {power: pay-supplier}, to pay suppliers, up to {limit: 2 000 CAD} a write" }
 
+# A member approves another's expense, which charges it to the books, and
+# reimburses it from the bank.
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The members of {members: every} circle hold {power: approve-expense}, to approve members' expenses, up to {limit: 2 000 CAD} a write" }
+
+[[motion.action]]
+kind = "policy"
+args = { kind = "mandate", wording = "The members of {members: every} circle hold {power: reimburse-expense}, to reimburse members' expenses, up to {limit: 2 000 CAD} a write" }
+
 [[motion.action]]
 kind = "policy"
 args = { kind = "right", wording = "Every {right: person} holds {power: keep-agents}, to grant, renew and revoke the mandates of the agents they answer for", protected = "extraordinary", takes = "worker-coop-qc:keep-agents" }
 
-# Whoever approves a bill or pays a supplier posts its entry in the books
-# with it, on the assembly's behalf, which post-approved lets them do and
+# Whoever approves a bill or an expense, pays a supplier or reimburses a
+# member posts its entry in the books with it, on the assembly's behalf, which post-approved lets them do and
 # no more.
 [[motion.action]]
 kind = "policy"
-args = { kind = "mandate", wording = "The members of {members: every} circle hold {power: post-approved}, to post in the books the entries of the bills it approves and pays" }
+args = { kind = "mandate", wording = "The members of {members: every} circle hold {power: post-approved}, to post in the books the entries of the bills and expenses it approves and pays" }
 
 # Any member issues the coop's invoices, and the issue posts its entry in
 # the books with it.

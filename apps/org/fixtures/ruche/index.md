@@ -47,12 +47,17 @@ law asks of a coop's papers, French in Quebec, is not yet the build's.
   ([legal forms](../../../../_corpus/doc/forms.md#worker-cooperative-quebec)),
   a capital clause (a share is worth 100 CAD, each member holds at least
   ten), mandates letting any member record a supplier's bill, approve
-  one and pay a supplier up to 2 000 CAD a write, one granting them
-  `post-approved`, so the entry of a bill they approve or pay posts in
-  the books with it, and one letting any member issue invoices.
-- **Its installs**: the finance category and the invoices, `invoice`,
-  and the assembly enables the books, `account` and `transaction`, and
-  the invoices and bills they post.
+  one and pay a supplier up to 2 000 CAD a write, approve and reimburse
+  another's expense up to 2 000 CAD a write, one granting them
+  `post-approved`, so the entry of a bill or an expense they approve or
+  pay posts in the books with it, and one letting any member issue
+  invoices; every employee claims their expenses by right.
+- **Its installs**: the finance category, the invoices, `invoice`, and
+  its workers' employment and expenses, `employment` and `expense`, and
+  the assembly enables the books, `account` and `transaction`, the
+  invoices and bills they post, and the employment and expenses.
+- **Its workers**: its three members, each employed full time since the
+  founding, so each claims their expenses by right.
 - **Its books**: a chart in the four-digit numbering Canadian small
   businesses keep, each code the one Canada's data maps a role to, the
   members' capital accounts under the members' capital, `3100`, and a
@@ -84,7 +89,11 @@ and the QST to `2210`, the seller's GST/HST and QST numbers kept with
 it and printed on its PDF, after a levy Quebec does not stack is refused, as is one carrying the QST
 while the coop holds no QST number; a member records a
 printer's bill taxed alike and another approves it, its GST posted to
-`1250` and its QST to `1260`; the return reads each levy apart by month,
+`1250` and its QST to `1260`; a worker claims a taxi, its GST and its QST
+each its own levy as the receipt prints them, after a PST, which Quebec
+does not stack, is refused, and another approves it, its GST posted to
+`1250`, its QST to `1260` and the whole owed the worker in `2100`; the
+return reads each levy apart by month,
 what it collected, what is owed back and what is owed; the tree's
 build's migration of its database is refused, naming both records; and
 its log verifies.

@@ -135,6 +135,22 @@ the province's code before the country's.
   jurisdiction does not stack, its VAT's key among them, a rate not in
   whole thousandths or below nothing, or a levy named twice on a line,
   each with what would fix it. A handler refuses it before its write.
+- `Levied`: a levy stacked on a document's VAT by the tax it came to,
+  as a write's request holds it where it holds no lines, as an
+  expense's does: the levy by its key (`qst`) and its tax in the
+  document's minor units (`9975`), as its receipt prints it, each levy
+  rounded on its own.
+- `levying` and `levied(form, of)`: the fields a form types a levy's tax
+  in, one amount in the base currency for each levy the build's
+  jurisdiction stacks on its VAT, named by its key (`qst`), which a
+  slice whose form reads them declares beside its own; and the levies
+  they read, each by string into its minor units, one left empty or at
+  nothing left out.
+- `unlevied(levied, of)`: what is wrong with the levies a request names
+  by their tax, or null: a levy the jurisdiction does not stack, its
+  VAT's key among them, a tax not in whole minor units or below
+  nothing, or a levy named twice, each with what would fix it. A
+  handler refuses it before its write.
 - `priced(param, stacking)`: the SQL that reads the lines a write's
   request holds, passed as JSON in the parameter named, into rows
   numbered from 1 with each line's `amount` and `vat` in cents and its

@@ -3,7 +3,8 @@
 
 -- expense:expense:capture: the draft under the id the entry names, in its
 -- circle, in the currency the entry names, the coop's base where it names
--- none, its figures as the entry keeps them, its label and receipt as
+-- none, its figures as the entry keeps them, each levy stacked on its VAT
+-- among them, its label and receipt as
 -- their commitments. Its total must be the entry's.
 CREATE FUNCTION expense.fold_capture(entry jsonb) RETURNS void
 LANGUAGE plpgsql AS $$
@@ -12,11 +13,11 @@ DECLARE
   n bigint := (entry ->> 'n')::bigint;
   made bigint;
 BEGIN
-  INSERT INTO expense.expense AS e (circle, id, member, day, label, category, currency, net, vat, receipt)
+  INSERT INTO expense.expense AS e (circle, id, member, day, label, category, currency, net, vat, levies, receipt)
   VALUES (p ->> 'circle', p ->> 'expense', p ->> 'member', (p ->> 'day')::date,
           cella.commits('expense.expense.label', p ->> 'member', n, p -> 'label'), p ->> 'category',
           coalesce(p ->> 'currency', cella.base()),
-          cella.amount((p ->> 'net')::bigint), cella.amount((p ->> 'vat')::bigint),
+          cella.amount((p ->> 'net')::bigint), cella.amount((p ->> 'vat')::bigint), p -> 'levies',
           cella.commits('expense.expense.receipt', p ->> 'member', n, p -> 'receipt'))
   RETURNING expense.total(e) INTO made;
   IF made IS DISTINCT FROM (p ->> 'amount')::bigint THEN
@@ -26,7 +27,8 @@ END
 $$;
 
 -- expense:expense:update: the draft the entry names, its day, category
--- and figures as the entry keeps them, its label and receipt as their
+-- and figures as the entry keeps them, each levy stacked on its VAT
+-- among them, its label and receipt as their
 -- commitments, in the currency the entry names, the coop's base where
 -- it names none, which its guard holds to the draft's own; its circle
 -- and claimant kept. Its total must be the entry's.
@@ -40,7 +42,7 @@ BEGIN
   UPDATE expense.expense AS e
   SET day = (p ->> 'day')::date, category = p ->> 'category', currency = coalesce(p ->> 'currency', cella.base()),
       label = cella.commits('expense.expense.label', e.member, n, p -> 'label'),
-      net = cella.amount((p ->> 'net')::bigint), vat = cella.amount((p ->> 'vat')::bigint),
+      net = cella.amount((p ->> 'net')::bigint), vat = cella.amount((p ->> 'vat')::bigint), levies = p -> 'levies',
       receipt = cella.commits('expense.expense.receipt', e.member, n, p -> 'receipt')
   WHERE e.id = p ->> 'expense'
   RETURNING expense.total(e) INTO made;
@@ -94,8 +96,8 @@ SELECT cella.lets_fold('expense:expense:reimburse', 1, 'expense.fold_reimburse(j
 -- The version of each domain event expense's commands make, which the
 -- notary stamps on each of their entries (architecture/record-changes.md, "Domain
 -- events over time").
-SELECT cella.lets_version('expense:expense:capture', 'captured', 1);
-SELECT cella.lets_version('expense:expense:update', 'updated', 1);
+SELECT cella.lets_version('expense:expense:capture', 'captured', 2);
+SELECT cella.lets_version('expense:expense:update', 'updated', 2);
 SELECT cella.lets_version('expense:expense:submit', 'submitted', 1);
 SELECT cella.lets_version('expense:expense:approve', 'approved', 1);
 SELECT cella.lets_version('expense:expense:refuse', 'refused', 1);

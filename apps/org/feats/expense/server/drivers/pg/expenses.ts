@@ -9,7 +9,7 @@ const by = `current_setting('cella.actor') AS actor, to_char(cella.verdict_date(
 
 // An expense's columns as evolve holds them, but its label and receipt.
 const columns = `e.circle, e.id, e.member, to_char(e.day, 'YYYY-MM-DD') AS day, e.category, e.currency,
-  cella.minor(e.net)::text AS net, cella.minor(e.vat)::text AS vat, e.status,
+  cella.minor(e.net)::text AS net, cella.minor(e.vat)::text AS vat, e.levies, e.status,
   to_char(e.submitted, 'YYYY-MM-DD') AS submitted, to_char(e.decided, 'YYYY-MM-DD') AS decided, e.decider,
   to_char(e.reimbursed, 'YYYY-MM-DD') AS reimbursed`
 
@@ -42,12 +42,18 @@ export const postgres: Open = (tx: Db): Expenses => ({
     return rows[0]
   },
 
+  async levying() {
+    const { rows } = await tx.query<{ at: string }>('SELECT coalesce(subdivision, country) AS at FROM cella.jurisdiction')
+    return rows[0].at
+  },
+
   async append(next, from, words) {
     if (from === null) {
       const { rowCount } = await tx.query(
-        `INSERT INTO expense.expense (circle, id, member, day, label, category, currency, net, vat, receipt)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, cella.amount($8), cella.amount($9), $10)`,
-        [next.circle, next.id, next.member, next.day, words?.label, next.category, next.currency, next.net, next.vat, words?.receipt ?? null],
+        `INSERT INTO expense.expense (circle, id, member, day, label, category, currency, net, vat, levies, receipt)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, cella.amount($8), cella.amount($9), $10::jsonb, $11)`,
+        [next.circle, next.id, next.member, next.day, words?.label, next.category, next.currency, next.net, next.vat,
+          next.levies && JSON.stringify(next.levies), words?.receipt ?? null],
       )
       return rowCount === 1
     }
@@ -61,9 +67,9 @@ export const postgres: Open = (tx: Db): Expenses => ({
 
   async edit(next, words) {
     const { rowCount } = await tx.query(
-      `UPDATE expense.expense SET day = $2, label = $3, category = $4, net = cella.amount($5), vat = cella.amount($6), receipt = $7
+      `UPDATE expense.expense SET day = $2, label = $3, category = $4, net = cella.amount($5), vat = cella.amount($6), levies = $7, receipt = $8
        WHERE id = $1 AND status = 'draft'`,
-      [next.id, next.day, words.label, next.category, next.net, next.vat, words.receipt],
+      [next.id, next.day, words.label, next.category, next.net, next.vat, next.levies && JSON.stringify(next.levies), words.receipt],
     )
     return rowCount === 1
   },

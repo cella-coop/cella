@@ -124,8 +124,8 @@ a levy's code, its `vat` the roles' and any other's from `taxes`,
 refusing a levy the data maps no `collected` account to, and a null
 `deductible` where it has none; `transaction.levies()` lists each levy's
 codes. Every graft that posts a document's tax posts each levy to its
-own account by it, as invoice-transaction posts a sale's and
-bill-transaction a purchase's.
+own account by it, as invoice-transaction posts a sale's, and
+bill-transaction and expense-transaction a purchase's.
 
 | Province | Levy | `collected` | `deductible` |
 |---|---|---|---|
@@ -136,7 +136,12 @@ The return, `transaction.taxes`, reads what each levy's accounts moved
 by month: what it `collected` on sales, what is `deductible`, owed back
 on purchases, and what is `owed`, the first less the second, one row
 per month and levy, each levy filed apart, the GST's to the Canada
-Revenue Agency and the QST's to Revenu Québec.
+Revenue Agency, the QST's to Revenu Québec and a retail sales tax's to
+its province. A seller in British Columbia, Saskatchewan or Manitoba
+collects its retail sales tax on its sales into `2220`, its own row of
+the return, `collected` and `owed`; what a purchase pays of it, a bill's
+or an expense's, is charged with its category as its cost and moves no
+account the return reads.
 
 ## Lifecycle
 

@@ -246,3 +246,55 @@ export const priced = (param: string, stacking?: string) => `
       WHERE y.line = p.n
     ) t
   ) s ON true`
+
+// A levy stacked on a document's VAT by the tax it came to, as a write's
+// request holds it where it holds no lines, as an expense's does: the
+// levy by its key (`qst`) and its tax in the document's minor units, as
+// its receipt prints it, rounded on its own.
+export interface Levied {
+  levy: string
+  cents: number
+}
+
+// The fields `levied` reads: one amount in the base currency for each
+// levy the build's jurisdiction stacks on its VAT, named by its key
+// (`qst`), which a slice whose form reads its levies by it declares
+// beside its own (architecture/shells.md, "Rest").
+export const levying: FormFields = Object.fromEntries(stack().slice(1).map((l) => [l.levy, { kind: 'money', currency: 'base' }]))
+
+// The levies a form types by their tax, each amount in the base currency
+// read into its minor units by string, never through a float; one left
+// empty or at nothing is left out, as a purchase that bore none of it.
+export function levied(form: Form, of?: string): Levied[] {
+  return stack(of)
+    .slice(1)
+    .flatMap((l) => {
+      const typed = form.get(l.levy).trim()
+      return typed && !/^[\s0.,]*$/.test(typed) ? [{ levy: l.levy, cents: minor(typed, base, false) }] : []
+    })
+}
+
+// What is wrong with the levies a request names by their tax, or null:
+// each a levy the jurisdiction stacks on its VAT, its key's, a whole
+// number of minor units, none below nothing, and none twice. Each
+// refusal says what would fix it.
+export function unlevied(levied: readonly Levied[], of?: string): { reason: string; fix: string } | null {
+  const own = stack(of).slice(1).map((l) => l.levy)
+  const seen = new Set<string>()
+  for (const l of levied) {
+    if (!own.includes(l.levy)) {
+      return {
+        reason: `the jurisdiction stacks no levy ${l.levy} on its VAT`,
+        fix: own.length ? `Name only ${own.join(', ')}, and carry the VAT as its own amount.` : 'Carry the tax as the VAT\'s amount.',
+      }
+    }
+    if (!Number.isInteger(l.cents) || l.cents < 0) {
+      return { reason: `the ${l.levy} is ${l.cents} minor units`, fix: 'Name each levy\'s tax in whole minor units, 9975 for 99.75.' }
+    }
+    if (seen.has(l.levy)) {
+      return { reason: `${l.levy} is named twice`, fix: 'Name each levy once.' }
+    }
+    seen.add(l.levy)
+  }
+  return null
+}

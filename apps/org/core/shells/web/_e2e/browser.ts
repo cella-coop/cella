@@ -67,17 +67,32 @@ export function eachBrowser(register: (name: string, launch: () => Promise<Brows
   })
 }
 
+// What failed in a browser, its message begun by the browser's name, which
+// the run reads to name the browsers a scenario failed in.
+function blamed(name: string, e: unknown): Error {
+  if (!(e instanceof Error)) return new Error(`${name}: ${String(e)}`)
+  e.message = `${name}: ${e.message}`
+  return e
+}
+
 // `drive` in each browser, at once, within one test: every browser runs to
-// its end, and the test fails with what failed, named by its browser.
+// its end, and the test fails with what failed, named by its browser; one
+// at a time, the first to fail stops it, named by its browser too.
 export async function inBrowsers(drive: (name: string, launch: () => Promise<Browser>) => Promise<void>) {
   const all = browsers()
   if (apart()) {
-    for (const [name, launch] of all) await drive(name, launch)
+    for (const [name, launch] of all) {
+      try {
+        await drive(name, launch)
+      } catch (e) {
+        throw blamed(name, e)
+      }
+    }
     return
   }
   const ran = await Promise.allSettled(all.map(([name, launch]) => drive(name, launch)))
   const failed = ran.flatMap((r, i) => (r.status === 'rejected' ? [[all[i][0], r.reason] as const] : []))
-  if (failed.length === 1) throw failed[0][1]
+  if (failed.length === 1) throw blamed(...failed[0])
   if (failed.length > 1) {
     throw new AggregateError(
       failed.map(([, e]) => e),

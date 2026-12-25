@@ -240,6 +240,7 @@ fn fold_from(repo: &Repo, steps: &Steps, f: &Fold<'_>, template: Option<&str>) -
                 "the fold stopped in the write after entry {done}: {}",
                 e.msg.unwrap_or_else(|| "see above".into())
             )),
+            failed: e.failed,
         })?;
         sessions = sessions.max(peak(&called).unwrap_or(0));
         // The state hash from the kept hashes alone, so a checkpoint reads

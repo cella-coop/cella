@@ -86,7 +86,11 @@ pub fn analytics(repo: &Repo, command: Analytics) -> Result {
                 return Ok(());
             }
             println!("stopped");
-            Err(Fail { code: 3, msg: None })
+            Err(Fail {
+                code: 3,
+                msg: None,
+                failed: Vec::new(),
+            })
         }
         #[cfg(feature = "dev")]
         Analytics::Query {
@@ -389,7 +393,11 @@ pub fn run(repo: &Repo, steps: &Steps, command: crate::cli::Db) -> Result {
                 return Ok(());
             }
             println!("stopped");
-            Err(Fail { code: 3, msg: None })
+            Err(Fail {
+                code: 3,
+                msg: None,
+                failed: Vec::new(),
+            })
         }
         Db::Reset { db, seed } => {
             dev.up()?;

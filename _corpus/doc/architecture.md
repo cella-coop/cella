@@ -31,7 +31,7 @@ The optional feats, by category, the people in a coop who use them:
 
 | Category | Feats |
 |---|---|
-| governance | `motion`, `proposal` |
+| governance | `motion` |
 | business | `contact`, `invoice` |
 | operations | `project`, `task`, `timesheet` |
 | people | `employment`, `payslip`, `expense` |
@@ -49,7 +49,7 @@ draws and repayment schedules, and `event-motion` decisions at an
 event and their quorum; [grafts](#grafts) says each. Plugins run from
 an owner to a host: `timesheet-employment` is built, a worker's months
 drawn on their employment's Work tab; `bill-file`, `motion-event`,
-`proposal-event`, `task-doc`, `task-event`, `timesheet-task`, and
+`task-doc`, `task-event`, `timesheet-task`, and
 `transaction-bill`, `transaction-expense`, `transaction-invoice` and
 `transaction-payslip`, which post to the books, are proposed. Where a plugin and a graft would
 share a name, the graft holds the tie, as `expense-file` does.
@@ -445,8 +445,8 @@ its public models and its api.**
   values, and a state class only as a type; a class in it declares no
   method but its constructor and accessors, each other an arrow field.
 - *enforced* (`feat-check`, `tools/calls.mjs`) for every slice of the
-  tree but those it lists pending, proposal and motion-proposal, a list
-  that only shrinks: **calls take and return arrays**, each command declaring
+  tree but those it lists pending, none now, a list that only shrinks:
+  **calls take and return arrays**, each command declaring
   `atomic` on its label, and every command has one result shape, what
   applied and what was refused with its reason and fix
   ([plural calls](#plural-calls)).
@@ -465,7 +465,7 @@ its public models and its api.**
   it sets, never a delta, so a retry is safe; an element posts one
   write at a time, a newer one superseding any still waiting, and a
   late answer is ignored. Built in the kit's write path for a property,
-  a setting and expense's, bill's, proposal's, membership's, invoice's,
+  a setting and expense's, bill's, membership's, invoice's,
   timesheet's, task's, motion's, payslip's, project's, account's,
   contact's, document's, returns', meeting's and core person's forms,
   held by its own tests, and for the finance grafts' forms, each by the
@@ -491,8 +491,8 @@ its public models and its api.**
   record's page whose write no page predicts: neither the page's own
   `intends`, nor the extension's drawing it, nor, where it posts the
   owner's own command, the owner page's; a create, marked `creates`,
-  predicts nothing. It holds every slice but motion-proposal, which
-  `tools/intends.mjs` lists pending, a list that only shrinks.
+  predicts nothing. It holds every slice but those `tools/intends.mjs`
+  lists pending, none now, a list that only shrinks.
 
 ### IV. Composition
 
@@ -853,8 +853,7 @@ The same evolve serves every place that needs the next state:
 | the log's replay | rebuilding the state from the first entry |
 | an offline client | later |
 
-The live write runs every slice's evolve but proposal's, whose handlers
-still write by SQL, and motion-proposal has none; the browser runs those
+The live write runs every slice's evolve; the browser runs those
 of the forms that predict their write ([immediate
 intent](#immediate-intent)). The log's replay still runs their SQL
 folds, which replay equality holds equal to them, until `cella fold`
@@ -984,7 +983,7 @@ Postgres, refuse first by the rule `decide` names first, in the words
 The suite holds the preview's readers too, so whom the shell offers as
 a reader of a record is whom row-level security lets read it. A slice
 whose collection names its records' readers, whom a mention of one may
-name, as task, project and proposal do, holds them by `unread`: over
+name, as task and project do, holds them by `unread`: over
 generated seats, two circles beside the assembly and, for every power
 the database grants or reads by, `read` and `discuss` among them, a
 person holding it by a role seated in each circle and another holding
@@ -1005,10 +1004,8 @@ the words Postgres says for the first rule to refuse are those `said`
 writes in TypeScript. A slice's conformance test that does not call
 `unsaid` is refused by `cella check feats`, but for a slice
 `tools/guards.mjs` lists `unsaid`, its guards still saying words of
-their own, a list that only shrinks, expense first out of it; proposal
-and motion-proposal stay on it beside the slices it still lists, since
-the motion stream removes them after the refactor
-([layers and state](#layers-and-state)).
+their own, a list that only shrinks, expense first out of it and none
+on it now ([layers and state](#layers-and-state)).
 
 The same test replays the slice's fixture log through every upcaster
 chain into its evolve, by core models' `replays`, where its models
@@ -1079,8 +1076,7 @@ applied item by its op's fold and a refused one by none
 ([folds](#folds)).
 
 Expense's calls are the first built so, and every slice's follow them,
-core's feats and grafts, feats and grafts, but proposal's and
-motion-proposal's, which the motion stream removes after the refactor
+core's feats and grafts, feats and grafts
 ([layers and state](#layers-and-state)). Each command's label in its
 `models/commands.ts` declares `atomic`: `true`, all or nothing; `false`,
 each item alone; or `'caller'`, which its caller chooses per call, all
@@ -1102,8 +1098,8 @@ records it extends answers one value for each id, in their order, what
 it adds to that record's page, and reads once for the call what every
 record shares, as the projects one may be filed under. `cella check feats`
 holds it for every slice of the tree, core's feats and grafts, feats
-and grafts, but those `tools/calls.mjs` lists pending, proposal and
-motion-proposal, a list that only shrinks: a slice on it whose calls
+and grafts, but those `tools/calls.mjs` lists pending, none now, a list
+that only shrinks: a slice on it whose calls
 take and return arrays is refused there, and so is a name on it that is
 no slice, and a new slice is held from its first commit. Of each slice
 held, every command its
@@ -1291,7 +1287,7 @@ refusal added or its `CHECK` dropped, to see each named.
 for any status. Bill's lifecycle is the first so declared, and its
 evolve the first to call its step; expense's is the first with a status
 edited in place, its draft. Every status a command moves is declared as
-one: bill's, expense's, membership's, proposal's and meeting's, whose
+one: bill's, expense's, membership's and meeting's, whose
 hold and cancel each move a scheduled meeting and stamp its `settled`.
 Task's status is a register any move sets, never a move from a status,
 and stays a `CHECK`.
@@ -1810,10 +1806,8 @@ meeting's rules and append what evolve changed; a schedule loads only
 how many meetings of its circle the day holds, and an add reserves its
 item's number before evolve places it at the end of the agenda
 ([meeting's handlers](../../apps/org/feats/meeting/index.md#handlers)).
-With them, every feat above core but proposal loads, decides, evolves
-and appends, and of core's feats field, blob and person do, and circle,
-below; proposal's handlers still write its rows by SQL, its evolve
-run only by replay equality's checks and the browser (L4).
+With them, every feat above core loads, decides, evolves and appends,
+and of core's feats field, blob and person do, and circle, below (L4).
 
 Of core's feats, circle is built the same way, every one of its
 handlers: a circle's creation, amendment and icon load the circle the
@@ -1982,7 +1976,6 @@ mark, decide by its rules, evolve it and append it
 handlers](../../apps/org/grafts/document-meeting/index.md#handlers),
 [meeting-membership's](../../apps/org/grafts/meeting-membership/index.md#handlers),
 [meeting-motion's](../../apps/org/grafts/meeting-motion/index.md#handlers)).
-Motion-proposal alone of the grafts still writes its rows by SQL.
 
 ### Drivers
 
@@ -2202,7 +2195,7 @@ transaction its caller holds, judges no verdict. A
 check that reaches `cella.judge` holds the head's lock for its few
 milliseconds, as a write does, and one its handler refuses first takes
 none; the reactions to a verdict, its effects, are not judged before
-it, and a collection's menus judge a verdict's power alone. Expense's, bill's, proposal's, membership's, invoice's, timesheet's, task's, motion's, payslip's, project's, account's, contact's, document's, returns', meeting's and core person's forms are built
+it, and a collection's menus judge a verdict's power alone. Expense's, bill's, membership's, invoice's, timesheet's, task's, motion's, payslip's, project's, account's, contact's, document's, returns', meeting's and core person's forms are built
 so, each by its own evolve (L4); the log keeps a personal value only as
 its commitment, so a person's rename shows the name its form sends
 where evolve sets it. A graft's form shows its result by the evolve of
@@ -2257,10 +2250,8 @@ refuses any other form a slice draws there whose write no page
 predicts: neither the page's own `intends`, nor that of the extension
 drawing it, nor, where it posts the page owner's own command, the
 owner page's, naming the slice, the form and the evolve to predict it
-by. motion-proposal's ballot and consideration wait for the motion
-stream, listed pending in `tools/intends.mjs`, a list that only
-shrinks; their button is pending as any write's is and their record
-moves when the outcome comes.
+by. `tools/intends.mjs` lists none pending now, a list that only
+shrinks.
 
 Under 100 ms a write looks instant, and a pending state that flashes
 for a moment reads as a fault; past 400 ms a still element looks
@@ -2389,7 +2380,6 @@ as the shell loads.
 | Plugin | Owner → host | Moment | Socket | Plug |
 |---|---|---|---|---|
 | `task-event` | task → event | an action item during an event; it calls task's create, the task keeping the event as a core Ref | event `agendaActions` | task `quickCreate` |
-| `proposal-event` | proposal → event | proposals on the agenda | event `agendaItems`, a `Card<Ref>` | proposal `card` and `picker` |
 | `motion-event` | motion → event | put it to a vote, beside the `event-motion` graft, which holds decisions and quorum | event `agendaActions` | motion `propose` |
 | `timesheet-task` | timesheet → task | log time from a task, the entry keeping the task as a Ref | task `recordActions` | timesheet `logTime` |
 | `expense-file` | expense → file | claim a receipt as an expense, held by the `expense-file` graft | file `fileActions` | expense `claimFrom` |
@@ -2555,7 +2545,11 @@ writes no attach command, guard or fold of its own. Employment's socket
 names `hire-worker`, so whoever hires keeps a worker's employment
 records, of class payroll; membership's names `file-record`, every
 person's right over their own record, so a member files their own
-records, of class profile. Detaching is not built. Attachments are
+records, of class profile. Motion's names `propose`, so whoever may put a
+motion in its circle attaches to it, of class profile about its
+proposer; and its proposal attaches the file an option carries in its
+own write, by blob's published `attaching`, the option naming the
+attachment. Detaching is not built. Attachments are
 read behind the record's own read, as a Ref is: a function that runs as
 its owner serves them only after the record's collection has read the
 record as the viewer, so one rule decides both, with no read power of
@@ -2821,9 +2815,8 @@ guard on the power attaches only to an op with a power
 judged, and its authority is the motion it carries out, the vote a
 motion's procedure gives, or the log's first entry, each judged by its
 own guards, the motion they read being that authority and no record it
-binds. They are the support mandate's grant and end and the adoption of
-a proposal's choices, which a motion carries out, a ballot cast, the
-founding, and account's and returns' ops a motion carries out. The
+binds. They are the support mandate's grant and end, which a motion
+carries out, the founding, and account's and returns' ops a motion carries out. The
 check refuses one listed apart that is a feat's op no motion carries
 out, that holds a power, that registers an end, or that no graft
 guards. Its record's own feat is no exception: the op
@@ -2903,10 +2896,8 @@ tenure held for that project, naming the project's circle, so a
 project member files onto their own project and no other of its circle,
 and finance, holding it over the coop, onto any; so is contact-invoice's
 link whose actor holds `issue-invoice` over its invoice's circle and not
-`edit-contact` over its contact's, naming the contact's circle, and
-motion-proposal's weighing of a proposal on a motion whose actor holds
-`propose` over the motion's circle and not `discuss` over the
-proposal's, naming the proposal's circle. expense-file's attach, and
+`edit-contact` over its contact's, naming the contact's circle.
+expense-file's attach, and
 expense's capture carrying a receipt, bind the receipt they store by
 `upload-file`, every person's right, over the file's circle, and
 account-transaction's carry binds each account it
@@ -4060,8 +4051,8 @@ with where each stands:
 | 6–8 | Activation; install by motion; building is installing, each coop's shell built from its `app.toml` | on main: install by motion, and the shell built from `app.toml` by `cella registry`; not yet: each coop built on its own server ([Composition](#iv-composition)) |
 | 9, 20 | Core's embed socket; the reference index | both on main ([embeds](#embeds), [references](#references)); sheet and deck, with their plugs, not yet |
 | 10–15, 19, 27–28 | Plugins and their generated barrels, the registry's effects, custom fields, public contracts, attachments, posting | on main: the registry wiring a plugin's effects and plugs, and the checks that keep `plugins/` memoryless ([how a plugin acts](#how-a-plugin-acts)), and public contracts' fingerprints (`cella check public`); attachments, core's blob and its socket ([attachments](#attachments)), and custom fields, core's field store and engine and task's socket ([custom fields](#custom-fields)); and the first plugin, `timesheet-employment`, with its generated barrels, `@cella/plugin/<owner>-<host>`, which `cella registry` writes ([plugins](#plugins)); not yet: posting ([posting](#posting)) |
-| 16–18, 30 | The rule builder, the SQL compiler, conformance, lifecycles | on main: the builder and its SQL compiler, the conformance suite and `cella test conformance`, and every slice's guards from rules ([guards from rules](#guards-from-rules)), and lifecycles: every status a command moves declared as one, bill's, expense's, membership's, proposal's and meeting's, its SQL held to it by conformance ([lifecycles](#lifecycles)) |
-| 21–22 | Plural calls; domain event versions | on main: the notary logs a call of several items as one entry, signed once, every slice's calls take and return arrays, core's feats and grafts, feats and grafts, but proposal's and motion-proposal's, which `tools/calls.mjs` lists pending until the motion stream removes them, and the web shell's transports answer them ([plural calls](#plural-calls)); and every domain event carries a version, frozen once written and stamped on its entry ([domain events over time](#domain-events-over-time)) |
+| 16–18, 30 | The rule builder, the SQL compiler, conformance, lifecycles | on main: the builder and its SQL compiler, the conformance suite and `cella test conformance`, and every slice's guards from rules ([guards from rules](#guards-from-rules)), and lifecycles: every status a command moves declared as one, bill's, expense's, membership's and meeting's, its SQL held to it by conformance ([lifecycles](#lifecycles)) |
+| 21–22 | Plural calls; domain event versions | on main: the notary logs a call of several items as one entry, signed once, every slice's calls take and return arrays, core's feats and grafts, feats and grafts, and the web shell's transports answer them ([plural calls](#plural-calls)); and every domain event carries a version, frozen once written and stamped on its entry ([domain events over time](#domain-events-over-time)) |
 | 23–26, 29 | The pipeline, upgrade policy, support mandates, one `cella`, a scaffold | on main: one `cella`, developer commands in a developer build alone ([the cli shell](#the-cli-shell)), and support mandates, granted and ended by motion ([who may run it](#who-may-run-it)); not yet: the pipeline, upgrade policy and a scaffold ([operations](#operations)) |
 | 31–34 | Agents, human-only commands, the mcp shell, the agent feat | on main: an agent as a core person of kind `agent`, with its operator, bounded by it and named in its entries; human-only commands as the coop's rules, adopted by motion, which the notary holds against an agent ([human-only commands](#human-only-commands)); the agent's mandate, which its operator grants and revokes and the agent renews by its own key ([every agent has an operator](#every-agent-has-an-operator)); the agent's device, which its operator enrols and revokes by a signed write; the write that brings an agent in, `circle-person:agent:add`, by whoever would answer for its operator ([bringing an agent in](../../apps/org/core/grafts/circle-person/index.md#bringing-an-agent-in)); and the mcp shell over stdio, `cella mcp`, signing by the agent's own key, which the operating system's keystore keeps, its scenario bringing its agent in by that write and folding row for row ([MCP](#mcp)); not yet: a template a new coop adopts them from, and the agent feat ([agents](#agents)) |
 | 35 | Meeting becomes event, in office, its grafts renamed | not yet: `meeting` and its grafts keep today's names |
@@ -4101,9 +4092,7 @@ terms' adoption and its distributions' drafts, approvals and
 distributions, its handlers loading, evolving and appending as
 account's and payslip's do, and circle's evolve makes every write of
 circle's, from a circle's creation to its saved views, its handlers
-loading, evolving and appending as expense's do; proposal's evolve is
-held so in every scenario too, a lifecycle's step moving each record
-whose lifecycle declares moves, its handlers still writing by SQL; and
+loading, evolving and appending as expense's do; and
 core's policy's evolve is held so too, its register made from the
 adoptions and ends a passed motion's write carries, since policy
 registers no command of its own; and expense-file's, expense-project's
@@ -4124,12 +4113,10 @@ readings and candidacies they make, while document-motion's and
 motion-returns' are held equal to the views they publish; and so do
 meeting's grafts', document-meeting's, meeting-membership's and
 meeting-motion's, the minutes, marks and tablings they make, so that
-every slice but proposal and motion-proposal makes its live write by
-evolve. L4 is done once `cella fold` calls a slice's evolve, a later
+every slice makes its live write by evolve. L4 is done once `cella fold` calls a slice's evolve, a later
 change whose design is *proposed* ([evolve as the replay's
 engine](#evolve-as-the-replays-engine)); until then the folds stay the
-replay's engine. L5 is done for it, as for every slice but proposal and
-motion-proposal, which `tools/calls.mjs` lists pending: its commands
+replay's engine. L5 is done for it, as for every slice: its commands
 and queries take and return arrays, each command declaring `atomic`
 ([plural calls](#plural-calls)), which `cella check feats` holds. L6 is
 begun for it: the web shell serves its commands and queries from its
@@ -4142,14 +4129,14 @@ to L3 are done for bill too: its package is
 laid out ([laid out](#laid-out)), its SQL behind its ports ([ports and
 drivers, laid out](#ports-and-drivers-laid-out)), and its guards written
 as rules its conformance test holds equal to the SQL ([the builder,
-built](#the-builder-built)). They are done for task, invoice, proposal,
+built](#the-builder-built)). They are done for task, invoice,
 timesheet, membership, payslip, contact, account, document, employment,
 import, file, project, motion, report, returns, transaction and meeting
 too, each held the same way: every feat's code sits in its layers at its
 own folder, its SQL in its pg driver. L7 is held by
 `sql-check` and done for every graft, employment-project-timesheet,
 membership-payslip, motion's six, account-motion, document-motion,
-employment-membership-motion, membership-motion, motion-proposal and
+employment-membership-motion, membership-motion and
 motion-returns, the document and meeting grafts, document-meeting,
 document-membership, meeting-membership and meeting-motion, project's
 and task's, contact-project, expense-invoice-project-timesheet,
@@ -4200,13 +4187,11 @@ It compares each expense, row for row, with
 but the body, a personal one as the fold writes it, `redacted` where a
 commitment stands and null where none does; and every commitment the
 fold applied, by its field, subject and entry, but those an erasure
-took. It replays bills, memberships, proposals and invoices too, each
-by its own evolve from the rows the founding carried, and compares each
-bill with `bill.bill`, each membership with `membership.member`, each
-proposal with `proposal.proposal` and each invoice with
-`invoice.invoice`, every column but a bill's, a proposal's and an
-invoice's body and a membership's and an invoice's circle, a
-proposal's title and an invoice's name and address billed and reason
+took. It replays bills, memberships and invoices too, each by its own
+evolve from the rows the founding carried, and compares each bill with
+`bill.bill`, each membership with `membership.member` and each invoice
+with `invoice.invoice`, every column but a bill's and an invoice's body
+and a membership's and an invoice's circle, an invoice's name and address billed and reason
 as the fold writes them and their commitments as the fold applied
 them, and a
 member's shares, those `returns:part:employ` credits among them (its
@@ -4330,8 +4315,8 @@ the projects and milestones the founding carried, comparing each with
 units, and its milestones with `project.milestone`; and workers, comparing
 each with `employment.worker`, every column but its circle, its name as
 the fold writes it and its commitment as the fold applied it; and
-motions, from the rows the founding carried and the proposals
-membership's applications carry, comparing `motion.motion`,
+motions, from the rows the founding carried and the motions
+membership's applications put, comparing `motion.motion`,
 `motion.action`, `motion.vote` and `motion.message` with what evolve
 holds, every column but a message's mentions and links, which the table
 generates, and every commitment the fold applied to a title, a text, a
@@ -4351,7 +4336,7 @@ quantity and amount as the fold writes them and their commitments as
 the fold applied them; and the journal, from the entries, lines and counter the founding carried and the postings a graft's writes carry, comparing `transaction.entry`, `transaction.line` and `transaction.journal` with what evolve holds, every column but an entry's receipt, which its fold reads from the log, body and circle, and every commitment the fold applied to a person's figure; and the files, from the files the founding carried and the stores an attaching graft's writes carry, comparing each with `file.file`, every column but its hash, which the database computes from its bytes, its circle and its body, its bytes by their md5, a personal file's name and bytes as the fold writes them and their commitments as the fold applied them; and the runs of each import, from the runs the founding carried and each import recorded, comparing each with `import.run`, every column but its body and circle, its lines at every depth; and the members' own reports, from the reports the founding carried and each save, comparing each with `report.report`, every column but its body and circle, its definition as JSON whose keys the fold orders; and core's fields and their fills, from the rows the founding carried and each define and fill, comparing `field.field` and `field.value` with what evolve holds, every column, a fill's value as JSON whose keys the fold orders; and core's blobs and attachments, from the rows the founding carried, each attach and each store a host's write hands `blob.fold_storing`, comparing `blob.blob` and `blob.attachment` with what evolve holds, every column but a blob's hash, its bytes by their md5, a personal blob's name and bytes as the fold writes them and their commitments as the fold applied them; and core's people and their devices, from the rows the founding carried, each profile, enrolment and revocation, and the person a feat's write enters and the first device it enrols, which its entry hands person's folds and person's evolve reads by person's own keys, comparing `person.person` and `person.device` with what evolve holds, every column but each one's circle, which circle-person's default sets, a personal value as the fold writes it and its commitments as the fold applied them, an erasure taking them from both; and core's circles, from the circles, roles, seats, layout, features, installs and views the founding carried, the members an admission seats and each show, hide, enable, icon, install, retire and save, comparing `circle.circle`, `circle.role`, `circle.member`, `circle.tenure`, `circle.feature_group`, `circle.feature`, `circle.known`, `circle.shown`, `circle.hidden`, `circle.enabled_feature`, `circle.installed_feat` and `circle.view` with what evolve holds, a view's spec as JSON whose keys the fold orders ([circle's folds](../../apps/org/core/feats/circle/index.md#folds)); and core's policy register, from the policies, wordings and values the founding carried and each adoption and end a passed motion's write hands the register, which policy's evolve reads by policy's own keys, an adoption's terms from the action of the motion that carried it, comparing `policy.policy`, `policy.wording` and `policy.value` with what evolve holds, every column, a hash as hex and a value as JSON. `cella test e2e`
 runs it after it folds each scenario (`_e2e/replayed.ts`), so every
 scenario folded fails where its log evolves to other expenses, bills,
-circles, roles, seats, layouts, features, installs, views, memberships, proposals, tasks, invoices, timesheets, payslip runs, contacts, documents, projects, workers, motions, accounts, distributions, journal entries, files, imports, reports, fields, fills, blobs, attachments, people, devices, policies, receipts, rebills, postings, mandates, copies, a finance graft's links from an entry to what it posted, a member's capital, the carries, a plan of instalments, what a run withheld, a part's credit, filings, bookings, assignments, timed minutes, billings, commissions, charges, budget shares or project members than it folds to, naming each difference; the
+circles, roles, seats, layouts, features, installs, views, memberships, tasks, invoices, timesheets, payslip runs, contacts, documents, projects, workers, motions, accounts, distributions, journal entries, files, imports, reports, fields, fills, blobs, attachments, people, devices, policies, receipts, rebills, postings, mandates, copies, a finance graft's links from an entry to what it posted, a member's capital, the carries, a plan of instalments, what a run withheld, a part's credit, filings, bookings, assignments, timed minutes, billings, commissions, charges, budget shares or project members than it folds to, naming each difference; the
 fold and finance scenarios call it too, the year asserting it evolves
 expenses, and expense's slice test folds a fixture log by the SQL folds
 and replays it by evolve, and compares the two the same way.
@@ -4394,9 +4379,7 @@ members and budget shares; and membership-motion's what each change a motion
 carries out replaced, and its founding, and document-membership's its
 readings and employment-membership's its candidacies, and so do
 document's, membership's and meeting's, and meeting's grafts' the
-minutes, marks and tablings they make. Only proposal's handlers and
-motion-proposal's still write by SQL alone, proposal's evolve held equal
-to them.
+minutes, marks and tablings they make.
 
 Once `cella fold` calls each slice's evolve, as [evolve as the replay's
 engine](#evolve-as-the-replays-engine) proposes, a slice's folds retire
@@ -4590,13 +4573,6 @@ refuses an op writing a slice's schema that no owner of the replay table
 reads, as it refuses an action with no fold today. Until the operator
 rules this design, the rule stands as it is.
 
-**Meanwhile.** Proposal, whose evolve replay equality holds but whose
-handlers still write by SQL, and motion-proposal, which has no evolve,
-both of which the motion stream removes after the refactor, keep their
-SQL folds, and the engine runs them in their place in
-`cella.folds_of`'s order, as it would any slice still without an
-evolve. None is moved for the engine's sake.
-
 **The increments**, each a lane's day, in order:
 
 1. The engine with no slice on it: the process, its line on standard
@@ -4622,9 +4598,8 @@ evolve. None is moved for the engine's sake.
 10. The governance grafts and core's circle-policy.
 11. Meeting and its grafts, document-meeting, meeting-membership and
     meeting-motion.
-12. Once proposal and motion-proposal have gone, `cella.fold_log`,
-    `cella.fold` and `cella.lets_fold` retire, and the rule reads "an
-    evolve".
+12. `cella.fold_log`, `cella.fold` and `cella.lets_fold` retire, and
+    the rule reads "an evolve".
 
 ### Today to target
 
@@ -6512,13 +6487,12 @@ A slice's package is **laid out** once its feat's turn moves it: its
 code sits in three folders, `shared/` for what both sides read,
 `server/` and `client/`, each layer in a folder of its own and no
 `src/` beside them (`tools/layers.mjs`). Expense is the first, bill
-the second, task the third, invoice the fourth, proposal the fifth,
-timesheet the sixth, membership the seventh, payslip the eighth,
-contact the ninth, account the tenth, document the eleventh,
-employment the twelfth, import the thirteenth, file the fourteenth,
-project the fifteenth, motion the sixteenth, report the seventeenth,
-returns the eighteenth, transaction the nineteenth and meeting the
-twentieth, the last: every feat is laid out. Every core feat
+the second, task the third, invoice the fourth, timesheet the fifth,
+membership the sixth, payslip the seventh, contact the eighth,
+account the ninth, document the tenth, employment the eleventh,
+import the twelfth, file the thirteenth, project the fourteenth,
+motion the fifteenth, report the sixteenth, returns the seventeenth,
+transaction the eighteenth and meeting the nineteenth, the last: every feat is laid out. Every core feat
 and core graft is laid out: blob, circle, field, person, policy and
 analytics, circle-person and circle-policy. Of the grafts, the account
 grafts are the first laid out: `account-membership`,
@@ -6537,7 +6511,7 @@ third: `employment-membership`, `employment-membership-motion`,
 `membership-task`, `membership-timesheet`, `payslip-returns`,
 `payslip-timesheet`, `project-task`, `project-timesheet` and
 `returns-timesheet`; and the governance grafts the fourth:
-`membership-motion`, the largest, `motion-returns`, `motion-proposal`,
+`membership-motion`, the largest, `motion-returns`,
 the meeting grafts, `meeting-motion` and `meeting-membership`, and the
 document grafts, `document-meeting`, `document-membership` and
 `document-motion`. Every graft is laid out, and `tools/layers.mjs`'s
@@ -6613,13 +6587,12 @@ and a test call a write by its name and never see the port.
 
 `cella check feats` refuses a laid-out package's handler that calls a
 query of its own, `.query(` (`tree.test.mjs`). Expense is the first, bill
-the second, task the third, invoice the fourth, proposal the fifth,
-timesheet the sixth, membership the seventh, payslip the eighth,
-contact the ninth, account the tenth, document the eleventh,
-employment the twelfth, import the thirteenth, file the fourteenth,
-project the fifteenth, motion the sixteenth, report the seventeenth,
-returns the eighteenth, transaction the nineteenth and meeting the
-twentieth, its `Meetings` port opened on the write's transaction, and
+the second, task the third, invoice the fourth, timesheet the fifth,
+membership the sixth, payslip the seventh, contact the eighth,
+account the ninth, document the tenth, employment the eleventh,
+import the twelfth, file the thirteenth, project the fourteenth,
+motion the fifteenth, report the sixteenth, returns the seventeenth,
+transaction the eighteenth and meeting the nineteenth, its `Meetings` port opened on the write's transaction, and
 `adding` and `minuting`, the writes a graft runs in its own, bound to
 its pg driver as a write is; of core's feats,
 blob's handlers reach it through its `Blobs` port, circle's through its
@@ -6631,7 +6604,7 @@ feat calls `granting` and `revoking` so bound. Policy holds no handlers
 and analytics none: their statements sit in their pg drivers, called
 through their `./api`. Of the grafts, the account grafts' handlers,
 the posting and record grafts' and the governance grafts',
-`membership-motion`, `motion-returns`, `motion-proposal`,
+`membership-motion`, `motion-returns`,
 `meeting-motion`, `meeting-membership`, `document-meeting`,
 `document-membership` and `document-motion`, reach it through their
 ports, each graft's port opened on the reader's connection for a load, on the write's transaction for the rest or, for a

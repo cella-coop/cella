@@ -65,8 +65,8 @@ eachBrowser((name, launch) => {
           assert.equal(await nav.locator('p.heading').textContent().then((t) => t?.trim()), 'Settings', `${at}: Settings stands apart as the sidebar's own heading`)
           assert.deepEqual(
             (await nav.locator('p.group', { hasText: 'Organization' }).locator('xpath=following-sibling::ul[1]').locator('a').allTextContents()).map((t) => t.trim()),
-            ['Organization', 'Features', 'Imports'],
-            `${at}: Organization lists Features before Imports`,
+            ['Organization', 'Features', 'Mandates', 'Imports'],
+            `${at}: Organization lists Features, then Mandates and Imports`,
           )
 
           const form = page.locator('form.settings')

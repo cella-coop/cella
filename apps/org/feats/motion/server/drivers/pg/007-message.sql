@@ -98,8 +98,8 @@ INSERT INTO cella.power (op, power, amount, owner) VALUES
   ('motion:motion:close', 'propose', NULL, 'motion'),
   ('motion:message:post', 'discuss', NULL, 'motion');
 
--- A stance, an action and a message are in their motion's circle, copied
--- as each is made.
+-- A stance, an action, an option and a message are in their motion's
+-- circle, copied as each is made.
 CREATE FUNCTION motion.in_its_circle() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   NEW.circle := coalesce((SELECT m.circle FROM motion.motion m WHERE m.id = NEW.motion), NEW.circle);
@@ -111,6 +111,9 @@ CREATE TRIGGER in_its_circle BEFORE INSERT ON motion.vote
   FOR EACH ROW EXECUTE FUNCTION motion.in_its_circle();
 
 CREATE TRIGGER in_its_circle BEFORE INSERT ON motion.action
+  FOR EACH ROW EXECUTE FUNCTION motion.in_its_circle();
+
+CREATE TRIGGER in_its_circle BEFORE INSERT ON motion.option
   FOR EACH ROW EXECUTE FUNCTION motion.in_its_circle();
 
 CREATE TRIGGER in_its_circle BEFORE INSERT ON motion.message

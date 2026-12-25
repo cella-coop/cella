@@ -1,3 +1,4 @@
+import { attachments, ref } from '@cella/org-blob/models'
 import type { Tone } from '@cella/org-ui'
 import type { Left } from '@cella/org-policy'
 import type { Message } from './thread.ts'
@@ -8,6 +9,10 @@ export type Method = 'consent' | 'majority'
 
 // Whether every member reads each stance, or each its own alone.
 export type Ballot = 'open' | 'secret'
+
+// How a motion of two or more options is counted: Ranked Pairs, a
+// Condorcet method, unless its procedure names instant runoff.
+export type Ranked = 'ranked-pairs' | 'instant-runoff'
 
 // The stances each method counts, in the order they are offered: the
 // negative first, the positive last, as a run of actions stands.
@@ -47,7 +52,8 @@ export function closedTone(closed: string | null): Tone {
 // votes cast it needs, at least `[num, den]` of those for and against, or
 // none for more for than against; and its quorum, at least `[num, den]`
 // of those counted giving a stance; the ballot a motion under it takes
-// unless its proposal names the other; and the circle it consults, if any.
+// unless its proposal names the other; the circle it consults, if any;
+// and how it counts a motion of two or more options.
 export interface Procedure {
   id: string
   label: string
@@ -56,18 +62,21 @@ export interface Procedure {
   quorum: [number, number]
   ballot: Ballot
   consult: string | null
+  ranked: Ranked
 }
 
 const fraction = ([n, d]: [number, number]) => (n === d ? 'all' : `${n} in ${d}`)
 
 // A procedure's terms in words: "consent", "majority, quorum 1 in 4",
 // "2 in 3 of votes cast, quorum 1 in 2", "majority, secret ballot",
-// "consent, consulting coordination".
+// "consent, consulting coordination", "majority, options by instant
+// runoff"; Ranked Pairs, every procedure's that names none, unsaid.
 export function terms(p: Procedure): string {
   const method = p.share ? `${fraction(p.share)} of votes cast` : p.method
   const quorum = p.quorum[0] ? `${method}, quorum ${fraction(p.quorum)}` : method
   const ballot = p.ballot === 'secret' ? `${quorum}, secret ballot` : quorum
-  return p.consult ? `${ballot}, consulting ${p.consult}` : ballot
+  const consult = p.consult ? `${ballot}, consulting ${p.consult}` : ballot
+  return p.ranked === 'instant-runoff' ? `${consult}, options by instant runoff` : consult
 }
 
 // A motion as the feat reads it. Its outcome is never stored: the
@@ -123,6 +132,9 @@ export interface Detail extends Motion {
   // The terms of its procedure.
   terms: Procedure
   given: Given[]
+  // Its options, in the order proposed, each action naming the one it
+  // belongs to.
+  options: Option[]
   actions: Labelled[]
   // Its deliberation, in the order received.
   messages: Message[]
@@ -131,9 +143,17 @@ export interface Detail extends Motion {
   // Whether the acting member is on the motion's roll, by its own
   // `motion.roll`, no graft needed.
   seated: boolean
+  // The acting member's latest ranked ballot on a motion of two or more
+  // options, each option by its number and `none` beside its rank; null
+  // where they have cast none.
+  ranks: Record<string, number> | null
   // What it counts, by `motion.tally`: null, all of it, while a secret
   // ballot stays sealed.
   tally: { passes: boolean | null; counted: number | null; given: number | null; quorate: boolean | null }
+  // What its ranked ballots count, by `motion.option_tally`, on a motion
+  // of two or more options; null on any other, and while a secret ballot
+  // stays sealed.
+  count: Count | null
   // The log entry of its close, and the effects its close carried, in
   // the order logged; none while it is open.
   close: number | null
@@ -194,16 +214,103 @@ export interface Carried {
   args: Record<string, string | number | null>
 }
 
+// An option a proposal offers (index.md, "Options"): its one line, and at
+// most one link to what describes it in depth: a document at a pinned
+// version, by the document's Ref, the version and its canonical hash in
+// hex, or a file attached with it, its bytes in base64 as the member
+// signs them; and the proposal's actions it carries, by their numbers,
+// none of them another option's. An action no option names is the
+// motion's own, which a motion of two or more options refuses.
+export interface Offer {
+  text: string
+  actions?: number[]
+  link?: { ref: string; version: string; hash: string } | null
+  file?: { name: string; type: string; bytes: string } | null
+}
+
+// An option as a motion's page reads it: its number, its line, the Ref
+// it links, the version it pins and its hash, or the attachment it names
+// with the file's name.
+export interface Option {
+  n: number
+  text: string
+  link: string | null
+  version: string | null
+  hash: string | null
+  attachment: string | null
+  file: string | null
+}
+
+// A candidate of a ranked count: an option by its number, or none of
+// these, `none`.
+export type Candidate = string
+
+// One ordered pair of Ranked Pairs' head-to-head table: the ballots
+// ranking `a` above `b`, whether `a` won the pair, and where it won,
+// whether the pair was locked in, in every order (true), in none (false)
+// or as the order of pairs of equal margin falls (null).
+export interface Pair {
+  a: Candidate
+  b: Candidate
+  n: number
+  won: boolean
+  locked: boolean | null
+}
+
+// One candidate's count in one round of instant runoff, and whether it
+// went in that round.
+export interface Round {
+  round: number
+  candidate: Candidate
+  n: number
+  gone: boolean
+}
+
+// A motion's count of its options (index.md, "The count"): its method,
+// its rows, the candidate chosen or the tied, and its outcome, none while
+// no ballot counts.
+export type Count = { chosen: Candidate | null; tied: Candidate[] | null; outcome: Outcome | null } & (
+  | { method: 'ranked-pairs'; rows: Pair[] }
+  | { method: 'instant-runoff'; rows: Round[] }
+)
+
+export type Outcome = 'carried' | 'not-carried' | 'none' | 'tied'
+
+// A candidate as a reader reads it: an option by its number and line,
+// none of these as itself.
+export const candidate = (options: Option[], c: Candidate): string =>
+  c === 'none' ? 'None of these' : ((o) => (o ? `Option ${o.n}: ${o.text}` : `Option ${c}`))(options.find((o) => String(o.n) === c))
+
+// A count's outcome in plain speech.
+export function outcomeOf(options: Option[], count: Count): string | null {
+  const name = (c: Candidate) => candidate(options, c)
+  switch (count.outcome) {
+    case 'carried':
+      return `${name(count.chosen ?? '')} is carried`
+    case 'not-carried':
+      return `${name(count.chosen ?? '')} is chosen, short of its share against none of these, so nothing is carried`
+    case 'none':
+      return 'None of these is chosen, so nothing is carried'
+    case 'tied':
+      return `Tied between ${(count.tied ?? []).map(name).join(' and ')}, so nothing is carried; a later motion decides`
+    default:
+      return null
+  }
+}
+
 export interface Labelled extends Carried {
   id: string
   n: number
+  // The option it belongs to, by its number; none where it is the
+  // motion's own.
+  option: number | null
   label: string
   // Its kind's arguments, which name what its args hold.
   fields: Arg[]
 }
 
-// A proposal: a motion of a circle, open until its deadline, and the
-// actions it decides. Its id, the day it is proposed, its procedure and
+// A proposal: a motion of a circle, open until its deadline, the options
+// it offers and the actions it decides. Its id, the day it is proposed, its procedure and
 // its method, its procedure's, are the server's.
 export interface Propose {
   circle: string
@@ -219,6 +326,8 @@ export interface Propose {
   author?: string
   deadline: string
   body: string
+  // Its options, none, one or several, in the order offered.
+  options?: Offer[]
   actions: Carried[]
 }
 
@@ -249,6 +358,14 @@ export interface Vote {
 
 export interface Cast {
   receipt: number
+}
+
+// A member's ranked ballot on a motion of two or more options: each
+// option by its number, and none of these, `none`, beside its rank from 1.
+export interface Ranking {
+  motion: string
+  member: string
+  ranks: Record<string, number>
 }
 
 export interface Close {
@@ -289,3 +406,14 @@ export interface Ended {
   // The day it ends, the verdict date.
   ends: string
 }
+
+// A motion's attachments socket: its record, `motions/<id>`, takes
+// attachments of class profile about its proposer, which its proposal
+// attaches to the options naming them, and whoever holds propose over its
+// circle attaches later by core blob's own command (architecture.md,
+// "Attachments"). `server/drivers/pg/019-options.sql` plugs it.
+export const socket = attachments('motions', 'propose', 'profile')
+
+// A motion as a Ref names it, which its attachments are tied to and its
+// options' links are stored from: `motions/<id>`.
+export const motionRef = (id: string) => ref(socket, id)

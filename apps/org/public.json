@@ -275,14 +275,10 @@
   "membership:member:withdraw": {
     "member": "81a103b917f9b671"
   },
-  "motion-proposal:ballot:cast": {
-    "marks": "d8bc3c465ef3bba6",
+  "motion:ballot:cast": {
     "member": "81a103b917f9b671",
-    "motion": "1e38aaa933af042b"
-  },
-  "motion-proposal:choices:adopt": {
     "motion": "1e38aaa933af042b",
-    "policy": "0a54c1dfad66deb0"
+    "ranks": "c5658141d310b3f5"
   },
   "motion:message:post": {
     "body": "5607b5df9def3c5f",
@@ -300,6 +296,7 @@
     "body": "5607b5df9def3c5f",
     "circle": "51c1583386809e63",
     "deadline": "526956f671843336",
+    "options": "61ef276ce48ec197",
     "procedure": "d15f92be8dc38b8a",
     "title": "d9f276f5e64998e3"
   },
@@ -329,14 +326,6 @@
     "amount": "4da8f772f028c983",
     "currency": "6b68015991a9d04d",
     "project": "7b242a4839ffa1d2"
-  },
-  "proposal:proposal:adopt": {
-    "motion": "1e38aaa933af042b",
-    "proposal": "82a8bdc5daea241c",
-    "revision": "bc5b971999b55979"
-  },
-  "proposal:proposal:withdraw": {
-    "proposal": "82a8bdc5daea241c"
   },
   "returns:distribution:approve": {
     "distribution": "69c93a657959d2cb",

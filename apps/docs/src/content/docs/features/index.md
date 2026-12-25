@@ -22,7 +22,6 @@ and mandates, policies, attachments and custom fields
 | Feature | What it is for | Always |
 |---|---|---|
 | [Motions](/deciding/motions/) | how a circle acts as a whole: a motion proposed, voted on and closed, carrying what it decides | always |
-| [Proposals](/deciding/proposals/) | an idea drafted and discussed before a motion adopts it or it is withdrawn | |
 | [Meetings](/deciding/meetings/) | a circle meeting: when and where, its agenda, who came, and whether it was held | |
 
 ## The books

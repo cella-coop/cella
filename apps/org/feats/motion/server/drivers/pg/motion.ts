@@ -1,6 +1,6 @@
 import { numbered, type Db, type Read } from '@cella/org-db'
 import { leftBy } from '@cella/org-policy/api'
-import type { Motion, Detail, Effect, Given, Kind, Labelled, Procedure, Summary } from '../../../shared/models/motion.ts'
+import type { Count, Motion, Detail, Effect, Given, Kind, Labelled, Option, Procedure, Summary } from '../../../shared/models/motion.ts'
 import type { Message } from '../../../shared/models/thread.ts'
 
 // Its circle by name, and its author by its grantee's name, a role's or a
@@ -58,15 +58,36 @@ export async function motion(db: Db, ids: readonly string[]): Promise<Detail[]> 
   // far, by its own `motion.roll` and `motion.tally`: no graft needed to
   // say where and how one votes.
   const seated = await db.query<{ motion: string }>(`SELECT DISTINCT motion FROM motion.roll WHERE motion = ANY($1::text[]) AND member = cella.reader()`, [read])
+  // The reader's latest ranked ballot on each, its ranks as they were
+  // cast, behind the ballots' own read, which shows a member theirs.
+  const ranked = await db.query<{ motion: string; ranks: string }>(
+    `SELECT DISTINCT ON (motion) motion, ranks FROM motion.ballot
+     WHERE motion = ANY($1::text[]) AND member = cella.reader() AND ranks <> 'redacted' ORDER BY motion, receipt DESC`,
+    [read],
+  )
   const tallies = await db.query<{ motion: string; passes: boolean | null; counted: number | null; given: number | null; quorate: boolean | null }>(
     `SELECT m.id AS motion, t.passes, t.counted::int AS counted, t.given::int AS given, t.quorate
      FROM unnest($1::text[]) AS m(id) CROSS JOIN LATERAL motion.tally(m.id) t`,
     [read],
   )
+  // What each one's ranked ballots count, by its own `motion.option_tally`,
+  // sealed as the tally is; no row for a motion of fewer than two options.
+  const counts = await db.query<Count & { motion: string }>(
+    `SELECT m.id AS motion, c.method, coalesce(c.rows, '[]') AS rows, c.chosen, c.tied, c.outcome
+     FROM unnest($1::text[]) AS m(id) CROSS JOIN LATERAL motion.option_tally(m.id) c WHERE c.method IS NOT NULL`,
+    [read],
+  )
   const actions = await db.query<Labelled & { motion: string }>(
-    `SELECT m.motion, m.n::text AS id, m.n, m.kind, k.label, k.fields, m.args
+    `SELECT m.motion, m.n::text AS id, m.n, m.kind, k.label, k.fields, m.args, m.option
      FROM motion.action m JOIN motion.carries k ON k.kind = m.kind
      WHERE m.motion = ANY($1::text[]) ORDER BY m.motion, m.n`,
+    [read],
+  )
+  // Its options, each file by its name as blob holds it, behind the
+  // motion's own read, which these rows passed.
+  const options = await db.query<Option & { motion: string }>(
+    `SELECT o.motion, o.n, o.text, o.link, o.version, o.hash, o.attachment, blob.held(o.attachment) ->> 'name' AS file
+     FROM motion.option o WHERE o.motion = ANY($1::text[]) ORDER BY o.motion, o.n`,
     [read],
   )
   const messages = await db.query<Message & { motion: string }>(
@@ -93,11 +114,14 @@ export async function motion(db: Db, ids: readonly string[]): Promise<Detail[]> 
       // Its terms are its procedure's, by the ballot it was proposed under.
       terms: { ...procedure, ballot: m.ballot },
       given: given.rows.filter((g) => g.motion === id).map(({ motion: _, ...g }) => g),
+      options: options.rows.filter((o) => o.motion === id).map(({ motion: _, ...o }) => o),
       actions: actions.rows.filter((a) => a.motion === id).map(({ motion: _, ...a }) => a),
       messages: messages.rows.filter((g) => g.motion === id).map(({ motion: _, ...g }) => g),
       leaves: left[read.indexOf(id)],
       seated: on.has(id),
+      ranks: ((r) => (r ? (JSON.parse(r.ranks) as Record<string, number>) : null))(ranked.rows.find((r) => r.motion === id)),
       tally: tally ? { passes: tally.passes, counted: tally.counted, given: tally.given, quorate: tally.quorate } : { passes: null, counted: null, given: null, quorate: null },
+      count: ((c) => (c ? (({ motion: _, ...rest }) => rest as Count)(c) : null))(counts.rows.find((c) => c.motion === id)),
       ...(await effects(db, id, m.cutoff)),
     })
   }
@@ -107,7 +131,7 @@ export async function motion(db: Db, ids: readonly string[]): Promise<Detail[]> 
 // A procedure's terms, as a motion is taken by them.
 const procedureColumns = `id, label, method,
   CASE WHEN share_num IS NULL THEN NULL ELSE json_build_array(share_num, share_den) END AS share,
-  json_build_array(quorum_num, quorum_den) AS quorum, ballot, motion.consults(o.id) AS consult`
+  json_build_array(quorum_num, quorum_den) AS quorum, ballot, motion.consults(o.id) AS consult, ranked`
 
 // The procedures a motion may be taken by, the built-in ones first: those
 // whose policy is in force, or which name none.

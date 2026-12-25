@@ -1,5 +1,6 @@
 import { whole, type Db } from '@cella/org-db'
 import { departures, inForce } from '@cella/org-policy/api'
+import { cap, covers } from '@cella/org-circle/models'
 import type { Deciding, Held, Issuing, Mandate, Proposing, Revising } from '../../../shared/models/circles.ts'
 import { valued, type Disclosure } from '../../../shared/models/disclosure.ts'
 
@@ -44,15 +45,20 @@ export async function proposing(db: Db, circle: string): Promise<Proposing | nul
      WHERE c.id = $1 AND (r.circle = c.id OR (r.circle = '*' AND c.assembly)) ORDER BY r.circle = '*', r.name`,
     [circle],
   )
-  const mandates = await db.query<Omit<Held, 'text'> & { wording: string }>(
-    `SELECT m.policy, m.power || ' (' || coalesce(r.name, g.name) || ')' AS label,
+  const mandates = await db.query<Omit<Held, 'text' | 'cap' | 'covers'> & { wording: string; currency: string; minorLimit: string | null; minorBudget: string | null; scopeName: string | null }>(
+    `SELECT m.id::text AS id, m.policy, m.power || ' (' || coalesce(r.name, g.name) || ')' AS label,
             CASE WHEN r.id IS NULL THEN 'circle:' ELSE 'role:' END || m.grantee AS grantee, m.power,
             cella.decimal(cella.minor(m."limit"), m.currency) AS "limit", cella.decimal(cella.minor(m.budget), m.currency) AS budget, m.per, m.scope,
             to_char(m."from", 'YYYY-MM-DD') AS "from", to_char(m.until, 'YYYY-MM-DD') AS until, m.issuer,
+            coalesce(r.name, g.name) AS "granteeName", coalesce(i.name, m.issuer) AS "issuerName", s.name AS "scopeName",
+            m.currency, cella.minor(m."limit") AS "minorLimit", cella.minor(m.budget) AS "minorBudget",
+            CASE WHEN m."from" > cella.verdict_date() THEN 'pending' ELSE 'stands' END AS state,
             coalesce(w.legal, '') AS wording
      FROM circle.mandate m
      LEFT JOIN circle.role r ON r.id = m.grantee
      LEFT JOIN circle.circle g ON g.id = m.grantee
+     LEFT JOIN circle.circle i ON i.id = m.issuer
+     LEFT JOIN circle.circle s ON s.id = m.scope
      LEFT JOIN policy.wording w ON w.policy = m.policy
      WHERE (r.id = ANY($1) OR g.id = $2) AND (m.revoked IS NULL OR m.revoked > cella.verdict_date())
        AND (m.until IS NULL OR m.until > cella.verdict_date())
@@ -72,7 +78,12 @@ export async function proposing(db: Db, circle: string): Promise<Proposing | nul
     issuers: issuers.rows,
     circles: circles.rows,
     roles: roles.rows,
-    mandates: mandates.rows.map(({ wording, ...m }) => ({ ...m, text: grants(wording) })),
+    mandates: mandates.rows.map(({ wording, currency, minorLimit, minorBudget, scopeName, ...m }) => ({
+      ...m,
+      text: grants(wording),
+      cap: cap({ limit: whole(minorLimit, true), budget: whole(minorBudget, true), per: m.per as 'month' | 'year' | null, currency }),
+      covers: covers({ scope: m.scope, scopeName }),
+    })),
     open: open.rows,
     policies: await inForce(db, circle),
     departures: await departures(db, circle),

@@ -123,7 +123,7 @@ eachBrowser((name, launch) => {
           await hydrated(page)
           const { middle, more } = await drawn(page)
           assert.deepEqual(middle, expected(assembly.features), `${at}: the assembly's menu items, in its order, under its accordions`)
-          assert.deepEqual(middle.slice(0, 4), ['[Organization]', '/circles', '/people', '/mandates'], `${at}: its first accordion is Organization, circle's two menu items apart, People between them`)
+          assert.deepEqual(middle.slice(0, 4), ['[Organization]', '/circles', '/people', '/motions'], `${at}: its first accordion is Organization, circle's Circles, then People and Motions`)
           assert.ok(middle.includes('/tasks') && middle.includes('/accounts'), `${at}: the assembly, the root, shows the coop's whole layout`)
           assert.equal(more, `/settings/features/${assembly.id}`, `${at}: More… opens the assembly's features page`)
           await page.screenshot({ path: `${shots}/sidebar-assembly-${name}-${scheme}.png` })

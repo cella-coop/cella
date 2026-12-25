@@ -102,10 +102,12 @@ const written = (entry: Entry, type: Event['type']): number => {
 }
 
 // What a host's write stored of a blob, the payload it hands
-// `blob.fold_storing`, read by blob's own keys, or null for an entry that
+// `blob.fold_storing`, read by blob's own keys, or of several, each such
+// payload, one naming an attachment handed `blob.fold_attaching`, as a
+// motion's proposal attaches its options' files; null for an entry that
 // stores none. The shell that replays names the host's ops; blob names
 // none of them.
-export type Stores = (entry: Entry) => Record<string, unknown> | null
+export type Stores = (entry: Entry) => Record<string, unknown> | readonly Record<string, unknown>[] | null
 
 const text = (v: unknown) => (v === null || v === undefined ? null : String(v))
 
@@ -160,21 +162,36 @@ function store(n: number, actor: string, date: string, p: Record<string, unknown
   return { ...row, subject: text(p.subject), name: committed(p.name, n, 'name', id), bytes: committed(p.hash, n, 'bytes', id) }
 }
 
-// The domain event an entry of the log is, or null for one that stores no
-// blob: another feat's, or one whose store `storing` names none.
-export function event(entry: Entry, storing: Stores = () => null): Event | null {
+// A blob stored and tied to the record its payload names, in that
+// record's circle, under the attachment's id.
+function tied(n: number, actor: string, date: string, p: Record<string, unknown>): Event {
+  const blob = store(n, actor, date, p)
+  return {
+    type: 'attached',
+    n,
+    blob,
+    attachment: { id: named(p.attachment, n, 'attachment'), circle: named(p.circle, n, 'circle'), record: named(p.record, n, 'record'), blob: blob.id },
+  }
+}
+
+// The domain events an entry of the log is, none for one that stores no
+// blob: another feat's, or one whose store `storing` names none; a host's
+// write storing several, one each, a store naming an attachment tied as
+// blob's own attach is.
+export function events(entry: Entry, storing: Stores = () => null): Event[] {
   const { n, actor, date, payload: p } = entry
   if (entry.op === 'blob:attachment:attach') {
-    const blob = store(n, actor, date, p)
-    return {
-      type: 'attached',
-      n,
-      blob,
-      attachment: { id: named(p.attachment, n, 'attachment'), circle: named(p.circle, n, 'circle'), record: named(p.record, n, 'record'), blob: blob.id },
-    }
+    return [tied(n, actor, date, p)]
   }
   const stored = storing(entry)
-  return stored ? { type: 'hosted', n, blob: store(n, actor, date, stored) } : null
+  const each = stored === null ? [] : Array.isArray(stored) ? stored : [stored as Record<string, unknown>]
+  return each.map((x): Event => (x.attachment === undefined || x.attachment === null ? { type: 'hosted', n, blob: store(n, actor, date, x) } : tied(n, actor, date, x)))
+}
+
+// The domain event an entry of the log is, the first of its `events`, or
+// null for one that stores no blob.
+export function event(entry: Entry, storing: Stores = () => null): Event | null {
+  return events(entry, storing)[0] ?? null
 }
 
 // What `blob.blob`'s checks hold of a blob: a name, a media type, a size
@@ -330,15 +347,14 @@ export function erased(entry: Entry): { subject: string; classes: string[] }[] {
 // The blobs and attachments a log's settled entries make, in order: from
 // those its founding carried, each event upcast from the version its entry
 // was written at to the latest and evolved on the state before it, a blob
-// a host's write stores by the store `storing` reads from its entry. An
+// a host's write stores by each store `storing` reads from its entry. An
 // entry's erasures follow its event, as its folds are followed by them,
 // each made at its latest.
 export function replay(entries: Iterable<Entry>, storing?: Stores): Evolved {
   let state: Evolved = { blobs: new Map(), attachments: new Map() }
   for (const entry of entries) {
     state = carried(entry) ?? state
-    const was = event(entry, storing)
-    if (was) {
+    for (const was of events(entry, storing)) {
       state = evolve(state, upcast<Event>(versions, upcasters, was, written(entry, was.type)))
     }
     for (const { subject, classes } of erased(entry)) {

@@ -26,22 +26,67 @@ END;
 
 REVOKE EXECUTE ON FUNCTION motion.register_carries(text, text, jsonb, text, text) FROM PUBLIC;
 
+-- The options a motion puts to its members, in the order proposed
+-- (index.md, "Options"): each a one-line text, its proposer's words, and
+-- at most one link to what describes it in depth: a record by its Ref,
+-- `link`, as `documents/statutes`, at the version `version` names
+-- (`statutes@2`), whose canonical hash, in hex, `hash` holds, so the
+-- members weigh that content and never the record's latest; or a file,
+-- the blob attachment `attachment` names, attached to the motion as it
+-- is proposed. `document-motion` judges a document's link, and
+-- `motion.offers` the file. `proposer` is the motion's, whose words the
+-- text is (`008-ballot.sql`). Options are fixed with the proposal.
+CREATE TABLE motion.option (
+  circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
+  motion text NOT NULL REFERENCES motion.motion,
+  n integer NOT NULL CHECK (n > 0),
+  proposer text NOT NULL,
+  text text NOT NULL CHECK (btrim(text) <> '' AND text !~ '\n'),
+  link text CHECK (link ~ '^[a-z][a-z0-9-]*/.+$'),
+  version text CHECK (btrim(version) <> ''),
+  hash text CHECK (hash ~ '^[0-9a-f]{64}$'),
+  attachment text CHECK (attachment ~ '^at-[0-9]{4,}$'),
+  PRIMARY KEY (motion, n),
+  CHECK ((link IS NULL) = (version IS NULL) AND (link IS NULL) = (hash IS NULL)),
+  CHECK (link IS NULL OR attachment IS NULL)
+);
+
 -- What a motion decides, in the order proposed: an action of a
 -- registered kind and its arguments, which the kind's graft reads and its
--- guards check. Actions are fixed with the proposal.
+-- guards check, and the option it belongs to, none where it is the
+-- motion's own. Actions are fixed with the proposal.
 CREATE TABLE motion.action (
   circle text NOT NULL DEFAULT circle.assembly() REFERENCES circle.circle,
   motion text NOT NULL REFERENCES motion.motion,
   n integer NOT NULL CHECK (n > 0),
   kind text NOT NULL REFERENCES motion.carries,
   args jsonb NOT NULL DEFAULT '{}' CHECK (jsonb_typeof(args) = 'object'),
-  PRIMARY KEY (motion, n)
+  option integer,
+  PRIMARY KEY (motion, n),
+  FOREIGN KEY (motion, option) REFERENCES motion.option (motion, n)
 );
+
+-- The option a motion chooses, whose actions run should it carry: its
+-- one option, where it carries one; none where it carries none; and
+-- where it carries two or more, the option its count carries, none where
+-- the count carries none (`motion.option_count`, 021-count.sql, bound as
+-- it is called). An action of the motion's own runs whichever it chooses.
+CREATE FUNCTION motion.chosen(ref text) RETURNS integer
+LANGUAGE plpgsql STABLE AS $$
+BEGIN
+  RETURN CASE
+    WHEN (SELECT count(*) FROM motion.option o WHERE o.motion = ref) = 1
+      THEN (SELECT min(o.n) FROM motion.option o WHERE o.motion = ref)
+    WHEN (SELECT count(*) FROM motion.option o WHERE o.motion = ref) > 1
+      THEN (SELECT c.chosen::integer FROM motion.option_count(ref) c WHERE c.outcome = 'carried')
+  END;
+END
+$$;
 
 CREATE INDEX ON motion.action (kind);
 
--- An action is part of the proposal: none is added once a stance is given
--- or the motion closed, so no one consents to one thing and is counted
+-- An action and an option are part of the proposal: none is added once a
+-- stance is given or the motion closed, so no one consents to one thing and is counted
 -- for another.
 CREATE FUNCTION motion.moved_with_proposal() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
@@ -55,6 +100,9 @@ END
 $$;
 
 CREATE TRIGGER moved_with_proposal BEFORE INSERT ON motion.action
+  FOR EACH ROW EXECUTE FUNCTION motion.moved_with_proposal();
+
+CREATE TRIGGER moved_with_proposal BEFORE INSERT ON motion.option
   FOR EACH ROW EXECUTE FUNCTION motion.moved_with_proposal();
 
 -- motion:motion:propose — the write proposed the motion on the
@@ -79,8 +127,8 @@ END;
 INSERT INTO cella.guard (op, fn, owner) VALUES ('motion:motion:propose', 'motion.proposes(jsonb)', 'motion');
 
 GRANT SELECT ON motion.carries TO cella_app, cella_guards;
-GRANT SELECT, INSERT ON motion.action TO cella_app;
-GRANT SELECT ON motion.action TO cella_guards;
+GRANT SELECT, INSERT ON motion.action, motion.option TO cella_app;
+GRANT SELECT ON motion.action, motion.option TO cella_guards;
 
 COMMENT ON TABLE motion.carries IS 'registry: the kinds of action a motion carries, as the grafts register them';
 

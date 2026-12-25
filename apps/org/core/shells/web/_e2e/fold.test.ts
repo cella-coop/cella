@@ -9,8 +9,7 @@
 // their reactions, and time, the files, documents and meetings go
 // on; a body is kept on a record of every other kind that has one;
 // the assembly passes motions whose closes carry their effects, one
-// adopting how its choices are counted, by which it then chooses among
-// three proposals, one
+// of two options its members rank, one
 // forgoing one, and one reinstating a member suspended; the 2025 and
 // 2026 distributions are approved and the
 // year's periods closed; a member erases her data; and a year after his
@@ -74,8 +73,6 @@ import * as payslipTransactionApi from '@cella/org-graft-payslip-transaction/api
 import * as returnsApi from '@cella/org-returns/api'
 import * as payslipApi from '@cella/org-payslip/api'
 import * as importApi from '@cella/org-import/api'
-import { add as coauthor, draft as draftProposal, postComment as discussProposal, publish, reactToComment as reactOnProposal, resolveComment as settleProposal, revise, saveBody as proposalBody, withdraw as withdrawProposal } from '@cella/org-proposal/api'
-import { cast, consider } from '@cella/org-graft-motion-proposal/api'
 import { type Deps, single } from '@cella/org-db'
 import { fixture, generate as device, random, sha256, signer } from '@cella/org-sign'
 import { evolved, folded, tables, unfold } from './fold.ts'
@@ -191,6 +188,7 @@ const expenseBody = single(expenseApi.saveBody)
 const claim = single(expenseApi.submit)
 const message = single(motionApi.postMessage)
 const vote = single(motionApi.vote)
+const castBallot = single(motionApi.castBallot)
 // Account's commands, each called with one item, answering its write's outcome.
 const open = single(accountApi.openPeriod)
 const closePeriod = single(accountApi.closePeriod)
@@ -367,9 +365,9 @@ test('24 October: contacts are kept, archived and erased, and the work goes on: 
   settled(await archiveContact({ id: 'velo' }, as(camille)))
   settled(await eraseContact({ id: 'halles-roux' }, as(camille)))
   const { project } = settled(await createProject({ title: 'Terres d\'Oc, label refresh', circle: 'brand', summary: 'A new label range' }, as(hugo))) as { project: string }
-  // Hugo, Brand's lead, who arranges its features, enables proposals
+  // Hugo, Brand's lead, who arranges its features, enables reports
   // there, of which Brand holds none yet.
-  settled(await enable({ circle: 'brand', feature: 'proposal', enabled: true }, as(hugo)))
+  settled(await enable({ circle: 'brand', feature: 'report', enabled: true }, as(hugo)))
   settled(await clientOf({ project, contact: 'terres' }, as(hugo)))
   settled(await budget({ project, amount: 8_000_00 }, as(hugo)))
   settled(await share({ project, member: sofia, amount: 2_000_00 }, as(hugo)))
@@ -470,30 +468,6 @@ test('24 October: documents are written, versioned, commented and read; a report
   }
 })
 
-test('24 October: proposals are drafted, written together, revised, published and discussed, and one withdrawn', async () => {
-  const text = (proposal: string, said: string) => {
-    const doc = createDoc(5n)
-    edits.paste(doc, undefined, 0, [{ type: 'paragraph', runs: [{ text: said }], children: [] }])
-    return { proposal, snapshot: doc.export({ mode: 'snapshot' }), base: '', contributors: [] as string[] }
-  }
-  const hours = (settled(await draftProposal({ title: 'Core hours from ten to four' }, as(thomas))) as { proposal: string }).proposal
-  settled(await coauthor({ proposal: hours, person: lea }, as(thomas)))
-  settled(await proposalBody({ ...text(hours, 'Everyone is in the studio from ten to four.'), contributors: [lea, thomas] }, as(lea)))
-  settled(await revise({ proposal: hours, note: 'First draft' }, as(thomas)))
-  settled(await publish({ proposal: hours }, as(thomas)))
-  const { comment: root } = settled(await discussProposal({ proposal: hours, parent: null, text: 'Ten is early for the night owls.' }, as(hugo))) as { comment: number }
-  settled(await reactOnProposal({ comment: root, emoji: '👀', on: true }, as(lea)))
-  settled(await settleProposal({ comment: root, resolved: true }, as(thomas)))
-  const flexible = (settled(await draftProposal({ title: 'No core hours at all', circle: 'ag' }, as(sofia))) as { proposal: string }).proposal
-  settled(await proposalBody(text(flexible, 'Each member keeps their own hours.'), as(sofia)))
-  settled(await revise({ proposal: flexible, note: 'First draft' }, as(sofia)))
-  settled(await publish({ proposal: flexible }, as(sofia)))
-  const tossed = (settled(await draftProposal({ title: 'A studio dog' }, as(chloe))) as { proposal: string }).proposal
-  settled(await withdrawProposal({ proposal: tossed }, as(chloe)))
-  motions.set('hours', hours)
-  motions.set('flexible', flexible)
-})
-
 test('24 October: the assembly and coordination put their motions, which are discussed and tabled at coordination\'s meeting', async () => {
   const adopts = (await one<{ policy: string }>(`SELECT policy FROM circle.mandate WHERE grantee = 'coordination' AND power = 'adopt-document'`)).policy
   const founding = (await one<{ policy: string }>(`SELECT policy FROM account.terms WHERE id = 'm-2021-001-43'`)).policy
@@ -518,10 +492,8 @@ test('24 October: the assembly and coordination put their motions, which are dis
     { kind: 'amend-role', args: { role: 'print-buyer', duty: 'orders Brand\'s print and paper' } },
     { kind: 'policy', args: { kind: 'rule', wording: capitalRule(20), replaces: founding } },
     { kind: 'policy', args: { kind: 'rule', wording: workRule, from: '2027-01-01', replaces: returns } },
-    { kind: 'policy', args: { kind: 'rule', wording: 'A motion weighing several proposals is counted by {choice_method: approval}' } },
     { kind: 'end', args: { policy: adopts } },
     { kind: 'adopt', args: { version: motions.get('handbook') ?? '' } },
-    { kind: 'proposal', args: { revision: `${motions.get('hours')}@1` } },
   ], '2026-10-31')
   await proposed('finance', 'coordination', 'Finance sits in Brand', [{ kind: 'seat-role', args: { circle: 'brand', role: 'finance' } }], '2026-10-31')
   await proposed('exclusion', 'ag', 'Exclude Malik', [{ kind: 'exclude', args: { member: malik } }], '2026-11-07')
@@ -548,11 +520,11 @@ test('31 October: the closes carry Inès\'s and Nadia\'s admissions, their subsc
   await closed('assembly')
   // Membership renamed Members keeps its id; the manager, granted the
   // power over the root, moves Contacts into it at once, and Yusuf hides
-  // Web's Mandates at once.
+  // Web's Motions at once.
   const layout = (await one<{ f: string }>(`SELECT circle.features('ag') AS f`)).f
   assert.match(layout, /Members: returns.distributions/)
   settled(await arrange({ circle: 'ag', features: layout.replace(', contact.contacts;', ';').replace('Members: ', 'Members: contact.contacts, ') }, as(camille)))
-  settled(await hide({ circle: 'web', item: 'circle.mandates', hidden: true }, as(yusuf)))
+  settled(await hide({ circle: 'web', item: 'motion.motions', hidden: true }, as(yusuf)))
   // The manager, arranging the root, defines a custom field on its tasks,
   // core field's, and fills it on one.
   const { task: labels } = settled(await createTask({ title: 'Count the labels', priority: 'normal' }, as(camille))) as { task: string }
@@ -571,23 +543,21 @@ test('31 October: the closes carry Inès\'s and Nadia\'s admissions, their subsc
   ], '2026-11-08')
 })
 
-test('2 November: the assembly chooses among three proposals by approval; October\'s time is approved and its pay run paid; Thomas draws on his account; the 2025 distribution is approved; Bastien is hired; October closes', async () => {
+test('2 November: the assembly ranks the options of where the tool library goes; October\'s time is approved and its pay run paid; Thomas draws on his account; the 2025 distribution is approved; Bastien is hired; October closes', async () => {
   await on('2026-11-02')
-  // The assembly's choices are counted by approval from the day after it
-  // adopted it: a choice weighs Sofia's open proposal and the fixture's
-  // two open ones, each member on its roll approving, all of them the
-  // training fund.
-  const { motion: choice } = settled(await propose({ circle: 'ag', title: 'What we take up next', procedure: 'consent', deadline: '2026-11-07', body: '', actions: [{ kind: 'choice', args: {} }] }, as(camille))) as { motion: string }
-  for (const p of [motions.get('flexible') ?? '', 'p-8', 'p-9']) {
-    settled(await consider({ motion: choice, proposal: p, revision: 1 }, as(camille)))
-  }
+  // A motion of two options, each member on its roll ranking them and
+  // none of these, which gives their stance: two in three put the yard
+  // shed first, and every one of them puts both above none of these.
+  const { motion: where } = settled(
+    await propose({ circle: 'ag', title: 'Where the tool library goes', deadline: '2026-11-07', body: '', options: [{ text: 'The back room' }, { text: 'The yard shed' }], actions: [] }, as(camille)),
+  ) as { motion: string }
   for (const [i, { member }] of (await all<{ member: string }>(
     `SELECT r.member FROM motion.roll r JOIN membership.member m ON m.address = r.member WHERE r.motion = $1 AND m.status = 'active' ORDER BY r.member`,
-    [choice],
+    [where],
   )).entries()) {
-    settled(await cast({ motion: choice, member, marks: i % 3 ? { 'p-8': 1 } : { 'p-8': 1, 'p-9': 1 } }, as(member)))
+    settled(await castBallot({ motion: where, member, ranks: i % 3 ? { 2: 1, 1: 2, none: 3 } : { 1: 1, 2: 2, none: 3 } }, as(member)))
   }
-  motions.set('choice', choice)
+  motions.set('where', where)
   for (const { member, circle, submitted } of await all<{ member: string; circle: string; submitted: string | null }>(
     `SELECT p.member, p.circle, p.submitted FROM timesheet.period p WHERE p.month = '2026-10' AND p.member IN (SELECT member FROM payslip.salary WHERE "from" <= '2026-10-01') ORDER BY p.member, p.circle`,
   )) {
@@ -641,8 +611,12 @@ test('3 November: Camille keeps a body on a record of every other kind that has 
 
 test('November: Malik is excluded, his capital frozen and withdrawn; the motion suspending him forgoes it, suspends Chloé and unseats Sofia from Design; Amina withdraws with her capital; Paul is repaid', async () => {
   await on('2026-11-07')
-  await closed('choice')
-  assert.deepEqual(await one('SELECT state FROM proposal.proposal WHERE id = $1', ['p-8']), { state: 'adopted' }, 'the choice adopts the training fund, approved by all')
+  await closed('where')
+  assert.deepEqual(
+    await one('SELECT method, chosen, outcome FROM motion.option_count($1)', [motions.get('where')]),
+    { method: 'ranked-pairs', chosen: '2', outcome: 'carried' },
+    'the yard shed beats the back room and none of these head to head',
+  )
   await closed('exclusion')
   await closed('unseat')
   await on('2026-11-08')

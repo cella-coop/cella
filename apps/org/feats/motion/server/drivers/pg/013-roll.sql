@@ -181,32 +181,38 @@ END;
 -- `cella.majority`, more for than against, or `cella.share`, the share of
 -- the votes cast the procedure needs, as two thirds; and no veto, no one
 -- on its roll who may veto it giving, as their latest stance that counts,
--- one against or an objection.
+-- one against or an objection; and where it carries two or more options,
+-- its count carrying one of them (`motion.option_count`, 021-count.sql,
+-- bound as it is called).
 CREATE FUNCTION motion.passes(ref text) RETURNS boolean
-LANGUAGE sql STABLE
-BEGIN ATOMIC
-  SELECT (SELECT t.quorate FROM motion.turnout(d.id) t) AND CASE
-    WHEN d.method = 'consent' THEN (
-      SELECT cella.consent(s.member, s.stance, s.receipt) FROM motion.stances(d.id) s
+LANGUAGE plpgsql STABLE AS $$
+BEGIN
+  RETURN (
+    SELECT (SELECT t.quorate FROM motion.turnout(d.id) t) AND CASE
+      WHEN d.method = 'consent' THEN (
+        SELECT cella.consent(s.member, s.stance, s.receipt) FROM motion.stances(d.id) s
+      )
+      WHEN p.share_num IS NULL THEN (
+        SELECT cella.majority(s.member, s.stance, s.receipt) FROM motion.stances(d.id) s
+      )
+      ELSE (
+        SELECT cella.share(s.member, s.stance, s.receipt, p.share_num::bigint, p.share_den::bigint)
+        FROM motion.stances(d.id) s
+      )
+    END
+    AND NOT EXISTS (
+      SELECT FROM motion.stances(d.id) s
+      JOIN motion.roll r ON r.motion = d.id AND r.member = s.member AND r.veto
+      WHERE s.stance IN ('against', 'object')
+        AND s.receipt = (SELECT max(x.receipt) FROM motion.stances(d.id) x WHERE x.member = s.member)
     )
-    WHEN p.share_num IS NULL THEN (
-      SELECT cella.majority(s.member, s.stance, s.receipt) FROM motion.stances(d.id) s
-    )
-    ELSE (
-      SELECT cella.share(s.member, s.stance, s.receipt, p.share_num::bigint, p.share_den::bigint)
-      FROM motion.stances(d.id) s
-    )
-  END
-  AND NOT EXISTS (
-    SELECT FROM motion.stances(d.id) s
-    JOIN motion.roll r ON r.motion = d.id AND r.member = s.member AND r.veto
-    WHERE s.stance IN ('against', 'object')
-      AND s.receipt = (SELECT max(x.receipt) FROM motion.stances(d.id) x WHERE x.member = s.member)
-  )
-  FROM motion.motion d
-  JOIN motion.procedure p ON p.id = d.procedure
-  WHERE d.id = ref;
-END;
+    AND ((SELECT count(*) FROM motion.option o WHERE o.motion = d.id) < 2
+         OR (SELECT c.outcome FROM motion.option_count(d.id) c) IS NOT DISTINCT FROM 'carried')
+    FROM motion.motion d
+    JOIN motion.procedure p ON p.id = d.procedure
+    WHERE d.id = ref);
+END
+$$;
 
 -- What a reader of the motion reads of its count: whether it passes, how
 -- many count, how many of them gave a stance and whether that meets its

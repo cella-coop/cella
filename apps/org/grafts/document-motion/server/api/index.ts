@@ -4,10 +4,10 @@
 // and, once a motion adopts or ends a policy,
 // the documents generated from its circle's policies generated anew.
 import type { Slice } from '@cella/org-db'
-import { onMotion, onDocument, versions } from '../drivers/pg/adoption.ts'
+import { onMotion, onDocument, pins, versions } from '../drivers/pg/adoption.ts'
 import { changed } from './writes.ts'
 
-export { asked, onMotion, onDocument, versions } from '../drivers/pg/adoption.ts'
+export { asked, onMotion, onDocument, pins, versions } from '../drivers/pg/adoption.ts'
 export { changed } from './writes.ts'
 export { against } from '../drivers/pg/replay.ts'
 
@@ -15,7 +15,7 @@ export const slice: Slice = {
   name: 'document-motion',
   extends: {
     motions: {
-      about: async (db) => ({ versions: await versions(db) }),
+      about: async (db) => ({ versions: await versions(db), pins: await pins(db) }),
       item: async (db, motion) => (await onMotion(db, [motion]))[0],
     },
     documents: { item: async (db, document) => (await onDocument(db, [document]))[0] },

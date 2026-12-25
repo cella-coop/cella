@@ -54,11 +54,12 @@ export const postgres: Open = (tx: Db): Motions => ({
   },
 
   // Whether it passed comes from its tally, which a secret ballot opens
-  // at its close.
+  // at its close; of a motion of options, only the actions that run,
+  // its own and the chosen option's (`motion.actions`' `runs`).
   async carrying(motion) {
     const { rows } = await tx.query<Carrying>(
       `SELECT m.n, m.kind, m.args, d.circle FROM motion.actions m JOIN motion.docket d ON d.id = m.motion
-       WHERE m.motion = $1 AND d.closed IS NOT NULL AND coalesce((motion.tally(d.id)).passes, false)
+       WHERE m.motion = $1 AND m.runs AND d.closed IS NOT NULL AND coalesce((motion.tally(d.id)).passes, false)
        ORDER BY m.n`,
       [motion],
     )

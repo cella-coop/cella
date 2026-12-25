@@ -479,7 +479,9 @@ she is on no roll of the assembly's.
   `motion.counted_roll`). What it passed, its admissions among them,
   `carried` writes in the same transaction.
 - `carried(motion)`: in the transaction of a passing motion's close, after
-  its `submit`, carries out its other actions in the order proposed, each
+  its `submit`, carries out its other actions in the order proposed, those
+  that run alone, its own and of the option it chose, never another
+  option's (`motion.actions`' `runs`, [options](../../feats/motion/index.md#options)), each
   an effect citing the close and the action's number (`cella.follow`),
   its actor the member who closed it, judged by its guards: an
   admission, the membership feat's `admitting` with core's `seating`,

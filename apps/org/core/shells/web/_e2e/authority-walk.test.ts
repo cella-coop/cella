@@ -297,7 +297,7 @@ unseeded('before any close: the chain, Sofia\'s powers and refusals, Brand\'s Pr
   const { grant, change } = await opened()
   await walk('open', async (w) => {
     await w.as(sofia)
-    await w.open('/circles/brand?tab=roles')
+    await w.open('/circles/brand?tab=settings')
     await Promise.all([w.page().waitForURL(`${w.base}/mandates/${chain}`), w.page().locator(`a[href="/mandates/${chain}"]`).first().click()])
     // Not `networkidle` alone, as above; a page is drawn once its query
     // answers, after the address.
@@ -322,7 +322,7 @@ unseeded('before any close: the chain, Sofia\'s powers and refusals, Brand\'s Pr
     await w.shot('3-refused-record')
 
     await w.as(camille)
-    await w.open('/circles/brand')
+    await w.open('/circles/brand?tab=settings')
     await w.page().getByRole('button', { name: 'Propose…' }).click()
     const form = w.page().locator('form', { has: w.page().locator('[role=option][data-value="change"]') })
     await choose(form.getByLabel('Proposes to'), 'grant')

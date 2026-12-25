@@ -74,7 +74,7 @@ purpose = "the studio's own stack: hosting, accounts, licences and internal tool
 # a circle may write is what it enables, below.
 
 [layout]
-features = "Organization: circle.circles, person.people, circle.mandates, motion.motions, meeting.meetings, proposal.proposals; Work: project.projects, task.tasks, timesheet.timesheets, document.documents, file.files, contact.contacts; Books: account.accounts, account.periods, account.terms, transaction.transactions, report.reports, import.imports; Payments: invoice.invoices, bill.bills, expense.expenses, payslip.payslips; Membership: returns.distributions, returns.bases, returns.statements"
+features = "Organization: circle.circles, person.people, motion.motions, meeting.meetings; Work: project.projects, task.tasks, timesheet.timesheets, document.documents, file.files, contact.contacts; Books: account.accounts, account.periods, account.terms, transaction.transactions, report.reports, import.imports; Payments: invoice.invoices, bill.bills, expense.expenses, payslip.payslips; Membership: returns.distributions, returns.bases, returns.statements"
 
 # What each other circle shows of it: the groups it shows, by id, and the
 # menu items it hides inside them. A circle drops an item, never moves or
@@ -139,15 +139,15 @@ feats = "business, finance, governance, office, operations, people"
 
 [[enable]]
 circle = "ag"
-features = "meeting, project, task, timesheet, document, file, contact, account, transaction, report, import, invoice, bill, expense, payslip, returns, employment, proposal"
+features = "meeting, project, task, timesheet, document, file, contact, account, transaction, report, import, invoice, bill, expense, payslip, returns, employment"
 
 [[enable]]
 circle = "coordination"
-features = "meeting, proposal, project, timesheet, document, task, expense"
+features = "meeting, project, timesheet, document, task, expense"
 
 [[enable]]
 circle = "web"
-features = "project, task, timesheet, document, file, contact, meeting, proposal, invoice, expense"
+features = "project, task, timesheet, document, file, contact, meeting, invoice, expense"
 
 [[enable]]
 circle = "brand"
@@ -163,15 +163,15 @@ features = "timesheet, document, contact, account, transaction, report, import, 
 
 [[enable]]
 circle = "clients"
-features = "meeting, proposal, project, task, timesheet, document, contact, expense"
+features = "meeting, project, task, timesheet, document, contact, expense"
 
 [[enable]]
 circle = "hiring"
-features = "meeting, proposal, task, timesheet, document, employment, project, expense"
+features = "meeting, task, timesheet, document, employment, project, expense"
 
 [[enable]]
 circle = "care"
-features = "meeting, proposal, task, timesheet, document, project, expense"
+features = "meeting, task, timesheet, document, project, expense"
 
 [[enable]]
 circle = "tools"

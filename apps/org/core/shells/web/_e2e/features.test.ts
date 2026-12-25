@@ -239,7 +239,7 @@ eachBrowser((name, launch) => {
             await form.getByLabel('Name of the Books group').waitFor()
             await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
             await hydrated(page)
-            assert.equal(await shown(page), 'Circles, People, Mandates, Motions, Meetings, Proposals, Projects, Tasks, Timesheets, Documents, Files, Contacts, Accounts, Periods, Terms, Transactions, Reports, Imports, Invoices, Bills, Expenses, Payslips, Distributions, Bases, Statements', `${at}: the layout's menu items, in its order`)
+            assert.equal(await shown(page), 'Circles, People, Motions, Meetings, Projects, Tasks, Timesheets, Documents, Files, Contacts, Accounts, Periods, Terms, Transactions, Reports, Imports, Invoices, Bills, Expenses, Payslips, Distributions, Bases, Statements', `${at}: the layout's menu items, in its order`)
             assert.equal(await form.getByLabel('Name of the Books group').inputValue(), 'Books', `${at}: under its groups`)
             assert.match((await form.locator('fieldset.arrange .off').textContent()) ?? '', /Not in the menu.*Every menu item is in the menu/s, `${at}: the layout leaves out no menu item, Proposals among them`)
             assert.ok((await form.getByRole('button', { name: 'Assembly changes this by motion' }).count()) > 0, `${at}: the assembly's motion arranges it, and enables the root's features`)

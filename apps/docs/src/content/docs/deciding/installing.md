@@ -19,7 +19,7 @@ Some features are always installed and are never installed or retired by motion:
 
 An install or retire may name a category, which stands for every feature in it:
 
-- **governance**: proposals.
+- **governance**: motions and membership, which are always installed.
 - **office**: documents, meetings and reports.
 - **finance**: accounts, the journal (`transaction`), bills and returns.
 - **business**: contacts and invoices.
@@ -32,7 +32,7 @@ Bills, expenses, invoices, payslips and returns need accounts and the journal in
 
 1. In **Motions**, open the New form and choose a circle that may install features; in Lanterne, the assembly.
 2. Under **Decides**, choose **Install feats or categories**.
-3. Type the features or categories, separated by commas, as the app names them: `meeting, proposal`, or `office`.
+3. Type the features or categories, separated by commas, as the app names them: `meeting, report`, or `office`.
 4. Propose it. If it passes, the close installs them.
 
 A feature the coop installs since its menu was last arranged waits at the end of the root circle's menu, in a group called New, until someone arranges it. It is enabled in no circle yet.

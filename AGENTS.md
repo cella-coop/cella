@@ -513,9 +513,9 @@ its public models and its api.**
   and is drawn unavailable before it is made where its own guards,
   judged on the record as read by a dry run the notary judges, refuse
   it. The check refuses any other form on a record's page, naming the
-  slice, the form and the evolve to predict it by, but
-  motion-proposal's, which `tools/intends.mjs` lists pending, a list
-  that only shrinks; and a verdict's form not marked `verdict`, and one
+  slice, the form and the evolve to predict it by, but a slice's
+  `tools/intends.mjs` lists pending, none now, a list that only
+  shrinks; and a verdict's form not marked `verdict`, and one
   marked so posting none ([immediate
   intent](_corpus/doc/architecture.md#immediate-intent)).
 - *enforced* (`sql-check`, the shell's registry): a query may be written

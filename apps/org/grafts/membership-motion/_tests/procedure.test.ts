@@ -168,6 +168,7 @@ test('the guard covers every action that cites a motion, registered before the m
   assert.ok((await db.query('SELECT op FROM motion.cites')).rows.length >= 2)
   assert.deepEqual((await db.query('SELECT fn::text AS fn, owner FROM motion.cite_guard ORDER BY owner, fn::text')).rows, [
     { fn: 'motion.carried(jsonb)', owner: 'motion' },
+    { fn: 'motion.chose(jsonb)', owner: 'motion' },
     { fn: 'motion.mandated(jsonb)', owner: 'motion' },
     { fn: 'motion.operated(jsonb)', owner: 'motion' },
   ])

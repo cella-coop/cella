@@ -231,47 +231,20 @@
     "account": [
       "account_motion.subscribes(jsonb)"
     ],
+    "document": [
+      "document_motion.options(jsonb)"
+    ],
     "employment": [
       "employment_membership.serves(jsonb)"
     ],
     "motion": [
       "account_motion.subscribes(jsonb)",
-      "membership_motion.puts(jsonb)",
-      "motion_proposal.asks(jsonb)",
-      "motion_proposal.chooses(jsonb)"
+      "document_motion.options(jsonb)",
+      "membership_motion.puts(jsonb)"
     ],
     "policy": [
       "account_motion.subscribes(jsonb)",
-      "membership_motion.puts(jsonb)",
-      "motion_proposal.chooses(jsonb)"
-    ],
-    "proposal": [
-      "motion_proposal.asks(jsonb)"
-    ]
-  },
-  "motion-proposal:ballot:cast": {
-    "motion": [
-      "motion_proposal.casts(jsonb)",
-      "motion_proposal.spends(jsonb)"
-    ],
-    "policy": [
-      "motion_proposal.casts(jsonb)",
-      "motion_proposal.spends(jsonb)"
-    ]
-  },
-  "motion-proposal:choices:adopt": {
-    "policy": [
-      "motion_proposal.copies(jsonb)"
-    ]
-  },
-  "motion-proposal:proposal:consider": {
-    "motion": [
-      "motion_proposal.considers(jsonb)",
-      "motion_proposal.owning(text)"
-    ],
-    "proposal": [
-      "motion_proposal.bound(text)",
-      "motion_proposal.considers(jsonb)"
+      "membership_motion.puts(jsonb)"
     ]
   },
   "motion:message:post": {
@@ -288,8 +261,12 @@
       "account_motion.asks(jsonb)",
       "account_motion.subscribes(jsonb)"
     ],
+    "blob": [
+      "motion.offers(jsonb)"
+    ],
     "document": [
-      "document_motion.asks(jsonb)"
+      "document_motion.asks(jsonb)",
+      "document_motion.options(jsonb)"
     ],
     "membership": [
       "membership_motion.asks(jsonb)",
@@ -300,20 +277,11 @@
       "membership_motion.amend_asks(jsonb)",
       "motion.asks(jsonb)",
       "motion.decides_by(jsonb)",
-      "motion.requires(jsonb)",
-      "motion_proposal.chooses(jsonb)"
-    ],
-    "proposal": [
-      "motion_proposal.asks(jsonb)"
+      "motion.requires(jsonb)"
     ],
     "returns": [
       "motion_returns.asks(jsonb)",
       "motion_returns.asks_to_approve(jsonb)"
-    ]
-  },
-  "motion:motion:vote": {
-    "policy": [
-      "motion_proposal.stands(jsonb)"
     ]
   },
   "motion:policy:adopt": {
@@ -356,16 +324,6 @@
   "project-task:task:file": {
     "project": [
       "project_task.bound(text)"
-    ]
-  },
-  "proposal:proposal:adopt": {
-    "policy": [
-      "motion_proposal.adopts(jsonb)"
-    ]
-  },
-  "proposal:proposal:withdraw": {
-    "motion": [
-      "motion_proposal.withdraws(jsonb)"
     ]
   },
   "returns:distribution:approve": {

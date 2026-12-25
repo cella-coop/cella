@@ -248,8 +248,8 @@ draws.
   which returns to the last page left, then Settings' own heading, the
   sidebar's title, above the `platform` collections in two groups, each
   under a small, dim label naming its `subgroup`: Personal, the
-  member's own (Devices), then Organization, the coop's (Imports,
-  and Features, the circle the member is in, the same page More…
+  member's own (Devices), then Organization, the coop's (Mandates,
+  which are its permissions, Imports, and Features, the circle the member is in, the same page More…
   opens). The account menu's Settings opens
   it at Personal's first page, the coop menu's at Organization's. A demo build's banner (`DemoBanner`) is one
   fixed strip along the viewport's foot, on every page, never dismissed,
@@ -1868,7 +1868,7 @@ the chain is done, it is sent at once and the reason kept for it goes
 (`ts/_tests/record.test.ts`). The header's writes are pending
 past 100 ms while the record's write waits (`Detail`'s `writing`). The
 kit predicts nothing itself: a page without `intends`, every slice's
-but expense's, bill's, proposal's, membership's, invoice's, timesheet's, task's, motion's, payslip's, project's, account's, contact's, document's, returns', meeting's and core person's, and the extensions of invoice-project, expense-project,
+but expense's, bill's, membership's, invoice's, timesheet's, task's, motion's, payslip's, project's, account's, contact's, document's, returns', meeting's and core person's, and the extensions of invoice-project, expense-project,
 account-membership-transaction,
 account-membership-payslip-transaction, document-membership,
 meeting-membership and membership-project, until its slice's evolve runs

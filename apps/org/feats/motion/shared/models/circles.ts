@@ -46,8 +46,12 @@ export interface Deciding {
 // grantee, `role:<id>` or `circle:<id>`, its power and what it grants in
 // words, its cap as the decimal its currency writes, which the form types
 // again, its scope and days, and the circle that issued it, whose motion
-// alone replaces its policy.
+// alone replaces its policy; and as its circle's Settings tab lists it,
+// its id, whom it is granted to and the circle that issued it by name,
+// its cap and what it covers in words, and whether it stands or is yet to
+// be.
 export interface Held {
+  id: string
   policy: string
   label: string
   grantee: string
@@ -60,6 +64,11 @@ export interface Held {
   from: string
   until: string | null
   issuer: string
+  granteeName: string
+  issuerName: string
+  cap: string
+  covers: string
+  state: 'stands' | 'pending'
 }
 
 // What a circle's page offers to propose: the circle that decides it,

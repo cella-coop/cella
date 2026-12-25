@@ -195,7 +195,7 @@ unseeded('in every browser, light and dark, Operations\' page refuses a grant wi
         const page = await context.newPage()
         const errors: string[] = []
         page.on('pageerror', (e) => errors.push(e.message))
-        await page.goto(`${dev.base}/circles/operations`)
+        await page.goto(`${dev.base}/circles/operations?tab=settings`)
         // A click before the page hydrates opens nothing: wait for the
         // root layout's own mark instead of guessing from the network.
         await hydrated(page)

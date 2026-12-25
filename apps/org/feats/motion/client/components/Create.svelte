@@ -1,12 +1,14 @@
 <script lang="ts">
-  import { Field, Form, Who, sign } from '@cella/org-ui'
+  import { Button, Field, Form, Who, sign, verb } from '@cella/org-ui'
   import type { Motion, Offered } from '../../shared/models/motion.ts'
   import { useNewMotion } from '../hooks/useNewMotion.ts'
 
-  // A new motion: the circle it is put in, open until its deadline, and
-  // what it decides beyond its text, an action of a kind a graft
-  // registers, with the arguments that kind takes. Its number, the day it
-  // is proposed and the procedure its requirements fix are the server's.
+  // A new motion: the circle it is put in, open until its deadline, the
+  // options it weighs, one line each, perhaps pinning a document's
+  // version or attaching a file, and what it decides beyond its text, an
+  // action of a kind a graft registers, with the arguments that kind
+  // takes, of one of its options or its own. Its number, the day it is
+  // proposed and the procedure its requirements fix are the server's.
   let { about }: { rows: Motion[]; about: Offered } = $props()
 
   const state = useNewMotion(() => about)
@@ -23,7 +25,17 @@
   <Field label="Circle" name="circle" options={circles} placeholder="Choose…" bind:value={state.circle} required />
   <Field label="Put by" name="author" options={authors} bind:value={state.author} />
   <Field label="Deadline" name="deadline" type="date" required />
+  {#each state.options as option, i (option.key)}
+    <Field label="Option {i + 1}" name="options" placeholder="One line" required wide />
+    <Field label="Its document" name="pins" options={state.pins} />
+    <Field label="Or a file" name="file.{i + 1}" type="file" />
+    <Button lead={verb('Remove option')} onclick={() => state.remove(option.key)}>Remove option</Button>
+  {/each}
+  <Button lead={verb('Add an option')} onclick={() => state.add()}>Add an option</Button>
   <Field label="Decides" name="kind" options={kinds} bind:value={state.kind} />
+  {#if state.kind && state.options.length}
+    <Field label="Of" name="option" options={state.belongs} value={state.belongs[0]?.value} />
+  {/if}
   {#each state.fields as f (f.name)}
     {#if f.readonly}
       {#snippet help()}<Who who={{ kind: 'help', label: f.label, text: f.help }} />{/snippet}

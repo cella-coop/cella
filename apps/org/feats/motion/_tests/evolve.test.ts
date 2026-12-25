@@ -115,7 +115,7 @@ test('replay starts from the rows the founding carried, and an erasure of a pers
     circle: 'ag', id: 'm-carried', author: 'ag', proposer: ana, title: hex('d'), method: 'majority', procedure: 'majority', ballot: 'open',
     proposed: '2041-01-02', deadline: '2041-03-01', body: hex('e'), closed: null, cutoff: null,
   }
-  const action = { circle: 'ag', motion: 'm-carried', n: 1, kind: 'policy', args: JSON.stringify({ kind: 'procedure', wording: legal }) }
+  const action = { circle: 'ag', motion: 'm-carried', n: 1, kind: 'policy', args: JSON.stringify({ kind: 'procedure', wording: legal }), option: null }
   const stance = { circle: 'ag', receipt: 50, motion: 'm-carried', member: ana, stance: hex('f'), at: '2041-01-03' }
   const message = { circle: 'ag', receipt: 51, motion: 'm-carried', member: camille, reply: null, body: hex('9'), at: '2041-01-03' }
   const carried = {

@@ -1,8 +1,8 @@
 import type { Db } from '@cella/org-db'
-import { acted, commitments, type Evolved } from '../../../shared/models/evolve.ts'
+import { acted, canonical, commitments, type Evolved } from '../../../shared/models/evolve.ts'
 
 // The personal columns whose commitments the fold applies.
-const fields = ['motion.motion.title', 'motion.motion.body', 'motion.message.body', 'motion.vote.stance']
+const fields = ['motion.motion.title', 'motion.motion.body', 'motion.option.text', 'motion.message.body', 'motion.vote.stance', 'motion.ballot.ranks']
 
 // A JSON value as text, its keys in order at every depth, as two sides
 // holding it alike print it alike.
@@ -38,12 +38,12 @@ const by = <R extends object>(rows: R[], key: (r: R) => string, json: string[] =
   new Map(rows.map((r) => [key(r), { ...r, ...Object.fromEntries(json.map((c) => [c, canon((r as Record<string, unknown>)[c])])) } as Record<string, unknown>]))
 
 // Replay equality (architecture.md, "Replay equality"): each way the
-// motions, actions, stances and messages `db`, a folded scope, holds
+// motions, options, actions, stances, ballots and messages `db`, a folded scope, holds
 // differ from `state`, evolved from its log: a row on one side alone or
 // one unlike its other, a message's mentions and links left out, each
 // personal column as the fold writes it; and a commitment to a title, a
 // text, a message or a stance the fold applied that evolve does not
-// hold, or one evolve holds that the fold did not apply, an erasure
+// hold, an option's text among them, or one evolve holds that the fold did not apply, an erasure
 // taking it from both. The roll, those counted and the procedures are
 // left out, as evolve leaves them.
 export async function against(db: Db, state: Evolved): Promise<string[]> {
@@ -53,10 +53,18 @@ export async function against(db: Db, state: Evolved): Promise<string[]> {
             to_char(m.deadline, 'YYYY-MM-DD') AS deadline, m.body, to_char(m.closed, 'YYYY-MM-DD') AS closed, m.cutoff::float8 AS cutoff
      FROM motion.motion m ORDER BY m.id`,
   )
-  const actions = await read(`SELECT a.motion, a.n, a.kind, a.args, a.circle FROM motion.action a ORDER BY a.motion, a.n`)
+  const options = await read(
+    `SELECT o.motion, o.n, o.proposer, o.text, o.link, o.version, o.hash, o.attachment, o.circle FROM motion.option o ORDER BY o.motion, o.n`,
+  )
+  const actions = await read(`SELECT a.motion, a.n, a.kind, a.args, a.option, a.circle FROM motion.action a ORDER BY a.motion, a.n`)
   const votes = await read(
     `SELECT v.receipt::float8 AS receipt, v.motion, v.member, v.stance, to_char(v.at, 'YYYY-MM-DD') AS at, v.circle FROM motion.vote v ORDER BY v.receipt`,
   )
+  // A ballot's ranks as canonical JSON, as evolve holds them, or the
+  // marker a commitment leaves.
+  const ballots = (
+    await read(`SELECT b.receipt::float8 AS receipt, b.motion, b.member, b.ranks, to_char(b.at, 'YYYY-MM-DD') AS at, b.circle FROM motion.ballot b ORDER BY b.receipt`)
+  ).map((r): Record<string, unknown> => ({ ...r, ranks: String(r.ranks).startsWith('{') ? canonical(JSON.parse(String(r.ranks))) : r.ranks }))
   const messages = await read(
     `SELECT g.receipt::float8 AS receipt, g.motion, g.member, g.reply::float8 AS reply, g.body, to_char(g.at, 'YYYY-MM-DD') AS at, g.circle
      FROM motion.message g ORDER BY g.receipt`,
@@ -67,8 +75,10 @@ export async function against(db: Db, state: Evolved): Promise<string[]> {
       by([...state.motions.values()].map((m) => ({ ...m, title: m.title.value, body: m.body.value })), (m) => m.id),
       by(motions, (r) => String(r.id)),
     ),
+    ...unlike('option', by([...state.options.values()].map((o) => ({ ...o, text: o.text.value })), acted), by(options, (r) => acted(r as { motion: string; n: number }))),
     ...unlike('action', by([...state.actions.values()], acted, ['args']), by(actions, (r) => acted(r as { motion: string; n: number }), ['args'])),
     ...unlike('stance', by([...state.votes.values()].map((v) => ({ ...v, stance: v.stance.value })), (v) => String(v.receipt)), by(votes, (r) => String(r.receipt))),
+    ...unlike('ballot', by([...state.ballots.values()].map((b) => ({ ...b, ranks: b.ranks.value })), (b) => String(b.receipt)), by(ballots, (r) => String(r.receipt))),
     ...unlike('message', by([...state.messages.values()].map((g) => ({ ...g, body: g.body.value })), (g) => String(g.receipt)), by(messages, (r) => String(r.receipt))),
   ]
   const made = new Set(commitments(state))

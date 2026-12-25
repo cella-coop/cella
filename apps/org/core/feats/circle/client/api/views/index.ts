@@ -12,8 +12,9 @@ const View = lazy(() => import('../../components/View.svelte'))
 // Each card says the circle's purpose.
 const circleCard = card(circles, ['purpose'])
 
-// A circle's page with its roles, the mandates granted to them, and the
-// circles the mandates link it to.
+// A circle's page with its roles and the circles the mandates link it
+// to; the mandates granted to it and its roles are its Settings tab's,
+// which motion fills.
 const circlePage = page<Detail>(circles, {
   eyebrow: 'Circle',
   actions: View,
@@ -30,9 +31,9 @@ const circlePage = page<Detail>(circles, {
     ...c.issuers.map((k) => ({ label: k.name, sub: 'issued its mandates', href: `/circles/${k.id}` })),
     ...c.issued.map((k) => ({ label: k.name, sub: 'holds mandates it issued', href: `/circles/${k.id}` })),
   ],
-  // Its purpose first, then its roles and their mandates, with the
-  // seats membership fills them by; the policies in force, and its
-  // settings, its terms and the roles a motion makes, which the
+  // Its purpose first, then its roles, with the seats membership fills
+  // them by; the policies in force, and its settings, its terms, the
+  // roles a motion makes and the mandates granted to them, which the
   // extenders fill.
   tabs: [circlesTabs.overview, circlesTabs.roles, circlesTabs.policies, circlesTabs.settings],
   // A circle keeps no body; its overview is its purpose, then its

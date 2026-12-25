@@ -37,7 +37,7 @@ meets them, each listing the pages of its directory:
 | Section | Directory | What it holds |
 |---|---|---|
 | Starting | `starting/` | the welcome, the concepts, and core: signing in, circles, policies, attachments and fields |
-| Deciding together | `deciding/` | motions, proposals, meetings, and installing a feature by motion |
+| Deciding together | `deciding/` | motions, meetings, and installing a feature by motion |
 | The books | `books/` | accounts, the journal, bills, invoices, expenses, returns and reports |
 | Work and people | `work/` | membership, employment, timesheets, payslips, projects, tasks, contacts, documents, files and imports |
 | The features a coop installs | `features/` | one table of every feat, what it is for, whether it is builtin, and its page |

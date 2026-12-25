@@ -14,7 +14,13 @@ export const queries: Record<string, Query> = {
   actions: {
     view: 'motion.actions',
     by: [],
-    columns: ['circle', 'motion', 'n', 'kind', 'args'],
+    columns: ['circle', 'motion', 'n', 'kind', 'args', 'option', 'runs'],
+    order: ['motion', 'n'],
+  },
+  options: {
+    view: 'motion.options',
+    by: [],
+    columns: ['circle', 'motion', 'n', 'text', 'link', 'version', 'hash', 'attachment'],
     order: ['motion', 'n'],
   },
   messages: {

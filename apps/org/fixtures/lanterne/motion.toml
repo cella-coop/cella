@@ -1,5 +1,6 @@
-# Proposals and the signed votes on them. An outcome is never stored: it is
-# computed from the votes the notary counted before the deadline.
+# Motions and the signed votes on them. An outcome is never stored: it is
+# computed from the votes the notary counted before the deadline, and for
+# a motion of two or more options from the ballots that gave them too.
 
 # The founding assembly, on 1 March 2021, adopted the statutes, and with
 # them how the coop decides and who may do what: each procedure and each
@@ -434,18 +435,6 @@ args = { kind = "mandate", wording = "The {role: member} role holds {power: read
 kind = "policy"
 args = { kind = "rule", wording = "Open books shares a total of members' own figures with every member where at least {disclosure_contributors: 5 | more is stricter} people put into it, none of them more than {disclosure_largest: 50 % | less is stricter} of it and no two more than {disclosure_two: 80 % | less is stricter}; and a month's payroll where at least {disclosure_payslip__months_contributors: 8 | more is stricter} people put into it, none of them more than {disclosure_payslip__months_largest: 50 % | less is stricter} of it and no two more than {disclosure_payslip__months_two: 80 % | less is stricter}; and what a project's members spent for it where at least {disclosure_expense_project__spent_contributors: 3 | more is stricter} people put into it, none of them more than {disclosure_expense_project__spent_largest: 80 % | less is stricter} of it and no two more than {disclosure_expense_project__spent_two: 100 % | less is stricter}" }
 
-# Proposals: the assembly and coordination each adopt one by motion,
-# under a collective mandate of their own, as they adopt a document's
-# version; a working circle drafts and discusses its own and puts them to
-# one of the two. Lanterne's own, no default of the form.
-[[motion.action]]
-kind = "policy"
-args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: adopt-proposal}, to adopt a proposal, by motion" }
-
-[[motion.action]]
-kind = "policy"
-args = { kind = "mandate", wording = "The {circle: coordination} circle holds {power: adopt-proposal}, to adopt a proposal, by motion" }
-
 # The feats the coop runs are installed by the assembly, by motion: one
 # at a time or a whole category at once.
 [[motion.action]]
@@ -459,7 +448,7 @@ args = { kind = "mandate", wording = "The {circle: ag} circle holds {power: inst
 # to refuse an agent there.
 [[motion.action]]
 kind = "policy"
-args = { kind = "rule", wording = "Only a person, never an agent, votes: {human_only: motion:motion:vote, motion-proposal:ballot:cast}" }
+args = { kind = "rule", wording = "Only a person, never an agent, votes: {human_only: motion:motion:vote, motion:ballot:cast}" }
 
 [[motion.action]]
 kind = "policy"
@@ -526,11 +515,13 @@ member = "paul@lanterne.example"
 stance = "consent"
 at = 2021-03-01
 
-# Proposals the assembly weighed early in 2026, numbered before the
-# summer's motions. m-2026-001 settled the pay scale, two proposals
-# competing for it: a simple motion, it adopts Hugo's one rate for all,
-# p-1@1. It passed, so p-1 is adopted, and Julien and Sofia's rates by
-# seniority, p-2, stay open for a later motion.
+# What the assembly weighed early in 2026, numbered before the summer's
+# motions, each saying what it decides in its own text and its options,
+# each option one line (`[[motion.option]]`), a text of the coop at the
+# version weighed linked by `document`. m-2026-001 settled the pay
+# scale: one option, Hugo's one rate for all, decided by the majority's
+# stances. It passed; Julien and Sofia stood against it for rates by
+# seniority, which a later motion may put.
 [[motion]]
 id = "m-2026-001"
 circle = "ag"
@@ -541,14 +532,15 @@ proposed = 2026-01-30
 deadline = 2026-02-13
 closed = 2026-02-13
 body = """
-Two proposals for the pay scale are open. This motion adopts one rate for \
-everyone, p-1; rates by seniority, p-2, stay open for a later motion: a stance \
-against it keeps both open.
+Every member is paid one hourly rate, whatever their role or how long they \
+have been with us: we share the risks equally, so we share the pay equally, \
+and one rate is simple to explain to a newcomer and to the accountant. Rates \
+by seniority can be put in a later motion: a stance against this one leaves \
+the pay scale open.
 """
 
-[[motion.action]]
-kind = "proposal"
-args = { revision = "p-1@1" }
+[[motion.option]]
+text = "One hourly rate for everyone, whatever their role or seniority"
 
 [[motion.vote]]
 member = "hugo@lanterne.example"
@@ -595,8 +587,9 @@ member = "sofia@lanterne.example"
 stance = "against"
 at = 2026-02-10
 
-# The four-day week as Léa and Thomas first wrote it, at once: refused by
-# consent, Yusuf and Malik objecting that the print deadlines would slip.
+# The four-day week as Léa and Thomas first wrote it, at once, its text
+# linked at its first version: refused by consent, Yusuf and Malik
+# objecting that the print deadlines would slip.
 [[motion]]
 id = "m-2026-002"
 circle = "ag"
@@ -607,12 +600,13 @@ proposed = 2026-02-16
 deadline = 2026-03-02
 closed = 2026-03-02
 body = """
-Adopts the four-day week, p-3, as it reads at its first revision.
+We work four days a week from 1 March, as the four-day week reads at its \
+first version.
 """
 
-[[motion.action]]
-kind = "proposal"
-args = { revision = "p-3@1" }
+[[motion.option]]
+text = "A four-day week from 1 March, at the same pay"
+document = "four-day-week@1"
 
 [[motion.vote]]
 member = "lea@lanterne.example"
@@ -639,7 +633,8 @@ member = "malik@lanterne.example"
 stance = "object"
 at = 2026-02-23
 
-# Revised into a six-month trial, the four-day week passes.
+# Revised into a six-month trial, its text linked at the version
+# weighed, the four-day week passes.
 [[motion]]
 id = "m-2026-003"
 circle = "ag"
@@ -650,13 +645,13 @@ proposed = 2026-04-13
 deadline = 2026-04-27
 closed = 2026-04-27
 body = """
-Adopts the four-day week, p-3, as revised after m-2026-002: a six-month \
-trial, reviewed in October.
+We try the four-day week as revised after m-2026-002: a six-month trial, \
+reviewed in October.
 """
 
-[[motion.action]]
-kind = "proposal"
-args = { revision = "p-3@2" }
+[[motion.option]]
+text = "A four-day week for six months, reviewed in October"
+document = "four-day-week@2"
 
 [[motion.vote]]
 member = "thomas@lanterne.example"
@@ -1851,27 +1846,29 @@ reply = 1
 at = 2026-10-24
 text = "Only members for now, since the rota itself is a Care decision — but anyone in Care can ask for a check-in."
 
-# The assembly configures how its choices among competing proposals are
-# counted, once: by ranked choice, instant-runoff, a rule whose value is
-# named for motion-proposal and copied into its choices as it is adopted.
+# The assembly adopts a seventh procedure, the runoff assembly's, which
+# counts a motion's options by instant runoff, round by round; every
+# other counts them by the default, Ranked Pairs, head to head. Its
+# values are copied into the procedure it makes as it is adopted.
 [[motion]]
 id = "m-2026-029"
 circle = "ag"
 proposer = "camille@lanterne.example"
-title = "Count our choices between proposals by ranked choice"
+title = "A procedure that counts our options round by round"
 procedure = "consent"
 proposed = 2026-09-07
 deadline = 2026-09-21
 closed = 2026-09-21
 body = """
-Where a motion weighs several proposals, we rank them, and the one most of \
-us can live with wins, round by round, rather than whichever has the most \
-first preferences.
+Where a motion offers several options, every procedure of ours counts them \
+head to head. Let a motion put to the runoff assembly count them round by \
+round instead, by first preferences, the option with the fewest going each \
+round, so we can choose which count a motion takes.
 """
 
 [[motion.action]]
 kind = "policy"
-args = { kind = "rule", wording = "A motion weighing several proposals is counted by {choice_method: instant-runoff}", friendly = "Several proposals are ranked, and counted by instant-runoff." }
+args = { kind = "procedure", wording = "By the {label: runoff assembly}'s procedure, {procedure: runoff}, a motion is decided by a {method: majority} of the votes cast, with a quorum of {quorum: none}, its options counted by {ranked: instant-runoff}", friendly = "A motion passes with more for than against, and its options are counted round by round." }
 
 [[motion.vote]]
 member = "camille@lanterne.example"
@@ -1918,12 +1915,15 @@ member = "chloe@lanterne.example"
 stance = "consent"
 at = 2026-09-14
 
-# The year's surplus: three proposals compete, and the assembly, which
-# decides by consent, chooses among them by its ranked choice. Four rank
-# the tool library first, then the training fund; three the solidarity
-# fund, then the training fund; two the training fund, then the tool
-# library (graft.motion-proposal.toml): the solidarity fund and then the
-# training fund are eliminated, and the tool library, p-7, is adopted.
+# The year's surplus: a motion of three options, put to the assembly's
+# consent, so counted by Ranked Pairs. Each member's ballot ranks every
+# option by its number and none of these (`ballot`), cast just before the
+# stance it gives: four rank the tool library first, then the training
+# fund; three the solidarity fund, then the training fund; two the
+# training fund, then the tool library. The training fund beats each
+# other head to head and is carried; instant runoff would have carried
+# the tool library. Its options carry no action: what the fund pays for
+# is the assembly's next motion.
 [[motion]]
 id = "m-2026-030"
 circle = "ag"
@@ -1934,56 +1934,73 @@ proposed = 2026-10-05
 deadline = 2026-10-19
 closed = 2026-10-19
 body = """
-Three proposals for what the year's surplus beyond the reserves and the \
-work share pays for: a tool library, a training fund or a solidarity fund.
+What the year's surplus beyond the reserves and the work share pays for: a \
+tool library, a training fund or a solidarity fund. Rank them, and none of \
+these where you would rather keep it in the development fund.
 """
 
-[[motion.action]]
-kind = "choice"
+[[motion.option]]
+text = "A tool library members borrow from"
+document = "tool-library@1"
+
+[[motion.option]]
+text = "A training fund for courses and conferences"
+
+[[motion.option]]
+text = "A solidarity fund for members in hardship"
 
 [[motion.vote]]
 member = "camille@lanterne.example"
 stance = "consent"
+ballot = { "1" = 1, "2" = 2, "3" = 3, none = 4 }
 at = 2026-10-12
 
 [[motion.vote]]
 member = "yusuf@lanterne.example"
 stance = "consent"
+ballot = { "1" = 1, "2" = 2, "3" = 3, none = 4 }
 at = 2026-10-12
 
 [[motion.vote]]
 member = "hugo@lanterne.example"
 stance = "consent"
+ballot = { "1" = 1, "2" = 2, "3" = 3, none = 4 }
 at = 2026-10-12
 
 [[motion.vote]]
 member = "malik@lanterne.example"
 stance = "consent"
+ballot = { "1" = 1, "2" = 2, "3" = 3, none = 4 }
 at = 2026-10-12
 
 [[motion.vote]]
 member = "julien@lanterne.example"
 stance = "consent"
+ballot = { "3" = 1, "2" = 2, "1" = 3, none = 4 }
 at = 2026-10-12
 
 [[motion.vote]]
 member = "amina@lanterne.example"
 stance = "consent"
+ballot = { "3" = 1, "2" = 2, "1" = 3, none = 4 }
 at = 2026-10-12
 
 [[motion.vote]]
 member = "thomas@lanterne.example"
 stance = "consent"
+ballot = { "3" = 1, "2" = 2, "1" = 3, none = 4 }
 at = 2026-10-12
 
 [[motion.vote]]
 member = "lea@lanterne.example"
 stance = "consent"
+ballot = { "2" = 1, "1" = 2, "3" = 3, none = 4 }
 at = 2026-10-12
 
 [[motion.vote]]
 member = "chloe@lanterne.example"
 stance = "consent"
+ballot = { "2" = 1, "1" = 2, "3" = 3, none = 4 }
 at = 2026-10-12
 
 # Who files a record onto a project: each project member onto the

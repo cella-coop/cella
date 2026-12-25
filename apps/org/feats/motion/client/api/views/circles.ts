@@ -5,15 +5,16 @@ import { circles, circlesTabs, mandates } from '@cella/org-circle/bindings'
 import { motions, motionsTabs } from '../collections.ts'
 
 // Its components, each fetched only by a route that draws it.
+const Grants = lazy(() => import('../../components/Grants.svelte'))
 const Mandates = lazy(() => import('../../components/Mandates.svelte'))
 const OpenBooks = lazy(() => import('../../components/OpenBooks.svelte'))
 const Policies = lazy(() => import('../../components/Policies.svelte'))
-const Put = lazy(() => import('../../components/Put.svelte'))
 const Revise = lazy(() => import('../../components/Revise.svelte'))
 
-// The feat's circles, client side: on a circle's page, proposing to
-// grant, change or revoke a mandate, the open motions about it, its
-// policies in force and, on the assembly's, open books' disclosure
+// The feat's circles, client side: on a circle's page, the open motions
+// about it; in its Settings tab, the mandates granted to its roles and to
+// it, and proposing to grant, change or revoke one; in its Policies tab,
+// its policies in force and, on the assembly's, open books' disclosure
 // values; on a mandate's page, changing or revoking it; on a motion's
 // page, what its actions do to the mandates.
 export const app: App = mounted('motion/circles', [], [
@@ -26,8 +27,8 @@ export const app: App = mounted('motion/circles', [], [
       blocks: [
         { tab: circlesTabs.policies, block: Policies },
         { tab: circlesTabs.policies, block: OpenBooks },
+        { tab: circlesTabs.settings, block: Grants },
       ],
-      actions: Put,
     },
   }),
   extend(mandates, {

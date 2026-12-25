@@ -1,31 +1,31 @@
 ---
 title: Welcome
-description: What cella is for a coop member, and how this guide is laid out.
+description: What cella is for an org member, and how this guide is laid out.
 sidebar:
   order: 0
 ---
 
-Cella is your coop's shared workspace. Its circles decide together by
-motion, keep the coop's books and do their daily work in one place, and
-every decision is kept in the coop's log: who proposed it, how each
+Cella is your org's shared workspace. Its circles decide together by
+motion, keep the org's books and do their daily work in one place, and
+every decision is kept in the org's log: who proposed it, how each
 person stood, and what it changed.
 
 The app shows you what you may read and offers what you may do. Who may
 do what is never a setting someone flips: it comes from the circles you
-sit in, the roles you hold and the mandates your coop granted by motion.
+sit in, the roles you hold and the mandates your org granted by motion.
 When the app refuses a change, it says why and what would allow it.
 
 ## How the guide is laid out
 
-- [Starting](/starting/): the ideas every coop shares, signing in, and
-  what every coop has whatever it installs.
+- [Starting](/starting/): the ideas every org shares, signing in, and
+  what every org has whatever it installs.
 - [Deciding together](/deciding/): motions, meetings, and
-  installing the features a coop uses.
+  installing the features an org uses.
 - [The books](/books/): accounts, the journal, bills, invoices,
   expenses, returns and reports.
 - [Work and people](/work/): membership, employment, time, pay,
   projects, tasks, contacts, documents and files.
-- [The features a coop installs](/features/): every feature in one
+- [The features an org installs](/features/): every feature in one
   table, and which are always there.
 
 ## In this section
@@ -34,9 +34,9 @@ When the app refuses a change, it says why and what would allow it.
   policies and motions, and how authority flows between them.
 - [Signing in](/starting/signing-in/): your devices, your profile and
   what you see of yourself and others.
-- [Circles](/starting/circles/): the coop's circles, their roles and
+- [Circles](/starting/circles/): the org's circles, their roles and
   mandates, and viewing the app as a circle.
-- [Policies](/starting/policies/): the sentences your coop adopted by
+- [Policies](/starting/policies/): the sentences your org adopted by
   motion, and where to read them.
 - [Attachments](/starting/attachments/): files filed on a member's or a
   worker's record.

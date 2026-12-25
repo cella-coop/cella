@@ -10,18 +10,18 @@ refusal the app gives you will read plainly.
 
 ## Circles
 
-A **circle** is a self-governing part of the coop: its members and the
+A **circle** is a self-governing part of the org: its members and the
 way it decides (**Decides by**: consent, majority, two thirds or a
-procedure of the coop's own). A circle acts as a whole by motion.
+procedure of the org's own). A circle acts as a whole by motion.
 
 Circles never sit inside one another. The **assembly**, every member of
-the coop, is one circle beside the others, and it holds every power. In
+the org, is one circle beside the others, and it holds every power. In
 Lanterne the circles are the Assembly, Coordination, the working circles
 Web, Brand, Marketing and Operations, and Clients, Hiring, Care and Tools.
 
-The assembly is the coop's root. In the coop selector at the top of the
-sidebar it is shown by the coop's own name, Lanterne, with its legal
-name beneath: choosing the coop there puts you in the assembly. On the
+The assembly is the org's root. In the org selector at the top of the
+sidebar it is shown by the org's own name, Lanterne, with its legal
+name beneath: choosing the org there puts you in the assembly. On the
 **Circles** page it appears first, by its own name, marked
 **the assembly**.
 
@@ -35,7 +35,7 @@ cap how many hold it at once: one lead a circle.
 You **sit** in a circle by a seat, with a role or without one. Holding a
 role runs from a day until a day, so the app shows each seat's
 **Since** and **Until**. Every seat also makes you one of the circle's
-**members**, with or without a role, and you hold what the coop grants
+**members**, with or without a role, and you hold what the org grants
 the members of that circle or of every circle. In Lanterne that lets
 you propose and discuss the circle's motions and read its records.
 
@@ -47,13 +47,13 @@ Coordination too.
 
 A **mandate** grants one **power**, such as *Approve expense*, to a
 role, or to the members of a circle or of every circle, never to a
-person by name. What every member of the coop may do, a coop grants to
+person by name. What every member of the org may do, an org grants to
 the members of its assembly, as Lanterne lets every member edit
 contacts, documents and tasks. It may carry:
 
 - a **cap**: a limit per write ("up to 2 000,00 € a write") or a budget
   over a month or a year;
-- what it **covers**: the whole coop, the holder's own circle, a named
+- what it **covers**: the whole org, the holder's own circle, a named
   circle, or the one record the holder's role is held for;
 - its days: from when, and until when.
 
@@ -63,7 +63,7 @@ assembly admits members this way.
 
 ## Rights
 
-A **right** is what the coop's legal form gives every person, every
+A **right** is what the org's legal form gives every person, every
 member or every employee as such, to act on what is their own: keeping
 your profile and devices, logging your own time, claiming your own
 expenses. A right opens nobody else's records.
@@ -99,20 +99,20 @@ up to 1 200 €.
 ## What you read
 
 Reading follows mandates too. As a member of a circle you read its
-records, in Lanterne. A coop that keeps open books grants the members
+records, in Lanterne. An org that keeps open books grants the members
 of its assembly a mandate to read every circle's records, as Lanterne
 does. You always
 read what is yours: your profile, membership, contract, pay and time.
 
-The coop's structure, its circles, roles, mandates and seats, is read by
+The org's structure, its circles, roles, mandates and seats, is read by
 its members. Someone signed in who is not a member reads none of it,
 unless the assembly publishes parts of it by motion.
 
 ## Agents
 
-An **agent** is an AI the coop lets act in the app. It is a person of
+An **agent** is an AI the org lets act in the app. It is a person of
 its own, with its own address and keys, and every agent has an
 **operator**, a person, a role or a circle, who answers for it. An
-agent can do no more than its operator could. A coop may make some
+agent can do no more than its operator could. An org may make some
 commands human-only by a rule: Lanterne's rules keep voting, approving,
 paying, hiring and admitting members to people.

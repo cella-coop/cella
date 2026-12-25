@@ -6,9 +6,9 @@ sidebar:
   order: 4
 ---
 
-Payslips pay each salaried worker, member or not, once a month. A month's pay run is prepared from the salaries and the workers' approved time, approved, then paid from the bank, each step once. Contributions are flat rates set in the coop's terms; the app does not compute them line by line.
+Payslips pay each salaried worker, member or not, once a month. A month's pay run is prepared from the salaries and the workers' approved time, approved, then paid from the bank, each step once. Contributions are flat rates set in the org's terms; the app does not compute them line by line.
 
-A coop installs it by motion ([Installing features](/deciding/installing/)).
+An org installs it by motion ([Installing features](/deciding/installing/)).
 
 ## What you see
 
@@ -17,7 +17,7 @@ A coop installs it by motion ([Installing features](/deciding/installing/)).
 A payslip's page, titled **Payslip** and its month, shows:
 
 - Its **Run** state and the **Member** it pays, and in its activity the days it was **prepared**, **approved** (and by whom) and **paid**.
-- **Pay**, line by line: **Gross pay**, less **Employee contributions**, gives **Net pay**; with **Employer contributions**, **Cost to the coop**. The hours it pays show beside the title.
+- **Pay**, line by line: **Gross pay**, less **Employee contributions**, gives **Net pay**; with **Employer contributions**, **Cost to the org**. The hours it pays show beside the title.
 - Where the worker pays their subscription in instalments, **Withheld for capital**: **Net pay**, **Withheld**, **Paid by the bank** and the journal **Entry**.
 - Under **Related**, the journal entries its run posted.
 - **Notes**, a free discussion of the payslip.
@@ -73,7 +73,7 @@ Wages are owed whatever their size, so none of these powers has a limit.
 | "a member's (month) in (circle) is submitted, not approved: the run waits for it" | Approve the month's timesheets first. |
 | "(month)'s salaries are in (currencies): a run sums its pay in one currency, and foreign exchange is not yet supported" | Pay every salary of the month in one currency. |
 | "a payslip of (month) in (circle) is of a worker employed in no day of it" | Pay a worker only for a month they worked. |
-| "(month)'s highest salary, (top) cents, is more than (ratio) times its lowest, (bottom) cents" | Keep the highest salary within the coop's ratio of the lowest (1.6 in Lanterne). |
+| "(month)'s highest salary, (top) cents, is more than (ratio) times its lowest, (bottom) cents" | Keep the highest salary within the org's ratio of the lowest (1.6 in Lanterne). |
 | "no run for (month)" | Prepare the month's run first. |
 | "the (month) run was approved on (day)" | Nothing to do: it is approved. |
 | "the (month) run is not approved" | Approve the run before paying it. |

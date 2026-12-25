@@ -6,7 +6,7 @@ sidebar:
   order: 4
 ---
 
-Invoices are what the coop bills its clients. You issue an invoice, mark it sent, record each payment against it, and void it if it is wrong. Every issue, payment and void also posts its entry in the [journal](/books/journal/).
+Invoices are what the org bills its clients. You issue an invoice, mark it sent, record each payment against it, and void it if it is wrong. Every issue, payment and void also posts its entry in the [journal](/books/journal/).
 
 ## What you see
 
@@ -15,12 +15,12 @@ Invoices are what the coop bills its clients. You issue an invoice, mark it sent
 An invoice's page is titled by its label, with its number beneath. It shows:
 
 - **Properties**: whom it bills, its standing, the days it was issued and sent, the billing address, and once voided, the day and **Why**.
-- **Lines**: each line's description, quantity, unit price, VAT rate and amount, with **Net**, **VAT** and **Total** under them. Where the coop's province adds a second sales tax on top of the federal one, as Quebec's QST on the GST, each tax has its own rate column and its own total: **GST**, **QST**, then **Total**.
+- **Lines**: each line's description, quantity, unit price, VAT rate and amount, with **Net**, **VAT** and **Total** under them. Where the org's province adds a second sales tax on top of the federal one, as Quebec's QST on the GST, each tax has its own rate column and its own total: **GST**, **QST**, then **Total**.
 - **Payments**: **Paid**, **Owed** (marked when overdue), **Credit owed back** if a client paid too much, the due day, and each payment with its day, bank reference, method and amount.
 - **Project** and **Client**, when those features are installed (see below).
 - **Notes**: the invoice's discussion.
 - The **Postings** tab: the journal entries the invoice posted, the **Record a payment** form and the **Void** form.
-- **Download PDF** under Related: the invoice as issued, with the coop's legal mentions on every page. A voided invoice prints "VOID" and its date.
+- **Download PDF** under Related: the invoice as issued, with the org's legal mentions on every page. A voided invoice prints "VOID" and its date.
 
 Paid, partial, unpaid, overdue and overpaid are not steps you take: the app reads them from the payments, the total and the due day.
 
@@ -33,7 +33,7 @@ Paid, partial, unpaid, overdue and overpaid are not steps you take: the app read
 5. For each line, give a description, **Quantity**, **Unit price** and **VAT %** (20 by default). Use **Add a line** and **Remove line** as needed. In Quebec the rate field is **GST %** (5 by default), and each line also has **QST %** (9.975 by default); clear it on a line that bears no tax.
 6. Select **Issue invoice**.
 
-The app numbers the invoice next in its series, dates it today, and works out the net, VAT and total from the lines, each tax on its own where there are two. It copies the coop's legal particulars onto it as they stand that day; in Quebec its PDF prints the coop's QST registration number beside its GST/HST registration number, which a client needs to claim the QST back. An issued invoice never changes: to correct one, void it and issue a new one.
+The app numbers the invoice next in its series, dates it today, and works out the net, VAT and total from the lines, each tax on its own where there are two. It copies the org's legal particulars onto it as they stand that day; in Quebec its PDF prints the org's QST registration number beside its GST/HST registration number, which a client needs to claim the QST back. An issued invoice never changes: to correct one, void it and issue a new one.
 
 ## How to mark an invoice sent
 
@@ -70,20 +70,20 @@ In Lanterne, F-2026-0050 was voided the day after it was issued, before any paym
 - **Name the project**: **issue-invoice**, and **charge-project** over the project's circle.
 - **Write in Notes**: **discuss** in the invoice's circle.
 
-The coop grants these powers by a mandate it adopts by motion (see [motions](/deciding/motions/)). The invoices feature must also be enabled in the circle. In Lanterne, the finance role, held by Julien, holds issue-invoice, record-receipt, post-approved and charge-project.
+The org grants these powers by a mandate it adopts by motion (see [motions](/deciding/motions/)). The invoices feature must also be enabled in the circle. In Lanterne, the finance role, held by Julien, holds issue-invoice, record-receipt, post-approved and charge-project.
 
 ## When it is refused
 
 | Refused when | What fixes it |
 |---|---|
-| "*(invoice)* does not issue without *(what is missing)*: an issued invoice is corrected only by a void" | "Give it each before it is issued, the seller's by particulars the assembly adopts." A name and address billed are required, as are the coop's legal name, form, seat, SIREN and registry, its VAT number when a line carries VAT, and in Quebec its QST number when a line carries the QST: the assembly gives it on the **Organization** settings page by motion. |
-| "the jurisdiction stacks no levy *(tax)* on its VAT" | The coop's province adds no such tax; give the line only the taxes it does. |
+| "*(invoice)* does not issue without *(what is missing)*: an issued invoice is corrected only by a void" | "Give it each before it is issued, the seller's by particulars the assembly adopts." A name and address billed are required, as are the org's legal name, form, seat, SIREN and registry, its VAT number when a line carries VAT, and in Quebec its QST number when a line carries the QST: the assembly gives it on the **Organization** settings page by motion. |
+| "the jurisdiction stacks no levy *(tax)* on its VAT" | The org's province adds no such tax; give the line only the taxes it does. |
 | "*(invoice)* leaves a gap: *(earlier number)* was never issued" | "Issue *(earlier number)* first." |
 | "*(invoice)* is dated before an earlier number of *(series)*" | "Issue it on or after the day of the number before it." |
 | "*(invoice)* has a payment, so it is not voided" | "Refund or apply what was paid." |
 | "*(contact)* is no client, so no invoice bills it: set its client role on its page first" | Give the contact the client role on its page. |
 | "*(period)* is closed: *(entry)* cannot post into it" | The day falls in a closed period of the [books](/books/accounts/); entries post only into an open one. |
-| "no invoice *(number)*" | "Name an invoice the coop holds." You also see this for an invoice you cannot read. |
+| "no invoice *(number)*" | "Name an invoice the org holds." You also see this for an invoice you cannot read. |
 | "*(invoice)* moved on since it was read" | Someone else changed it first; reload the page and try again. |
 | "the actor holds no mandate for *(power)* over *(circle)*'s records …" | The message ends with what would allow it, such as a tenure of a role holding the power or a motion granting it. |
 

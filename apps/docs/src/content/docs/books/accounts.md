@@ -6,13 +6,13 @@ sidebar:
   order: 1
 ---
 
-Accounts holds the coop's chart of accounts, the months its books are kept in, the statutes' capital terms, and each member's capital: what they subscribe, pay in and draw, and what they are repaid once they leave. An account keeps no balance of its own: its balance is the sum of the lines the [journal](/books/journal/) posts to it.
+Accounts holds the org's chart of accounts, the months its books are kept in, the statutes' capital terms, and each member's capital: what they subscribe, pay in and draw, and what they are repaid once they leave. An account keeps no balance of its own: its balance is the sum of the lines the [journal](/books/journal/) posts to it.
 
 ## What you see
 
 **Accounts** is the chart as a table, by code, grouped by kind: asset, liability, equity, income and expense. Each row shows its code, its name and its balance. The list's status reads **trial balance agrees** when every entry in the journal balances, **trial balance off** when not.
 
-An account's page shows its **Kind**, a **Cash** pill on an account that holds the coop's money (the bank, a till), a **Frozen** pill on a departed member's capital, and its **Holder**. Its **Overview** opens on its debits, credits, balance and latest lines; the **Ledger** tab lists every line posted to it. Its notes, a free discussion, sit below.
+An account's page shows its **Kind**, a **Cash** pill on an account that holds the org's money (the bank, a till), a **Frozen** pill on a departed member's capital, and its **Holder**. Its **Overview** opens on its debits, credits, balance and latest lines; the **Ledger** tab lists every line posted to it. Its notes, a free discussion, sit below.
 
 **Periods** lists the months of the books, the latest first, grouped open and closed. A period's page shows its **State** and **Closed on** day; its **Overview** sums its entries, and its **Entries** tab lists every entry dated in it.
 
@@ -22,8 +22,8 @@ A member's page shows their **Draw limit** among its figures and, under **Member
 
 In Lanterne the chart is part of the French one: `512` is the bank at Crédit Coopératif, its one cash account; each member holds a capital account under `1013`, from `101301` to `101310`; Paul's `101311` is frozen since he left.
 
-In a coop whose province adds a second sales tax, the chart holds an
-account for each tax: a Quebec coop has `2200` for the GST or HST it
+In an org whose province adds a second sales tax, the chart holds an
+account for each tax: a Quebec org has `2200` for the GST or HST it
 owes and `2210` for the QST, and `1250` and `1260` for what each is
 owed back.
 
@@ -71,13 +71,13 @@ The bank pays you and the draw counts against your limit; **Left to draw** shows
 
 ## Leaving: freezing and repaying capital
 
-When a member leaves, by a motion that excludes them or by their own withdrawal, their capital accounts freeze for good and take no draw. What they held moves to what the coop owes them, what they had not paid of their subscription is cancelled, and their repayments are drawn up as the terms governing the day they left say. Their page then lists **Repayments**, each with the day it falls due.
+When a member leaves, by a motion that excludes them or by their own withdrawal, their capital accounts freeze for good and take no draw. What they held moves to what the org owes them, what they had not paid of their subscription is cancelled, and their repayments are drawn up as the terms governing the day they left say. Their page then lists **Repayments**, each with the day it falls due.
 
 To pay one, press **Pay repayment** *n* under **Repayments**. It shows repaid at once. Repayments are paid in their turn and not before their day; when all are paid the section reads **Repaid in full.** Paul left Lanterne on 30 November 2025: his 1 500 € is repaid 500 € a year on 30 November 2026, 2027 and 2028.
 
 ## Who may
 
-Each action needs a power, granted by a mandate, a collective mandate or a right the coop adopts by motion ([circles](/starting/circles/)).
+Each action needs a power, granted by a mandate, a collective mandate or a right the org adopts by motion ([circles](/starting/circles/)).
 
 - **Open or close a month**: `close-period`. In Lanterne, the finance role.
 - **Record a payment in**: `record-receipt`, and `record-entry` over the entry's circle. In Lanterne, the finance role.

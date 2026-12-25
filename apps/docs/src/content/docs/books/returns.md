@@ -6,7 +6,7 @@ sidebar:
   order: 6
 ---
 
-Returns runs the year-end cycle of a worker coop's surplus: the statutes' terms for the work share, each year's split of the surplus, the assembly's approval, and each worker's part of the work share. Every figure follows from rules the members adopted, and every step is kept in the coop's log.
+Returns runs the year-end cycle of a worker coop's surplus: the statutes' terms for the work share, each year's split of the surplus, the assembly's approval, and each worker's part of the work share. Every figure follows from rules the members adopted, and every step is kept in the org's log.
 
 ## What you see
 

@@ -64,13 +64,13 @@ On or after the deadline, select **Close motion** in its header, or drag its car
 
 ## What a motion can carry
 
-Under **Decides**, as the coop's features allow:
+Under **Decides**, as the org's features allow:
 
 - Policies: **Adopt a policy**, **End a policy** ([policies](/starting/policies/)).
 - Members: **Admit a member**, **Suspend a member**, **Reinstate a member**, **Exclude a member**.
 - Circles: **Create a circle**, **Change a circle**, **Make a role**, **Change a role**, **Seat a member**, **End a seat**, **Seat a role in a circle**, **End a role's seat** ([circles](/starting/circles/)).
 - Outside help: **Grant support** gives a named outside person one role in one circle for at most 30 days; **End support** ends it.
-- Features: **Install feats or categories**, **Retire feats or categories**, **Arrange the coop's features**, **Show a group of features in a circle**, **Hide a menu item in a circle**, **Enable a feature in a circle** ([installing](/deciding/installing/)).
+- Features: **Install feats or categories**, **Retire feats or categories**, **Arrange the org's features**, **Show a group of features in a circle**, **Hide a menu item in a circle**, **Enable a feature in a circle** ([installing](/deciding/installing/)).
 - Documents: **Adopt a document version** ([documents](/work/documents/)).
 - The year's surplus: **Approve a year's distribution** ([returns](/books/returns/)).
 

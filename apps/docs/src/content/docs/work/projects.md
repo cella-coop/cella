@@ -6,7 +6,7 @@ sidebar:
   order: 5
 ---
 
-A project is a piece of work the coop plans and counts: one a client commissioned, or one of its own. It holds its milestones and its budget; its tasks, time, client, shares, expenses and invoices gather around it.
+A project is a piece of work the org plans and counts: one a client commissioned, or one of its own. It holds its milestones and its budget; its tasks, time, client, shares, expenses and invoices gather around it.
 
 ## What you see
 
@@ -54,7 +54,7 @@ Shares together never exceed the budget.
 ## How to name the client and the people
 
 - **Client:** pick it in the **Client** property. Only contacts holding the client role, not archived, are offered.
-- **People:** in the **People** property, pick the **Lead** and the **Members**. They must be active members of the coop.
+- **People:** in the **People** property, pick the **Lead** and the **Members**. They must be active members of the org.
 
 ## How to log time on a project
 
@@ -81,7 +81,7 @@ Press **Archive** in the page's header. An archived project takes no more budget
 | "(project) has no budget to share" | Set the budget first. |
 | "a share of (amount) cents exceeds what is left of (project)'s budget, (left) of (budget) cents" | Grant a smaller share, or raise the budget. |
 | "(contact) is no client, so no project is for it: set its client role on its page first" | Give the contact the client role on its page. |
-| "a project member named is no active member: a project's members are active members" | Place active members of the coop alone. |
+| "a project member named is no active member: a project's members are active members" | Place active members of the org alone. |
 | A budget above your mandate's limit | The refusal names the mandate; a motion raising its limit would allow it. |
 | "reactions are off in (circle), by rule (policy)" | Adopt a rule turning them on, by motion. |
 
